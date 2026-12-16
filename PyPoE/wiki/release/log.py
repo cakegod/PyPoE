@@ -1,6 +1,7 @@
 """Per-run coverage and durable, build-scoped recovery for a patch rollout."""
 
 import json
+import os
 from collections import Counter, defaultdict
 from contextlib import ExitStack, closing
 from dataclasses import asdict, dataclass
@@ -11,10 +12,11 @@ from typing import TextIO
 from PyPoE import __version__
 from PyPoE.export.draft import Draft
 from PyPoE.support.atomic import atomic_output
-from PyPoE.wiki.poe2.publishing.release import new_run_name, run_name
-from PyPoE.wiki.poe2.publishing.release.selection import Upload
-from PyPoE.wiki.poe2.publishing.release.state import Baseline
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
+from PyPoE.wiki.api import Snapshot, WikiAPI
+from PyPoE.wiki.release import new_run_name, run_name
+from PyPoE.wiki.release.selection import Upload
+from PyPoE.wiki.release.state import Baseline
+from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 
 _SCRIPT_ERROR_ADVICE = "Check the rendered page and Cargo indexing before continuing."
@@ -34,7 +36,7 @@ class Change:
 
     @property
     def edits_text(self) -> bool:
-        return self.base.missing or self.base.text != self.text
+        return self.topic != "artwork" and (self.base.missing or self.base.text != self.text)
 
     @property
     def title(self) -> str:
@@ -42,8 +44,6 @@ class Change:
 
     @property
     def summary(self) -> str:
-        if self.topic == "site":
-            return "install game data readers"
         if self.topic == "data":
             return (
                 "activate client tables" if self.title.endswith("/catalog") else "stage client data"
@@ -58,10 +58,24 @@ def _append(stream: TextIO, row: dict) -> None:
 class ReleaseLog(ExitStack):
     """Plans never contain credentials. Store old revisions before sending edits."""
 
-    def __init__(self, root: Path, build: str, publish: bool, *, run_id: str | None = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        build: str,
+        publish: bool,
+        *,
+        run_id: str | None = None,
+        site: Site = POE2,
+        approval: str = "",
+        verify: bool = False,
+    ) -> None:
         super().__init__()
+        self.site = site
         self.build = build
         self.publish = publish
+        self.approval = approval
+        self.attempts: dict[str, dict] = {}
+        self.causes: Counter[str] = Counter()
         name = new_run_name() if run_id is None else run_name(run_id)
         self.directory = root / build / name
         try:
@@ -70,14 +84,18 @@ class ReleaseLog(ExitStack):
             raise ValueError(
                 f"Run already exists: {self.directory}. Choose a new --run-id."
             ) from None
-        self.baseline = self.enter_context(closing(Baseline(root, build, publish)))
+        self.baseline = self.enter_context(
+            closing(Baseline(root, build, publish and not verify, site=site))
+        )
         self.counts: dict[str, Counter[str]] = defaultdict(Counter)
         self.metadata: dict[str, object] = {
-            "wiki": API_URL,
+            "wiki": site.api,
+            "game": site.game,
+            "site": site.api,
             "build": build,
             "run_id": name,
             "pypoe_version": __version__,
-            "mode": "publish" if publish else "preview",
+            "mode": "verify" if verify else "publish" if publish else "preview",
             "counts": self.counts,
         }
         self.coverage, self.todos, self.plan = (
@@ -92,6 +110,8 @@ class ReleaseLog(ExitStack):
                 for line in history:
                     entry = json.loads(line)
                     self.last[entry["title"]] = entry
+                    if approval and entry.get("approval") == approval:
+                        self.attempts[entry["title"]] = entry
                     if entry.get("saved") is None:
                         continue
                     if entry.get("script_error"):
@@ -117,12 +137,16 @@ class ReleaseLog(ExitStack):
             "blocked",
             "unmatched",
             "artwork_needed",
+            "pending",
         }:
+            if reason:
+                cause = reason.splitlines()[0].split(": ", 1)[0]
+                self.causes[cause] += 1
             _append(self.todos, row)
 
     def propose(self, change: Change) -> bool:
         base = change.base
-        previous = self.last.get(change.title)
+        previous = self.last.get(change.title) if change.topic != "artwork" else None
         if change.tooltip_diff:
             self.note(
                 change.topic,
@@ -187,6 +211,7 @@ class ReleaseLog(ExitStack):
                     if change.source and change.source.title != base.title
                     else {}
                 ),
+                **({"identity": change.source.identity[1]} if change.source else {}),
                 "page_id": base.page_id,
                 "revision": base.revision,
                 "before": base.text,
@@ -199,60 +224,103 @@ class ReleaseLog(ExitStack):
                 **({"artwork_notes": change.artwork_notes} if change.artwork_notes else {}),
             },
         )
-        status = "create" if base.missing else "update" if change.edits_text else "artwork"
+        status = "artwork" if not change.edits_text else "create" if base.missing else "update"
         self.note(change.topic, status, base.title, revision=base.revision)
         return True
 
-    def checkpoint(
-        self, change: Change, saved: Snapshot | None = None, *, script_error: bool = False
-    ) -> None:
+    def record(self, entry: dict) -> None:
+        """Flush the attempt to disk before a network write, including PNGs."""
         if self.journal is None:
             raise RuntimeError("Cannot publish from a preview")
-        base = change.base
-        entry = {
-            "run": self.directory.name,
-            "topic": change.topic,
-            "title": base.title,
-            "page_id": saved.page_id if saved else base.page_id,
-            "revision": base.revision,
-            "after": content_digest(change.text),
-            "saved": saved.revision if saved else None,
-            **({"script_error": True} if script_error else {}),
-        }
+        row = {**entry, "approval": self.approval, "run": self.directory.name}
         self.plan.flush()
-        _append(self.journal, entry)
+        _append(self.journal, row)
         self.journal.flush()
-        self.last[base.title] = entry
-        if saved:
-            if script_error:
-                self.script_error_holds[entry["page_id"]] = entry
-            else:
-                self.script_error_holds.pop(entry["page_id"], None)
-            if change.source and not script_error:
-                self.baseline.confirm(change.source, saved)
-            self.note(
-                change.topic,
-                "saved",
-                base.title,
-                revision=base.revision,
-                new_revision=saved.revision,
-            )
-            if script_error:
-                self.note(
-                    change.topic,
-                    "error",
-                    base.title,
-                    f"Saved revision {saved.revision}. The wiki lists this page under Pages with script errors. "
-                    + _SCRIPT_ERROR_ADVICE,
-                    revision=saved.revision,
-                )
+        os.fsync(self.journal.fileno())
+        self.attempts[row["title"]] = self.last[row["title"]] = row
 
-    def recheck_script_errors(self, api: WikiAPI) -> None:
+    def checkpoint(self, change: Change) -> None:
+        self.record(
+            {
+                "topic": change.topic,
+                "title": change.title,
+                "page_id": change.base.page_id,
+                "revision": change.base.revision,
+                "model": change.base.model,
+                "before": content_digest(change.base.text),
+                "after": content_digest(change.text),
+                "saved": None,
+            }
+        )
+
+    def confirm(
+        self,
+        page: Snapshot,
+        *,
+        source: Draft | None = None,
+        issue: tuple[str, str] | None = None,
+        script_error: bool = False,
+        recovered: bool = False,
+    ) -> None:
+        entry = self.attempts[page.title]
+        topic = entry["topic"]
+        outcome = issue[0] if issue else "verified"
+        row = {**entry, "page_id": page.page_id, "saved": page.revision, "status": outcome}
+        if script_error:
+            row["script_error"] = True
+            self.script_error_holds[page.page_id] = row
+        else:
+            row.pop("script_error", None)
+            self.script_error_holds.pop(page.page_id, None)
+        self.record(row)
+        if not issue and source:
+            self.baseline.confirm(source, page)
+        self.note(
+            topic,
+            "current" if recovered else "saved",
+            page.title,
+            revision=entry["revision"],
+            new_revision=page.revision,
+        )
+        if issue:
+            self.note(
+                topic,
+                issue[0],
+                page.title,
+                f"Saved revision {page.revision}. {issue[1]}",
+                revision=page.revision,
+            )
+
+    def upload(self, file: Upload, *, verified: bool) -> None:
+        self.record(
+            {
+                "topic": "artwork",
+                "title": "File:" + file.name,
+                "after": file.sha256,
+                "sha1": file.sha1,
+                "status": "verified" if verified else "attempted",
+                "saved": None,
+            }
+        )
+        if verified:
+            self.note("artwork", "verified", file.name, sha256=file.sha256)
+            self.coverage.flush()
+
+    def recheck_script_errors(self, api: WikiAPI, titles: set[str] | None = None) -> None:
         """Clear a saved script-error hold only when the live category is clear."""
         journal = self.journal
         if journal is None or not self.script_error_holds:
             return
-        held = sorted(self.script_error_holds.items(), key=lambda item: item[1]["title"])
+        held = sorted(
+            (
+                (pid, e)
+                for pid, e in self.script_error_holds.items()
+                if titles is None or e["title"] in titles
+            ),
+            key=lambda item: item[1]["title"],
+        )
+        if not held:
+            return
         errors: set[str] = set()
         pages = api.snapshots([entry["title"] for _, entry in held], script_errors=errors)
         changed = False
@@ -269,28 +337,36 @@ class ReleaseLog(ExitStack):
         if changed:
             journal.flush()
 
-    def finish(self, completed: bool) -> int:
-        for stream in (self.coverage, self.todos, self.plan):
-            stream.flush()
+    def report(self, completed: bool) -> None:
+        self.metadata["causes"] = dict(self.causes.most_common())
         self.metadata["completed"] = completed
         self.metadata["finished"] = datetime.now(UTC).isoformat()
         with atomic_output(self.directory / "report.json") as path:
             path.write_text(
                 json.dumps(self.metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
             )
+
+    def finish(self, completed: bool) -> int:
+        for stream in (self.coverage, self.todos, self.plan):
+            stream.flush()
+        self.report(completed)
         totals: Counter[str] = Counter()
         for topic, counts in self.counts.items():
             totals.update(counts)
             print(f"{topic} · " + " · ".join(f"{n:,} {key}" for key, n in counts.items()))
-        print(f"PoE 2 {self.build} · {totals['saved']:,} saved · {self.directory}")
+        print(f"PoE {self.site.game} {self.build} · {totals['saved']:,} saved · {self.directory}")
         failed = (
-            not completed or totals["error"] > 0 or totals["conflict"] > 0 or totals["blocked"] > 0
+            not completed
+            or totals["error"] > 0
+            or totals["conflict"] > 0
+            or totals["blocked"] > 0
+            or totals["pending"] > 0
         )
         if not self.publish and not failed:
             if "snapshot" in self.metadata:
                 print("Snapshot preview only. Publishing requires fresh wiki revisions.")
             else:
                 print(
-                    "Preview only. 'pypoe release publish' compares again before writing eligible changes."
+                    f'Preview only. Review the proposed changes with pypoe wiki review "{self.directory}"'
                 )
         return int(failed)

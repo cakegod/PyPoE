@@ -5,13 +5,15 @@ from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
-from PyPoE.cli.commands.wiki_assets import apply_assets, stage_assets
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.poe2.publishing.release.log import Change
-from PyPoE.wiki.poe2.publishing.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
-from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename, link_icon
-from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
+from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.artwork import check_uploads, read_image, stage_assets
+from PyPoE.wiki.poe2.assets import Artwork
+from PyPoE.wiki.release.log import Change
+from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
+from PyPoE.wiki.release.shared_icons import icon_filename, link_icon
+from PyPoE.wiki.release.writer import ReleaseWriter
 
 
 class ReleaseArtwork:
@@ -155,6 +157,102 @@ class ReleaseArtwork:
                     notes.append(f"{name} · {reason}")
             yield replace(change, uploads=tuple(uploads), artwork_notes=tuple(notes))
 
+    def standalone(
+        self,
+        *,
+        pages: tuple[str, ...] = (),
+        drafts: tuple[Path, ...] = (),
+        mappings: tuple[Path, ...] = (),
+        check_existing: bool = False,
+        sources: dict | None = None,
+    ) -> list[Change]:
+        """Use the same review and journal for PNGs without a dependent text edit."""
+        writer = self.writer
+        log = writer.log
+        supplied = []
+        if sources is not None and writer.selection is not None:
+            owners = {}
+            for name in writer.selection.uploads:
+                source = sources[name]
+                supplied.append(Artwork(name, *source["texture"]))
+                owners.update(source["revisions"])
+            current = writer.api.snapshots(owners) if owners else {}
+            for title, revision in owners.items():
+                page = current.get(title)
+                if not page or page.title != title or page.revision != revision or page.redirect:
+                    raise ValueError(f"{title} changed. Compare artwork again.")
+        links = set()
+        existing = []
+        if pages:
+            found = writer.api.snapshots(pages, images=links)
+            for title in pages:
+                page = found.get(title)
+                if not page or page.missing or page.redirect:
+                    raise ValueError(f"Unknown article {title}. Use a local draft instead.")
+                existing.append(page)
+        plan, self.digest = stage_assets(
+            writer.api,
+            self.root,
+            self.patch,
+            self.folder,
+            existing,
+            drafts=drafts,
+            mappings=mappings,
+            check_existing=check_existing,
+            keep_identical=check_existing,
+            links=links,
+            supplied=supplied,
+            allow_download=self.allow_download,
+            log=lambda _: None,
+        )
+        log.metadata["artwork"] = {"plan_sha256": self.digest, "files": len(plan["files"])}
+        existing = {}
+        for file in plan["files"]:
+            if remote := file["remote_sha1"]:
+                existing[remote] = file["name"]
+                if file["status"] == "pixel_match":
+                    existing[file["sha1"]] = file["name"]
+        generated = {}
+        changes = []
+        for title, reason in plan["issues"]:
+            log.note("artwork", "review", title, reason)
+        for row in plan["files"]:
+            name = row["name"]
+            title = "File:" + name
+            if row["status"] != "missing":
+                log.note(
+                    "artwork",
+                    "current"
+                    if row["status"] in {"present", "identical", "pixel_match"}
+                    else "review",
+                    title,
+                    row.get("error") or row["status"],
+                )
+                continue
+            if match := existing.get(row["sha1"]):
+                log.note(
+                    "artwork", "review", title, f"Reuse existing File:{match}. No upload needed."
+                )
+                continue
+            generated[name] = {
+                "texture": row["sources"][0],
+                "revisions": {
+                    owner: plan["revisions"][owner]
+                    for owner in row["owners"]
+                    if owner in plan["revisions"]
+                },
+            }
+            change = Change(
+                "artwork",
+                Snapshot(title, 0, 0, "", "", 6),
+                "",
+                uploads=(Upload(name, row["sha256"], row["sha1"]),),
+            )
+            if log.propose(change):
+                changes.append(change)
+        log.metadata["artwork_sources"] = generated
+        return changes
+
     def publish(self, articles: Iterable[Change]) -> None:
         """Verify approved files before committing any dependent text change."""
         writer = self.writer
@@ -162,28 +260,47 @@ class ReleaseArtwork:
         files = unique_uploads(file for change in batch for file in change.uploads)
         if not files:
             return
-
-        def verified(name: str) -> None:
-            writer.log.note("artwork", "verified", name, sha256=files[name].sha256)
-            writer.log.coverage.flush()
-
-        for name in sorted(files.keys() & self.present):
-            verified(name)
-        pending = files.keys() - self.present
-        if pending:
-            if not self.digest or writer.remaining is None or writer.remaining < len(pending):
-                raise ValueError("The reviewed artwork exceeds the confirmed limit.")
-            writer.remaining -= len(pending)
-            apply_assets(
-                writer.api,
-                self.folder,
-                pending,
-                authorize=writer.authenticate,
-                digest=self.digest,
-                verified=verified,
-                batch_size=writer.batch_size,
-                log=lambda _: None,
-            )
+        if (
+            not writer.selection
+            or writer.selection.uploads != files
+            or any(writer.prepared.get(c.title) is not c for c in batch)
+        ):
+            raise ValueError("This artwork was not approved.")
+        pending = check_uploads(
+            writer.api, self.folder, files.keys() - self.present, self.digest, writer.log.build
+        )
+        for name, row in pending.items():
+            if row["sha256"] != files[name].sha256 or row["sha1"] != files[name].sha1:
+                raise ValueError(f"Changed artwork for {name}. Compare again.")
+        for name in sorted(files.keys() - pending.keys()):
+            writer.log.upload(files[name], verified=True)
+        if writer.remaining is None or writer.remaining < len(pending):
+            raise ValueError("The reviewed artwork exceeds the confirmed limit.")
+        writer.remaining -= len(pending)
+        names = list(pending)
+        for start in range(0, len(names), writer.batch_size):
+            writer.authenticate()
+            saved = []
+            try:
+                for i, name in enumerate(names[start : start + writer.batch_size], start):
+                    report_progress("Uploading artwork", i, len(names), "files", detail=name)
+                    data = read_image(self.folder, pending[name])
+                    writer.log.upload(files[name], verified=False)
+                    writer.api.upload_png(name, data, writer.log.build)
+                    saved.append(name)
+            finally:
+                if saved:
+                    states = writer.api.file_states(saved)
+                    failed = []
+                    for name in saved:
+                        if states.get(name) == files[name].sha1:
+                            writer.log.upload(files[name], verified=True)
+                        else:
+                            failed.append(name)
+                    if failed:
+                        raise ValueError(
+                            f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
+                        )
         for change in batch:
             if not change.edits_text:
                 writer.log.note(

@@ -138,7 +138,11 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
     def by_item(self, parsed_args):
         from PyPoE.wiki.poe2.items import item_implicit_mods
 
-        return self.export(parsed_args, item_implicit_mods(self.rr))
+        rows = item_implicit_mods(self.rr)
+        if parsed_args.id:
+            selected = set(parsed_args.id)
+            rows = [mod for mod in rows if game_id(mod) in selected]
+        return self.export(parsed_args, rows)
 
     def export(self, parsed_args, mods):
         pages = ExporterResult()

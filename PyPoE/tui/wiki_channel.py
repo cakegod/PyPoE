@@ -7,12 +7,12 @@ import socket
 import sys
 from contextlib import suppress
 from hashlib import sha256
-from pathlib import Path
 from threading import Event
 
+from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
-from PyPoE.wiki.poe2.publishing.job_api import CHANNEL, MAX_REQUEST
-from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal, read_stop
+from PyPoE.wiki.api import WikiRefusal, read_stop
+from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.wikitext import content_digest
 
 
@@ -24,45 +24,37 @@ class WikiChannel:
         self.account = reader.api.reader_name
         self.publishing = False
         self.remaining = 0
-        self._approved: set[tuple[str | int, int, str]] = set()
+        self._approved: dict[tuple[str | int, int, str], str] = {}
         self._uploads: dict[str, str] = {}
         self._build = ""
         self._token = ""
 
     @classmethod
-    def reviewed(cls, reader: ReaderLogin, argv: tuple[str, ...]) -> "WikiChannel":
-        """Independently pin the approved targets even if the child is interrupted."""
-        from PyPoE.wiki.poe2.publishing.release import TOPICS
-        from PyPoE.wiki.poe2.publishing.release.selection import Selection
-
-        def option(flag: str) -> str:
-            index = argv.index(flag)
-            if argv.count(flag) != 1 or index + 1 == len(argv):
-                raise ValueError(f"Expected one {flag} value.")
-            return argv[index + 1]
+    def reviewed(cls, reader: ReaderLogin, request: ReleasePublication) -> "WikiChannel":
+        """Independently pin targets even if the worker is interrupted."""
+        from PyPoE.wiki.release.approval import read_approval
 
         channel = cls(reader)
-        channel.remaining = int(option("--limit"))
-        if channel.remaining < 1:
-            raise ValueError("Expected a positive edit limit.")
-        selection = Selection.read(
-            Path(option("--reviewed")),
-            {TOPICS.get(option("--topic"), "")},
-            create="--create" in argv,
+        approval = read_approval(request.approval, request.digest)
+        selection = approval.selection
+        if (
+            reader.game != selection.site.game
+            or request.game != reader.game
+            or request.directory.parent != approval.path.parent.parent
+            or request.limit != approval.limit
+        ):
+            raise ValueError("This review is for a different site, build or write limit.")
+        PublisherLogin.resolve(
+            reader, create=bool(approval.creates), upload=bool(selection.uploads)
         )
-        if selection.digest != option("--reviewed-sha256"):
-            raise ValueError("The reviewed file changed. Confirm again before publishing.")
+        channel.remaining = request.limit
         channel._approved = {
-            (row.page_id or title, row.revision, row.after)
-            for title, row in selection.pending.items()
-            if row.before != row.after
+            (e.page_id or title, e.revision, e.after): e.model
+            for title, e in selection.pending.items()
+            if e.before != e.after
         }
-        if uploads := selection.uploads:
-            PublisherLogin.resolve(reader, create="--create" in argv, upload=True)
-            if selection.edit_count + len(uploads) > channel.remaining:
-                raise ValueError("The selection exceeds the confirmed wiki write limit.")
-            channel._build = option("--patch")
-            channel._uploads = {name: file.sha256 for name, file in uploads.items()}
+        channel._build = approval.report["build"]
+        channel._uploads = {name: file.sha256 for name, file in selection.uploads.items()}
         channel.publishing = True
         return channel
 
@@ -90,27 +82,41 @@ class WikiChannel:
         after = content_digest(values["text"])
         if values.get("nocreate") == 1 and "title" not in values and "createonly" not in values:
             fields.update(("pageid", "baserevid", "nocreate"))
-            key = (values.get("pageid"), values.get("baserevid"), after)
+            target, revision = values.get("pageid"), values.get("baserevid")
         elif values.get("createonly") == 1 and "pageid" not in values and "nocreate" not in values:
             fields.update(("title", "createonly", "contentmodel"))
-            key = (values.get("title"), 0, after)
+            target, revision = values.get("title"), 0
         else:
             raise ValueError("Expected a revision-pinned edit or an approved creation.")
+        if not isinstance(target, (str, int)) or not isinstance(revision, int):
+            raise ValueError("Invalid target or base revision.")
+        key = (target, revision, after)
         if (
-            not isinstance(key[0], (str, int))
-            or not isinstance(key[1], int)
-            or values.keys() - fields
+            values.keys() - fields
             or key not in self._approved
+            or (not key[1] and values.get("contentmodel") != self._approved[key])
         ):
             raise ValueError("This change does not match the confirmed review.")
-        self._approved.remove((key[0], key[1], after))
+        del self._approved[key]
         self.remaining -= 1
 
     def exchange(self, method: str, values: dict) -> dict:
         if self.reader.closed:
             raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
         if method == "session":
-            return {"account": self.account, "title_limit": self.reader.title_limit}
+            return {
+                "account": self.account,
+                "title_limit": self.reader.title_limit,
+                "game": self.reader.game,
+            }
+        if (
+            method == "image"
+            and set(values) == {"url", "expected"}
+            and all(isinstance(v, str) for v in values.values())
+        ):
+            with self.reader.asset_session() as api:
+                data = api.image_bytes(values["url"], values["expected"])
+            return {"png": base64.b64encode(data).decode("ascii")}
         if method == "upload" and self.publishing and self._token and self.remaining:
             name = values.get("filename")
             if (

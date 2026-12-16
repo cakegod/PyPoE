@@ -5,8 +5,8 @@ from collections.abc import Iterable
 from PyPoE.export.draft import Draft
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.api import WikiAPI
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
 
 def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) -> set[int]:

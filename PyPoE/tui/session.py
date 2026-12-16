@@ -20,7 +20,7 @@ from PyPoE.game.source.builds import (
 from PyPoE.game.source.discovery import cached_roots, resolve_data_root
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.support.settings import Settings, validate
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal, read_stop
+from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
 
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
 LIVE_WIKI = "Live PoE2Wiki"
@@ -122,15 +122,16 @@ class ReaderLogin:
     title_limit: int
     rights: frozenset[str] = frozenset()
     api: WikiAPI | None = field(default=None, repr=False)
+    game: int = 2
     _lock: Lock = field(default_factory=Lock, init=False, repr=False)
     closed: bool = field(default=False, init=False)
 
     @classmethod
-    def connect(cls, user: str, password: str) -> ReaderLogin:
-        api = WikiAPI()
+    def connect(cls, user: str, password: str, game: int = 2) -> ReaderLogin:
+        api = WikiAPI() if game == 2 else WikiAPI(game)
         try:
             rights = api.login_reader(user, password)
-            return cls(user, password, api.title_limit, rights, api)
+            return cls(user, password, api.title_limit, rights, api, game)
         except BaseException:
             api.session.close()
             raise

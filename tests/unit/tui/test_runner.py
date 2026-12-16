@@ -8,7 +8,7 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.tui import runner
-from PyPoE.wiki.poe2.publishing.job_api import CHANNEL
+from PyPoE.wiki.job_api import CHANNEL
 
 
 def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monkeypatch):
@@ -182,7 +182,7 @@ def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypat
         return runner.Result(0, b"", b"")
 
     monkeypatch.setattr(runner, "_run", record)
-    args = ("release", "preview", "--live")
+    args = ("wiki", "compare", "--live")
     assert asyncio.run(runner.run_cli(args)).returncode == 0
     with pytest.raises(ValueError, match="Wiki account"):
         asyncio.run(runner.run_cli((*args, "--login-reader")))
@@ -209,7 +209,7 @@ time.sleep(30)
 
     async def exercise():
         monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-        job = asyncio.create_task(runner.run_cli(("release", "preview", "--live"), durable=True))
+        job = asyncio.create_task(runner.run_cli(("wiki", "compare", "--live"), durable=True))
         async with asyncio.timeout(5):
             while not ready.exists():
                 await asyncio.sleep(0.01)
@@ -237,10 +237,10 @@ def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
         return await spawn(sys.executable, "-c", "pass", **kwargs)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-    live = ("release", "preview", "--live")
+    live = ("wiki", "compare", "--live")
     asyncio.run(runner.run_cli((*live, "--login-reader"), reader=reader))
     asyncio.run(runner.run_cli(live, reader=reader))
-    asyncio.run(runner.run_cli(("release", "publish"), reader=reader))
+    asyncio.run(runner.run_cli(("wiki", "publish"), reader=reader))
     audit = ("wiki", "audit", "--live", "--login-reader")
     asyncio.run(runner.run_cli(audit, reader=reader))
     asyncio.run(runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader))
@@ -249,10 +249,11 @@ def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
 
 
 def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
-    from hashlib import sha256
 
-    from PyPoE.cli.contract import release_preview, release_publish
+    from PyPoE.cli.contract import release_preview
     from PyPoE.tui.session import PublisherLogin, ReaderLogin
+
+    from . import approved_request
 
     monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
     monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
@@ -276,17 +277,8 @@ def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
     preview = release_preview(
         "area", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=tmp_path, live=True
     )
-    approved = tmp_path / "approved"
-    approved.write_bytes(
-        b'{"topic":"areas","title":"Town","page_id":42,"revision":7,"before":"a","after":"b"}\n'
-    )
-    request = release_publish(
-        preview,
-        reviewed=approved,
-        digest=sha256(approved.read_bytes()).hexdigest(),
-        limit=2,
-        create=False,
-    )
+    request = approved_request(preview)
+    approved = request.approval
     spawn = asyncio.create_subprocess_exec
 
     async def child(*args, **kwargs):
@@ -299,16 +291,13 @@ def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     program = """
-from types import SimpleNamespace
-from PyPoE.wiki.poe2.publishing.job_api import JobAPI
-from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
+from PyPoE.wiki.job_api import JobAPI
+from PyPoE.wiki.api import Snapshot, WikiRefusal
 api = JobAPI.inherited()
-writer = ReleaseWriter(api, SimpleNamespace(publish=True, metadata={}), lambda: 1/0)
-writer.sign_in_for_checks()
+assert api.reader_name == "Test"
 assert not api.csrf
 assert api._request('POST', action='parse', text='example') == {'parse': {}}
-writer.authenticate()
+api.enable_edits()
 assert api.account == 'Test' and api.csrf == 'job'
 base = Snapshot('Town', 42, 7, 'a', 'now')
 for page, text in [(base,'other'), (Snapshot('New',0,0,'','now'),'b'), (Snapshot('Town',42,8,'a','now'),'b')]:
@@ -327,11 +316,11 @@ else:
 try:
     api.save(base, 'b', 'test')
 except ValueError as exc:
-    assert 'confirmed review' in str(exc)
+    assert 'not approved' in str(exc)
 else:
     raise AssertionError('repeated edit')
 """
-    from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
+    from PyPoE.wiki.api import WikiAPI, WikiRefusal
 
     api._reader = "Test"
     api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(api)
@@ -345,5 +334,5 @@ else:
     assert api._request.call_count == 3
     assert api._request.call_args.kwargs.get("token") == "local-only"
     approved.write_bytes(b" " + approved.read_bytes())
-    with pytest.raises(ValueError, match="file changed"):
+    with pytest.raises(ValueError, match="SHA-256"):
         asyncio.run(runner.run_publication(request, publisher))

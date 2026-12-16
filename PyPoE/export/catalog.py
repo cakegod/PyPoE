@@ -178,6 +178,7 @@ RESOURCES = {
         images=True,
     ),
     "module": Resource("Lua modules", formats=LUA, topic="modules", language=True),
+    "artwork": Resource("missing artwork", games=(2,), formats=("png",), topic="artwork"),
     "data": Resource("game tables", games=(2,), formats=LUA, topic="data"),
     "todo": Resource("maintenance tasks", games=(2,), formats=(), topic="todos"),
 }

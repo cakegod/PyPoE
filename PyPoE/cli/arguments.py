@@ -10,10 +10,11 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from difflib import get_close_matches
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import NoReturn, TextIO
 
 from PyPoE.support.atomic import atomic_output
+from PyPoE.support.atomic import new_directory as new_directory
+from PyPoE.support.atomic import require_new as require_new
 from PyPoE.support.diagnostics import console
 
 # Argparse parses subcommands in separate namespaces. Track explicit options
@@ -98,28 +99,6 @@ def json_needs_ascii(path: Path | None) -> bool:
     """Let JSON escape Unicode before a legacy stdout codec can lose or reject it."""
     encoding = getattr(sys.stdout, "encoding", None)
     return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
-
-
-def require_new(target: Path, label: str = "destination") -> None:
-    if target.exists() or target.is_symlink():
-        raise ValueError(f"{target} already exists. Choose a new {label}.")
-
-
-@contextmanager
-def new_directory(target: Path) -> Generator[Path]:
-    """Stage local drafts together. Only expose the folder once every file is closed."""
-    try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(prefix=".pypoe-", dir=target.parent) as temp:
-            staged = Path(temp) / "drafts"
-            staged.mkdir()
-            yield staged
-            require_new(target)
-            staged.rename(target)
-    except OSError as exc:
-        raise ValueError(
-            f"Export incomplete. Could not save {target}. {exc.strerror or exc}"
-        ) from exc
 
 
 def page_filename(name: str | None, fallback: str) -> str:
@@ -327,7 +306,7 @@ class CommandParser(argparse.ArgumentParser):
             if message.startswith("the following"):
                 message = "missing " + message.split(": ", 1)[1]
             # Do not suggest a write command as a shortcut for a missing plan.
-            if self.epilog and self.prog not in {"pypoe wiki apply", "pypoe release publish"}:
+            if self.epilog and self.prog != "pypoe wiki publish":
                 example = next(
                     (
                         line.strip()

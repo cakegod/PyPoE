@@ -44,7 +44,7 @@ def _command_id(path):
 
 
 @pytest.mark.parametrize(
-    "path", [(), ("config",), ("wiki", "apply"), ("table", "export")], ids=_command_id
+    "path", [(), ("config",), ("wiki", "publish"), ("table", "export")], ids=_command_id
 )
 @pytest.mark.parametrize("profile", [None, b"[Config\nbroken"], ids=["absent", "corrupt"])
 def test_help_paths_match_flags_without_loading_settings(
@@ -75,21 +75,21 @@ def test_help_paths_match_flags_without_loading_settings(
 @pytest.mark.parametrize("extra", ["edits.json", "--publish", "--"])
 def test_help_cannot_execute_an_action(extra, capsys):
     with pytest.raises(SystemExit) as exit_info:
-        main_cli(["help", "wiki", "apply", extra])
+        main_cli(["help", "wiki", "publish", extra])
     assert exit_info.value.code == 2
-    assert "pypoe wiki apply --help" in capsys.readouterr().err
+    assert "pypoe wiki publish --help" in capsys.readouterr().err
 
 
 def test_usage_includes_required_flags_and_names(capsys):
     main_cli(["help", "schema", "generate"])
     usage = capsys.readouterr().out.splitlines()[0]
     assert "(--upstream | SOURCE)" in usage and "-o FILE" not in usage
-    main_cli(["help", "wiki", "preview"])
+    main_cli(["help", "wiki", "compare"])
     usage = capsys.readouterr().out.splitlines()[0]
-    assert "PAGE [PAGE ...]" in usage and "--live" in usage
-    main_cli(["help", "release", "publish"])
+    assert "--wiki-snapshot FILE" in usage and "--live" in usage
+    main_cli(["help", "wiki", "publish"])
     usage = capsys.readouterr().out.splitlines()[0]
-    assert "(--topic TOPIC | --all)" in usage and "--patch BUILD" in usage and "--limit N" in usage
+    assert "APPROVAL" in usage and "--sha256 HASH" in usage
 
 
 @pytest.mark.parametrize(
@@ -102,7 +102,7 @@ def test_usage_includes_required_flags_and_names(capsys):
         ("build", "download"),
         ("gem",),
         ("wiki",),
-        ("release", "preview"),
+        ("wiki", "compare"),
     ],
     ids=_command_id,
 )
@@ -182,7 +182,7 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path):
         (["gem", "inspect"], 'pypoe gem inspect "Ice Nova"'),
         (["item", "export", "--filter-name", "["], "invalid regular expression"),
         (["item", "export", "--filter-id", ""], "give a pattern"),
-        (["wiki", "apply"], "pypoe wiki apply --help"),
+        (["wiki", "publish"], "pypoe wiki publish --help"),
     ],
 )
 def test_input_errors_offer_a_local_fix(words, hint, capsys):
@@ -224,8 +224,8 @@ def test_unknown_flag_values_are_not_repeated(prefix, args, capsys):
         ["--config", "a", "config", "get", "language", "--config=b"],
         ["--quiet", "unique", "-q", "find", "hail"],
         ["unique", "export", "-oone", "--output=two", "Widowhail"],
-        ["release", "publish", "--limit", "1", "--limit=50"],
-        ["release", "preview", "--live", "--state-dir", "a", "--state-dir", "b"],
+        ["wiki", "publish", "--limit", "1", "--limit=50"],
+        ["wiki", "compare", "--live", "--state-dir", "a", "--state-dir", "b"],
     ],
 )
 def test_duplicate_options_stop_before_dispatch(words, monkeypatch, capsys):
@@ -321,11 +321,11 @@ def test_clusters_stop_at_a_value_or_literal_operand():
         (["start"], "--data-dir"),
         (["site", "export", "--live"], "--output-dir"),
         (
-            ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "1"],
+            ["wiki", "compare", "--live"],
             "--data-dir",
         ),
         (
-            ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "1"],
+            ["wiki", "compare", "--live"],
             "--state-dir",
         ),
     ],
@@ -333,8 +333,8 @@ def test_clusters_stop_at_a_value_or_literal_operand():
 def test_blank_directory_rejected_before_any_effect(words, option, blank, monkeypatch, capsys):
     effect = Mock(side_effect=AssertionError("unexpected side effect"))
     for name in (
-        "PyPoE.cli.commands.wiki_release.ReleaseLog",
-        "PyPoE.wiki.poe2.publishing.update_api.WikiAPI",
+        "PyPoE.wiki.workflow.ReleaseLog",
+        "PyPoE.wiki.api.WikiAPI",
         "PyPoE.game.source.fetch.latest_build",
         "PyPoE.game.source.fetch.fetch",
     ):
@@ -352,7 +352,7 @@ def test_explicit_current_directory_and_empty_search_are_valid():
     search = parser.parse_args(["item", "find", "", "--data-dir", "."])
     assert search.query == "" and search.data_dir == "."
     assert parser.parse_args(["build", "verify", "--cache-dir", "."]).cache == Path(".")
-    preview = parser.parse_args(["release", "preview", "--live", "--state-dir", "."])
+    preview = parser.parse_args(["wiki", "compare", "--live", "--state-dir", "."])
     assert preview.output == Path(".")
 
 
@@ -361,14 +361,14 @@ def test_explicit_current_directory_and_empty_search_are_valid():
     [
         ["build", "download"],
         ["build", "download", "--latest"],
-        ["wiki", "preview", "--live", "Crude Bow"],
-        ["wiki", "apply", "plan.json"],
-        ["wiki", "assets", "--live", "--output-dir", "new-art", "Ice Nova"],
-        ["wiki", "upload-assets", "art", "--all-missing"],
+        ["wiki", "compare", "--live", "--page", "Crude Bow"],
+        ["wiki", "publish", "approved.json", "--sha256", "f" * 64],
+        ["wiki", "compare", "--topic", "artwork", "--live", "--page", "Ice Nova"],
+        ["wiki", "verify", "run"],
+        ["wiki", "login"],
         ["wiki", "audit", "--live"],
         ["site", "export", "--live"],
-        ["release", "preview", "--live"],
-        ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "1"],
+        ["wiki", "compare", "--live"],
         ["schema", "generate", "--upstream", "-o", "schema.py"],
         ["schema", "generate", "https://example.invalid/schema", "-o", "schema.py"],
         ["gem", "package", "--allow-download", "--output-dir", "art", "Ice Nova"],
@@ -385,16 +385,16 @@ def test_offline_rejects_all_network_modes_before_dispatch(args, monkeypatch, ca
 @pytest.mark.parametrize(
     "args",
     [
-        ["wiki", "preview", "Crude Bow"],
+        ["wiki", "compare", "--page", "Crude Bow"],
         ["wiki", "audit"],
-        ["release", "preview"],
-        ["release", "publish", "--patch", "1.0.0.1", "--limit", "1"],
-        ["release", "publish", "--patch", "1.0.0.1", "--all"],
-        ["release", "publish", "--topic", "gem", "--limit", "1"],
-        ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--limit", "0"],
-        ["release", "publish", "--patch", "1.0.0.1", "--topic", "gem", "--all", "--limit", "1"],
-        ["release", "publish", "--patch", "1.0.0.1", "--all", "--limit", "1", "--batch-size", "51"],
-        ["release", "preview", "--wiki-snapshot", "saved.jsonl", "--live"],
+        ["wiki", "compare"],
+        ["wiki", "publish", "approval.json"],
+        ["wiki", "publish", "--sha256", "f" * 64],
+        ["wiki", "publish", "approval", "--sha256", "f" * 64, "--limit", "0"],
+        ["wiki", "publish", "approval", "--sha256", "f" * 64, "--batch-size", "51"],
+        ["wiki", "publish", "approval", "--sha256", "f" * 64, "--create"],
+        ["wiki", "compare", "--live", "--topic", "gem", "--all"],
+        ["wiki", "compare", "--wiki-snapshot", "saved.jsonl", "--live"],
         ["schema", "generate", "-o", "schema.py"],
         ["build", "verify", "--latest"],
         ["build", "verify", "--force"],

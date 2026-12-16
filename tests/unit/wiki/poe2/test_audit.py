@@ -7,9 +7,9 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.cli.frontend import main_cli
+from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
 from PyPoE.wiki.poe2.publishing import audit
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki, import_wiki, read_snapshot
+from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
 
 GEM = Snapshot(
     "Falling Thunder",
@@ -102,6 +102,8 @@ def test_snapshot_resolves_redirects_loops_and_namespace_titles():
     result = pages.snapshots(["Thunder", "falling_Thunder", "Bad", "Gone", "modifier:fire"])
     assert result["Thunder"] == result["falling_Thunder"] == GEM
     assert result["Bad"] is result["Gone"] is None
+    assert result["modifier:fire"] is None
+    result = SnapshotWiki([GEM], complete=[10004]).snapshots(["modifier:fire"])
     assert result["modifier:fire"] == Snapshot("Modifier:Fire", 0, 0, "", "now", 10004)
     assert list(pages.listings("allpages", apnamespace=0)) == [{"title": "Falling Thunder"}]
     with pytest.raises(ValueError, match="read-only"):
@@ -156,8 +158,8 @@ def test_no_publish_from_an_archive(tmp_path, capsys):
     path = tmp_path / "saved.jsonl"
     path.write_text(json.dumps(asdict(GEM)))
     args = [
-        "release",
-        "preview",
+        "wiki",
+        "compare",
         "--topic",
         "todo",
         "--wiki-snapshot",
@@ -169,7 +171,9 @@ def test_no_publish_from_an_archive(tmp_path, capsys):
     preview = capsys.readouterr()
     assert "Snapshot preview only" in preview.out and "--publish" not in preview.out
     with pytest.raises(SystemExit) as exc:
-        main_cli(["release", "publish", "--patch", "1.0.0.1", "--limit", "2", *args[2:]])
+        main_cli(
+            ["wiki", "publish", "approved.json", "--sha256", "a" * 64, "--wiki-snapshot", str(path)]
+        )
     assert exc.value.code == 2 and "--wiki-snapshot" in capsys.readouterr().err
 
     path.write_text("{")
@@ -273,7 +277,9 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, mo
 
 
 def test_authenticated_audit_reuses_read_limits_without_an_edit_token(monkeypatch, tmp_path):
-    api = Mock(title_limit=500, list_limit=5000)
+    from PyPoE.wiki.sites import POE2
+
+    api = Mock(title_limit=500, list_limit=5000, site=POE2)
     api.listings.return_value = []
     monkeypatch.setattr(audit, "WikiAPI", lambda: api)
     monkeypatch.setattr(audit, "import_wiki", lambda *args: iter([GEM]))

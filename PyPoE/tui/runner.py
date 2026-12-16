@@ -125,7 +125,7 @@ async def run_cli(
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
     environment = _RUNTIME_PATHS
     if (
-        argv[:3] in {("release", "preview", "--live"), ("wiki", "audit", "--live")}
+        argv[:3] in {("wiki", "compare", "--live"), ("wiki", "audit", "--live")}
         and "--login-reader" in argv
         and not {"--offline", "--wiki-snapshot"}.intersection(argv)
     ):
@@ -137,18 +137,8 @@ async def run_cli(
 
 async def run_publication(request: ReleasePublication, publisher: PublisherLogin) -> Result:
     """Only the confirmed release CLI can request reviewed edits."""
-    argv = request.argv
-    if (
-        argv[:2] != ("release", "publish")
-        or not {"--reviewed", "--reviewed-sha256", "--topic", "--limit", "--no-input"} <= set(argv)
-        or {"--install-site", "--all", "--offline", "--wiki-snapshot"}.intersection(argv)
-    ):
-        raise ValueError("Expected a limited, reviewed article publication.")
-    reader = publisher.reader
-    create = "--create" in argv
-    PublisherLogin.resolve(reader, create=create)
-    channel = await asyncio.to_thread(WikiChannel.reviewed, reader, argv)
-    return await _run(argv, True, _RUNTIME_PATHS, channel=channel)
+    channel = await asyncio.to_thread(WikiChannel.reviewed, publisher.reader, request)
+    return await _run(request.argv, True, _RUNTIME_PATHS, channel=channel)
 
 
 async def _run(

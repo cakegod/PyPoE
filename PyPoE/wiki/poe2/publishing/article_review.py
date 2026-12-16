@@ -219,6 +219,58 @@ def article_diff(before: str, after: str) -> str:
     )
 
 
+def selected_fields(
+    existing: Mapping[str, str], candidate: Mapping[str, object], requested: Sequence[str]
+) -> list[str]:
+    gem = existing["class_id"] in GEM_CLASSES
+    after = {key: str(value).strip() for key, value in candidate.items() if value is not None}
+    if len(set(requested)) != len(requested):
+        raise ValueError("Select a field at most once")
+    if requested:
+        for key in requested:
+            if not editable_field(key, gem=gem) or not after.get(key):
+                raise ValueError(f"{key} is not a supported field with a generated value")
+        selected = set(requested)
+    else:
+        selected = {
+            key
+            for key in existing
+            if editable_field(key, gem=gem)
+            and after.get(key)
+            and after[key] != existing[key]
+            and "<!--" not in existing[key]
+            and not re.fullmatch(r"level\d+", key)
+            and not key.startswith("quality_type")
+        }
+
+    # ID/value pairs, cost vectors and quality groups must stay aligned.
+    # A removed dependency can make another selected field unsafe.
+    def dependencies(key: str) -> list[str]:
+        if group := re.match(r"quality_type\d+_", key):
+            return [k for k in existing.keys() | after.keys() if k.startswith(group[0])]
+        if match := re.fullmatch(r"(.+stat\d+_)(id|value)", key):
+            return [match[1] + ("value" if match[2] == "id" else "id")]
+        if key.endswith("_cost_amounts"):
+            return ["static_cost_types"]
+        if key == "static_cost_types":
+            return [k for k in existing.keys() | after.keys() if k.endswith("_cost_amounts")]
+        return []
+
+    while blocked := {
+        key
+        for key in selected
+        if any(
+            dep not in selected and existing.get(dep) != after.get(dep) for dep in dependencies(key)
+        )
+    }:
+        if requested:
+            raise ValueError(
+                f"{', '.join(sorted(blocked))} and related fields must be reviewed together"
+            )
+        selected -= blocked
+    return sorted(selected)
+
+
 def review_article(
     article: str,
     generated: Mapping[str, object],

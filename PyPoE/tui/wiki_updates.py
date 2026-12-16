@@ -34,9 +34,9 @@ from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import LIVE_WIKI, Session, Source
 from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
-from PyPoE.wiki.poe2.publishing.release import TOPICS as RELEASE_TOPICS
-from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
-from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS, ARTWORK_TOPICS
+from PyPoE.wiki.release import TOPICS as RELEASE_TOPICS
+from PyPoE.wiki.release.review import Decision, Review, SavedSelection
+from PyPoE.wiki.release.selection import ARTICLE_TOPICS, ARTWORK_TOPICS
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 TOPICS = {
     key: (SCOPES[key].label if key in SCOPES else RESOURCES[key].label)
     for key in RELEASE_TOPICS
-    if key not in {"unique", "todo"}
+    if key not in {"unique", "todo", "artwork"}
 }
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
@@ -545,7 +545,7 @@ class WikiTask(AppearanceScreen[str | None]):
                         "Clear dump" if self.seed_dump else "Choose dump",
                     )
                 )
-            if self.articles or self.topic == "data":
+            if self.articles or self.topic in {"data", "module"}:
                 rows.append(
                     field(
                         "create",

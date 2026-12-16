@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from defusedxml import ElementTree as ET
 
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot
+from PyPoE.wiki.api import API_URL, Snapshot
 
 
 def _pages(path: Path) -> Iterator[Snapshot]:

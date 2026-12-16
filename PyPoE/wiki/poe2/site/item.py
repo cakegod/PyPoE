@@ -3,8 +3,8 @@
 import re
 from collections import Counter
 
+from PyPoE.wiki.api import WikiAPI, _batches
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, _batches
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
 from PyPoE.wiki.poe2.site.tags import tag_rows
 

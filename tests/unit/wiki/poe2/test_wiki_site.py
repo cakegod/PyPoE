@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
 
 
@@ -108,8 +108,8 @@ def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display():
 
 
 def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale_labels():
-    from PyPoE.wiki.poe2.publishing.release.log import Change
     from PyPoE.wiki.poe2.site import preview_modifiers
+    from PyPoE.wiki.release.log import Change
 
     api = Mock()
     base = Snapshot("Modifier:One", 0, 0, "", "now", 10004)

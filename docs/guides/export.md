@@ -34,7 +34,7 @@ like `--game`. Exit status 2 means invalid syntax; 1 means the task failed.
 resource and `find`. Reverse `export RESOURCE`; use `module export` for Lua
 modules and `batch export` for the whole suite. Replace `--split -o DIR` with
 `--output-dir DIR`. Use `config show` instead of `settings`. The old `update`
-group is split into [wiki, site and release actions](release.md). Regenerate
+group is split into [wiki review and site actions](release.md). Regenerate
 shell completion scripts after upgrading.
 
 Two old gem commands still parse **but produce different output**:
@@ -181,7 +181,7 @@ Wiki to go straight to an export. Check the build and
 language. **Details** shows full paths. Select **Format** and press **Enter**
 to switch formats where available.
 
-| PoE 2 topic | Files | CLI release topic |
+| PoE 2 topic | Files | CLI comparison topic |
 | --- | --- | --- |
 | Gems | Wikitext and gem audit | `gem` |
 | Base items | Wikitext or Lua | `item` |

@@ -53,10 +53,12 @@ class Readout(ModalScreen[None]):
         outcome: str = "",
         diff: bool = False,
         kind: str = "file",
+        pictures: list[tuple[Path, dict]] | None = None,
     ) -> None:
         super().__init__()
         self.heading = title
         self.kind = kind
+        self.pictures = pictures
         self.data = data
         self.report = report
         self.outcome = outcome
@@ -68,7 +70,12 @@ class Readout(ModalScreen[None]):
         self.heading_bar = HeaderLine(plain_text(self.heading), self.outcome or self.kind)
         yield self.heading_bar
         self.content_text = Static(markup=False)
-        self.panel = Document(self.content_text, id="messages")
+        children = []
+        if self.pictures:
+            from PyPoE.tui.picture import Picture
+
+            children.extend(Picture(folder, row) for folder, row in self.pictures)
+        self.panel = Document(*children, self.content_text, id="messages")
         yield self.panel
         self.keys = KeyBar(id="keys")
         yield self.keys

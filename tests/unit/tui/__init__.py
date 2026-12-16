@@ -31,3 +31,58 @@ async def toggle_setting(app, pilot, key, presses=1):
     await pilot.press("end", "enter")
     await pilot.pause()
     assert app.screen is not menu
+
+
+def review_metadata(root):
+    from PyPoE.wiki.sites import POE2
+
+    return {
+        "site": POE2.api,
+        "game": 2,
+        "bundle_index_sha256": "a" * 64,
+        "language": "English",
+        "create": False,
+        "data_dir": str(root),
+    }
+
+
+def approved_request(preview, **overrides):
+    import json
+
+    from PyPoE.cli.contract import release_publish
+    from PyPoE.wiki.release.approval import approve
+    from PyPoE.wiki.release.review import Review
+
+    folder = preview.directory
+    folder.mkdir(parents=True)
+    metadata = {
+        **review_metadata(preview.data_dir),
+        "run_id": folder.name,
+        "mode": "preview",
+        "build": preview.patch,
+        "topics": ["areas"],
+        "counts": {},
+        "completed": True,
+    }
+    preview.report.write_text(json.dumps(metadata))
+    (folder / "todos.jsonl").touch()
+    (folder / "plan.jsonl").write_text(
+        json.dumps(
+            {
+                "topic": "areas",
+                "title": "Town",
+                "identity": "Town",
+                "page_id": 42,
+                "revision": 7,
+                "before": "a",
+                "after": "b",
+                **overrides,
+            }
+        )
+        + "\n"
+    )
+    review = Review.read(folder)
+    approval = approve(review, review.changes)
+    return release_publish(
+        preview, approval=approval.path, digest=approval.digest, limit=approval.limit, create=False
+    )

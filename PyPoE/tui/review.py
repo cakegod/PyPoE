@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -23,15 +24,15 @@ from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import LIVE_WIKI
-from PyPoE.wiki.poe2.publishing.release import TOPICS
-from PyPoE.wiki.poe2.publishing.release.review import (
+from PyPoE.wiki.release import TOPICS
+from PyPoE.wiki.release.review import (
     VERIFIED_STATUSES,
     Decision,
     PublicationStatus,
     Review,
     SavedSelection,
 )
-from PyPoE.wiki.poe2.publishing.release.shared_icons import is_shared_icon, shared_icons
+from PyPoE.wiki.release.shared_icons import shared_icons
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -115,7 +116,8 @@ def publish_label(changes) -> str:
     files = len({file.name for row in changes for file in row.uploads})
     parts = []
     if edits:
-        parts.append(f"Publish {count_text(edits, 'article')}")
+        noun = "page" if any(d.topic in {"data", "modules"} for d in changes) else "article"
+        parts.append(f"Publish {count_text(edits, noun)}")
     if files:
         verb = "upload" if edits else "Upload"
         parts.append(f"{verb} {count_text(files, 'PNG')}")
@@ -123,6 +125,7 @@ def publish_label(changes) -> str:
 
 
 _ROW_GLYPHS = {
+    PublicationStatus.PENDING.casefold(): "warning",
     PublicationStatus.PUBLISHED.casefold(): "success",
     PublicationStatus.CURRENT.casefold(): "success",
     PublicationStatus.ARTWORK_VERIFIED.casefold(): "success",
@@ -173,7 +176,16 @@ class ReviewScreen(AppearanceScreen[None]):
 
     @property
     def help_text(self) -> str:
-        text = "Filter by article title or status. Warnings include missing articles."
+        if self.artwork:
+            return (
+                "Enter opens the local PNG and its sources. Filter by filename, article or status. "
+                + (
+                    "Mark missing files with Space. For duplicate images, choose one name. Existing files are kept."
+                    if self.selectable
+                    else "This saved preview is read-only. Compare online before uploading."
+                )
+            )
+        text = "Filter by title or status. Warnings include missing pages."
         if not self.selectable:
             return text + " This report is read-only."
         text += " Mark all applies to matching changes across pages. Save review keeps your marks locally."
@@ -213,6 +225,17 @@ class ReviewScreen(AppearanceScreen[None]):
     ):
         super().__init__()
         self.review = review
+        self.artwork = review.report.get("topics") == ["artwork"]
+        self.noun = (
+            "file"
+            if self.artwork
+            else "page"
+            if set(review.report.get("topics", ())) & {"modules", "data"}
+            else "article"
+        )
+        self.duplicates = (
+            Counter(f.sha256 for d in review.changes for f in d.uploads) if self.artwork else {}
+        )
         self.exit_code = exit_code
         self.error = error
         self.outcomes = outcomes
@@ -228,6 +251,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.shared = shared_icons(self.remaining)
         self.legacy_artwork = (
             history
+            and self.noun == "article"
             and "artwork" not in review.report
             and "snapshot" not in review.report
             and not any(row.uploads for row in review.changes)
@@ -284,6 +308,12 @@ class ReviewScreen(AppearanceScreen[None]):
             info, level = publication_summary(self.outcomes)
         elif not self.review.completed or self.exit_code:
             info, level = "Comparison incomplete · Check the errors", "error"
+        elif self.artwork and self.review.references and not self.remaining and not self.problems:
+            info = (
+                "Local files · Enter to view a PNG."
+                if self.history
+                else "All files are present. Enter to inspect a PNG."
+            )
         elif not self.remaining and not self.problems:
             current = sum(c.get("current", 0) for c in report.get("counts", {}).values())
             info = (
@@ -329,7 +359,11 @@ class ReviewScreen(AppearanceScreen[None]):
         self.batch_actions = ReviewActions(id="batch", markup=False)
         yield self.batch_actions
         self.search = Input(
-            placeholder="Filter by title or status", id="query", select_on_focus=False
+            placeholder="Filter by filename, article or status"
+            if self.artwork
+            else "Filter by title or status",
+            id="query",
+            select_on_focus=False,
         )
         self.search.display = False
         self.results.search_field = self.batch_actions.search_field = self.search
@@ -365,7 +399,12 @@ class ReviewScreen(AppearanceScreen[None]):
         self.uncertain.update(
             (row.topic, row.title)
             for row in results
-            if row.status in {PublicationStatus.UNVERIFIED, PublicationStatus.SAVED_WITH_ERRORS}
+            if row.status
+            in {
+                PublicationStatus.UNVERIFIED,
+                PublicationStatus.SAVED_WITH_ERRORS,
+                PublicationStatus.PENDING,
+            }
         )
         # A partial run can contain both edited and failed pages in plan.jsonl.
         resolved = {(row.topic, row.title) for row in results if row.status in VERIFIED_STATUSES}
@@ -424,7 +463,7 @@ class ReviewScreen(AppearanceScreen[None]):
     @property
     def unsaved_marks(self) -> str:
         if self.chosen != self.original_marks:
-            return "Unsaved changes to article marks will be lost."
+            return f"Unsaved changes to {self.noun} marks will be lost."
         return ""
 
     def action_files(self) -> None:
@@ -457,13 +496,25 @@ class ReviewScreen(AppearanceScreen[None]):
             return
         entry = self.entries[self.start + index]
         if entry.selectable:
+            if self.artwork and entry not in self.chosen:
+                self.chosen = {
+                    row for row in self.chosen if row.uploads[0].sha256 != entry.uploads[0].sha256
+                }
             self.chosen.symmetric_difference_update([entry])
             self.redraw_selection()
+
+    def bulk_rows(self) -> set[Decision]:
+        return {row for row in self.entries if row.selectable and not self.duplicate(row)}
+
+    def duplicate(self, row: Decision) -> bool:
+        return bool(
+            self.artwork and row.uploads and self.duplicates.get(row.uploads[0].sha256, 0) > 1
+        )
 
     def action_mark_filtered(self) -> None:
         if not self.selectable or self.app.write_task:
             return
-        rows = {e for e in self.entries if e.selectable}
+        rows = self.bulk_rows()
         if rows <= self.chosen:
             self.chosen -= rows
         else:
@@ -485,7 +536,12 @@ class ReviewScreen(AppearanceScreen[None]):
 
     @property
     def can_resume(self) -> bool:
-        return self.selectable and not self.can_publish and not self.app.session.offline
+        return (
+            self.selectable
+            and self.noun == "article"
+            and not self.can_publish
+            and not self.app.session.offline
+        )
 
     def reveal_hidden(self) -> bool:
         if hidden := self.chosen.difference(self.entries):
@@ -504,10 +560,8 @@ class ReviewScreen(AppearanceScreen[None]):
                 return
             rows = tuple(row for row in self.remaining if row in self.chosen)
             saved = self.saved if self.chosen == self.original_marks else None
-            topic = (
-                "implicit"
-                if self.review.report.get("scope") == "implicit"
-                else next(k for k, v in TOPICS.items() if v == rows[0].topic)
+            topic = self.review.report.get("scope") or next(
+                k for k, v in TOPICS.items() if v == rows[0].topic
             )
             self.app.push_screen(
                 WikiTask(
@@ -521,25 +575,6 @@ class ReviewScreen(AppearanceScreen[None]):
                 )
             )
 
-    def publication_rows(self) -> list[Decision]:
-        """Offer link-only repairs for existing articles sharing a selected image."""
-        selected = {f.sha256 for row in self.chosen for f in row.uploads if f.sha256 in self.shared}
-        return [
-            row
-            for row in self.remaining
-            if row in self.chosen
-            or (
-                row.status == "Artwork"
-                and len(row.uploads) == 1
-                and (file := row.uploads[0])
-                and is_shared_icon(row.topic, file.name)
-                and file.name in self.shared.get(file.sha256, ())
-                and file.sha256 in selected
-                and not row.artwork_notes
-                and (row.topic, row.title) not in self.uncertain
-            )
-        ]
-
     def start_selection(self, *, publish: bool) -> None:
         if not self.selectable or self.app.write_task or self.reveal_hidden():
             return
@@ -549,13 +584,11 @@ class ReviewScreen(AppearanceScreen[None]):
         if publish and self.can_publish and self.preview:
             from PyPoE.tui.publish import PublishBatch, SharedIconPicker
 
-            changes = self.publication_rows()
+            changes = [r for r in self.remaining if r in self.chosen]
             if groups := shared_icons(changes):
                 self.app.push_screen(SharedIconPicker(self.preview, self, changes, groups))
             else:
-                self.app.push_screen(
-                    PublishBatch(self.preview, self, [r for r in changes if r in self.chosen])
-                )
+                self.app.push_screen(PublishBatch(self.preview, self, changes))
         else:
             self.app.write_task = asyncio.create_task(self.save_selection())
 
@@ -609,7 +642,11 @@ class ReviewScreen(AppearanceScreen[None]):
     def display_status(self, entry: Decision) -> str:
         if entry.status == "artwork_needed":
             return "Needs art"
-        return entry.status.capitalize()
+        return (
+            entry.status.replace("_", " ").capitalize()
+            if not (self.artwork and entry.status == "Artwork")
+            else "Missing"
+        )
 
     def label(self, entry: Decision) -> str:
         return f"{self.display_status(entry):<10} {entry.title}{self.artwork_label(entry)}"
@@ -617,6 +654,8 @@ class ReviewScreen(AppearanceScreen[None]):
     def artwork_label(self, entry: Decision) -> str:
         if entry.outcome:
             return ""
+        if self.artwork:
+            return " · Same PNG, choose one name" if self.duplicate(entry) else ""
         shared = sum(file.sha256 in self.shared for file in entry.uploads)
         other = len(entry.uploads) - shared
         label = " · Shared icon" if shared else ""
@@ -639,12 +678,22 @@ class ReviewScreen(AppearanceScreen[None]):
         elif self.mode == "changes":
             self.entries = list(self.remaining)
         else:
-            self.entries = [*self.problems, *self.remaining]
+            self.entries = [*self.problems, *self.remaining, *self.review.references]
         self.total = len(self.entries)
         position = 0
         if terms := self.query_text.casefold().split():
             self.entries = [
-                e for e in self.entries if all(term in self.label(e).casefold() for term in terms)
+                e
+                for e in self.entries
+                if all(
+                    term
+                    in (
+                        self.label(e)
+                        + " "
+                        + " ".join(self.review.images.get(e.title, {}).get("owners", []))
+                    ).casefold()
+                    for term in terms
+                )
             ]
         elif (previous := self.positions.get(self.mode)) and previous in self.entries:
             position = self.entries.index(previous)
@@ -683,7 +732,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.results.highlighted = index if visible else None
         self.results.call_after_refresh(self.results.scroll_to_highlight)
         hidden = len(self.chosen.difference(self.entries)) if self.chosen else 0
-        noun = {"warnings": "warning", "all": "article", "changes": "change"}[self.mode]
+        noun = {"warnings": "warning", "all": self.noun, "changes": "change"}[self.mode]
         title = count_text(self.total, noun)
         if len(visible) < len(self.entries):
             page = f"{start + 1:,}-{start + len(visible):,} of {len(self.entries):,}"
@@ -713,9 +762,9 @@ class ReviewScreen(AppearanceScreen[None]):
             if hidden:
                 add("show", f"Show {count_text(hidden, 'hidden mark')}")
             elif self.chosen:
-                label = count_text(len(self.chosen), "article")
+                label = count_text(len(self.chosen), self.noun)
                 if self.can_publish:
-                    if groups := shared_icons(self.publication_rows()):
+                    if groups := shared_icons(self.chosen):
                         label = (
                             "Choose shared icon name"
                             if len(groups) == 1
@@ -731,13 +780,14 @@ class ReviewScreen(AppearanceScreen[None]):
                 capacity = 1 if self.app.session.offline else 2
                 actions.extend([None] * (capacity - len(actions)))
 
-            if self.problems and self.remaining and self.mode == self.initial_mode:
-                add("warnings", f"Warnings ({len(self.problems):,})")
-                if self.mode != "all":
-                    add("all", "All articles")
+            if self.remaining and self.mode == self.initial_mode:
+                if self.problems:
+                    add("warnings", f"Warnings ({len(self.problems):,})")
+                if self.mode != "all" and (self.problems or self.review.references):
+                    add("all", f"All {self.noun}s")
 
             if self.selectable:
-                rows = {row for row in self.entries if row.selectable}
+                rows = self.bulk_rows()
                 verb = "Unmark" if rows <= self.chosen else "Mark"
                 if bulk := self.results.bulk_action(verb, len(rows)):
                     actions.append(bulk)
@@ -831,10 +881,16 @@ class ReviewScreen(AppearanceScreen[None]):
         entry = self.entries[self.start + event.option_index]
         outcome = row_glyph(self.display_status(entry)) if self.outcomes is not None else ""
         self.reader.open(
-            "Opening article diff…",
-            lambda: entry.detail(summarize=True),
+            "Opening review…",
+            lambda: self.review.detail(entry),
             lambda detail: self.app.push_screen(
-                Readout(self.label(entry), detail, outcome=outcome, diff=entry.selectable)
+                Readout(
+                    self.label(entry),
+                    detail,
+                    outcome=outcome,
+                    diff=entry.selectable,
+                    pictures=self.review.pictures(entry),
+                )
             ),
             lambda error: self.app.push_screen(Readout("Could not read the record", error)),
         )

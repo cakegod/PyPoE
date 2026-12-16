@@ -32,7 +32,6 @@ _OUTPUT = "-o/--output --output-dir"
 _PAGE = f"name* --id[] --rows:2 --all:0 {_SOURCE} {_OUTPUT} --format"
 _IMAGES = "--images-dir --image-format"
 _GEM = f"gem? --id {_SOURCE}"
-_RELEASE = "--allow-download:0 --data-dir --state-dir --topic[] --all:0 --create:0 --install-site:0 --reviewed --reviewed-sha256 --run-id --cache-file"
 _BUILD = "--game --cache-dir --table[] --patch"
 
 # Local argument spellings and cardinality for the public command tree.
@@ -66,14 +65,12 @@ _ROUTES = {
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
     "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
-    "wiki login": "--forget:0",
-    "wiki preview": "pages+ --live:0! --login-reader:0 --patch --field[] --save-plan --assets-dir --allow-download:0 --check-existing:0",
-    "wiki assets": f"--live:0! --login-reader:0 {_SOURCE} pages* --draft[] --mapping[] --output-dir! --allow-download:0 --check-existing:0",
-    "wiki upload-assets": "folder --file[] --all-missing:0 --no-input:0",
-    "wiki apply": "plan --no-input:0",
+    "wiki login": "--forget:0 --game",
+    "wiki compare": "--game --patch --data-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file --discovery --seed-dump --allow-download:0 --state-dir --run-id --topic[] --all:0 --create:0 --marks --marks-sha256 --page[] --field[] --draft[] --mapping[] --check-existing:0",
+    "wiki review": "run --diff:0 --page --approve[] --approve-all:0 --approve-marks --icon[]",
+    "wiki publish": "approval --sha256! --limit --batch-size --no-input:0 --run-id",
+    "wiki verify": "run --login-reader:0 --run-id",
     "wiki audit": "--output-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file",
-    "release preview": f"{_RELEASE} --patch --live:0 --login-reader:0 --discovery --seed-dump --wiki-snapshot",
-    "release publish": f"{_RELEASE} --patch! --limit! --batch-size --no-input:0",
     "site export": "--output-dir --live:0",
     "config show": "",
     "config get": "key",
@@ -122,7 +119,7 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         "-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion".split()
     )
     assert _inventory(_parser()) == expected
-    assert len(_ROUTES) == 42
+    assert len(_ROUTES) == 40
     assert all(len(route.split()) == 2 for route in _ROUTES if route not in {"start", "tui"})
 
 
@@ -139,7 +136,7 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument():
         ("tui table", "--game", (1, 2), 2),
         # None defers resolution to the terminal's saved language or English.
         ("tui table", "--language", None, None),
-        ("release publish", "--batch-size", range(1, 51), 25),
+        ("wiki publish", "--batch-size", range(1, 51), 25),
     ],
 )
 def test_choice_and_default_contract(route, flag, choices, default):
@@ -229,10 +226,10 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
     )
     args = _parser().parse_args(request.argv)
     assert args.snapshot == tmp_path / "--pages.jsonl.gz"
-    assert args.reviewed == tmp_path / "approved changes.jsonl"
-    assert args.reviewed_sha256 == "b" * 64
+    assert args.marks == tmp_path / "approved changes.jsonl"
+    assert args.marks_sha256 == "b" * 64
     assert args.data_dir == str(tmp_path / "my client")
-    assert args.offline and args.create and not args.live and not args.publish
+    assert args.offline and args.create and not args.live and args.action == "compare"
     assert request.report == tmp_path / "plans" / args.patch.value / args.run_id / "report.json"
     assert not request.directory.exists()
     live = release_preview(
@@ -240,16 +237,17 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
     )
     assert "--live" in live.argv and "--offline" not in live.argv
     publish = release_publish(
-        live, reviewed="--selected.jsonl", digest="a" * 64, limit=1, create=False
+        live, approval=live.directory / "--approved.json", digest="a" * 64, limit=1, create=False
     )
-    scope = live.argv[3 : live.argv.index("--run-id")]
-    assert publish.argv[:3] == ("release", "publish", "--no-input")
-    assert publish.argv[3 : publish.argv.index("--run-id")] == scope
+    assert publish.argv[:2] == ("wiki", "publish") and "--no-input" in publish.argv
     assert publish.directory.parent == live.directory.parent and publish.directory != live.directory
     parsed = _parser().parse_args(publish.argv)
     assert parsed.run_id == publish.directory.name
-    assert parsed.reviewed == tmp_path / "--selected.jsonl"
-    assert parsed.cache == live.cache_file == tmp_path / "pages.db"
+    assert parsed.approval == live.directory / "--approved.json"
+    assert parsed.sha256 == "a" * 64 and parsed.limit == 1
+    assert not any(
+        name in publish.argv for name in ("--cache-file", "--patch", "--topic", "--create")
+    )
     assert not publish.directory.exists()
 
 

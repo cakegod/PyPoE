@@ -948,12 +948,12 @@ def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, 
             reference = app.screen
             assert isinstance(reference, CLIReference)
             assert reference.actions.option_count == len(list(_parser().command_index())) + 1
-            await pilot.press(*"release publish", "enter")
-            assert "Usage: pypoe release publish" in app.screen.data
-            assert "--reviewed-sha256" in app.screen.data
+            await pilot.press(*"wiki publish", "enter")
+            assert "Usage: pypoe wiki publish" in app.screen.data
+            assert "--sha256" in app.screen.data
             assert not calls
             await pilot.press("escape")
-            assert app.screen is reference and reference.search.value == "release publish"
+            assert app.screen is reference and reference.search.value == "wiki publish"
             reference.search.value = "pypoe item find --help"
             await pilot.pause()
             assert [row.id for row in reference.actions.options] == ["item find"]

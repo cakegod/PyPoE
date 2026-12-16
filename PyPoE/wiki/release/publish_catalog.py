@@ -5,6 +5,7 @@ from dataclasses import replace
 from hashlib import sha256
 
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.catalog import (
     CATALOG,
     DATA_ROOT,
@@ -15,9 +16,8 @@ from PyPoE.wiki.poe2.catalog import (
     read_manifest,
     referenced_shards,
 )
-from PyPoE.wiki.poe2.publishing.release.log import Change
-from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.release.log import Change
+from PyPoE.wiki.release.writer import ReleaseWriter
 from PyPoE.wiki.wikitext import content_digest
 
 # Keep the worst-case revision payload below MediaWiki's result byte ceiling.
@@ -25,7 +25,7 @@ _BATCH = 20
 
 
 def _module(title: str, page: Snapshot | None) -> Snapshot:
-    if page is None or page.title != title or page.namespace != 828:
+    if page is None or page.redirect or page.title != title or page.namespace != 828:
         raise ValueError(f"{title} is not a direct module target")
     if page.missing:
         return replace(page, model="Scribunto")
@@ -98,7 +98,7 @@ def _shard_groups(catalog: Catalog) -> Iterator[list[str]]:
         yield group
 
 
-def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> bool:
+def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> Iterator[Change]:
     log = writer.log
     total = len(catalog.shards)
     # A missing manifest alone is not proof: an interrupted publication can
@@ -106,18 +106,21 @@ def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> bool:
     empty_at = None
     if first and not log.publish and "snapshot" not in log.metadata and total > _BATCH:
         empty_at = _empty_data_prefix(writer)
-    phase = "Staging game table modules" if log.publish else "Comparing game table modules"
+    phase = "Comparing game table modules"
+    selected = writer.selection.pending if writer.selection else None
+    activate = selected is None or CATALOG in selected
     report_progress(phase, 0, total, "modules")
     completed = 0
     for group in _shard_groups(catalog):
-        if writer.remaining == 0 and log.publish:
-            return False
+        if selected is not None and not activate:
+            group = [title for title in group if title in selected]
+            if not group:
+                continue
         pages = (
             {title: Snapshot(title, 0, 0, "", empty_at, 828) for title in group}
             if empty_at
             else writer.api.snapshots(group)
         )
-        changes = []
         for title in group:
             base = _module(title, pages[title])
             digest = title.removeprefix(DATA_ROOT)
@@ -126,6 +129,10 @@ def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> bool:
                     raise ValueError(f"Existing data does not match its hash at {title}")
                 log.note("data", "current", title, revision=base.revision)
                 continue
+            if selected is not None and title not in selected:
+                raise ValueError(
+                    f"Unapproved missing shard {title}. Review every dependency before activation."
+                )
             # Verify the exact bytes we will propose, before decoding or normalizing newlines.
             payload = catalog.shards[digest].read_bytes()
             if sha256(payload).hexdigest() != digest:
@@ -135,30 +142,29 @@ def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> bool:
                     title,
                     "Generated module does not match its SHA-256. Regenerate the catalog.",
                 )
-                return False
+                raise ValueError(f"Corrupt shard {title}")
             change = Change("data", base, payload.decode("utf-8"))
             if not log.propose(change):
-                return False
-            changes.append(change)
-        writer.apply(changes)
-        if log.publish and not all(log.last.get(c.title, {}).get("saved") for c in changes):
-            return False
+                raise ValueError(f"Could not stage {title}")
+            if log.publish:
+                yield change
         completed += len(group)
         report_progress(phase, completed, total, "modules")
-    return True
 
 
-def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, ready: bool) -> None:
+def plan_catalog(
+    writer: ReleaseWriter, catalog: Catalog, *, create: bool, ready: bool
+) -> list[Change]:
     log = writer.log
     if not catalog.tables:
         log.note("data", "error", CATALOG, "No readable tables. Keeping the current catalog.")
-        return
+        return []
     try:
         report_progress("Reading game table catalog")
         base = _module(CATALOG, writer.api.snapshots([CATALOG])[CATALOG])
         if base.missing and not create:
             log.note("data", "missing", CATALOG, "Use --create for the first catalog.")
-            return
+            return []
         previous = {} if base.missing else read_manifest(base.text)
         retained = catalog.retained(previous)
         if log.publish:
@@ -174,11 +180,8 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
                 raise ValueError(
                     "Unreadable supported tables without a prior version: " + ", ".join(missing)
                 )
-            if writer.remaining == 0:
-                log.note("data", "deferred", CATALOG, "Edit limit reached")
-                return
             if not ready:
-                raise ValueError("Install the Game data reader first with --install-site.")
+                raise ValueError("A site maintainer must install the Game data reader first.")
             response = writer.api._request(
                 "GET", action="expandtemplates", text="{{#invoke:PyPoE|version}}", prop="wikitext"
             )
@@ -193,15 +196,32 @@ def publish_catalog(writer: ReleaseWriter, catalog: Catalog, *, create: bool, re
             log.note(
                 "data", "unmatched", name, "Table absent from client. Old data pages retained."
             )
-        if not _stage(writer, catalog, first=base.missing):
-            status = "deferred" if writer.remaining == 0 else "blocked"
-            log.note("data", status, CATALOG, "Waiting for all staged data pages to be verified")
-            return
+        changes = list(_stage(writer, catalog, first=base.missing))
+        if writer.selection and CATALOG not in writer.selection.pending:
+            return changes
         if base.text == text:
             log.note("data", "current", CATALOG, revision=base.revision)
-            return
-        change = Change("data", base, text)
-        if log.propose(change):
-            writer.apply([change])
+        else:
+            change = Change("data", base, text)
+            if log.propose(change) and log.publish:
+                changes.append(change)
+        return changes
     except ValueError as exc:
         log.note("data", "blocked", CATALOG, str(exc))
+        return []
+
+
+def activate(writer: ReleaseWriter, changes: list[Change]) -> None:
+    """The manifest is always last and never shares an unverified batch."""
+    if not changes:
+        return
+    manifest = changes[-1].title == CATALOG
+    staged = changes[:-1] if manifest else changes
+    writer.apply(staged)
+    if manifest:
+        if all(writer.log.last.get(c.title, {}).get("status") == "verified" for c in staged):
+            writer.apply([changes[-1]])
+        else:
+            writer.log.note(
+                "data", "deferred", CATALOG, "Waiting for all staged data pages to be verified"
+            )

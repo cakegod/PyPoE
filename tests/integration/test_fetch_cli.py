@@ -931,18 +931,42 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_pat
     run, root, calls, _ = fetch_fixture
     assert run() == 0
     calls.clear()
-    saved = tmp_path / "saved.jsonl"
-    saved.write_text(
+    import gzip
+    import hashlib
+
+    from PyPoE.wiki.sites import POE2
+
+    saved = tmp_path / "pages.jsonl.gz"
+    saved.write_bytes(
+        gzip.compress(
+            json.dumps(
+                {
+                    "title": "Other",
+                    "page_id": 1,
+                    "revision": 1,
+                    "text": "Text",
+                    "server_time": "now",
+                }
+            ).encode()
+        )
+    )
+    (tmp_path / "report.json").write_text(
         json.dumps(
-            {"title": "Other", "page_id": 1, "revision": 1, "text": "Text", "server_time": "now"}
+            {
+                "wiki": POE2.api,
+                "source": "live",
+                "pages": 1,
+                "snapshot_sha256": hashlib.sha256(saved.read_bytes()).hexdigest(),
+                "complete_namespaces": [0, 828],
+            }
         )
     )
     output = tmp_path / "release"
     assert (
         main_cli(
             [
-                "release",
-                "preview",
+                "wiki",
+                "compare",
                 "--patch",
                 "0.0.0",
                 "--data-dir",
@@ -952,7 +976,6 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_pat
                 "--topic",
                 "data",
                 "--create",
-                "--install-site",
                 "--state-dir",
                 str(output),
             ]
@@ -1083,8 +1106,8 @@ def test_latest_failure_does_not_fetch_a_pinned_build(exporter_cli, monkeypatch)
 
 
 def test_preview_only_verifies_local_game_files(tmp_path, monkeypatch):
-    from PyPoE.cli.commands.wiki_update import _cached_patch
     from PyPoE.game.source.builds import DEFAULT_BUILD
+    from PyPoE.wiki.workflow import _cached_patch
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(fetch, "download", lambda *_: pytest.fail("unexpected download"))

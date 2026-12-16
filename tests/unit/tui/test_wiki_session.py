@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.tui.session import ReaderLogin, Session
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
+from PyPoE.wiki.api import WikiAPI, WikiRefusal
 
 
 @pytest.fixture
@@ -125,7 +125,7 @@ def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
         return Mock(status_code=200, headers={}, json=lambda: payload)
 
     monkeypatch.setattr(requests.Session, "request", respond)
-    monkeypatch.setattr("PyPoE.wiki.poe2.publishing.update_api._wait", lambda delay: None)
+    monkeypatch.setattr("PyPoE.wiki.api._wait", lambda delay: None)
     reader = ReaderSetup.check("Alice@Wiki", "fake-test-password")
     cache = tmp_path / "cache.sqlite"
     output = tmp_path / "download"
@@ -200,7 +200,7 @@ def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, t
     from threading import Event
 
     from PyPoE.tui.runner import run_cli, stop_progress
-    from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
+    from PyPoE.wiki.api import WikiAPI
 
     api = WikiAPI()
     api._reader = "Alice"
@@ -252,9 +252,8 @@ def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, t
 def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_path):
     import base64
     import hashlib
-    import json
 
-    from PyPoE.cli.contract import release_preview, release_publish
+    from PyPoE.cli.contract import release_preview
     from PyPoE.tui.wiki_channel import WikiChannel
 
     build = "1.0.0.2.8"
@@ -264,32 +263,14 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_
         "sha256": hashlib.sha256(data).hexdigest(),
         "sha1": hashlib.sha1(data, usedforsecurity=False).hexdigest(),
     }
-    path = tmp_path / "approved"
-    path.write_text(
-        json.dumps(
-            {
-                "topic": "areas",
-                "title": "Town",
-                "page_id": 42,
-                "revision": 7,
-                "before": "text",
-                "after": "text",
-                "uploads": [file],
-            }
-        )
-    )
+    from . import approved_request
+
     preview = release_preview("area", patch=build, data_dir=tmp_path, state_dir=tmp_path, live=True)
-    job = release_publish(
-        preview,
-        reviewed=path,
-        digest=hashlib.sha256(path.read_bytes()).hexdigest(),
-        limit=1,
-        create=False,
-    )
+    job = approved_request(preview, before="text", after="text", uploads=[file])
     with pytest.raises(ValueError, match="upload rights"):
-        WikiChannel.reviewed(reader, job.argv)
+        WikiChannel.reviewed(reader, job)
     reader.rights |= {"upload"}
-    channel = WikiChannel.reviewed(reader, job.argv)
+    channel = WikiChannel.reviewed(reader, job)
     assert not channel._approved
     packet = {
         "filename": file["name"],

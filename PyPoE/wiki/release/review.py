@@ -13,17 +13,19 @@ from mwparserfromhell import parse
 
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
-from PyPoE.wiki.poe2.publishing.release.selection import (
+from PyPoE.wiki.release.selection import (
     ARTICLE_TOPICS,
+    WRITE_TOPICS,
     Selection,
     Upload,
     unique_uploads,
 )
-from PyPoE.wiki.poe2.publishing.release.shared_icons import apply_choice, shared_icons
+from PyPoE.wiki.release.shared_icons import apply_choice, shared_icons
 
 
 class PublicationStatus(StrEnum):
     PUBLISHED = "Published"
+    PENDING = "Verification pending"
     CURRENT = "Current"
     ARTWORK_VERIFIED = "Artwork verified"
     SAVED_WITH_ERRORS = "Saved with errors"
@@ -52,6 +54,7 @@ _REVIEW_ROWS = {
     "todo",
     "missing",
     "unmatched",
+    "pending",
 }
 
 
@@ -111,10 +114,11 @@ class Decision:
     artwork_notes: tuple[str, ...] = ()
     shared_icon: str = ""
     reuse_icon: Upload | None = None
+    reason_code: str = ""
 
     @property
     def selectable(self) -> bool:
-        return not self.outcome and self.path.name == "plan.jsonl" and self.topic in ARTICLE_TOPICS
+        return not self.outcome and self.path.name == "plan.jsonl" and self.topic in WRITE_TOPICS
 
     def line(self, stream: BinaryIO) -> bytes:
         stream.seek(self.offset)
@@ -136,14 +140,24 @@ class Decision:
                 artwork.extend(["Upload missing PNGs", *(file.name for file in self.uploads)])
             if self.artwork_notes:
                 artwork.extend(["Needs manual review", *self.artwork_notes])
-            if self.status == "Artwork":
+            if self.status == "Artwork" and self.topic != "artwork":
                 artwork.append("Article text is current. No page edit is needed.")
             if artwork:
                 artwork.append("")
             summary = (
-                field_summary(row["before"], row["after"]) if summarize and self.selectable else ""
+                field_summary(row["before"], row["after"])
+                if summarize and self.topic in ARTICLE_TOPICS
+                else ""
             )
-            return "\n".join(artwork) + summary + article_diff(row["before"], row["after"])
+            return (
+                "\n".join(artwork)
+                + summary
+                + (
+                    article_diff(row["before"], row["after"])
+                    if row["after"] != row["before"]
+                    else ""
+                )
+            )
         extra = (
             f"{key.replace('_', ' ').capitalize()}  {value}"
             for key, value in row.items()
@@ -177,6 +191,89 @@ class Review:
     verified: set[tuple[str, str]] = field(default_factory=set)
     current: set[tuple[str, str]] = field(default_factory=set)
     verified_files: dict[str, str] = field(default_factory=dict)
+    references: list[Decision] = field(default_factory=list)
+    images: dict[str, dict] = field(default_factory=dict)
+    image_folder: Path | None = None
+
+    def load_artwork(self, folder: Path, *, saved: bool = False) -> None:
+        """Add read-only image references. Only plan.jsonl can propose uploads."""
+        from PyPoE.wiki.artwork import load_plan
+        from PyPoE.wiki.poe2.assets import file_name
+
+        plan, digest = load_plan(folder)
+        self.image_folder = folder
+        if saved:
+            self.report = {"build": plan["build"], "topics": ["artwork"], "completed": True}
+        elif (
+            plan["build"] != self.report["build"] or digest != self.report["artwork"]["plan_sha256"]
+        ):
+            raise ValueError("Artwork changed since comparison. Check the files again.")
+        path = folder / "plan.json"
+        if saved:
+            for title, message in plan["issues"]:
+                self.problems.append(
+                    Decision(str(title), "review", path, 0, "artwork", b"", outcome=str(message))
+                )
+        known = {d.title for d in self.problems + self.changes}
+        for row in plan["files"]:
+            name = file_name(row["name"])
+            title = "File:" + name
+            if (
+                title in self.images
+                or name != row["name"]
+                or not isinstance(row["status"], str)
+                or not isinstance(row["owners"], list)
+                or not all(isinstance(owner, str) for owner in row["owners"])
+                or not all(
+                    isinstance(source, str) and isinstance(role, str)
+                    for source, role in row["sources"]
+                )
+            ):
+                raise ValueError(f"Invalid or repeated artwork entry for {name}.")
+            self.images[title] = row
+            if title not in known:
+                state = row["status"]
+                self.references.append(
+                    Decision(
+                        title,
+                        state,
+                        path,
+                        0,
+                        "artwork",
+                        b"",
+                        outcome={
+                            "missing": "Missing at the time of this check. Compare online to upload.",
+                            "identical": "Exact file match. No upload needed.",
+                            "pixel_match": "Same pixels, different PNG encoding. No upload needed.",
+                            "pixel_mismatch": "Pixels or dimensions differ. Existing image kept.",
+                            "different": "File hashes differ. Pixels were not compared.",
+                        }.get(state, row.get("error") or state.replace("_", " ").capitalize()),
+                    )
+                )
+
+    def detail(self, entry: Decision) -> str:
+        text = entry.detail(summarize=True)
+        if row := self.images.get(entry.title):
+            text += "\n" + "\n".join(
+                [
+                    *(f"Article · {owner}" for owner in row["owners"]),
+                    *(
+                        f"{role.replace('_', ' ').capitalize()} · {path}"
+                        for path, role in row["sources"]
+                    ),
+                ]
+            )
+        return text.strip()
+
+    def pictures(self, entry: Decision) -> list[tuple[Path, dict]]:
+        if row := self.images.get(entry.title):
+            return [(self.image_folder, row)] if self.image_folder and row.get("sha256") else []
+        folder = self.directory / "artwork"
+        return [
+            (folder, {"name": file.name, "sha256": file.sha256, "sha1": file.sha1})
+            for file in entry.uploads
+            if not entry.outcome and not entry.shared_icon and folder.is_dir()
+        ]
 
     @property
     def completed(self) -> bool:
@@ -195,7 +292,13 @@ class Review:
         results = []
         for original in selected:
             key = original.topic, original.title
-            if key in self.verified and key in issues and issues[key].status == "error":
+            if key in issues and issues[key].status == "pending":
+                status, detail = PublicationStatus.PENDING, issues[key].detail()
+            elif (
+                (key in self.verified or key in self.current)
+                and key in issues
+                and issues[key].status == "error"
+            ):
                 status = PublicationStatus.SAVED_WITH_ERRORS
                 try:
                     detail = issues[key].detail()
@@ -222,7 +325,7 @@ class Review:
                     detail = issue.detail()
                 except (OSError, ValueError, KeyError, TypeError):
                     detail = "Could not read the error details."
-                if detail.startswith("Could not verify the saved revision"):
+                if issue.reason_code == "unverified":
                     status = PublicationStatus.UNVERIFIED
                 elif issue.status in {"conflict", "review", "blocked"}:
                     status = PublicationStatus.BLOCKED
@@ -295,36 +398,28 @@ class Review:
         unique_uploads(f for d in resolved for f in d.uploads)
         return resolved
 
-    def save_selection(
-        self, chosen: Collection[Decision], *, icons: dict[str, str] | None = None
-    ) -> SavedSelection:
-        """Save exact marks or the explicitly confirmed shared-icon publication."""
+    def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
+        """Save restorable marks. Authorization is a separate, explicit operation."""
         if not self.completed or self.report.get("mode") != "preview":
             raise ValueError("Choose a completed preview before saving changes.")
         wanted = set(chosen)
         if not wanted or not wanted.issubset(self.changes) or not all(d.selectable for d in wanted):
-            raise ValueError("Choose article changes from this preview.")
-        # Aliased rows have a new diff and cannot masquerade as restorable marks.
-        if icons and set(icons) != shared_icons(wanted).keys():
-            raise ValueError("The shared icons changed. Review the selection again.")
-        stem = "publication" if icons else "reviewed"
-        file = self.directory / f"{stem}.jsonl"
+            raise ValueError("Choose changes from this comparison.")
+        file = self.directory / "reviewed.jsonl"
         n = 1
         while file.exists() or file.is_symlink():
             n += 1
-            file = self.directory / f"{stem}-{n}.jsonl"
+            file = self.directory / f"reviewed-{n}.jsonl"
         plan = self.directory / "plan.jsonl"
         with atomic_output(file, overwrite=False) as temporary:
             with plan.open("rb") as source, temporary.open("wb") as target:
                 for decision in self.changes:
                     if decision in wanted:
-                        line = decision.line(source)
-                        if icons and any(f.sha256 in icons for f in decision.uploads):
-                            row = apply_choice(json.loads(line), icons)
-                            line = (json.dumps(row, ensure_ascii=False) + "\n").encode()
-                        target.write(line)
+                        target.write(decision.line(source))
             selection = Selection.read(temporary, {d.topic for d in wanted}, create=True)
-        creates = sum(not edit.page_id for edit in selection.pending.values())
+        creates = sum(
+            not edit.page_id and edit.topic != "artwork" for edit in selection.pending.values()
+        )
         return SavedSelection(
             file,
             selection.digest,
@@ -400,11 +495,21 @@ class Review:
                                 artwork_notes=tuple(notes),
                                 shared_icon=row.get("shared_icon", ""),
                                 reuse_icon=Upload.reused_icon(row),
+                                reason_code=row.get("reason_code", ""),
                             )
                         )
                         offset += len(line)
             except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
                 review.errors.append(f"Could not finish {name}. {exc}")
+        if (
+            mode == "preview"
+            and review.report.get("topics") == ["artwork"]
+            and "artwork" in review.report
+        ):
+            try:
+                review.load_artwork(directory / "artwork")
+            except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+                review.errors.append(f"Could not read the artwork preview. {exc}")
         if mode == "preview" and review.completed:
             # A file truncated at a line boundary is still valid JSONL.
             rows = Counter(
@@ -429,5 +534,7 @@ class Review:
                             review.current.add((record["topic"], record["title"]))
             except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
                 review.errors.append(f"Could not finish coverage.jsonl. {exc}")
-        review.problems.sort(key=lambda row: row.status not in {"error", "conflict", "blocked"})
+        review.problems.sort(
+            key=lambda row: row.status not in {"error", "conflict", "blocked", "pending"}
+        )
         return review

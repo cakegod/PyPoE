@@ -1,6 +1,6 @@
 """An admin-only merge for the installed PoE2Wiki Module:Mod display loop."""
 
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.api import Snapshot
 
 TITLE = "Module:Mod"
 

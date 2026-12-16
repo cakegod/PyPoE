@@ -11,7 +11,7 @@ import os
 import socket
 import sys
 
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
+from PyPoE.wiki.api import WikiAPI, WikiRefusal
 
 CHANNEL = "PYPOE_WIKI_CHANNEL"
 # Bound work submitted to the supervisor. Replies can contain large revision batches.
@@ -32,6 +32,9 @@ class JobAPI(WikiAPI):
             self._stream = sock.makefile("rwb")
         atexit.register(self._stream.close)
         ready = self._send("session")
+        from PyPoE.wiki.sites import SITES
+
+        self.site = SITES[ready["game"]]
         self._reader = ready["account"]
         self.title_limit = ready["title_limit"]
         self.list_limit = self.title_limit * 10
@@ -40,6 +43,10 @@ class JobAPI(WikiAPI):
     def inherited(cls) -> "JobAPI | None":
         endpoint = os.environ.pop(CHANNEL, None)
         return cls(endpoint) if endpoint is not None else None
+
+    def image_bytes(self, url: str, expected: str) -> bytes:
+        result = self._send("image", url=url, expected=expected)
+        return base64.b64decode(result["png"], validate=True)
 
     def upload_png(self, name: str, data: bytes, build: str) -> None:
         # The supervisor independently checks the confirmed file and sends the multipart request.

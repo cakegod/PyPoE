@@ -20,7 +20,7 @@ from PyPoE.cli.arguments import (
     output_directory,
 )
 from PyPoE.cli.console import run
-from PyPoE.cli.data_paths import add_data_arguments, parse_patch
+from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.cli.resources import DRAFT_EXAMPLES, RESOURCES
 from PyPoE.game.source.builds import DEFAULT_BUILD
 
@@ -75,7 +75,7 @@ def _parser(*, color: bool = True) -> CommandParser:
                 "batch",
             ),
             "Game data": ("build", "schema"),
-            "Wiki review and publishing": ("wiki", "site", "release"),
+            "Wiki review and publishing": ("wiki", "site"),
         },
     )
     start = commands.add_parser(
@@ -124,9 +124,9 @@ def _parser(*, color: bool = True) -> CommandParser:
     commands.add_parser(
         "wiki",
         configure=_wiki,
-        help="Review item pages and artwork, audit pages or manage a publishing login",
-        description="Only apply and upload-assets write to PoE2Wiki. Both require a separate preview.",
-        epilog='Examples:\n  pypoe wiki preview --live --save-plan edits.json "Crude Bow"\n  pypoe wiki audit --live --output-dir audit',
+        help="Compare, review, publish and verify wiki changes",
+        description="Only wiki publish writes to the site. Save an approval with wiki review first.",
+        epilog="Examples:\n  pypoe wiki compare --topic item --live\n  pypoe wiki review RUN\n  pypoe wiki audit --live --output-dir audit",
     )
     commands.add_parser(
         "site",
@@ -134,13 +134,6 @@ def _parser(*, color: bool = True) -> CommandParser:
         help="Export the wiki modules, templates and CSS",
         description="Save local copies of the PoE2Wiki modules, templates and CSS.",
         epilog="Example:\n  pypoe site export --output-dir readers",
-    )
-    commands.add_parser(
-        "release",
-        configure=_release,
-        help="Compare a build or publish a fresh, scoped comparison",
-        description="Preview writes local reports. Publish performs a new live comparison and can edit pages. Preview reports are not approval files.",
-        epilog="Examples:\n  pypoe release preview --live --topic gem\n  pypoe release preview --wiki-snapshot pages.jsonl.gz --topic todo",
     )
     return parser
 
@@ -253,148 +246,17 @@ def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
         task.error(str(exc))
 
 
-def _update(args: argparse.Namespace) -> int:
-    from PyPoE.cli.commands.wiki_update import update
-
-    return update(args)
-
-
 def _audit(args: argparse.Namespace) -> int:
     from PyPoE.wiki.poe2.publishing.audit import audit_command
 
     return audit_command(args)
 
 
-def _login(args: argparse.Namespace) -> int:
-    from PyPoE.cli.commands.wiki_update import manage_login
-
-    return manage_login(args.forget)
-
-
-def _assets(args: argparse.Namespace) -> int:
-    from PyPoE.cli.commands.wiki_assets import preview, upload
-
-    return upload(args) if args.action == "upload-assets" else preview(args)
-
-
 def _wiki(wiki: CommandParser) -> None:
+    from PyPoE.cli.commands.wiki import add_commands
+
     actions = wiki.commands("action")
-    login = actions.add_parser(
-        "login",
-        help="Manage the CLI publishing login",
-        description="Verify a PoE2Wiki Bot Password and save it in the OS keyring for interactive publishing. This login is separate from the TUI wiki account.",
-    )
-    login.add_argument("--forget", action="store_true", help="Delete the saved publishing login")
-    login.set_defaults(func=_login, live=True)
-    preview = actions.add_parser(
-        "preview",
-        help="Compare existing Item articles without editing",
-        description="Read live wiki pages and compare with local game data. Save a plan only when requested.",
-        epilog='Example:\n  pypoe wiki preview --live --save-plan edits.json "Crude Bow"',
-    )
-    preview.add_argument("--live", action="store_true", required=True, help="Read the live wiki")
-    add_wiki_reader(preview)
-    preview.add_argument("pages", nargs="+", metavar="PAGE", help="Existing wiki page titles")
-    preview.add_argument(
-        "--patch",
-        type=parse_patch,
-        default=DEFAULT_BUILD,
-        metavar="BUILD",
-        help=f"Local PoE 2 build (default: {DEFAULT_BUILD.value})",
-    )
-    preview.add_argument(
-        "--field", action="append", metavar="NAME", help="Select an Item field (repeatable)"
-    )
-    preview.add_argument(
-        "--save-plan", dest="output", type=Path, metavar="FILE", help="Save a new review plan"
-    )
-    preview.add_argument(
-        "--assets-dir",
-        type=output_directory,
-        metavar="DIR",
-        help="Also check artwork and save a separate file plan",
-    )
-    assets = actions.add_parser(
-        "assets",
-        help="Check artwork online and prepare local PNGs",
-        description="Check wiki page titles, local drafts or PNG mappings against PoE2Wiki. Save a local review folder without uploading anything.",
-        epilog='Example:\n  pypoe wiki assets --live --allow-download --output-dir art "Morukoa Vault Key"',
-    )
-    assets.add_argument(
-        "--live", action="store_true", required=True, help="Read file metadata on PoE2Wiki"
-    )
-    add_wiki_reader(assets)
-    add_data_arguments(assets)
-    assets.add_argument("pages", nargs="*", metavar="PAGE", help="Existing wiki article titles")
-    assets.add_argument(
-        "--draft",
-        action="append",
-        type=Path,
-        default=[],
-        metavar="PATH",
-        help="Read .wiki drafts, a directory or an unheld .jsonl batch (repeatable)",
-    )
-    assets.add_argument(
-        "--mapping",
-        action="append",
-        type=Path,
-        default=[],
-        metavar="JSON",
-        help="Map any wiki PNG filename to a client DDS path (repeatable)",
-    )
-    assets.add_argument(
-        "--output-dir",
-        type=output_directory,
-        required=True,
-        metavar="DIR",
-        help="Save a new review folder",
-    )
-    for cmd in (preview, assets):
-        cmd.add_argument(
-            "--allow-download",
-            action="store_true",
-            help="Download missing artwork bundles from the matching game CDN",
-        )
-        cmd.add_argument(
-            "--check-existing",
-            action="store_true",
-            help="Compare PNG bytes of existing files without replacing them",
-        )
-    assets.set_defaults(func=_assets)
-    upload = actions.add_parser(
-        "upload-assets",
-        help="Upload reviewed missing PNGs",
-        description="Upload selected missing PNGs from a wiki assets review folder to PoE2Wiki. Existing files are never replaced.",
-    )
-    upload.add_argument("folder", type=Path, metavar="DIR", help="Reviewed asset preview folder")
-    choice = upload.add_mutually_exclusive_group(required=True)
-    choice.add_argument(
-        "--file",
-        action="append",
-        default=[],
-        metavar="NAME",
-        help="Select a missing filename from the plan (repeatable)",
-    )
-    choice.add_argument(
-        "--all-missing", action="store_true", help="Select all missing PNGs from this review folder"
-    )
-    upload.add_argument(
-        "--no-input", action="store_true", help="Require credentials from the environment"
-    )
-    upload.set_defaults(func=_assets, live=True)
-    preview.set_defaults(func=_update, plan=None)
-    apply = actions.add_parser(
-        "apply",
-        help="Apply a reviewed item plan to the live wiki",
-        description="Recheck the original revisions before signing in. Release reports are not item plans.",
-    )
-    apply.add_argument(
-        "plan", type=Path, metavar="FILE", help="Reviewed plan from wiki preview --save-plan"
-    )
-    apply.add_argument(
-        "--no-input", action="store_true", help="Require credentials from the environment"
-    )
-    apply.set_defaults(func=_update, live=True)
+    add_commands(actions)
     audit = actions.add_parser(
         "audit",
         help="Find missing fields, requested pages and editor notes",
@@ -450,29 +312,6 @@ def _export_site(args: argparse.Namespace) -> int:
     return site_command(args)
 
 
-def _release(resource: CommandParser) -> None:
-    actions = resource.commands("action")
-    actions.add_parser(
-        "preview",
-        configure=partial(_configure_release, publish=False),
-        help="Compare pages with an offline copy or the live wiki",
-        description="Compare a local PoE 2 build with PoE2Wiki. Live article checks include missing artwork where supported. Save a local report without editing pages or uploading files.",
-        epilog="Example:\n  pypoe release preview --live --topic gem",
-    )
-    actions.add_parser(
-        "publish",
-        configure=partial(_configure_release, publish=True),
-        help="Compare again and submit eligible live edits",
-        description="Recheck the selected articles. Reviewed PNG uploads count toward --limit and are verified before article edits. Requires a build and explicit scope.",
-    )
-
-
-def _configure_release(task: CommandParser, *, publish: bool) -> None:
-    from PyPoE.cli.commands.wiki_release import add_arguments
-
-    add_arguments(task, publish=publish)
-
-
 def main_cli(argv: Sequence[str] | None = None) -> int:
     if argv is not None:
         return _execute(argv)
@@ -521,7 +360,8 @@ def _execute(argv: Sequence[str]) -> int:
     ):
         task.error("This operation needs network access and cannot run with --offline.")
     if (
-        getattr(args, "game", None) == 1
+        args.task != "wiki"
+        and getattr(args, "game", None) == 1
         and getattr(args, "data_dir", None)
         and getattr(args, "patch", None)
     ):
@@ -554,7 +394,7 @@ def _execute(argv: Sequence[str]) -> int:
     )
     with colorama_text(), output, warnings.catch_warnings():
         if not args.debug and (
-            getattr(args, "action", None) == "export" or args.task in {"gem", "wiki", "release"}
+            getattr(args, "action", None) == "export" or args.task in {"gem", "wiki"}
         ):
             from PyPoE.game.formats.translations import (
                 DuplicateIdentifierWarning,

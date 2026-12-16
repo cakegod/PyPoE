@@ -110,7 +110,7 @@ def test_bad_or_incompatible_baselines_fail_closed():
 def test_internal_variants_stay_in_baselines_but_are_not_release_targets():
     from collections import Counter
 
-    from PyPoE.cli.release_inventory import Inventory
+    from PyPoE.export.inventory import Inventory
     from PyPoE.wiki.poe2.gems.projection import GemBuild
 
     prior = record()

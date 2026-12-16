@@ -132,8 +132,8 @@ class Selection:
                     uploads = Upload.for_article(row)
                     shared_icon = row.get("shared_icon", "")
                     if "shared_icon" in row and (
-                        not is_shared_icon(topic, shared_icon)
-                        or icon_filename(shared_icon) != shared_icon
+                        icon_filename(shared_icon) != shared_icon
+                        or not is_shared_icon(topic, shared_icon)
                         or not any(f.name == shared_icon for f in uploads)
                     ):
                         raise ValueError("Expected a reviewed upload for the shared inventory icon")

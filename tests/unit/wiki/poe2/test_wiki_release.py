@@ -1673,6 +1673,36 @@ def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
     assert not wiki.writes and not wiki.enable_edits.called and not wiki.upload_png.called
 
 
+def test_shared_icon_eligibility_checks_topic_and_filename():
+    from PyPoE.wiki.poe2.publishing.release.shared_icons import is_shared_icon
+
+    assert is_shared_icon("items", "A inventory icon.png")
+    assert is_shared_icon("gems", "A inventory icon.png")
+    assert not is_shared_icon("mods", "A inventory icon.png")
+    assert not is_shared_icon("areas", "A inventory icon.png")
+    assert not is_shared_icon("items", "A.png")
+    assert not is_shared_icon("items", None)
+
+
+@pytest.mark.parametrize("shared_icon", [None, 3, "Bad.png"])
+def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(tmp_path, shared_icon):
+    from PyPoE.wiki.poe2.publishing.release.selection import Selection
+
+    path = tmp_path / "reviewed.jsonl"
+    row = {
+        "topic": "items",
+        "title": "A",
+        "page_id": 1,
+        "revision": 1,
+        "before": "old",
+        "after": "new",
+        "shared_icon": shared_icon,
+    }
+    path.write_text(json.dumps(row) + "\n")
+    with pytest.raises(ValueError, match="Invalid --reviewed row 1"):
+        Selection.read(path, {"items"}, create=False)
+
+
 def test_shared_name_only_changes_the_approved_inventory_field():
     from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename, link_icon
 

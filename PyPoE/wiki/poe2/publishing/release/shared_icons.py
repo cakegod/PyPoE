@@ -18,9 +18,9 @@ SUFFIX = " inventory icon.png"
 SHARED_ICON_TOPICS = frozenset({"items", "gems"})
 
 
-def is_shared_icon(topic: str, filename: str) -> bool:
+def is_shared_icon(topic: str, filename: object) -> bool:
     """Only item and gem inventory icons can share one reviewed upload."""
-    return topic in SHARED_ICON_TOPICS and filename.endswith(SUFFIX)
+    return topic in SHARED_ICON_TOPICS and isinstance(filename, str) and filename.endswith(SUFFIX)
 
 
 def icon_filename(value: str) -> str:
@@ -74,12 +74,15 @@ def apply_choice(row: dict, choices: dict[str, str]) -> dict:
     selected = [file for file in files if file.sha256 in choices]
     if not selected:
         return row
-    if len(selected) != 1 or not is_shared_icon(row["topic"], selected[0].name):
+    if len(selected) != 1 or row["topic"] not in SHARED_ICON_TOPICS:
         raise ValueError(f"Ambiguous shared icon for {row['title']}.")
     file = selected[0]
     target = choices[file.sha256]
     fields = ArticleTemplate.read(row["after"]).fields
-    if file_name(asset_stem(fields.get("name", "")) + SUFFIX) != file.name:
+    if (
+        not is_shared_icon(row["topic"], file.name)
+        or file_name(asset_stem(fields.get("name", "")) + SUFFIX) != file.name
+    ):
         raise ValueError(f"Cannot change the default icon for {row['title']}.")
     return {
         **row,

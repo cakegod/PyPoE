@@ -11,7 +11,8 @@ TODO
 import os
 from collections import OrderedDict
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -752,6 +753,43 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     ]
     assert first["passive_hash"] is not second["passive_hash"]
     assert registry.handlers == defaults
+
+
+def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(monkeypatch):
+    class Reader(dict):
+        specification = Specification(2)
+
+    reader = Reader()
+    reader.specification.poe2_patch = (1, 0, 0, 1)
+    reader["Affinities.dat64"] = [
+        {"AffinityTier": {"Id": key}, "Unknown0": index, "Id": f"{label} {name} Affinity"}
+        for key, label in [("Lesser", "Lesser"), ("Medium", "Moderate"), ("Greater", "Greater")]
+        for index, name in [(2, "Glacial"), (1, "Molten")]
+    ]
+    reader["IndexableMonsterMods.dat64"] = [{"Index": 2, "ModsRow": 0}, {"Index": 1, "ModsRow": 1}]
+    reader["Mods.dat64"] = SimpleNamespace(table_data=[{"Name": "Shrouded"}, {"Name": "Hungering"}])
+
+    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
+    with translations.use_translation_quantifiers({}):
+        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        file = translations.TranslationFile()
+        file.read(
+            (
+                'description\n 1 a\n 1\n # "Grants {0}" medium_affinity 1\n'
+                'description\n 1 b\n 1\n # "Steal {0}" headhunter_indexable_monster_mod_name 1\n'
+            ).encode("utf-16")
+        )
+        assert file.get_translation(["a", "b"], [1, 2]) == [
+            "Grants Moderate Molten Affinity",
+            "Steal Shrouded",
+        ]
+        ranges = dict.fromkeys(["a", "b"], translations.StatRange(1, 2))
+        assert file.get_translation(["a", "b"], ranges) == [
+            "Grants a Moderate Affinity",
+            "Steal a specific Monster Modifier",
+        ]
+        with pytest.raises(ValueError, match="unknown choice"):
+            file.get_translation(["a"], [3])
 
 
 def test_reader_quantifier_resolves_a_real_item_class_only_when_used(monkeypatch):

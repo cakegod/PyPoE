@@ -207,6 +207,33 @@ def test_moved_script_error_page_stays_held_by_page_id(tmp_path):
         assert source.identity not in baseline.records
     finally:
         baseline.close()
+    assert (log.directory / "plan.jsonl").read_text() == ""
+
+
+def test_moved_script_error_hold_survives_pending_new_title_entry(tmp_path):
+    saved, source = script_error_retry(tmp_path)
+    moved = replace(saved, title="B")
+    retry = Change("items", moved, ITEM_NEW, source)
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        log.checkpoint(retry)
+        assert log.last["B"]["saved"] is None
+        assert not log.propose(retry)
+        assert log.counts["items"]["error"] == 1
+        assert log.counts["items"]["current"] == 0
+        assert log.finish(True) == 1
+
+
+def test_moved_script_error_hold_clears_after_live_category_check(tmp_path):
+    saved, source = script_error_retry(tmp_path)
+    moved = replace(saved, title="B")
+    live = Mock()
+    live.snapshots.return_value = {"A": moved}
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        log.recheck_script_errors(live)
+        assert "script_error" not in log.last["A"]
+        assert not log.propose(Change("items", moved, ITEM_NEW, source))
+        assert log.counts["items"]["current"] == 1
+        assert log.finish(True) == 0
 
 
 def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path):

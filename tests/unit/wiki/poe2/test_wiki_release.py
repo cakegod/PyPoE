@@ -1555,3 +1555,24 @@ def test_previously_current_item_reuses_already_uploaded_icon_as_a_link_edit(
     else:
         assert len(wiki.writes) == 1
         assert article_fields(wiki.pages["Morukoa"].text)["inventory_icon"] == "Strawberry"
+
+
+def test_high_limit_artwork_preview_checks_only_unlisted_names(wiki, tmp_path, monkeypatch):
+    monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
+    monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)
+    _, review = shared_keys(wiki, tmp_path, monkeypatch)
+    [upload] = next(c for c in review.changes if c.title == "Morukoa").uploads
+    wiki.image_for_sha1.reset_mock()
+    indexed = {f"Icon {i}.png": "a" * 40 for i in range(500)}
+    wiki.linked_images.return_value = [("Morukoa", name) for name in [*indexed, "Reserved.png"]]
+    wiki.image_index = Mock(return_value={**indexed, "Shared inventory icon.png": upload.sha1})
+    wiki.files["Reserved.png"] = ""
+    wiki.file_states = Mock(wraps=wiki.file_states)
+    assert run(tmp_path, "preview", "--topic", "item", "--login-reader") == 0
+    wiki.image_index.assert_called_once_with()
+    wiki.file_states.assert_called_once_with([upload.name, "Reserved.png"], urls=None)
+    wiki.image_for_sha1.assert_not_called()
+    report = reports(tmp_path)[-1]
+    assert report["artwork"]["indexed_images"] == 501
+    assert report["artwork"]["missing"] == 1
+    assert report["counts"]["items"] == {"missing": 2, "update": 1}

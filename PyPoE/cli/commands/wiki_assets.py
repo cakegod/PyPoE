@@ -116,6 +116,7 @@ def _stage(
     check_existing,
     keep_identical=False,
     shared_icons=None,
+    image_index=None,
 ):
     shared_icons = shared_icons or {}
     shared_names = set(shared_icons.values())
@@ -162,7 +163,14 @@ def _stage(
                 raise ValueError(f"Cannot verify the shared icon for {owner}: {exc}") from exc
             issues.append([owner, str(exc)])
     urls = {}
-    states = api.file_states(sorted(owners), urls=urls if check_existing else None)
+    # A missing index entry can still be a redirect or reserved File: page.
+    states = {}
+    if image_index is not None and not check_existing and len(owners) > api.title_limit:
+        image_index.update(api.image_index())
+        states.update((name, image_index[name]) for name in owners if name in image_index)
+    unresolved = sorted(owners.keys() - states.keys())
+    if unresolved:
+        states.update(api.file_states(unresolved, urls=urls if check_existing else None))
     images = folder / "images"
     images.mkdir()
     files = []
@@ -235,6 +243,7 @@ def stage_assets(
     keep_identical=False,
     proposals=(),
     shared_icons=None,
+    image_index=None,
     log=print,
 ):
     require_new(output)
@@ -255,6 +264,7 @@ def stage_assets(
             check_existing,
             keep_identical,
             shared_icons,
+            image_index,
         )
         plan = {
             "format": 1,

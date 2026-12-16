@@ -437,6 +437,13 @@ limits can reduce these numbers. Request pacing is unchanged. Check
 `read_batch_limit` in `report.json` to see which limit applied. Signing in to compare
 does not request an edit token or authorize publication.
 
+For live release previews checking more than 500 artwork filenames, a high-limit
+session reads the wiki's current image names and SHA-1 hashes in bulk. It uses
+that list for shared-icon suggestions, checks unlisted names directly for
+reserved pages, and discards the list after the preview. `artwork.indexed_images`
+in `report.json` shows how many files were indexed. Publication still checks
+selected files directly.
+
 ### Start with a trusted XML dump
 
 If you have a current English PoE2Wiki MediaWiki XML export, choose **Seed

@@ -225,6 +225,7 @@ def test_bulk_page_exports_require_explicit_selection(kind):
 
 def test_default_download_matches_preview(monkeypatch):
     from PyPoE.game.source import fetch
+    from PyPoE.wiki.release import Comparison
 
     requests = []
     monkeypatch.setattr(fetch, "fetch", requests.append)
@@ -236,5 +237,6 @@ def test_default_download_matches_preview(monkeypatch):
     ):
         assert main_cli(["build", action, *flags]) == 0
         assert main_cli(["wiki", "compare", "--live", "--page", "Short Bow", *flags]) == 0
-        assert requests[-1].patch == previews[-1].patch == expected
+        assert requests[-1].patch == previews[-1].build == expected
+        assert Comparison(game=previews[-1].game).build == expected
         assert requests[-1].game.value == previews[-1].game

@@ -178,6 +178,12 @@ def wiki(tmp_path, monkeypatch):
     return wiki
 
 
+def test_direct_comparison_resolves_an_explicit_client_before_game_defaults(wiki, tmp_path):
+    folder = wiki.client.rename(tmp_path / BUILD.value)
+    preview = wiki.compare(patch=None, data_dir=str(folder))
+    assert preview.report["build"] == BUILD.value and preview.completed
+
+
 def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
     review = wiki.compare()
     assert len(review.changes) == 2 and not wiki.login_reader.called

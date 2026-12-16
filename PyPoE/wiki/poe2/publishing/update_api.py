@@ -181,11 +181,32 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[dict, st
         seen.add(token)
 
 
+def _write_interval(user: dict, action: str) -> float:
+    """Use the strictest applicable quota. High read limits do not imply faster writes."""
+    limits = user.get("ratelimits")
+    groups = limits.get(action) if isinstance(limits, dict) else None
+    if not groups:
+        rights = user.get("rights")
+        return 0.5 if isinstance(rights, list) and "noratelimit" in rights else 1.0
+    if not isinstance(groups, dict):
+        return 1.0
+    interval = 0.5
+    for quota in groups.values():
+        if not isinstance(quota, dict) or not all(
+            type(quota.get(key)) is int and quota[key] > 0 for key in ("hits", "seconds")
+        ):
+            interval = max(interval, 1.0)
+            continue
+        interval = max(interval, quota["seconds"] / quota["hits"])
+    return interval
+
+
 class WikiAPI:
     def __init__(self) -> None:
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "PyPoE wiki updater (https://github.com/cakegod/PyPoE)"
         self.next_query = 0.0
+        self.next_write = 0.0
         self._reset_login()
 
     @property
@@ -197,12 +218,19 @@ class WikiAPI:
         self.account = self.csrf = self._reader = ""
         self.title_limit = MAX_TITLES
         self.list_limit = 500
+        self.write_intervals = {"edit": 1.0, "upload": 1.0}
 
     def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
         data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
         reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
         if reading and self._reader:
             data.update({"assert": "user", "assertuser": self._reader})
+        action = data.get("action")
+        # The TUI owns this transport across jobs. Pace once here, not again
+        # in the CLI child, and account for time spent waiting on the network.
+        writing = method == "POST" and action in self.write_intervals
+        if writing and (pause := self.next_write - time.monotonic()) > 0:
+            _wait(pause)
         for attempt in range(4):
             delay = 5 * 2**attempt
             if reading and method == "GET":
@@ -211,6 +239,8 @@ class WikiAPI:
                 self.next_query = time.monotonic() + 2.25
             if (stop := read_stop.get()) is not None and stop.is_set():
                 raise ValueError("Wiki read stopped.")
+            if writing:
+                self.next_write = time.monotonic() + self.write_intervals[action]
             try:
                 response = self.session.request(
                     method,
@@ -250,6 +280,10 @@ class WikiAPI:
                 raise ValueError("PoE2Wiki returned an unexpected response")
             if not (error := result.get("error")):
                 return result
+            if writing and error["code"] == "ratelimited":
+                self.write_intervals[action] = max(1.0, self.write_intervals[action] * 2)
+                delay = max(delay, self.write_intervals[action])
+                self.next_write = time.monotonic() + delay
             # Explicit refusal is safe to retry. Never replay a write with an unknown outcome.
             if attempt == 3 or error["code"] not in {"maxlag", "ratelimited", "readonly"}:
                 raise WikiRefusal(error["code"], error.get("info", ""))
@@ -571,13 +605,20 @@ class WikiAPI:
 
     def enable_edits(self) -> None:
         """Obtain the edit token only once the preflight permits a write."""
-        query = self._request("GET", action="query", meta="tokens|userinfo", **{"assert": "user"})[
-            "query"
-        ]
+        query = self._request(
+            "GET",
+            action="query",
+            meta="tokens|userinfo",
+            uiprop="rights|ratelimits",
+            **{"assert": "user"},
+        )["query"]
         account, csrf = query["userinfo"]["name"], query["tokens"]["csrftoken"]
         if not account or not csrf or csrf == "+\\" or (self._reader and account != self._reader):
             raise ValueError("Could not establish an authenticated wiki session")
         self.account, self.csrf = account, csrf
+        self.write_intervals = {
+            action: _write_interval(query["userinfo"], action) for action in ("edit", "upload")
+        }
 
     def save(
         self,

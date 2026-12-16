@@ -5,7 +5,6 @@ import getpass
 import os
 import re
 import sys
-import time
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -212,9 +211,7 @@ def _apply(plan: Plan, interactive: bool) -> None:
     if not pending:
         return
     api.login(*_credentials(interactive))
-    for i, (edit, base, proposed) in enumerate(pending):
-        if i:
-            time.sleep(1)
+    for edit, base, proposed in pending:
         api.save(base, proposed, plan.patch.value)
         current = api.snapshot(base.title)
         if edit.check(current) is not None:

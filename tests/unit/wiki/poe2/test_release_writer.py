@@ -38,7 +38,7 @@ def test_preview_only_logs_old_and_new_bodies(tmp_path):
 def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_reverts(tmp_path):
     api, credentials = simulate(), Mock(return_value=("Bot@Login", "Example password"))
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, credentials, batch_size=1, limit=2, delay=0)
+        writer = ReleaseWriter(api, log, credentials, batch_size=1, limit=2)
         writer.apply([c for c in EDITS if log.propose(c)])
         assert log.finish(True) == 0
     assert api.snapshots.call_count == 2
@@ -58,7 +58,7 @@ def test_skip_edit_conflicts_and_continue_other_pages(tmp_path):
     api = simulate()
     api.save.side_effect = [102, WikiRefusal("editconflict", "edited"), 104]
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""), delay=0)
+        writer = ReleaseWriter(api, log, lambda: ("name", ""))
         writer.apply([c for c in EDITS if log.propose(c)])
         assert log.counts["items"]["conflict"] == 1
         assert log.counts["items"]["saved"] == 2
@@ -69,7 +69,7 @@ def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_pa
     api = simulate()
     api.save.side_effect = [102, ValueError("No edit will be retried automatically.")]
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""), delay=0)
+        writer = ReleaseWriter(api, log, lambda: ("name", ""))
         with pytest.raises(ValueError, match="No edit"):
             writer.apply([c for c in EDITS if log.propose(c)])
         assert api.save.call_count == 2
@@ -88,7 +88,7 @@ def test_failed_read_back_stops_before_the_next_batch(tmp_path):
     api.save.return_value = 102
     api.snapshots.return_value = {"A": PAGES[0]}
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1, delay=0)
+        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
         with pytest.raises(ValueError, match="Stopped"):
             writer.apply([c for c in EDITS if log.propose(c)])
         assert api.save.call_args_list == [

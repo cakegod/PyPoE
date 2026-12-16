@@ -138,6 +138,7 @@ class WikiChannel:
             if self.publishing and values == {
                 "action": "query",
                 "meta": "tokens|userinfo",
+                "uiprop": "rights|ratelimits",
                 "assert": "user",
             }:
                 # Only the confirmed writer's enable_edits step can arm this channel.

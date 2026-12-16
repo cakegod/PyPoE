@@ -311,7 +311,6 @@ def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, iss
             folder,
             [],
             authorize=api.enable_edits,
-            pace=Mock(),
             verified=verified.append,
             batch_size=4,
         )

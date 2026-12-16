@@ -1213,7 +1213,7 @@ def test_catalog_preview_reports_cumulative_module_progress(wiki, tmp_path, monk
         event.args[1:]
         for event in progress.call_args_list
         if event.args[0] == "Comparing game table modules"
-    ] == [(count, 43, "modules") for count in (0, 20, 40, 43)]
+    ] == [(count, 43, "modules") for count in (0, 43)]
 
 
 @pytest.mark.parametrize(
@@ -1255,7 +1255,7 @@ def test_first_catalog_fast_path_requires_explicit_empty_prefix(wiki, tmp_path, 
         for call in wiki.snapshots.call_args_list
         if isinstance(call.args[0], list) and call.args[0][0].startswith(DATA_ROOT)
     ]
-    assert len(groups) == (3 if extra else 0)
+    assert len(groups) == (1 if extra else 0)
     assert reports(tmp_path)[-1]["counts"]["data"] == {"create": 44}
     assert not wiki.writes
 
@@ -1632,3 +1632,16 @@ def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki):
     wiki.snapshots.assert_called_once_with([alias.title, "Modifier:É", "History"])
     assert result[alias.title].title == "History"
     assert result["Modifier:New"].missing
+
+
+
+def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path):
+    from PyPoE.wiki.poe2.catalog import PAGE_BYTES
+    from PyPoE.wiki.poe2.publishing.release.publish_catalog import _shard_groups
+
+    catalog = Catalog(tmp_path, DEFAULT_BUILD.value)
+    for i in range(20):
+        catalog.store(str(i).rjust(PAGE_BYTES - len("return "), "0"))
+    for i in range(51):
+        catalog.store(str(i))
+    assert [len(group) for group in _shard_groups(catalog)] == [20, 50, 1]

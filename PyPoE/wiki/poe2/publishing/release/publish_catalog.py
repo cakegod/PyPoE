@@ -1,5 +1,6 @@
 """Stage immutable Scribunto pages before switching the site's table index."""
 
+from collections.abc import Iterator
 from dataclasses import replace
 from hashlib import sha256
 
@@ -8,6 +9,7 @@ from PyPoE.wiki.poe2.catalog import (
     CATALOG,
     DATA_ROOT,
     FORMAT,
+    PAGE_BYTES,
     Catalog,
     Dataset,
     read_manifest,
@@ -81,20 +83,35 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
     return None
 
 
+def _shard_groups(catalog: Catalog) -> Iterator[list[str]]:
+    """Keep the old 20 full-size module budget, packing more small shards."""
+    group = []
+    size = 0
+    for digest, path in catalog.shards.items():
+        length = path.stat().st_size
+        if group and (len(group) >= 50 or size + length > _BATCH * PAGE_BYTES):
+            yield group
+            group, size = [], 0
+        group.append(DATA_ROOT + digest)
+        size += length
+    if group:
+        yield group
+
+
 def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> bool:
     log = writer.log
-    names = [DATA_ROOT + digest for digest in catalog.shards]
+    total = len(catalog.shards)
     # A missing manifest alone is not proof: an interrupted publication can
     # leave modules behind. Never infer absence for a write or an offline copy.
     empty_at = None
-    if first and not log.publish and "snapshot" not in log.metadata and len(names) > _BATCH:
+    if first and not log.publish and "snapshot" not in log.metadata and total > _BATCH:
         empty_at = _empty_data_prefix(writer)
     phase = "Staging game table modules" if log.publish else "Comparing game table modules"
-    report_progress(phase, 0, len(names), "modules")
-    for offset in range(0, len(names), _BATCH):
+    report_progress(phase, 0, total, "modules")
+    completed = 0
+    for group in _shard_groups(catalog):
         if writer.remaining == 0 and log.publish:
             return False
-        group = names[offset : offset + _BATCH]
         pages = (
             {title: Snapshot(title, 0, 0, "", empty_at, 828) for title in group}
             if empty_at
@@ -126,7 +143,8 @@ def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> bool:
         writer.apply(changes)
         if log.publish and not all(log.last.get(c.title, {}).get("saved") for c in changes):
             return False
-        report_progress(phase, offset + len(group), len(names), "modules")
+        completed += len(group)
+        report_progress(phase, completed, total, "modules")
     return True
 
 

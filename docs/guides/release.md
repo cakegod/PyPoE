@@ -155,8 +155,12 @@ pypoe wiki compare --live --topic artwork --draft drafts/ --allow-download
 pypoe wiki compare --live --topic artwork --mapping icons.json --check-existing
 ```
 
-Use a `.wiki` file, a directory of drafts or batch JSONL for the selected
-build. A mapping is a JSON object such as
+Use a draft file or a resource's `--output-dir` folder from the same game
+and build. PyPoE checks nested `.wiki` drafts and exported `.txt` articles
+for items, areas, passives, skills, maps, masteries and Incursion rooms.
+It skips files marked ` - review`, Lua and unrelated text files. You can
+also pass unheld JSONL with inline draft text for the selected build.
+A mapping is a JSON object such as
 `{"Example.png": "Art/2DItems/Example.dds"}`. Use a real indexed texture.
 `--allow-download` can fetch missing bundles from the matching game CDN.
 `--check-existing` compares pixels for manual review. The report stores

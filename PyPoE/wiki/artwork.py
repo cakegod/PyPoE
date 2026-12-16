@@ -60,15 +60,44 @@ def _batch(file: Path, patch: PatchVersion):
         raise ValueError(f"Empty draft batch: {file}")
 
 
+_SPLIT_ARTICLES = (
+    "area_",
+    "incursion_room_",
+    "item_",
+    "map_",
+    "mastery_",
+    "passive_skill_",
+    "skill_",
+)
+
+
+def _draft_files(path: Path):
+    if not path.is_dir():
+        if path.stem.endswith(" - review"):
+            raise ValueError(f"{path}: resolve the draft's review issues before checking artwork")
+        return [path]
+    files = sorted(
+        file
+        for file in path.rglob("*")
+        if (
+            file.suffix == ".wiki"
+            or (file.suffix == ".txt" and file.name.startswith(_SPLIT_ARTICLES))
+        )
+        and not file.stem.endswith(" - review")
+        and not file.is_symlink()
+        and file.is_file()
+    )
+    if not files:
+        raise ValueError(f"No unheld .wiki or exported .txt drafts in {path}")
+    return files
+
+
 def _drafts(paths, patch):
     for path in paths:
         if path.is_file() and path.suffix == ".jsonl":
             yield from _batch(path, patch)
             continue
-        files = sorted(path.rglob("*.wiki")) if path.is_dir() else [path]
-        if not files:
-            raise ValueError(f"No .wiki drafts in {path}")
-        for file in files:
+        for file in _draft_files(path):
             yield str(file), file.read_text(encoding="utf-8")
 
 

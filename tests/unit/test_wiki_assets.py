@@ -208,6 +208,23 @@ def test_read_nested_wiki_and_same_build_jsonl(tmp_path):
             list(assets._drafts([batch], DEFAULT_BUILD))
 
 
+def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_path):
+    nested = tmp_path / "sub"
+    nested.mkdir()
+    article = nested / "item_Snow.txt"
+    area = tmp_path / "area_Ice.txt"
+    gem = nested / "Ice Gem (0010).wiki"
+    for path in (article, area, gem):
+        path.write_text(path.stem)
+    for name in ("notes.txt", "item_Cold.lua", "area_Home - review.txt", "Cold - review.wiki"):
+        (nested / name).write_bytes(b"\xff")
+    assert list(assets._drafts([tmp_path], DEFAULT_BUILD)) == [
+        (str(file), file.stem) for file in (area, gem, article)
+    ]
+    with pytest.raises(ValueError, match="review"):
+        list(assets._drafts([nested / "area_Home - review.txt"], DEFAULT_BUILD))
+
+
 def test_bound_selection_cannot_follow_a_changed_plan(plan):
     api, folder, _ = plan
     _, digest = assets.load_plan(folder)

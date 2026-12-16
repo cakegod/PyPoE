@@ -7,7 +7,7 @@ import re
 import warnings
 from collections import OrderedDict
 from collections.abc import Callable, MutableMapping, Sequence
-from typing import ClassVar, Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from PIL import Image
 from PIL.Image import Image as PILImage
@@ -21,14 +21,49 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
-from PyPoE.wiki.images import _resize_icon as _resize_item_icon
+from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, poe1_component
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.selection import Row
 
 GEM_CLASSES = ("Active Skill Gem", "Support Skill Gem")
+GEM_OVERLAYS = {
+    constants.GEM_STYLES.TRARTHAN: "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
+    constants.GEM_STYLES.EXCEPTIONAL: "Art/2DItems/Gems/Overlays/ExceptionalSupportGemOverlay.dds",
+}
+
+
+def card_art_path(source: str) -> str:
+    return source.replace("Art/", "Art/Textures/Interface/2D/DivinationCards/") + ".dds"
+
+
+def card_art(image: PILImage) -> PILImage:
+    return image.crop((0, 0, 390, 280))
+
+
+def inventory_icon(image: PILImage, flask: bool) -> PILImage:
+    return flask_icon(image, 78, 156) if flask else resize_icon(image, 312)
+
+
+def gem_icon(
+    image: PILImage,
+    composition: int,
+    attribute: str,
+    style: int,
+    overlay: Callable[[str], PILImage],
+) -> PILImage:
+    """Apply the same gem layers to local PNGs and missing-file proposals."""
+    icon = image.crop((0, 0, 78, 78))
+    if composition == constants.ITEM_VISUAL_COMPOSITIONS.GEM:
+        base = image.crop((156, 0, 234, 78))
+        if style in (constants.GEM_STYLES.TRANSFIGURED_X, constants.GEM_STYLES.TRANSFIGURED_Y):
+            base = _shade_gem(base, SHADE_LUT[attribute, style])
+        icon = Image.alpha_composite(base, icon)
+    if path := GEM_OVERLAYS.get(style):
+        icon = Image.alpha_composite(overlay(path).crop((0, 0, 78, 78)), icon)
+    return icon
+
 
 # Wiki display order: per-item exceptions, then their category fallback.
 _ESSENCE_CATEGORIES = (
@@ -50,9 +85,6 @@ class GemAttribute(Protocol):
 
 
 class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
-    # Item inventory icons are scaled down so that this is the largest dimension
-    _ICON_MAX_DIMENSION: ClassVar[int] = 312
-
     _IGNORE_DROP_LEVEL_CLASSES = (
         "HideoutDoodad",
         "Microtransaction",
@@ -144,11 +176,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         except KeyError:
             return False
         return True
-
-    _GEM_OVERLAY_MAP: ClassVar[dict[int, str]] = {
-        constants.GEM_STYLES.TRARTHAN: "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
-        constants.GEM_STYLES.EXCEPTIONAL: "Art/2DItems/Gems/Overlays/ExceptionalSupportGemOverlay.dds",
-    }
 
     def _type_gem(self, infobox: OrderedDict, base_item_type):
         try:
@@ -839,32 +866,17 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     def _divination_card_extra(self, infobox, base_item_type, divcard):
         parsed_args = self.parsed_args
 
-        # Save card art
-        if parsed_args.store_images:
-
-            def process(img: PILImage) -> PILImage:
-                img = img.crop((0, 0, 390, 280))
-                return img
-
-            if divcard["ArtFile"]:
-                file_path = (
-                    divcard["ArtFile"].replace("Art/", "Art/Textures/Interface/2D/DivinationCards/")
-                    + ".dds"
+        if parsed_args.store_images and divcard["ArtFile"]:
+            path = card_art_path(divcard["ArtFile"])
+            try:
+                self._write_dds(
+                    data=self.file_system.get_file(path),
+                    out_path=self._img_path / (base_item_type["Name"] + " card art.dds"),
+                    parsed_args=parsed_args,
+                    process=card_art,
                 )
-                file_name = base_item_type["Name"] + " card art.dds"
-                img = os.path.join(self._img_path, file_name)
-                try:
-                    self._write_dds(
-                        data=self.file_system.get_file(file_path),
-                        out_path=img,
-                        parsed_args=parsed_args,
-                        process=process,
-                    )
-                except FileNotFoundError:
-                    console(
-                        f"Divination card art file '{file_path}' could not be found",
-                        msg=Msg.warning,
-                    )
+            except FileNotFoundError:
+                console(f"Divination card art file '{path}' could not be found", msg=Msg.warning)
         return True
 
     _type_divination_card = poe1_component(
@@ -1181,7 +1193,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             img = img.crop((0, 0, 78, 78))
             return img
 
-        for _k, file_path in self._GEM_OVERLAY_MAP.items():
+        for file_path in GEM_OVERLAYS.values():
             file_name = posixpath.basename(file_path)
             ico = os.path.join(self._img_path, file_name)
             self._write_dds(
@@ -1191,56 +1203,21 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                 process=process,
             )
 
-    _resize_icon = _resize_item_icon
-
     def _get_icon_process(
         self, infobox: MutableMapping[str, object], base_item_type: Row
     ) -> Callable[[PILImage], PILImage] | None:
         comp = base_item_type["ItemVisualIdentityKey"]["Composition"]
-        if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
-
-            def flask_icon_process(img: PILImage) -> PILImage:
-                return self._resize_icon(flask_icon(img, 78, 156))
-
-            return flask_icon_process
-        if game_id(base_item_type["ItemClassesKey"]) in GEM_CLASSES:
-            return self._get_gem_icon_process(infobox, comp)
-        return self._resize_icon
-
-    def _get_gem_icon_process(
-        self, infobox: MutableMapping[str, object], comp: int
-    ) -> Callable[[PILImage], PILImage] | None:
+        flask = comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK
+        if flask or game_id(base_item_type["ItemClassesKey"]) not in GEM_CLASSES:
+            return lambda image: inventory_icon(image, flask)
         attr = infobox.pop("primary_attribute", None)
         style = infobox.pop("gem_style", None)
         if not isinstance(attr, GemAttribute) or not isinstance(style, int):
             return None
 
-        def shade(base: PILImage, style: int) -> PILImage:
-            const = SHADE_LUT[(attr.abbr_lower, style)]
-            return _shade_gem(base, const)
+        def overlay(path: str) -> PILImage:
+            filename = posixpath.basename(path).replace(".dds", ".png")
+            with Image.open(os.path.join(self._img_path, filename)) as image:
+                return image.copy()
 
-        def overlay(base: PILImage, style: int) -> PILImage:
-            file_name = posixpath.basename(self._GEM_OVERLAY_MAP[style]).replace(".dds", ".png")
-            ico = os.path.join(self._img_path, file_name)
-            overlay_img = Image.open(ico)
-            base = Image.alpha_composite(overlay_img, base)
-            return base
-
-        def process(img: PILImage) -> PILImage:
-            if comp == constants.ITEM_VISUAL_COMPOSITIONS.GEM:
-                base = img.crop((2 * 78, 0, 3 * 78, 78))
-                if style in (
-                    constants.GEM_STYLES.TRANSFIGURED_X,
-                    constants.GEM_STYLES.TRANSFIGURED_Y,
-                ):
-                    base = shade(base, style)
-                adorn = img.crop((0, 0, 78, 78))
-                ico = Image.alpha_composite(base, adorn)
-            else:
-                ico = img.crop((0, 0, 78, 78))
-            if style in (constants.GEM_STYLES.TRARTHAN, constants.GEM_STYLES.EXCEPTIONAL):
-                ico = overlay(ico, style)
-            ico = self._resize_icon(ico)
-            return ico
-
-        return process
+        return lambda image: gem_icon(image, comp, attr.abbr_lower, style, overlay)

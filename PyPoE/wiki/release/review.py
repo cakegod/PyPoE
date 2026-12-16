@@ -246,8 +246,10 @@ class Review:
                 or not isinstance(row["owners"], list)
                 or not all(isinstance(owner, str) for owner in row["owners"])
                 or not all(
-                    isinstance(source, str) and isinstance(role, str)
-                    for source, role in row["sources"]
+                    isinstance(source, list)
+                    and len(source) in (2, 3)
+                    and all(isinstance(part, str) for part in source)
+                    for source in row["sources"]
                 )
             ):
                 raise ValueError(f"Invalid or repeated artwork entry for {name}.")
@@ -280,7 +282,7 @@ class Review:
                     *(f"Article · {owner}" for owner in row["owners"]),
                     *(
                         f"{role.replace('_', ' ').capitalize()} · {path}"
-                        for path, role in row["sources"]
+                        for path, role, *_ in row["sources"]
                     ),
                 ]
             )

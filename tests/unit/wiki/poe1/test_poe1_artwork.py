@@ -1,12 +1,17 @@
 """Resolve PoE 1 images by game identity, including variant-specific names."""
 
+from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from PIL import Image
 
 from PyPoE.export.context import DataContext
+from PyPoE.game.constants.poe1 import ATTRIBUTES, GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
 from PyPoE.game.formats.identity import Language
+from PyPoE.wiki.artwork import _render
 from PyPoE.wiki.assets import Artwork, article_art
+from PyPoE.wiki.poe1.items import GEM_OVERLAYS, ItemsParser
 
 
 @pytest.fixture
@@ -83,3 +88,93 @@ def test_transfigured_skill_reuses_the_base_icon_only_for_the_same_texture(clien
         list(article_art(client, page))
     [icon] = article_art(client, "{{Skill|skill_id=Nova1}}")
     assert icon.name == "Ice Nova of Frostbolts skill icon.png"
+
+
+def dds(image):
+    buf = BytesIO()
+    image.save(buf, format="DDS")
+    return buf.getvalue()
+
+
+def add_item(client, kind, comp):
+    [item] = client.rr.add(
+        "BaseItemTypes.dat64",
+        {
+            "Id": "Metadata/Ice",
+            "Name": "Ice",
+            "ItemClassesKey": {"Id": kind},
+            "ItemVisualIdentity": {"DDSFile": "Art/Ice.dds", "Composition": comp},
+        },
+    )
+    return item
+
+
+@pytest.mark.parametrize(("comp", "dimensions"), [(0, (312, 156)), (1, (78, 156))])
+def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
+    client, comp, dimensions
+):
+    item = add_item(client, "Flask", comp)
+    image = Image.new("RGBA", (640, 320), "green")
+    image.paste((50, 80, 40, 120), (78, 0, 156, 156))
+    client.file_system.dds.return_value = dds(image)
+    text = "{{Item|metadata_id=Metadata/Ice|class_id=Flask}}"
+    [icon] = article_art(client, text)
+    assert icon.name == "Ice inventory icon.png"
+    data, size = _render(client, icon)
+    assert size == dimensions
+    parser = object.__new__(ItemsParser)
+    local = parser._get_icon_process({}, item)
+    assert local is not None
+    assert Image.open(BytesIO(data)).tobytes() == local(image).tobytes()
+    assert not list(article_art(client, text[:-2] + "|inventory_icon=Shared}}"))
+    with pytest.raises(ValueError, match="rarity"):
+        list(article_art(client, text[:-2] + "|rarity_id=unique}}"))
+
+
+@pytest.mark.parametrize("style", list(GEM_STYLES))
+def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(client, style, tmp_path):
+    item = add_item(client, "Active Skill Gem", ITEM_VISUAL_COMPOSITIONS.GEM)
+    name = "" if style == GEM_STYLES.DEFAULT else "Ice of Winter"
+    grant = {"Id": "IceA", "Attribute": ATTRIBUTES.INTELLIGENCE, "ActiveSkill": None}
+    effect = {"Name": name, "GrantedEffect": grant, "ItemColor": style}
+    client.rr.add("SkillGems.dat64", {"BaseItemTypesKey": 0, "GemVariants": [effect]})
+    texture = Image.new("RGBA", (234, 78))
+    texture.paste((20, 40, 75, 180), (156, 0, 234, 78))
+    texture.paste((18, 200, 30, 222), (5, 5, 20, 20))
+    overlay = Image.new("RGBA", (78, 78), "red")
+    if style in GEM_OVERLAYS:
+        filename = GEM_OVERLAYS[style].split("/")[-1].replace(".dds", ".png")
+        overlay.save(tmp_path / filename)
+    client.file_system.dds.side_effect = lambda path: dds(
+        texture if path == "Art/Ice.dds" else overlay
+    )
+    field = "base_item_id" if name else "metadata_id"
+    text = "{{Item|class_id=Active Skill Gem|" + field + "=Metadata/Ice|skill_id=IceA}}"
+    [art] = article_art(client, text)
+    assert art.name == (name or "Ice") + " inventory icon.png"
+    assert art.source == ("Art/Ice.dds", "inventory_icon", "Metadata/Ice#IceA")
+    data, size = _render(client, Artwork(art.name, *art.source))
+    assert size == (78, 78)
+    parser = object.__new__(ItemsParser)
+    parser._img_path = tmp_path
+    local = parser._get_icon_process(
+        {"primary_attribute": grant["Attribute"], "gem_style": style}, item
+    )
+    assert local is not None
+    assert Image.open(BytesIO(data)).tobytes() == local(texture).tobytes()
+    with pytest.raises(ValueError, match="unique client gem"):
+        list(article_art(client, text.replace("IceA", "IceB")))
+
+
+def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(client):
+    add_item(client, "DivinationCard", ITEM_VISUAL_COMPOSITIONS.DIVCARD)
+    client.rr.add("DivinationCardArt.dat64", {"BaseItemTypesKey": 0, "ArtFile": "Art/Test"})
+    text = "{{Item|metadata_id=Metadata/Ice|class_id=DivinationCard}}"
+    card, icon = article_art(client, text)
+    assert card == Artwork(
+        "Ice card art.png", "Art/Textures/Interface/2D/DivinationCards/Test.dds", "card_art"
+    )
+    assert icon.name == "Ice inventory icon.png"
+    client.file_system.dds.return_value = dds(Image.new("RGBA", (512, 512), "green"))
+    assert _render(client, card)[1] == (390, 280)
+    assert list(article_art(client, text[:-2] + "|card_art=Other}}")) == [icon]

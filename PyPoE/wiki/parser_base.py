@@ -54,7 +54,6 @@ class ParserPrimitives:
     file_system: FileSystem
     base_path: str | os.PathLike[str]
     _img_path: Path
-    _ICON_MAX_DIMENSION: ClassVar[int]
     _constants: ClassVar[ModuleType]
     _parsed_args: BuilderOptions | None
     lang: str

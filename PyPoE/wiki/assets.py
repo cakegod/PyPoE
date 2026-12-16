@@ -26,6 +26,12 @@ class Artwork:
     name: str
     path: str
     role: str
+    identity: str = ""
+
+    @property
+    def source(self) -> tuple[str, ...]:
+        """Only composed artwork needs a game identity as well as a texture."""
+        return (self.path, self.role, self.identity) if self.identity else (self.path, self.role)
 
     def __post_init__(self):
         if not file_name(self.name).endswith(".png"):
@@ -72,10 +78,14 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
         except ValueError:
             continue
         if template == "Item":
-            if context.game == 2:
-                from PyPoE.wiki.poe2.assets import item_art
+            if context.game == 1:
+                from PyPoE.wiki.poe1.assets import item_art
 
-                yield from item_art(rr, index, fields)
+                yield from item_art(context, fields)
+            else:
+                from PyPoE.wiki.poe2.assets import item_art as poe2_items
+
+                yield from poe2_items(rr, index, fields)
         elif template == "Skill":
             effect = by_id(rr, "GrantedEffects", fields.get("skill_id"))
             yield from skill_art(effect, fields, fields["skill_id"])

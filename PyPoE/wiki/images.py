@@ -4,18 +4,11 @@ import posixpath
 from dataclasses import dataclass
 from io import BytesIO
 from struct import pack, unpack_from
-from typing import ClassVar, Protocol
 
 import numpy as np
 from PIL import Image
 
 RgbColor = tuple[int, int, int]
-
-
-class IconRescaler(Protocol):
-    """The slice of a builder that _resize_icon needs."""
-
-    _ICON_MAX_DIMENSION: ClassVar[int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,10 +110,10 @@ def _linear_to_srgb(img):
     )
 
 
-def _resize_icon(self: IconRescaler, img: Image.Image) -> Image.Image:
+def resize_icon(img: Image.Image, limit: int) -> Image.Image:
     max_dimension = max(img.size)
-    if max_dimension > self._ICON_MAX_DIMENSION:
-        scale = self._ICON_MAX_DIMENSION / max_dimension
+    if max_dimension > limit:
+        scale = limit / max_dimension
         return img.resize(
             (int(img.size[0] * scale), int(img.size[1] * scale)), Image.Resampling.LANCZOS
         )

@@ -16,8 +16,9 @@ from PyPoE.cli.contract import bulk_export, gem_export
 from PyPoE.export.context import DataContext
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.schemas import load_for_poe2_patch
-from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.storage.bundle import Index
+from PyPoE.wiki.artwork import _drafts
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
@@ -280,6 +281,33 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(exporter_cli, prism_client
     assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
 
 
+def _check_artwork_drafts(report, held):
+    folder = report.parent
+    digest = json.loads(report.read_bytes())["bundle_index_sha256"]
+    (checked,) = [file for file in folder.glob("*.wiki") if file != held]
+    held = held.rename(folder / "renamed.wiki")
+    for path in (folder, checked):
+        assert list(_drafts([path], DEFAULT_BUILD, digest=digest)) == [
+            (str(checked), checked.read_text(encoding="utf-8"))
+        ]
+        with pytest.raises(ValueError, match="pinned build"):
+            list(_drafts([path], PatchVersion("1.0.0.2.1")))
+    with pytest.raises(ValueError, match="review"):
+        list(_drafts([held], DEFAULT_BUILD))
+    with pytest.raises(ValueError, match="pinned build"):
+        list(_drafts([checked], DEFAULT_BUILD, game=1))
+    with pytest.raises(ValueError, match="pinned build"):
+        list(_drafts([folder], DEFAULT_BUILD, digest="wrong-index"))
+    checked.write_text(
+        checked.read_text(encoding="utf-8").replace("PrismCold", "OtherVariant"), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="does not match"):
+        list(_drafts([checked], DEFAULT_BUILD))
+    checked.unlink()
+    with pytest.raises(ValueError, match="No unheld"):
+        list(_drafts([folder], DEFAULT_BUILD))
+
+
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
     exporter_cli, build_prism_client, tmp_path
 ):
@@ -308,6 +336,7 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
         assert ("Review " in result.stderr) == bool(drafts)
         if drafts:
             assert list(_pages(drafts[0].read_text(encoding="utf-8"))) == ["PrismHot"]
+            _check_artwork_drafts(out / "gems.json", drafts[0])
         return hot
 
     complete = export("zero", [(3, 0), (2, 30)])
@@ -501,6 +530,14 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     assert all((out / art["file"]).is_file() for row in variants for art in row["images"])
     hot = _pages((out / "Prism.wiki").read_text(encoding="utf-8"))["PrismHot"]
     assert hot["skill_icon"] == "Prism"
+    manifest = out / "manifest.json"
+    _check_artwork_drafts(manifest, out / "Prism.wiki")
+    legacy = json.loads(manifest.read_bytes())
+    for row in legacy["variants"]:
+        del row["status"], row["variant"]
+    manifest.write_text(json.dumps(legacy), encoding="utf-8")
+    with pytest.raises(ValueError, match="regenerate with pypoe gem package"):
+        list(_drafts([out], DEFAULT_BUILD))
 
 
 @pytest.mark.parametrize(

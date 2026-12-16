@@ -282,6 +282,7 @@ def test_pinned_mod_release(client, tmp_path):
         assert bool(page.local_only) == ("[DNT-UNUSED]" in page.text)
         assert int(fields["required_level"]) == row["Level"]
         assert int(fields.get("max_level", 100)) == row["MaxLevel"]
+        assert bool(fields.get("domain_name")) == (int(row["Domain"]) >= 29)
         declared = [stat["Id"] for stat in row["ModType"]["Stat"]]
         assert [fields[f"stat{i}_id"] for i in range(1, len(declared) + 1)] == declared
         for i in range(1, 9):
@@ -320,6 +321,12 @@ def test_pinned_mod_release(client, tmp_path):
     for row in wager_mods:
         assert row["Stat1Min"] == row["Stat1Max"]
         assert wagers[row["Stat1Min"] & 0xFFFF] in mods[row["Id"]].text
+    assert (
+        ArticleTemplate.read(mods["VaultKeyReliquarySetWorldDrop"].text, "Mod").fields[
+            "domain_name"
+        ]
+        == "Vault Key"
+    )
     assert "Soulflame of Steel" in mods["SoulEntrapmentSoulIdentity"].text
     assert "all &lt;Skill Name&gt; Skills" in mods["UniqueJewelSpecificSkillLevelBonus1"].text
     assert "Legacy of &lt;Utility Flask&gt;" in mods["UniqueMagesLegacy01"].text

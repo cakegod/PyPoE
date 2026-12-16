@@ -38,6 +38,20 @@ new tags and preserves older keys and wiki labels. Have a site maintainer
 check the revision and apply the additions before publishing items with those
 tags. PyPoE leaves custom Lua code for a manual merge.
 
+### Before a full modifier update
+
+PoE 2 changed several numeric modifier domains in 1.0. Keep old articles
+readable by installing the small display change for `Module:Mod` before
+a full rollout. Run `pypoe site export --live --output-dir readers`. Compare
+`Mod.lua.diff` with the live revision recorded in `site.json`. This is a
+manual merge for a site admin. No Cargo columns change.
+
+New drafts keep the numeric domain, add a label where IDs have changed
+and include non-default client level bounds. Publishing checks representative
+selected infoboxes with the live parser before writing. A missing label, ignored
+bound or Lua error stops that batch. Existing articles without those parameters
+keep the old display.
+
 ## Review specific base items
 
 ```sh

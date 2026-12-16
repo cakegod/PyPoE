@@ -86,3 +86,44 @@ def test_preview_uses_only_infobox_and_requires_correct_rendered_identity():
         with pytest.raises(ValueError, match="live Item preview"):
             preview_gem(api, "Spark", article)
     api.save.assert_not_called()
+
+
+def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display():
+    from PyPoE.wiki.poe2.site.modifier import reader_draft
+
+    code = """-- editor
+        local text = tpl_args[key]
+        if type(data.display) == 'function' then
+            text = data.display(text)
+        end
+-- footer"""
+    page = Snapshot("Module:Mod", 12, 21, code, "now", 828, "Scribunto")
+    new = reader_draft(page)
+    assert new.startswith("-- editor\n") and new.endswith("\n-- footer")
+    assert "tpl_args.domain_name" in new and "tpl_args.max_level" in new
+    assert reader_draft(replace(page, text=new)) == new
+    for changed in ("-- custom", code + code, code + "\nlocal max = tpl_args.max_level"):
+        with pytest.raises(ValueError, match="manual"):
+            reader_draft(replace(page, text=changed))
+
+
+def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale_labels():
+    from PyPoE.wiki.poe2.publishing.release.log import Change
+    from PyPoE.wiki.poe2.site import preview_modifiers
+
+    api = Mock()
+    base = Snapshot("Modifier:One", 0, 0, "", "now", 10004)
+    text = "{{Mod|id=One|domain=36|domain_name=Tablet|required_level=1|max_level=68}}"
+    sample = Change("mods", base, text + "\nHistory")
+    untouched = Change("mods", base, "{{Mod|id=One|domain=1}}")
+    preview_modifiers(api, [untouched])
+    api._request.assert_not_called()
+    html = '<div class="modbox"><td>Tablet (36)</td><td>1 (client maximum 68)</td></div>'
+    api._request.return_value = {"parse": {"text": html}}
+    preview_modifiers(api, [sample, sample])
+    assert api._request.call_count == 1 and api._request.call_args.kwargs["text"] == text
+    for bad in ("", html.replace("Tablet", "Vault key"), html + '<span class="scribunto-error">'):
+        api._request.return_value = {"parse": {"text": bad}}
+        with pytest.raises(ValueError, match=r"Mod\.lua\.diff"):
+            preview_modifiers(api, [sample])
+    api.save.assert_not_called()

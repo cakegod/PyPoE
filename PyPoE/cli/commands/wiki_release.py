@@ -182,7 +182,7 @@ def _apply(
     artwork: ReleaseArtwork | None = None,
 ) -> None:
     from PyPoE.wiki.poe2.article import article_fields
-    from PyPoE.wiki.poe2.site import preview_gem
+    from PyPoE.wiki.poe2.site import preview_gem, preview_modifiers
 
     reviewed = [c for group in changes.values() for c in group if c.uploads]
     changes = {key: [c for c in group if c.edits_text] for key, group in changes.items()}
@@ -190,6 +190,8 @@ def _apply(
     ready = _site(writer, install) if gems or install else True
     if not writer.log.publish:
         return
+    if mods := changes.get("mods"):
+        preview_modifiers(writer.api, mods[: writer.remaining])
     samples: dict[tuple[str, bool, bool], Change] = {}
     if gems and writer.remaining != 0:
         problem = "Site readers need installation or a manual merge"

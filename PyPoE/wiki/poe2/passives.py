@@ -17,7 +17,7 @@ from PyPoE.wiki.columns import (
     present,
     project,
 )
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.numeric import validate_range
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.card_art import passive_icon
@@ -72,7 +72,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
                 "passive",
                 fields,
                 parsed_args,
-                title="Passive Skill:" + self._format_wiki_title(passive_id),
+                title=data_title("Passive Skill", passive_id),
                 out_file=f"passive_skill_{passive_id}.txt",
                 hold=". ".join(self.page_issues),
             )

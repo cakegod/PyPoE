@@ -13,7 +13,7 @@ from PyPoE.wiki.columns import (
     joined_ids,
     project,
 )
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.selection import AreaSelection
 
@@ -106,7 +106,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 "area",
                 infobox,
                 parsed_args,
-                title="Area:" + self._format_wiki_title(key),
+                title=data_title("Area", key),
                 out_file=f"area_{key}.txt",
                 hold=". ".join(issues),
             )

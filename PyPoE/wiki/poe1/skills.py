@@ -10,7 +10,7 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.translations import StatInput, StatRange
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import SkillSelection, select_indexed_rows
 from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
@@ -306,7 +306,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 data,
                 parsed_args,
                 hold=hold,
-                title="Skill:" + self._format_wiki_title(data["skill_id"]),
+                title=data_title("Skill", data["skill_id"]),
                 out_file="skill_%s.txt" % data["skill_id"],
             )
 

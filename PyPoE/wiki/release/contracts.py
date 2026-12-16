@@ -391,7 +391,8 @@ def merge(
         )
     if draft.topic == "items":
         owned.update(draft.cleared)
-        owned.update((tooltips or TooltipReview()).updates(before, after))
+        if not poe1:
+            owned.update((tooltips or TooltipReview()).updates(before, after))
     if fields:
         owned = _poe1_selection(fields, owned, after)
     return target.merge(source, owned)

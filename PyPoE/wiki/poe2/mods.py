@@ -16,7 +16,7 @@ from PyPoE.wiki.columns import (
     name_of,
     project,
 )
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.selection import ModSelection, Row
 
@@ -264,7 +264,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             infobox["stat_text"] = parser.process_keywords(text)
             add_weights(infobox, "spawn", mod["SpawnWeight_Tags"], mod["SpawnWeight_Values"])
 
-            title = "Modifier:" + self._format_wiki_title(game_id(mod))
+            title = data_title("Modifier", game_id(mod))
             suffix = " - unused" if unused else ""
             pages.add_template(
                 2,

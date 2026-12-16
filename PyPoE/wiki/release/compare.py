@@ -16,10 +16,10 @@ from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
-from PyPoE.wiki.poe2.site.item import item_issues, stored_modifiers
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
 from PyPoE.wiki.poe2.site.tags import merge_tags
 from PyPoE.wiki.release.contracts import ItemIndex, Match, merge
+from PyPoE.wiki.release.dependencies import dependency_issues
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.shared_icons import link_icon
@@ -236,23 +236,7 @@ def _check_dependencies(
     *,
     reviewed: bool,
 ) -> list[Change]:
-    # Check the final merged wikitext. A reviewed subset must not cause
-    # dependency reads or publication decisions for unmarked articles.
-    issues = item_issues(api, {c.title: c.text for c in candidates if c.topic == "items"})
-    ids = {
-        c.title: ArticleTemplate.read(c.text, "Mod").fields["id"]
-        for c in candidates
-        if c.topic == "mods" and c.base.missing
-    }
-    if ids:
-        counts = stored_modifiers(api, set(ids.values()))
-        issues.update(
-            {
-                title: f"Cargo already stores {mid}. Check its page and redirects before creating it."
-                for title, mid in ids.items()
-                if counts[mid]
-            }
-        )
+    issues = dependency_issues(api, candidates)
     if not issues:
         return candidates
     ready = []
@@ -467,7 +451,7 @@ def compare_wiki(
             proposed += change.edits_text
     for title in sorted(wanted - reviewed_titles):
         log.note("run", "unmatched", title, "No matching client draft for this wiki page.")
-    if live_api is not None and topics.intersection({"mods", "items"}):
+    if live_api is not None:
         candidates = _check_dependencies(
             live_api,
             candidates,

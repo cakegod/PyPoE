@@ -7,7 +7,7 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
@@ -215,7 +215,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 "passive",
                 infobox,
                 parsed_args,
-                title="Passive Skill:" + self._format_wiki_title(game_id(passive)),
+                title=data_title("Passive Skill", game_id(passive)),
                 out_file="passive_skill_%s.txt" % infobox["id"],
             )
 
@@ -283,7 +283,7 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 "passive",
                 infobox,
                 parsed_args,
-                title="Passive Skill:" + self._format_wiki_title(game_id(passive)),
+                title=data_title("Passive Skill", game_id(passive)),
                 out_file="passive_skill_%s.txt" % infobox["id"],
             )
 

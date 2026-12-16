@@ -13,7 +13,7 @@ from PyPoE.wiki.columns import (
     positive,
     project,
 )
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import ModSelection
 
@@ -86,7 +86,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                         prices[key] = self._sell_price(key)
                     data.update(prices[key])
 
-            title = "Modifier:" + self._format_wiki_title(game_id(mod))
+            title = data_title("Modifier", game_id(mod))
             pages.add_template(
                 1,
                 "mod",

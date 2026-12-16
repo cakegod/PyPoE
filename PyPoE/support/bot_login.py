@@ -1,4 +1,4 @@
-"""Local PoE2Wiki Bot Passwords, separate from preferences and run reports."""
+"""Site-specific Bot Passwords, separate from preferences and run reports."""
 
 import json
 from contextlib import contextmanager
@@ -31,7 +31,14 @@ def _vault():
 
 class BotLogin(StrEnum):
     READER = "PyPoE:poe2wiki.net:reader"
+    READER_ONE = "PyPoE:poewiki.net:reader"
+    PUBLISHER_ONE = "PyPoE:poewiki.net:publisher"
     PUBLISHER = "PyPoE:poe2wiki.net:publisher"
+
+    def for_game(self, game: int) -> "BotLogin":
+        from PyPoE.wiki.sites import SITES
+
+        return BotLogin(f"PyPoE:{SITES[game].domain}:{self.value.rsplit(':', 1)[1]}")
 
     def save(self, user: str, password: str) -> None:
         with _vault() as vault:

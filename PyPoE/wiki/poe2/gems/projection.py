@@ -137,6 +137,7 @@ def project_gems(
     debug: bool = False,
     progress: Callable[[str], None] | None = None,
     on_export: Callable[[str, str, set[str], str | None], None] | None = None,
+    metadata_ids: set[str] | None = None,
 ) -> GemBuild:
     """Pass optional observers for progress and the disposable command cache."""
     from PyPoE.wiki.poe2.items import ItemsParser
@@ -162,6 +163,8 @@ def project_gems(
     skipped = 0
     gem_index = source.rr["SkillGems.dat64"].index["BaseItemType"]
     for base in source.rr["BaseItemTypes.dat64"]:
+        if metadata_ids is not None and game_id(base) not in metadata_ids:
+            continue
         cls, name = game_id(base["ItemClass"]), base["Name"]
         gems = gem_index.get(base.rowid, ())
         if cls not in GEM_ITEM_CLASSES and not gems:

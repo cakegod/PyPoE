@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PyPoE.export.draft import Draft
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
-from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES
-from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.release.contracts import FAMILIES
+from PyPoE.wiki.release.tooltips import TOOLTIPS
+from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 
 
@@ -25,6 +26,8 @@ def _fingerprint(source: Draft) -> str:
 
 
 def _fields(topic: str, text: str) -> dict[str, str]:
+    if topic == "modules":
+        return {"body": content_digest(text)}
     fields = ArticleTemplate.read(text, FAMILIES[topic].template).fields
     return projection_fields(fields) if topic == "gems" else fields
 
@@ -47,10 +50,10 @@ class Confirmed:
 class Baseline:
     """Only matching live revisions and verified saves advance this record."""
 
-    def __init__(self, root: Path, build: str, publish: bool) -> None:
+    def __init__(self, root: Path, build: str, publish: bool, *, site: Site = POE2) -> None:
         self.build = build
         self.publish = publish
-        path = root / "poe2wiki.sqlite3"
+        path = root / ("poe2wiki.sqlite3" if site.game == 2 else "poewiki.sqlite3")
         self.db = sqlite3.connect(path if publish or path.exists() else ":memory:")
         self.db.execute("""
             CREATE TABLE IF NOT EXISTS confirmed (
@@ -101,7 +104,7 @@ class Baseline:
         counts: dict[str, Counter[str]] = defaultdict(Counter)
         present, held = set(), set()
         for source in sources:
-            if source.topic in {"modules", "uniques"}:
+            if source.topic == "uniques":
                 continue
             if source.hold or source.local_only:
                 held.add(source.identity)

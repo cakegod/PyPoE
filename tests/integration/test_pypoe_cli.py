@@ -436,7 +436,6 @@ def test_module_without_args_shows_task_help_when_not_a_tty(module_cli, tmp_path
         "schema",
         "wiki",
         "site",
-        "release",
     }
     assert not list((tmp_path / "home").iterdir())
 
@@ -455,16 +454,18 @@ def test_general_flags_work_after_the_task(exporter_cli, tmp_path):
 def test_update_without_a_subcommand_explains_preview_and_publish(exporter_cli):
     result = exporter_cli("wiki")
     assert result.returncode == 0 and not result.stderr
-    assert "preview" in result.stdout and "apply" in result.stdout
+    assert all(action in result.stdout for action in ("compare", "review", "publish", "verify"))
 
 
 @pytest.mark.parametrize(
     ("arguments", "reason"),
     [
-        pytest.param(("preview", "--live"), "missing PAGE", id="preview-requires-page"),
-        pytest.param(("apply",), "missing FILE", id="publish-requires-plan"),
+        pytest.param(("review",), "missing RUN", id="review-requires-run"),
         pytest.param(
-            ("apply", "plan.json", "--patch", "1.0.0.1"),
+            ("publish", "--sha256", "4" * 64), "missing APPROVAL", id="publish-requires-approval"
+        ),
+        pytest.param(
+            ("publish", "approval.json", "--sha256", "f" * 64, "--patch", "1.0.0.1"),
             "unrecognized arguments: --patch",
             id="publish-cannot-override-reviewed-build",
         ),
@@ -555,7 +556,7 @@ def test_retired_gem_routes_are_not_aliases(exporter_cli, old, task):
         (("config", "get", "langauge"), "language"),
         (("module", "export", "tagz"), "tags"),
         (("table", "fnid"), "pypoe table find"),
-        (("wiki", "preveiw"), "pypoe wiki preview"),
+        (("wiki", "reveiw"), "pypoe wiki review"),
         (("gem", "chekc"), "pypoe gem check"),
         (("gem", "check", "--ptach"), "--patch"),
     ],
@@ -701,11 +702,11 @@ def test_table_search_suggests_a_real_name(exporter_cli):
             id="gem-no-overwrite",
         ),
         pytest.param(
-            ("wiki", "preview", "--live", "Short Bow", "--save-plan"),
+            ("wiki", "compare", "--live", "--page", "Short Bow", "--state-dir"),
             "existing",
-            1,
-            "Plan already exists",
-            id="plan-no-overwrite",
+            2,
+            "expected a directory",
+            id="comparison-state-directory",
         ),
         pytest.param(
             ("site", "export", "--output-dir"), "-", 2, "not stdout", id="site-cannot-stream"

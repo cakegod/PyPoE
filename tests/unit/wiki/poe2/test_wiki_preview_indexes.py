@@ -3,9 +3,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.wiki.poe2.publishing.preview_cache import PreviewCache
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
-from PyPoE.wiki.poe2.publishing.wiki_snapshot import import_wiki
+from PyPoE.wiki.api import WikiAPI
+from PyPoE.wiki.preview_cache import PreviewCache
+from PyPoE.wiki.snapshot import import_wiki
 
 
 def response(now, **values):

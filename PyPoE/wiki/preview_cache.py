@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
+    from PyPoE.wiki.api import WikiAPI
 
 
 class PreviewCache:

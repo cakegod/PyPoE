@@ -10,14 +10,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
+from PyPoE.game.source.manifest import sha256
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.api import API_URL, Snapshot, WikiAPI, sign_in_reader
+from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES, flat_gem
 from PyPoE.wiki.poe2.publishing.article_review import HISTORICAL
-from PyPoE.wiki.poe2.publishing.job_api import JobAPI
-from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI, sign_in_reader
-from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES, import_wiki, read_snapshot
+from PyPoE.wiki.release.contracts import FAMILIES
+from PyPoE.wiki.snapshot import NAMESPACES, import_wiki, read_snapshot
 
 DATA_NAMESPACES = {
     rule.namespace: topic for topic, rule in FAMILIES.items() if rule.namespace not in (0, 828)
@@ -211,6 +212,8 @@ def _write_audit(args, output: Path) -> str:
     summary = {
         "wiki": API_URL,
         "source": str(args.snapshot or "live"),
+        "snapshot_sha256": sha256(output / "pages.jsonl.gz"),
+        "complete_namespaces": list(NAMESPACES) if api else [],
         "pages": topics.total(),
         **({"read_batch_limit": api.title_limit} if api and args.login_reader else {}),
         "namespaces": namespaces,

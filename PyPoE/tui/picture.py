@@ -1,0 +1,76 @@
+"""Show one validated client PNG in a review detail."""
+
+from __future__ import annotations
+
+import asyncio
+import io
+from typing import TYPE_CHECKING
+
+from PIL import Image
+from rich.text import Text
+from textual.widgets import Static
+
+from PyPoE.tui.readout import plain_text
+from PyPoE.wiki.artwork import read_image
+
+if TYPE_CHECKING:
+    from PyPoE.tui.shell import Shell
+
+
+def _picture(folder, row, native, height_limit):
+    data = read_image(folder, row)
+    with Image.open(io.BytesIO(data)) as image:
+        width, height = image.size
+        if native:
+            return width, height, io.BytesIO(data)
+        # Half cells preserve the aspect ratio without a terminal graphics protocol.
+        image.thumbnail((42, height_limit))
+        rgb = Image.new("RGB", image.size, "#161b23")
+        rgba = image.convert("RGBA")
+        rgb.paste(rgba, mask=rgba.getchannel("A"))
+        result = Text(no_wrap=True)
+        for y in range(0, rgb.height, 2):
+            if y:
+                result.append("\n")
+            for x in range(rgb.width):
+                top = "#%02x%02x%02x" % rgb.getpixel((x, y))
+                bottom = "#%02x%02x%02x" % rgb.getpixel((x, min(y + 1, rgb.height - 1)))
+                result.append("▀", f"{top} on {bottom}")
+        return width, height, result
+
+
+class Picture(Static):
+    app: Shell
+    DEFAULT_CSS = "Picture { height: auto; } Picture > * { width: auto; height: auto; }"
+
+    def __init__(self, folder, row):
+        super().__init__("Loading image…", markup=False)
+        self.folder, self.row = folder, row
+
+    def on_mount(self):
+        self.run_worker(self.render_png())
+
+    async def render_png(self):
+        try:
+            widget = self.app.image_widget
+            width, height, image = await asyncio.to_thread(
+                _picture, self.folder, self.row, bool(widget), 24
+            )
+            name = plain_text(self.row["name"])
+            label = f"{name} · {width} x {height}"
+            if widget:
+                self.update("")
+                picture = widget(image)
+                picture.styles.width = max(
+                    1,
+                    min(
+                        self.size.width,
+                        round(width / self.app.cell_pixels),
+                        round(24 * width / height),
+                    ),
+                )
+                await self.mount(picture, Static(label, markup=False))
+            else:
+                self.update(Text.assemble(image, "\n", label))
+        except (OSError, ValueError, KeyError, TypeError, Image.DecompressionBombError) as exc:
+            self.update(plain_text(f"Preview unavailable · {exc}"))

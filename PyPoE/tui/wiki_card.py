@@ -10,7 +10,7 @@ from urllib.parse import quote, urlsplit
 
 import requests
 
-from PyPoE.wiki.poe2.publishing.update_api import API_URL
+from PyPoE.wiki.api import API_URL
 
 _ORIGIN = API_URL.removesuffix("/api.php")
 _STYLE = "/load.php?lang=en&modules=site.styles&only=styles&skin=timeless"

@@ -1,4 +1,4 @@
-"""Revision-pinned MediaWiki reads and writes for PoE2Wiki."""
+"""Revision-pinned MediaWiki reads and writes, scoped to one English wiki."""
 
 import hashlib
 import os
@@ -15,9 +15,10 @@ import requests
 
 from PyPoE import __version__
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.poe2.publishing.preview_cache import PreviewCache
+from PyPoE.wiki.preview_cache import PreviewCache
+from PyPoE.wiki.sites import POE2, SITES
 
-API_URL = "https://www.poe2wiki.net/api.php"
+API_URL = POE2.api
 MAX_TITLES = 50
 SCRIPT_ERRORS = "Category:Pages with script errors"
 
@@ -271,8 +272,10 @@ def recheck_pages(
 
 class WikiAPI:
     preview_cache: PreviewCache | None = None
+    site = POE2
 
-    def __init__(self) -> None:
+    def __init__(self, game: int = 2) -> None:
+        self.site = SITES[game]
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "PyPoE wiki updater (https://github.com/cakegod/PyPoE)"
         self.next_query = 0.0
@@ -338,7 +341,7 @@ class WikiAPI:
             try:
                 response = self.session.request(
                     method,
-                    API_URL,
+                    self.site.api,
                     params=data if method == "GET" else None,
                     data=data if method == "POST" else None,
                     timeout=(10, 60),
@@ -545,7 +548,7 @@ class WikiAPI:
 
     def image_bytes(self, url: str, expected: str) -> bytes:
         """Fetch only the bounded, same-site original pinned by the file lookup."""
-        if not url.startswith("https://www.poe2wiki.net/images/"):
+        if not url.startswith(self.site.origin + "/images/"):
             raise ValueError("No trusted wiki image URL")
         data = bytearray()
         try:
@@ -652,7 +655,7 @@ class WikiAPI:
             data,
             action="upload",
             filename=name,
-            comment=f"PyPoE {__version__}: client artwork (PoE 2 build {build})",
+            comment=f"PyPoE {__version__}: client artwork (PoE {self.site.game} build {build})",
             text="== Licensing ==\n{{Copyright Grinding Gear Games}}",
             token=self.csrf,
             assertuser=self.account,
@@ -754,7 +757,7 @@ class WikiAPI:
             "POST",
             action="edit",
             text=text,
-            summary=f"PyPoE {__version__} ExporterBot (PoE 2 build {build}): {summary}",
+            summary=f"PyPoE {__version__} ExporterBot (PoE {self.site.game} build {build}): {summary}",
             starttimestamp=base.server_time,
             maxlag=5,
             token=self.csrf,
@@ -772,10 +775,13 @@ class WikiAPI:
 
 def sign_in_reader(api: WikiAPI) -> None:
     """Only an explicit --login-reader may use these credentials."""
-    user = os.getenv("PYPOE_READ_USER")
-    password = os.getenv("PYPOE_READ_PASSWORD")
+    prefix = api.site.env
+    user = os.getenv(prefix + "_READ_USER")
+    password = os.getenv(prefix + "_READ_PASSWORD")
     if not user or not password:
-        raise ValueError("Set PYPOE_READ_USER and PYPOE_READ_PASSWORD for an authenticated read.")
+        raise ValueError(
+            f"Set {prefix}_READ_USER and {prefix}_READ_PASSWORD for an authenticated read."
+        )
     report_progress("Signing in to read wiki pages")
     try:
         api.login_reader(user, password)

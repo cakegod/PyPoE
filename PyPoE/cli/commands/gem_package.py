@@ -16,11 +16,11 @@ from PyPoE.cli.arguments import (
     page_filename,
     write_output,
 )
-from PyPoE.cli.cdn_filesystem import CdnFileSystem
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
 from PyPoE.export.context import DataContext
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.export.options import BuilderOptions
+from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, review
@@ -62,7 +62,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
 
 
 def _export_all(context: DataContext, output: Path, digest: str, debug: bool) -> int:
-    from PyPoE.cli.release_inventory import build_inventory
+    from PyPoE.export.inventory import build_inventory
 
     with new_directory(output) as folder:
         inventory = build_inventory(context, {"gems"}, folder, digest, debug)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.wiki.poe2.publishing.release.review import Decision, PublicationStatus, Review
+from PyPoE.wiki.release.review import Decision, PublicationStatus, Review
 
 from . import action_label, highlighted, rendered_color, toggle_setting
 
@@ -168,6 +168,7 @@ def test_every_publication_status_has_an_explicit_glyph():
 
     expected = {
         PublicationStatus.PUBLISHED: "success",
+        PublicationStatus.PENDING: "warning",
         PublicationStatus.CURRENT: "success",
         PublicationStatus.ARTWORK_VERIFIED: "success",
         PublicationStatus.SAVED_WITH_ERRORS: "error",
@@ -653,7 +654,7 @@ def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
     from threading import Event
 
     from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.poe2.publishing.release.review import Decision
+    from PyPoE.wiki.release.review import Decision
 
     started, release = Event(), Event()
 
@@ -1107,9 +1108,9 @@ def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
     asyncio.run(exercise())
 
 
-def test_publication_rows_only_adds_same_role_shared_icon_repairs(tmp_path):
+def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path):
     from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.poe2.publishing.release.selection import Upload
+    from PyPoE.wiki.release.selection import Upload
 
     digest = "a" * 64
 
@@ -1134,12 +1135,17 @@ def test_publication_rows_only_adds_same_role_shared_icon_repairs(tmp_path):
         0,
         marked={first, second},
     )
-    assert [row.title for row in screen.publication_rows()] == ["A", "B", "E"]
+    from PyPoE.wiki.release.shared_icons import shared_icons
+
+    assert shared_icons(screen.chosen) == {digest: ("A inventory icon.png", "B inventory icon.png")}
+    assert shared_icons(screen.remaining) == {
+        digest: ("A inventory icon.png", "B inventory icon.png", "E inventory icon.png")
+    }
 
 
 def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
     from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.poe2.publishing.release.selection import Upload
+    from PyPoE.wiki.release.selection import Upload
 
     digest = "a" * 64
 
@@ -1293,7 +1299,7 @@ def test_warning_priority(
     )
 
 
-def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):
+def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(shell):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch, SharedIconPicker
     from PyPoE.tui.review import ReviewScreen
@@ -1342,8 +1348,13 @@ def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(sh
         async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             await pilot.press("space", "tab", "enter")
+            assert isinstance(shell.screen, PublishBatch)
+            assert [d.title for d in shell.screen.changes] == ["Strawberry"]
+            await pilot.press("escape")
+            screen.results.focus()
+            await pilot.press("down", "space", "tab", "enter")
             picker = shell.screen
-            assert isinstance(picker, SharedIconPicker) and "Potato" in str(picker.status.content)
+            assert isinstance(picker, SharedIconPicker) and "2 marked" in str(picker.status.content)
             await pilot.press("down", "enter")
             dialog = shell.screen
             assert isinstance(dialog, PublishBatch) and dialog.files == [
@@ -1361,7 +1372,7 @@ def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(sh
             await pilot.press("enter")
             assert shell.screen.files == ["Vault Key inventory icon.png"]
             await pilot.press("escape")
-            assert shell.screen is screen and screen.chosen == {review.changes[0]}
-            assert not list(folder.glob("publication*"))
+            assert shell.screen is screen and screen.chosen == set(review.changes)
+            assert not list(folder.glob("approval*"))
 
     asyncio.run(exercise())

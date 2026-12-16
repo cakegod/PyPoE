@@ -17,8 +17,8 @@ from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import LIVE_WIKI
-from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
-from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection, valid_counts
+from PyPoE.wiki.release import TOPICS, new_run_name
+from PyPoE.wiki.release.review import Decision, Review, SavedSelection, valid_counts
 
 
 def metadata(folder: Path) -> dict:

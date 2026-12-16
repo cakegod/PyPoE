@@ -7,8 +7,8 @@ import pytest
 import requests
 
 from PyPoE import __version__
-from PyPoE.wiki.poe2.publishing import update_api
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI, WikiRefusal
+from PyPoE.wiki import api as update_api
+from PyPoE.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusal
 
 
 def page(title, number):

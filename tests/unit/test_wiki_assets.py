@@ -8,16 +8,78 @@ from unittest.mock import Mock
 import pytest
 from PIL import Image
 
-from PyPoE.cli.commands import wiki_assets as assets
 from PyPoE.cli.frontend import _parser
 from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
+from PyPoE.wiki import artwork as assets
+from PyPoE.wiki.api import Snapshot, WikiAPI
 
 
-def test_upload_requires_selection():
-    for selection in ([], ["--all-missing", "--file", "A.png"]):
+def test_only_publish_accepts_approved_writes():
+    for command in ("upload-assets", "apply", "publish"):
         with pytest.raises(SystemExit):
-            _parser().parse_args(["wiki", "upload-assets", "review", *selection])
+            _parser().parse_args(["wiki", command, "review"])
+
+
+def publish_files(api, folder, names=None, *, batch_size=25, verified=None):
+    """Build a real file approval before exercising the post-regeneration checks."""
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from PyPoE.wiki.release.approval import approve
+    from PyPoE.wiki.release.artwork import ReleaseArtwork
+    from PyPoE.wiki.release.log import Change, ReleaseLog
+    from PyPoE.wiki.release.review import Review
+    from PyPoE.wiki.release.selection import Upload
+    from PyPoE.wiki.release.writer import ReleaseWriter
+    from PyPoE.wiki.sites import POE2
+
+    plan, digest = assets.load_plan(folder)
+    api.site = POE2
+    api.title_limit = 500
+    api.login_reader.return_value = {"edit", "upload"}
+    changes = []
+    for row in plan["files"]:
+        if row["status"] == "missing" and (names is None or row["name"] in names):
+            upload = Upload(row["name"], row["sha256"], row["sha1"])
+            changes.append(
+                Change(
+                    "artwork",
+                    Snapshot("File:" + upload.name, 0, 0, "", "", 6),
+                    "",
+                    uploads=(upload,),
+                )
+            )
+    with TemporaryDirectory() as root:
+        with ReleaseLog(Path(root), DEFAULT_BUILD.value, False) as preview:
+            preview.metadata.update(
+                data_dir="client",
+                cache_file="cache",
+                topics=["artwork"],
+                create=False,
+                language="English",
+                bundle_index_sha256="0" * 64,
+            )
+            for change in changes:
+                assert preview.propose(change)
+            preview.finish(True)
+        review = Review.read(preview.directory)
+        approval = approve(review, review.changes)
+        with ReleaseLog(Path(root), DEFAULT_BUILD.value, True, approval=approval.digest) as log:
+            writer = ReleaseWriter(
+                api, log, lambda: ("user", "password"), approval=approval, batch_size=batch_size
+            )
+            writer.prepare(changes)
+            art = ReleaseArtwork(writer, folder, DEFAULT_BUILD, allow_download=False)
+            art.folder, art.digest = folder, digest
+            try:
+                art.publish(changes)
+            finally:
+                if verified is not None:
+                    verified.extend(
+                        json.loads(row)["title"][5:]
+                        for row in log.history.read_text().splitlines()
+                        if json.loads(row)["status"] == "verified"
+                    )
 
 
 @pytest.fixture
@@ -29,7 +91,6 @@ def plan(tmp_path, monkeypatch):
     monkeypatch.setattr(assets, "CdnFileSystem", Mock(return_value=fs))
     monkeypatch.setattr(assets, "DataContext", Mock())
     monkeypatch.setattr(assets, "pinned_index_sha256", lambda *_: "0" * 64)
-    monkeypatch.setattr(assets, "_credentials", lambda _: ("user", "password"))
     page = Snapshot("Other topic", 2, 123, "[[File:A.png]]", "timestamp")
     api = Mock(spec=WikiAPI)
     api.image_for_sha1.return_value = None
@@ -71,12 +132,12 @@ def test_review_and_upload_only_missing_and_verify(plan):
     assert sorted(p.name for p in (folder / "images").iterdir()) == ["A.png", "B.png"]
     digest = rows["A.png"]["sha1"]
     api.file_states.side_effect = [{"A.png": None}, {"A.png": digest}, {"A.png": digest}]
-    assets._apply(api, folder, [], False)
-    assets._apply(api, folder, ["A.png"], False)
+    publish_files(api, folder)
+    publish_files(api, folder, ["A.png"])
     api.upload_png.assert_called_once_with(
         "A.png", (folder / "images" / "A.png").read_bytes(), DEFAULT_BUILD.value
     )
-    api.login.assert_called_once()
+    api.enable_edits.assert_called_once()
     api.save.assert_not_called()
 
 
@@ -110,8 +171,9 @@ def test_block_before_login(plan, reason, error):
     else:
         image.unlink()
         image.symlink_to(folder / "images" / "B.png")
+    _, digest = assets.load_plan(folder)
     with pytest.raises(ValueError, match=error):
-        assets._apply(api, folder, selected, False)
+        assets.check_uploads(api, folder, selected, digest, DEFAULT_BUILD.value)
     api.login.assert_not_called()
     api.upload_png.assert_not_called()
 
@@ -120,7 +182,7 @@ def test_upload_verification_failure_never_retries(plan):
     api, folder, _ = plan
     api.file_states.return_value = {"A.png": None}
     with pytest.raises(ValueError, match="Cannot verify"):
-        assets._apply(api, folder, ["A.png"], False)
+        publish_files(api, folder, ["A.png"])
     api.upload_png.assert_called_once()
 
 
@@ -152,7 +214,7 @@ def test_bound_selection_cannot_follow_a_changed_plan(plan):
     path = folder / "plan.json"
     path.write_text(path.read_text() + "\n")
     with pytest.raises(ValueError, match="plan changed"):
-        assets.apply_assets(api, folder, ["A.png"], authorize=api.enable_edits, digest=digest)
+        assets.check_uploads(api, folder, ["A.png"], digest, DEFAULT_BUILD.value)
     api.enable_edits.assert_not_called()
     api.upload_png.assert_not_called()
 
@@ -190,7 +252,7 @@ def test_shared_filename_groups_references_and_uploads_once(tmp_path, monkeypatc
     api.snapshots.return_value = {}
     api.image_for_sha1.return_value = None
     api.file_states.side_effect = [{"Common key.png": None}, {"Common key.png": row["sha1"]}]
-    assets.apply_assets(api, tmp_path, [], authorize=api.enable_edits)
+    publish_files(api, tmp_path)
     api.upload_png.assert_called_once()
 
 
@@ -199,7 +261,7 @@ def test_existing_remote_duplicate_blocks_before_login(plan):
     api.file_states.return_value = {"A.png": None}
     api.image_for_sha1.return_value = "Shared.png"
     with pytest.raises(ValueError, match=r"File:Shared\.png"):
-        assets._apply(api, folder, ["A.png"], False)
+        publish_files(api, folder, ["A.png"])
     api.image_for_sha1.assert_called_once_with(rows["A.png"]["sha1"])
     api.login.assert_not_called()
     api.upload_png.assert_not_called()
@@ -213,8 +275,8 @@ def test_duplicate_batch_blocks_before_first_upload(plan):
     path.write_text(json.dumps(data))
     (folder / "images/Alias.png").write_bytes((folder / "images/A.png").read_bytes())
     api.file_states.return_value = {"A.png": None, "Alias.png": None}
-    with pytest.raises(ValueError, match="Identical PNGs"):
-        assets._apply(api, folder, [], False)
+    with pytest.raises(ValueError, match="duplicate images"):
+        publish_files(api, folder)
     api.login.assert_not_called()
     api.upload_png.assert_not_called()
 
@@ -306,14 +368,7 @@ def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, iss
     api.file_states.side_effect = lookup
 
     def apply():
-        assets.apply_assets(
-            api,
-            folder,
-            [],
-            authorize=api.enable_edits,
-            verified=verified.append,
-            batch_size=4,
-        )
+        publish_files(api, folder, batch_size=4, verified=verified)
 
     names = [row["name"] for row in files]
     if issue is None:

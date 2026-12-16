@@ -223,11 +223,37 @@ class ReleasePreview(ReleaseRun):
     create: bool
     cache_file: Path | None = None
     allow_download: bool = False
+    game: int = 2
 
 
 @dataclass(frozen=True, slots=True)
-class ReleasePublication(ReleaseRun):
-    """A bounded submission of a confirmed selection from one live comparison."""
+class ReleasePublication:
+    """The supervisor can check the approval without interpreting command-line flags."""
+
+    approval: Path
+    digest: str
+    limit: int
+    directory: Path
+    game: int
+
+    @property
+    def report(self) -> Path:
+        return self.directory / "report.json"
+
+    @property
+    def argv(self) -> tuple[str, ...]:
+        return (
+            "wiki",
+            "publish",
+            str(self.approval),
+            "--sha256",
+            self.digest,
+            "--limit",
+            str(self.limit),
+            "--run-id",
+            self.directory.name,
+            "--no-input",
+        )
 
 
 def _release_scope(topic: str, patch: str, root: Path, state: Path, name: str) -> tuple[str, ...]:
@@ -255,37 +281,22 @@ def _review_digest(digest: str) -> str:
 
 
 def release_publish(
-    preview: ReleasePreview, *, reviewed: str | Path, digest: str, limit: int, create: bool
+    preview: ReleasePreview, *, approval: str | Path, digest: str, limit: int, create: bool
 ) -> ReleasePublication:
-    """Keep the live preview's build, topic and recovery directory for the CLI."""
-    from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
-    from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
+    from PyPoE.wiki.release import TOPICS, new_run_name
+    from PyPoE.wiki.release.selection import WRITE_TOPICS
 
-    if not preview.live or TOPICS.get(preview.topic) not in ARTICLE_TOPICS:
-        raise ValueError("Choose a live article preview before publishing.")
+    if not preview.live or TOPICS.get(preview.topic) not in WRITE_TOPICS:
+        raise ValueError("Choose a live comparison before publishing.")
     if type(create) is not bool or (create and not preview.create):
-        raise ValueError("New articles require a preview with creation enabled.")
+        raise ValueError("New pages require a comparison with creation enabled.")
     if type(limit) is not int or limit < 1:
         raise ValueError("Choose a positive edit limit.")
-    name = new_run_name()
-    state = preview.directory.parent.parent
+    path = local_path(approval, "approval file")
+    if path.parent != preview.directory:
+        raise ValueError("Choose the approval from this comparison.")
     return ReleasePublication(
-        (
-            "release",
-            "publish",
-            "--no-input",
-            *_release_scope(preview.topic, preview.patch, preview.data_dir, state, name),
-            *_option("--cache-file", preview.cache_file),
-            *(("--allow-download",) if preview.allow_download else ()),
-            "--reviewed",
-            str(local_path(reviewed, "saved review file")),
-            "--reviewed-sha256",
-            _review_digest(digest),
-            "--limit",
-            str(limit),
-            *(("--create",) if create else ()),
-        ),
-        state / preview.patch / name,
+        path, _review_digest(digest), limit, preview.directory.parent / new_run_name(), preview.game
     )
 
 
@@ -306,10 +317,13 @@ def release_preview(
     reviewed_sha256: str | None = None,
     cache_file: str | Path | None = None,
     allow_download: bool = False,
+    titles: tuple[str, ...] = (),
+    drafts: tuple[Path, ...] = (),
+    mappings: tuple[Path, ...] = (),
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
-    from PyPoE.wiki.poe2.publishing.release import TOPICS, new_run_name
-    from PyPoE.wiki.poe2.publishing.release.selection import ARTWORK_TOPICS
+    from PyPoE.wiki.release import TOPICS, new_run_name
+    from PyPoE.wiki.release.selection import ARTWORK_TOPICS
 
     if _game(game) != "2":
         raise ValueError("Release previews are only available for PoE 2.")
@@ -319,7 +333,7 @@ def release_preview(
     if type(live) is not bool or live == (snapshot is not None):
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
     if type(allow_download) is not bool or (
-        allow_download and (not live or TOPICS[topic] not in ARTWORK_TOPICS)
+        allow_download and (not live or TOPICS[topic] not in ARTWORK_TOPICS | {"artwork"})
     ):
         raise ValueError("Artwork downloads require a live article comparison.")
     if discovery is not None and (
@@ -345,7 +359,7 @@ def release_preview(
             raise ValueError("Choose a saved selection before checking its digest.")
         _review_digest(reviewed_sha256)
     if reviewed is not None:
-        from PyPoE.wiki.poe2.publishing.release.selection import ARTICLE_TOPICS
+        from PyPoE.wiki.release.selection import ARTICLE_TOPICS
 
         if TOPICS[topic] not in ARTICLE_TOPICS:
             raise ValueError("Choose an article topic for a reviewed selection.")
@@ -360,8 +374,8 @@ def release_preview(
     name = new_run_name()
     return ReleasePreview(
         (
-            "release",
-            "preview",
+            "wiki",
+            "compare",
             *mode,
             *_release_scope(topic, patch, root, state, name),
             *_option("--cache-file", cache_file),
@@ -369,8 +383,12 @@ def release_preview(
             *_option("--seed-dump", seed_dump),
             *(("--allow-download",) if allow_download else ()),
             *(("--login-reader",) if login_reader else ()),
-            *_option("--reviewed", reviewed),
-            *_option("--reviewed-sha256", reviewed_sha256),
+            *(arg for title in titles for arg in ("--page", title)),
+            *(arg for path in drafts for arg in ("--draft", str(path))),
+            *(arg for path in mappings for arg in ("--mapping", str(path))),
+            *(("--check-existing",) if topic == "artwork" else ()),
+            *_option("--marks", reviewed),
+            *_option("--marks-sha256", reviewed_sha256),
             *(("--create",) if create else ()),
         ),
         state / patch / name,

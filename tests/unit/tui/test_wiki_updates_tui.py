@@ -9,15 +9,16 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.cli import contract, release_inventory
+from PyPoE.cli import contract
 from PyPoE.cli.frontend import main_cli
+from PyPoE.export import inventory as release_inventory
 from PyPoE.game.source import manifest
 from PyPoE.tui.runner import LIMIT, Result
 from PyPoE.tui.session import ReaderLogin, Session, Source
+from PyPoE.wiki import api as update_api
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.gems.projection import GemBuild
-from PyPoE.wiki.poe2.publishing import update_api
-from PyPoE.wiki.poe2.publishing.release.review import Review
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.release.review import Review
 
 from . import action_label, rendered_color, toggle_setting
 
@@ -114,6 +115,7 @@ def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
     articles = [
         Snapshot("Renamed", 10, 21, before, "now"),
         Snapshot("Current", 11, 22, infobox(1), "now"),
+        *(Snapshot(gem(i)["name"], 0, 0, "", "now") for i in range(2, 109)),
     ]
     pages.write_text("".join(json.dumps(asdict(p)) + "\n" for p in articles), encoding="utf-8")
     records = [gem(i) for i in range(110)]
@@ -333,7 +335,10 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
         snapshot=None if live else "pages.jsonl",
     )
     job.directory.mkdir(parents=True)
+    from . import review_metadata
+
     report = {
+        **review_metadata(tmp_path),
         "run_id": job.directory.name,
         "mode": "preview",
         "build": job.patch,
@@ -351,6 +356,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 {
                     "topic": "mods",
                     "title": f"Modifier:Test{i}",
+                    "identity": f"Test{i}",
                     "page_id": i,
                     "revision": i,
                     "before": "old",
@@ -445,14 +451,12 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
                 await app.write_task
             await pilot.pause()
             [argv] = calls
-            assert argv[:3] == ("release", "publish", "--no-input")
+            assert argv[:2] == ("wiki", "publish") and "--no-input" in argv
             assert argv[argv.index("--limit") + 1] == "2"
             from hashlib import sha256
 
-            saved = Path(argv[argv.index("--reviewed") + 1])
-            assert (
-                argv[argv.index("--reviewed-sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
-            )
+            saved = Path(argv[2])
+            assert argv[argv.index("--sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
             assert isinstance(app.screen, ReviewScreen) and not app.screen.selectable
             assert app.screen.review.report["counts"]["mods"]["saved"] == 2
             await pilot.press("escape")
@@ -570,7 +574,7 @@ def test_live_read_requires_explicit_choice_and_shows_early_failure(editor):
             if app.write_task:
                 await app.write_task
             [argv] = calls
-            assert argv[:3] == ("release", "preview", "--live")
+            assert argv[:3] == ("wiki", "compare", "--live")
             assert "--wiki-snapshot" not in argv
             assert app.screen is form and not form.busy
             assert "Missing local data [items]" in str(form.status.content)
@@ -782,13 +786,12 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
             previous = set(job.directory.glob("reviewed*.jsonl"))
 
             async def recheck(argv, *, durable=False):
-                assert durable and argv[1] == "preview" and "--live" in argv
+                assert durable and argv[1] == "compare" and "--live" in argv
                 from hashlib import sha256
 
-                assert Path(argv[argv.index("--reviewed") + 1]) == saved
+                assert Path(argv[argv.index("--marks") + 1]) == saved
                 assert (
-                    argv[argv.index("--reviewed-sha256") + 1]
-                    == sha256(saved.read_bytes()).hexdigest()
+                    argv[argv.index("--marks-sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
                 )
                 calls.append(argv)
                 folder = job.directory.parent / argv[argv.index("--run-id") + 1]
@@ -1098,6 +1101,7 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
             {
                 "topic": "areas",
                 "title": title,
+                "identity": title,
                 "page_id": i,
                 "revision": i,
                 "before": "old",
@@ -1114,8 +1118,11 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
         folder = app.session.reports / app.session.source.build / argv[argv.index("--run-id") + 1]
         folder.mkdir(parents=True)
         publishing = argv[1] == "publish"
+        from . import review_metadata
+
         report = {
-            "mode": argv[1],
+            **review_metadata(tmp_path),
+            "mode": "publish" if publishing else "preview",
             "run_id": folder.name,
             "build": app.session.source.build,
             "completed": True,
@@ -1198,7 +1205,7 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
 
 
 def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as_success(tmp_path):
-    from PyPoE.wiki.poe2.publishing.release.review import Decision
+    from PyPoE.wiki.release.review import Decision
 
     def row(title):
         return Decision(title, "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
@@ -1222,7 +1229,7 @@ def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as
 
 def test_saved_with_errors_publication_shows_summary_and_stays_uncertain(editor, tmp_path):
     from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.poe2.publishing.release.review import Decision
+    from PyPoE.wiki.release.review import Decision
 
     app, _ = editor
     row = Decision("Bow", "Update", tmp_path / "plan.jsonl", 0, "items", b"")

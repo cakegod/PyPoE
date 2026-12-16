@@ -5,26 +5,58 @@ from unittest.mock import Mock, call
 import pytest
 
 from PyPoE.export.draft import Draft
-from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
-from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
-from PyPoE.wiki.poe2.publishing.release.review import Review
-from PyPoE.wiki.poe2.publishing.release.selection import Upload
-from PyPoE.wiki.poe2.publishing.release.state import Baseline
-from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
+from PyPoE.wiki.api import Snapshot, WikiRefusal
+from PyPoE.wiki.release.compare import compare_wiki
+from PyPoE.wiki.release.log import Change, ReleaseLog
+from PyPoE.wiki.release.review import Review
+from PyPoE.wiki.release.selection import Upload
+from PyPoE.wiki.release.state import Baseline
+from PyPoE.wiki.release.writer import ReleaseWriter
 
 BUILD = "1.0.0.1"
-PAGES = [Snapshot(name, i, 100 + i, "old", "now") for i, name in enumerate(("A", "B", "C"), 1)]
-EDITS = [Change("items", page, "new") for page in PAGES]
 ITEM_OLD = "{{Item|metadata_id=Metadata/A|class_id=Bow|stack_size=1}}"
 ITEM_NEW = ITEM_OLD.replace("stack_size=1", "stack_size=2")
+PAGES = [Snapshot(name, i, 100 + i, ITEM_OLD, "now") for i, name in enumerate(("A", "B", "C"), 1)]
+EDITS = [Change("items", page, ITEM_NEW, Draft("items", page.title, ITEM_NEW)) for page in PAGES]
+
+
+@pytest.fixture(autouse=True)
+def rendered(monkeypatch):
+    # Rendering and Cargo have separate API contract tests.
+    monkeypatch.setattr("PyPoE.wiki.release.writer.verify_articles", lambda api, pages: {})
+
+
+def approved_writer(api, log, credentials, *, changes=EDITS, **options):
+    from PyPoE.wiki.release.approval import approve
+
+    api.site = log.site
+    api.title_limit = 500
+    with ReleaseLog(log.directory.parents[1], BUILD, False) as preview:
+        preview.metadata.update(
+            data_dir="client",
+            topics=["items"],
+            create=False,
+            language="English",
+            bundle_index_sha256="0" * 64,
+        )
+        for change in changes:
+            assert preview.propose(change)
+        assert preview.finish(True) == 0
+    review = Review.read(preview.directory)
+    approval = approve(review, review.changes)
+    log.approval = approval.digest
+    writer = ReleaseWriter(api, log, credentials, approval=approval, **options)
+    writer.prepare(changes)
+    return writer
 
 
 def simulate():
     api = Mock()
     api.save.side_effect = lambda base, *a, **k: base.revision + 1
     api.snapshots.side_effect = lambda titles, *, script_errors=None: {
-        p.title: replace(p, text="new", revision=p.revision + 1) for p in PAGES if p.title in titles
+        p.title: replace(p, text=ITEM_NEW, revision=p.revision + 1)
+        for p in PAGES
+        if p.title in titles
     }
     return api
 
@@ -49,13 +81,13 @@ def test_preview_only_logs_old_and_new_bodies(tmp_path):
     credentials.assert_not_called()
     api.save.assert_not_called()
     plan = json.loads((log.directory / "plan.jsonl").read_text())
-    assert plan["before"] == "old" and plan["after"] == "new"
+    assert plan["before"] == ITEM_OLD and plan["after"] == ITEM_NEW
 
 
 def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_reverts(tmp_path):
     api, credentials = simulate(), Mock(return_value=("Bot@Login", "Example password"))
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, credentials, batch_size=1, limit=2)
+        writer = approved_writer(api, log, credentials, batch_size=1, limit=2)
         writer.apply([c for c in EDITS if log.propose(c)])
         assert log.finish(True) == 0
     assert api.snapshots.call_count == 2
@@ -64,21 +96,30 @@ def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_rever
     credentials.assert_called_once()
     history = log.history.read_text()
     assert "Example password" not in history
-    assert [json.loads(row)["saved"] for row in history.splitlines()] == [None, 102, None, 103]
+    assert [json.loads(row)["saved"] for row in history.splitlines()] == [
+        None,
+        None,
+        102,
+        None,
+        None,
+        103,
+    ]
     with ReleaseLog(tmp_path, BUILD, True) as rerun:
-        assert not rerun.propose(Change("items", replace(PAGES[0], revision=108), "new"))
+        assert not rerun.propose(Change("items", replace(PAGES[0], revision=108), ITEM_NEW))
         assert rerun.counts["items"]["conflict"] == 1
         assert rerun.propose(EDITS[-1])
 
 
-def test_skip_edit_conflicts_and_continue_other_pages(tmp_path):
+def test_stop_on_edit_conflict_and_verify_prior_pages(tmp_path):
     api = simulate()
     api.save.side_effect = [102, WikiRefusal("editconflict", "edited"), 104]
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""))
-        writer.apply([c for c in EDITS if log.propose(c)])
+        writer = approved_writer(api, log, lambda: ("name", ""))
+        with pytest.raises(ValueError, match="Stopped at B"):
+            writer.apply([c for c in EDITS if log.propose(c)])
         assert log.counts["items"]["conflict"] == 1
-        assert log.counts["items"]["saved"] == 2
+        assert log.counts["items"]["saved"] == 1
+        assert api.save.call_count == 2
         assert log.finish(True) == 1
 
 
@@ -86,7 +127,7 @@ def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_pa
     api = simulate()
     api.save.side_effect = [102, ValueError("No edit will be retried automatically.")]
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""))
+        writer = approved_writer(api, log, lambda: ("name", ""))
         with pytest.raises(ValueError, match="No edit"):
             writer.apply([c for c in EDITS if log.propose(c)])
         assert api.save.call_count == 2
@@ -96,7 +137,7 @@ def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_pa
         assert "C" not in followup.last
         assert followup.propose(EDITS[1])  # Same original revision is still present.
         assert not followup.propose(
-            Change("items", replace(PAGES[1], revision=188, text="other"), "new")
+            Change("items", replace(PAGES[1], revision=188, text="other"), ITEM_NEW)
         )
 
 
@@ -108,7 +149,7 @@ def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_p
 
     script_errors_on_read(api)
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        writer = approved_writer(api, log, lambda: ("name", ""), batch_size=1)
         with pytest.raises(ValueError, match="script errors on A"):
             writer.apply([c for c in EDITS if log.propose(c)])
         assert api.save.call_count == 1
@@ -126,7 +167,7 @@ def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
     script_errors_on_read(api)
     change = replace(EDITS[0], tooltip_diff="description\nold → new")
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        writer = approved_writer(api, log, lambda: ("name", ""), batch_size=1, changes=[change])
         assert log.propose(change)
         with pytest.raises(ValueError, match="script errors on A"):
             writer.apply([change])
@@ -157,8 +198,8 @@ def script_error_retry(tmp_path):
 
     api.snapshots.side_effect = snapshots
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
         change = Change("items", base, ITEM_NEW, source)
+        writer = approved_writer(api, log, lambda: ("name", ""), batch_size=1, changes=[change])
         assert log.propose(change)
         with pytest.raises(ValueError, match="script errors on A"):
             writer.apply([change])
@@ -296,9 +337,9 @@ def test_failed_read_back_stops_before_the_next_batch(tmp_path):
     api.save.return_value = 102
     api.snapshots.return_value = {"A": PAGES[0]}
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        writer = approved_writer(api, log, lambda: ("name", ""), batch_size=1)
         with pytest.raises(ValueError, match="Stopped"):
             writer.apply([c for c in EDITS if log.propose(c)])
         assert api.save.call_args_list == [
-            call(PAGES[0], "new", BUILD, summary=EDITS[0].summary, bot=True)
+            call(PAGES[0], ITEM_NEW, BUILD, summary=EDITS[0].summary, bot=True)
         ]

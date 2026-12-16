@@ -8,9 +8,9 @@ from importlib.resources import files
 from pathlib import Path
 
 from PyPoE.support.diagnostics import summary_line
+from PyPoE.wiki.api import API_URL, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.site import modifier
 from PyPoE.wiki.wikitext import content_digest
 
@@ -181,7 +181,7 @@ def site_command(args) -> int:
     return 0
 
 
-class _Card(HTMLParser):
+class Rendered(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.cards: list[dict] = []
@@ -204,7 +204,7 @@ class _Card(HTMLParser):
             self.error = True
 
 
-def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> _Card:
+def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> Rendered:
     result = api._request(
         "POST",
         action="parse",
@@ -214,7 +214,7 @@ def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> _Card:
         prop="text",
         disableeditsection=1,
     )
-    parser = _Card()
+    parser = Rendered()
     parser.feed(result["parse"]["text"])
     return parser
 

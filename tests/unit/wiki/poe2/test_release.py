@@ -2,13 +2,13 @@ from dataclasses import replace
 
 import pytest
 
-from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft, ItemKey
+from PyPoE.export.inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, merge
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.release.contracts import ItemIndex, merge
 
 
 @pytest.mark.parametrize(
@@ -315,7 +315,7 @@ def test_invalid_item_ranges_are_not_proposed_even_on_creation(after):
 
 
 def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(tmp_path):
-    from PyPoE.wiki.poe2.publishing.release.state import Baseline
+    from PyPoE.wiki.release.state import Baseline
 
     old = Snapshot("Test", 1, 2, _item("armour_min=5|armour_max=5|attack_speed=1.2"), "now")
     new = Draft(

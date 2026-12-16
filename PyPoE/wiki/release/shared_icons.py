@@ -12,7 +12,7 @@ from PyPoE.wiki.poe2.assets import file_name
 from PyPoE.wiki.poe2.card_art import asset_stem
 
 if TYPE_CHECKING:
-    from PyPoE.wiki.poe2.publishing.release.review import Decision
+    from PyPoE.wiki.release.review import Decision
 
 SUFFIX = " inventory icon.png"
 SHARED_ICON_TOPICS = frozenset({"items", "gems"})
@@ -68,7 +68,7 @@ def shared_icons(rows: Iterable[Decision]) -> dict[str, tuple[str, ...]]:
 
 def apply_choice(row: dict, choices: dict[str, str]) -> dict:
     """Keep the original plan intact. Pin both the new article and the upload in the review."""
-    from PyPoE.wiki.poe2.publishing.release.selection import Upload
+    from PyPoE.wiki.release.selection import Upload
 
     files = Upload.for_article(row)
     selected = [file for file in files if file.sha256 in choices]

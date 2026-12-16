@@ -1,9 +1,7 @@
 """Build a local review folder for wiki artwork; publish only selected missing files."""
 
-import argparse
 import hashlib
 import json
-import sys
 from collections import Counter, defaultdict
 from dataclasses import replace
 from io import BytesIO
@@ -13,21 +11,19 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-from PyPoE.cli.arguments import new_directory, require_new
-from PyPoE.cli.cdn_filesystem import CdnFileSystem
-from PyPoE.cli.commands.wiki_update import _credentials
-from PyPoE.cli.data_paths import gem_source
 from PyPoE.export.context import DataContext
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
+from PyPoE.game.source.builds import PatchVersion
+from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
+from PyPoE.support.atomic import new_directory, require_new
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.api import API_URL
 from PyPoE.wiki.images import decode_dds, flask_icon
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI, sign_in_reader
 
 
 def _mapping(path: Path) -> list[Artwork]:
@@ -117,6 +113,7 @@ def _stage(
     shared_icons=None,
     image_index=None,
     links=None,
+    supplied=(),
 ):
     shared_icons = shared_icons or {}
     shared_names = set(shared_icons.values())
@@ -131,6 +128,8 @@ def _stage(
         owners[name].add(owner)
         sources[name].add((art.path, art.role))
 
+    for art in supplied:
+        add("client", art)
     for path in mappings:
         for art in _mapping(path):
             add(str(path), art)
@@ -245,6 +244,7 @@ def stage_assets(
     shared_icons=None,
     image_index=None,
     links=None,
+    supplied=(),
     log=print,
 ):
     require_new(output)
@@ -267,6 +267,7 @@ def stage_assets(
             shared_icons,
             image_index,
             links,
+            supplied,
         )
         plan = {
             "format": 1,
@@ -289,38 +290,6 @@ def stage_assets(
     return plan, hashlib.sha256(raw).hexdigest()
 
 
-def preview(args: argparse.Namespace) -> int:
-    if not (args.pages or args.draft or args.mapping):
-        raise ValueError("Choose wiki pages, --draft files or --mapping JSON")
-    require_new(args.output_dir)
-    if not args.data_dir and not args.patch:
-        args.patch = DEFAULT_BUILD
-    root, patch = gem_source(args)
-    api = WikiAPI()
-    with api.session:
-        if args.login_reader:
-            sign_in_reader(api)
-        pages = []
-        links = set()
-        for title, page in api.snapshots(args.pages, images=links).items():
-            if not page or page.missing:
-                raise ValueError(f"{title!r} is missing; use --draft for new articles")
-            pages.append(page)
-        stage_assets(
-            api,
-            root,
-            patch,
-            args.output_dir,
-            pages,
-            links=links,
-            drafts=args.draft,
-            mappings=args.mapping,
-            allow_download=args.allow_download,
-            check_existing=args.check_existing,
-        )
-    return 0
-
-
 def read_image(folder, row):
     if file_name(row["name"]) != row["name"]:
         raise ValueError("Invalid image name")
@@ -336,10 +305,6 @@ def read_image(folder, row):
     with Image.open(BytesIO(data), formats=["PNG"]) as image:
         image.verify()
     return data
-
-
-def _apply(api, folder, selection, interactive):
-    apply_assets(api, folder, selection, authorize=lambda: api.login(*_credentials(interactive)))
 
 
 def load_plan(folder):
@@ -365,24 +330,11 @@ def require_distinct_images(rows):
             )
 
 
-def apply_assets(
-    api,
-    folder,
-    selection,
-    *,
-    authorize,
-    digest=None,
-    log=print,
-    verified=None,
-    batch_size=25,
-):
-    """Revalidate the reviewed plan and its selected images before obtaining an edit token."""
-    if not 1 <= batch_size <= 50:
-        raise ValueError("Verify between 1 and 50 uploads at a time.")
+def check_uploads(api, folder, selection, digest, build):
+    """Check every reviewed PNG and wiki revision before any upload."""
     plan, current_digest = load_plan(folder)
-    if digest is not None and digest != current_digest:
+    if digest != current_digest or plan["build"] != build:
         raise ValueError("Asset plan changed. Reopen the preview before uploading.")
-    build = PatchVersion(plan["build"])
     selected = {file_name(name) for name in selection}
     pending = {}
     seen = set()
@@ -391,7 +343,7 @@ def apply_assets(
         if name != row["name"] or name in seen:
             raise ValueError(f"Invalid or repeated filename {name}")
         seen.add(name)
-        if row["status"] != "missing" or (selected and name not in selected):
+        if row["status"] != "missing" or name not in selected:
             continue
         if row["remote_sha1"] is not None or not name.endswith(".png") or len(row["sources"]) != 1:
             raise ValueError(f"Not a missing client PNG: {name}")
@@ -400,9 +352,11 @@ def apply_assets(
     if selected - pending.keys():
         raise ValueError("Select only missing filenames in this plan")
     if not pending:
-        log("No missing files selected.")
-        return
-    for title, page in api.snapshots(plan["revisions"]).items():
+        return {}
+    pages = api.snapshots(plan["revisions"]) if plan["revisions"] else {}
+    if set(pages) != set(plan["revisions"]):
+        raise ValueError("Incomplete article lookups for the reviewed artwork.")
+    for title, page in pages.items():
         if (
             page is None
             or page.missing
@@ -410,16 +364,16 @@ def apply_assets(
             or page.title != title
         ):
             raise ValueError(f"{title} changed; preview assets again")
-    for name, current in api.file_states(pending).items():
+    states = api.file_states(pending)
+    if set(states) != set(pending):
+        raise ValueError("Incomplete file lookup.")
+    for name, current in states.items():
         if current == pending[name]["sha1"]:
             del pending[name]
-            if verified:
-                verified(name)
         elif current is not None:
             raise ValueError(f"{name} is no longer missing; preview again")
     if not pending:
-        log("All selected files are already present.")
-        return
+        return {}
     require_distinct_images(pending.values())
     # For larger selections, check all hashes against one fresh listing. A
     # preview index is never authoritative for publishing. MediaWiki's own
@@ -434,44 +388,4 @@ def apply_assets(
             raise ValueError(
                 f"{name} already exists as File:{match}. Reuse it or review the article links."
             )
-    authorize()
-    names = list(pending)
-    for start in range(0, len(names), batch_size):
-        saved = []
-        try:
-            for i, name in enumerate(names[start : start + batch_size], start):
-                report_progress("Uploading artwork", i, len(names), "files", detail=name)
-                api.upload_png(name, read_image(folder, pending[name]), build.value)
-                saved.append(name)
-        finally:
-            # Even a failed upload can follow successful ones. Record only
-            # confirmed matches, and never retry an uncertain write.
-            if saved:
-                states = api.file_states(saved)
-                failed = []
-                for name in saved:
-                    if states.get(name) != pending[name]["sha1"]:
-                        failed.append(name)
-                        continue
-                    if verified:
-                        verified(name)
-                    log(f"Uploaded and verified File:{name}")
-                if failed:
-                    raise ValueError(
-                        f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
-                    )
-
-
-def upload(args: argparse.Namespace) -> int:
-    api = WikiAPI()
-    with api.session:
-        try:
-            _apply(
-                api,
-                args.folder,
-                args.file,
-                not args.no_input and sys.stdin.isatty() and sys.stdout.isatty(),
-            )
-        except (KeyError, TypeError, IndexError) as exc:
-            raise ValueError("Invalid asset plan or wiki response") from exc
-    return 0
+    return pending

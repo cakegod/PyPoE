@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from PyPoE.export.draft import Draft, ItemKey
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.numeric import validate_item, validate_range
@@ -13,8 +14,7 @@ from PyPoE.wiki.poe2.publishing.article_review import (
     merge_gem,
     require_editable_article,
 )
-from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS, TooltipReview
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +24,7 @@ class Family:
     # Fields whose absence is meaningful. Never delete an arbitrary old argument.
     optional: str = ""
     series: str = ""
+    cargo: str = ""
 
     def owned(self, before: dict[str, str], after: dict[str, str]) -> set[str]:
         keys = set(after).union(self.optional.split())
@@ -66,14 +67,15 @@ _ITEM_EDITOR_FIELDS = frozenset(
 )
 _STATS = r"stat[1-9]\d*_(?:id|min|max|value)"
 FAMILIES = {
-    "gems": Family("Item", 0),
-    "items": Family("Item", 0, series=r"implicit[1-9]\d*"),
+    "gems": Family("Item", 0, cargo="items.metadata_id"),
+    "items": Family("Item", 0, series=r"implicit[1-9]\d*", cargo="items.metadata_id"),
     "mods": Family(
         "Mod",
         10004,
         """mod_groups mod_type domain_name required_level max_level
         granted_buff_id granted_buff_value granted_skill tags""",
         _STATS + r"|spawn_weight[1-9]\d*_(?:tag|value)",
+        cargo="mods.id",
     ),
     "passives": Family(
         "Passive skill",
@@ -83,20 +85,28 @@ FAMILIES = {
         is_atlas_passive skill_points weapon_points_granted buff_id granted_skill ascendancy_class
         atlas_sub_tree connections stat_text""",
         _STATS + r"|tree[1-9]\d*_(?:connections|id)",
+        cargo="passive_skills.id",
     ),
     "areas": Family(
         "Area",
         10012,
         """connection_ids modifier_ids boss_monster_ids has_waypoint is_map_area is_unique_map_area
         is_town_area is_hideout_area parent_area_id level_restriction_max""",
+        cargo="areas.id",
     ),
-    "ascendancies": Family("Ascendancy class", 0),
+    "ascendancies": Family("Ascendancy class", 0, cargo="ascendancy_classes.name"),
     "uniques": Family("Item", 0),
     "modules": Family("", 828),
 }
 
 
-def merge(draft: Draft, base: Snapshot, *, tooltips: TooltipReview | None = None) -> str:
+def merge(
+    draft: Draft,
+    base: Snapshot,
+    *,
+    tooltips: TooltipReview | None = None,
+    fields: tuple[str, ...] = (),
+) -> str:
     """Update only a positively identified template in its real namespace."""
     if draft.game != 2:
         raise ValueError("Expected a PoE 2 draft")
@@ -130,6 +140,16 @@ def merge(draft: Draft, base: Snapshot, *, tooltips: TooltipReview | None = None
         raise ValueError(f"Generated {family.template} game ID mismatch")
     if draft.topic == "passives":
         validate_range(after, "random_stats")
+    if fields:
+        if base.missing or draft.topic not in {"items", "gems"}:
+            raise ValueError("Field selection requires an existing Item article.")
+        from PyPoE.wiki.poe2.publishing.article_review import review_article, selected_fields
+
+        before = ArticleTemplate.read(base.text).fields
+        selected = selected_fields(before, after, fields)
+        return review_article(
+            base.text, after, ItemKey.from_fields(after).metadata, selected, gem_only=False
+        ).proposed
     if draft.topic == "gems" and not base.missing:
         return merge_gem(base.text, draft.text)
     if base.missing:
@@ -245,8 +265,13 @@ class ItemIndex:
                     continue
             matches.append(Match(source, page))
         # Account for aliases and title collisions before the first edit in a group.
-        targets = Counter(m.page.title for m in matches if m.page)
+        targets = Counter(
+            m.page.title if m.page else m.projection.title for m in matches if not m.reason
+        )
         for match in matches:
+            if not match.page and not match.reason and targets[match.projection.title] > 1:
+                yield Match(match.projection, None, "Multiple client records target this title")
+                continue
             if not match.page or targets[match.page.title] == 1:
                 yield match
                 continue

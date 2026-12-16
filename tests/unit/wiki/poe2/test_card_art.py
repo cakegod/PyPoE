@@ -3,7 +3,7 @@ from typing import cast
 
 import pytest
 
-from PyPoE.cli import cdn_filesystem as command
+from PyPoE.game.source import cdn_filesystem as command
 from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2.card_art import CardImage, card_images
 

@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from contextlib import contextmanager
-from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
@@ -15,32 +14,20 @@ from textual.widgets import Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.arguments import single_value
-from PyPoE.cli.commands.wiki_assets import stage_assets
-from PyPoE.cli.contract import local_path
-from PyPoE.game.formats.common import ParserError
-from PyPoE.game.source.builds import PatchVersion
+from PyPoE.cli.contract import local_path, release_preview
 from PyPoE.tui.appearance import AppearanceScreen
-from PyPoE.tui.asset_review import AssetReview
 from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import plain_text
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
+from PyPoE.tui.review import ReviewScreen
+from PyPoE.tui.runner import stop_progress
+from PyPoE.wiki.release.review import Review
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
-
-
-@contextmanager
-def _connection(reader):
-    if reader:
-        with reader.asset_session() as api:
-            yield api
-    else:
-        api = WikiAPI()
-        with api.session:
-            yield api
 
 
 def _proposal_text(decisions):
@@ -64,7 +51,7 @@ class Artwork(AppearanceScreen):
     help_text = (
         "Supply one or more wiki titles separated by |, a draft file or folder, or a JSON object mapping PNG filenames to Art/...dds paths. "
         "Checking reads live wiki filenames and compares them with English client PNGs. Settings → Game bundles controls downloads from the PoE 2 CDN. "
-        "The preview folder must be new. Open saved instead to browse a plan.json folder without network access. No uploads happen here."
+        "Each check appears in Review history. Open saved to browse an older plan.json offline. No uploads happen here."
     )
 
     def __init__(self, *, title="", draft="", decisions=(), build=None):
@@ -115,15 +102,12 @@ class Artwork(AppearanceScreen):
                     placeholder="Path to JSON file mapping PNG filenames to client textures",
                     id="art-mapping",
                 )
-                self.output = SingleInput(value=self.next_folder(), id="art-folder")
                 yield Static("Wiki titles · separate with |")
                 yield self.titles
                 yield Static("Local drafts · optional")
                 yield self.files
                 yield Static("Custom mappings · optional")
                 yield self.mappings
-                yield Static("New preview folder")
-                yield self.output
         self.controls = Matches(id="art-controls", classes="inline-actions commands", markup=False)
         self.controls.border_title = "Actions"
         self.controls.display = not (self.proposed or offline)
@@ -134,11 +118,6 @@ class Artwork(AppearanceScreen):
         yield self.hint
         self.keys = KeyBar("Esc Back", id="keys")
         yield self.keys
-
-    def next_folder(self):
-        return str(
-            self.app.session.reports / datetime.now(UTC).strftime("Artwork %Y-%m-%d %H%M%S-%f")
-        )
 
     def on_screen_resume(self):
         super().on_screen_resume()
@@ -255,7 +234,9 @@ class Artwork(AppearanceScreen):
         try:
             if folder.name == "plan.json" and folder.is_file():
                 folder = folder.parent
-            self.app.push_screen(AssetReview(folder, saved=True))
+            review = Review(folder)
+            review.load_artwork(folder, saved=True)
+            self.app.push_screen(ReviewScreen(review, 0, history=True))
         except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
             self.status.show(plain_text(f"Cannot open artwork: {exc}"), "error")
 
@@ -304,78 +285,79 @@ class Artwork(AppearanceScreen):
                 )
                 if not (titles or drafts or maps):
                     raise ValueError("Enter a wiki title, draft path or mapping file.")
-            output = (
-                Path(self.next_folder())
-                if self.proposed
-                else local_path(single_value(self.output.value), "new preview folder")
-            )
-            if output.exists() or output.is_symlink():
-                raise ValueError("Use a new preview folder or choose Open saved.")
             root = source.directory()
-            patch = PatchVersion(source.build)
         except (OSError, ValueError, RuntimeError) as exc:
             self.check_failed(str(exc))
             return
-        reader = session.reader
-        download = session.artwork_download
-
-        def check():
-            proposals = list(_proposal_text(self.decisions))
-            if self.draft:
-                proposals.append((self.initial_title or "Local draft", self.draft))
-            with _connection(reader) as api:
-                pages = []
-                links = set()
-                if titles:
-                    for title, page in api.snapshots(titles, images=links).items():
-                        if not page or page.missing:
-                            raise ValueError(
-                                f"{title} is missing. Clear its title and use a local draft instead."
-                            )
-                        pages.append(page)
-                stage_assets(
-                    api,
-                    root,
-                    patch,
-                    output,
-                    pages,
-                    links=links,
-                    drafts=drafts,
-                    mappings=maps,
-                    proposals=proposals,
-                    allow_download=download,
-                    check_existing=True,
-                    keep_identical=True,
-                    log=lambda _: None,
-                )
-
         self.busy = True
         if self.proposed:
             self.controls.display = False
         self.update_keys()
-        self.keys.display = False
+        self.keys.update("Esc Stop")
         previous = self.focused
         self.form.disabled = self.controls.disabled = True
-        self.app.write_task = asyncio.create_task(self.run_check(check, output, previous))
+        self.app.write_task = asyncio.create_task(
+            self.run_check(previous, root, source.build, titles, drafts, maps)
+        )
 
-    async def run_check(self, check, output, previous):
+    def write_drafts(self, path: Path, build: str) -> None:
+        proposals = (
+            _proposal_text(self.decisions)
+            if self.decisions
+            else [(self.initial_title or "Local draft", self.draft)]
+        )
+        with path.open("x", encoding="utf-8") as file:
+            for title, text in proposals:
+                print(
+                    json.dumps({"build": build, "title": title, "text": text, "status": "unheld"}),
+                    file=file,
+                )
+
+    async def run_check(self, previous, root, build, titles, drafts, maps):
+        session = self.app.session
         try:
-            with self.status.activity("Checking artwork and preparing PNGs"):
-                await asyncio.to_thread(check)
-            review = AssetReview(output)
-            self.status.show(plain_text(f"Saved preview: {output}"), "success")
-            if (
-                not self.proposed
-                and output.parent == self.app.session.reports
-                and output.name.startswith("Artwork ")
+            with (
+                self.status.activity("Checking artwork and preparing PNGs", keys=self.keys),
+                TemporaryDirectory() as temp,
             ):
-                self.output.value = self.next_folder()
+                if self.proposed:
+                    path = Path(temp) / "drafts.jsonl"
+                    await asyncio.to_thread(self.write_drafts, path, build)
+                    drafts.append(path)
+                request = release_preview(
+                    "artwork",
+                    patch=build,
+                    data_dir=root,
+                    state_dir=session.reports,
+                    game=session.source.game,
+                    live=True,
+                    login_reader=session.reader is not None,
+                    allow_download=session.artwork_download,
+                    titles=tuple(titles),
+                    drafts=tuple(drafts),
+                    mappings=tuple(maps),
+                )
+                result = await self.app.run_wiki_task(request.argv)
+                error = _literal(result.stderr)
+                if not request.report.is_file():
+                    raise ValueError(error or "No artwork report was saved.")
+                review = await asyncio.to_thread(Review.read, request.directory)
+            if review.report.get("reader_login_failed"):
+                raise ValueError("Sign-in failed. Check Settings → Wiki account.")
+            if not review.completed:
+                raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
+            screen = ReviewScreen(review, result.returncode, error, preview=request)
+            self.status.show(
+                plain_text(f"Saved in Review history · {request.directory}"), "success"
+            )
             if self.is_active:
                 if self.proposed:
-                    self.app.switch_screen(review)
+                    self.app.switch_screen(screen)
                 else:
-                    self.app.push_screen(review)
-        except (OSError, ValueError, KeyError, RuntimeError, TypeError, ParserError) as exc:
+                    self.app.push_screen(screen)
+        except asyncio.CancelledError:
+            self.check_failed("Artwork check stopped.")
+        except (OSError, ValueError, KeyError, RuntimeError, TypeError) as exc:
             self.check_failed(f"Check failed: {exc}")
         finally:
             self.form.disabled = self.controls.disabled = False
@@ -391,3 +373,6 @@ class Artwork(AppearanceScreen):
     def action_back(self):
         if not self.busy:
             self.dismiss()
+        elif self.app.write_task:
+            self.keys.update("Stopping…")
+            stop_progress(self.app.write_task)

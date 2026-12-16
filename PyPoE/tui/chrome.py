@@ -67,7 +67,9 @@ def resource_label(key: str, label: str, suffix: str = "", *, prefix: str = "") 
 
 # Wiki exports call game tables "data"; Home uses "data" for game setup.
 def topic_kind(topic: str) -> str:
-    return {"data": "table", "implicit": "mod"}.get(topic, topic)
+    from PyPoE.export.catalog import SCOPES
+
+    return SCOPES[topic].resource if topic in SCOPES else "table" if topic == "data" else topic
 
 
 def command_kind(family: str) -> str:
@@ -274,7 +276,7 @@ WikiTask #actions > .option-list--option, ReaderSetup #actions > .option-list--o
 }
 ReviewScreen #results { width: 1fr; max-width: 100%; }
 ReviewActions.inline-actions { width: 100%; max-width: 88; }
-Browser KeyBar, ReviewScreen KeyBar, AssetReview KeyBar { min-height: 2; }
+Browser KeyBar, ReviewScreen KeyBar { min-height: 2; }
 ReviewScreen #results > .option-list--option { padding: 0 32 0 2; }
 #home-search, Choices #query { max-width: 66; }
 Confirm #messages, Manage.confirming #summary, Manage Input, ReaderSetup Input,
@@ -315,8 +317,6 @@ CLIReference #actions.inline-actions { width: 100%; max-width: 116; height: 1fr;
 #keys { dock: bottom; }
 #matches, #details, #messages { scrollbar-size: 1 1; scrollbar-background: $background; scrollbar-color: $line; }
 #matches { width: 36%; height: 1fr; }
-AssetReview #matches { width: 45%; border-top: solid $secondary; }
-AssetReview #matches:focus { border-top: solid $accent; }
 #details, #task-details { width: 1fr; border-left: solid $line; padding: 0 1; }
 #details:focus { border-left: solid $accent; }
 #details.wiki-card { align-horizontal: center; }

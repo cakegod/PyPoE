@@ -169,9 +169,7 @@ def test_every_leaf_has_a_parseable_example():
             return
         if parser.prog in {
             "pypoe wiki login",
-            "pypoe wiki apply",
-            "pypoe wiki upload-assets",
-            "pypoe release publish",
+            "pypoe wiki publish",
         }:
             # Never offer copy-and-paste examples that change credentials or publish edits.
             assert not parser.epilog
@@ -204,7 +202,7 @@ def test_default_download_matches_preview(monkeypatch):
     requests = []
     monkeypatch.setattr(fetch, "fetch", requests.append)
     assert main_cli(["build", "verify"]) == 0
-    preview = _parser().parse_args(["wiki", "preview", "--live", "Short Bow"])
+    preview = _parser().parse_args(["wiki", "compare", "--live", "--page", "Short Bow"])
     assert requests[0].patch == preview.patch
     assert preview.patch == DEFAULT_BUILD
     assert main_cli(["build", "download", "--game", "1"]) == 0

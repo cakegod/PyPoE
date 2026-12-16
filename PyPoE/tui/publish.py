@@ -20,9 +20,10 @@ from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text, publish_label
 from PyPoE.tui.session import PublisherLogin
-from PyPoE.wiki.poe2.publishing.release.review import Decision, Review, SavedSelection
-from PyPoE.wiki.poe2.publishing.release.selection import unique_uploads
-from PyPoE.wiki.poe2.publishing.release.shared_icons import SUFFIX, icon_filename
+from PyPoE.wiki.release.approval import approve
+from PyPoE.wiki.release.review import Decision, Review, SavedSelection
+from PyPoE.wiki.release.selection import unique_uploads
+from PyPoE.wiki.release.shared_icons import SUFFIX, icon_filename
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -41,7 +42,7 @@ class SharedIconPicker(ModalScreen[None]):
     """
     help_text = (
         "Choose a proposed filename or type a custom name. PyPoE adds the inventory icon "
-        "suffix and shows the article links before you confirm. Existing articles that only need this icon are listed for review."
+        "suffix and shows the article links before you confirm. Only marked articles are included."
     )
 
     def __init__(
@@ -95,14 +96,7 @@ class SharedIconPicker(ModalScreen[None]):
     def update_choice(self) -> None:
         digest, _ = self.groups[self.index]
         count = sum(any(f.sha256 == digest for f in row.uploads) for row in self.changes)
-        extra = [
-            row.title
-            for row in self.changes
-            if row not in self.owner.chosen and any(f.sha256 == digest for f in row.uploads)
-        ]
-        message = f"One PNG for {count_text(count, 'article')}."
-        if extra:
-            message += " Includes existing links for " + ", ".join(extra)
+        message = f"One PNG for {count_text(count, 'marked article')}."
         primary = "Enter Use name"
         movement = "↑↓ Move"
         back = "Esc Back"
@@ -205,7 +199,7 @@ class PublishBatch(ModalScreen[None]):
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         yield Static(
-            f"{self.preview.patch} · {count_text(len(self.changes), 'article')}", markup=False
+            f"{self.preview.patch} · {count_text(len(self.changes), self.owner.noun)}", markup=False
         )
         details = []
         for original, row in zip(self.originals, self.changes, strict=True):
@@ -214,12 +208,10 @@ class PublishBatch(ModalScreen[None]):
                 link = f" · Use existing {row.reuse_icon.name}"
             elif row.shared_icon and row.uploads != original.uploads:
                 link = f" · inventory_icon = {row.shared_icon.removesuffix(SUFFIX)}"
-            if original not in self.owner.chosen:
-                link += " · Related article"
-            details.append(f"{row.status}   {row.title}{link}")
+            details.append(f"{self.owner.display_status(row)}   {row.title}{link}")
         if self.files:
             details.extend(["", "Upload missing files only", *self.files])
-        if self.artwork_only:
+        if self.artwork_only and not self.owner.artwork:
             details.append("Artwork-only rows leave the article text unchanged.")
         if any(row.artwork_notes for row in self.changes):
             details.append("Files identified for manual review will not be uploaded.")
@@ -286,6 +278,8 @@ class PublishBatch(ModalScreen[None]):
     def check_source(self) -> None:
         if self.app.session.offline or not self.preview.live:
             raise ValueError("Publishing requires a live comparison.")
+        if set(self.originals) != self.owner.chosen:
+            raise ValueError("The marks changed. Review them again before publishing.")
         files = unique_uploads(file for row in self.changes for file in row.uploads)
         if len({file.sha256 for file in files.values()}) != len(files):
             raise ValueError(
@@ -319,19 +313,19 @@ class PublishBatch(ModalScreen[None]):
                 raise ValueError("The wiki account changed. Confirm again before publishing.")
             with self.status.activity("Checking selected changes", keys=self.keys):
                 saved = await asyncio.to_thread(
-                    self.owner.review.save_selection, self.originals, icons=self.icons
+                    approve, self.owner.review, self.originals, icons=self.icons
                 )
             if (
-                saved.count != len(self.changes)
+                len(saved.selection.pending) != len(self.changes)
                 or saved.creates != self.creates
-                or saved.artwork_only != self.artwork_only
+                or saved.selection.edit_count != len(self.changes) - self.artwork_only
             ):
                 raise ValueError("The selection changed. Compare again before publishing.")
             request = contract.release_publish(
                 self.preview,
-                reviewed=saved.path,
+                approval=saved.path,
                 digest=saved.digest,
-                limit=saved.count - saved.artwork_only + len(self.files),
+                limit=saved.limit,
                 create=bool(saved.creates),
             )
             # Once dispatched, an interrupted command is not proof that no edit

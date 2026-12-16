@@ -1,0 +1,77 @@
+"""Fixed English MediaWiki endpoints. Never accept a credential destination from a file."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import MappingProxyType
+
+_COMMON = {
+    0: "",
+    10: "Template",
+    828: "Module",
+    10002: "Passive Skill",
+    10004: "Modifier",
+    10006: "Monster",
+    10008: "Stat",
+    10010: "Skill",
+    10012: "Area",
+    10014: "Guide",
+    10016: "Map",
+    14: "Category",
+    12: "Help",
+    8: "MediaWiki",
+    274: "Widget",
+    6: "File",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Site:
+    game: int
+    domain: str
+    project: str
+    extra: str
+    namespaces: Mapping[int, str] = field(init=False, compare=False)
+    prefixes: Mapping[str, int] = field(init=False, compare=False)
+
+    def __post_init__(self):
+        names = {**_COMMON, 4: self.project, 10000: self.extra}
+        object.__setattr__(self, "namespaces", MappingProxyType(names))
+        object.__setattr__(
+            self,
+            "prefixes",
+            MappingProxyType({name.casefold(): ns for ns, name in names.items() if name}),
+        )
+
+    @property
+    def origin(self) -> str:
+        return "https://www." + self.domain
+
+    @property
+    def api(self) -> str:
+        return self.origin + "/api.php"
+
+    @property
+    def env(self) -> str:
+        return "PYPOE" if self.game == 2 else "PYPOE1"
+
+    def state(self, root: Path) -> Path:
+        # Keep existing PoE 2 history and caches in place.
+        return root if self.game == 2 else root / self.domain
+
+    def normalize(self, name: str) -> tuple[str, int]:
+        """Match namespaces and first letters without folding the whole article name."""
+        name = " ".join(name.replace("_", " ").strip().lstrip(":").split())
+        prefix, sep, rest = name.partition(":")
+        ns = self.prefixes.get(prefix.casefold(), 0) if sep else 0
+        if ns:
+            name = rest.strip()
+        name = name[:1].upper() + name[1:]
+        return (f"{self.namespaces[ns]}:{name}" if ns else name), ns
+
+
+POE1 = Site(1, "poewiki.net", "Path of Exile Wiki", "Mastery")
+POE2 = Site(2, "poe2wiki.net", "Path of Exile 2 Wiki", "Buff")
+SITES = {1: POE1, 2: POE2}
+NAMESPACES = POE2.namespaces
+normalize_title = POE2.normalize

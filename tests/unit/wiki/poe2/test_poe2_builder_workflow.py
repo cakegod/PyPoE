@@ -14,11 +14,11 @@ from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQu
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
 from PyPoE.support.settings import config
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.publishing.release.contracts import merge
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.release.contracts import merge
 
 
 class ItemRow(dict):
@@ -121,7 +121,7 @@ def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsy
             [{"Name": "Deadeye", "Id": "Ranger1", "Disabled": False, "FlavourText": "Aim true."}]
         )
     }
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: context)
     assert main_cli(["ascendancy", "export", "--all", "--data-dir", str(tmp_path)]) == 0
     result = capsys.readouterr().out
     assert "|name = Deadeye" in result
@@ -324,7 +324,7 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     build = "1.0.0.2.8"
     source = item_context(*items, patch=build)
     source.rr["BaseItemTypes.dat"] = source.rr["BaseItemTypes.dat64"]
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: source)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: source)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
 
     for fmt in ("wikitext", "lua"):
@@ -376,7 +376,7 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     quest = item_row(crisis["Name"], "BurningMonolithKey1Quest", "QuestItem", rowid=3)
     context = item_context(retired, current, crisis, quest, patch="1.0.0.2.8")
     context.rr.add("QuestItems.dat64", {"BaseItemType": quest.rowid})
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: context)
 
     options = ("--data-dir", tmp_path, "--quiet")
     named = exporter_cli("item", "export", name, *options)
@@ -420,7 +420,7 @@ def test_shield_classes_keep_their_own_id_and_all_components(
         },
     )
     context.rr.add("ShieldTypes.dat64", {"BaseItemType": 0, "Block": 26})
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: context)
 
     result = exporter_cli("item", "export", shield["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
@@ -504,7 +504,7 @@ def test_essence_description_joins_only_present_parts_in_client_order(
         {"Essence": essence, "TargetItemCategory": None, "Text": "Add 3"},
         {"Essence": essence, "TargetItemCategory": {"Text": "Gloves"}, "Text": "Add 5"},
     )
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: context)
 
     result = exporter_cli("item", "export", base["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
@@ -584,7 +584,7 @@ def test_charm_keeps_each_translated_buff_in_client_order(
         'description\n 1 ward\n 1\n # "Ward active {0}"\n',
         encoding="utf-16",
     )
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: context)
 
     result = exporter_cli("item", "export", charm["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr

@@ -108,24 +108,23 @@ def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels():
         merge_tags("local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new)
 
 
-def test_module_preview_uses_an_additive_diff_and_never_queues_a_tag_edit(tmp_path):
+def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path):
     import json
 
     from PyPoE.export.draft import Draft
-    from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
-    from PyPoE.wiki.poe2.publishing.release.log import ReleaseLog
-    from PyPoE.wiki.poe2.publishing.update_api import Snapshot
-    from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
+    from PyPoE.wiki.api import Snapshot
+    from PyPoE.wiki.release.compare import compare_wiki
+    from PyPoE.wiki.release.log import ReleaseLog
+    from PyPoE.wiki.snapshot import SnapshotWiki
 
     title = "Module:Game/tags"
     render = lua.LuaFormatter.format_module
     page = Snapshot(title, 12, 27, render({"old": {}}), "now", 828, "Scribunto")
     source = Draft("modules", title, render({"fire_implicit_skill": {}}))
     with ReleaseLog(tmp_path, "1.0.0.4.3", False) as log:
-        assert not compare_wiki(SnapshotWiki([page]), log, [source], {"modules"}, create=True)
-    issue = json.loads((log.directory / "todos.jsonl").read_bytes())
-    assert issue["revision"] == 27 and "+\tfire_implicit_skill = {}," in issue["diff"]
-    assert (log.directory / issue["file"]).read_text() == render(
-        {"old": {}, "fire_implicit_skill": {}}
-    )
-    assert not (log.directory / "plan.jsonl").read_bytes()
+        edits = compare_wiki(SnapshotWiki([page]), log, [source], {"modules"}, create=True)
+        assert edits["modules"][0].base == page
+        assert not log.history.exists()
+    row = json.loads((log.directory / "plan.jsonl").read_bytes())
+    assert row["revision"] == 27 and row["before"] == page.text
+    assert row["after"] == render({"old": {}, "fire_implicit_skill": {}})

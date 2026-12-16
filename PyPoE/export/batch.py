@@ -32,7 +32,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
-from PyPoE.wiki.poe2.titles import normalize_title
+from PyPoE.wiki.sites import normalize_title
 
 __all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
 

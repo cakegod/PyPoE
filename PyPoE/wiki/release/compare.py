@@ -5,25 +5,26 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 
 from PyPoE.export.draft import Draft
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
-from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, Match, merge
-from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
-from PyPoE.wiki.poe2.publishing.release.selection import Selection
-from PyPoE.wiki.poe2.publishing.release.shared_icons import link_icon
-from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS, TooltipReview
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
-from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES
 from PyPoE.wiki.poe2.site.item import item_issues, stored_modifiers
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
 from PyPoE.wiki.poe2.site.tags import merge_tags
-from PyPoE.wiki.poe2.titles import normalize_title
+from PyPoE.wiki.release.contracts import ItemIndex, Match, merge
+from PyPoE.wiki.release.log import Change, ReleaseLog
+from PyPoE.wiki.release.selection import Selection
+from PyPoE.wiki.release.shared_icons import link_icon
+from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
+from PyPoE.wiki.sites import normalize_title
+from PyPoE.wiki.snapshot import NAMESPACES
 
 
 def _discover(api: WikiAPI, topics: set[str]) -> Iterable[str]:
@@ -73,9 +74,10 @@ def _reference(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
         log.note(source.topic, "reference_match", page.title, revision=page.revision)
 
 
-def _module(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
+def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Change | None:
     if (
-        normalize_title(page.title) != normalize_title(source.title)
+        log.site.normalize(page.title) != log.site.normalize(source.title)
+        or page.redirect
         or page.namespace != 828
         or (not page.missing and page.model != "Scribunto")
     ):
@@ -88,7 +90,8 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
         )
         return
     text = source.text
-    if page.title == TAGS_TITLE and not page.missing:
+    additive = log.site.game == 2 and page.title == TAGS_TITLE and not page.missing
+    if additive:
         try:
             text = merge_tags(page.text, text)
         except ValueError as exc:
@@ -97,6 +100,13 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
     if page.text.rstrip() == text.rstrip():
         log.note(source.topic, "current", page.title, revision=page.revision)
         return
+    previous = log.baseline.records.get(source.identity)
+    if (
+        (page.missing and create)
+        or additive
+        or (previous and previous.page_id == page.page_id and previous.revision == page.revision)
+    ):
+        return Change(source.topic, replace(page, model="Scribunto"), text, source)
     folder = log.directory / "modules"
     folder.mkdir(exist_ok=True)
     stem = re.sub(r"[^\w.-]", "_", source.title)[:120]
@@ -115,7 +125,11 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
 
 
 def _compare(
-    match: Match, log: ReleaseLog, create: bool, selection: Selection | None
+    match: Match,
+    log: ReleaseLog,
+    create: bool,
+    selection: Selection | None,
+    fields: tuple[str, ...],
 ) -> Change | None:
     source, page = match.projection, match.page
     topic = source.topic
@@ -125,12 +139,14 @@ def _compare(
         expected = selection.pending.get(title)
         if expected is None or expected.topic != topic:
             return None
-    if match.reason or source.hold or page is None:
+    if match.reason or source.hold or page is None or source.game != log.site.game:
         log.note(
             topic,
             "review",
             page.title if page else source.title,
-            match.reason or source.hold or "Invalid wiki title or redirect",
+            match.reason
+            or source.hold
+            or "Unknown wiki target, invalid redirect or incomplete snapshot",
             game_id=source.identity[1],
         )
         return None
@@ -138,13 +154,27 @@ def _compare(
         _reference(page, source, log)
         return None
     if topic == "modules":
-        _module(page, source, log)
-        return None
+        change = _module(page, source, log, create)
+        if selection and change:
+            if (
+                not expected
+                or ((log.publish or expected.identity) and expected.identity != source.identity[1])
+                or not expected.matches(change.base, change.text)
+            ):
+                return None
+            del selection.pending[title]
+        return change
     previous = log.baseline.records.get(source.identity)
     # Previously confirmed articles can still contain editor text that needs
     # a comparison, even if an unrelated field was saved on this revision.
     check_text = topic == "items" and any(key in source.text for key in TOOLTIPS)
-    if not check_text and expected is None and previous and previous.current(source, page):
+    if (
+        not fields
+        and not check_text
+        and expected is None
+        and previous
+        and previous.current(source, page)
+    ):
         # A text checkpoint cannot vouch for the existence of files on the wiki.
         return Change(topic, page, page.text, source)
     if previous and previous.page_id != page.page_id:
@@ -160,7 +190,7 @@ def _compare(
         return None
     try:
         tooltips = TooltipReview(log.baseline.item_text(source)) if check_text else None
-        proposed = merge(source, page, tooltips=tooltips)
+        proposed = merge(source, page, tooltips=tooltips, fields=fields)
         if expected and (
             icon := expected.reuse_icon.name if expected.reuse_icon else expected.shared_icon
         ):
@@ -176,7 +206,11 @@ def _compare(
         )
         return None
     if selection is not None:
-        if expected is None or not expected.matches(page, proposed):
+        if (
+            expected is None
+            or ((log.publish or expected.identity) and expected.identity != source.identity[1])
+            or not expected.matches(page, proposed)
+        ):
             return None
         del selection.pending[title]
     return Change(
@@ -198,21 +232,25 @@ def _check_dependencies(
     candidates: list[Change],
     log: ReleaseLog,
     *,
-    missing_implicit: bool,
     reviewed: bool,
 ) -> list[Change]:
     # Check the final merged wikitext. A reviewed subset must not cause
     # dependency reads or publication decisions for unmarked articles.
-    if missing_implicit:
-        ids = {c.title: ArticleTemplate.read(c.text, "Mod").fields["id"] for c in candidates}
+    issues = item_issues(api, {c.title: c.text for c in candidates if c.topic == "items"})
+    ids = {
+        c.title: ArticleTemplate.read(c.text, "Mod").fields["id"]
+        for c in candidates
+        if c.topic == "mods" and c.base.missing
+    }
+    if ids:
         counts = stored_modifiers(api, set(ids.values()))
-        issues = {
-            title: f"Cargo already stores {mid}. Check its page and redirects before creating it."
-            for title, mid in ids.items()
-            if counts[mid]
-        }
-    else:
-        issues = item_issues(api, {c.title: c.text for c in candidates if c.topic == "items"})
+        issues.update(
+            {
+                title: f"Cargo already stores {mid}. Check its page and redirects before creating it."
+                for title, mid in ids.items()
+                if counts[mid]
+            }
+        )
     if not issues:
         return candidates
     ready = []
@@ -241,14 +279,19 @@ def compare_wiki(
     topics: set[str],
     *,
     create: bool,
-    missing_implicit: bool = False,
+    create_only: bool = False,
+    titles_filter: tuple[str, ...] = (),
+    fields: tuple[str, ...] = (),
     selection: Selection | None = None,
     item_pages: Iterable[Snapshot] | None = None,
     live_api: WikiAPI | None = None,
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
+    if selection:
+        selection = selection.subset({t for t, e in selection.pending.items() if e.topic != "data"})
     if live_api is not None:
-        log.recheck_script_errors(live_api)
+        log.recheck_script_errors(live_api, set(selection.pending) if selection else None)
+    wanted = {log.site.normalize(t)[0] for t in titles_filter}
     ready = []
     for source in sources:
         if not source.title.strip() or re.search(
@@ -265,7 +308,9 @@ def compare_wiki(
         else:
             ready.append(source)
     # The dependency scan cannot establish that an unrelated mod was removed.
-    delta, absent = log.baseline.compare(ready, set() if missing_implicit else topics)
+    delta, absent = log.baseline.compare(
+        ready, set() if create_only or selection or wanted else topics
+    )
     log.metadata["client_delta"] = delta
     unavailable = {topic for topic, counts in delta.items() if set(counts) == {"not_compared"}}
     if selection is None:
@@ -306,7 +351,7 @@ def compare_wiki(
     pages: dict[str, Snapshot | None] = {}
     if item_pages is not None:
         pages.update((page.title, page) for page in item_pages)
-    titles = dict.fromkeys(_discover(api, topics)) if item_pages is None else {}
+    titles = dict.fromkeys(_discover(api, topics)) if item_pages is None and not selection else {}
     if selection:
         # Use the actual reviewed wiki title for ID matches, including renamed
         # and shared-name items. Other topics must still resolve their aliases.
@@ -316,10 +361,14 @@ def compare_wiki(
             )
         )
     for source in batch:
-        if selection and source.topic in {"items", "gems"}:
+        if (selection or wanted) and source.topic in {"items", "gems"}:
+            continue
+        if wanted and log.site.normalize(source.title)[0] not in wanted:
             continue
         if not source.match_only and source.title not in pages:
             titles[source.title] = None
+    if wanted:
+        titles.update(dict.fromkeys(titles_filter))
     if item_pages is not None or selection:
         log.metadata["direct_lookups"] = len(titles)
     direct = api.snapshots(titles) if titles else {}
@@ -375,6 +424,7 @@ def compare_wiki(
     proposed = 0
     matched = set()
     unmatched = 0
+    reviewed_titles = set()
     for number, match in enumerate(index.resolve(batch, pages, inventory=ready)):
         report_progress(
             "Comparing",
@@ -391,22 +441,29 @@ def compare_wiki(
         ):
             # Competing identities can block a change, never authorize one.
             continue
+        if wanted:
+            if not match.page or log.site.normalize(match.page.title)[0] not in wanted:
+                continue
+            reviewed_titles.add(log.site.normalize(match.page.title)[0])
         if match.page and not match.page.missing:
             matched.add(match.page.page_id)
         else:
             unmatched += 1
-        if change := _compare(match, log, create, selection):
-            if missing_implicit and not change.base.missing:
-                log.note("mods", "present", change.title, revision=change.base.revision)
-                continue
+        if create_only and match.page and not match.page.missing and not match.reason:
+            log.note(
+                match.projection.topic, "present", match.page.title, revision=match.page.revision
+            )
+            continue
+        if change := _compare(match, log, create, selection, fields):
             candidates.append(change)
             proposed += change.edits_text
-    if live_api is not None and (missing_implicit or "items" in topics):
+    for title in sorted(wanted - reviewed_titles):
+        log.note("run", "unmatched", title, "No matching client draft for this wiki page.")
+    if live_api is not None and topics.intersection({"mods", "items"}):
         candidates = _check_dependencies(
             live_api,
             candidates,
             log,
-            missing_implicit=missing_implicit,
             reviewed=selection is not None,
         )
     for change in check_artwork(candidates) if check_artwork else candidates:

@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
-from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.export import context as export_context
+from PyPoE.export.inventory import build_inventory
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations
@@ -18,10 +18,10 @@ from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.mods import ModParser
-from PyPoE.wiki.poe2.publishing.release.contracts import merge
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
+from PyPoE.wiki.release.contracts import merge
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
 
@@ -313,7 +313,7 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     )
     patch = "1.0.0.2.8"
 
-    def context(root, language, build):
+    def context(root, language, build, *, game=2):
         assert Path(root) == tmp_path and language == "English" and build.value == patch
         return source
 

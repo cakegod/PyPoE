@@ -321,8 +321,8 @@ def _lua(lua: argparse.ArgumentParser) -> None:
 
 
 def _catalog(args: argparse.Namespace) -> int:
-    from PyPoE.cli.catalog_builder import build_catalog
     from PyPoE.cli.data_paths import gem_source
+    from PyPoE.export.catalog_builder import build_catalog
     from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256

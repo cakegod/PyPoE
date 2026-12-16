@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from PyPoE.cli.contract import bulk_export, module_names, release_preview
-from PyPoE.cli.release_inventory import build_inventory
 from PyPoE.export.context import DataContext
+from PyPoE.export.inventory import build_inventory
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
@@ -20,13 +20,13 @@ from PyPoE.game.formats.mat_table import MAT_SPEC, read_mat_table
 from PyPoE.game.formats.table_paths import table_is_64bit
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, read_manifest
-from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
-from PyPoE.wiki.poe2.publishing.release.contracts import merge
-from PyPoE.wiki.poe2.publishing.release.log import ReleaseLog
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
-from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
+from PyPoE.wiki.release.compare import compare_wiki
+from PyPoE.wiki.release.contracts import merge
+from PyPoE.wiki.release.log import ReleaseLog
+from PyPoE.wiki.snapshot import SnapshotWiki
 
 pytestmark = pytest.mark.slow
 PINNED_ROWS = {"1.0.0.2.8": 544001, "1.0.0.4.3": 544058}
@@ -392,10 +392,19 @@ def test_missing_item_modifiers_are_create_only(client, tmp_path, game_build, ex
     context, digest = client
     pages = build_inventory(context, {"implicit"}, tmp_path, digest).pages["mods"]
     present, missing, *rest = pages
+    chosen = build_inventory(
+        context, {"implicit"}, tmp_path, digest, targets={"mods": {missing.identity[1]}}
+    )
+    assert chosen.pages["mods"] == [missing] and not chosen.failures
     snapshot = tmp_path / "articles.jsonl"
     # An obsolete but correctly identified page must never appear in the repair plan.
     old = Snapshot(present.title, 1, 21, "{{Mod|id=" + present.identity[1] + "}}", "now", 10004)
-    snapshot.write_text(json.dumps(asdict(old)) + "\n")
+    snapshot.write_text(
+        "".join(
+            json.dumps(asdict(p)) + "\n"
+            for p in [old, *(Snapshot(d.title, 0, 0, "", "now", 10004) for d in [missing, *rest])]
+        )
+    )
     preview = release_preview(
         "implicit",
         patch=game_build,
@@ -416,7 +425,18 @@ def test_missing_item_modifiers_are_create_only(client, tmp_path, game_build, ex
     assert exporter_cli(*preview.argv, "--topic", "mod").returncode != 0
     update = tmp_path / "update.jsonl"
     update.write_text(json.dumps(dict(rows[0], page_id=1, revision=21, before=old.text)) + "\n")
-    assert exporter_cli(*preview.argv, "--reviewed", str(update)).returncode != 0
+    retry = release_preview(
+        "implicit",
+        patch=game_build,
+        data_dir=context.base_path,
+        state_dir=tmp_path,
+        snapshot=snapshot,
+        create=True,
+        reviewed=update,
+        reviewed_sha256=sha256(update.read_bytes()).hexdigest(),
+    )
+    assert exporter_cli(*retry.argv).returncode != 0
+    assert not (retry.directory / "plan.jsonl").read_bytes()
 
 
 def test_pinned_passive_release(client, tmp_path):

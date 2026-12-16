@@ -51,7 +51,11 @@ class Inventory:
 
 
 def _build_job(
-    job: BatchJob, context: DataContext, topic: str, inventory: Inventory
+    job: BatchJob,
+    context: DataContext,
+    topic: str,
+    inventory: Inventory,
+    targets: set[str] | None = None,
 ) -> Iterator[Draft]:
     source, args = job.open(context, english_file_link=False, exclude_gems=True)
     if topic == "uniques":
@@ -61,9 +65,28 @@ def _build_job(
             "reference_only": True,
         }
 
+    selected = None
+    if targets is not None and job.table:
+        # Retain *all* matching rows. A duplicate client ID must still block a write.
+        table = source.rr[job.table]
+        table.ensure_index("Id")
+        selected = sorted(
+            (row for key in targets for row in table.index["Id"].get(key, ())),
+            key=lambda row: row.rowid,
+        )
+
+    if targets is not None:
+        args = replace(args, id=tuple(sorted(targets)))
+
     def window(start: int, end: int | None) -> Iterator[Draft]:
         try:
-            pages = job.command.build(source, replace(args, start=start, end=end))
+            if selected is None:
+                pages = job.command.build(source, replace(args, start=start, end=end))
+            else:
+                from PyPoE.export.context import use_data_context
+
+                with use_data_context(context):
+                    pages = source.export(args, selected[start:end])
         except Exception as exc:
             # One malformed record should not hide every good page in its window.
             if isinstance(exc, ValueError) and end is not None and end - start > 1:
@@ -77,6 +100,8 @@ def _build_job(
         inventory.skipped.extend((topic, title, reason) for title, reason in pages.skipped)
         inventory.failures.extend((topic, title, reason) for title, reason in pages.failures)
         for page in pages:
+            if targets is not None and page.identity[1] not in targets:
+                continue
             if (
                 page.game != context.game
                 or page.topic != topic
@@ -91,8 +116,12 @@ def _build_job(
             else:
                 yield replace(page, text=page.text.strip(), fields=None)
 
-    for start, end in job.windows(source):
-        yield from window(start, end)
+    if selected is not None:
+        for i in range(0, len(selected), job.chunk):
+            yield from window(i, min(i + job.chunk, len(selected)))
+    else:
+        for start, end in job.windows(source):
+            yield from window(start, end)
     if topic == "mods" and (source.inactive_ranges or source.placeholder_names):
         inventory.sources[topic] = {
             "inactive_ranges": source.inactive_ranges,
@@ -101,12 +130,18 @@ def _build_job(
 
 
 def build_inventory(
-    context: DataContext, topics: set[str], output: Path, digest: str, debug: bool = False
+    context: DataContext,
+    topics: set[str],
+    output: Path,
+    digest: str,
+    debug: bool = False,
+    *,
+    targets: dict[str, set[str]] | None = None,
 ) -> Inventory:
     inventory = Inventory()
     with diagnostics.quiet_mode(diagnostics.quiet or not debug) as quiet:
         if "data" in topics:
-            from PyPoE.cli.catalog_builder import build_catalog
+            from PyPoE.export.catalog_builder import build_catalog
 
             if not quiet:
                 print("Indexing client tables…", file=sys.stderr, flush=True)
@@ -132,7 +167,10 @@ def build_inventory(
             if not quiet:
                 print("Building gems and checking client values…", file=sys.stderr, flush=True)
             gems = project_gems(
-                context, debug=debug, progress=diagnostics.console if sys.stderr.isatty() else None
+                context,
+                debug=debug,
+                progress=diagnostics.console if sys.stderr.isatty() else None,
+                metadata_ids={key.split("#", 1)[0] for key in targets["gems"]} if targets else None,
             )
             audit = gems.report(
                 getattr(context.patch, "value", str(context.patch)), context.language, digest
@@ -147,7 +185,11 @@ def build_inventory(
             if not quiet:
                 print(f"Building {job.name}…", file=sys.stderr, flush=True)
             try:
-                inventory.pages[topic].extend(_build_job(job, context, topic, inventory))
+                inventory.pages[topic].extend(
+                    _build_job(
+                        job, context, topic, inventory, targets.get(topic) if targets else None
+                    )
+                )
             except Exception as exc:
                 if debug:
                     raise

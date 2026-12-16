@@ -4,7 +4,7 @@ import errno
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 
 @contextmanager
@@ -33,3 +33,25 @@ def atomic_output(target: Path, *, overwrite: bool = True) -> Generator[Path]:
                 raise OSError(exc.errno, exc.strerror, target) from exc
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def require_new(target: Path, label: str = "destination") -> None:
+    if target.exists() or target.is_symlink():
+        raise ValueError(f"{target} already exists. Choose a new {label}.")
+
+
+@contextmanager
+def new_directory(target: Path) -> Generator[Path]:
+    """Stage local drafts together. Only expose the folder once every file is closed."""
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(prefix=".pypoe-", dir=target.parent) as temp:
+            staged = Path(temp) / "drafts"
+            staged.mkdir()
+            yield staged
+            require_new(target)
+            staged.rename(target)
+    except OSError as exc:
+        raise ValueError(
+            f"Export incomplete. Could not save {target}. {exc.strerror or exc}"
+        ) from exc

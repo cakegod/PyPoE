@@ -11,8 +11,8 @@ from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import manifest
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 BUILD = "1.0.0.2.8"
 
@@ -24,7 +24,7 @@ def tables(tmp_path, dat_tables, monkeypatch):
     client.rr = dat_tables(client.specification)
     client.rr.read_options = {}
 
-    def context(root, language, patch):
+    def context(root, language, patch, *, game=2):
         assert Path(root) == tmp_path and language == "English" and patch.value == BUILD
         return client
 
@@ -73,9 +73,9 @@ def preview(tmp_path, exporter_cli):
 def test_module_export_matches_offline_preview(
     tables, preview, exporter_cli, tmp_path, monkeypatch
 ):
-    from PyPoE.cli import release_inventory
+    from PyPoE.export import inventory as release_inventory
     from PyPoE.export.jobs import release_jobs
-    from PyPoE.wiki.poe2.publishing.release.review import Review
+    from PyPoE.wiki.release.review import Review
 
     tables["GemTags.dat64"] = tables.add("GemTags.datc64", {"Id": "ice", "Name": "Cold"})
     jobs = tuple(job for job in release_jobs() if job.name == "lua gemtags")

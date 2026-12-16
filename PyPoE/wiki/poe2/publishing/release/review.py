@@ -166,11 +166,14 @@ class Review:
 
     def publication_results(self, selected: Collection[Decision]) -> list[Decision]:
         """Resolve only the requested titles. A proposal is not evidence of an edit."""
-        # Problems are sorted with errors first. A later review note for the
-        # same page must not hide a saved script error.
+        # An error for a page must not be hidden by a later review note,
+        # whatever order the problems arrived in.
         issues: dict[tuple[str, str], Decision] = {}
         for issue in self.problems:
-            issues.setdefault((issue.topic, issue.title), issue)
+            key = issue.topic, issue.title
+            previous = issues.get(key)
+            if previous is None or (issue.status == "error" and previous.status != "error"):
+                issues[key] = issue
         results = []
         for original in selected:
             key = original.topic, original.title

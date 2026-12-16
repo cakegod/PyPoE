@@ -465,7 +465,11 @@ class ReviewScreen(Screen[None]):
                 return
             rows = tuple(row for row in self.remaining if row in self.chosen)
             saved = self.saved if self.chosen == self.original_marks else None
-            topic = next(k for k, v in TOPICS.items() if v == rows[0].topic)
+            topic = (
+                "implicit"
+                if self.review.report.get("scope") == "implicit"
+                else next(k for k, v in TOPICS.items() if v == rows[0].topic)
+            )
             self.app.push_screen(
                 WikiTask(
                     source,

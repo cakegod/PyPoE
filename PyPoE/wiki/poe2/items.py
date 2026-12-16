@@ -71,6 +71,19 @@ def _visible_items(items, exclusions, *, exclude_gems: bool, inventory: bool = F
         yield item
 
 
+def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
+    """Unique modifier rows referenced by exportable, non-gem base items."""
+    rows = {}
+    for item in _visible_items(rr["BaseItemTypes.dat64"], EXCLUSIONS, exclude_gems=True):
+        if not item["Name"]:
+            continue
+        for mod in item["Implicit_Mods"]:
+            if not isinstance(mod, DatRecord):
+                raise ValueError(f"{game_id(item)}: unresolved implicit modifier")
+            rows[mod.rowid] = mod
+    return [rows[key] for key in sorted(rows)]
+
+
 def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
     """Map each editor-facing choice to one base item, independent of wiki page names."""
     groups = defaultdict(list)

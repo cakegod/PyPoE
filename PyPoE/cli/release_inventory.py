@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from PyPoE.support import diagnostics
-from PyPoE.wiki.poe2.batch_jobs import BatchJob
+from PyPoE.wiki.poe2.batch_jobs import BatchJob, BuilderCommand
 from PyPoE.wiki.poe2.builders import release_jobs
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.gems.checks import finding_label
@@ -182,7 +182,11 @@ def build_inventory(
             topic = (
                 "modules" if job.name.startswith("lua ") else _JOB_TOPICS.get(job.name, job.name)
             )
-            if topic not in topics:
+            if topic == "mods" and "implicit" in topics:
+                from PyPoE.wiki.poe2.mods import ModParser
+
+                job = BatchJob("mods", BuilderCommand(ModParser, ModParser.by_item))
+            elif topic not in topics:
                 continue
             if not quiet:
                 print(f"Building {job.name}…", file=sys.stderr, flush=True)

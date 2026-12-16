@@ -44,6 +44,7 @@ TOPICS = {
     "gem": RESOURCES["gem"].lower(),
     "item": RESOURCES["item"].lower(),
     "mod": "modifiers",
+    "implicit": "missing item modifiers",
     "passive": "passive skills",
     "area": "areas",
     "ascendancy": "ascendancies",
@@ -459,6 +460,8 @@ class WikiTask(Screen[str | None]):
         return self.discovery[0] if self.live_items and not self.reviewed else None
 
     def matching_note(self) -> str:
+        if self.topic == "implicit":
+            return "Checks base item modifiers. Only missing pages can be created."
         if self.topic == "data":
             return "Checks the catalog and matches data modules by content hash."
         if self.topic not in {"item", "gem"}:

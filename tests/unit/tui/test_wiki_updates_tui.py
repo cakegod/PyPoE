@@ -242,7 +242,10 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
             await pilot.press(*"wiki", "enter")
             actions = app.screen.query_one("#actions", OptionList)
             await pilot.press("slash", *("modifier" if topic == "mod" else topic))
-            assert actions.option_count == 2
+            expected = [f"compare:{topic}", f"draft:{topic}"]
+            if topic in ("item", "mod"):
+                expected.append("compare:implicit")
+            assert [o.id for o in actions.options] == expected
             await pilot.press("enter")
             form = app.screen
             assert form.query_one(".meta").size.width >= len("PoE 2 · 1.0.0.2.8")
@@ -1232,7 +1235,9 @@ def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor):
                 assert label in visible
             await pilot.press("enter")
             topics = app.screen
-            assert [o.id for o in topics.actions.options] == [f"draft:{key}" for key in TOPICS]
+            assert [o.id for o in topics.actions.options] == [
+                f"draft:{key}" for key in TOPICS if contract.bulk_formats(key, 2)
+            ]
             await pilot.press("end", "up", "enter", *"monster pack", "enter")
             assert isinstance(app.screen, WikiTask) and app.screen.module == "packs"
             await pilot.press("escape", "escape", "escape")
@@ -1318,6 +1323,7 @@ def test_matching_choices_reflect_the_actual_comparison(editor):
             for topic, selection, text in [
                 ("data", None, "content hash"),
                 ("mod", None, "by title"),
+                ("implicit", None, "Only missing pages"),
                 ("module", None, "by title"),
                 ("item", Mock(spec=Recheck), "full item index"),
             ]:

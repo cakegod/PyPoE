@@ -141,6 +141,11 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 )
         return lines
 
+    def by_item(self, parsed_args):
+        from PyPoE.wiki.poe2.items import item_implicit_mods
+
+        return self.export(parsed_args, item_implicit_mods(self.rr))
+
     def export(self, parsed_args, mods):
         pages = ExporterResult()
 

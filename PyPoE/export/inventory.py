@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft, ItemKey
-from PyPoE.export.jobs import BatchJob, release_jobs
+from PyPoE.export.jobs import BatchJob, poe1_jobs, release_jobs
 from PyPoE.support import diagnostics
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.gems.checks import finding_label
@@ -53,11 +53,19 @@ class Inventory:
 def _build_job(
     job: BatchJob,
     context: DataContext,
-    topic: str,
+    topics: set[str],
     inventory: Inventory,
-    targets: set[str] | None = None,
+    targets: dict[str, set[str]] | None,
+    series_id: str | None,
 ) -> Iterator[Draft]:
-    source, args = job.open(context, english_file_link=False, exclude_gems=True)
+    shared_items = context.game == 1 and job.topic == "items"
+    outputs = topics & {"items", "gems"} if shared_items else {job.topic}
+    topic = "gems" if outputs == {"gems"} else job.topic
+    source, args = job.open(context, english_file_link=False, exclude_gems="gems" not in outputs)
+    if shared_items:
+        args = replace(args, gem_inventory=outputs == {"gems"})
+    if topic in {"maps", "atlas-nodes"}:
+        args = replace(args, map_series_id=series_id)
     if topic == "uniques":
         inventory.sources[topic] = {
             "url": source.source,
@@ -66,17 +74,19 @@ def _build_job(
         }
 
     selected = None
-    if targets is not None and job.table:
-        # Retain *all* matching rows. A duplicate client ID must still block a write.
-        table = source.rr[job.table]
-        table.ensure_index("Id")
-        selected = sorted(
-            (row for key in targets for row in table.index["Id"].get(key, ())),
-            key=lambda row: row.rowid,
-        )
-
     if targets is not None:
-        args = replace(args, id=tuple(sorted(targets)))
+        ids = {key for name in outputs for key in targets.get(name, ())}
+        if shared_items:
+            ids = {key.partition("#")[0] for key in ids}
+        args = replace(args, id=tuple(sorted(ids)))
+        if job.table:
+            # Keep every matching row, including duplicate IDs and all variants of a gem.
+            table = source.rr[job.table]
+            table.ensure_index("Id")
+            selected = sorted(
+                (row for key in ids for row in table.index["Id"].get(key, ())),
+                key=lambda row: row.rowid,
+            )
 
     def window(start: int, end: int | None) -> Iterator[Draft]:
         try:
@@ -100,29 +110,34 @@ def _build_job(
         inventory.skipped.extend((topic, title, reason) for title, reason in pages.skipped)
         inventory.failures.extend((topic, title, reason) for title, reason in pages.failures)
         for page in pages:
-            if targets is not None and page.identity[1] not in targets:
+            if targets is not None and page.identity[1] not in targets.get(page.topic, ()):
                 continue
             if (
                 page.game != context.game
-                or page.topic != topic
+                or page.topic not in outputs
                 or not page.title
                 or not page.text.strip()
             ):
                 inventory.failures.append(
                     (topic, page.out_file or job.name, "Invalid or empty draft")
                 )
-            elif page.topic == "items" and not page.key:
+            elif page.topic in {"items", "gems"} and not page.key:
                 inventory.failures.append((topic, page.title, "Missing item identity"))
             else:
                 yield replace(page, text=page.text.strip(), fields=None)
 
     if selected is not None:
-        for i in range(0, len(selected), job.chunk):
-            yield from window(i, min(i + job.chunk, len(selected)))
+        size = job.chunk or len(selected) or 1
+        for i in range(0, len(selected), size):
+            yield from window(i, min(i + size, len(selected)))
     else:
         for start, end in job.windows(source):
             yield from window(start, end)
-    if topic == "mods" and (source.inactive_ranges or source.placeholder_names):
+    if (
+        context.game == 2
+        and topic == "mods"
+        and (source.inactive_ranges or source.placeholder_names)
+    ):
         inventory.sources[topic] = {
             "inactive_ranges": source.inactive_ranges,
             "placeholder_names": source.placeholder_names,
@@ -137,10 +152,11 @@ def build_inventory(
     debug: bool = False,
     *,
     targets: dict[str, set[str]] | None = None,
+    series_id: str | None = None,
 ) -> Inventory:
     inventory = Inventory()
     with diagnostics.quiet_mode(diagnostics.quiet or not debug) as quiet:
-        if "data" in topics:
+        if context.game == 2 and "data" in topics:
             from PyPoE.export.catalog_builder import build_catalog
 
             if not quiet:
@@ -163,7 +179,7 @@ def build_inventory(
                     "Use the zero-based row numbers under unindexed in tables.json."
                 )
                 inventory.skipped.append(("data", name, reason))
-        if "gems" in topics:
+        if context.game == 2 and "gems" in topics:
             if not quiet:
                 print("Building gems and checking client values…", file=sys.stderr, flush=True)
             gems = project_gems(
@@ -180,18 +196,15 @@ def build_inventory(
             )
             inventory.add_gems(gems)
             del gems, audit
-        for job in release_jobs(topics):
-            topic = job.topic
+        jobs = poe1_jobs if context.game == 1 else release_jobs
+        for job in jobs(topics):
             if not quiet:
                 print(f"Building {job.name}…", file=sys.stderr, flush=True)
             try:
-                inventory.pages[topic].extend(
-                    _build_job(
-                        job, context, topic, inventory, targets.get(topic) if targets else None
-                    )
-                )
+                for page in _build_job(job, context, topics, inventory, targets, series_id):
+                    inventory.pages[page.topic].append(page)
             except Exception as exc:
                 if debug:
                     raise
-                inventory.failures.append((topic, job.name, f"{type(exc).__name__}: {exc}"))
+                inventory.failures.append((job.topic, job.name, f"{type(exc).__name__}: {exc}"))
     return inventory

@@ -130,17 +130,21 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
     saved = sum(row.status == "Published" for row in results)
     current = sum(row.status == "Current" for row in results)
     artwork = sum(row.status == "Artwork verified" for row in results)
-    outstanding = len(results) - saved - current - artwork
+    errors = sum(row.status == "Saved with errors" for row in results)
+    outstanding = len(results) - saved - current - artwork - errors
     message = []
     if saved:
         message.append("Published " + count_text(saved, "article"))
+    if errors:
+        message.append(count_text(errors, "article") + " saved with errors")
     if current:
         message.append(f"{current:,} already up to date")
     if artwork:
         message.append(f"Artwork verified for {count_text(artwork, 'article')}")
     if outstanding:
         message.append(f"Check {count_text(outstanding, 'article')}")
-    level = "success" if not outstanding else "warning" if saved + current + artwork else "error"
+    verified = saved + current + artwork
+    level = "success" if not outstanding and not errors else "warning" if verified else "error"
     return " · ".join(message), level
 
 

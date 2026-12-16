@@ -14,6 +14,7 @@ from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, Match, Proje
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.selection import Selection
 from PyPoE.wiki.poe2.publishing.release.shared_icons import link_icon
+from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS, TooltipReview
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
@@ -136,7 +137,10 @@ def _compare(
         _module(page, source, log)
         return None
     previous = log.baseline.records.get(source.identity)
-    if expected is None and previous and previous.current(source, page):
+    # Previously confirmed articles can still contain editor text that needs
+    # a comparison, even if an unrelated field was saved on this revision.
+    check_text = topic == "items" and any(key in source.text for key in TOOLTIPS)
+    if not check_text and expected is None and previous and previous.current(source, page):
         # A text checkpoint cannot vouch for the existence of files on the wiki.
         return Change(topic, page, page.text, source)
     if previous and previous.page_id != page.page_id:
@@ -151,7 +155,8 @@ def _compare(
         log.note(topic, "missing", page.title, "No article. Allow creation with --create.")
         return None
     try:
-        proposed = source.merge(page)
+        tooltips = TooltipReview(log.baseline.item_text(source)) if check_text else None
+        proposed = source.merge(page, tooltips=tooltips)
         if expected and (
             icon := expected.reuse_icon.name if expected.reuse_icon else expected.shared_icon
         ):
@@ -178,6 +183,9 @@ def _compare(
         expected.uploads if expected and log.publish else (),
         shared_icon=expected.shared_icon if expected else "",
         reuse_icon=expected.reuse_icon if expected else None,
+        tooltip_diff=(
+            "\n".join(tooltips.differences.values()) if tooltips and selection is None else ""
+        ),
     )
 
 

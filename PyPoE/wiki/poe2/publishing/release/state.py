@@ -10,6 +10,7 @@ from pathlib import Path
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES, Projection
+from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.wikitext import content_digest
 
@@ -57,6 +58,19 @@ class Baseline:
                 PRIMARY KEY(topic, game_id)
             )
         """)
+        # A confirmed page can still contain manual fields. Old databases
+        # didn't record which values actually came from the generator.
+        if publish:
+            self.db.execute("""
+                CREATE TABLE IF NOT EXISTS generated_item_text (
+                    game_id TEXT PRIMARY KEY, revision INTEGER, fields TEXT
+                )
+            """)
+        self.has_item_text = bool(
+            self.db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generated_item_text'"
+            ).fetchone()
+        )
         self.records = {
             (topic, game_id): Confirmed(*data)
             for topic, game_id, *data in self.db.execute(
@@ -69,6 +83,16 @@ class Baseline:
 
     def commit(self) -> None:
         self.db.commit()
+
+    def item_text(self, source: Projection) -> dict[str, str]:
+        previous = self.records.get(source.identity)
+        if not self.has_item_text or not previous or source.topic != "items":
+            return {}
+        row = self.db.execute(
+            "SELECT fields FROM generated_item_text WHERE game_id=? AND revision=?",
+            (source.identity[1], previous.revision),
+        ).fetchone()
+        return json.loads(row[0]) if row else {}
 
     def compare(
         self, sources: Iterable[Projection], topics: set[str]
@@ -128,6 +152,18 @@ class Baseline:
         previous = self.records.get(source.identity)
         if previous and previous.current(source, page) and previous.title == page.title:
             return
+        fields = _fields(source.topic, page.text)
+        if source.topic == "items":
+            generated = _fields("items", source.text)
+            verified = {
+                key: fields[key]
+                for key in TOOLTIPS
+                if fields.get(key) and generated.get(key) == fields[key]
+            }
+            self.db.execute(
+                "INSERT OR REPLACE INTO generated_item_text VALUES (?,?,?)",
+                (source.identity[1], page.revision, json.dumps(verified, ensure_ascii=False)),
+            )
         self.db.execute(
             "INSERT OR REPLACE INTO confirmed VALUES (?,?,?,?,?,?,?,?)",
             (
@@ -137,6 +173,6 @@ class Baseline:
                 page.title,
                 page.page_id,
                 page.revision,
-                json.dumps(_fields(source.topic, page.text), ensure_ascii=False),
+                json.dumps(fields, ensure_ascii=False),
             ),
         )

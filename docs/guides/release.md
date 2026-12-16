@@ -38,18 +38,27 @@ new tags and preserves older keys and wiki labels. Have a site maintainer
 check the revision and apply the additions before publishing items with those
 tags. PyPoE leaves custom Lua code for a manual merge.
 
-Base item comparisons preserve existing `description`, `help_text` and
-`flavour_text` parameters, including deliberately empty values. The client
-can supply only part of a tooltip. Check the full text in the local draft
-when reviewing changes to those fields. Missing parameters and new articles
-can still receive the client text.
+### Reviewing item descriptions
+
+The client sometimes supplies only the introduction to a tooltip. Check
+**Review** for differences in `description`, `help_text` and `flavour_text`.
+These comparisons show the old and new lines separately. The publisher leaves
+editor annotations and intentionally blank fields intact. A page may also have
+a selectable update to other fields. Open its diff to see exactly what will change.
+
+PyPoE records which fields matched the generated text when it confirmed the
+live revision. On a later build it can propose updates to those fields if the
+wiki text still matches that record. A shorter list of lines goes to review.
+Only a live publishing run updates the record. Keep the same reports folder
+between builds. Older reports without this evidence still protect existing text.
 
 For liquid emotions the exporter reads the jewel outcomes and their modifier
 ranges, including Time-Lost jewels, Diamond outcomes and fractured alternatives.
 If the article contains exactly the client introduction, the comparison offers
-to append the missing list. Check the outcome lines in **Wiki → Compare pages
-→ Base items** before marking the changes. Incomplete outcome data holds the
-draft for review.
+to append the missing list. It can also refresh roll ranges when all other
+wording and markup match, even on a first run. Check the outcome lines in
+**Wiki → Compare pages → Base items** before marking the changes.
+Incomplete outcome data holds the draft for review.
 
 ### Before a full modifier update
 

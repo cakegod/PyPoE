@@ -717,6 +717,56 @@ def test_invalid_reviewed_selection_stops_before_wiki_access(wiki, tmp_path, mon
     assert not wiki.writes
 
 
+def test_prior_client_text_can_be_refreshed_but_manual_text_gets_a_review_diff(wiki, tmp_path):
+    source = replace(BOW, text=BOW.text[:-2] + "|description=Intro<br>Effect|help_text=Use}}")
+    wiki.inventory.pages = {"items": [source]}
+    wiki.pages["Bow"] = Snapshot(
+        "Bow", 5, 6, source.text.replace("1.2", "1.1").replace("Use", "Editor guidance"), "now"
+    )
+    assert run(tmp_path, "publish", "--topic", "item") == 0
+    old = wiki.pages["Bow"]
+    assert "Editor guidance" in old.text and "1.2" in old.text
+    wiki.pages["Bow"] = replace(old, revision=20, text=old.text + "\nHistory.")
+    updated = replace(source, text=source.text.replace("Effect", "Changed").replace("Use", "Apply"))
+    wiki.inventory.pages = {"items": [updated]}
+    preview = release_preview(
+        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(preview.argv) == 0
+    review = Review.read(preview.directory)
+    [issue] = review.problems
+    [change] = review.changes
+    assert not issue.selectable and issue.has_diff
+    assert "-Editor guidance" in issue.detail() and "+Apply" in issue.detail()
+    assert "Changed" in change.detail() and "Apply" not in change.detail()
+    chosen = review.save_selection([change])
+    publish = release_publish(
+        preview, reviewed=chosen.path, digest=chosen.digest, limit=1, create=False
+    )
+    assert main_cli(publish.argv) == 0
+    assert wiki.pages["Bow"].text == old.text.replace("Effect", "Changed") + "\nHistory."
+    # A successful unrelated edit must not turn preserved notes into generated text.
+    assert run(tmp_path, "preview", "--topic", "item") == 0
+    assert reports(tmp_path)[-1]["counts"]["items"] == {"review": 1}
+
+
+def test_truncated_or_edited_tooltip_is_review_only(wiki, tmp_path):
+    source = replace(BOW, text=BOW.text[:-2] + "|description=Intro<br>Effect|help_text=Use}}")
+    wiki.inventory.pages = {"items": [source]}
+    assert run(tmp_path, "publish", "--topic", "item", "--create") == 0
+    old = wiki.pages["Bow"]
+    wiki.pages["Bow"] = replace(old, revision=21, text=old.text.replace("Use", "Added note"))
+    wiki.inventory.pages["items"] = [
+        replace(source, text=source.text.replace("<br>Effect", "").replace("Use", "Changed"))
+    ]
+    assert run(tmp_path, "preview", "--topic", "item") == 0
+    assert reports(tmp_path)[-1]["counts"]["items"] == {"review": 1}
+    todo = next(p for p in tmp_path.glob("*/*/todos.jsonl") if p.stat().st_size)
+    [problem] = Review.read(todo.parent).problems
+    assert "-Effect" in problem.detail() and "-Added note" in problem.detail()
+    assert len(wiki.writes) == 1
+
+
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     assert run(tmp_path, "publish", "--create") == 0
     gem = wiki.pages["Old Spark"]

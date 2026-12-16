@@ -28,6 +28,7 @@ class Change:
     artwork_notes: tuple[str, ...] = ()
     shared_icon: str = ""
     reuse_icon: Upload | None = None
+    tooltip_diff: str = ""
 
     @property
     def edits_text(self) -> bool:
@@ -112,6 +113,16 @@ class ReleaseLog(ExitStack):
 
     def propose(self, change: Change) -> bool:
         base = change.base
+        if change.tooltip_diff:
+            self.note(
+                change.topic,
+                "review",
+                change.title,
+                "Item text differs from the client. Check the values and preserve editor notes. "
+                "These fields are excluded from the proposed changes.",
+                revision=base.revision,
+                diff=change.tooltip_diff,
+            )
         if change.source and not change.edits_text and not change.uploads:
             if change.artwork_notes:
                 self.note(
@@ -121,6 +132,8 @@ class ReleaseLog(ExitStack):
                     "\n".join(change.artwork_notes),
                     revision=base.revision,
                 )
+                return False
+            if change.tooltip_diff:
                 return False
             self.baseline.confirm(change.source, base)
             self.note(change.topic, "current", change.title, revision=base.revision)

@@ -138,6 +138,37 @@ def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
     assert result.status == "Saved with errors"
 
 
+def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path):
+    from PyPoE.wiki.poe2.publishing.release.contracts import Projection
+
+    old = "{{Item|metadata_id=Metadata/A|class_id=Bow|stack_size=1}}"
+    new = old.replace("stack_size=1", "stack_size=2")
+    base = Snapshot("A", 1, 101, old, "now")
+    saved = replace(base, revision=102, text=new)
+    source = Projection("items", "A", new)
+    change = Change("items", base, new, source)
+    api = Mock()
+    api.save.return_value = 102
+
+    def snapshots(titles, *, script_errors):
+        script_errors.update(titles)
+        return {"A": saved}
+
+    api.snapshots.side_effect = snapshots
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        assert log.propose(change)
+        with pytest.raises(ValueError, match="script errors on A"):
+            writer.apply([change])
+        assert log.finish(False) == 1
+    retry = Change("items", saved, new, source)
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        assert not log.propose(retry)
+        assert log.counts["items"]["error"] == 1
+        assert log.counts["items"]["current"] == 0
+        assert log.finish(True) == 1
+
+
 def test_failed_read_back_stops_before_the_next_batch(tmp_path):
     api = Mock()
     api.save.return_value = 102

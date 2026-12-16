@@ -1,12 +1,4 @@
-"""Tests for PyPoE.game.formats.translations
-
-Tests for translations.py
-
-TODO
-===============================================================================
-
-- Tests for the individual classes and functions, not just the results
-"""
+"""Tests for PyPoE.game.formats.translations."""
 
 import os
 from collections import OrderedDict

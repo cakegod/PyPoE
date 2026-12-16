@@ -1,11 +1,4 @@
-"""Tests for PyPoE.game.storage.ggpk
-
-Tests for ggpk.py
-
-.. todo::
-
-    * The entire test I suppose
-"""
+"""Tests for PyPoE.game.storage.filesystem image helpers."""
 
 import brotli
 

@@ -1,4 +1,4 @@
 # Agent instructions
 
-Use conventional git commit mesages.
-Commit after every significant change
+Use conventional git commit messages.
+Commit after every significant change.

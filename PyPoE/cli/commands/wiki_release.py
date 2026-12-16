@@ -242,6 +242,7 @@ def run(args: argparse.Namespace) -> int:
     from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, sign_in_reader
     from PyPoE.wiki.poe2.publishing.wiki_snapshot import (
         NAMESPACES,
+        NamespacePreview,
         SnapshotWiki,
         import_wiki,
         read_snapshot,
@@ -356,6 +357,24 @@ def run(args: argparse.Namespace) -> int:
             context = DataContext(str(root), Language("English"), args.patch)
             inventory = build_inventory(context, topics, log.directory, digest, args.debug)
             del context
+            topic = next(iter(topics)) if len(topics) == 1 else None
+            if (
+                login_reader
+                and api.title_limit == 500
+                and selection is None
+                and topic in {"mods", "passives", "areas"}
+                and len(inventory.pages.get(topic, ())) > api.title_limit
+            ):
+                from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES
+
+                namespace = FAMILIES[topic].namespace
+                namespace_stats: dict[str, int] = {}
+                log.metadata["namespace_index"] = namespace_stats
+                reader = NamespacePreview(
+                    api,
+                    import_wiki(api, cache, [namespace], stats=namespace_stats, preview=True),
+                    namespace,
+                )
             writer = ReleaseWriter(
                 api,
                 log,

@@ -1662,6 +1662,18 @@ def test_missing_artwork_without_local_texture_is_never_counted_current(wiki, tm
 
 
 @pytest.mark.parametrize("current", [False, True])
+def test_reserved_file_needs_review_without_suggesting_an_upload(wiki, tmp_path, current):
+    name = "Bow inventory icon.png"
+    wiki.files[name] = ""
+    _, review = bow_with_art(wiki, tmp_path, current=current)
+    [decision] = review.problems if current else review.changes
+    assert name in decision.detail() and "reserved" in decision.detail().lower()
+    assert review.report["counts"]["items"] == {("artwork_needed" if current else "update"): 1}
+    assert review.report["artwork"]["missing"] == 0
+    assert not decision.uploads and not wiki.writes and not wiki.upload_png.called
+
+
+@pytest.mark.parametrize("current", [False, True])
 def test_client_artwork_error_is_visible_even_without_a_file(wiki, tmp_path, monkeypatch, current):
     reason = "Ambiguous inventory artwork"
     monkeypatch.setattr(wiki_assets, "article_art", Mock(side_effect=ValueError(reason)))

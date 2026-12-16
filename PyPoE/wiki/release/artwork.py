@@ -160,9 +160,10 @@ class ReleaseArtwork:
                                 )
                             continue
                     uploads.append(Upload(name, row["sha256"], row["sha1"]))
-                elif row["remote_sha1"] is None:
+                elif row["remote_sha1"] is None or (row["status"] == "reserved" and row["sources"]):
                     reason = row.get("error") or {
                         "conflict": "Multiple client sources",
+                        "reserved": "Reserved file name or redirect; verify manually",
                         "unmapped": "No matching client texture",
                     }.get(row["status"], "Client texture unavailable")
                     notes.append(f"{name} · {reason}")

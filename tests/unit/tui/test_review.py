@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.wiki.poe2.publishing.release.review import Review
+from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
 
 from . import action_label, highlighted
 
@@ -133,6 +133,33 @@ def test_damaged_history_is_not_a_clean_comparison(shell):
                 await pilot.press("escape")
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    ("statuses", "expected", "level"),
+    [
+        (["Published"], "Published 1 article", "success"),
+        (["Saved with errors"], "1 article saved with errors", "error"),
+        (
+            ["Published", "Saved with errors", "Unverified"],
+            "Published 1 article · 1 article saved with errors · Check 1 article",
+            "warning",
+        ),
+        (
+            ["Saved with errors", "Saved with errors", "Current"],
+            "2 articles saved with errors · 1 already up to date",
+            "warning",
+        ),
+    ],
+)
+def test_publication_summary_names_saved_with_errors(statuses, expected, level):
+    from PyPoE.tui.review import publication_summary
+
+    results = [
+        Decision(f"Page {i}", status, Path("plan.jsonl"), 0, "items", b"")
+        for i, status in enumerate(statuses)
+    ]
+    assert publication_summary(results) == (expected, level)
 
 
 def test_bad_plan_does_not_hide_earlier_diffs(tmp_path):

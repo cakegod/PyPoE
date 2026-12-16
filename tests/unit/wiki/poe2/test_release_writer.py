@@ -8,6 +8,7 @@ from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
 from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.review import Review
+from PyPoE.wiki.poe2.publishing.release.selection import Upload
 from PyPoE.wiki.poe2.publishing.release.state import Baseline
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
@@ -180,6 +181,17 @@ def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path, revis
         assert source.identity not in baseline.records
     finally:
         baseline.close()
+
+
+def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path):
+    saved, source = script_error_retry(tmp_path)
+    upload = Upload("Icon.png", "0" * 64, "0" * 40)
+    retry = Change("items", saved, ITEM_NEW, source, (upload,))
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        assert not log.propose(retry)
+        assert log.counts["items"]["error"] == 1
+        assert log.counts["items"]["artwork"] == 0
+        assert log.finish(True) == 1
 
 
 def test_script_error_hold_clears_only_after_live_category_check(tmp_path):

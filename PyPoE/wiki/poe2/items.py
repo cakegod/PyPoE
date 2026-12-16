@@ -289,17 +289,24 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
     def _type_inherent_skill(self, infobox, base_item_type):
         by_item = self._index_for("ItemInherentSkills.dat64", "BaseItemType")
-        skills = []
+        skills = {}
         for item in by_item.get(base_item_type.rowid, ()):
             for skill in item["SkillsGranted"]:
                 effect = skill["GemEffects"][0]["GrantedEffect"]
-                skills.append((game_id(effect), effect))
+                skills[game_id(effect)] = effect
 
         class_id = game_id(base_item_type["ItemClass"])
-        if class_id == "Spear":
-            skills.append(("SpearThrowPlayer", None))
+        if self._character_skills:
+            for mod in base_item_type["Implicit_Mods"]:
+                for row in self._character_skills.get(mod, ()):
+                    # Conditional off-hand grants don't apply to every item.
+                    if not row["Flag0"]:
+                        effect = row["SkillGem"]["GemEffects"][0]["GrantedEffect"]
+                        skills[game_id(effect)] = effect
+        elif class_id == "Spear":
+            skills.setdefault("SpearThrowPlayer", None)
 
-        for number, (skill_id, effect) in enumerate(skills, 1):
+        for number, (skill_id, effect) in enumerate(skills.items(), 1):
             prefix = f"inherent_skill{number}_"
             infobox[prefix + "id"] = skill_id
             if skill_id in INHERENT_SKILL_FIXED_LEVELS:

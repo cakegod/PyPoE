@@ -151,6 +151,15 @@ def test_pinned_item_release(client, tmp_path, game_build):
         assert implicits == [mod["Id"] for mod in row["Implicit_Mods"]], page.title
     book = items["Crystalline Core of Knowledge"]
     assert article_fields(book.text)["name"] == "Crystalline Core of Knowledge I"
+    for name, effect in (
+        ("Edged Buckler", "ParryPlayer"),
+        ("Splintered Tower Shield", "ShieldBlockPlayer"),
+        ("Akoyan Spear", "SpearThrowPlayer"),
+    ):
+        fields = article_fields(items[name].text)
+        assert fields["inherent_skill1_id"] == effect
+        assert fields["inherent_skill1_min_level"] == fields["inherent_skill1_max_level"] == "0"
+        assert "inherent_skill2_id" not in fields
     assert "charm-slot" in items["Rawhide Belt"].hold
     assert article_fields(items["Stalking Belt"].text)["implicit1"] == "BeltImplicitCharmSlots1"
     for name in ("Stellar Amulet", "Voltaic Staff"):
@@ -232,6 +241,14 @@ def test_pinned_mod_release(client, tmp_path):
     assert not inventory.failures
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
     assert len(mods) == 18697
+    for implicit, effect in (
+        ("BucklerImplicitDisplayParry1", "ParryPlayer"),
+        ("ShieldImplicitDisplayRaiseShield1", "ShieldBlockPlayer"),
+        ("SpearImplicitDisplaySpearThrow1", "SpearThrowPlayer"),
+    ):
+        page = mods[implicit]
+        assert not page.hold
+        assert ArticleTemplate.read(page.text, "Mod").fields["granted_skill"] == effect
     assert "no stat ID" in mods["UniqueFragileRegrowth1"].hold
     assert "MaxLevel 68" in mods["CorruptedSideAreaLife"].hold
     assert "local_weapon_no_physical_damage" in mods["LocalIncreasedPhysicalDamagePercent1"].hold

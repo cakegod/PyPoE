@@ -221,6 +221,17 @@ class Projection:
         owned = family.owned(before, after)
         if self.topic == "items":
             owned.update(self.cleared)
+            # Repair the intro-only export without replacing an editor's
+            # outcomes, comments, intentional blank or different introduction.
+            intro, separator, outcomes = after.get("description", "").partition("<br><br>")
+            if (
+                "mushrune" in after.get("tags", "").split(", ")
+                and intro
+                and separator
+                and outcomes
+                and before.get("description") == intro
+            ):
+                owned.add("description")
         return target.merge(source, owned)
 
 

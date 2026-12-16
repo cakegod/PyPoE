@@ -137,10 +137,14 @@ def test_pinned_item_release(client, tmp_path, game_build):
     # Match the source by ID, never by the localized or disambiguated title.
     bases = {row["Id"]: row for row in context.rr["BaseItemTypes.dat"]}
     used_mods = set()
+    emotions = {}
     for page in pages:
         assert page.key is not None
         row = bases[page.key.metadata]
         fields = article_fields(page.text)
+        if "mushrune" in fields.get("tags", "").split(", "):
+            assert not page.hold
+            emotions[page.title] = fields["description"]
         assert fields["name"] == row["Name"], page.title
         assert fields["class_id"] == row["ItemClass"]["Id"]
         if "drop_level" in fields:
@@ -191,6 +195,20 @@ def test_pinned_item_release(client, tmp_path, game_build):
     fields = article_fields(orb.text)
     assert fields["stack_size"] == "20" and fields["stack_size_currency_tab"] == "5000"
     assert "[[Rare]]" in fields["description"]
+    assert len(emotions) == 26
+    for title, description in emotions.items():
+        intro, _, outcomes = description.partition("<br><br>")
+        assert intro and outcomes.startswith(("Ruby: ", "Any Jewel: ")), title
+        assert ("{{c|fractured|" in outcomes) == title.endswith("Contempt")
+    if game_build == "1.0.0.4.3":
+        assert "Ruby: (12-18)% increased [[Armour]]" in emotions["Diluted Liquid Ire"]
+        assert "Notable Passive Skills in Radius also grant" in emotions["Ancient Liquid Despair"]
+        assert "25% reduced Effect of" in emotions["Ancient Potent Liquid Melancholy"]
+        assert "Diamond: +1% to" in emotions["Concentrated Liquid Isolation"]
+        fear = emotions["Concentrated Liquid Fear"]
+        assert fear.count("(12-18)% increased [[Critical Damage Bonus]]") == 3
+        assert "Diamond:" not in fear and "Any Jewel:" not in fear
+        assert "<br>OR: {{c|fractured|" in emotions["Potent Liquid Contempt"]
     rings = [p for p in pages if p.title.startswith("Two-Stone Ring (")]
     assert len(rings) == 3 and all(p.match_only for p in rings)
     ring = items["Two-Stone Ring (Fire and Cold)"]

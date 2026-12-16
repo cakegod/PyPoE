@@ -44,6 +44,13 @@ can supply only part of a tooltip. Check the full text in the local draft
 when reviewing changes to those fields. Missing parameters and new articles
 can still receive the client text.
 
+For liquid emotions the exporter reads the jewel outcomes and their modifier
+ranges, including Time-Lost jewels, Diamond outcomes and fractured alternatives.
+If the article contains exactly the client introduction, the comparison offers
+to append the missing list. Check the outcome lines in **Wiki → Compare pages
+→ Base items** before marking the changes. Incomplete outcome data holds the
+draft for review.
+
 ### Before a full modifier update
 
 PoE 2 changed several numeric modifier domains in 1.0. Keep old articles

@@ -438,7 +438,79 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 infobox[key] = parser.process_keywords(
                     parser.parse_and_handle_description_tags(rr=self.rr, text=infobox[key])
                 )
+        action = currency["Action"]
+        if action in ("use_liquid_emotion", "use_liquid_emotion_then_fracture"):
+            try:
+                lines = self._liquid_emotion_outcomes(
+                    base_item_type, fractured=action == "use_liquid_emotion_then_fracture"
+                )
+            except (FileNotFoundError, KeyError, ValueError) as exc:
+                self._item_issue(f"Incomplete liquid emotion outcomes: {exc}")
+            else:
+                intro = infobox.get("description")
+                infobox["description"] = (intro + "<br><br>" if intro else "") + "<br>".join(lines)
         return True
+
+    def _liquid_emotion_outcomes(self, item, *, fractured: bool) -> list[str]:
+        # Both ordinary and Time-Lost jewels have outcomes. Only the former
+        # also have the amulet instilling component in BlightCraftingItems.
+        index = self._index_for("LiquidEmotionOutcomes.dat64", "BaseItemType")
+        rows = index.get(item, ())
+        if len(rows) != 1:
+            raise ValueError(f"expected one LiquidEmotionOutcomes row, found {len(rows)}")
+        row = rows[0]
+        strings = self._index_for("ClientStrings.dat64", "Id")
+
+        def label(key: str) -> str:
+            text = strings[key]["Text"]
+            if not text:
+                raise ValueError(f"empty client string {key}")
+            return text
+
+        choices = {
+            "LiquidEmotion" + attribute: (row[jewel + "Prefix"], row[jewel + "Suffix"])
+            for jewel, attribute in (
+                ("Ruby", "Str"),
+                ("Sapphire", "Int"),
+                ("Emerald", "Dex"),
+                ("Diamond", "Diamond"),
+            )
+        }
+        # An absent Diamond outcome is significant even if the other three agree.
+        first = choices["LiquidEmotionStr"]
+        if all(pair == first for pair in choices.values()):
+            choices = {"LiquidEmotionAllGems": first}
+
+        lines = []
+        for jewel, pair in choices.items():
+            heading = jewel
+            for mod in pair:
+                if mod is None:
+                    continue
+                stats = self._get_stats(
+                    mod=mod, retained_private=frozenset({"local_jewel_effect_base_radius"})
+                )
+                text = self._format_lines(stats)
+                if not text:
+                    raise ValueError(f"no text for {game_id(mod)}")
+                radius = mod["RadiusJewelType"]
+                if radius in (1, 2):
+                    wrapper = label(
+                        "ModStatJewelAddToSmall" if radius == 1 else "ModStatJewelAddToNotable"
+                    )
+                    if "{0}" not in wrapper:
+                        raise ValueError("missing radius stat placeholder")
+                    text = wrapper.replace("{0}", text)
+                elif radius != 3:
+                    raise ValueError(f"unknown jewel radius type {radius}")
+                text = parser.process_keywords(text)
+                if fractured:
+                    text = "{{c|fractured|" + text + "}}"
+                lines.append(f"{label(heading)}: {text}")
+                heading = "LiquidEmotionAllGemsEitherMod"
+        if not lines:
+            raise ValueError("no jewel modifiers")
+        return lines
 
     _type_currency = poe2_component(
         "CurrencyItems.dat64",

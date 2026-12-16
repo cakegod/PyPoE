@@ -293,6 +293,8 @@ def release_preview(
     cache_file: str | Path | None = None,
     allow_download: bool = False,
     titles: tuple[str, ...] = (),
+    modules: tuple[str, ...] = (),
+    series_id: str | None = None,
     drafts: tuple[Path, ...] = (),
     mappings: tuple[Path, ...] = (),
 ) -> ReleasePreview:
@@ -321,6 +323,8 @@ def release_preview(
     Comparison(
         game=game,
         topics=(topic,),
+        modules=modules,
+        series_id=series_id,
         snapshot=snapshot,
         login_reader=login_reader,
         discovery=discovery,
@@ -353,6 +357,8 @@ def release_preview(
             "--run-id",
             name,
             *_option("--cache-file", cache_file),
+            *(arg for group in modules for arg in _option("--module", group)),
+            *_option("--series-id", series_id),
             *_option("--discovery", discovery),
             *_option("--seed-dump", seed_dump),
             *(("--allow-download",) if allow_download else ()),

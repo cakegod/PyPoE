@@ -277,7 +277,9 @@ def wiki(monkeypatch, tmp_path):
     monkeypatch.setattr(wiki_assets, "CdnFileSystem", Mock(return_value=api.bundle))
     monkeypatch.setattr(wiki_assets, "article_art", lambda rr, index, text: api.artwork)
 
-    def inventory(_context, topics, _output, _digest, _debug, *, targets=None):
+    def inventory(
+        _context, topics, _output, _digest, _debug, *, targets=None, modules=(), series_id=None
+    ):
         return release_inventory.Inventory(
             pages={topic: pages for topic, pages in api.inventory.pages.items() if topic in topics},
             skipped=api.inventory.skipped,

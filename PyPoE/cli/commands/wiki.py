@@ -82,6 +82,19 @@ def add_commands(actions) -> None:
     )
     scope.add_argument("--all", action="store_true", help="All standard topics (default)")
     compare.add_argument(
+        "--module",
+        action="append",
+        type=nonblank,
+        metavar="GROUP",
+        help="Limit --topic module to named Lua groups (repeatable)",
+    )
+    compare.add_argument(
+        "--series-id",
+        type=nonblank,
+        metavar="ID",
+        help="PoE 1 map series for --topic map or atlas (default: latest)",
+    )
+    compare.add_argument(
         "--create", action="store_true", help="Include missing pages as creation-only proposals"
     )
     compare.add_argument(
@@ -240,6 +253,8 @@ def _compare(args: argparse.Namespace) -> int:
             cache=args.cache,
             run_id=args.run_id,
             topics=topics,
+            modules=tuple(args.module or ()),
+            series_id=args.series_id,
             snapshot=args.snapshot,
             create=args.create,
             login_reader=args.login_reader,

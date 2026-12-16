@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from PyPoE.export.catalog import ARTICLE_TOPICS, ARTWORK_TOPICS, SCOPES, comparisons
+from PyPoE.export.catalog import ARTICLE_TOPICS, ARTWORK_TOPICS, MODULES, SCOPES, comparisons
 from PyPoE.export.catalog import TOPICS as TOPICS
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
 
@@ -38,6 +38,8 @@ class Comparison:
     patch: PatchVersion = DEFAULT_BUILD
     data_dir: str | None = None
     topics: tuple[str, ...] = ()
+    modules: tuple[str, ...] = ()
+    series_id: str | None = None
     output: Path = DEFAULT_CACHE_POE2 / "releases"
     cache: Path = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
     run_id: str | None = None
@@ -70,6 +72,14 @@ class Comparison:
         if (scopes or "artwork" in keys) and len(keys) > 1:
             raise ValueError("Use a comparison scope or artwork on its own.")
         topics = {available[k] for k in keys}
+        if self.modules and (
+            "module" not in self.topics or not set(self.modules) <= MODULES[self.game].keys()
+        ):
+            raise ValueError(f"Choose a PoE {self.game} Lua group with --topic module.")
+        if self.series_id is not None and (
+            not {"map", "atlas"}.intersection(self.topics) or not self.series_id.strip()
+        ):
+            raise ValueError("Choose a map series ID with --topic map or --topic atlas.")
         live = self.snapshot is None
         if self.login_reader and not live:
             raise ValueError("--login-reader requires --live")
@@ -79,9 +89,12 @@ class Comparison:
         if self.discovery is not None and (not live_items or self.discovery not in DISCOVERY):
             raise ValueError("--discovery requires a live gem or item comparison without todos.")
         if self.seed_dump and (
-            not live or self.discovery == "quick" or not (live_items or "todos" in topics)
+            self.game != 2
+            or not live
+            or self.discovery == "quick"
+            or not (live_items or "todos" in topics)
         ):
-            raise ValueError("--seed-dump requires live item, gem or todo discovery.")
+            raise ValueError("--seed-dump requires live PoE 2 item, gem or todo discovery.")
         if self.fields and (not self.titles or not topics <= {"items", "gems"} or self.create):
             raise ValueError("Select fields on existing item or gem pages with --page.")
         if any(not isinstance(t, str) or not t.strip() or "\0" in t for t in self.titles):

@@ -123,7 +123,14 @@ class BatchJob:
         return ((start, min(start + self.chunk, total)) for start in range(0, total, self.chunk))
 
 
-def release_jobs(topics: set[str] | None = None):
+def _module_jobs(game: int, names: tuple[str, ...]):
+    prefix = "lua-" if game == 1 else "lua "
+    for name in MODULES[game]:
+        if not names or name in names:
+            yield BatchJob(prefix + name, module_command(game, name), topic="modules")
+
+
+def release_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = ()):
     """Keep the original stream order, including alternate passives and Lua groups."""
     if topics is not None and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
         yield BatchJob(
@@ -136,8 +143,7 @@ def release_jobs(topics: set[str] | None = None):
         if key not in TOPICS or (topics is not None and r.topic not in topics):
             continue
         if key == "module":
-            for name in MODULES[2]:
-                yield BatchJob(f"lua {name}", module_command(2, name), topic=r.topic)
+            yield from _module_jobs(2, modules)
         elif key == "unique":
             cmd = r.command(2, "all")
             yield BatchJob(r.topic, cmd, optional_file=cmd.parser_class.DATA_FILE, topic=r.topic)
@@ -154,7 +160,7 @@ def release_jobs(topics: set[str] | None = None):
                 )
 
 
-def poe1_jobs(topics: set[str] | None = None):
+def poe1_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = ()):
     """The same order as the local page digest. Gems share the item table."""
     order = ("item", "skill", "mod", "passive", "area", "monster", "mastery", "incursion")
     for key in (*order, *(k for k in SELECTORS if k not in order)):
@@ -181,5 +187,4 @@ def poe1_jobs(topics: set[str] | None = None):
                 name, RESOURCES["map"].command(1, "export_" + name.replace("-", "_")), topic=name
             )
     if topics is None or "modules" in topics:
-        for name in MODULES[1]:
-            yield BatchJob("lua-" + name, module_command(1, name), topic="modules")
+        yield from _module_jobs(1, modules)

@@ -68,7 +68,7 @@ _ROUTES = {
     "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
     "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
     "wiki login": "--forget:0 --game",
-    "wiki compare": "--game --patch --data-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file --discovery --seed-dump --allow-download:0 --state-dir --run-id --topic[] --all:0 --create:0 --marks --marks-sha256 --page[] --field[] --draft[] --mapping[] --check-existing:0",
+    "wiki compare": "--game --patch --data-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file --discovery --seed-dump --allow-download:0 --state-dir --run-id --topic[] --module[] --series-id --all:0 --create:0 --marks --marks-sha256 --page[] --field[] --draft[] --mapping[] --check-existing:0",
     "wiki review": "run --diff:0 --page --approve[] --approve-all:0 --approve-marks --icon[]",
     "wiki publish": "approval --sha256! --limit --batch-size --no-input:0 --run-id",
     "wiki verify": "run --login-reader:0 --run-id",

@@ -131,3 +131,25 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     [page] = inventory.pages["skills"]
     assert page.hold and "Unresolved stats" in page.hold
     assert inventory.skipped == [("skills", "Next", "Incomplete skill Next: Unresolved stats")]
+
+
+def test_named_lua_job_ignores_tables_required_only_by_other_groups(tmp_path, dat_tables):
+    data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
+    data.rr = rows = dat_tables(data.specification)
+    rows.add("MinimapIcons.dat64", {"Id": "Cave"})
+    inventory = build_inventory(data, {"modules"}, tmp_path, "", modules=("minimap",), debug=True)
+    assert not inventory.failures
+    first, lookup = inventory.pages["modules"]
+    assert first.title == "Module:Minimap/minimap_icons"
+    assert lookup.title == "Module:Minimap/minimap_icons_lookup"
+    assert 'id = "Cave"' in first.text and "Cave = 1" in lookup.text
+    selected = build_inventory(
+        data,
+        {"modules"},
+        tmp_path,
+        "",
+        modules=("minimap",),
+        targets={"modules": {lookup.identity[1]}},
+        debug=True,
+    )
+    assert selected.pages["modules"] == [lookup]

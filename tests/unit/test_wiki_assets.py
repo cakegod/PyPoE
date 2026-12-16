@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from contextlib import ExitStack
 from io import BytesIO
 from unittest.mock import Mock
 
@@ -190,7 +191,7 @@ def test_read_nested_wiki_and_same_build_jsonl(tmp_path):
     draft = tmp_path / "drafts" / "gem.wiki"
     draft.parent.mkdir()
     draft.write_text("{{Item}}")
-    batch = tmp_path / "areas.jsonl"
+    batch = tmp_path / "pages.jsonl"
     row = {"build": DEFAULT_BUILD.value, "status": "unheld", "title": "Forest", "text": "{{Area}}"}
     batch.write_text(json.dumps(row) + "\n")
     assert list(assets._drafts([draft.parent, batch], DEFAULT_BUILD)) == [
@@ -202,6 +203,8 @@ def test_read_nested_wiki_and_same_build_jsonl(tmp_path):
         {"status": "held"},
         {"match_only": True},
         {"hold": "check this"},
+        {"review": "needs review"},
+        {"local_only": "no publish"},
     ):
         batch.write_text(json.dumps(row | change))
         with pytest.raises(ValueError, match="expected an unheld draft"):
@@ -223,6 +226,40 @@ def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_pat
     ]
     with pytest.raises(ValueError, match="review"):
         list(assets._drafts([nested / "area_Home - review.txt"], DEFAULT_BUILD))
+
+
+def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path):
+    from PyPoE.export.batch import PageFiles
+    from PyPoE.export.draft import Draft
+
+    folder = tmp_path / "batch"
+    with ExitStack() as stack:
+        pages = PageFiles(folder, stack)
+        for draft in (
+            Draft("item", "Good", "{{Item}}"),
+            Draft("item", "Held", "{{Item}}", hold="check"),
+            Draft("item", "Local", "{{Item}}", match_only=True),
+        ):
+            pages.write(draft.title if draft.titles else None, draft.text.encode(), draft)
+    for path in (tmp_path, folder, *folder.iterdir()):
+        with pytest.raises(ValueError, match=r"batch export.*--output-dir"):
+            list(assets._drafts([path], DEFAULT_BUILD))
+    (folder / "pages.stream").unlink()
+    for path in (tmp_path, folder, *folder.glob("*.wiki")):
+        with pytest.raises(ValueError, match="batch export"):
+            list(assets._drafts([path], DEFAULT_BUILD))
+
+
+def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path):
+    held = tmp_path / "Ice - review.wiki"
+    held.write_text("{{Item}}")
+    link = tmp_path / "Ice.wiki"
+    try:
+        link.symlink_to(held)
+    except OSError:
+        pytest.skip("File symlinks unavailable")
+    with pytest.raises(ValueError, match="symlink"):
+        list(assets._drafts([link], DEFAULT_BUILD))
 
 
 def test_bound_selection_cannot_follow_a_changed_plan(plan):

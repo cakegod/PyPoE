@@ -43,17 +43,16 @@ def _bundled_names(source: Source, kind: str) -> tuple[Result, dict[str, str]]:
         names = snapshot.search("")
         aliases = snapshot.aliases
     else:
-        from PyPoE.cli.commands.tables import search_schema
+        from PyPoE.table_export.plan import search_schema
 
         names = matching_names(search_schema(source.game, source.build), "", "table")
     return Result(0, ("\n".join(names) + "\n").encode(), b""), aliases
 
 
 def _table_preview(context, name: str, game: int = 2) -> str:
-    from PyPoE.cli.commands.tables import table_language
     from PyPoE.game.formats.identity import Language
     from PyPoE.table_export.json import preview_table
-    from PyPoE.table_export.plan import ExportPlan, iter_dat_files
+    from PyPoE.table_export.plan import ExportPlan, iter_dat_files, table_language
 
     root = Path(context.base_path)
     language = Language(table_language(root, game, context.language))
@@ -68,10 +67,8 @@ def _table_preview(context, name: str, game: int = 2) -> str:
 
 
 def _serve() -> None:
-    from PyPoE.cli.commands.data import context_names
-    from PyPoE.cli.commands.export import preview_pages
-    from PyPoE.export.context import DataContext
-    from PyPoE.export.jobs import BuilderCommand
+    from PyPoE.export.context import DataContext, context_names
+    from PyPoE.export.jobs import BuilderCommand, check_pages, page_text, select_pages
     from PyPoE.export.options import BuilderOptions
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.builds import PatchVersion
@@ -99,6 +96,10 @@ def _serve() -> None:
     sources = {}
     checked = False
 
+    def preview(pages, options) -> tuple[str, str]:
+        check_pages(pages, options)
+        return "\n\n".join(page_text(pages)) + "\n", ""
+
     def read(request: Request) -> tuple[str, str]:
         nonlocal checked
         kind, operation, name = request
@@ -110,7 +111,7 @@ def _serve() -> None:
             if kind not in sources:
                 sources[kind] = UniquesParser(None)
             args = BuilderOptions(name=(name,))
-            return preview_pages(sources[kind].all(args), args), ""
+            return preview(sources[kind].all(args), args)
         if root and kind == "table" and name:
             return _table_preview(context, name, int(game)), ""
         if not root or not patch:
@@ -131,8 +132,8 @@ def _serve() -> None:
             english_file_link=not gem,
             patch=patch,
             gem=name if gem else "",
-            name=(name,),
-            id=(name,),
+            name=(name,) if operation == "name" else (),
+            id=(name,) if operation == "id" else (),
         )
         action = (
             ItemsParser.export
@@ -147,7 +148,7 @@ def _serve() -> None:
             sources[kind].tc.read_options["defer_descriptions"] = True
         source = sources[kind]
         if not gem:
-            return preview_pages(command.build(source, args), args), ""
+            return preview(select_pages(command, source, args, kind), args)
         base, rows = build_gem_drafts(command, source, args, on_review=review)
         text = "\n\n".join(row.text.rstrip() for row in rows) + "\n"
         icon = ""

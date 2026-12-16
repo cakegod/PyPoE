@@ -6,7 +6,7 @@ import argparse
 import re
 from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
-from dataclasses import fields, replace
+from dataclasses import fields
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -16,21 +16,23 @@ from PyPoE.cli.arguments import (
     add_destination,
     file_or_stdout,
     new_directory,
+    nonblank,
     output_directory,
     page_filename,
     require_new,
     write_output,
 )
-from PyPoE.cli.commands.data import add_game
+from PyPoE.cli.commands.data import add_game, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language
 from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS, module_command
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.support.diagnostics import Msg, console, quiet_mode, review, single_line
+from PyPoE.support.diagnostics import console, quiet_mode
 
 if TYPE_CHECKING:
     from PyPoE.export.jobs import BuilderCommand
+    from PyPoE.export.render import ExporterResult
 
 # Keep option order, CLI help and the corresponding validation in one place.
 _MOD_FILTERS = {
@@ -79,14 +81,17 @@ def _file_links(parser: argparse._ActionsContainer) -> None:
     )
 
 
-def _output(parser: argparse.ArgumentParser, *, images: bool = True, lua: bool = False) -> None:
+def _output(parser: argparse.ArgumentParser, kind: str) -> None:
+    resource = RESOURCES[kind]
     add_destination(parser, directory=True)
     group = parser.add_argument_group("Output")
-    if not lua:
+    if len(resource.formats) > 1:
         group.add_argument(
-            "--format", choices=("wikitext", "lua"), help="Output format (default: wikitext)"
+            "--format",
+            choices=resource.formats,
+            help=f"Output format (default: {resource.formats[0]})",
         )
-    if not images:
+    if not resource.images:
         return
     group.add_argument(
         "--images-dir",
@@ -192,8 +197,31 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
         else:
             add_game(command)
         add_data_arguments(command, poe1_only=resource.games == (1,))
-        _output(command, images=resource.images)
+        _output(command, kind)
         command.set_defaults(func=_pages, needs_config=True, kind=kind)
+    elif kind == "unique":
+        command = actions.add_parser(
+            "export",
+            help="Print or save unique item drafts",
+            usage="%(prog)s [OPTIONS] (NAME [NAME ...] | --all)",
+            description="Export the included PoE2DB snapshot or a local JSON file. Existing files are never replaced.",
+            epilog='Examples:\n  pypoe unique export -o Widowhail.wiki Widowhail\n  pypoe unique export --output-dir drafts "Vow of Naoma" Agnar',
+        )
+        command.add_argument(
+            "name", type=nonblank, nargs="*", metavar="NAME", help="Exact name or known alias"
+        )
+        command.add_argument(
+            "--all", action="store_true", help="Select every unique in the snapshot"
+        )
+        _output(command, kind)
+        add_snapshot(command)
+        command.set_defaults(
+            func=_pages,
+            kind=kind,
+            game=2,
+            format="wikitext",
+            find_hint="Find names with pypoe unique find TEXT.",
+        )
     elif kind == "module":
         actions.add_parser(
             "export",
@@ -257,7 +285,7 @@ def _add_map(actions: argparse._SubParsersAction) -> None:
     )
     _name_or_id(maps, "--series", "map_series", "Select a series by {} (items or atlas only)")
     _file_links(maps)
-    _output(maps)
+    _output(maps, "map")
     add_data_arguments(maps, poe1_only=True)
     maps.set_defaults(func=_pages, needs_config=True, kind="map", game=1)
 
@@ -283,7 +311,7 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
     )
     table.add_argument(
         "--format",
-        choices=("json", "parquet"),
+        choices=RESOURCES["table"].formats,
         default="json",
         help="Output format (default: JSON)",
     )
@@ -313,11 +341,11 @@ def _lua(lua: argparse.ArgumentParser) -> None:
             ("PoE 1", first - second),
         )
     )
-    _output(lua, lua=True)
+    _output(lua, "module")
     add_game(lua)
     add_data_arguments(lua)
     add_read_language(lua)
-    lua.set_defaults(func=_pages, needs_config=True, kind="lua")
+    lua.set_defaults(func=_pages, needs_config=True, kind="module")
 
 
 def _catalog(args: argparse.Namespace) -> int:
@@ -401,8 +429,7 @@ def _selection(args: argparse.Namespace) -> str:
     gem = getattr(args, "gem", None)
     if args.name and (args.id or args.rows or args.all or gem):
         raise UsageError("Use names or a selection flag, not both")
-    args.start, args.end = args.rows or (0, None)
-    if args.rows and not 0 <= args.start < args.end:
+    if args.rows and not 0 <= args.rows[0] < args.rows[1]:
         raise UsageError("--rows needs 0 <= START < STOP")
     filter_id = getattr(args, "re_id", None)
     by_filter = any(
@@ -416,7 +443,6 @@ def _selection(args: argparse.Namespace) -> str:
     if by_filter:
         return "by_filter"
     if gem:
-        args.name = gem
         return "by_gem"
     if args.id:
         return "by_id"
@@ -438,7 +464,7 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
         return RESOURCES[kind].command(game, "all")
     if game == 2 and kind == "skill" and args.gem:
         raise UsageError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
-    if kind == "lua":
+    if kind == "module":
         if args.module not in MODULES[game]:
             raise UsageError(
                 f"Lua module {args.module!r} is only available with --game {3 - game}."
@@ -510,98 +536,65 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
             console(f"Saved artwork in {directory}")
 
 
-def require_pages(pages, args: BuilderOptions) -> None:
-    if not pages:
-        if args.exclude_gems and args.game == 2:
-            raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
-        raise ValueError(
-            "No matching export. Check the in-game or snapshot spelling and your filters."
-        )
-
-
-def preview_pages(pages, args: BuilderOptions) -> str:
-    """Render a read-only wikitext selection using the CLI page renderer."""
-    require_pages(pages, args)
-    rendered = []
-    for page in pages:
-        if page.hold:
-            review(f"{page.out_file} · {page.hold}")
-        rendered.append(page.text.rstrip("\n"))
-    return "\n\n".join(rendered) + "\n"
-
-
-def _build_pages(command: BuilderCommand, source, args: BuilderOptions, kind: str):
-    """Check each exact operand before writing any drafts, including picker aliases."""
-    if args.game != 2 or kind not in {"item", "area", "ascendancy", "passive"}:
-        return command.build(source, args)
-    if not (args.id or args.name):
-        return command.build(source, args)
-    from PyPoE.export.render import ExporterResult
-
-    selector = "id" if args.id else "name"
-    pages = ExporterResult()
-    missing = []
-    for term in getattr(args, selector):
-        selection = replace(args, **{selector: (term,)})
-        try:
-            result = command.build(source, selection)
-            problems = result.failures or result.skipped
-            if not result or problems:
-                reason = problems[0][1] if problems else "No matching exportable record"
-                if kind == "item":
-                    reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
-                missing.append(f"{term!r}: {reason}")
-                continue
-            pages.extend(result)
-        except (LookupError, OSError, TypeError, ValueError) as exc:
-            missing.append(f"{term!r}: {exc}")
-    if missing:
-        raise ValueError("Cannot export " + "; ".join(map(single_line, missing)))
-    return pages
-
-
-def _pages(args: argparse.Namespace) -> int:
-    snapshots = set()
-    if args.kind == "unique":
-        from PyPoE.wiki.poe2.uniques import DATA_FILE
-
-        snapshots.add(DATA_FILE.resolve())
-        if args.unique_file is not None:
-            snapshots.add(args.unique_file.expanduser().resolve())
-    split = args.output_dir is not None
-    target = args.output_dir if split else file_or_stdout(args.output)
-    _protect_snapshots(target, snapshots)
-    command = _command(args)
-    image_dir = getattr(args, "images", None)
+def _options(args: argparse.Namespace, image_dir: Path | None) -> BuilderOptions:
     image_format = getattr(args, "image_format", None)
     if image_format and not image_dir:
         raise UsageError("--image-format requires --images-dir DIR")
     if image_format and not re.fullmatch(r"[A-Za-z0-9]+", image_format):
         raise UsageError("Use an image format such as png, dds or md5sum")
-    args.store_images = image_dir is not None
-    args.convert_images = (
-        (image_format if image_format == "md5sum" else "." + image_format)
-        if image_format and image_format != "dds"
-        else None
-    )
-    lua_records = getattr(args, "format", None) == "lua" and not (
-        args.kind == "map" and args.map_kind != "item"
-    )
-    args.format = "module" if lua_records else "template"
-    args.include_gems = args.game == 1
-    args.exclude_gems = args.kind == "item" and (
-        args.game == 2 or getattr(args, "exclude_gems", False)
-    )
-    args.english_file_link = getattr(args, "english_file_link", True)
-    if args.game == 1:
-        args.data_dir = str(resolve_data_root(poe2=False, data_dir=args.data_dir, patch=args.patch))
-    elif args.kind != "unique":
-        # The builder's workspace is an image destination, never a data source.
-        args.data_dir = str(resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch))
     values = {f.name: vars(args)[f.name] for f in fields(BuilderOptions) if f.name in vars(args)}
-    for column in ("id", "name", "item_class", "item_class_id"):
-        values[column] = tuple(values.get(column) or ())
-    options = BuilderOptions(**values)
+    if args.kind != "unique":
+        root = resolve_data_root(poe2=args.game == 2, data_dir=args.data_dir, patch=args.patch)
+        values["data_dir"] = str(root)
+    if gem := values.pop("gem", None):
+        values["name"] = gem
+    for key in ("id", "name", "item_class", "item_class_id"):
+        values[key] = tuple(values.get(key) or ())
+    values["start"], values["end"] = getattr(args, "rows", None) or (0, None)
+    values["store_images"] = image_dir is not None
+    if image_format and image_format != "dds":
+        values["convert_images"] = "md5sum" if image_format == "md5sum" else "." + image_format
+    values["format"] = "module" if values.get("format") == "lua" else "template"
+    values["include_gems"] = args.game == 1
+    values["exclude_gems"] = args.kind == "item" and (
+        args.game == 2 or values.get("exclude_gems", False)
+    )
+    return BuilderOptions(**values)
+
+
+def _split_files(pages: ExporterResult, lua: bool) -> dict[str, tuple[str, str]]:
+    """Resolve every filename and collision before publishing pages or images."""
+    files = {}
+    for index, page in enumerate(pages, 1):
+        name = page_filename(page.out_file, f"page-{index}.wiki")
+        if lua:
+            name = name.removesuffix(".wiki").removesuffix(".txt") + ".lua"
+        if page.hold:
+            path = Path(name)
+            name = f"{path.stem} - review{path.suffix}"
+        key = name.casefold()
+        if key in files:
+            raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
+        files[key] = (name, page.text)
+    return files
+
+
+def _pages(args: argparse.Namespace) -> int:
+    from PyPoE.export.jobs import check_pages, page_text, select_pages
+
+    split = args.output_dir is not None
+    target = args.output_dir if split else file_or_stdout(args.output)
+    command = _command(args)
+    if args.kind == "unique":
+        from PyPoE.wiki.poe2.uniques import DATA_FILE
+
+        snapshots = {DATA_FILE.resolve()}
+        if args.unique_file is not None:
+            snapshots.add(args.unique_file.expanduser().resolve())
+        _protect_snapshots(target, snapshots)
+    image_dir = getattr(args, "images", None)
+    options = _options(args, image_dir)
+    lua_records = options.format == "module"
     with _image_workspace(image_dir, target) as workspace:
         source = command.open(workspace, options)
         summarize = (
@@ -612,59 +605,24 @@ def _pages(args: argparse.Namespace) -> int:
             and not args.debug
         )
         with quiet_mode() if summarize else nullcontext():
-            pages = _build_pages(command, source, options, args.kind)
+            pages = select_pages(command, source, options, args.kind)
             if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
                 # The release topic covers both tables. Reuse its data and translation caches.
-                args.alternate = True
-                alternate = _command(args)
+                alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
                 extra = alternate.build(
                     alternate.open(workspace, options, source.data_context), options
                 )
                 pages.extend(extra)
                 pages.skipped.extend(extra.skipped)
                 pages.failures.extend(extra.failures)
-        failures = pages.failures
-        if failures:
-            console(f"Failed to render {len(failures):,} records.", msg=Msg.error)
-            for title, reason in failures if args.debug else failures[:5]:
-                console(single_line(f"{title} · {reason}"), msg=Msg.error)
-        if skipped := pages.skipped:
-            console(f"Skipped {len(skipped):,} unsupported records.")
-            for title, reason in skipped if args.debug else skipped[:5]:
-                console(single_line(f"  {title} · {reason}"))
-            if len(skipped) > 5 and not args.debug:
-                console("Use --debug for the complete list.")
-        require_pages(pages, options)
-        if (lua_records or args.kind == "lua") and len(pages) > 1 and not split:
+        held = check_pages(pages, options)
+        if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         if target:
             require_new(target)
-        files = {}
-        rendered = []
-        held = 0
-        for index, page in enumerate(pages, 1):
-            filename, text, hold = page.out_file, page.text, page.hold
-            if hold:
-                held += 1
-                if held <= 5 or args.debug:
-                    review(f"{filename} · {hold}")
-            if not split:
-                rendered.append(text.rstrip("\n"))
-                continue
-            name = page_filename(filename, f"page-{index}.wiki")
-            if lua_records:
-                name = name.removesuffix(".wiki").removesuffix(".txt") + ".lua"
-            if hold:
-                path = Path(name)
-                name = f"{path.stem} - review{path.suffix}"
-            key = name.casefold()
-            if key in files:
-                raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
-            files[key] = (name, text)
-    if held > 5 and not args.debug:
-        review(f"needed for {held:,} drafts. Use --debug for all reasons.")
+        files = _split_files(pages, lua_records) if split else {}
     if not split:
-        write_output(rendered, target, overwrite=False)
+        write_output(page_text(pages), target, overwrite=False)
     else:
         with new_directory(args.output_dir) as folder:
             for name, text in files.values():
@@ -675,4 +633,4 @@ def _pages(args: argparse.Namespace) -> int:
         )
         if held:
             console(f"Check the {held:,} files marked 'review' for incomplete data.")
-    return int(bool(failures))
+    return int(bool(pages.failures))

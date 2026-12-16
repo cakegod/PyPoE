@@ -8,16 +8,41 @@ from pathlib import Path
 from struct import error as StructError
 from typing import TYPE_CHECKING
 
+from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.support import diagnostics
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import suggestion
+from PyPoE.support.settings import LANGUAGES, validate
 
 if TYPE_CHECKING:
     from PyPoE.game.formats.dat import Table
     from PyPoE.game.storage.filesystem import FileSystem
+
+
+def search_schema(game: int, patch: PatchVersion | str | None) -> Specification:
+    """Bundled names never need a local game installation."""
+    if game == 2:
+        return schemas.load_for_poe2_patch(patch or DEFAULT_BUILD)
+    return schemas.load()
+
+
+def _loose_language(root: Path, game: int, name: str) -> bool:
+    """Preserve exact local folder names, including custom translations."""
+    if name == ".." or Path(name).name != name:
+        return False
+    data = root / "Data"
+    return (data / name).is_dir() or (game == 2 and (data / "Balance" / name).is_dir())
+
+
+def table_language(root: Path, game: int, name: str) -> str:
+    """Resolve the same language for direct exports and explicit terminal previews."""
+    if name in LANGUAGES or _loose_language(root, game, name):
+        return name
+    return validate("language", name)
 
 
 class DatExportError(ValueError):

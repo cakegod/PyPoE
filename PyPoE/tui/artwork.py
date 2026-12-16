@@ -187,10 +187,17 @@ class Artwork(AppearanceScreen):
         self.hint.update(f"Enter {verb}")
         self.keys.update(f"{move}  Esc Back  {GLOBAL_KEYS}")
 
+    @staticmethod
+    def _retry_option() -> Option:
+        return Option(CommandLabel("run", "Retry artwork check online"), id="check")
+
     def refresh_actions(self):
         session = self.app.session
         if self.proposed:
             self.policy.update(f"PoE2Wiki · {session.artwork_bundle_label} · No uploads")
+            if self.controls.option_count:
+                self.controls.set_options([self._retry_option()])
+                self.controls.restore("check")
         elif not session.offline:
             current = self.controls.highlighted_option
             self.controls.set_options(
@@ -246,9 +253,7 @@ class Artwork(AppearanceScreen):
     def check_failed(self, message):
         self.status.show(plain_text(message), "error")
         if self.proposed and not self.app.session.offline:
-            self.controls.set_options(
-                [Option(CommandLabel("run", "Retry artwork check online"), id="check")]
-            )
+            self.controls.set_options([self._retry_option()])
             self.controls.display = True
             self.controls.restore("check")
             if not self.busy:

@@ -679,6 +679,42 @@ def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder
     asyncio.run(exercise())
 
 
+def test_theme_and_icon_change_refresh_proposed_artwork_retry(editor):
+    from PyPoE.tui.artwork import Artwork
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+
+    app, _ = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            artwork = Artwork(title="New item", draft="{{Item}}", build="other")
+            await app.push_screen(artwork)
+            await pilot.pause()
+            assert artwork.controls.display
+            assert action_label(artwork.controls) == "Retry artwork check online"
+            before = rendered_color(
+                artwork, "Retry artwork check online", "Retry artwork check online"
+            )
+            old_icon = icon_slot("run")
+            await toggle_setting(app, pilot, "theme")
+            assert app.screen is artwork and app.session.theme == "contrast"
+            after = rendered_color(
+                artwork, "Retry artwork check online", "Retry artwork check online"
+            )
+            assert after == semantic_color("run") and after != before
+            await toggle_setting(app, pilot, "icons", presses=2)
+            assert app.screen is artwork and app.session.icons == "minimal"
+            line = next(
+                line
+                for line in artwork._compositor.render_strips()
+                if "Retry artwork check online" in line.text
+            )
+            assert old_icon not in line.text
+
+    asyncio.run(exercise())
+
+
 def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import Result

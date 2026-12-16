@@ -233,6 +233,17 @@ def _check_dependencies(
     return ready
 
 
+def _recheck_script_errors(api: WikiAPI, log: ReleaseLog) -> None:
+    held = sorted(title for title, entry in log.last.items() if entry.get("script_error"))
+    if not held:
+        return
+    errors: set[str] = set()
+    api.snapshots(held, script_errors=errors)
+    for title in held:
+        if title not in errors:
+            del log.last[title]["script_error"]
+
+
 def compare_wiki(
     api: WikiAPI,
     log: ReleaseLog,
@@ -246,6 +257,8 @@ def compare_wiki(
     dependency_api: WikiAPI | None = None,
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
+    if dependency_api is not None:
+        _recheck_script_errors(dependency_api, log)
     ready = []
     for source in sources:
         if not source.title.strip() or re.search(

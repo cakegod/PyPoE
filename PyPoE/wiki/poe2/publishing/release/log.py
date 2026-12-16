@@ -17,6 +17,8 @@ from PyPoE.wiki.poe2.publishing.release.state import Baseline
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot
 from PyPoE.wiki.wikitext import content_digest
 
+_SCRIPT_ERROR_ADVICE = "Check the rendered page and Cargo indexing before continuing."
+
 
 @dataclass(frozen=True, slots=True)
 class Change:
@@ -125,13 +127,17 @@ class ReleaseLog(ExitStack):
                 diff=change.tooltip_diff,
             )
         if change.source and not change.edits_text and not change.uploads:
-            if previous and previous.get("script_error") and previous.get("saved") == base.revision:
+            if (
+                previous
+                and previous.get("script_error")
+                and previous.get("page_id") == base.page_id
+            ):
                 self.note(
                     change.topic,
                     "error",
                     base.title,
-                    f"Saved revision {base.revision} was listed under Pages with script errors. "
-                    "Check the rendered page and Cargo indexing before continuing.",
+                    f"Saved revision {previous['saved']} was listed under Pages with script errors. "
+                    + _SCRIPT_ERROR_ADVICE,
                     revision=base.revision,
                 )
                 return False
@@ -230,7 +236,7 @@ class ReleaseLog(ExitStack):
                     "error",
                     base.title,
                     f"Saved revision {saved.revision}. The wiki lists this page under Pages with script errors. "
-                    "Check the rendered page and Cargo indexing before continuing.",
+                    + _SCRIPT_ERROR_ADVICE,
                     revision=saved.revision,
                 )
 

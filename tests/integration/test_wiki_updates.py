@@ -295,6 +295,15 @@ def test_pinned_mod_release(client, tmp_path):
             assert fields[f"spawn_weight{n}_tag"] == tag["Id"], page.title
             assert int(fields[f"spawn_weight{n}_value"]) == value, page.title
         assert f"spawn_weight{len(weights) + 1}_tag" not in fields
+    for name, label in (
+        ("Amulets_", "Amulets"),
+        ("Claws", "Claws"),
+        ("OneHandMace", "One Hand Maces"),
+        ("Shields", "Shields"),
+        ("Jewels_", "Jewels"),
+    ):
+        assert f"5 additional Rare {label} (Hidden)" in mods[f"DarkshrineDrop5Rare{name}"].text
+    assert "&lt;random item class&gt;" in mods["UniqueMapBossDropsExtraItemsOfClass"].text
     wagers = {r["HASH16"]: r["DisplayText"] for r in context.rr["UltimatumWagerTypes.dat"]}
     wager_mods = [
         row

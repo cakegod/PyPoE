@@ -1,5 +1,6 @@
 """Data-dependent translation quantifiers shared by both games."""
 
+import re
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
 
@@ -153,6 +154,44 @@ _POE2 = {
 }
 
 
+class _DropClass(TranslationQuantifier):
+    """The rare-drop choice is not a row number in PoE 2 ItemClasses."""
+
+    def __init__(self, name, reader):
+        self.reader = reader
+        super().__init__(id=name, handler=self.select)
+
+    @cached_property
+    def names(self):
+        # Each fixed roll names its class in the client ID. The choice IDs
+        # have gaps and may refer to a category (Shields) with no single row.
+        classes = {
+            label.replace(" ", ""): row["Name"]
+            for row in self.reader["ItemClasses.dat64"]
+            for label in (row["Id"], row["Name"])
+            if row["Name"]
+        }
+        names = {}
+        for mod in self.reader["Mods.dat64"]:
+            match = re.fullmatch(r"DarkshrineDrop\d+Rare([A-Za-z]+)_*", mod["Id"])
+            if not match or mod["Stat2Min"] != mod["Stat2Max"]:
+                continue
+            stat = mod["Stat2"]
+            if not stat or stat["Id"] != "unique_map_boss_class_of_rare_items_to_drop":
+                continue
+            key = mod["Stat2Min"]
+            name = classes.get(match[1], re.sub(r"(?<!^)(?=[A-Z])", " ", match[1]))
+            if names.setdefault(key, name) != name:
+                raise ValueError(f"{self.id}: conflicting drop classes for {key}")
+        return names
+
+    def select(self, value):
+        return self.names.get(value, f"&lt;item class {value}&gt;")
+
+    def range_format(self, value, custom_formatter=None):
+        return "&lt;random item class&gt;"
+
+
 class _IndexedChoice(TranslationQuantifier):
     """Single rolls name an entry. A range selects one of several named effects."""
 
@@ -183,23 +222,25 @@ class _IndexedChoice(TranslationQuantifier):
 
 def install_data_dependant_quantifiers(relational_reader: RelationalReader):
     """Bind the applicable quantifiers without loading their tables."""
-    constants = relational_reader.specification.constants
+    spec = relational_reader.specification
+    constants = spec.constants
+    is_1_0 = spec.sequel == 2 and (getattr(spec, "poe2_patch", None) or ()) >= (1, 0, 0, 1)
     TQReminderString(relational_reader=relational_reader)
     TQClientString(id="custom_client_string", relational_reader=relational_reader)
     for name, factory in _COMMON.items():
-        if name == "tempest_mod_text":
+        if name == "mod_value_to_item_class" and is_1_0:
+            _DropClass(name, relational_reader)
+        elif name == "tempest_mod_text":
             generation = enum_member_value(constants, "MOD_GENERATION_TYPE", "TEMPEST")
             factory(name, relational_reader, predicate=("GenerationType", generation))
         else:
             factory(name, relational_reader)
-    if relational_reader.specification.sequel == 1:
+    if spec.sequel == 1:
         for name, factory in _POE1.items():
             factory(name, relational_reader)
 
     # Patch-only names are not part of the unbound parser defaults.
-    if relational_reader.specification.sequel == 2:
-        patch = getattr(relational_reader.specification, "poe2_patch", None) or ()
-        is_1_0 = patch >= (1, 0, 0, 1)
+    if spec.sequel == 2:
         if is_1_0:
             TQRelationalData(
                 id="soul_entrapment_soul_name",

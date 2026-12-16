@@ -73,10 +73,19 @@ def main():
         version = run("--version")
         assert version.stdout == f"PyPoE {dist.version}\n" and not version.stderr
         with chdir(work), patch.dict(os.environ, env, clear=True):
-            for task in ("start", "tui", "wiki", "build", "unique", "config", "table", "release"):
+            for task in (
+                "start",
+                "tui",
+                "wiki",
+                "build",
+                "unique",
+                "config",
+                "table",
+                "wiki compare",
+            ):
                 stdout, stderr = StringIO(), StringIO()
                 with redirect_stdout(stdout), redirect_stderr(stderr):
-                    assert entrypoint(["help", task]) == 0, task
+                    assert entrypoint(["help", *task.split()]) == 0, task
                 assert stdout.getvalue().startswith(f"Usage: pypoe {task}"), stdout.getvalue()
                 assert not stderr.getvalue(), stderr.getvalue()
 

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -949,6 +950,45 @@ def test_publication_rows_only_adds_same_role_shared_icon_repairs(tmp_path):
         marked={first, second},
     )
     assert [row.title for row in screen.publication_rows()] == ["A", "B", "E"]
+
+
+def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.poe2.publishing.release.selection import Upload
+
+    digest = "a" * 64
+
+    def row(title):
+        return Decision(
+            title,
+            "Create",
+            tmp_path / "plan.jsonl",
+            0,
+            "items",
+            b"",
+            uploads=(Upload(f"{title} inventory icon.png", digest, "b" * 40),),
+        )
+
+    first, second = row("A"), row("B")
+    screen = ReviewScreen(Review(tmp_path, changes=[first, second]), 0, marked={first, second})
+    results = [
+        replace(first, status="Published", outcome="Saved."),
+        replace(second, status="Unverified", outcome="Check the page."),
+    ]
+
+    async def exercise():
+        async with shell.run_test(size=(120, 36)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            assert "Shared icon" in screen.artwork_label(second)
+            screen.apply_publication([first, second], results)
+            await pilot.pause()
+            assert screen.remaining == [second]
+            assert screen.shared == {}
+            assert "Shared icon" not in screen.artwork_label(second)
+            assert "1 PNG to upload" in screen.artwork_label(second)
+
+    asyncio.run(exercise())
 
 
 def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):

@@ -374,6 +374,7 @@ class ReviewScreen(Screen[None]):
         if verified:
             self.saved = None
         self.remaining = [row for row in self.remaining if row not in verified]
+        self.shared = shared_icons(self.remaining)
         self.return_to_articles = True
         if not self.remaining:
             self.initial_mode = self.mode = "all"

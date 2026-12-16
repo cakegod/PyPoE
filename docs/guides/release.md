@@ -38,6 +38,12 @@ new tags and preserves older keys and wiki labels. Have a site maintainer
 check the revision and apply the additions before publishing items with those
 tags. PyPoE leaves custom Lua code for a manual merge.
 
+Base item comparisons preserve existing `description`, `help_text` and
+`flavour_text` parameters, including deliberately empty values. The client
+can supply only part of a tooltip. Check the full text in the local draft
+when reviewing changes to those fields. Missing parameters and new articles
+can still receive the client text.
+
 ### Before a full modifier update
 
 PoE 2 changed several numeric modifier domains in 1.0. Keep old articles

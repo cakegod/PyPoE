@@ -60,7 +60,7 @@ class Inventory:
 
 
 def _projection(topic: str, page: PageResult) -> Projection:
-    if topic == "items" and page.draft_name:
+    if topic in {"items", "mods"} and page.draft_name:
         title = page.draft_name
     elif len(page.candidates) == 1 and not page.candidates[0].blocked:
         title = page.candidates[0].title
@@ -84,7 +84,10 @@ def _projection(topic: str, page: PageResult) -> Projection:
         key,
         identity,
         hold=page.hold,
-        match_only=bool(page.draft_name),
+        match_only=topic == "items" and bool(page.draft_name),
+        local_only="Client marks this modifier [DNT-UNUSED]"
+        if topic == "mods" and page.draft_name
+        else "",
         cleared=page.cleared,
     )
 
@@ -126,8 +129,11 @@ def _build_job(
 
     for start, end in job.windows(source):
         yield from window(start, end)
-    if topic == "mods" and source.inactive_ranges:
-        inventory.sources[topic] = {"inactive_ranges": source.inactive_ranges}
+    if topic == "mods" and (source.inactive_ranges or source.placeholder_names):
+        inventory.sources[topic] = {
+            "inactive_ranges": source.inactive_ranges,
+            "placeholder_names": source.placeholder_names,
+        }
 
 
 def build_inventory(

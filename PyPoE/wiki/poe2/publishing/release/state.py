@@ -78,7 +78,7 @@ class Baseline:
         for source in sources:
             if source.topic in {"modules", "uniques"}:
                 continue
-            if source.hold:
+            if source.hold or source.local_only:
                 held.add(source.identity)
                 continue
             present.add(source.identity)

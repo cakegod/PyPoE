@@ -198,6 +198,29 @@ def test_inactive_storage_requires_two_agreeing_sources(modifier_client, tmp_pat
     assert "no stat ID" in incomplete.hold and "no stat ID" in sparse.hold
 
 
+def test_placeholder_is_not_an_editor_name_and_unused_mods_have_no_target(
+    modifier_client, tmp_path
+):
+    kind = {"Name": "Power", "Stat": [{"Id": "local_power"}]}
+    context = modifier_client(
+        {"ModType": kind, "Name": "TBD"},
+        {"ModType": kind, "Name": "[DNT-UNUSED]"},
+        {"ModType": kind, "Name": "[DNT]"},
+        {"Name": "TBD"},
+    )
+    inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
+    valid, unused, unfinished, incomplete = inventory.pages["mods"]
+    assert not valid.hold and "TBD" not in valid.text
+    assert inventory.sources["mods"]["placeholder_names"] == ["Mod0"]
+    old = valid.text.replace("}}", "|name = Editor name\n}}").replace("100 Power", "90 Power")
+    base = Snapshot(valid.title, 1, 21, old, "now", 10004)
+    assert valid.merge(base) == old.replace("90 Power", "100 Power")
+    assert unused.local_only and not unused.hold
+    with pytest.raises(ValueError, match="DNT-UNUSED"):
+        unused.merge(base)
+    assert unfinished.hold and incomplete.hold
+
+
 def test_mod_bounds_and_buff_capacity(modifier_client, tmp_path):
     buff = {"BuffDefinition": {"Id": "Aura"}, "AuraRadius": 40, "StatsKey": []}
     context = modifier_client(
@@ -284,7 +307,9 @@ def test_map_descriptions_follow_the_domain_and_spawn_tags(modifier_client, tmp_
 def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     tmp_path, modifier_client, exporter_cli, monkeypatch
 ):
-    source = modifier_client({}, {}, {}, {"Stat1": {"Id": "untranslated"}})
+    source = modifier_client(
+        {}, {}, {}, {"Stat1": {"Id": "untranslated"}}, {"Name": "[DNT-UNUSED]"}
+    )
     patch = "1.0.0.2.8"
 
     def context(root, language, build):
@@ -304,6 +329,7 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     result = exporter_cli(*job.argv)
     assert result.returncode == 0, result.stderr
     assert (job.directory / "mod_Mod3 - review.txt").is_file()
+    assert (job.directory / "mod_Mod4 - unused.txt").is_file()
     first, second = [(job.directory / f"mod_Mod{i}.txt").read_text() for i in range(2)]
     expected = first.replace("}}", "|tier_text = Leave this note\n}}")
     old = expected.replace("100 Power", "90 Power")
@@ -320,6 +346,7 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     assert result.returncode == 0, result.stderr
     assert json.loads(preview.report.read_bytes())["counts"]["mods"] == {
         "review": 2,
+        "internal": 1,
         "update": 1,
         "current": 1,
     }

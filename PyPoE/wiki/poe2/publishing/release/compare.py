@@ -219,7 +219,19 @@ def compare_wiki(
                 f"Last confirmed in {record.build}. Check removal or a changed game ID.",
                 revision=record.revision,
             )
-    batch = [s for s in ready if selection.includes(s.topic, s.title)] if selection else ready
+    batch = []
+    for source in ready:
+        if source.local_only:
+            if selection is None:
+                log.note(
+                    source.topic,
+                    "review" if source.hold else "internal",
+                    source.title,
+                    source.hold or source.local_only,
+                    game_id=source.identity[1],
+                )
+        elif selection is None or selection.includes(source.topic, source.title):
+            batch.append(source)
     total = len(batch)
     report_progress(
         "Checking marked pages" if selection else "Discovering wiki pages", 0, total, "records"

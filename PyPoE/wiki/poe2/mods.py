@@ -72,6 +72,10 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         return {}
 
     @cached_property
+    def placeholder_names(self) -> list[str]:
+        return []
+
+    @cached_property
     def _granted_skills(self):
         return self._mod_skill_index("ModGrantedSkills.dat64")
 
@@ -226,7 +230,14 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             lines = self._mod_lines(mod, ranges, frozenset(ranges.keys() - public), complete)
             text = _RUNE_ICON.sub("", "<br>".join(lines))
             name = mod["Name"] or ""
-            if name == "TBD" or any(mark in name or mark in text for mark in ("[DNT", "[UNUSED")):
+            if complete and name == "TBD":
+                # A name is optional. Leave any existing editor name alone.
+                infobox.pop("name", None)
+                self.placeholder_names.append(game_id(mod))
+            unused = "[DNT-UNUSED]" in name or "[DNT-UNUSED]" in text
+            if (not complete and name == "TBD") or (
+                not unused and any(mark in name or mark in text for mark in ("[DNT", "[UNUSED"))
+            ):
                 self.page_issues.append("Client marks the modifier as unfinished or unused")
             if "<Monster Mod>" in text:
                 self.page_issues.append("Client description has an unresolved monster modifier")
@@ -245,10 +256,13 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             infobox["stat_text"] = parser.process_keywords(text)
             add_weights(infobox, "spawn", mod["SpawnWeight_Tags"], mod["SpawnWeight_Values"])
 
+            title = "Modifier:" + self._format_wiki_title(game_id(mod))
+            suffix = " - unused" if unused else ""
             pages.add_template(
                 ModWikiCondition(infobox, parsed_args),
-                title="Modifier:" + self._format_wiki_title(game_id(mod)),
-                out_file=f"mod_{infobox['id']}.txt",
+                title=None if unused else title,
+                draft_name=title if unused else None,
+                out_file=f"mod_{infobox['id']}{suffix}.txt",
                 hold=". ".join(self.page_issues),
             )
 

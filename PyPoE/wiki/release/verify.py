@@ -1,40 +1,84 @@
 """Verify the revision MediaWiki rendered and the identity Cargo actually indexed."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 
+from PyPoE.export.catalog import ARTICLE_TOPICS
 from PyPoE.export.draft import item_identity
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import SCRIPT_ERRORS, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.site import Rendered
 from PyPoE.wiki.release.contracts import family_for
+from PyPoE.wiki.release.log import Change
 
 
-def _render(api: WikiAPI, page: Snapshot) -> None:
-    result = api._request(
-        "POST",
-        action="parse",
-        oldid=page.revision,
-        prop="text|revid|parsewarnings|categories",
-        disableeditsection=1,
-    )
+def _parse(api: WikiAPI, expected: str, **params) -> dict:
+    result = api._request("POST", action="parse", disableeditsection=1, **params)
     parsed = result.get("parse", {})
     if (
         result.get("warnings")
-        or parsed.get("pageid") != page.page_id
-        or parsed.get("revid") != page.revision
-        or parsed.get("title") != page.title
+        or parsed.get("title") != expected
         or not isinstance(parsed.get("categories"), list)
-        or not parsed.get("text")
+        or not isinstance(parsed.get("text"), str)
+        or not parsed["text"].strip()
         or parsed.get("parsewarnings") != []
     ):
-        raise ValueError(f"{page.title} did not render cleanly at revision {page.revision}.")
+        raise ValueError(f"{expected} did not render cleanly.")
     output = Rendered()
     output.feed(parsed["text"])
     if output.error or any(
         "Category:" + c["category"].replace("_", " ") == SCRIPT_ERRORS for c in parsed["categories"]
     ):
-        raise ValueError("The rendered page has parser or script errors.")
+        raise ValueError(f"{expected} has parser or script errors.")
+    return parsed
+
+
+def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
+    """Probe the installed PoE 1 templates with selected infoboxes before enabling edits."""
+    checked = set()
+    for change in changes:
+        if change.topic not in ARTICLE_TOPICS or not change.edits_text:
+            continue
+        template = family_for(api.site.game, change.topic).template
+        block = ArticleTemplate.read(change.text, template)
+        fields = block.fields
+        shape = (
+            change.topic,
+            fields.get("class_id"),
+            fields.get("is_support"),
+            "alternate_tree" in fields,
+            "granted_skill" in fields,
+            "base_item_id" in fields,
+        )
+        if shape in checked:
+            continue
+        parsed = _parse(
+            api,
+            change.title,
+            title=change.title,
+            text=str(block.template),
+            contentmodel="wikitext",
+            prop="text|templates|parsewarnings|categories",
+        )
+        if not any(
+            t.get("ns") == 10
+            and t.get("title") == "Template:" + template
+            and t.get("exists") is True
+            for t in parsed.get("templates", ())
+        ):
+            raise ValueError(
+                f"{change.title} did not load Template:{template}. Check the installed reader."
+            )
+        checked.add(shape)
+
+
+def _render(api: WikiAPI, page: Snapshot) -> None:
+    parsed = _parse(
+        api, page.title, oldid=page.revision, prop="text|revid|parsewarnings|categories"
+    )
+    if parsed.get("pageid") != page.page_id or parsed.get("revid") != page.revision:
+        raise ValueError(f"{page.title} did not render cleanly at revision {page.revision}.")
 
 
 def _records(

@@ -273,6 +273,8 @@ def compare_wiki(
     live_api: WikiAPI | None = None,
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
+    if api.site != log.site or (live_api and live_api.site != log.site):
+        raise ValueError("The wiki source belongs to a different site.")
     if selection:
         if selection.site != log.site:
             raise ValueError("The reviewed pages belong to a different wiki.")
@@ -296,10 +298,13 @@ def compare_wiki(
             )
         else:
             ready.append(source)
-    # The dependency scan cannot establish that an unrelated mod was removed.
-    delta, absent = log.baseline.compare(
-        ready, set() if create_only or selection or wanted else topics
-    )
+    # A partial scan cannot establish removals in other Lua groups or map series.
+    complete = set() if create_only or selection or wanted else topics.copy()
+    if log.metadata.get("modules"):
+        complete.discard("modules")
+    if log.site.game == 1:
+        complete.difference_update({"maps", "atlas-nodes"})
+    delta, absent = log.baseline.compare(ready, complete)
     log.metadata["client_delta"] = delta
     unavailable = {topic for topic, counts in delta.items() if set(counts) == {"not_compared"}}
     if selection is None:

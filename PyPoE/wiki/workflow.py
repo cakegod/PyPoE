@@ -16,6 +16,7 @@ from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import Approval, read_approval
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Selection
+from PyPoE.wiki.release.verify import preview_readers
 from PyPoE.wiki.release.writer import ReleaseWriter, recover
 from PyPoE.wiki.sites import SITES, Site
 
@@ -69,7 +70,7 @@ def _publish(
 
     log = writer.log
     groups = {key: [c for c in group if c.edits_text] for key, group in changes.items()}
-    gems = groups.pop("gems", [])
+    gems = groups.pop("gems", []) if log.site.game == 2 else []
     ready = not gems or _site(writer)
     if not log.publish:
         return
@@ -79,7 +80,9 @@ def _publish(
     if any(v["conflict"] or v["error"] or v["blocked"] for v in log.counts.values()):
         return
     writer.prepare(chain.from_iterable([*changes.values(), data]))
-    if mods := groups.get("mods"):
+    if log.site.game == 1:
+        preview_readers(writer.api, writer.prepared.values())
+    elif mods := groups.get("mods"):
         preview_modifiers(writer.api, mods)
     samples = {}
     for change in gems:
@@ -261,12 +264,12 @@ def _compare(
     topic = next(iter(topics)) if len(topics) == 1 else None
     if (
         high
-        and topic in {"mods", "passives", "areas"}
+        and topic in {"mods", "passives", "areas", "skills", "masteries", "monsters"}
         and len(inventory.pages.get(topic, ())) > api.title_limit
     ):
-        from PyPoE.wiki.release.contracts import FAMILIES
+        from PyPoE.wiki.release.contracts import family_for
 
-        namespace = FAMILIES[topic].namespace
+        namespace = family_for(site.game, topic).namespace
         stats = {}
         log.metadata["namespace_index"] = stats
         reader = NamespacePreview(
@@ -277,6 +280,9 @@ def _compare(
         from PyPoE.wiki.release.discovery import item_exclusions
 
         mode = "reviewed" if selection else opts.discovery or "smart"
+        if site.game == 1 and mode == "smart":
+            # The Cargo exclusions describe PoE 2 item classes only.
+            mode = "exhaustive"
         log.metadata["discovery"] = mode
         if mode == "quick":
             console("Quick preview: title lookups can miss renamed or duplicate articles.")
@@ -429,7 +435,8 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
     approval = read_approval(Path(reviewed["path"]), reviewed["sha256"])
     site = approval.selection.site
     if (
-        report.get("site") != site.api
+        report.get("game") != site.game
+        or report.get("site") != site.api
         or report.get("build") != approval.report["build"]
         or directory.parent != approval.path.parent.parent
     ):

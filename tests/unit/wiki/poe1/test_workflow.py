@@ -1,0 +1,303 @@
+"""Exercise publication against changing revisions without sending network requests."""
+
+import json
+from dataclasses import replace
+from unittest.mock import Mock
+
+import pytest
+
+from PyPoE.export.draft import Draft
+from PyPoE.export.inventory import Inventory
+from PyPoE.game.source.builds import PatchVersion
+from PyPoE.wiki import workflow
+from PyPoE.wiki.api import Snapshot, WikiRefusal
+from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.release import Comparison
+from PyPoE.wiki.release.approval import approve
+from PyPoE.wiki.release.review import Review
+from PyPoE.wiki.sites import POE1, POE2
+from PyPoE.wiki.snapshot import SnapshotWiki
+
+BUILD = PatchVersion("3.30.0.9.2")
+
+
+def modifier(name):
+    return Draft(
+        "mods",
+        "Modifier:" + name,
+        "{{Mod|id=" + name + "|domain=1|required_level=3}}",
+        internal_name=name,
+        game=1,
+    )
+
+
+A, B = modifier("A"), modifier("B")
+OLD = Snapshot(A.title, 1, 7, "Lead\n{{Mod|id=A|domain=1|required_level=1}}\nManual", "now", 10004)
+
+
+class Wiki:
+    """Provide deterministic MediaWiki responses, including an independently delayed Cargo."""
+
+    title_limit, list_limit = 50, 500
+
+    def __init__(self, root):
+        self.pages = {OLD.title: OLD}
+        self.site = POE1
+        self.request_stats = {}
+        self.client = root / "client"
+        self.index = self.client / "Bundles2/_.index.bin"
+        self.index.parent.mkdir(parents=True)
+        self.index.write_bytes(b"pinned")
+        self.request = Comparison(
+            game=1,
+            patch=BUILD,
+            data_dir=str(self.client),
+            output=root,
+            cache=root / "pages.db",
+            topics=("mod",),
+            create=True,
+            run_id="plan",
+        )
+        self.directory = POE1.state(root) / BUILD.value
+        self.drafts = [A, B]
+        self.started, self.saved, self.previews, self.rendered = [], [], [], []
+        self.pending = set()
+        self.failure = None
+        self.login_reader = Mock(return_value={"edit", "upload"})
+        self.enable_edits = Mock()
+        self.build = Mock(side_effect=self.inventory)
+
+    def inventory(self, context, topics, output, digest, debug, *, targets, series_id, modules):
+        assert context.game == 1 and context.patch == BUILD
+        result = Inventory()
+        for d in self.drafts:
+            if d.topic in topics and (not targets or d.identity[1] in targets[d.topic]):
+                result.pages[d.topic].append(d)
+        return result
+
+    def compare(self, **options):
+        request = replace(self.request, **options)
+        assert request.run_id and workflow.compare(request) == 0
+        return Review.read(self.directory / request.run_id)
+
+    def publish(self, approval, run_id="publish", **options):
+        def login(site):
+            assert site == POE1
+            return "publisher", "test-token"
+
+        return workflow.publish(approval.path, approval.digest, login, run_id=run_id, **options)
+
+    def snapshots(self, titles, *, script_errors=None):
+        return SnapshotWiki(
+            self.pages.values(), site=self.site, complete=self.site.namespaces
+        ).snapshots(titles)
+
+    def save(self, base, text, build, *, summary, bot):
+        assert self.enable_edits.called and bot and build == BUILD.value
+        journal = self.directory / "edits.jsonl"
+        attempt = json.loads(journal.read_text().splitlines()[-1])
+        assert attempt["title"] == base.title and attempt["revision"] == base.revision
+        self.started.append(base.title)
+        if self.failure == "before":
+            raise ValueError("connection lost")
+        if self.failure == "conflict":
+            raise WikiRefusal("editconflict", "changed")
+        if base.missing:
+            assert base.title not in self.pages
+        else:
+            assert self.pages[base.title].same_revision(base)
+        revision = 50 + len(self.saved)
+        self.pages[base.title] = replace(
+            base, page_id=base.page_id or revision, revision=revision, text=text
+        )
+        self.saved.append(base.title)
+        if self.failure == "after":
+            raise ValueError("connection lost")
+        return revision
+
+    def _request(self, method, **params):
+        if params["action"] == "parse":
+            assert method == "POST"
+            result = {"categories": [], "parsewarnings": [], "text": "<p>OK</p>"}
+            if "oldid" in params:
+                page = next(p for p in self.pages.values() if p.revision == params["oldid"])
+                self.rendered.append(page.title)
+                result.update(pageid=page.page_id, title=page.title, revid=page.revision)
+                if self.failure == "revision":
+                    result["revid"] = page.revision - 1
+                if self.failure == "parser":
+                    result["text"] = '<span class="error">bad</span>'
+            else:
+                self.previews.append(params["title"])
+                assert not self.enable_edits.called or self.saved
+                template = params["text"].removeprefix("{{").split("|")[0].strip()
+                result.update(
+                    title=params["title"],
+                    templates=[
+                        {
+                            "ns": 10,
+                            "title": "Template:" + template,
+                            "exists": self.failure != "missing",
+                        }
+                    ],
+                )
+                if self.failure == "warning":
+                    result["parsewarnings"] = ["bad"]
+            return {"parse": result}
+        assert method == "GET" and params["action"] == "cargoquery"
+        if params["fields"] == "mods.id=mid":
+            return {"cargoquery": []}
+        assert params["fields"] == "mods._pageID=pid,mods.id=value"
+        ids = set(map(int, params["where"].split("(")[1].rstrip(")").split(",")))
+        return {
+            "cargoquery": [
+                {
+                    "title": {
+                        "pid": str(p.page_id),
+                        "value": ArticleTemplate.read(p.text, "Mod").fields["id"],
+                    }
+                }
+                for p in self.pages.values()
+                if p.page_id in ids and p.title not in self.pending
+            ]
+        }
+
+
+@pytest.fixture
+def wiki(tmp_path, monkeypatch):
+    wiki = Wiki(tmp_path)
+    monkeypatch.setattr("PyPoE.export.inventory.build_inventory", wiki.build)
+    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", lambda game: wiki)
+    return wiki
+
+
+def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
+    review = wiki.compare()
+    assert len(review.changes) == 2 and not wiki.login_reader.called
+    approval = approve(review, [d for d in review.changes if d.title == A.title])
+    wiki.drafts.append(modifier("New"))
+    assert wiki.publish(approval) == 0
+    assert wiki.build.call_args.kwargs["targets"] == {"mods": {"A"}}
+    assert wiki.saved == wiki.previews == wiki.rendered == [A.title]
+    assert wiki.pages[A.title].text == OLD.text.replace("required_level=1", "required_level=3")
+    assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
+    assert wiki.rendered == [A.title, A.title] and wiki.saved == [A.title]
+    assert (wiki.directory.parent / "poewiki.sqlite3").exists()
+    assert not (wiki.directory.parent / "poe2wiki.sqlite3").exists()
+
+
+@pytest.mark.parametrize("failure", ["before", "after"])
+def test_restart_checks_the_attempt_before_retrying(wiki, failure):
+    review = wiki.compare()
+    approval = approve(review, review.changes)
+    wiki.failure = failure
+    with pytest.raises(ValueError, match="connection lost"):
+        wiki.publish(approval)
+    assert wiki.started == [A.title]
+    wiki.failure = None
+    wiki.enable_edits.reset_mock()
+    assert wiki.publish(approval, "retry") == 0
+    assert wiki.saved == [A.title, B.title]
+    assert wiki.started.count(A.title) == (2 if failure == "before" else 1)
+    assert wiki.publish(approval, "again") == 0
+    assert wiki.saved == [A.title, B.title]
+
+
+@pytest.mark.parametrize(
+    "failure", ["missing", "warning", "parser", "revision", "conflict", "cargo"]
+)
+def test_failed_preflight_or_verification_stops_the_next_batch(wiki, failure):
+    review = wiki.compare()
+    approval = approve(review, review.changes)
+    if failure == "cargo":
+        wiki.pending.add(A.title)
+    wiki.failure = failure
+    with pytest.raises(
+        ValueError, match=r"Template:Mod|render cleanly|Verification incomplete|conflict"
+    ):
+        wiki.publish(approval, batch_size=1)
+    if failure in {"missing", "warning"}:
+        assert not wiki.enable_edits.called and not wiki.started
+    elif failure == "conflict":
+        assert wiki.started == [A.title] and not wiki.saved
+    else:
+        assert wiki.saved == [A.title]
+    if failure == "cargo":
+        assert (
+            Review.read(wiki.directory / "publish", mode="publish").report["counts"]["mods"][
+                "pending"
+            ]
+            == 1
+        )
+        wiki.pending.clear()
+        assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
+        assert wiki.publish(approval, "resume") == 0 and wiki.saved == [A.title, B.title]
+
+
+@pytest.mark.parametrize("stale", ["revision", "content", "build", "site", "digest"])
+def test_stale_approval_blocks_every_write(wiki, stale):
+    review = wiki.compare()
+    approval = approve(review, review.changes)
+    if stale == "revision":
+        wiki.pages[A.title] = replace(OLD, revision=11)
+    elif stale == "content":
+        wiki.drafts[1] = replace(B, text=B.text.replace("level=3", "level=9"))
+    elif stale == "build":
+        wiki.index.write_bytes(b"changed")
+    elif stale == "site":
+        wiki.site = POE2
+    else:
+        approval = replace(approval, digest="0" * 64)
+    if stale in {"build", "site", "digest"}:
+        with pytest.raises(ValueError, match=r"build changed|different wiki|SHA-256"):
+            wiki.publish(approval)
+        assert not wiki.login_reader.called
+    else:
+        assert wiki.publish(approval) == 1
+    assert not wiki.enable_edits.called and not wiki.started
+
+
+def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_modules(wiki):
+    titles = [
+        "Module:Atlas/map series",
+        "Module:Atlas/nodes_Necropolis",
+        "Module:Minimap/minimap_icons",
+    ]
+    wiki.drafts = [
+        Draft(topic, title, "return {1}", game=1)
+        for topic, title in zip(("map-series", "atlas-nodes", "modules"), titles, strict=True)
+    ]
+    options = {
+        "topics": ("map-series", "atlas", "module"),
+        "series_id": "Necropolis",
+        "modules": ("minimap",),
+    }
+    review = wiki.compare(**options)
+    approval = approve(review, review.changes)
+    assert approval.creates == 3 and wiki.publish(approval) == 0
+    assert wiki.build.call_args.kwargs["modules"] == ("minimap",)
+    assert wiki.build.call_args.kwargs["series_id"] == "Necropolis"
+    assert wiki.saved == [POE1.normalize(title)[0] for title in titles]
+    assert all(wiki.pages[t].model == "Scribunto" for t in wiki.saved)
+    assert not wiki.rendered and not wiki.previews
+    original = wiki.drafts
+    wiki.drafts = [Draft("modules", "Module:Other/data", "return {}", game=1)]
+    other = wiki.compare(topics=("module",), modules=("monster",), run_id="other")
+    assert not other.report["counts"]["modules"].get("unmatched")
+    wiki.drafts = original
+    module = wiki.saved[-1]
+    wiki.pages[module] = replace(wiki.pages[module], text="return require('manual')", revision=100)
+    wiki.drafts = [replace(d, text="return {2}") for d in wiki.drafts]
+    followup = wiki.compare(**options, run_id="next")
+    assert [d.title for d in followup.changes] == wiki.saved[:2]
+    assert any(p.title == module and "maintainer" in p.detail() for p in followup.problems)
+
+
+def test_limited_batch_resumes_only_the_remaining_creation(wiki):
+    review = wiki.compare()
+    approval = approve(review, review.changes)
+    assert wiki.publish(approval, limit=1) == 0
+    assert wiki.saved == [A.title]
+    assert wiki.publish(approval, "next", limit=1) == 0
+    assert wiki.build.call_args.kwargs["targets"] == {"mods": {"B"}}
+    assert wiki.saved == [A.title, B.title]

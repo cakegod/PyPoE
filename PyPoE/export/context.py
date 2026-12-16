@@ -95,6 +95,14 @@ class DataContext:
         return wiki_reader(self.file_system, self.specification, self.language, relation_columns)
 
     @cached_property
+    def ui_images(self):
+        from PyPoE.game.formats.idl import IDLFile
+
+        icons = IDLFile()
+        icons.read(file_path_or_raw=self.file_system.get_file("Art/UIImages1.txt"))
+        return icons.as_dict()
+
+    @cached_property
     def quantifiers(self):
         overrides = {}
         with use_translation_quantifiers(overrides):

@@ -3,6 +3,7 @@
 import re
 from collections import Counter, defaultdict
 
+from PyPoE.export.catalog import ARTICLE_TOPICS
 from PyPoE.wiki.api import WikiAPI, _batches
 from PyPoE.wiki.game_id import data_title
 from PyPoE.wiki.poe2.article import ArticleTemplate
@@ -186,10 +187,7 @@ def dependency_issues(api: WikiAPI, changes: list[Change]) -> dict[str, str]:
     for change in changes:
         title, topic = change.title, change.topic
         if poe1:
-            if (
-                topic not in {"items", "gems", "maps", "areas", "monsters", "mods", "skills"}
-                or not change.edits_text
-            ):
+            if topic not in ARTICLE_TOPICS or not change.edits_text:
                 continue
         elif topic != "items" and not (topic == "mods" and change.base.missing):
             continue

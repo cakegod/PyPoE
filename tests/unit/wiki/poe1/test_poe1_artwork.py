@@ -7,10 +7,12 @@ import pytest
 from PIL import Image
 
 from PyPoE.export.context import DataContext
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.poe1 import ATTRIBUTES, GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
 from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.artwork import _render
 from PyPoE.wiki.assets import Artwork, article_art
+from PyPoE.wiki.poe1.incursion import IncursionRoomParser
 from PyPoE.wiki.poe1.items import GEM_OVERLAYS, ItemsParser
 
 
@@ -178,3 +180,34 @@ def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(clie
     client.file_system.dds.return_value = dds(Image.new("RGBA", (512, 512), "green"))
     assert _render(client, card)[1] == (390, 280)
     assert list(article_art(client, text[:-2] + "|card_art=Other}}")) == [icon]
+
+
+def test_incursion_review_crops_the_same_rectangle_as_local_export(client, tmp_path):
+    path = "Art/2DArt/UIImages/InGame/Incursion/Rooms/Palace"
+    [room] = client.rr.add("IncursionRooms.dat64", {"Id": "Room", "Name": "Room", "UIIcon": path})
+    atlas = Image.new("RGBA", (18, 30))
+    atlas.paste("red", (1, 2, 12, 16))
+    fs = client.file_system
+    fs.get_file.side_effect = {
+        "Art/UIImages1.txt": f'"{path}" "Art/Atlas.dds" 1 2 12 16'.encode("utf-16"),
+        "Art/Atlas.dds": dds(atlas),
+    }.__getitem__
+    fs.extract_dds.side_effect = lambda value: value
+    fs.dds.return_value = dds(atlas)
+
+    source = object.__new__(IncursionRoomParser)
+    source.data_context = client
+    source.base_path = tmp_path
+    source.file_system = fs
+    [draft] = source.export(BuilderOptions(store_images=True), [room])
+    [art] = article_art(client, draft.text)
+    assert art == Artwork("Palace incursion room icon.png", "Art/Atlas.dds", "incursion_icon", path)
+    png, size = _render(client, art)
+    assert size == (11, 14)
+    assert png == (tmp_path / "img" / art.name).read_bytes()
+    assert fs.get_file.call_count == 2
+    with pytest.raises(ValueError, match="differs"):
+        list(article_art(client, draft.text.replace("Palace", "Other")))
+    fs.dds.return_value = dds(Image.new("RGBA", (11, 14)))
+    with pytest.raises(ValueError, match="outside"):
+        _render(client, art)

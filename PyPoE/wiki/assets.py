@@ -71,7 +71,7 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
     rr, index = context.rr, context.file_system.index
     templates = ("Item", "Passive skill", "Area")
     if context.game == 1:
-        templates += ("Skill", "Mastery")
+        templates += ("Skill", "Mastery", "Incursion room")
     for template in templates:
         try:
             fields = ArticleTemplate.read(text, template).fields
@@ -89,6 +89,16 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
         elif template == "Skill":
             effect = by_id(rr, "GrantedEffects", fields.get("skill_id"))
             yield from skill_art(effect, fields, fields["skill_id"])
+        elif template == "Incursion room":
+            from PyPoE.wiki.poe1.incursion import room_icon
+
+            room = by_id(rr, "IncursionRooms", fields.get("id"))
+            if path := room["UIIcon"]:
+                stem = room_icon(path)
+                if fields.get("icon", stem) != stem:
+                    raise ValueError("Incursion room icon differs from the client")
+                source = context.ui_images[path].source
+                yield Artwork(stem + " incursion room icon.png", source, "incursion_icon", path)
         elif template == "Mastery":
             group = by_id(rr, "PassiveSkillMasteryGroups", fields.get("id"))
             if group["Art"] and (path := group["Art"]["InactiveIcon"]):

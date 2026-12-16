@@ -321,10 +321,18 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.reader = SelectionReader(self.actions, self.status)
         self.scan()
 
+    @staticmethod
+    def _root_problem(path: Path) -> str | None:
+        if path.is_symlink():
+            return "Choose a reports folder that is not a link."
+        if not path.is_dir():
+            return "Choose the reports folder containing game versions."
+        return None
+
     def collect_rows(self) -> None:
         self.kinds: dict[str, str] = {}
         self.labels.clear()
-        if self.root.is_symlink():
+        if self._root_problem(self.root):
             return
         runs = []
         for report in self.root.glob("*/*/report.json"):
@@ -398,11 +406,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
 
     def set_root(self, path: Path | None) -> None:
         if path is not None:
-            if path.is_symlink():
-                self.problem("Choose a reports folder that is not a link.")
-                return
-            if not path.is_dir():
-                self.problem("Choose the reports folder containing game versions.")
+            if problem := self._root_problem(path):
+                self.problem(problem)
                 return
             self.root = path
             self.search.value = ""

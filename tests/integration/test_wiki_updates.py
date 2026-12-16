@@ -250,8 +250,10 @@ def test_pinned_mod_release(client, tmp_path):
         page = mods[implicit]
         assert not page.hold
         assert ArticleTemplate.read(page.text, "Mod").fields["granted_skill"] == effect
-    assert "no stat ID" in mods["UniqueFragileRegrowth1"].hold
-    assert "MaxLevel 68" in mods["CorruptedSideAreaLife"].hold
+    assert not mods["UniqueFragileRegrowth1"].hold
+    assert not mods["CorruptedSideAreaLife"].hold
+    inactive = inventory.sources["mods"]["inactive_ranges"]
+    assert len(inactive) == 76
     physical = mods["LocalIncreasedPhysicalDamagePercent1"]
     assert not physical.hold and "(40-49)% increased [[Physical]] Damage" in physical.text
     for name in ("TrapTriggerRadius1", "JewelRadiusImplicit", "MonsterAttackersTakeColdDamage1"):
@@ -266,13 +268,18 @@ def test_pinned_mod_release(client, tmp_path):
         page = mods[row["Id"]]
         fields = ArticleTemplate.read(page.text, "Mod").fields
         assert fields["id"] == row["Id"]
+        assert int(fields["required_level"]) == row["Level"]
+        assert int(fields.get("max_level", 100)) == row["MaxLevel"]
+        declared = [stat["Id"] for stat in row["ModType"]["Stat"]]
+        assert [fields[f"stat{i}_id"] for i in range(1, len(declared) + 1)] == declared
         for i in range(1, 9):
             stat = row[f"Stat{i}"]
             low, high = row[f"Stat{i}Min"], row[f"Stat{i}Max"]
             if stat is None:
                 assert f"stat{i}_id" not in fields
                 if low or high:
-                    assert f"Stat{i} has a nonzero range" in page.hold
+                    assert i > len(declared)
+                    assert inactive[row["Id"]][f"Stat{i}"] == (low, high)
                 continue
             assert fields[f"stat{i}_id"] == stat["Id"], page.title
             assert int(fields[f"stat{i}_min"]) == low, page.title
@@ -289,10 +296,14 @@ def test_pinned_mod_release(client, tmp_path):
     assert f["stat_text"] == "+(5-8) to [[Strength]]"
     assert "25% more [[Waystone]]s" in mods["MapAbyssalOverrun"].text
     abyss = mods["MapAbyssPackUnionofSouls"]
-    assert "Conflicting ranges for dummy_stat_display_nothing" in abyss.hold
+    assert not abyss.hold
     assert "22% more Pack size" in abyss.text and "20% more [[Waystone]]s" in abyss.text
     assert "Merging Radius" in mods["EndgameCorruptionMergingRadius"].text
-    assert "second buff" in mods["ExpeditionMonsterModRuneArcane"].hold
+    arcane = mods["ExpeditionMonsterModRuneArcane"]
+    assert not arcane.hold
+    buff = ArticleTemplate.read(arcane.text, "Mod").fields
+    assert buff["granted_buff_id"] == "archnemesis_arcane_enchanted"
+    assert buff["granted_buff_value"] == "0"
     assert "Hidden" in mods["ExpeditionMonsterModRuneFire"].text
     assert not any("<rgb(" in page.text or "<<ExpedRune" in page.text for page in mods.values())
 

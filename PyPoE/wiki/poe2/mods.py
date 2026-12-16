@@ -12,7 +12,6 @@ from PyPoE.wiki.columns import (
     add_weights,
     joined_ids,
     name_of,
-    positive,
     project,
 )
 from PyPoE.wiki.game_id import game_id
@@ -60,11 +59,17 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         Column("Families", "mod_groups", joined_ids, when=bool),
         Column("Domain", "domain"),
         Column("GenerationType", "generation_type"),
-        Column("Level", "required_level", when=positive),
+        Column("Level", "required_level"),
+        Column("MaxLevel", "max_level", when=lambda level: level != 100),
         Column("Name", "name", _mod_name, when=bool),
         Column("ModType", "mod_type", name_of, when=bool),
         Column("ImplicitTags", "tags", joined_ids, when=bool),
     )
+
+    @cached_property
+    def inactive_ranges(self) -> dict[str, dict[str, tuple[int, int]]]:
+        """Nonzero storage beyond the last stat declared by the modifier type."""
+        return {}
 
     @cached_property
     def _granted_skills(self):
@@ -143,23 +148,28 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         for mod in mods:
             infobox = project(mod, self._COPY_KEYS)
 
-            buff = mod["BuffTemplate"]
-            if buff and buff["BuffDefinition"]:
-                infobox["granted_buff_id"] = game_id(buff["BuffDefinition"])
-                infobox["granted_buff_value"] = buff["AuraRadius"]
+            self.page_issues = []
+            columns = mod.keys()
+            extra = mod["BuffTemplate2"] if "BuffTemplate2" in columns else ()
+            buffs = [buff for buff in (mod["BuffTemplate"], *extra) if buff is not None]
+            if len(buffs) > 1:
+                self.page_issues.append("Multiple granted buffs cannot share one wiki field")
+            elif buffs and buffs[0]["BuffDefinition"]:
+                infobox["granted_buff_id"] = game_id(buffs[0]["BuffDefinition"])
+                infobox["granted_buff_value"] = buffs[0]["AuraRadius"]
             if skills := dict.fromkeys(self._skills(mod)):
                 infobox["granted_skill"] = ", ".join(skills)
 
-            buff_stats = buff["StatsKey"] if buff else []
+            buff_stats = [stat for buff in buffs for stat in buff["StatsKey"]]
             # The wiki stores numeric slots independently of tooltip lines.
             # Keep zero and buff-owned ranges in source order; never present
             # a buff's values as a second, direct modifier effect.
-            self.page_issues = []
-            columns = mod.keys()
+            inactive = {}
             ranges = {}
             conflicts = set()
             public = set()
             linked = []
+            last_link = 0
             for i in MOD_STATS_RANGE:
                 key = f"Stat{i}"
                 if key not in columns:
@@ -168,14 +178,13 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 low, high = mod[key + "Min"], mod[key + "Max"]
                 if link is None:
                     if low or high:
-                        self.page_issues.append(
-                            f"{key} has a nonzero range but no stat ID ({low}, {high})"
-                        )
+                        inactive[i] = low, high
                     continue
                 stat = game_id(link)
                 if "IsPublic" not in link.keys() or link["IsPublic"] is not False:  # noqa: SIM118
                     public.add(stat)
                 # Module:Util stops at the first missing ordinal.
+                last_link = i
                 linked.append(stat)
                 slot = len(linked)
                 infobox[f"stat{slot}_id"] = stat
@@ -188,7 +197,6 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 if ranges.setdefault(stat, (low, high)) != (low, high):
                     del ranges[stat]
                     conflicts.add(stat)
-                    self.page_issues.append(f"Conflicting ranges for {stat}; translation omitted")
             # ModType independently enumerates the stat IDs in order, even
             # for a marker with no stats. Only that agreement establishes a
             # complete standalone record. Sparse clients keep strict checks.
@@ -200,6 +208,21 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     self.page_issues.append("Linked stats disagree with ModType")
                 else:
                     complete = True
+            if inactive:
+                if complete and min(inactive) > last_link:
+                    self.inactive_ranges[game_id(mod)] = {
+                        f"Stat{i}": value for i, value in inactive.items()
+                    }
+                else:
+                    for i, value in inactive.items():
+                        self.page_issues.append(
+                            f"Stat{i} has a nonzero range but no stat ID {value}"
+                        )
+            for stat in sorted(conflicts):
+                # The client reuses this private marker for unrelated amounts.
+                # All slots survive but it has no shared value to translate.
+                if not complete or stat != "dummy_stat_display_nothing" or stat in public:
+                    self.page_issues.append(f"Conflicting ranges for {stat}; translation omitted")
             lines = self._mod_lines(mod, ranges, frozenset(ranges.keys() - public), complete)
             text = _RUNE_ICON.sub("", "<br>".join(lines))
             name = mod["Name"] or ""
@@ -207,8 +230,8 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 self.page_issues.append("Client marks the modifier as unfinished or unused")
             if "<Monster Mod>" in text:
                 self.page_issues.append("Client description has an unresolved monster modifier")
-            if "MaxLevel" in columns and mod["MaxLevel"] != 100:
-                self.page_issues.append(f"Nonstandard MaxLevel {mod['MaxLevel']} not represented")
+            if mod["Level"] < 0 or ("MaxLevel" in columns and mod["MaxLevel"] < mod["Level"]):
+                self.page_issues.append("Invalid modifier level range")
             if (
                 not complete
                 and not text.strip()
@@ -219,10 +242,6 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 )
             ):
                 self.page_issues.append("No modifier description for the client effect")
-            if "BuffTemplate2" in columns and mod["BuffTemplate2"]:
-                self.page_issues.append(
-                    "The modifier has a second buff that this template cannot show"
-                )
             infobox["stat_text"] = parser.process_keywords(text)
             add_weights(infobox, "spawn", mod["SpawnWeight_Tags"], mod["SpawnWeight_Values"])
 

@@ -15,18 +15,12 @@ from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.content import Content
-from textual.screen import Screen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
-from PyPoE.tui.chrome import (
-    CommandLabel,
-    HeaderLine,
-    NavigationLabel,
-    appearance_changed,
-    remember_appearance,
-)
+from PyPoE.tui.appearance import AppearanceScreen
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel
 from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import Readout, plain_text
@@ -85,7 +79,7 @@ def _validate(plan):
     return sorted(plan["files"], key=lambda row: row["status"] != "missing")
 
 
-class AssetReview(Screen):
+class AssetReview(AppearanceScreen):
     app: Shell
     AUTO_FOCUS = "#matches"
     BINDINGS = [
@@ -171,7 +165,7 @@ class AssetReview(Screen):
         yield self.keys
 
     def on_mount(self):
-        remember_appearance(self)
+        self.remember_appearance()
         context = []
         if self.saved:
             context.append("Saved preview · Not refreshed")
@@ -189,13 +183,8 @@ class AssetReview(Screen):
         if not self.rows and self.notes:
             self.actions.focus()
 
-    def on_screen_resume(self):
-        if not self.is_mounted:
-            return
-        if appearance_changed(self):
-            self.header.refresh_icon()
-            self.status.refresh()
-            self.filter()
+    def refresh_appearance(self):
+        self.filter()
 
     def state(self, row):
         return "verified" if row["name"] in self.verified else row["status"]

@@ -15,7 +15,6 @@ from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.content import Content
-from textual.screen import Screen
 from textual.visual import Visual
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
@@ -24,13 +23,12 @@ from PyPoE.cli.resources import ALL_RESOURCES, NAMES, RESOURCES
 from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import _literal, _names
+from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ChoiceList, matches_query
 from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
-    appearance_changed,
     navigation_label,
-    remember_appearance,
     resource_label,
     semantic_color,
 )
@@ -136,7 +134,7 @@ class ResourceAction(NamedTuple):
     aliases: str = ""
 
 
-class Browser(Screen[None]):
+class Browser(AppearanceScreen[None]):
     help_text = (
         "Search by name, then open a result to see its actions beside the preview. "
         "Typing in Actions filters the commands. Returning to results keeps your selection. "
@@ -232,15 +230,15 @@ class Browser(Screen[None]):
             self.remember()
             self.reload(position=self.app.session.positions[self.key])
             return
-        if appearance_changed(self):
-            self.header.refresh_icon()
-            self.status.refresh()
-            selected = self.matches.highlighted
-            self.matches.set_options(map(self.option_for, self.filtered))
-            self.matches.highlighted = selected
-            self.matches.call_after_refresh(self.matches.scroll_to_highlight)
-            self.commands.clear()
+        super().on_screen_resume()
         self.refresh_actions()
+
+    def refresh_appearance(self) -> None:
+        selected = self.matches.highlighted
+        self.matches.set_options(map(self.option_for, self.filtered))
+        self.matches.highlighted = selected
+        self.matches.call_after_refresh(self.matches.scroll_to_highlight)
+        self.commands.clear()
 
     def reload(self, *, position: tuple[str, int] | None = None) -> None:
         if self.generation and self.source == self.app.session.source:
@@ -249,7 +247,7 @@ class Browser(Screen[None]):
             if self.app.gems:
                 self.app.gems.invalidate()
         self.generation += 1
-        remember_appearance(self)
+        self.remember_appearance()
         self.show_results()
         self.rows.clear()
         self.loaded = False

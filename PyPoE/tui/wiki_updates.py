@@ -16,15 +16,14 @@ from textual.widgets.option_list import Option
 from PyPoE.cli import contract
 from PyPoE.cli.resources import RESOURCES
 from PyPoE.tui.app import _literal
+from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
     NavigationLabel,
-    appearance_changed,
     destination_kind,
     navigation_label,
-    remember_appearance,
     topic_kind,
 )
 from PyPoE.tui.controls import Confirm, Matches
@@ -274,9 +273,8 @@ class WikiUpdates(Choices):
         if self.section == "compare" and self.app.session.source.game != 2:
             self.dismiss()
         elif hasattr(self, "actions"):
-            if appearance_changed(self):
-                self.header.refresh_icon()
-                self.status.refresh()
+            if self.is_mounted and self.appearance_changed():
+                self.refresh_chrome()
             self.refresh_choices()
 
     def choose(self, key: str) -> None:
@@ -304,7 +302,7 @@ class Recheck:
         raise ValueError("Saved review changed. Go back and save your marks again.")
 
 
-class WikiTask(Screen[str | None]):
+class WikiTask(AppearanceScreen[str | None]):
     app: Shell
     AUTO_FOCUS = "#actions"
     BINDINGS = [
@@ -400,7 +398,7 @@ class WikiTask(Screen[str | None]):
         return folder
 
     def on_mount(self) -> None:
-        remember_appearance(self)
+        self.remember_appearance()
         self.refresh_mode()
         if (
             self.direct
@@ -409,18 +407,20 @@ class WikiTask(Screen[str | None]):
         ):
             self.action_start()
 
+    def refresh_appearance(self) -> None:
+        current = self.actions.highlighted_option
+        self.refresh_mode(current.id if current and current.id else "run")
+
     def on_screen_resume(self) -> None:
         if not self.is_mounted or self.busy:
             return
         source = self.app.session.source
         changed_source = self.source.language != source.language and self.source.game == source.game
-        appearance = appearance_changed(self)
+        appearance = self.appearance_changed()
         if changed_source or appearance:
-            current = self.actions.highlighted_option
             self.source = source
-            self.header.refresh_icon()
-            self.status.refresh()
-            self.refresh_mode(current.id if current and current.id else "run")
+            self.refresh_chrome()
+            self.refresh_appearance()
 
     def on_resize(self) -> None:
         self.update_header()

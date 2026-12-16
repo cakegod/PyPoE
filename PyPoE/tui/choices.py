@@ -6,20 +6,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
-from textual.screen import ModalScreen, Screen
+from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
-from PyPoE.tui.chrome import (
-    CommandLabel,
-    HeaderLine,
-    NavigationLabel,
-    appearance_changed,
-    navigation_label,
-    remember_appearance,
-)
+from PyPoE.tui.appearance import AppearanceScreen
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.readout import plain_text
@@ -126,7 +120,7 @@ class ChoiceList(Matches):
         return hint, move.strip()
 
 
-class Choices(Screen):
+class Choices(AppearanceScreen):
     """A searchable list. Labels and aliases are both searchable, IDs are not."""
 
     app: Shell
@@ -148,7 +142,7 @@ class Choices(Screen):
     help_text = "A filter can match several words in any order. Clearing it restores the previous selection."
 
     def compose(self) -> ComposeResult:
-        remember_appearance(self)
+        self.remember_appearance()
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
         self.actions = ChoiceList(id="actions", classes="inline-actions", markup=False)
@@ -236,11 +230,7 @@ class Choices(Screen):
     def on_mount(self) -> None:
         self.refresh_choices()
 
-    def on_screen_resume(self) -> None:
-        if not appearance_changed(self):
-            return
-        self.header.refresh_icon()
-        self.status.refresh()
+    def refresh_appearance(self) -> None:
         self.refresh_choices()
 
     def action_search(self) -> None:

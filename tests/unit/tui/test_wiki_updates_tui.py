@@ -19,7 +19,7 @@ from PyPoE.wiki.poe2.publishing import update_api
 from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
-from . import action_label
+from . import action_label, rendered_color, toggle_theme
 
 
 @pytest.fixture
@@ -64,6 +64,27 @@ def infobox(index):
         + "|class_id=Active Skill Gem|skill_id=ArrowPlayer|gem_effect_id=Arrow|gem_format=1\n"
         "|cast_time=1\n}}"
     )
+
+
+def test_settings_theme_change_refreshes_wiki_task_source_row(editor):
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    app, _ = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            form = WikiTask(app.session.source, "gem", export=False)
+            await app.push_screen(form)
+            await pilot.pause()
+            before = rendered_color(form, "Source", icon_slot("copies"))
+            await toggle_theme(app, pilot)
+            assert app.screen is form and app.session.theme == "contrast"
+            after = rendered_color(form, "Source", icon_slot("copies"))
+            assert after == semantic_color("copies") and after != before
+
+    asyncio.run(exercise())
 
 
 async def open_preview(app, pilot):

@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
-from textual.screen import Screen
 from textual.widgets import Static
 from textual.widgets.option_list import Option
 
@@ -20,9 +19,10 @@ from PyPoE.cli.commands.wiki_assets import stage_assets
 from PyPoE.cli.contract import local_path
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.source.builds import PatchVersion
+from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.asset_review import AssetReview
 from PyPoE.tui.choices import LocalPath
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, appearance_changed, remember_appearance
+from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import plain_text
@@ -50,7 +50,7 @@ def _proposal_text(decisions):
         yield decision.title, row["after"]
 
 
-class Artwork(Screen):
+class Artwork(AppearanceScreen):
     app: Shell
     BINDINGS = [
         ("escape", "back", "Back"),
@@ -141,16 +141,12 @@ class Artwork(Screen):
         )
 
     def on_screen_resume(self):
-        if not self.is_mounted:
-            return
-        if appearance_changed(self):
-            self.header.refresh_icon()
-            self.status.refresh()
-        if not self.app.session.offline:
+        super().on_screen_resume()
+        if self.is_mounted and not self.app.session.offline:
             self.refresh_actions()
 
     def on_mount(self):
-        remember_appearance(self)
+        self.remember_appearance()
         self.refresh_actions()
         if self.proposed:
             # The originating action already named the scope and online read.

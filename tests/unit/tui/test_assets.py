@@ -12,7 +12,7 @@ from PIL import Image
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI
 
-from . import action_label, highlighted
+from . import action_label, highlighted, rendered_color, toggle_theme
 
 pytest.importorskip("textual")
 
@@ -581,7 +581,6 @@ def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.manage import Manage
     from PyPoE.tui.runner import Result
 
     app, api = editor
@@ -593,7 +592,7 @@ def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
     app.runner = run
     app.gems = None
     for kind in ("gem", "item", "unique", "table"):
-        session.names[(session.source, kind)] = ["Ice Nova"] if kind == "gem" else []
+        session.names[(session.source, kind)] = ["Ice Nova", "Ice Crash"] if kind == "gem" else []
     screen = Browser("all")
 
     async def exercise():
@@ -601,37 +600,83 @@ def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
             await app.push_screen(screen)
             await app.workers.wait_for_complete()
             await pilot.pause()
+            await pilot.press("i", "c", "e")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            await pilot.press("down", "down")
+            await pilot.pause()
+            selected = screen.filtered.index(("gem", "Ice Crash"))
+            assert screen.matches.highlighted == selected
             await pilot.press("enter")
             await app.workers.wait_for_complete()
             await pilot.pause()
+            assert screen.search.value == "ice"
+            assert screen.current == ("gem", "Ice Crash")
 
             def colors():
-                lines = screen._compositor.render_strips()
-                header = next(line for line in lines if "All resources" in line.text)
-                action = next(line for line in lines if "Save as…" in line.text)
-
-                def color(line, text):
-                    segment = next(item for item in line if text in item.text)
-                    assert segment.style is not None and segment.style.color is not None
-                    return segment.style.color.get_truecolor().hex
-
-                return color(header, icon_slot("all")), color(action, "Save as…")
+                return (
+                    rendered_color(screen, "All resources", icon_slot("all")),
+                    rendered_color(screen, "Save as…", "Save as…"),
+                )
 
             before = colors()
             assert before == (semantic_color("all"), semantic_color("save"))
-            await pilot.press("f2")
-            menu = app.screen
-            assert isinstance(menu, Manage) and menu.settings
-            menu.actions.restore("theme")
-            await pilot.press("enter", "end", "enter")
-            await pilot.pause()
+            await toggle_theme(app, pilot)
             assert app.screen is screen and session.theme == "contrast"
+            assert screen.search.value == "ice"
+            assert screen.current == ("gem", "Ice Crash")
+            assert screen.matches.highlighted == selected
             after = colors()
             assert after == (semantic_color("all"), semantic_color("save"))
             assert after != before
+            await pilot.press("escape")
+            await pilot.pause()
+            assert screen.matches.display and screen.search.display
+            assert screen.search.value == "ice"
+            assert screen.matches.highlighted == selected
+            row = next(
+                line for line in screen._compositor.render_strips() if "Ice Crash" in line.text
+            )
+            badge = next(item for item in row if icon_slot("gem") in item.text)
+            assert badge.style is not None and badge.style.color is not None
+            assert badge.style.color.get_truecolor().hex == semantic_color("gem")
 
     asyncio.run(exercise())
     api.snapshots.assert_not_called()
+
+
+def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder):
+    from PyPoE.tui.artwork import Artwork
+    from PyPoE.tui.asset_review import AssetReview
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+
+    app, _ = editor
+    app.session.offline = True
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            artwork = Artwork()
+            await app.push_screen(artwork)
+            await pilot.pause()
+            before = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
+            await toggle_theme(app, pilot)
+            assert app.screen is artwork and app.session.theme == "contrast"
+            after = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
+            assert after == semantic_color("wiki") and after != before
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is not artwork
+            assets = AssetReview(folder)
+            await app.push_screen(assets)
+            await pilot.pause()
+            before = rendered_color(assets, "Wiki artwork", icon_slot("wiki"))
+            await toggle_theme(app, pilot)
+            assert app.screen is assets and app.session.theme == "wraeclast"
+            after = rendered_color(assets, "Wiki artwork", icon_slot("wiki"))
+            assert after == semantic_color("wiki") and after != before
+
+    asyncio.run(exercise())
 
 
 def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):

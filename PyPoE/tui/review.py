@@ -11,20 +11,13 @@ from typing import TYPE_CHECKING, TypeVar
 from textual import events
 from textual.app import ComposeResult
 from textual.content import Content
-from textual.screen import Screen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePreview
+from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import (
-    CommandLabel,
-    HeaderLine,
-    NavigationLabel,
-    appearance_changed,
-    remember_appearance,
-    semantic_color,
-)
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic_color
 from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
@@ -175,7 +168,7 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
     return " · ".join(message), level
 
 
-class ReviewScreen(Screen[None]):
+class ReviewScreen(AppearanceScreen[None]):
     app: Shell
 
     @property
@@ -348,18 +341,21 @@ class ReviewScreen(Screen[None]):
 
     def on_mount(self) -> None:
         self.bundle_policy = self.app.session.artwork_download
-        remember_appearance(self)
+        self.remember_appearance()
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
             self.batch_actions.focus()
 
+    def refresh_appearance(self) -> None:
+        self.action_page(0, index=self.results.highlighted or 0)
+
     def on_screen_resume(self) -> None:
-        if self.is_mounted and appearance_changed(self):
-            self.header.refresh_icon()
-            self.status.refresh()
-            self.action_page(0, index=self.results.highlighted or 0)
-        elif self.is_mounted and self.bundle_policy != self.app.session.artwork_download:
+        if (
+            self.is_mounted
+            and not self.refresh_appearance_if_changed()
+            and (self.bundle_policy != self.app.session.artwork_download)
+        ):
             self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False

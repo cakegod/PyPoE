@@ -31,3 +31,5 @@ class PatchVersion:
 
 DEFAULT_BUILD = PatchVersion("1.0.0.4.3")
 DEFAULT_BUILD_POE1 = PatchVersion("3.30.0.9")
+
+DEFAULT_BUILDS = {1: DEFAULT_BUILD_POE1, 2: DEFAULT_BUILD}

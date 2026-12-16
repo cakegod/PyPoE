@@ -228,9 +228,13 @@ def test_default_download_matches_preview(monkeypatch):
 
     requests = []
     monkeypatch.setattr(fetch, "fetch", requests.append)
-    assert main_cli(["build", "verify"]) == 0
-    preview = _parser().parse_args(["wiki", "compare", "--live", "--page", "Short Bow"])
-    assert requests[0].patch == preview.patch
-    assert preview.patch == DEFAULT_BUILD
-    assert main_cli(["build", "download", "--game", "1"]) == 0
-    assert requests[1].patch == DEFAULT_BUILD_POE1
+    previews = []
+    monkeypatch.setattr("PyPoE.wiki.workflow.compare", previews.append)
+    for action, flags, expected in (
+        ("verify", [], DEFAULT_BUILD),
+        ("download", ["--game", "1"], DEFAULT_BUILD_POE1),
+    ):
+        assert main_cli(["build", action, *flags]) == 0
+        assert main_cli(["wiki", "compare", "--live", "--page", "Short Bow", *flags]) == 0
+        assert requests[-1].patch == previews[-1].patch == expected
+        assert requests[-1].game.value == previews[-1].game

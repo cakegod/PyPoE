@@ -49,7 +49,7 @@ def add_wiki_reader(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--login-reader",
         action="store_true",
-        help="Use PYPOE_READ_USER and PYPOE_READ_PASSWORD for authenticated live reads",
+        help="Use PYPOE_READ_USER and PYPOE_READ_PASSWORD (PYPOE1_READ_USER and PYPOE1_READ_PASSWORD for PoE 1)",
     )
 
 

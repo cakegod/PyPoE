@@ -67,7 +67,7 @@ def resource_label(key: str, label: str, suffix: str = "", *, prefix: str = "") 
 
 # Wiki exports call game tables "data"; Home uses "data" for game setup.
 def topic_kind(topic: str) -> str:
-    return "table" if topic == "data" else topic
+    return {"data": "table", "implicit": "mod"}.get(topic, topic)
 
 
 def command_kind(family: str) -> str:

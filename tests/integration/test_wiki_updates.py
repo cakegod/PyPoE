@@ -136,6 +136,7 @@ def test_pinned_item_release(client, tmp_path, game_build):
 
     # Match the source by ID, never by the localized or disambiguated title.
     bases = {row["Id"]: row for row in context.rr["BaseItemTypes.dat"]}
+    used_mods = set()
     for page in pages:
         assert page.key is not None
         row = bases[page.key.metadata]
@@ -150,6 +151,11 @@ def test_pinned_item_release(client, tmp_path, game_build):
             if key.startswith("implicit") and key[8:].isdigit()
         ]
         assert implicits == [mod["Id"] for mod in row["Implicit_Mods"]], page.title
+        used_mods.update(implicits)
+    dependencies = build_inventory(context, {"implicit"}, tmp_path, digest)
+    assert not dependencies.failures and not dependencies.skipped
+    assert {p.internal_name for p in dependencies.pages["mods"]} == used_mods
+    assert len(dependencies.pages["mods"]) == len(used_mods) == 217
     book = items["Crystalline Core of Knowledge"]
     assert article_fields(book.text)["name"] == "Crystalline Core of Knowledge I"
     for name, effect in (
@@ -353,6 +359,37 @@ def test_pinned_mod_release(client, tmp_path):
         old,
         expected,
     )
+
+
+def test_missing_item_modifiers_are_create_only(client, tmp_path, game_build, exporter_cli):
+    context, digest = client
+    pages = build_inventory(context, {"implicit"}, tmp_path, digest).pages["mods"]
+    present, missing, *rest = pages
+    snapshot = tmp_path / "articles.jsonl"
+    # An obsolete but correctly identified page must never appear in the repair plan.
+    old = Snapshot(present.title, 1, 21, "{{Mod|id=" + present.identity[1] + "}}", "now", 10004)
+    snapshot.write_text(json.dumps(asdict(old)) + "\n")
+    preview = release_preview(
+        "implicit",
+        patch=game_build,
+        data_dir=context.base_path,
+        state_dir=tmp_path,
+        snapshot=snapshot,
+        create=True,
+    )
+    result = exporter_cli(*preview.argv)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(preview.report.read_bytes())
+    assert report["scope"] == "implicit"
+    assert report["counts"]["mods"] == {"present": 1, "create": 1 + len(rest)}
+    plan = preview.directory / "plan.jsonl"
+    rows = [json.loads(line) for line in plan.read_bytes().splitlines()]
+    assert all(r["page_id"] == 0 and not r["before"] for r in rows)
+    assert {r["title"] for r in rows} == {p.title for p in [missing, *rest]}
+    assert exporter_cli(*preview.argv, "--topic", "mod").returncode != 0
+    update = tmp_path / "update.jsonl"
+    update.write_text(json.dumps(dict(rows[0], page_id=1, revision=21, before=old.text)) + "\n")
+    assert exporter_cli(*preview.argv, "--reviewed", str(update)).returncode != 0
 
 
 def test_pinned_passive_release(client, tmp_path):

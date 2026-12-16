@@ -179,6 +179,7 @@ def compare_wiki(
     topics: set[str],
     *,
     create: bool,
+    missing_implicit: bool = False,
     selection: Selection | None = None,
     item_pages: Iterable[Snapshot] | None = None,
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
@@ -198,7 +199,8 @@ def compare_wiki(
             )
         else:
             ready.append(source)
-    delta, absent = log.baseline.compare(ready, topics)
+    # The dependency scan cannot establish that an unrelated mod was removed.
+    delta, absent = log.baseline.compare(ready, set() if missing_implicit else topics)
     log.metadata["client_delta"] = delta
     unavailable = {topic for topic, counts in delta.items() if set(counts) == {"not_compared"}}
     if selection is None:
@@ -329,6 +331,9 @@ def compare_wiki(
         else:
             unmatched += 1
         if change := _compare(match, log, create, selection):
+            if missing_implicit and not change.base.missing:
+                log.note("mods", "present", change.title, revision=change.base.revision)
+                continue
             candidates.append(change)
             proposed += change.edits_text
     for change in check_artwork(candidates) if check_artwork else candidates:

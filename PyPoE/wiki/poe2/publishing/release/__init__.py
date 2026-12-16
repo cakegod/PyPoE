@@ -8,6 +8,7 @@ TOPICS = {
     "gem": "gems",
     "item": "items",
     "mod": "mods",
+    "implicit": "mods",
     "passive": "passives",
     "area": "areas",
     "ascendancy": "ascendancies",

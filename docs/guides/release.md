@@ -7,10 +7,30 @@ table, resolve the schema mismatch before publishing.
 
 | Goal | Start with | What can write to the wiki |
 | --- | --- | --- |
+| [Fix missing modifiers](#fix-missing-base-item-modifiers) | `release preview --live --topic implicit --create` | Creates only missing base item modifiers after confirmation |
 | Review specific base items | `wiki preview --live` | `wiki apply` applies a saved plan |
 | [Check artwork](#check-and-upload-artwork) | `wiki assets --live` | `wiki upload-assets` uploads selected missing files |
 | Compare a whole topic, including gems | `release preview --live --topic TOPIC` | `release publish` makes a fresh comparison and applies eligible edits |
 | Inspect the wiki or its readers | `wiki audit` or `site export` | Neither command publishes |
+
+## Fix missing base item modifiers
+
+If a base item shows “Modifier(s) could not be found in the database”, open
+**Wiki → Compare pages → Missing item modifiers**. Choose the same patch you
+used for the items and compare live. Review the proposed creations, mark the
+ones you want and confirm publishing. Existing pages stay untouched.
+
+The equivalent read-only check is
+
+```sh
+pypoe release preview --live --patch BUILD --topic implicit --create
+```
+
+This checks the modifiers referenced by exportable base items. It skips unrelated
+game modifiers and counts existing matches as `present`. Use **Modifiers** for
+updates to existing pages. Wait for Cargo to index new pages, then recheck the
+affected items. A cached error may persist until the item is reparsed. A message
+about an invalid tag needs a separate fix in `Module:Game/tags`.
 
 ## Review specific base items
 

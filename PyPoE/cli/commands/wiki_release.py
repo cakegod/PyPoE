@@ -95,7 +95,9 @@ def add_arguments(parser: argparse.ArgumentParser, *, publish: bool) -> None:
         action="append",
         choices=tuple(TOPICS),
         metavar="TOPIC",
-        help="Repeat to select topics: " + ", ".join(TOPICS),
+        help="Repeat to select topics: "
+        + ", ".join(TOPICS)
+        + ". Use implicit alone for missing base item modifiers.",
     )
     scope.add_argument(
         "--all", action="store_true", help="Include every topic" + ("" if publish else " (default)")
@@ -260,11 +262,16 @@ def run(args: argparse.Namespace) -> int:
     if not 1 <= args.batch_size <= 50:
         raise ValueError("--batch-size must be between 1 and 50")
     topics = {TOPICS[topic] for topic in args.topic} if args.topic else set(TOPICS.values())
+    implicit = bool(args.topic and "implicit" in args.topic)
+    if implicit and set(args.topic) != {"implicit"}:
+        raise ValueError("Use --topic implicit alone to check missing base item modifiers.")
     selection = None
     if args.reviewed is not None:
         if args.install_site:
             raise ValueError("Review and install site readers separately from --reviewed articles.")
         selection = Selection.read(args.reviewed.expanduser(), topics, create=args.create)
+        if implicit and any(row.page_id for row in selection.pending.values()):
+            raise ValueError("--topic implicit can only create missing modifier pages.")
         topics = {row.topic for row in selection.pending.values()}
     if args.reviewed_sha256 is not None and (
         selection is None or args.reviewed_sha256 != selection.digest
@@ -302,6 +309,8 @@ def run(args: argparse.Namespace) -> int:
         run_id=getattr(args, "run_id", None),
     ) as log:
         log.metadata["topics"] = sorted(topics)
+        if implicit:
+            log.metadata["scope"] = "implicit"
         log.metadata["language"] = "English"
         if selection is not None:
             log.metadata["reviewed"] = {
@@ -366,7 +375,9 @@ def run(args: argparse.Namespace) -> int:
                         import_wiki(api, cache, NAMESPACES, preview=not args.publish)
                     )
             context = DataContext(str(root), Language("English"), args.patch)
-            inventory = build_inventory(context, topics, log.directory, digest, args.debug)
+            inventory = build_inventory(
+                context, {"implicit"} if implicit else topics, log.directory, digest, args.debug
+            )
             del context
             topic = next(iter(topics)) if len(topics) == 1 else None
             if (
@@ -444,6 +455,7 @@ def run(args: argparse.Namespace) -> int:
                 chain.from_iterable(inventory.pages.values()),
                 topics,
                 create=args.create,
+                missing_implicit=implicit,
                 selection=selection,
                 item_pages=item_pages,
                 check_artwork=artwork.check if artwork else None,

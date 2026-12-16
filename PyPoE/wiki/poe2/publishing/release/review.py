@@ -4,6 +4,7 @@ import json
 from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
+from enum import StrEnum
 from hashlib import sha256
 from pathlib import Path
 from typing import BinaryIO
@@ -20,7 +21,24 @@ from PyPoE.wiki.poe2.publishing.release.selection import (
 )
 from PyPoE.wiki.poe2.publishing.release.shared_icons import apply_choice, shared_icons
 
-VERIFIED_STATUSES = frozenset({"Published", "Current", "Artwork verified"})
+
+class PublicationStatus(StrEnum):
+    PUBLISHED = "Published"
+    CURRENT = "Current"
+    ARTWORK_VERIFIED = "Artwork verified"
+    SAVED_WITH_ERRORS = "Saved with errors"
+    UNVERIFIED = "Unverified"
+    BLOCKED = "Blocked"
+    FAILED = "Failed"
+
+
+VERIFIED_STATUSES = frozenset(
+    {
+        PublicationStatus.PUBLISHED,
+        PublicationStatus.CURRENT,
+        PublicationStatus.ARTWORK_VERIFIED,
+    }
+)
 
 _REVIEW_ROWS = {
     "artwork",
@@ -178,18 +196,24 @@ class Review:
         for original in selected:
             key = original.topic, original.title
             if key in self.verified and key in issues and issues[key].status == "error":
-                status = "Saved with errors"
+                status = PublicationStatus.SAVED_WITH_ERRORS
                 try:
                     detail = issues[key].detail()
                 except (OSError, ValueError, KeyError, TypeError):
                     detail = "The edit was saved. Check the page and the wiki report."
             elif key in self.verified:
-                status, detail = "Published", "The wiki returned the expected revision and content."
+                status, detail = (
+                    PublicationStatus.PUBLISHED,
+                    "The wiki returned the expected revision and content.",
+                )
             elif key in self.current:
-                status, detail = "Current", "The reviewed text is already live. No edit was needed."
+                status, detail = (
+                    PublicationStatus.CURRENT,
+                    "The reviewed text is already live. No edit was needed.",
+                )
             elif self.report.get("publisher_login_failed"):
                 status, detail = (
-                    "Blocked",
+                    PublicationStatus.BLOCKED,
                     "Sign-in failed. Check Settings → Wiki account. No edits attempted.",
                 )
             elif key in issues:
@@ -199,24 +223,30 @@ class Review:
                 except (OSError, ValueError, KeyError, TypeError):
                     detail = "Could not read the error details."
                 if detail.startswith("Could not verify the saved revision"):
-                    status = "Unverified"
+                    status = PublicationStatus.UNVERIFIED
                 elif issue.status in {"conflict", "review", "blocked"}:
-                    status = "Blocked"
+                    status = PublicationStatus.BLOCKED
                 else:
-                    status = "Failed"
+                    status = PublicationStatus.FAILED
             else:
-                status, detail = "Unverified", "No final result was recorded for this article."
+                status, detail = (
+                    PublicationStatus.UNVERIFIED,
+                    "No final result was recorded for this article.",
+                )
             if original.uploads:
                 files = []
                 for file in original.uploads:
                     verified = self.verified_files.get(file.name) == file.sha256
                     files.append(f"{'Verified' if verified else 'Not verified'} · {file.name}")
-                    if not verified and status in {"Current", "Published"}:
-                        status = "Unverified"
-                if status == "Current":
-                    status = "Artwork verified"
+                    if not verified and status in {
+                        PublicationStatus.CURRENT,
+                        PublicationStatus.PUBLISHED,
+                    }:
+                        status = PublicationStatus.UNVERIFIED
+                if status == PublicationStatus.CURRENT:
+                    status = PublicationStatus.ARTWORK_VERIFIED
                 detail += "\n\n" + "\n".join(files)
-            if status == "Unverified":
+            if status == PublicationStatus.UNVERIFIED:
                 detail += "\nThe edit may have reached the wiki. Check the article before retrying."
             results.append(replace(original, status=status, outcome=detail))
         return sorted(results, key=lambda row: row.status in VERIFIED_STATUSES)

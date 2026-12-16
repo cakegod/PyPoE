@@ -129,7 +129,9 @@ def add_commands(actions) -> None:
         action="store_true",
         help="Compare existing image pixels for manual review",
     )
-    compare.add_argument("--marks", type=Path, metavar="FILE", help="Recheck saved article marks")
+    compare.add_argument(
+        "--marks", type=Path, metavar="FILE", help="Recheck saved article or Lua page marks"
+    )
     compare.add_argument("--marks-sha256", metavar="HASH", help="Digest of the saved marks")
     compare.set_defaults(func=_compare)
     review = actions.add_parser(

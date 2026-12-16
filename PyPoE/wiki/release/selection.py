@@ -1,4 +1,4 @@
-"""Constrain a fresh article comparison to reviewed rows from plan.jsonl."""
+"""Constrain a fresh comparison to reviewed rows from plan.jsonl."""
 
 import json
 import re
@@ -161,6 +161,9 @@ class Selection:
             try:
                 row = json.loads(line)
                 topic, title = row["topic"], row["title"]
+                # Preserve the exact bytes of PoE 2 plans made before multi-site support.
+                if row.get("site", POE2.api) != site.api:
+                    raise ValueError("This selection belongs to a different wiki.")
                 page, revision = row["page_id"], row["revision"]
                 before, after = row["before"], row["after"]
                 uploads = Upload.for_article(row, site.game)

@@ -205,6 +205,7 @@ class ReleaseLog(ExitStack):
             self.plan,
             {
                 "topic": change.topic,
+                **({"site": self.site.api} if self.site != POE2 else {}),
                 "title": base.title,
                 **(
                     {"source_title": change.source.title}

@@ -30,7 +30,7 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
-from PyPoE.tui.review import ReviewScreen, count_text
+from PyPoE.tui.review import ReviewScreen, count_text, review_noun
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Session, Source
 from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
@@ -434,7 +434,8 @@ class WikiTask(AppearanceScreen[str | None]):
 
     def scope_label(self) -> str:
         if self.reviewed:
-            return count_text(len(self.reviewed.rows), "selected article")
+            noun = review_noun([self.reviewed.rows[0].topic])
+            return count_text(len(self.reviewed.rows), f"selected {noun}")
         if self.topic in SERIES_TOPICS:
             return f"Map series · {self.series_id or 'Latest'}"
         return module_label(self.module) if self.module else "Whole topic"
@@ -833,6 +834,8 @@ class WikiTask(AppearanceScreen[str | None]):
             raise ValueError("Saved copy unavailable. Choose a different source.")
         if self.reviewed and (not reviewed or not reviewed[0].is_file()):
             raise ValueError("Saved review not found. Reopen Wiki → Review history.")
+        report = self.reviewed.review.report if self.reviewed else {}
+        fields = tuple(report.get("fields", ()))
         return contract.release_preview(
             self.topic,
             game=source.game,
@@ -846,8 +849,12 @@ class WikiTask(AppearanceScreen[str | None]):
             cache_file=self.app.session.wiki_cache if self.live_items else None,
             seed_dump=self.seed_dump if self.live_items else None,
             discovery=self.matching_mode,
-            modules=(self.module,) if self.module else (),
-            series_id=self.series_id,
+            titles=tuple(row.title for row in self.reviewed.rows)
+            if fields and self.reviewed
+            else (),
+            fields=fields,
+            modules=(self.module,) if self.module else tuple(report.get("modules", ())),
+            series_id=report.get("series_id", self.series_id),
             create=self.create,
             reviewed=reviewed[0] if reviewed else None,
             reviewed_sha256=reviewed[1] if reviewed else None,
@@ -940,7 +947,7 @@ class WikiTask(AppearanceScreen[str | None]):
         try:
             reviewed = None
             if self.reviewed:
-                with self.status.activity("Checking selected articles", keys=self.keys):
+                with self.status.activity("Checking selected changes", keys=self.keys):
                     reviewed = await asyncio.to_thread(self.reviewed.prepare)
             request = self.request(reviewed)
             with self.status.activity(

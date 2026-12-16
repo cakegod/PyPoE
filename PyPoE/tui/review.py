@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
@@ -16,7 +16,7 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePreview
-from PyPoE.export.catalog import LUA_TOPICS, comparisons
+from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic_color
@@ -112,12 +112,19 @@ def count_text(n: int, noun: str) -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
 
+def review_noun(topics: Iterable[str]) -> str:
+    topics = set(topics)
+    if topics == {"artwork"}:
+        return "file"
+    return "page" if LUA_TOPICS & topics else "article"
+
+
 def publish_label(changes) -> str:
     edits = sum(row.status != "Artwork" for row in changes)
     files = len({file.name for row in changes for file in row.uploads})
     parts = []
     if edits:
-        noun = "page" if any(d.topic in {"data", "modules"} for d in changes) else "article"
+        noun = review_noun(d.topic for d in changes)
         parts.append(f"Publish {count_text(edits, noun)}")
     if files:
         verb = "upload" if edits else "Upload"
@@ -151,6 +158,7 @@ def row_glyph(status: str) -> str:
 
 
 def publication_summary(results: list[Decision]) -> tuple[str, str]:
+    noun = review_noun(row.topic for row in results)
     saved = sum(row.status == PublicationStatus.PUBLISHED for row in results)
     current = sum(row.status == PublicationStatus.CURRENT for row in results)
     artwork = sum(row.status == PublicationStatus.ARTWORK_VERIFIED for row in results)
@@ -158,15 +166,15 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
     outstanding = len(results) - saved - current - artwork - errors
     message = []
     if saved:
-        message.append("Published " + count_text(saved, "article"))
+        message.append("Published " + count_text(saved, noun))
     if errors:
-        message.append(count_text(errors, "article") + " saved with errors")
+        message.append(count_text(errors, noun) + " saved with errors")
     if current:
         message.append(f"{current:,} already up to date")
     if artwork:
-        message.append(f"Artwork verified for {count_text(artwork, 'article')}")
+        message.append(f"Artwork verified for {count_text(artwork, noun)}")
     if outstanding:
-        message.append(f"Check {count_text(outstanding, 'article')}")
+        message.append(f"Check {count_text(outstanding, noun)}")
     verified = saved + current + artwork
     level = "success" if not outstanding and not errors else "warning" if verified else "error"
     return " · ".join(message), level
@@ -192,7 +200,7 @@ class ReviewScreen(AppearanceScreen[None]):
         text += " Mark all applies to matching changes across pages. Save review keeps your marks locally."
         if self.app.session.offline:
             return text + " Publishing is disabled offline."
-        if self.history or not self.preview or not self.preview.live:
+        if self.can_resume:
             text += " Compare marked changes online before publishing."
         return text + (
             " Marking an article includes its missing PNGs. Shared inventory icons use one filename for the marked articles."
@@ -206,7 +214,7 @@ class ReviewScreen(AppearanceScreen[None]):
     BINDINGS = [
         ("escape", "back", "Back"),
         ("down", "browse", "Browse"),
-        ("space", "mark", "Mark article"),
+        ("space", "mark", "Mark change"),
         ("left", "page(-1)", "Previous"),
         ("right", "page(1)", "Next"),
     ]
@@ -232,7 +240,7 @@ class ReviewScreen(AppearanceScreen[None]):
         if reviewed is not None and not result.returncode and review.completed:
             expected = {(row.topic, row.title) for row in reviewed}
             if any((row.topic, row.title) not in expected for row in review.changes):
-                raise ValueError("Recheck returned unexpected articles. Open the comparison again.")
+                raise ValueError("Recheck returned unexpected pages. Open the comparison again.")
             marked = set(review.changes)
         return cls(review, result.returncode, error, preview=request, marked=marked)
 
@@ -251,13 +259,7 @@ class ReviewScreen(AppearanceScreen[None]):
         super().__init__()
         self.review = review
         self.artwork = review.report.get("topics") == ["artwork"]
-        self.noun = (
-            "file"
-            if self.artwork
-            else "page"
-            if set(review.report.get("topics", ())) & LUA_TOPICS
-            else "article"
-        )
+        self.noun = review_noun(review.report.get("topics", ()))
         self.duplicates = (
             Counter(f.sha256 for d in review.changes for f in d.uploads) if self.artwork else {}
         )
@@ -354,9 +356,9 @@ class ReviewScreen(AppearanceScreen[None]):
         elif not self.remaining and not self.problems:
             current = sum(c.get("current", 0) for c in report.get("counts", {}).values())
             info = (
-                "1 article is up to date."
+                f"1 {self.noun} is up to date."
                 if current == 1
-                else f"All {current:,} articles are up to date."
+                else f"All {current:,} {self.noun}s are up to date."
                 if current
                 else "No changes needed."
             )
@@ -576,7 +578,7 @@ class ReviewScreen(AppearanceScreen[None]):
     def can_resume(self) -> bool:
         return (
             self.selectable
-            and self.noun == "article"
+            and self.review.changes[0].topic in RECHECK_TOPICS
             and not self.can_publish
             and not self.app.session.offline
         )
@@ -598,9 +600,14 @@ class ReviewScreen(AppearanceScreen[None]):
                 return
             rows = tuple(row for row in self.remaining if row in self.chosen)
             saved = self.saved if self.chosen == self.original_marks else None
+            choices = comparisons(source.game)
             topic = self.review.report.get("scope") or next(
-                k for k, v in comparisons(source.game).items() if v == rows[0].topic
+                (k for k, v in choices.items() if v == rows[0].topic), None
             )
+            if not isinstance(topic, str) or choices.get(topic) != rows[0].topic:
+                self.status.display = True
+                self.status.show("This saved topic is unavailable for the selected game.", "error")
+                return
             self.app.push_screen(
                 WikiTask(
                     source,

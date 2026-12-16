@@ -106,6 +106,14 @@ def test_bad_counts_keep_readable_diffs_but_disable_selection(tmp_path, bad_coun
         review.save_selection(review.changes)
 
 
+@pytest.mark.parametrize(
+    "bad", [{"fields": {}}, {"modules": [None]}, {"series_id": 1}, {"topics": [[]]}]
+)
+def test_bad_history_filters_cannot_expand_a_recheck(tmp_path, bad):
+    review = Review.read(comparison(tmp_path, **bad))
+    assert review.errors and not review.completed
+
+
 def test_damaged_history_is_not_a_clean_comparison(shell):
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.wiki_library import History

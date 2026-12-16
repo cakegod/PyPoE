@@ -464,6 +464,15 @@ class Review:
                 raise ValueError(f"Expected a release {mode} report.")
             if not valid_counts(report.get("counts")):
                 raise ValueError("Invalid comparison counts.")
+            for option in ("topics", "fields", "modules"):
+                values = report.get(option, [])
+                if not isinstance(values, list) or not all(
+                    isinstance(v, str) and v.strip() for v in values
+                ):
+                    raise ValueError(f"Invalid comparison {option}.")
+            series = report.get("series_id")
+            if series is not None and (not isinstance(series, str) or not series.strip()):
+                raise ValueError("Invalid map series ID.")
             review.totals = "\n".join(
                 f"{topic.title()}   "
                 + " · ".join(f"{n:,} {status}" for status, n in counts.items())

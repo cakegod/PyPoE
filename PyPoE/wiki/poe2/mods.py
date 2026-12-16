@@ -3,6 +3,7 @@
 import re
 from functools import cached_property
 
+from PyPoE.game.constants.poe2 import MOD_DOMAIN
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import DatValue, Table
 from PyPoE.support.diagnostics import Msg, console
@@ -156,6 +157,11 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         console(f"Found {len(mods)} mods. Processing...")
         for mod in mods:
             infobox = project(mod, self._COPY_KEYS)
+            domain = mod["Domain"]
+            # In 1.0, several old domain numbers changed meaning. Keep the
+            # raw client number, and label it only on pages using the new IDs.
+            if isinstance(domain, MOD_DOMAIN) and domain >= MOD_DOMAIN.REFORGED:
+                infobox["domain_name"] = domain.name.replace("_", " ").title()
 
             self.page_issues = []
             columns = mod.keys()

@@ -11,6 +11,7 @@ from PyPoE.support.diagnostics import summary_line
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
+from PyPoE.wiki.poe2.site import modifier
 from PyPoE.wiki.wikitext import content_digest
 
 
@@ -20,9 +21,12 @@ class Asset:
     filename: str
     model: str
     predecessors: tuple[str, ...] = ()
+    draft: str | None = None
 
     @property
     def text(self) -> str:
+        if self.draft is not None:
+            return self.draft
         return files(__name__).joinpath(self.filename).read_text(encoding="utf-8").rstrip()
 
     def compare(self, page: Snapshot | None) -> str:
@@ -124,7 +128,20 @@ def site_command(args) -> int:
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError(f"Use an empty output directory: {output}")
-    rows = inspect_site(WikiAPI()) if args.live else [(asset, None, "packaged") for asset in ASSETS]
+    if args.live:
+        api = WikiAPI()
+        rows = inspect_site(api)
+        page = api.snapshots([modifier.TITLE]).get(modifier.TITLE)
+        if page and not page.missing:
+            try:
+                draft = modifier.reader_draft(page)
+            except ValueError as exc:
+                summary_line(str(exc))
+            else:
+                asset = Asset(modifier.TITLE, "Mod.lua", "Scribunto", draft=draft)
+                rows.append((asset, page, "current" if draft == page.text else "manual merge"))
+    else:
+        rows = [(asset, None, "packaged") for asset in ASSETS]
     manifest = []
     for asset, page, status in rows:
         path = output / asset.filename
@@ -169,19 +186,25 @@ class _Card(HTMLParser):
         super().__init__()
         self.cards: list[dict] = []
         self.error = False
+        self.mod_box = False
+        self.labels: set[str] = set()
+
+    def handle_data(self, data: str) -> None:
+        if data.strip():
+            self.labels.add(data.strip())
 
     def handle_starttag(self, tag, attrs) -> None:
         attributes = dict(attrs)
         classes = (attributes.get("class") or "").split()
+        if "modbox" in classes:
+            self.mod_box = True
         if "item-box" in classes and "data-gem-format" in attributes:
             self.cards.append(attributes)
         if "scribunto-error" in classes or "error" in classes:
             self.error = True
 
 
-def preview_gem(api: WikiAPI, title: str, article: str) -> None:
-    """Probe the real wrapper, both modules and an actual proposed infobox without saving."""
-    block = ArticleTemplate.read(article)
+def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> _Card:
     result = api._request(
         "POST",
         action="parse",
@@ -193,6 +216,38 @@ def preview_gem(api: WikiAPI, title: str, article: str) -> None:
     )
     parser = _Card()
     parser.feed(result["parse"]["text"])
+    return parser
+
+
+def preview_modifiers(api: WikiAPI, changes) -> None:
+    """Render one selected article per reader feature before the first save."""
+    seen = set()
+    for change in changes:
+        if "domain_name" not in change.text and "max_level" not in change.text:
+            continue
+        block = ArticleTemplate.read(change.text, "Mod")
+        fields = block.fields
+        features = (fields.get("domain_name"), bool(fields.get("max_level")))
+        if features == (None, False) or features in seen:
+            continue
+        seen.add(features)
+        parser = _render(api, change.title, block)
+        labels = set()
+        if fields.get("domain_name"):
+            labels.add(f"{fields['domain_name']} ({fields['domain']})")
+        if fields.get("max_level"):
+            labels.add(f"{fields['required_level']} (client maximum {fields['max_level']})")
+        if parser.error or not parser.mod_box or not labels <= parser.labels:
+            raise ValueError(
+                f"{change.title}: live Module:Mod did not display the client domain or level. "
+                "Run 'pypoe site export --live' and review Mod.lua.diff before publishing."
+            )
+
+
+def preview_gem(api: WikiAPI, title: str, article: str) -> None:
+    """Probe the real wrapper, both modules and an actual proposed infobox without saving."""
+    block = ArticleTemplate.read(article)
+    parser = _render(api, title, block)
     fields = block.fields
     expected = {
         "data-gem-format": str(GEM_FORMAT),

@@ -90,9 +90,7 @@ def _ids(rows):
 def _stat_text(builder, row, stats, source="stat_descriptions.csd"):
     """Translate the complete value list, including any values beyond the indexed stats."""
     return builder._format_tr(
-        builder.tc[source].get_translation(
-            stats, [int(v) for v in row["StatValues"]], full_result=True
-        )
+        builder.tc[source].get_translation(stats, [int(v) for v in row["StatValues"]])
     )
 
 
@@ -491,7 +489,7 @@ class PantheonParser(parser.BaseParser):
                 row_data["name"] = row["GodName%s" % i]
                 row_data["stat_text"] = self._format_tr(
                     self.tc["stat_descriptions.csd"].get_translation(
-                        stats, [int(v) for v in values], full_result=True
+                        stats, [int(v) for v in values]
                     )
                 )
                 data["pantheon_souls"].append(row_data)

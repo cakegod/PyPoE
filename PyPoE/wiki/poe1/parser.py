@@ -122,7 +122,7 @@ class BaseParser(ParserPrimitives):
         effects = mod["GrantedEffectsPerLevelKeys"]
         if not effects or not effects[0]:
             return None
-        found = {stat for translation in result.found for stat in translation.ids}
+        found = {stat for match in result.matches for stat in match.translation.ids}
         if not any(
             key.startswith("local_display_")
             and key not in found

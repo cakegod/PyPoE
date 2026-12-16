@@ -158,16 +158,11 @@ class ParserPrimitives:
     def _check_partial_translation(self, result: TranslationResult) -> None:
         # A formatter warning is easy to miss in a batch. Preserve it on the
         # affected draft even when the caller has suppressed repeated warnings.
-        if self.page_issues is None or not result.partial:
+        if self.page_issues is None:
             return
-        missing = sorted(
-            {
-                key
-                for match in result.partial
-                for key in match.ids
-                if result.source_values.get(key) is None
-            }
-        )
+        missing = sorted({key for match in result.matches for key in match.omitted})
+        if not missing:
+            return
         reason = "Translation assumed zero for missing inputs: " + ", ".join(missing)
         if reason not in self.page_issues:
             self.page_issues.append(reason)
@@ -179,15 +174,16 @@ class ParserPrimitives:
         default = self.tc["stat_descriptions.csd"].get_translation(
             result.source_ids,
             result.source_values,
-            full_result=True,
             lang=self.lang,
             standalone=standalone,
         )
         self._check_partial_translation(default)
-        current = list(zip(result.found_ids, result.found_lines, strict=True))
+        current = [(m.translation.ids, m.text) for m in result.matches]
+        missing = {key for key, _ in result.missing}
         ids, lines = [], []
         covered = set()
-        for keys, text in zip(default.found_ids, default.found_lines, strict=True):
+        for match in default.matches:
+            keys, text = match.translation.ids, match.text
             if suppressed.intersection(keys):
                 continue
             for other_keys, actual in current:
@@ -200,7 +196,7 @@ class ParserPrimitives:
                     lines.append(f"{self._stat_markup(actual, hidden=True)} (Hidden)")
                 else:
                     lines.append("")
-            if any(key in result.missing_ids for key in keys):
+            if missing.intersection(keys):
                 covered.update(keys)
                 if text:
                     ids.append(keys)
@@ -249,10 +245,8 @@ class ParserPrimitives:
                 inputs[name] = value
 
         dictionary = self.tc[translation_file]
-        result = dictionary.get_translation(
-            ids, inputs, full_result=True, lang=self.lang, standalone=standalone
-        )
-        suppressed: set[str] = {key for key in result.missing_ids if dictionary.suppresses(key)}
+        result = dictionary.get_translation(ids, inputs, lang=self.lang, standalone=standalone)
+        suppressed: set[str] = {key for key, _ in result.missing if dictionary.suppresses(key)}
         self._check_partial_translation(result)
         lines = []
         if mod and (effect := self._granted_effect(mod, result)):
@@ -262,21 +256,21 @@ class ParserPrimitives:
             monster, covered = self._monster_lines(result, suppressed, standalone)
             lines.extend(monster)
         else:
-            for index, line in enumerate(result.lines):
-                if not line:
+            for match in result.matches:
+                if not match.output or not (line := match.text):
                     continue
                 # The client wraps coloured stat lines in double braces, which
                 # the wiki would read as a template invocation.
                 if line.startswith("<") and (span := re.fullmatch(r"<\w+>\{\{(.+)\}\}", line)):
                     line = span[1]
-                if CUSTOM_HIDDEN in result.markers[index]:
+                if CUSTOM_HIDDEN in match.output.markers:
                     line += " (Hidden)"
-                veiled = result.extra_strings[index].get("custom_veiled")
+                veiled = match.output.extra_strings.get("custom_veiled")
                 lines.append(self._stat_markup(line, veiled=veiled))
 
         missing = [
             (key, value)
-            for key, value in zip(result.missing_ids, result.missing_values, strict=True)
+            for key, value in result.missing
             if key not in covered
             and key not in suppressed
             # A complete Mod stores every stat in the wiki's numeric slots.

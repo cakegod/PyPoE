@@ -11,7 +11,6 @@ from PyPoE.game.formats.translations import (
     TQRelationalData,
     TQReminderString,
     TranslationQuantifier,
-    TranslationQuantifierHandler,
     enum_member_value,
 )
 
@@ -291,8 +290,6 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
         for name, factory in _POE2.items():
             factory(name, relational_reader)
 
-    TranslationQuantifierHandler.init()
-
 
 class _RoundedRate(TQNumberFormat):
     """Use decimal ties for client time units (117/min -> 2/s, 725ms -> 0.73s)."""
@@ -314,303 +311,86 @@ def _precision_variants(name: str, *, divisor: int) -> None:
     formatter(id=f"{name}_2dp_if_required", divisor=divisor, dp=2)
 
 
-TQNumberFormat(
-    id="30%_of_value",
-    multiplier=30,
-    divisor=100,
-)
-
-TQNumberFormat(
-    id="60%_of_value",
-    multiplier=60,
-    divisor=100,
-)
-
-TQNumberFormat(
-    id="deciseconds_to_seconds",
-    divisor=10,
-)
-
-TQNumberFormat(
-    id="divide_by_three",
-    divisor=3,
-)
-
-TQNumberFormat(
-    id="divide_by_five",
-    divisor=5,
-)
-
-TQNumberFormat(
-    id="divide_by_one_hundred",
-    divisor=100,
-)
-
-TQNumberFormat(
-    id="divide_by_one_hundred_and_negate",
-    divisor=-100,
-)
+TQNumberFormat("30%_of_value", multiplier=30, divisor=100)
+TQNumberFormat("60%_of_value", multiplier=60, divisor=100)
+TQNumberFormat("deciseconds_to_seconds", divisor=10)
+TQNumberFormat("divide_by_three", divisor=3)
+TQNumberFormat("divide_by_five", divisor=5)
+TQNumberFormat("divide_by_one_hundred", divisor=100)
+TQNumberFormat("divide_by_one_hundred_and_negate", divisor=-100)
 
 _precision_variants("divide_by_one_hundred", divisor=100)
-
-TQNumberFormat(
-    id="divide_by_two_0dp",
-    divisor=2,
-    dp=0,
-)
-
-TQNumberFormat(
-    id="divide_by_six",
-    divisor=6,
-)
-
-TQNumberFormat(
-    id="divide_by_ten_0dp",
-    divisor=10,
-    dp=0,
-)
-
-TQNumberFormat(
-    id="divide_by_ten_1dp",
-    divisor=10,
-    dp=1,
-    fixed=True,
-)
-
-TQNumberFormat(
-    id="divide_by_twelve",
-    divisor=12,
-)
-
-TQNumberFormat(
-    id="divide_by_fifteen_0dp",
-    divisor=15,
-    dp=0,
-)
-
-TQNumberFormat(
-    id="divide_by_twenty_then_double_0dp",
-    multiplier=2,
-    divisor=20,
-    dp=0,
-)
-
-TQNumberFormat(
-    id="milliseconds_to_seconds",
-    divisor=1000,
-)
-
-TQNumberFormat(
-    id="milliseconds_to_seconds_halved",
-    divisor=500,
-)
+TQNumberFormat("divide_by_two_0dp", divisor=2, dp=0)
+TQNumberFormat("divide_by_six", divisor=6)
+TQNumberFormat("divide_by_ten_0dp", divisor=10, dp=0)
+TQNumberFormat("divide_by_ten_1dp", divisor=10, dp=1, fixed=True)
+TQNumberFormat("divide_by_twelve", divisor=12)
+TQNumberFormat("divide_by_fifteen_0dp", divisor=15, dp=0)
+TQNumberFormat("divide_by_twenty_then_double_0dp", multiplier=2, divisor=20, dp=0)
+TQNumberFormat("milliseconds_to_seconds", divisor=1000)
+TQNumberFormat("milliseconds_to_seconds_halved", divisor=500)
 
 _precision_variants("milliseconds_to_seconds", divisor=1000)
-
-TQNumberFormat(
-    id="multiplicative_damage_modifier",
-    addend=100,
-)
-
-TQNumberFormat(
-    id="multiplicative_permyriad_damage_modifier",
-    divisor=100,
-    addend=100,
-)
-
-TQNumberFormat(
-    id="multiply_by_four",
-    multiplier=4,
-)
-
-TQNumberFormat(
-    id="multiply_by_four_and_",
-    multiplier=4,
-)
-
-TQNumberFormat(
-    id="negate",
-    multiplier=-1,
-)
-
-TQNumberFormat(
-    id="old_leech_percent",
-    divisor=5,
-)
-
-TQNumberFormat(
-    id="old_leech_permyriad",
-    divisor=500,
-)
+TQNumberFormat("multiplicative_damage_modifier", addend=100)
+TQNumberFormat("multiplicative_permyriad_damage_modifier", divisor=100, addend=100)
+TQNumberFormat("multiply_by_four", multiplier=4)
+TQNumberFormat("multiply_by_four_and_", multiplier=4)
+TQNumberFormat("negate", multiplier=-1)
+TQNumberFormat("old_leech_percent", divisor=5)
+TQNumberFormat("old_leech_permyriad", divisor=500)
 
 
-_RoundedRate(id="per_minute_to_per_second", divisor=60, dp=1)
+_RoundedRate("per_minute_to_per_second", divisor=60, dp=1)
 
 _precision_variants("per_minute_to_per_second", divisor=60)
-
-TQNumberFormat(
-    id="permyriad_per_minute_to_%_per_second",
-    divisor=6000,
-    dp=1,
-)
-
-TQNumberFormat(
-    id="times_twenty",
-    multiplier=20,
-)
-
-TQNumberFormat(
-    id="times_one_point_five",
-    multiplier=1.5,
-)
-
-TQNumberFormat(
-    id="double",
-    multiplier=2,
-)
-
-TQNumberFormat(
-    id="negate_and_double",
-    multiplier=-2,
-)
-
-TQNumberFormat(
-    id="divide_by_four",
-    divisor=4,
-)
-
-TQNumberFormat(
-    id="divide_by_ten_1dp_if_required",
-    divisor=10,
-    dp=1,
-)
-
-TQNumberFormat(
-    id="divide_by_fifty",
-    divisor=50,
-)
-
-TQNumberFormat(
-    id="multiply_by_ten",
-    multiplier=10,
-)
-
-TQNumberFormat(
-    id="multiply_by_one_hundred",
-    multiplier=100,
-)
-
-TQNumberFormat(
-    id="divide_by_one_thousand",
-    divisor=1000,
-)
-
-TQNumberFormat(
-    id="plus_two_hundred",
-    addend=200,
-)
-
-TQNumberFormat(
-    id="divide_by_twenty",
-    divisor=20,
-)
-
-TQNumberFormat(
-    id="locations_to_metres",
-    divisor=10,
-)
-
-TQNumberFormat(
-    id="invert_chance",
-    multiplier=-1,
-    addend=100,
-)
+TQNumberFormat("permyriad_per_minute_to_%_per_second", divisor=6000, dp=1)
+TQNumberFormat("times_twenty", multiplier=20)
+TQNumberFormat("times_one_point_five", multiplier=1.5)
+TQNumberFormat("double", multiplier=2)
+TQNumberFormat("negate_and_double", multiplier=-2)
+TQNumberFormat("divide_by_four", divisor=4)
+TQNumberFormat("divide_by_ten_1dp_if_required", divisor=10, dp=1)
+TQNumberFormat("divide_by_fifty", divisor=50)
+TQNumberFormat("multiply_by_ten", multiplier=10)
+TQNumberFormat("multiply_by_one_hundred", multiplier=100)
+TQNumberFormat("divide_by_one_thousand", divisor=1000)
+TQNumberFormat("plus_two_hundred", addend=200)
+TQNumberFormat("divide_by_twenty", divisor=20)
+TQNumberFormat("locations_to_metres", divisor=10)
+TQNumberFormat("invert_chance", multiplier=-1, addend=100)
 
 # One orbit spans 360 degrees; the client tooltip displays seconds per orbit.
-TQNumberFormat(
-    id="degrees_per_second_to_degrees_2dp_if_required",
-    multiplier=360,
-    exponent=-1,
-    dp=2,
-)
-
-TQNumberFormat(
-    id="one_hundred_divide_by_value",
-    multiplier=100,
-    exponent=-1,
-    dp=2,
-)
-
-TQNumberFormat(
-    id="add_one",
-    addend=1,
-)
-
-TQNumberFormat(
-    id="subtract_one",
-    addend=-1,
-)
-
-TQNumberFormat(
-    id="divide_by_ten_thousand_1dp",
-    divisor=10000,
-    dp=1,
-)
-
+TQNumberFormat("degrees_per_second_to_degrees_2dp_if_required", multiplier=360, exponent=-1, dp=2)
+TQNumberFormat("one_hundred_divide_by_value", multiplier=100, exponent=-1, dp=2)
+TQNumberFormat("add_one", addend=1)
+TQNumberFormat("subtract_one", addend=-1)
+TQNumberFormat("divide_by_ten_thousand_1dp", divisor=10000, dp=1)
 TranslationQuantifier(
-    id="canonical_line",
-    type=TranslationQuantifier.QuantifierTypes.STRING,
-    arg_size=0,
+    "canonical_line", type=TranslationQuantifier.QuantifierTypes.STRING, arg_size=0
 )
-
-TranslationQuantifier(
-    id="markup",
-    type=TranslationQuantifier.QuantifierTypes.STRING,
-    arg_size=0,
-)
-
-TranslationQuantifier(
-    id="weapon_tree_unique_base_type_name",
-)
-
-TranslationQuantifier(
-    id="canonical_stat",
-)
+TranslationQuantifier("markup", type=TranslationQuantifier.QuantifierTypes.STRING, arg_size=0)
+TranslationQuantifier("weapon_tree_unique_base_type_name")
+TranslationQuantifier("canonical_stat")
 
 # This doesn't use a table lookup. Each value is mapped to a client string
 # using hardcoded internal mapping in the game client.
-TranslationQuantifier(
-    id="pelagic_pearl_slot",
-)
+TranslationQuantifier("pelagic_pearl_slot")
 
 #
 # Can be used in custom descriptions files
 #
 TranslationQuantifier(
-    id="custom_hidden",
-    type=TranslationQuantifier.QuantifierTypes.MARKER,
-    arg_size=0,
+    "custom_hidden", type=TranslationQuantifier.QuantifierTypes.MARKER, arg_size=0
 )
-
 TranslationQuantifier(
-    id="custom_veiled",
-    type=TranslationQuantifier.QuantifierTypes.STRING,
-    handler=lambda v: v,
+    "custom_veiled", type=TranslationQuantifier.QuantifierTypes.STRING, handler=lambda v: v
 )
 
 #
 # These are overwritten by install_data_dependant_quantifiers
 #
-TranslationQuantifier(
-    id="reminderstring",
-    type=TranslationQuantifier.QuantifierTypes.STRING,
-)
-
-TranslationQuantifier(
-    id="custom_client_string",
-    type=TranslationQuantifier.QuantifierTypes.STRING,
-)
+TranslationQuantifier("reminderstring", type=TranslationQuantifier.QuantifierTypes.STRING)
+TranslationQuantifier("custom_client_string", type=TranslationQuantifier.QuantifierTypes.STRING)
 
 for _name in (*_COMMON, *_POE1, *_POE2):
     TranslationQuantifier(id=_name)
-TranslationQuantifierHandler.init()

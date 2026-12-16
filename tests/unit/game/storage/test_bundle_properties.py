@@ -4,31 +4,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from PyPoE.game.storage.bundle import ENCODE_TYPES, Bundle, BundleSpan, Index
+from PyPoE.game.storage.bundle import Bundle, BundleSpan, Index
 
-
-def _bundle(chunks):
-    size = sum(map(len, chunks))
-    sizes = struct.pack(f"<{len(chunks)}I", *map(len, chunks))
-    return (
-        struct.pack("<III", size, size, 48 + len(sizes))
-        + struct.pack(
-            "<IIQQIIIIII", ENCODE_TYPES.KRAKEN, 0, size, size, len(chunks), 256, 0, 0, 0, 0
-        )
-        + sizes
-        + b"".join(chunks)
-    )
-
-
-def _raw_index(entries, paths=b"paths"):
-    return (
-        struct.pack("<II4sII", 1, 4, b"test", 256, len(entries))
-        + b"".join(
-            struct.pack("<QIII", file_hash, 0, offset, size) for file_hash, offset, size in entries
-        )
-        + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, len(paths), 0)
-        + _bundle([paths[i : i + 256] for i in range(0, len(paths), 256)])
-    )
+from .examples import _bundle, _raw_index
 
 
 class _UncompressedIndex(Index):
@@ -212,3 +190,14 @@ def test_bundle_verification_decodes_every_chunk_without_caching(tmp_path, monke
     path.write_bytes(path.read_bytes()[:-1])
     with pytest.raises(struct.error, match="Truncated bundle chunk data"):
         bundle.verify_file(str(path))
+
+
+def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path):
+    from PyPoE.game.storage import LocalSpan
+
+    chunk = _bundle([b"abc"])
+    path = tmp_path / "container"
+    path.write_bytes(b"prefix" + chunk + b"following")
+    for length in (59, 62, len(chunk) - 1):
+        with pytest.raises(struct.error, match="Truncated bundle"):
+            Bundle()._open_local(LocalSpan(str(path), 6, length))

@@ -192,13 +192,11 @@ class SkillParserShared(parser.BaseParser):
             bp_tr = tf.get_translation(
                 tags=quality_stat_ids,
                 values=[v / lowest for v in row["StatsValuesPermille"]],
-                full_result=True,
                 lang=self.lang,
             )
             q40_tr = tf.get_translation(
                 tags=quality_stat_ids,
                 values=[v / 25 for v in row["StatsValuesPermille"]],
-                full_result=True,
                 lang=self.lang,
             )
 

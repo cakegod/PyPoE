@@ -339,7 +339,7 @@ def test_blade_orbit_interval():
     tf = translations(
         'description\n 1 speed\n 1\n # "Every {0} seconds" degrees_per_second_to_degrees_2dp_if_required 1\n'
     )
-    assert tf.get_translation(["speed"], [540]) == ["Every 0.67 seconds"]
+    assert tf.get_translation(["speed"], [540]).lines == ["Every 0.67 seconds"]
 
 
 @pytest.mark.parametrize(

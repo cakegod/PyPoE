@@ -15,7 +15,7 @@ def ot_stats(builder, name: str, strip_keywords: Callable[[str], str]) -> list[d
         if value == 0:
             continue
         translation = builder.tc["stat_descriptions.csd"].get_translation(
-            tags=[stat], values=[value], full_result=True
+            tags=[stat], values=[value]
         )
         stats.append(
             {

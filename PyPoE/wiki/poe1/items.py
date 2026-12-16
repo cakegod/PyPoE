@@ -160,7 +160,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             tr = self.tc["stat_descriptions.csd"].get_translation(
                 stats,
                 override["StatValues"],
-                full_result=True,
                 lang=self.lang,
             )
             lines = [" ".join(line.splitlines()) for line in tr.lines]
@@ -370,7 +369,6 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             tr = self.tc["stat_descriptions.csd"].get_translation(
                 stats,
                 values,
-                full_result=True,
                 lang=self.lang,
             )
             infobox["buff_stat_text"] = "<br>".join(

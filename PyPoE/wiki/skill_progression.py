@@ -87,11 +87,11 @@ def _translate(
 ) -> dict[StatIds, _Translation]:
     if not stats.tags:
         return {}
-    result = tf.get_translation(stats.tags, stats.values, full_result=True, lang=language)
+    result = tf.get_translation(stats.tags, stats.values, lang=language)
     groups: dict[StatIds, _Translation] = {}
-    for ids, values, text, order in zip(
-        result.found_ids, result.values, result.found_lines, result.tf_indices, strict=True
-    ):
+    for match in result.matches:
+        ids, values = match.translation.ids, match.inputs
+        text, order = match.text, match.translation.tf_index
         # TranslationResult fills unused slots with zero. Keep each nonzero pair together.
         pairs = [(key, value) for key, value in zip(ids, values, strict=True) if value]
         if pairs:
@@ -103,7 +103,7 @@ def _translate(
             if untranslated is not None:
                 untranslated.add(key)
             warnings.warn(f"Missing translation for {key}", missing)
-        groups[(key,)] = _Translation((value,), "", -1)
+        groups[(key,)] = _Translation((cast(StatNumber, value),), "", -1)
     return groups
 
 
@@ -192,7 +192,7 @@ def skill_progression(
                 low.values if low else zero, high.values if high else zero, strict=True
             )
         ]
-        translated = tf.get_translation(ids, ranges, lang=language)
+        translated = tf.get_translation(ids, ranges, lang=language).lines
         if translated and translated[0]:
             lines.append(translated[0])
 

@@ -114,15 +114,13 @@ def quality_lines(
     if not ranges:
         return []
     inputs = {**(companions or {}), **ranges}
-    result = tf.get_translation(
-        list(ranges), inputs, full_result=True, lang=language, restriction="gem_quality"
-    )
+    result = tf.get_translation(list(ranges), inputs, lang=language, restriction="gem_quality")
     lines = result.lines
     # Some quality bonuses, particularly AltStats, use the normal stat text.
     covered = {stat for string in result.string_instances for stat in string.translation.ids}
     remaining = [stat for stat in ranges if stat not in covered]
     if remaining:
-        lines += tf.get_translation(remaining, inputs, lang=language)
+        lines += tf.get_translation(remaining, inputs, lang=language).lines
     return list(dict.fromkeys(lines))
 
 

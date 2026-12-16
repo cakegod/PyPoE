@@ -9,12 +9,14 @@ from dataclasses import dataclass
 from enum import IntEnum
 from functools import cached_property
 from io import BytesIO
+from pathlib import Path
 
 import numpy as np
 import ooz
 from numpy.typing import NDArray
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, FileSource, ReadBuffer
+from PyPoE.game.storage import LocalSpan
 from PyPoE.support.mixins import ReprMixin
 from PyPoE.support.murmur2 import murmur2_64a
 
@@ -88,7 +90,7 @@ class Bundle(AbstractFileReadOnly[None]):
         self.chunks: tuple[int, ...] | None = None
         self.data: dict[int, bytes] | bytes = {}
         self._decoded_chunks: set[int] = set()
-        self._source: str | None = None
+        self._source: LocalSpan | None = None
         self._offsets: list[int] = []
 
     @property
@@ -119,14 +121,16 @@ class Bundle(AbstractFileReadOnly[None]):
             raise ValueError(f"Expected {self.size_decompressed} decoded bytes, got {size}")
         return size
 
-    def _open_local(self, path: str) -> None:
-        # Keep only the chunk table until the first file is requested.
-        with open(path, "rb") as stream:
-            self._read_header(stream, os.fstat(stream.fileno()).st_size)
-        self._source = os.path.abspath(path)
+    def _open_local(self, path: str | Path | LocalSpan) -> None:
+        source = LocalSpan.from_path(path)
+        with source.open() as stream:
+            self._read_header(stream, source.length)
+        self._source = source
         self.data = {}
 
     def _read_header(self, buffer: ReadBuffer, length: int | None = None) -> None:
+        if length is not None and length < 60:
+            raise struct.error("Truncated bundle header")
         (
             self.uncompressed_size,
             self.data_size,
@@ -167,8 +171,7 @@ class Bundle(AbstractFileReadOnly[None]):
         if self._source is None:
             raise ValueError("Missing local bundle source")
         start, end = self._offsets[index : index + 2]
-        with open(self._source, "rb") as stream:
-            stream.seek(start)
+        with self._source.open(start) as stream:
             data = stream.read(end - start)
         if len(data) != end - start:
             raise struct.error("Truncated bundle chunk data")
@@ -257,21 +260,11 @@ class BundleRecord(IndexRecord):
     def ggpk_path(self) -> str:
         return "Bundles2/" + self.file_name
 
-    def read(self, file_path_or_raw: FileSource, *, decompress: bool = True) -> None:
-        """
-        Reads the contents of this bundle if they haven't been read already
-
-        Parameters
-        ----------
-        file_path_or_raw
-            see Bundle.read
-        decompress
-            Decode the whole bundle up front. FileSystem skips this and
-            decodes files on demand instead.
-        """
+    def read(self, file_path_or_raw: FileSource | LocalSpan, *, decompress: bool = True) -> None:
+        """Load a memory buffer or read local compressed chunks as needed."""
         if self.contents is None:
             contents = Bundle()
-            if not decompress and isinstance(file_path_or_raw, str):
+            if isinstance(file_path_or_raw, (str, Path, LocalSpan)):
                 contents._open_local(file_path_or_raw)
             else:
                 contents.read(file_path_or_raw)
@@ -566,13 +559,13 @@ class Index(Bundle):
             return _hash_path_3_21_2(path, self.hash_seed)
         raise ValueError("Bundle index does not identify a path hash algorithm")
 
-    def read_local(self, path: str) -> None:
-        """For exports, leave the packed path dictionary on disk until a directory walk."""
+    def read_local(self, path: str | Path | LocalSpan) -> None:
+        """Leave the packed path dictionary in the source until a directory walk."""
         if self._raw:
             raise ValueError("Index bundle has been read already.")
-        with open(path, "rb") as stream:
-            self._source = os.path.abspath(path)
-            self._read(stream, os.fstat(stream.fileno()).st_size)
+        self._source = LocalSpan.from_path(path)
+        with self._source.open() as stream:
+            self._read(stream, self._source.length)
 
     def _read(self, buffer: ReadBuffer, length: int | None = None) -> None:
         if self._raw:

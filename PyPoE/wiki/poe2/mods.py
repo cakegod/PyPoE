@@ -5,7 +5,7 @@ from functools import cached_property
 
 from PyPoE.game.constants.poe2 import MOD_DOMAIN
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
-from PyPoE.game.formats.dat import DatValue, Table
+from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
     Column,
@@ -36,11 +36,8 @@ def _stat_link(mod: Row, key: str):
     stat = mod[key]
     # The lenient reader returns None for both empty and out-of-range links,
     # and leaves the original index in place when the target table is missing.
-    if stat is None:
-        table = getattr(mod, "parent", None)
-        if isinstance(table, Table) and table._defer_cells:
-            raw = table.raw_cell(mod.rowid, table.table_columns[key]["index"])
-            stat = raw.get_value() if isinstance(raw, DatValue) else raw
+    if stat is None and isinstance(mod, (DatRecord, IndexResult)):
+        stat = mod.raw(key)
     if isinstance(stat, int):
         raise ValueError(f"{game_id(mod)}: {key} refers to unavailable Stats row {stat}.")
     return stat

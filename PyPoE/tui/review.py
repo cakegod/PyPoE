@@ -127,6 +127,36 @@ def publish_label(changes) -> str:
     return " and ".join(parts)
 
 
+_PUBLICATION_GLYPHS = {
+    PublicationStatus.PUBLISHED: "success",
+    PublicationStatus.CURRENT: "success",
+    PublicationStatus.ARTWORK_VERIFIED: "success",
+    PublicationStatus.SAVED_WITH_ERRORS: "error",
+    PublicationStatus.UNVERIFIED: "warning",
+    PublicationStatus.BLOCKED: "warning",
+    PublicationStatus.FAILED: "error",
+}
+
+_ROW_GLYPHS = {
+    "artwork": "changed",
+    "needs art": "warning",
+    "update": "changed",
+    "create": "new",
+    "missing": "warning",
+    "conflict": "warning",
+    "review": "warning",
+    "saved": "success",
+    "skipped": "pending",
+}
+
+
+def row_glyph(status: str) -> str:
+    try:
+        return _PUBLICATION_GLYPHS[PublicationStatus(status)]
+    except ValueError:
+        return _ROW_GLYPHS.get(status.casefold(), "error")
+
+
 def publication_summary(results: list[Decision]) -> tuple[str, str]:
     saved = sum(row.status == PublicationStatus.PUBLISHED for row in results)
     current = sum(row.status == PublicationStatus.CURRENT for row in results)
@@ -632,22 +662,7 @@ class ReviewScreen(Screen[None]):
                 if self.selectable
                 else Content("")
             )
-            glyph = {
-                "artwork": "changed",
-                "artwork verified": "success",
-                "needs art": "warning",
-                "update": "changed",
-                "create": "new",
-                "published": "success",
-                "unverified": "warning",
-                "blocked": "warning",
-                "missing": "warning",
-                "conflict": "warning",
-                "review": "warning",
-                "current": "success",
-                "saved": "success",
-                "skipped": "pending",
-            }.get(status.casefold(), "error")
+            glyph = row_glyph(status)
             color = semantic_color(glyph)
             options.append(
                 NavigationLabel(

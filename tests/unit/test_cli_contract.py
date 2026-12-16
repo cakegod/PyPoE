@@ -322,6 +322,8 @@ def test_release_preview_rejects_an_unsafe_or_incomplete_request(options):
 
 def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="at least one"):
+        release_preview("artwork", patch="1.2", data_dir="client", state_dir="runs", live=True)
     job = release_preview(
         "artwork",
         patch="1.2",

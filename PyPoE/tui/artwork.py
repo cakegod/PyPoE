@@ -20,7 +20,6 @@ from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
-from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import plain_text
 from PyPoE.tui.review import ReviewScreen
 from PyPoE.tui.runner import stop_progress
@@ -337,16 +336,7 @@ class Artwork(AppearanceScreen):
                     drafts=tuple(drafts),
                     mappings=tuple(maps),
                 )
-                result = await self.app.run_wiki_task(request.argv)
-                error = _literal(result.stderr)
-                if not request.report.is_file():
-                    raise ValueError(error or "No artwork report was saved.")
-                review = await asyncio.to_thread(Review.read, request.directory)
-            if review.report.get("reader_login_failed"):
-                raise ValueError("Sign-in failed. Check Settings → Wiki account.")
-            if not review.completed:
-                raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
-            screen = ReviewScreen(review, result.returncode, error, preview=request)
+                screen = await ReviewScreen.compare(self.app, request)
             self.status.show(
                 plain_text(f"Saved in Review history · {request.directory}"), "success"
             )

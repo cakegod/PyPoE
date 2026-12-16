@@ -288,12 +288,8 @@ class Recheck:
         if self.saved is None:
             saved = self.review.save_selection(self.rows)
             return saved.path, saved.digest
-        try:
-            marked, digest = self.review.restore(self.saved.path)
-            if marked == set(self.rows) and digest == self.saved.digest:
-                return self.saved.path, digest
-        except (OSError, ValueError):
-            pass
+        if self.saved.matches(self.review, self.rows):
+            return self.saved.path, self.saved.digest
         raise ValueError("Saved review changed. Go back and save your marks again.")
 
 
@@ -843,6 +839,24 @@ class WikiTask(AppearanceScreen[str | None]):
         self.keys.update("Esc Stop")
         self.app.write_task = asyncio.create_task(self.execute())
 
+    async def save_drafts(self, request: contract.BulkExport) -> tuple[str, bool]:
+        started = monotonic()
+        result = await self.app.run_wiki_task(request.argv)
+        failed = bool(result.returncode) or not request.directory.is_dir()
+        message = ("Save incomplete" if failed else "Drafts saved") + f"\n{request.directory}"
+        report = request.report
+        if report and (not report.is_file() or report.is_symlink()):
+            report = None
+        elapsed = int(monotonic() - started)
+        outcome = "error" if failed else "success"
+        title = f"{icon_slot(outcome)} Drafts: {self.topic_label} · {elapsed // 60:02}:{elapsed % 60:02}"
+        self.app.push_screen(
+            Readout(
+                title, f"{message}\n\n{_literal(result.stderr)}", report=report, outcome=outcome
+            )
+        )
+        return message, failed
+
     async def execute(self) -> None:
         verb = "Saving" if self.export else "Comparing"
         message, failed = "Interrupted. Check the destination.", True
@@ -854,53 +868,22 @@ class WikiTask(AppearanceScreen[str | None]):
                 with self.status.activity("Checking selected articles", keys=self.keys):
                     reviewed = await asyncio.to_thread(self.reviewed.prepare)
             request = self.request(reviewed)
-            started = monotonic()
             with self.status.activity(
                 f"{verb} {self.topic_label}", str(request.directory), keys=self.keys
             ):
-                result = await self.app.run_wiki_task(request.argv)
-            error = _literal(result.stderr)
-            if isinstance(request, contract.BulkExport):
-                failed = bool(result.returncode) or not request.directory.is_dir()
-                message = (
-                    "Save incomplete" if failed else "Drafts saved"
-                ) + f"\n{request.directory}"
-                report = request.report
-                if report and (not report.is_file() or report.is_symlink()):
-                    report = None
-                elapsed = int(monotonic() - started)
-                outcome = "error" if failed else "success"
-                title = f"{icon_slot(outcome)} Drafts: {self.topic_label} · {elapsed // 60:02}:{elapsed % 60:02}"
-                self.app.push_screen(
-                    Readout(title, f"{message}\n\n{error}", report=report, outcome=outcome)
-                )
-            else:
-                if not request.directory.is_dir():
-                    raise ValueError(error or "No report was saved. Check the reports folder.")
-                review = await asyncio.to_thread(Review.read, request.directory)
-                if review.report.get("reader_login_failed"):
-                    raise ValueError(
-                        "Sign-in failed. Check Settings → Wiki account. No pages edited."
-                    )
-                failed = bool(result.returncode) or not review.completed
-                message = ("Check reports in " if failed else "Reports saved in ") + str(
-                    request.directory
-                )
-                marked = None
-                if self.reviewed and not failed:
-                    approved = {(row.topic, row.title) for row in self.reviewed.rows}
-                    if any((row.topic, row.title) not in approved for row in review.changes):
-                        raise ValueError(
-                            "Recheck returned unexpected articles. Open the comparison again."
-                        )
-                    marked = set(review.changes)
-                screen = ReviewScreen(
-                    review, result.returncode, error, preview=request, marked=marked
-                )
-                if self.direct:
-                    self.app.switch_screen(screen)
+                if isinstance(request, contract.BulkExport):
+                    message, failed = await self.save_drafts(request)
                 else:
-                    self.app.push_screen(screen)
+                    rows = self.reviewed.rows if self.reviewed else None
+                    screen = await ReviewScreen.compare(self.app, request, rows)
+                    failed = bool(screen.exit_code) or not screen.review.completed
+                    message = ("Check reports in " if failed else "Reports saved in ") + str(
+                        request.directory
+                    )
+                    if self.direct:
+                        self.app.switch_screen(screen)
+                    else:
+                        self.app.push_screen(screen)
         except asyncio.CancelledError:
             message = "Comparison stopped."
             if self.export:

@@ -22,6 +22,7 @@ from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic
 from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
+from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import LIVE_WIKI
 from PyPoE.wiki.release import TOPICS
@@ -210,6 +211,28 @@ class ReviewScreen(AppearanceScreen[None]):
         ("right", "page(1)", "Next"),
     ]
     SIZE = 100
+
+    @classmethod
+    async def compare(
+        cls, app: Shell, request: ReleasePreview, reviewed: tuple[Decision, ...] | None = None
+    ) -> ReviewScreen:
+        """Run any comparison, including artwork, and load only its own report."""
+        result = await app.run_wiki_task(request.argv)
+        error = _literal(result.stderr)
+        if not request.directory.is_dir():
+            raise ValueError(error or "No report was saved. Check the reports folder.")
+        review = await asyncio.to_thread(Review.read, request.directory)
+        if review.report.get("reader_login_failed"):
+            raise ValueError("Sign-in failed. Check Settings → Wiki account. No pages edited.")
+        if request.topic == "artwork" and not review.completed:
+            raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
+        marked = None
+        if reviewed is not None and not result.returncode and review.completed:
+            expected = {(row.topic, row.title) for row in reviewed}
+            if any((row.topic, row.title) not in expected for row in review.changes):
+                raise ValueError("Recheck returned unexpected articles. Open the comparison again.")
+            marked = set(review.changes)
+        return cls(review, result.returncode, error, preview=request, marked=marked)
 
     def __init__(
         self,
@@ -593,13 +616,8 @@ class ReviewScreen(AppearanceScreen[None]):
             self.app.write_task = asyncio.create_task(self.save_selection())
 
     def save_or_reuse(self, chosen: frozenset[Decision]) -> SavedSelection:
-        if self.saved and chosen == self.original_marks:
-            try:
-                marks, digest = self.review.restore(self.saved.path)
-                if marks == chosen and digest == self.saved.digest:
-                    return self.saved
-            except (OSError, ValueError):
-                pass
+        if self.saved and chosen == self.original_marks and self.saved.matches(self.review, chosen):
+            return self.saved
         return self.review.save_selection(chosen)
 
     async def save_selection(self) -> None:

@@ -178,6 +178,7 @@ def live_screen(app, folder):
 
     preview = release_preview(
         "artwork",
+        titles=("Example",),
         patch=DEFAULT_BUILD.value,
         data_dir=folder.parent,
         state_dir=app.session.reports,

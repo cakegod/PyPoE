@@ -4,14 +4,19 @@ from unittest.mock import Mock, call
 
 import pytest
 
+from PyPoE.wiki.poe2.publishing.release.compare import _recheck_script_errors
+from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.review import Review
+from PyPoE.wiki.poe2.publishing.release.state import Baseline
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
 
 BUILD = "1.0.0.1"
 PAGES = [Snapshot(name, i, 100 + i, "old", "now") for i, name in enumerate(("A", "B", "C"), 1)]
 EDITS = [Change("items", page, "new") for page in PAGES]
+ITEM_OLD = "{{Item|metadata_id=Metadata/A|class_id=Bow|stack_size=1}}"
+ITEM_NEW = ITEM_OLD.replace("stack_size=1", "stack_size=2")
 
 
 def simulate():
@@ -138,15 +143,10 @@ def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
     assert result.status == "Saved with errors"
 
 
-def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path):
-    from PyPoE.wiki.poe2.publishing.release.contracts import Projection
-
-    old = "{{Item|metadata_id=Metadata/A|class_id=Bow|stack_size=1}}"
-    new = old.replace("stack_size=1", "stack_size=2")
-    base = Snapshot("A", 1, 101, old, "now")
-    saved = replace(base, revision=102, text=new)
-    source = Projection("items", "A", new)
-    change = Change("items", base, new, source)
+def script_error_retry(tmp_path):
+    base = Snapshot("A", 1, 101, ITEM_OLD, "now")
+    saved = replace(base, revision=102, text=ITEM_NEW)
+    source = Projection("items", "A", ITEM_NEW)
     api = Mock()
     api.save.return_value = 102
 
@@ -157,16 +157,52 @@ def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path):
     api.snapshots.side_effect = snapshots
     with ReleaseLog(tmp_path, BUILD, True) as log:
         writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        change = Change("items", base, ITEM_NEW, source)
         assert log.propose(change)
         with pytest.raises(ValueError, match="script errors on A"):
             writer.apply([change])
         assert log.finish(False) == 1
-    retry = Change("items", saved, new, source)
+    return saved, source
+
+
+@pytest.mark.parametrize("revision", [102, 103])
+def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path, revision):
+    saved, source = script_error_retry(tmp_path)
+    retry = Change("items", replace(saved, revision=revision), ITEM_NEW, source)
     with ReleaseLog(tmp_path, BUILD, True) as log:
         assert not log.propose(retry)
         assert log.counts["items"]["error"] == 1
         assert log.counts["items"]["current"] == 0
+        log.baseline.commit()
         assert log.finish(True) == 1
+    baseline = Baseline(tmp_path, BUILD, True)
+    try:
+        assert source.identity not in baseline.records
+    finally:
+        baseline.close()
+
+
+def test_script_error_hold_clears_only_after_live_category_check(tmp_path):
+    saved, source = script_error_retry(tmp_path)
+
+    def listed(titles, *, script_errors):
+        script_errors.update(titles)
+        return {"A": saved}
+
+    api = Mock()
+    api.snapshots.side_effect = listed
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        _recheck_script_errors(api, log)
+        assert log.last["A"]["script_error"] is True
+        clear = Mock()
+        clear.snapshots.return_value = {"A": saved}
+        _recheck_script_errors(clear, log)
+        clear.snapshots.assert_called_once_with(["A"], script_errors=set())
+        assert "script_error" not in log.last["A"]
+        assert not log.propose(Change("items", saved, ITEM_NEW, source))
+        assert log.counts["items"]["current"] == 1
+        assert log.counts["items"]["error"] == 0
+        assert log.finish(True) == 0
 
 
 def test_failed_read_back_stops_before_the_next_batch(tmp_path):

@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, TOPICS, module_command
+from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, SELECTORS, TOPICS, module_command
 from PyPoE.export.context import use_data_context
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
@@ -154,19 +154,32 @@ def release_jobs(topics: set[str] | None = None):
                 )
 
 
-def poe1_jobs():
-    """All PoE 1 exporters in the order used by the local page digest."""
-    for key in ("item", "skill", "mod", "passive", "area", "monster", "mastery", "incursion"):
-        resource = RESOURCES[key]
-        name = resource.topic
-        yield BatchJob(name, resource.command(1, "by_rowid"), topic=name)
-        if key == "passive":
+def poe1_jobs(topics: set[str] | None = None):
+    """The same order as the local page digest. Gems share the item table."""
+    order = ("item", "skill", "mod", "passive", "area", "monster", "mastery", "incursion")
+    for key in (*order, *(k for k in SELECTORS if k not in order)):
+        resource = SELECTORS[key]
+        topic = resource.topic
+        if 1 not in resource.games or (
+            topics is not None and topic not in topics and not (key == "item" and "gems" in topics)
+        ):
+            continue
+        for alternate in (False, True) if key == "passive" else (False,):
+            cmd = resource.command(1, "by_rowid", alternate=alternate)
+            # Passive graph construction needs the complete tree. Keep local job boundaries too.
+            chunk = 250 if topics and key in {"item", "skill", "mod", "monster"} else 0
             yield BatchJob(
-                "alt-passives", resource.command(1, "by_rowid", alternate=True), topic=name
+                "alt-passives" if alternate else topic,
+                cmd,
+                chunk,
+                cmd.parser_class.table_name,
+                topic=topic,
             )
     for name in ("maps", "map-series", "atlas-nodes"):
-        yield BatchJob(
-            name, RESOURCES["map"].command(1, "export_" + name.replace("-", "_")), topic=name
-        )
-    for name in MODULES[1]:
-        yield BatchJob("lua-" + name, module_command(1, name), topic="modules")
+        if topics is None or name in topics:
+            yield BatchJob(
+                name, RESOURCES["map"].command(1, "export_" + name.replace("-", "_")), topic=name
+            )
+    if topics is None or "modules" in topics:
+        for name in MODULES[1]:
+            yield BatchJob("lua-" + name, module_command(1, name), topic="modules")

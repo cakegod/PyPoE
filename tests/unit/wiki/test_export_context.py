@@ -49,6 +49,21 @@ def test_comparison_scope_changes_selection_without_expanding_release():
     assert all(other.command != job.command for other in release_jobs())
 
 
+def test_poe1_wiki_jobs_select_only_the_requested_builders():
+    from PyPoE.export.catalog import MODULES
+    from PyPoE.export.jobs import poe1_jobs
+
+    assert len(list(poe1_jobs())) == 25
+    assert [job.name for job in poe1_jobs({"gems", "items", "passives"})] == [
+        "items",
+        "passives",
+        "alt-passives",
+    ]
+    assert [job.name for job in poe1_jobs({"modules"})] == ["lua-" + k for k in MODULES[1]]
+    assert len(MODULES[1]) == 13
+    assert not list(poe1_jobs({"implicit", "ascendancies", "data"}))
+
+
 def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
     from PyPoE.export.render import ExporterResult
 

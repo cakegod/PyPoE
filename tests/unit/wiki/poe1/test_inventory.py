@@ -1,0 +1,133 @@
+"""PoE 1 wiki comparisons must use the same local builders as offline exports."""
+
+from PyPoE.export.context import DataContext
+from PyPoE.export.inventory import build_inventory
+from PyPoE.game.constants.poe1 import GEM_STYLES
+from PyPoE.game.formats.identity import Language
+from PyPoE.wiki.poe2.article import article_fields
+
+
+def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables):
+    data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
+    data.quantifiers = {}
+    data.rr = rows = dat_tables(data.specification)
+    (tmp_path / "Base.it").write_text(
+        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
+    )
+    ordinary = "Metadata/Items/Gems/SkillGemPrism"
+    vaal = "Metadata/Items/Gems/SkillGemVaalPrism"
+
+    def item(name, key, kind="Active Skill Gem"):
+        return {
+            "Id": key,
+            "Name": name,
+            "ItemClassesKey": {"Id": kind},
+            "Width": 1,
+            "Height": 1,
+            "InheritsFrom": "Base",
+            "DropLevel": 1,
+            "TagsKeys": [],
+            "Implicit_ModsKeys": [],
+            "TalismanEnchants": [],
+            "ItemVisualIdentity": {"DDSFile": ""},
+        }
+
+    rows.add(
+        "BaseItemTypes.dat64",
+        item("Prism", ordinary),
+        item("Vaal Prism", vaal),
+        item("Other", "Metadata/Other", "Other"),
+    )
+    effects = rows.add(
+        "GrantedEffects.dat64", *({"Id": key} for key in ("Prism", "Split", "VaalPrism"))
+    )
+    primary, split, vaal_skill = effects
+    rows.add(
+        "GrantedEffectsPerLevel.dat64",
+        *(
+            {"GrantedEffect": skill, "Level": level, "PlayerLevelReq": level}
+            for skill in effects
+            for level in [1, 2]
+        ),
+    )
+    rows.add(
+        "ItemExperiencePerLevel.dat64",
+        {"ItemExperienceType": 1, "Experience": 5, "ItemCurrentLevel": 1},
+    )
+    base = {
+        "Name": "",
+        "GemTags": [],
+        "GrantedEffect": primary,
+        "GrantedEffectHardmode": {"Id": "PrismHard"},
+        "GrantedEffect2": None,
+        "GrantedEffect2Hardmode": None,
+        "ItemColor": GEM_STYLES.DEFAULT,
+    }
+    variants = rows.add(
+        "GemEffects.dat64",
+        base,
+        dict(
+            base,
+            Name="Prism of Splitting",
+            GrantedEffect=split,
+            ItemColor=GEM_STYLES.TRANSFIGURED_X,
+        ),
+        dict(base, GrantedEffect=vaal_skill, GrantedEffect2=primary),
+    )
+    gem = {
+        "StrengthRequirementPercent": 40,
+        "DexterityRequirementPercent": 60,
+        "IntelligenceRequirementPercent": 100,
+        "ItemExperienceType": 1,
+    }
+    rows.add(
+        "SkillGems.dat64",
+        dict(
+            gem,
+            BaseItemTypesKey=0,
+            GemVariants=variants[:2],
+            VaalVariant_BaseItemTypesKey={"Id": vaal},
+        ),
+        dict(gem, BaseItemTypesKey=1, GemVariants=variants[1:][::-1], IsVaalVariant=True),
+    )
+    inventory = build_inventory(data, {"items", "gems"}, tmp_path, "", debug=True)
+    assert not inventory.failures
+    assert [page.title for page in inventory.pages["items"]] == ["Other"]
+    gems = inventory.pages["gems"]
+    assert [(page.title, page.identity[1]) for page in gems] == [
+        ("Prism", ordinary + "#Prism"),
+        ("Prism of Splitting", ordinary + "#Split"),
+        ("Vaal Prism", vaal + "#VaalPrism"),
+    ]
+    assert article_fields(gems[1].text)["base_item_id"] == ordinary
+    assert article_fields(gems[0].text)["ruthless_skill_id"] == "PrismHard"
+    assert article_fields(gems[2].text)["secondary_skill_id"] == "Prism"
+    selected = build_inventory(
+        data, {"gems"}, tmp_path, "", targets={"gems": {ordinary + "#Split"}}
+    )
+    assert not selected.failures
+    assert selected.pages == {"gems": [gems[1]]}
+
+
+def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
+    tmp_path, dat_tables, monkeypatch
+):
+    from PyPoE.wiki.poe1.skills import SkillParser
+
+    data = DataContext(str(tmp_path), Language("English"), game=1)
+    data.quantifiers = {}
+    data.rr = rows = dat_tables(data.specification)
+    rows.add("GrantedEffects.dat64", {"Id": "First"}, {"Id": "Next"})
+    for table in ("SkillGems", "GemEffects", "ItemExperiencePerLevel"):
+        rows.add(table + ".dat64")
+
+    def incomplete(self, gra_eff, infobox, **kwargs):
+        if gra_eff["Id"] == "First":
+            infobox["skill_id"] = "First"
+        raise ValueError("Unresolved stats")
+
+    monkeypatch.setattr(SkillParser, "_skill", incomplete)
+    inventory = build_inventory(data, {"skills"}, tmp_path, "", debug=True)
+    [page] = inventory.pages["skills"]
+    assert page.hold and "Unresolved stats" in page.hold
+    assert inventory.skipped == [("skills", "Next", "Incomplete skill Next: Unresolved stats")]

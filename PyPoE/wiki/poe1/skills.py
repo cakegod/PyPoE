@@ -285,23 +285,27 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 ]
                 max_level = len(levels) if levels else 1
 
+            hold = ""
             try:
                 self._skill(
                     gra_eff=skill, infobox=data, parsed_args=parsed_args, max_level=max_level
                 )
-            except Exception:
+            except Exception as exc:
+                hold = f"Incomplete skill {game_id(skill)}: {exc}"
                 console(
                     f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error
                 )
                 console(traceback.format_exc(), msg=Msg.error)
 
             if "skill_id" not in data:
+                r.skipped.append((game_id(skill), hold or "Missing skill level data"))
                 continue
             r.add_template(
                 1,
                 "skill",
                 data,
                 parsed_args,
+                hold=hold,
                 title="Skill:" + self._format_wiki_title(data["skill_id"]),
                 out_file="skill_%s.txt" % data["skill_id"],
             )

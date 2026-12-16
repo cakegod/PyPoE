@@ -189,6 +189,40 @@ def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(map_patch
     assert re.findall(r'area_id = "([^"]+)"', atlas.stdout) == ["Temple", "UniqueTemple"]
 
 
+def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
+    map_patch, poe1_tables, exporter_cli, tmp_path
+):
+    from PyPoE.export.context import DataContext
+    from PyPoE.export.inventory import build_inventory
+    from PyPoE.game.formats.identity import Language
+
+    root, _ = poe1_tables
+    context = DataContext(str(root), Language("English"), map_patch, game=1)
+    topics = {"maps", "map-series", "atlas-nodes"}
+    inventory = build_inventory(context, topics, tmp_path, "", series_id="Necropolis")
+    assert not inventory.failures
+    assert set(inventory.pages) == topics
+    [legacy] = inventory.pages["maps"]
+    assert legacy.title.startswith("Map:Vaal Temple Map")
+    assert legacy.identity == ("maps", "Metadata/Items/Maps/MapWorldsVaalTemple#Necropolis")
+    [series] = inventory.pages["map-series"]
+    [atlas] = inventory.pages["atlas-nodes"]
+    assert series.title == "Module:Atlas/map series"
+    assert atlas.title == "Module:Atlas/nodes_Necropolis"
+    for draft, args in (
+        (legacy, ["--all", "--series-id", "Necropolis"]),
+        (series, ["--kind", "series"]),
+        (atlas, ["--kind", "atlas", "--series-id", "Necropolis"]),
+    ):
+        local = exporter_cli("map", "export", "--quiet", "--patch", map_patch, *args)
+        assert draft.game == 1 and draft.text == local.stdout.strip()
+    targets = {"maps": {"Metadata/Items/Maps/MapKeyBeach#Faridun"}}
+    current = build_inventory(context, {"maps"}, tmp_path, "", targets=targets)
+    [beach] = current.pages["maps"]
+    assert beach.title == "Beach Map"
+    assert beach.identity[1] in targets["maps"]
+
+
 @pytest.mark.parametrize(
     ("selection", "status", "hint"),
     [

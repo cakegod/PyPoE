@@ -70,19 +70,20 @@ def apply_choice(row: dict, choices: dict[str, str]) -> dict:
     """Keep the original plan intact. Pin both the new article and the upload in the review."""
     from PyPoE.wiki.release.selection import Upload
 
+    if row["topic"] not in SHARED_ICON_TOPICS:
+        return row
     files = Upload.for_article(row)
-    selected = [file for file in files if file.sha256 in choices]
+    selected = [
+        file for file in files if file.sha256 in choices and is_shared_icon(row["topic"], file.name)
+    ]
     if not selected:
         return row
-    if len(selected) != 1 or row["topic"] not in SHARED_ICON_TOPICS:
+    if len(selected) != 1:
         raise ValueError(f"Ambiguous shared icon for {row['title']}.")
     file = selected[0]
     target = choices[file.sha256]
     fields = ArticleTemplate.read(row["after"]).fields
-    if (
-        not is_shared_icon(row["topic"], file.name)
-        or file_name(asset_stem(fields.get("name", "")) + SUFFIX) != file.name
-    ):
+    if file_name(asset_stem(fields.get("name", "")) + SUFFIX) != file.name:
         raise ValueError(f"Cannot change the default icon for {row['title']}.")
     return {
         **row,

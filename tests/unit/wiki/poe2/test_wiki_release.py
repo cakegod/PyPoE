@@ -2135,3 +2135,12 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(wi
     assert attempted["status"] == "attempted" and finished["status"] == "verified"
     assert attempted["approval"] == finished["approval"] == approval.digest
     assert publish_approval(approval) == 0 and wiki.upload_png.call_count == 1
+    publications = sorted(review.directory.parent.glob("*/report.json"))[1:]
+    assert len(publications) == 2
+    for path in publications:
+        report = Review.read(path.parent, mode="publish")
+        [outcome] = report.publication_results([row])
+        assert outcome.status == "Artwork verified"
+        assert [(d.title, d.status) for d in report.references] == [("File one.png", "verified")]
+        report.verified_files["File one.png"] = "0" * 64
+        assert report.publication_results([row])[0].status == "Unverified"

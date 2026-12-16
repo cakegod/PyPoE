@@ -337,6 +337,14 @@ class Review:
                     PublicationStatus.CURRENT,
                     "The reviewed text is already live. No edit was needed.",
                 )
+            elif (
+                original.topic == "artwork"
+                and original.uploads
+                and not problem
+                and any(f.name in self.verified_files for f in original.uploads)
+            ):
+                # A recovered upload has a file checksum, never a page revision.
+                status, detail = PublicationStatus.ARTWORK_VERIFIED, "Reviewed PNG"
             elif self.report.get("publisher_login_failed"):
                 status, detail = (
                     PublicationStatus.BLOCKED,
@@ -360,10 +368,7 @@ class Review:
                 for file in original.uploads:
                     verified = self.verified_files.get(file.name) == file.sha256
                     files.append(f"{'Verified' if verified else 'Not verified'} · {file.name}")
-                    if not verified and status in {
-                        PublicationStatus.CURRENT,
-                        PublicationStatus.PUBLISHED,
-                    }:
+                    if not verified and status in VERIFIED_STATUSES:
                         status = PublicationStatus.UNVERIFIED
                 if status == PublicationStatus.CURRENT:
                     status = PublicationStatus.ARTWORK_VERIFIED
@@ -521,7 +526,11 @@ class Review:
                     self.errors.append(f"Missing upload digest for {entry.title}.")
                     continue
                 self.verified_files[entry.title] = row["sha256"]
-            elif entry.status == "current" and "reviewed" in self.report and entry.topic != "site":
+            elif (
+                entry.status == "current"
+                and "reviewed" in self.report
+                and entry.topic not in {"site", "artwork"}
+            ):
                 self.current.add(key)
                 if self.report["mode"] == "verify":
                     entry = replace(entry, status="verified")

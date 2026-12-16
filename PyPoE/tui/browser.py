@@ -646,7 +646,12 @@ class Browser(AppearanceScreen[None]):
                 raise ValueError(
                     "Over 64 KiB. No partial cards shown. See Actions → Technical details."
                 )
-            self.review_warning = review_warning(diagnostics)
+            # Check holds before clipping terminal output; a full capture may be incomplete.
+            if len(result.stderr) >= LIMIT:
+                self.review_warning = "Export diagnostics truncated."
+            else:
+                warning = review_warning(result.stderr.decode(errors="replace"))
+                self.review_warning = _literal(warning.encode())
             self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
             card = render_infobox(kind, self.draft, selected_name=plain_text(name))
             self._card_status()
@@ -725,7 +730,7 @@ class Browser(AppearanceScreen[None]):
             yield ResourceAction("save", "Save as…", self.action_save_new, "export")
         if self.draft:
             yield ResourceAction("draft", "View wikitext", self.action_draft, "draft")
-            if self.source.game == 2 and not self.app.session.offline:
+            if self._can_check_artwork():
                 yield ResourceAction(
                     "artwork",
                     self.app.session.artwork_action,
@@ -1038,10 +1043,19 @@ class Browser(AppearanceScreen[None]):
 
             self.app.push_screen(report, remember)
 
+    def _can_check_artwork(self) -> bool:
+        return (
+            self.ready
+            and bool(self.draft)
+            and not self.review_warning
+            and self.source.game == 2
+            and not self.app.session.offline
+        )
+
     def action_artwork(self) -> None:
         from PyPoE.tui.artwork import Artwork
 
-        if self.draft:
+        if self._can_check_artwork():
             self.app.push_screen(
                 Artwork(title=self.wiki_title() or "", draft=self.draft, build=self.source.build)
             )

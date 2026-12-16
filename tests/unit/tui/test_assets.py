@@ -646,6 +646,46 @@ def test_proposed_artwork_check_runs_after_returning_from_settings(editor):
     asyncio.run(exercise())
 
 
+def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
+    from PyPoE.tui.browser import Browser
+    from PyPoE.tui.runner import LIMIT, Result
+
+    app, api = editor
+    draft = b"{{Item\n|name = Ice Nova\n}}"
+    hold = "Review Ice Nova · Missing field".encode()
+    app.gems = None
+    app.session.names[app.session.source, "gem"] = ["Ice Nova"]
+
+    async def run(argv, **kwargs):
+        return Result(0, draft, hold)
+
+    app.runner = run
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            menu = Browser("gem")
+            await app.push_screen(menu)
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            assert menu.current == ("gem", "Ice Nova")
+            for diagnostics, reason in (
+                (hold, "Missing field"),
+                (b"x" * 19000 + b"\n" + hold, "Missing field"),
+                (b"x" * LIMIT, "truncated"),
+            ):
+                menu._display_preview(menu.current, Result(0, draft, diagnostics), None)
+                assert reason in menu.review_warning
+                keys = {action.key for action in menu.available_actions()}
+                assert {"draft", "save"} <= keys and "artwork" not in keys
+                menu.action_artwork()
+                assert app.screen is menu
+            menu._display_preview(menu.current, Result(0, draft, b"Informational"), None)
+            assert "artwork" in {action.key for action in menu.available_actions()}
+            api.file_states.assert_not_called()
+
+    asyncio.run(exercise())
+
+
 def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import Result

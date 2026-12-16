@@ -99,8 +99,6 @@ class Destinations(Matches):
             for key, (title, description, _) in HOME.items():
                 if key == "settings" and session.offline:
                     description = "Language and display"
-                if key == "wiki" and session.source.game == 1:
-                    description = "Save local drafts"
                 hint = description if self.size.width >= 44 else ""
                 options.append(Option(navigation_label(key, title.ljust(15), hint), id=key))
             selected = self.section

@@ -24,7 +24,6 @@ from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
 from PyPoE.wiki.sites import SITES, Site
 
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
-LIVE_WIKI = "Live PoE2Wiki"
 ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
 
 

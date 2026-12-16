@@ -499,7 +499,7 @@ def test_local_wiki_actions_are_scoped_to_the_selected_game(
         async with app.run_test(size=(110, 32)) as pilot:
             await pilot.press(*"wiki", "enter", "slash", *"preview")
             menu = app.screen
-            assert bool(menu.actions.option_count) == (game == 2)
+            assert menu.actions.option_count
             menu.search.value = search
             await pilot.pause()
             assert menu.actions.option_count == 1
@@ -517,6 +517,51 @@ def test_local_wiki_actions_are_scoped_to_the_selected_game(
             if operand:
                 assert argv[-1] == operand
             assert isinstance(app.screen, Readout) and "Drafts saved" in app.screen.data
+
+    asyncio.run(exercise())
+
+
+def test_poe1_menu_and_confirmation_use_the_selected_wiki(editor, tmp_path):
+    from PyPoE.export.catalog import comparisons
+    from PyPoE.tui.wiki_updates import WikiTask
+    from PyPoE.wiki.sites import POE1
+
+    app, calls = editor
+    app.session.source = Source(1, tmp_path, "3.30.0.9.2")
+    app.session.offline = False
+
+    async def exercise():
+        async with app.run_test(size=(110, 32)) as pilot:
+            await pilot.press(*"wiki", "enter", "enter")
+            menu = app.screen
+            topics = comparisons(1).keys() - {"artwork"}
+            assert {o.id for o in menu.actions.options} == {f"compare:{key}" for key in topics}
+            assert POE1.live in str(menu.info.content)
+            for key in ("item", "gem", "mastery", "map-series", "module"):
+                menu.actions.restore("compare:" + key)
+                await pilot.press("enter")
+                form = app.screen
+                assert isinstance(form, WikiTask)
+                assert not {"seed", "discovery"} & {o.id for o in form.actions.options}
+                if key == "module":
+                    form.actions.restore("module")
+                    await pilot.press("enter")
+                    assert app.screen.actions.option_count == 14
+                    await pilot.press(*"heist", "enter")
+                    assert app.screen is form
+                job = form.request()
+                assert job.game == 1 and job.topic == key
+                assert job.directory.is_relative_to(POE1.state(app.session.reports))
+                assert "--create" in job.argv and "--offline" not in job.argv
+                await pilot.press("end", "enter")
+                assert "www.poewiki.net" in app.screen.message
+                assert "PoE 1" in app.screen.message
+                if key == "module":
+                    assert job.argv[job.argv.index("--module") + 1] == "heist"
+                    assert "Heist" in app.screen.message
+                await pilot.press("escape", "escape")
+                assert app.screen is menu
+            assert not calls
 
     asyncio.run(exercise())
 

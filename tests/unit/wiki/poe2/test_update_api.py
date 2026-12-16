@@ -627,6 +627,26 @@ def test_combined_artwork_lookup_carries_images_across_revision_continuations(mo
     assert request.call_args.kwargs["imcontinue"] == "next"
 
 
+@pytest.mark.parametrize("long", [True, False])
+def test_saved_script_categories_are_checked_in_the_revision_request(monkeypatch, long):
+    api = WikiAPI()
+    prefix = "長" * 45 if long else "Item"
+    bases = [Snapshot(prefix + str(i), i, 1, "old", "now") for i in range(1, 21)]
+    rows = [page(base.title, base.page_id) for base in bases]
+    rows[0]["categories"] = [{"ns": 14, "title": update_api.SCRIPT_ERRORS}]
+    request = Mock(return_value={"query": {"pages": rows}, "curtimestamp": "now"})
+    monkeypatch.setattr(api, "_request", request)
+    errors = set()
+    update_api.recheck_pages(api, bases, script_errors=errors)
+    assert errors == {bases[0].title}
+    request.assert_called_once()
+    assert request.call_args.kwargs["prop"] == "revisions|categories"
+    assert request.call_args.kwargs["clcategories"] == update_api.SCRIPT_ERRORS
+    rows[1]["categories"] = [{"title": "Category:Unrelated"}]
+    with pytest.raises(ValueError, match="category response"):
+        update_api.recheck_pages(api, bases, script_errors=set())
+
+
 def test_verification_uses_compact_ids_and_checks_titles(monkeypatch):
     api = WikiAPI()
     bases = [Snapshot("長" * 45 + str(i), i, 1, "old", "now") for i in range(1, 21)]

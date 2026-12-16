@@ -103,7 +103,12 @@ class ReleaseWriter:
 
     def _verify(self, saved: list[tuple[Change, int | None]]) -> None:
         report_progress("Rechecking saved revisions")
-        pages = recheck_pages(self.api, [change.base for change, _ in saved])
+        errors: set[str] = set()
+        pages = recheck_pages(
+            self.api,
+            [change.base for change, _ in saved],
+            script_errors=errors if any(c.base.model == "wikitext" for c, _ in saved) else None,
+        )
         failed = []
         for number, (change, revision) in enumerate(saved):
             report_progress(
@@ -122,8 +127,16 @@ class ReleaseWriter:
                     change.topic, "error", change.title, "Could not verify the saved revision"
                 )
                 failed.append(change.title)
+            elif page.title in errors:
+                # The edit exists. Keep its revision in the journal, but don't
+                # treat broken output as the next confirmed build baseline.
+                self.log.checkpoint(change, page, script_error=True)
             else:
                 self.log.checkpoint(change, page)
         self.log.baseline.commit()
         if failed:
             raise ValueError(f"Stopped after a saved revision did not match: {', '.join(failed)}")
+        if errors:
+            raise ValueError(
+                f"Stopped after the wiki reported script errors on {', '.join(sorted(errors))}"
+            )

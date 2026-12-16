@@ -170,7 +170,13 @@ class Review:
         results = []
         for original in selected:
             key = original.topic, original.title
-            if key in self.verified:
+            if key in self.verified and key in issues and issues[key].status == "error":
+                status = "Saved with errors"
+                try:
+                    detail = issues[key].detail()
+                except (OSError, ValueError, KeyError, TypeError):
+                    detail = "The edit was saved. Check the page and the wiki report."
+            elif key in self.verified:
                 status, detail = "Published", "The wiki returned the expected revision and content."
             elif key in self.current:
                 status, detail = "Current", "The reviewed text is already live. No edit was needed."

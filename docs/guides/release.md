@@ -49,6 +49,12 @@ Publishing repeats these checks on marked rows. A failed check stops the
 marked batch before any uploads or edits. Offline comparisons have no live
 reader or Cargo check. Use **Compare online** before publishing.
 
+After saving each batch, PyPoE reads back the revisions and checks whether
+the wiki lists those articles in **Pages with script errors**. A listing
+stops the next batch. **Saved with errors** includes the revision to inspect.
+The category can lag as jobs run. Check the rendered page before retrying,
+and verify representative articles even when the category is clear.
+
 ### Reviewing item descriptions
 
 The client sometimes supplies only the introduction to a tooltip. Check

@@ -327,7 +327,9 @@ class ReviewScreen(Screen[None]):
 
     def apply_publication(self, batch: list[Decision], results: list[Decision]) -> None:
         self.uncertain.update(
-            (row.topic, row.title) for row in results if row.status == "Unverified"
+            (row.topic, row.title)
+            for row in results
+            if row.status in {"Unverified", "Saved with errors"}
         )
         # A partial run can contain both edited and failed pages in plan.jsonl.
         resolved = {(row.topic, row.title) for row in results if row.status in VERIFIED_STATUSES}

@@ -5,6 +5,7 @@ from unittest.mock import Mock, call
 import pytest
 
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
+from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
 
@@ -16,7 +17,7 @@ EDITS = [Change("items", page, "new") for page in PAGES]
 def simulate():
     api = Mock()
     api.save.side_effect = lambda base, *a, **k: base.revision + 1
-    api.snapshots.side_effect = lambda titles: {
+    api.snapshots.side_effect = lambda titles, *, script_errors=None: {
         p.title: replace(p, text="new", revision=p.revision + 1) for p in PAGES if p.title in titles
     }
     return api
@@ -81,6 +82,32 @@ def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_pa
         assert not followup.propose(
             Change("items", replace(PAGES[1], revision=188, text="other"), "new")
         )
+
+
+def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_path):
+    api = simulate()
+    read = api.snapshots.side_effect
+    with ReleaseLog(tmp_path, BUILD, False) as preview:
+        assert preview.propose(EDITS[0])
+        assert preview.finish(True) == 0
+
+    def broken(titles, *, script_errors):
+        script_errors.update(titles)
+        return read(titles)
+
+    api.snapshots.side_effect = broken
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        with pytest.raises(ValueError, match="script errors on A"):
+            writer.apply([c for c in EDITS if log.propose(c)])
+        assert api.save.call_count == 1
+        assert log.last["A"]["saved"] == 102
+        assert log.counts["items"]["error"] == 1
+        assert log.finish(False) == 1
+    report = Review.read(log.directory, mode="publish")
+    [result] = report.publication_results(Review.read(preview.directory).changes)
+    assert result.status == "Saved with errors"
+    assert "Saved revision 102" in result.detail()
 
 
 def test_failed_read_back_stops_before_the_next_batch(tmp_path):

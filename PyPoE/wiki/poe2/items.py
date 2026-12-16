@@ -20,9 +20,8 @@ from PyPoE.support.names import exact_names, id_words
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
-from PyPoE.wiki.images import flask_icon
+from PyPoE.wiki.images import flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, poe2_component
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import (
@@ -129,9 +128,6 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
 
 class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
     _CLASS_KEY = "ItemClass"
-
-    # Item inventory icons are scaled down so that this is the largest dimension
-    _ICON_MAX_DIMENSION = 420
 
     _titles = TITLES
     _exclusions = EXCLUSIONS
@@ -1003,16 +999,14 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
         return pages
 
-    _resize_icon = _resize_item_icon
-
     def _get_icon_process(self, base_item_type):
         comp = base_item_type["ItemVisualIdentityKey"]["Composition"]
-        if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
 
-            def flask_icon_process(img: Image):
-                return self._resize_icon(flask_icon(img, 105, 212))
+        def process(img: Image):
+            if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
+                img = flask_icon(img, 105, 212)
+            return resize_icon(img, 420)
 
-            return flask_icon_process
-        return self._resize_icon
+        return process
 
     _shade_sigil = _shade_map_sigil

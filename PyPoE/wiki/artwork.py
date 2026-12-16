@@ -72,10 +72,15 @@ def _drafts(paths, patch):
             yield str(file), file.read_text(encoding="utf-8")
 
 
-def _render(fs, art):
+def _render(context, art):
+    fs = context.file_system
     fs.index.get_file_record(art.path)
     image = decode_dds(fs.dds(art.path))
-    if art.role == "flask":
+    if context.game == 1:
+        from PyPoE.wiki.poe1.assets import compose
+
+        image = compose(context, art, image)
+    elif art.role == "flask":
         if image.width < 315 or image.height < 212:
             raise ValueError("Not a three-layer flask texture")
         image = flask_icon(image.convert("RGBA"), 105, 212)
@@ -126,7 +131,7 @@ def _stage(
     def add(owner, art):
         name = file_name(art.name)
         owners[name].add(owner)
-        sources[name].add((art.path, art.role))
+        sources[name].add(art.source)
 
     for art in supplied:
         add("client", art)
@@ -157,7 +162,7 @@ def _stage(
                 )
             for art in found:
                 add(owner, art)
-        except ValueError as exc:
+        except (ValueError, LookupError, OSError, ParserError) as exc:
             if owner in shared_icons:
                 raise ValueError(f"Cannot verify the shared icon for {owner}: {exc}") from exc
             issues.append([owner, str(exc)])
@@ -193,17 +198,17 @@ def _stage(
         elif not sources[name]:
             row["status"] = "unmapped"
         else:
-            path, role = row["sources"][0]
+            source = row["sources"][0]
             try:
-                data, size = _render(context.file_system, Artwork(name, path, role))
+                data, size = _render(context, Artwork(name, *source))
                 if shared:
-                    for other, other_role in row["sources"][1:]:
-                        pixels, _ = _render(context.file_system, Artwork(name, other, other_role))
+                    for other in row["sources"][1:]:
+                        pixels, _ = _render(context, Artwork(name, *other))
                         if data != pixels:
                             raise ValueError("The selected icons are no longer identical.")
                     # A single verified rendering supplies the upload.
-                    row["sources"] = [(path, role)]
-            except (ValueError, OSError, ParserError, NotImplementedError) as exc:
+                    row["sources"] = [source]
+            except (ValueError, LookupError, OSError, ParserError, NotImplementedError) as exc:
                 row.update(status="unavailable", error=str(exc))
                 continue
             sha1 = hashlib.sha1(data, usedforsecurity=False).hexdigest()

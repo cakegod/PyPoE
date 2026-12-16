@@ -11,10 +11,13 @@ from unittest.mock import Mock
 import pytest
 from PIL import Image
 
+from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export.catalog import SCOPES, Scope
+from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.inventory import Inventory
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.wiki import workflow
@@ -174,8 +177,14 @@ class Wiki:
 @pytest.fixture
 def wiki(tmp_path, monkeypatch):
     wiki = Wiki(tmp_path)
+
+    class FakeAPI:
+        def __new__(cls, game):
+            assert game == 1
+            return wiki
+
     monkeypatch.setattr("PyPoE.export.inventory.build_inventory", wiki.build)
-    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", lambda game: wiki)
+    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", FakeAPI)
     return wiki
 
 
@@ -405,6 +414,47 @@ def images(wiki, monkeypatch):
     fs.dds.side_effect = dds
     wiki.upload_png = Mock(side_effect=upload)
     return files
+
+
+def test_artwork_preview_reads_the_local_mastery_export(
+    wiki, images, tmp_path, dat_tables, monkeypatch
+):
+    data = DataContext(str(tmp_path), Language("English"), BUILD, game=1)
+    data.quantifiers = {}
+    data.rr = rows = dat_tables(data.specification)
+    [mastery] = rows["PassiveSkillMasteryGroups.dat64"] = rows.add(
+        "PassiveSkillMasteryGroups.datc64",
+        {"Id": "Focus", "Art": {"InactiveIcon": "Art/Snow.dds"}, "MasteryEffects": []},
+    )
+    rows.add("PassiveSkills.datc64", {"Id": "Cold", "Name": "Winter", "MasteryGroup": mastery})
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *a, **kw: data)
+    monkeypatch.setattr("PyPoE.wiki.artwork.DataContext", lambda *a, **kw: data)
+    export = bulk_export(
+        "mastery",
+        game=1,
+        data_dir=tmp_path,
+        language="English",
+        patch=None,
+        output_dir=tmp_path / "drafts",
+    )
+    assert main_cli(export.argv) == 0
+    [draft] = export.directory.iterdir()
+    assert draft.name == "mastery_Focus.txt"
+    preview = release_preview(
+        "artwork",
+        game=1,
+        patch=BUILD.value,
+        data_dir=wiki.client,
+        state_dir=tmp_path,
+        live=True,
+        drafts=(export.directory,),
+    )
+    assert main_cli(preview.argv) == 0
+    review = Review.read(preview.directory)
+    [proposal] = review.changes
+    assert proposal.title == "File:Snow mastery icon.png"
+    assert not review.problems and not images
+    wiki.enable_edits.assert_not_called()
 
 
 @pytest.mark.parametrize("existing", [False, True])

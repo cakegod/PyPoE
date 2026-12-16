@@ -96,7 +96,8 @@ class Artwork(AppearanceScreen):
                     id="art-titles",
                 )
                 self.files = SingleInput(
-                    placeholder=".wiki file, folder or unheld .jsonl batch", id="art-drafts"
+                    placeholder=".wiki or exported .txt drafts, folder or unheld .jsonl",
+                    id="art-drafts",
                 )
                 self.mappings = SingleInput(
                     placeholder="Path to JSON file mapping PNG filenames to client textures",

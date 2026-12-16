@@ -115,7 +115,7 @@ def add_commands(actions) -> None:
         action="append",
         type=Path,
         metavar="FILE",
-        help="Check artwork in .wiki drafts or batch JSONL",
+        help="Check artwork in a draft file, a folder of .wiki or exported .txt drafts, or unheld JSONL",
     )
     compare.add_argument(
         "--mapping",

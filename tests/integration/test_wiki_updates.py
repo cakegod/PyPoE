@@ -295,6 +295,20 @@ def test_pinned_mod_release(client, tmp_path):
             assert fields[f"spawn_weight{n}_tag"] == tag["Id"], page.title
             assert int(fields[f"spawn_weight{n}_value"]) == value, page.title
         assert f"spawn_weight{len(weights) + 1}_tag" not in fields
+    wagers = {r["HASH16"]: r["DisplayText"] for r in context.rr["UltimatumWagerTypes.dat"]}
+    wager_mods = [
+        row
+        for row in context.rr["Mods.dat"]
+        if row["Stat1"] and row["Stat1"]["Id"] == "ultimatum_wager_type_hash"
+    ]
+    assert len(wager_mods) == 20
+    for row in wager_mods:
+        assert row["Stat1Min"] == row["Stat1Max"]
+        assert wagers[row["Stat1Min"] & 0xFFFF] in mods[row["Id"]].text
+    assert "Soulflame of Steel" in mods["SoulEntrapmentSoulIdentity"].text
+    assert "all &lt;Skill Name&gt; Skills" in mods["UniqueJewelSpecificSkillLevelBonus1"].text
+    assert "Legacy of &lt;Utility Flask&gt;" in mods["UniqueMagesLegacy01"].text
+    assert all("Legacy of Legacy of" not in p.text and "[]" not in p.text for p in mods.values())
     strength = mods["Strength1"]
     f = ArticleTemplate.read(strength.text, "Mod").fields
     assert (f["stat1_id"], f["stat1_min"], f["stat1_max"]) == ("additional_strength", "5", "8")

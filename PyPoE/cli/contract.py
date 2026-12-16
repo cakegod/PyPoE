@@ -159,6 +159,7 @@ def bulk_export(
     format: str = "wikitext",
     module: str | None = None,
     series_id: str | None = None,
+    alternate: bool = False,
     config: str | Path | None = None,
 ) -> BulkExport:
     """Save local drafts independently of a wiki comparison."""
@@ -169,6 +170,8 @@ def bulk_export(
         raise ValueError(f"No bulk export for {topic} in PoE {game}.")
     if format not in formats:
         raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
+    if alternate and topic != "passive":
+        raise ValueError("Only passive skills have an alternate tree.")
     if topic == "module" and module not in module_names(game):
         raise ValueError(f"Choose a Lua module available for PoE {game}.")
     if topic != "module" and module is not None:
@@ -210,6 +213,7 @@ def bulk_export(
             "export",
             "--offline",
             *selector,
+            *(("--alternate",) if alternate else ()),
             *_option("--series-id", series_id),
             *_option("--config", local_path(config, "profile") if config else None),
             *(("--exclude-gems",) if game == 1 and topic == "item" else ()),

@@ -337,6 +337,7 @@ class WikiTask(AppearanceScreen[str | None]):
         self.direct = direct
         self.module = module
         self.series_id: str | None = None
+        self.alternate = False
         if export:
             self.help_text = (
                 "Save drafts creates a new local folder and never overwrites existing files. "
@@ -518,6 +519,9 @@ class WikiTask(AppearanceScreen[str | None]):
                 rows.append(
                     field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
                 )
+            if self.topic == "passive" and self.source.game == 1:
+                tree = "Alternate" if self.alternate else "Regular"
+                rows.append(field("tree", "switch", "Tree", tree, "Switch tree"))
         else:
             info = "English · No wiki edits"
             if self.live:
@@ -710,6 +714,9 @@ class WikiTask(AppearanceScreen[str | None]):
                 ActionMenu("Lua group", groups, kind="module", initial=self.module or "all"),
                 self.set_module,
             )
+        elif key == "tree":
+            self.alternate = not self.alternate
+            self.refresh_mode("tree")
         elif key == "format":
             self.formats = self.formats[1:] + self.formats[:1]
             self.refresh_mode("format")
@@ -816,6 +823,7 @@ class WikiTask(AppearanceScreen[str | None]):
                 format=self.formats[0],
                 module=self.module,
                 series_id=self.series_id,
+                alternate=self.alternate,
                 config=self.app.session.path if self.use_profile else None,
             )
             if export.directory.exists() or export.directory.is_symlink():

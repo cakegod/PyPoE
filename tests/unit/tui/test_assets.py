@@ -577,6 +577,63 @@ def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
     asyncio.run(exercise())
 
 
+def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
+    from PyPoE.tui.browser import Browser
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.manage import Manage
+    from PyPoE.tui.runner import Result
+
+    app, api = editor
+    session = app.session
+
+    async def run(argv, **kwargs):
+        return Result(0, b"{{Item\n|name = Ice Nova\n}}\n", b"")
+
+    app.runner = run
+    app.gems = None
+    for kind in ("gem", "item", "unique", "table"):
+        session.names[(session.source, kind)] = ["Ice Nova"] if kind == "gem" else []
+    screen = Browser("all")
+
+    async def exercise():
+        async with app.run_test(size=(120, 36)) as pilot:
+            await app.push_screen(screen)
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            await pilot.press("enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+
+            def colors():
+                lines = screen._compositor.render_strips()
+                header = next(line for line in lines if "All resources" in line.text)
+                action = next(line for line in lines if "Save as…" in line.text)
+
+                def color(line, text):
+                    segment = next(item for item in line if text in item.text)
+                    assert segment.style is not None and segment.style.color is not None
+                    return segment.style.color.get_truecolor().hex
+
+                return color(header, icon_slot("all")), color(action, "Save as…")
+
+            before = colors()
+            assert before == (semantic_color("all"), semantic_color("save"))
+            await pilot.press("f2")
+            menu = app.screen
+            assert isinstance(menu, Manage) and menu.settings
+            menu.actions.restore("theme")
+            await pilot.press("enter", "end", "enter")
+            await pilot.pause()
+            assert app.screen is screen and session.theme == "contrast"
+            after = colors()
+            assert after == (semantic_color("all"), semantic_color("save"))
+            assert after != before
+
+    asyncio.run(exercise())
+    api.snapshots.assert_not_called()
+
+
 def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import Result

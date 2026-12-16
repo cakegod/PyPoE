@@ -25,6 +25,7 @@ from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.icons import icon_style
 from PyPoE.tui.readout import plain_text
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
@@ -82,7 +83,8 @@ class Artwork(Screen):
             self.help_text = "Check artwork reads PoE2Wiki for the listed drafts. No uploads. If the check fails, retry here or return to change the selection. Settings → Game bundles controls downloads."
         elif offline:
             self.help_text = "Enter a saved artwork folder or its plan.json file to preview local PNGs. No wiki access or uploads offline."
-        yield HeaderLine("Open saved artwork" if offline else "Check artwork", "wiki")
+        self.header = HeaderLine("Open saved artwork" if offline else "Check artwork", "wiki")
+        yield self.header
         with VerticalScroll(id="art-form", can_focus=False) as self.form:
             if self.proposed:
                 articles = [row.title for row in self.decisions] or [
@@ -140,10 +142,19 @@ class Artwork(Screen):
         )
 
     def on_screen_resume(self):
-        if self.is_mounted and not self.app.session.offline:
+        if not self.is_mounted:
+            return
+        if self.icons != icon_style() or self.theme != self.app.theme:
+            self.icons = icon_style()
+            self.theme = self.app.theme
+            self.header.refresh_icon()
+            self.status.refresh()
+        if not self.app.session.offline:
             self.refresh_actions()
 
     def on_mount(self):
+        self.icons = icon_style()
+        self.theme = self.app.theme
         self.refresh_actions()
         if self.proposed:
             # The originating action already named the scope and online read.

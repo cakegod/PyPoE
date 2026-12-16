@@ -13,6 +13,7 @@ from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
+from PyPoE.tui.icons import icon_style
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
@@ -297,6 +298,7 @@ class History(Choices):
     def __init__(self) -> None:
         super().__init__()
         self.files: dict[str, tuple[Path, Path | None]] = {}
+        self.labels: dict[str, NavigationLabel] = {}
 
     def on_mount(self) -> None:
         self.root = self.app.session.reports
@@ -374,6 +376,11 @@ class History(Choices):
         rows = list(self.rows)
         rows.append(("root", "Choose another reports folder…", "history releases"))
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
+
+    def on_screen_resume(self) -> None:
+        if self.icons != icon_style() or self.theme != self.app.theme:
+            self.labels.clear()
+        super().on_screen_resume()
 
     def set_root(self, path: Path | None) -> None:
         if path is not None:

@@ -27,7 +27,7 @@ from PyPoE.tui.chrome import (
 )
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
-from PyPoE.tui.icons import icon_slot
+from PyPoE.tui.icons import icon_slot, icon_style
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
@@ -272,6 +272,11 @@ class WikiUpdates(Choices):
         if self.section == "compare" and self.app.session.source.game != 2:
             self.dismiss()
         elif hasattr(self, "actions"):
+            if self.icons != icon_style() or self.theme != self.app.theme:
+                self.icons = icon_style()
+                self.theme = self.app.theme
+                self.header.refresh_icon()
+                self.status.refresh()
             self.refresh_choices()
 
     def choose(self, key: str) -> None:
@@ -395,6 +400,8 @@ class WikiTask(Screen[str | None]):
         return folder
 
     def on_mount(self) -> None:
+        self.icons = icon_style()
+        self.theme = self.app.theme
         self.refresh_mode()
         if (
             self.direct
@@ -407,9 +414,14 @@ class WikiTask(Screen[str | None]):
         if not self.is_mounted or self.busy:
             return
         source = self.app.session.source
-        if self.source.language != source.language and self.source.game == source.game:
+        changed_source = self.source.language != source.language and self.source.game == source.game
+        if changed_source or self.icons != icon_style() or self.theme != self.app.theme:
             current = self.actions.highlighted_option
             self.source = source
+            self.icons = icon_style()
+            self.theme = self.app.theme
+            self.header.refresh_icon()
+            self.status.refresh()
             self.refresh_mode(current.id if current and current.id else "run")
 
     def on_resize(self) -> None:

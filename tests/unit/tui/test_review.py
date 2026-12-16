@@ -8,6 +8,8 @@ import pytest
 
 from PyPoE.wiki.poe2.publishing.release.review import Review
 
+from . import action_label, highlighted
+
 BUILD = "1.0.0.2.8"
 
 
@@ -167,13 +169,14 @@ def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
             ]
             assert len({label for _, label, _ in history.rows}) == len(history.rows)
             await pilot.press("down", "down")
-            key = history.actions.highlighted_option.id
-            assert history.files[key][1].stem == "reviewed-10"
+            key = highlighted(history.actions).id
+            path = history.files[key][1]
+            assert path and path.stem == "reviewed-10"
             await pilot.press(*"mods", "escape")
             (last / "reviewed-12.jsonl").touch()
             history.scan()
             await pilot.pause()
-            assert history.files[history.actions.highlighted_option.id][1].stem == "reviewed-10"
+            assert history.files[highlighted(history.actions).id][1] == path
 
     asyncio.run(exercise())
 
@@ -230,6 +233,7 @@ def test_mark_only_visible_rows_restore_search_and_warning_positions(shell):
     screen = ReviewScreen(review, 0, history=True)
 
     def title():
+        assert screen.results.highlighted is not None
         return screen.entries[screen.start + screen.results.highlighted].title
 
     async def exercise():
@@ -283,15 +287,16 @@ def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
         async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(screen)
             await pilot.press("space", "right", "down", "space")
-            assert screen.batch_actions.highlighted_option.id == route
+            assert highlighted(screen.batch_actions).id == route
             await pilot.press(*"000", "down")
-            assert screen.batch_actions.highlighted_option.id == "show"
+            assert highlighted(screen.batch_actions).id == "show"
             await pilot.press("tab", "enter")
             assert screen.results.has_focus and not screen.search.display
+            assert screen.results.highlighted is not None
             assert screen.entries[screen.start + screen.results.highlighted].title == "Mod 101"
             await pilot.press("x", "down", "enter")
             assert not screen.results.option_count and screen.search.has_focus
-            assert screen.batch_actions.highlighted_option.id == "show"
+            assert highlighted(screen.batch_actions).id == "show"
             assert shell.screen is screen and not shell.write_task
             assert not list(folder.glob("reviewed*"))
             await pilot.press("tab", "enter")
@@ -475,7 +480,7 @@ def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, damage
         async with shell.run_test(size=(102, 30)) as pilot:
             await shell.push_screen(form)
             await pilot.pause()
-            assert form.actions.highlighted_option.id == "run"
+            assert highlighted(form.actions).id == "run"
             if damage in {"symlinked-parent", "symlinked-root"}:
                 directory = (
                     original.parent if damage == "symlinked-parent" else session.wiki_cache.parent
@@ -488,7 +493,7 @@ def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, damage
                 if damage == "symlink":
                     original.symlink_to(replacement)
             await pilot.press("enter")
-            assert form.actions.highlighted_option.id == "copies"
+            assert highlighted(form.actions).id == "copies"
             assert "unavailable" in str(form.status.content)
             assert not form.live and not shell.write_task
             await pilot.press("enter", "escape")
@@ -674,7 +679,7 @@ def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
             await shell.push_screen(screen)
             await pilot.press("space", "tab", "down", "right")
             assert screen.start == 0
-            assert screen.batch_actions.highlighted_option.id == "warnings"
+            assert highlighted(screen.batch_actions).id == "warnings"
             await pilot.press("enter")
             assert screen.mode == "warnings"
             await pilot.press("escape")
@@ -855,10 +860,7 @@ def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
             await shell.push_screen(screen)
             await pilot.press("space", "down", "space", "tab")
             assert "artwork" not in [o.id for o in screen.batch_actions.options]
-            assert (
-                screen.batch_actions.highlighted_option.prompt.label
-                == "Publish 1 article and upload 1 PNG…"
-            )
+            assert action_label(screen.batch_actions) == "Publish 1 article and upload 1 PNG…"
             await pilot.press("enter")
             dialog = shell.screen
             assert isinstance(dialog, PublishBatch) and dialog.actions.highlighted == 0

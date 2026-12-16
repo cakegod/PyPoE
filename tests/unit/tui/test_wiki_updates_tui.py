@@ -19,6 +19,8 @@ from PyPoE.wiki.poe2.publishing import update_api
 from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
+from . import action_label
+
 
 @pytest.fixture
 def editor(tmp_path, monkeypatch):
@@ -367,7 +369,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             await pilot.press("tab", "enter", "shift+tab")
             assert len(screen.chosen) == 2
             await pilot.press(*"test2")
-            assert screen.batch_actions.get_option("show").prompt.label == "Show 1 hidden mark"
+            assert action_label(screen.batch_actions, "show") == "Show 1 hidden mark"
             await pilot.press("escape")
             await pilot.press("space", "tab")
             if live:

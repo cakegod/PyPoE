@@ -12,6 +12,8 @@ from PIL import Image
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI
 
+from . import action_label, highlighted
+
 pytest.importorskip("textual")
 
 
@@ -253,24 +255,22 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             await pilot.pause()
             actions = screen.batch_actions
             await pilot.press("tab", "down", "down", "enter")
-            assert (
-                len(screen.chosen) == 2 and actions.highlighted_option.prompt.label == "Unmark all"
-            )
+            assert len(screen.chosen) == 2 and action_label(actions) == "Unmark all"
             await pilot.press("enter")
-            assert not screen.chosen and actions.highlighted_option.prompt.label == "Mark all"
+            assert not screen.chosen and action_label(actions) == "Mark all"
             await pilot.press("up", *"unmatched")
             assert "artwork" not in {o.id for o in actions.options}
             await pilot.press("tab")
-            assert actions.has_focus and not actions.highlighted_option.disabled
+            assert actions.has_focus and not highlighted(actions).disabled
             await pilot.press("up")
             assert screen.search.has_focus
             await pilot.press("escape", "tab", *"ice upda")
             assert screen.search.has_focus and screen.entries == [review.changes[0]]
             await pilot.press("escape", "down", "space", *"Ice")
-            assert actions.get_option("show").prompt.label == "Show 1 hidden mark"
-            assert actions.get_option("artwork").prompt.label.endswith("all marks")
+            assert action_label(actions, "show") == "Show 1 hidden mark"
+            assert action_label(actions, "artwork").endswith("all marks")
             await pilot.press("tab", "end", "up")
-            assert actions.has_focus and actions.highlighted_option.id == "artwork"
+            assert actions.has_focus and highlighted(actions).id == "artwork"
             assert "Local bundles only" in str(actions.get_option("artwork").prompt)
             await pilot.press("f2")
             app.screen.actions.restore("artwork_bundles")
@@ -398,9 +398,9 @@ def test_upload_actions_toggle_all_reveal_hidden_and_guard_unsent_marks(editor, 
             assert screen.marked == {"Key.png"}
             await pilot.press("enter")
             assert screen.marked == {"Key.png", "Orb.png"}
-            assert actions.highlighted_option.prompt.label == "Unmark all"
+            assert action_label(actions) == "Unmark all"
             await pilot.press("enter")
-            assert not screen.marked and actions.highlighted_option.prompt.label == "Mark all"
+            assert not screen.marked and action_label(actions) == "Mark all"
             assert borders() == layout
             await pilot.press("shift+tab", "space", "o", "r", "b", "down")
             assert screen.hidden == {"Key.png"}
@@ -726,7 +726,7 @@ def test_artwork_filter_navigation_matches_article_review(editor, folder):
             assert any("0 of 3 files" in line.text for line in screen._compositor.render_strips())
             await pilot.press("tab")
             assert screen.actions.has_focus and screen.actions.highlighted_option.id == "show"
-            assert screen.actions.highlighted_option.prompt.label == "Show 1 hidden mark"
+            assert action_label(screen.actions) == "Show 1 hidden mark"
             await pilot.press("enter")
             assert not screen.search.display and screen.matches.has_focus
             assert screen.current["name"] == "Orb.png"
@@ -776,7 +776,7 @@ def test_source_notes_can_be_read_even_without_any_file_rows(editor, folder):
             screen = AssetReview(folder)
             await app.push_screen(screen)
             await pilot.pause()
-            assert screen.actions.has_focus and screen.actions.highlighted_option.id == "notes"
+            assert screen.actions.has_focus and highlighted(screen.actions).id == "notes"
             await pilot.press("enter")
             assert isinstance(app.screen, Readout) and "Example: No source" in app.screen.data
 

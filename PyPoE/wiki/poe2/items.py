@@ -320,11 +320,16 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                     infobox[prefix + "max_level"] = min(maximum, INHERENT_SKILL_MAX_LEVEL)
         return True
 
+    def _item_issue(self, reason: str) -> None:
+        if self.page_issues is None:
+            raise ValueError(reason)
+        self.page_issues.append(reason)
+
     def _type_level(self, infobox, base_item_type):
         level = base_item_type["DropLevel"]
         required = REQUIRED_LEVEL_BY_ID.get(game_id(base_item_type), level)
         if required != level:
-            self.page_issues.append(
+            self._item_issue(
                 f"Required level {required} is a manual exception to client drop level {level}"
             )
             # Neither the disputed override nor DropLevel proves a requirement.
@@ -767,7 +772,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             level = base_item_type["DropLevel"]
             infobox["drop_level"] = level
             if m_id in DROP_LEVEL_BY_ID and DROP_LEVEL_BY_ID[m_id] != level:
-                self.page_issues.append(
+                self._item_issue(
                     f"Client drop level {level} conflicts with manual value {DROP_LEVEL_BY_ID[m_id]}"
                 )
 
@@ -807,7 +812,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         if class_id == "Belt" and not any(
             i.startswith("BeltImplicitCharmSlots") for i in implicits
         ):
-            self.page_issues.append("No explicit charm-slot implicit on this belt in BaseItemTypes")
+            self._item_issue("No explicit charm-slot implicit on this belt in BaseItemTypes")
         for i, mod in enumerate(implicits, 1):
             infobox[f"implicit{i}"] = mod
         return ot

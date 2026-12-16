@@ -523,7 +523,7 @@ def test_image_index_follows_continuation_and_uses_display_names(monkeypatch):
     api = WikiAPI()
     api.list_limit = 5000
     more = {"aicontinue": "Second_file.png", "continue": "-||"}
-    replies = [
+    replies: list[dict] = [
         {
             "batchcomplete": True,
             "query": {"allimages": [{"ns": 6, "title": "File:" + name, "sha1": digest}]},
@@ -610,8 +610,8 @@ def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(monkeypa
 def test_combined_artwork_lookup_carries_images_across_revision_continuations(monkeypatch):
     api = WikiAPI()
     api.list_limit = 5000
-    rows = [page("A", 1), {"title": "A", "ns": 0, "pageid": 1}]
-    responses = []
+    rows: list[dict] = [page("A", 1), {"title": "A", "ns": 0, "pageid": 1}]
+    responses: list[dict] = []
     for row, name in zip(rows, ["First", "Second"], strict=True):
         row["images"] = [{"title": f"File:{name}.png"}]
         responses.append({"query": {"pages": [row]}, "curtimestamp": "now"})
@@ -619,7 +619,8 @@ def test_combined_artwork_lookup_carries_images_across_revision_continuations(mo
     request = Mock(side_effect=responses)
     monkeypatch.setattr(api, "_request", request)
     links = set()
-    assert api.snapshots(["A"], images=links)["A"].revision == 11
+    first = api.snapshots(["A"], images=links)["A"]
+    assert first and first.revision == 11
     assert links == {("A", "First.png"), ("A", "Second.png")}
     assert request.call_args.kwargs["prop"] == "revisions|images"
     assert request.call_args.kwargs["imlimit"] == 5000
@@ -633,7 +634,8 @@ def test_verification_uses_compact_ids_and_checks_titles(monkeypatch):
     request = Mock(return_value={"query": {"pages": rows}, "curtimestamp": "now"})
     monkeypatch.setattr(api, "_request", request)
     pages = update_api.recheck_pages(api, bases)
-    assert pages[bases[0].title].revision == 11
+    first = pages[bases[0].title]
+    assert first and first.revision == 11
     assert request.call_count == 1
     assert request.call_args.kwargs["pageids"] == "|".join(str(i) for i in range(1, 21))
     rows[0]["title"] = "Moved"

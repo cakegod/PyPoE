@@ -13,6 +13,8 @@ from PyPoE.tui.browser import Browser
 from PyPoE.tui.feedback import activity_text
 from PyPoE.tui.icons import ICONS, icon, icon_slot
 from PyPoE.tui.manage import Manage
+from PyPoE.tui.readout import Readout
+from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
 from PyPoE.tui.wiki_updates import WikiTask
@@ -95,7 +97,7 @@ def test_compact_search_scope_and_failed_preview():
             assert "Unique items and tables only" in text and "Game data" in text
             assert "Enter" not in text and text.count("No matches") == 1
             await pilot.press("enter")
-            assert app.screen.search.has_focus
+            assert isinstance(app.screen, Browser) and app.screen.search.has_focus
             await pilot.press("escape", "a")
             await app.workers.wait_for_complete()
             await pilot.pause()
@@ -151,6 +153,7 @@ def test_transfer_feedback_is_visible_during_protected_write():
                 await pilot.resize_terminal(250, 48)
                 await pilot.pause(0.35)
                 assert "[#####-----]" in screen_text(app)
+                assert isinstance(app.screen, Manage)
                 assert app.screen.message.region.width <= 96
                 line = next(
                     line for line in screen_text(app).splitlines() if "Downloading file" in line
@@ -654,6 +657,7 @@ def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_
             await pilot.press("end", "enter")
             assert "Save failed" in screen_text(app) and session.language_warning
             await pilot.press("f1")
+            assert isinstance(app.screen, Readout)
             assert "settings file" in str(app.screen.content_text.content)
             session.path = profile
             await pilot.press("escape", "enter")
@@ -743,6 +747,7 @@ def test_help_keeps_search_actions_out_of_selected_item():
             await pilot.press("tab")
             assert app.search.has_focus
             await pilot.press("f1")
+            assert isinstance(app.screen, Readout)
             navigation, global_keys = str(app.screen.data).split("\n\n")[:2]
             assert navigation == "Navigation\nEnter Open\n↓ List\nEsc Back"
             assert "Selected item" not in str(app.screen.data)
@@ -816,9 +821,11 @@ def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_p
             await pilot.pause()
             await app.workers.wait_for_complete()
             await pilot.pause()
+            assert isinstance(app.screen, Browser)
             assert app.screen.actions.has_focus and app.screen.current == ("unique", "Mjölner")
             assert "Needs review" in screen_text(app) and "Unverified" in screen_text(app)
             await pilot.press("enter")
+            assert isinstance(app.screen, SaveNew)
             app.screen.destination.value = "saved.wiki"
             await pilot.press("enter", "down", "enter")
             assert "Needs review" in screen_text(app) and "Rechecked" in screen_text(app)
@@ -849,6 +856,7 @@ def test_topic_shortcuts_follow_labels_not_terminal_edges():
                 assert screen.actions.region.width <= 55
             assert len(columns) == 1 and columns.pop() < 36
             await pilot.press("f1")
+            assert isinstance(app.screen, Readout)
             assert "Selected item\nEnter Configure" in app.screen.data
 
     asyncio.run(exercise())
@@ -862,6 +870,7 @@ def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path
         async with app.run_test(size=(102, 30)) as pilot:
             await pilot.press("f2")
             menu = app.screen
+            assert isinstance(menu, Manage)
             menu.actions.highlighted = menu.actions.get_option_index("icons")
             await pilot.press("enter", "enter")
             assert "Minimal" in screen_text(app)
@@ -872,6 +881,7 @@ def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path
             assert "Enter Open" in screen_text(app)
             await pilot.press("f2")
             menu = app.screen
+            assert isinstance(menu, Manage)
             menu.actions.highlighted = menu.actions.get_option_index("icons")
             await pilot.press("enter")
             assert "Nerd Font" in screen_text(app)
@@ -906,6 +916,7 @@ def test_filtered_command_labels_have_one_effect_and_a_local_key():
             row = menu.actions.render_line(0).text
             assert row.count("Retry") == 1 and row.index("Enter") < 40
             await pilot.press("f1")
+            assert isinstance(app.screen, Readout)
             assert "Selected item\nEnter Retry" in app.screen.data
 
     asyncio.run(exercise())

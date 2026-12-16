@@ -137,6 +137,7 @@ def test_pinned_item_release(client, tmp_path, game_build):
     # Match the source by ID, never by the localized or disambiguated title.
     bases = {row["Id"]: row for row in context.rr["BaseItemTypes.dat"]}
     for page in pages:
+        assert page.key is not None
         row = bases[page.key.metadata]
         fields = article_fields(page.text)
         assert fields["name"] == row["Name"], page.title
@@ -582,6 +583,7 @@ def test_pinned_table_reader(catalog, client, lua, tmp_path):
                 for key, *values in records:
                     rebuilt.extend(struct.pack("<I", key))
                     for text in values[:4]:
+                        assert isinstance(text, str)
                         rebuilt.extend((text + "\0").encode("utf-16-le"))
                     rebuilt.extend(struct.pack("<III", *values[4:]))
                 assert rebuilt == raw

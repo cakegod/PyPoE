@@ -256,12 +256,13 @@ def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
 
     monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
     monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
+    api = Mock(reader_name="Test")
     reader = ReaderLogin(
         "Test@Editor",
         "generated-test-password",
         500,
         frozenset({"edit"}),
-        api=Mock(reader_name="Test"),
+        api=api,
     )
     with pytest.raises(ValueError, match="cannot create"):
         PublisherLogin.resolve(reader, create=True)
@@ -332,17 +333,17 @@ else:
 """
     from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
 
-    reader.api._reader = "Test"
-    reader.api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(reader.api)
-    reader.api._request.side_effect = [
+    api._reader = "Test"
+    api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(api)
+    api._request.side_effect = [
         {"parse": {}},
         {"query": {"userinfo": {"name": "Test"}, "tokens": {"csrftoken": "local-only"}}},
         WikiRefusal("editconflict", "Changed"),
     ]
     result = asyncio.run(runner.run_publication(request, publisher))
     assert result.returncode == 0, result.stderr
-    assert reader.api._request.call_count == 3
-    assert reader.api._request.call_args.kwargs.get("token") == "local-only"
+    assert api._request.call_count == 3
+    assert api._request.call_args.kwargs.get("token") == "local-only"
     approved.write_bytes(b" " + approved.read_bytes())
     with pytest.raises(ValueError, match="file changed"):
         asyncio.run(runner.run_publication(request, publisher))

@@ -30,7 +30,7 @@ def test_session_reused_and_closed_on_switch_and_sign_out(reader):
         reader.request("GET", {"action": "query"}, publishing=False)
     other = app.reader
     app.reader = None
-    assert other.closed and not other.password
+    assert other is not None and other.closed and not other.password
 
 
 @pytest.mark.parametrize("outcome", ["ok", "rejected", "changed", "failed", "twice"])
@@ -164,6 +164,7 @@ def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
     report = json.loads((output / "report.json").read_text())
     assert report["pages"] == 1 and report["read_batch_limit"] == 500
     assert logins == ["Alice@Wiki"]
+    assert reader.api is not None
     assert len(reads) >= 3 and set(reads) == {reader.api.session}
     reader.close()
     assert events and not any("Signing in" in event.phase for event in events)

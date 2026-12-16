@@ -317,7 +317,7 @@ def _compare(
     console("Matching wiki pages to game data…")
     check_files = (
         live
-        and bool(topics & ARTWORK_TOPICS)
+        and bool(topics & ARTWORK_TOPICS[opts.game])
         and (
             not approval
             or (selection and any(e.uploads or e.reuse_icon for e in selection.pending.values()))

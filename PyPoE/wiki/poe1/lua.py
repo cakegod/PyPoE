@@ -57,7 +57,7 @@ class LuaFormatter:
         return '"%s"' % value
 
 
-def _add_module(result, data, title, out_file, *, data_pages=(), br=True):
+def _add_module(result, data, title, out_file, *, data_pages=(), files=(), br=True):
     result.append(
         Draft(
             "modules",
@@ -66,11 +66,12 @@ def _add_module(result, data, title, out_file, *, data_pages=(), br=True):
             game=1,
             out_file=out_file,
             related=tuple(data_pages),
+            files=tuple(files),
         )
     )
 
 
-def _lua_modules(data, page, *, file_prefix="", extra_pages=()):
+def _lua_modules(data, page, *, file_prefix="", extra_pages=(), files=None):
     """Build the result for an exporter whose tables are subpages of one module."""
     result = ExporterResult()
     for key, module_data in data.items():
@@ -80,6 +81,7 @@ def _lua_modules(data, page, *, file_prefix="", extra_pages=()):
             f"{page}/{key}",
             f"{file_prefix}{key}.lua",
             data_pages=(item % key for item in extra_pages),
+            files=files.get(key, ()) if files else (),
         )
     return result
 
@@ -787,17 +789,23 @@ class MercenariesParser(parser.BaseParser):
         Column("Tier", "tier"),
     )
 
-    def _write_icon(self, parsed_args, row, fields, column, filename_template):
-        """Read the artwork before converting the icon with the original %s template."""
-        if parsed_args.store_images and row[column]:
-            self._write_dds(
-                data=self.file_system.get_file(row[column]),
-                out_path=os.path.join(self._img_path, filename_template % fields["icon"]),
-                parsed_args=parsed_args,
-            )
-
     def main(self, parsed_args):
         self._image_init(parsed_args)
+        files = defaultdict(list)
+
+        def icon(role, row, fields, column):
+            if not row[column]:
+                return
+            path = row[column]
+            data = self.file_system.get_file(path) if parsed_args.store_images else None
+            name = str(fields["icon"]) + f" mercenary {role} icon"
+            files[role + "s"].append((name + ".png", path))
+            if data is not None:
+                self._write_dds(
+                    data=data,
+                    out_path=os.path.join(self._img_path, name + ".dds"),
+                    parsed_args=parsed_args,
+                )
 
         data = {
             "classes": project_table(
@@ -821,7 +829,7 @@ class MercenariesParser(parser.BaseParser):
             data["skills"].append(row_data)
             row_data["id"] = row.rowid
 
-            self._write_icon(parsed_args, row, row_data, "HouseIcon", "%s mercenary skill icon.dds")
+            icon("skill", row, row_data, "HouseIcon")
 
         for row in self.rr["MercenarySupports.dat64"]:
             row_data = project(row, self._MERCENARY_SUPPORTS_COLUMN_MAP)
@@ -837,11 +845,12 @@ class MercenariesParser(parser.BaseParser):
                     self, row, stats, "mercenary_support_stat_descriptions.csd"
                 )
 
-            self._write_icon(parsed_args, row, row_data, "GemIcon", "%s mercenary support icon.dds")
+            icon("support", row, row_data, "GemIcon")
 
         return _lua_modules(
             data,
             "Mercenaries",
             file_prefix="mercenaries_",
+            files=files,
             extra_pages=("Template:Mercenaries/cargo/%s/store_data_1",),
         )

@@ -481,7 +481,11 @@ class Review:
                         row = json.loads(line)
                         if not isinstance(row, dict):
                             raise ValueError("Expected an article record")
-                        uploads = Upload.for_article(row) if name == "plan.jsonl" else ()
+                        uploads = (
+                            Upload.for_article(row, review.report.get("game", 2))
+                            if name == "plan.jsonl"
+                            else ()
+                        )
                         if "shared_icon" in row and not any(
                             f.name == row["shared_icon"] for f in uploads
                         ):

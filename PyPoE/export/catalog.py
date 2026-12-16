@@ -22,7 +22,7 @@ class Resource:
     indent: tuple[int, int] = (33, 33)
     wiki_games: tuple[int, ...] | None = None
     article: bool = False
-    artwork: bool = False
+    artwork: tuple[int, ...] = ()
     images: bool = False
     language: bool = False
     chunk: int = 0
@@ -61,7 +61,7 @@ RESOURCES = {
         template="Item",
         indent=(40, 0),
         article=True,
-        artwork=True,
+        artwork=BOTH,
         language=True,
         browse="Gem",
         example="Ice Nova",
@@ -73,7 +73,7 @@ RESOURCES = {
         template="Item",
         indent=(40, 0),
         article=True,
-        artwork=True,
+        artwork=BOTH,
         images=True,
         language=True,
         chunk=25,
@@ -100,7 +100,7 @@ RESOURCES = {
         article=True,
         language=True,
         images=True,
-        artwork=True,
+        artwork=BOTH,
         chunk=100,
         table="PassiveSkills.dat",
     ),
@@ -111,7 +111,7 @@ RESOURCES = {
         template="Area",
         article=True,
         language=True,
-        artwork=True,
+        artwork=BOTH,
         chunk=50,
         table="WorldAreas.dat",
     ),
@@ -147,7 +147,7 @@ RESOURCES = {
         indent=(40, 0),
         wiki_games=(1,),
         article=True,
-        artwork=True,
+        artwork=(1,),
         images=True,
     ),
     "monster": Resource(
@@ -166,7 +166,7 @@ RESOURCES = {
         template="Mastery",
         indent=(24, 24),
         article=True,
-        artwork=True,
+        artwork=(1,),
         images=True,
     ),
     "incursion": Resource(
@@ -177,7 +177,7 @@ RESOURCES = {
         template="Incursion room",
         indent=(24, 24),
         article=True,
-        artwork=True,
+        artwork=(1,),
         images=True,
     ),
     "map": Resource(
@@ -188,12 +188,14 @@ RESOURCES = {
         template="Item",
         indent=(40, 40),
         article=True,
-        artwork=True,
+        artwork=(1,),
         images=True,
     ),
     "map-series": Resource("map series", games=(1,), formats=LUA, topic="map-series"),
-    "atlas": Resource("atlas nodes", games=(1,), formats=LUA, topic="atlas-nodes"),
-    "module": Resource("Lua modules", formats=LUA, topic="modules", language=True, images=True),
+    "atlas": Resource("atlas nodes", games=(1,), formats=LUA, topic="atlas-nodes", artwork=(1,)),
+    "module": Resource(
+        "Lua modules", formats=LUA, topic="modules", language=True, images=True, artwork=(1,)
+    ),
     "artwork": Resource("missing artwork", formats=("png",), topic="artwork"),
     "data": Resource("game tables", games=(2,), formats=LUA, topic="data"),
     "todo": Resource("maintenance tasks", games=(2,), formats=(), topic="todos"),
@@ -274,5 +276,7 @@ def comparisons(game: int = 2) -> dict[str, str]:
 
 TOPICS = comparisons()
 ARTICLE_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.article)
-ARTWORK_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.artwork)
+ARTWORK_TOPICS = {
+    game: frozenset(r.topic for r in RESOURCES.values() if game in r.artwork) for game in BOTH
+}
 LUA_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.formats == LUA)

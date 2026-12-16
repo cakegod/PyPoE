@@ -355,7 +355,7 @@ class WikiTask(AppearanceScreen[str | None]):
         self.seed_dump: Path | None = None
         self.create = create
         self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
-        self.check_artwork = not export and RELEASE_TOPICS.get(topic) in ARTWORK_TOPICS
+        self.check_artwork = not export and RELEASE_TOPICS.get(topic) in ARTWORK_TOPICS[source.game]
         self.reviewed = selection
         self.required_build = build
         self.busy = False

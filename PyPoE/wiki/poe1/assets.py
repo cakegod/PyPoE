@@ -18,7 +18,7 @@ from PyPoE.wiki.poe1.items import (
     gem_icon,
     inventory_icon,
 )
-from PyPoE.wiki.poe1.maps import MapsParser
+from PyPoE.wiki.poe1.maps import MapsParser, crop_map_icon
 
 
 def _gem(rr, item, skill):
@@ -88,6 +88,8 @@ def compose(context: DataContext, art: Artwork, image):
         context.file_system.index.get_file_record(path)
         return decode_dds(context.file_system.dds(path)).convert("RGBA")
 
+    if art.role == "atlas-nodes":
+        return crop_map_icon(image)
     if art.role == "incursion_icon":
         record = context.ui_images[art.identity]
         if record.source != art.path:

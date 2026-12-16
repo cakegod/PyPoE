@@ -98,6 +98,8 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
             log.note(source.topic, "review", page.title, str(exc), revision=page.revision)
             return
     if page.text.rstrip() == text.rstrip():
+        if source.files:
+            return Change(source.topic, page, page.text, source)
         log.note(source.topic, "current", page.title, revision=page.revision)
         return
     previous = log.baseline.records.get(source.identity)
@@ -159,10 +161,13 @@ def _compare(
             if (
                 not expected
                 or ((log.publish or expected.identity) and expected.identity != source.identity[1])
+                or (expected.uploads and not source.files)
                 or not expected.matches(change.base, change.text)
             ):
                 return None
             del selection.pending[title]
+            if log.publish:
+                change = replace(change, uploads=expected.uploads)
         return change
     previous = log.baseline.records.get(source.identity)
     # Previously confirmed articles can still contain editor text that needs

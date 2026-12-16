@@ -23,7 +23,7 @@ from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.selection import ItemExclusions, Row
 
 
-def _crop_map_icon(image: PILImage) -> PILImage:
+def crop_map_icon(image: PILImage) -> PILImage:
     return image.crop((0, 0, 78, 78))
 
 
@@ -289,7 +289,7 @@ class MapsParser(ItemsParser):
                     data=self.file_system.get_file(file),
                     out_path=img,
                     parsed_args=parsed_args,
-                    process=_crop_map_icon,
+                    process=crop_map_icon,
                 )
                 if parsed_args.convert_images == ".png":
                     img = img.replace(".dds", ".png")
@@ -347,7 +347,7 @@ class MapsParser(ItemsParser):
                     canvas.paste(img, paste_origin)
                     img = Image.alpha_composite(plate_img, canvas)
 
-            return _crop_map_icon(img)
+            return crop_map_icon(img)
 
         return process
 
@@ -414,7 +414,7 @@ class MapsParser(ItemsParser):
             key = self._plate(item, paths)
             if not paths[key]:
                 raise ValueError("Missing map plate")
-            tablets[key] = _crop_map_icon(load(paths[key]))
+            tablets[key] = crop_map_icon(load(paths[key]))
         return self._get_map_icon_process(tier, item, color, composite, tablets)(image)
 
     def _export_map_items(
@@ -585,7 +585,9 @@ class MapsParser(ItemsParser):
         atlas_data = sorted(atlas_data, key=lambda x: str(x["area_id"]))
         return atlas_data
 
-    def _process_atlas_nodes_current(self, map_series: Row) -> list[dict[str, object]]:
+    def _process_atlas_nodes_current(
+        self, map_series: Row, files: list[tuple[str, str]]
+    ) -> list[dict[str, object]]:
         parsed_args = self.parsed_args
 
         column_map: ColumnMap = (
@@ -617,23 +619,19 @@ class MapsParser(ItemsParser):
 
             atlas_data.append(node_data)
 
-            # Export node icon
-            if parsed_args.store_images:
-                dds_file_path = node["Node_DDSFile"]
-
-                # Warn about node with no icon
-                if not dds_file_path:
-                    warnings.warn(f'Missing Atlas node icon for "{game_id(node)}"')
-                    continue
-
-                icon_name = game_id(node)
-                node_ico = os.path.join(self._img_path, f"{icon_name}.dds")
-                self._write_dds(
-                    data=self.file_system.get_file(dds_file_path),
-                    out_path=node_ico,
-                    parsed_args=parsed_args,
-                    process=_crop_map_icon,
-                )
+            path = node["Node_DDSFile"]
+            name = game_id(node)
+            if path:
+                files.append((name + ".png", path))
+                if parsed_args.store_images:
+                    self._write_dds(
+                        data=self.file_system.get_file(path),
+                        out_path=self._img_path / (name + ".dds"),
+                        parsed_args=parsed_args,
+                        process=crop_map_icon,
+                    )
+            elif parsed_args.store_images:
+                warnings.warn(f'Missing Atlas node icon for "{name}"')
         return atlas_data
 
     def export_atlas_nodes(self, parsed_args):
@@ -649,8 +647,9 @@ class MapsParser(ItemsParser):
             )
             return r
 
+        files = []
         if map_series.rowid == self.rr[self._MAPSERIES_FILE_NAME][-1].rowid:
-            atlas_data = self._process_atlas_nodes_current(map_series)
+            atlas_data = self._process_atlas_nodes_current(map_series, files)
         else:
             atlas_data = self._process_atlas_nodes_old(map_series)
         console(f"Finished processing {len(atlas_data)} nodes.")
@@ -662,6 +661,7 @@ class MapsParser(ItemsParser):
                 LuaFormatter.format_module(atlas_data),
                 game=1,
                 out_file="atlas_nodes_%s.lua" % game_id(map_series),
+                files=tuple(files),
             )
         )
 

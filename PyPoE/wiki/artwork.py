@@ -119,6 +119,7 @@ def _stage(
     image_index=None,
     links=None,
     supplied=(),
+    attachments=None,
 ):
     shared_icons = shared_icons or {}
     shared_names = set(shared_icons.values())
@@ -139,6 +140,14 @@ def _stage(
         for art in _mapping(path):
             add(str(path), art)
     for owner, text in drafts:
+        if attachments and owner in attachments:
+            role, files = attachments[owner]
+            for name, path in files:
+                try:
+                    add(owner, Artwork(name, path, role))
+                except ValueError as exc:
+                    issues.append([owner, str(exc)])
+            continue
         try:
             target = shared_icons.get(owner)
             if target:
@@ -250,6 +259,7 @@ def stage_assets(
     image_index=None,
     links=None,
     supplied=(),
+    attachments=None,
     log=print,
 ):
     require_new(output)
@@ -274,6 +284,7 @@ def stage_assets(
             image_index,
             links,
             supplied,
+            attachments,
         )
         plan = {
             "format": 1,

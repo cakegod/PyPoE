@@ -174,6 +174,12 @@ _POE1 = {
 
 
 _BY_GAME = {1: _POE1, 2: FAMILIES}
+DATA_NAMESPACES = {
+    game: {
+        rule.namespace: topic for topic, rule in families.items() if rule.namespace not in (0, 828)
+    }
+    for game, families in _BY_GAME.items()
+}
 
 
 def family_for(game: int, topic: str) -> Family:

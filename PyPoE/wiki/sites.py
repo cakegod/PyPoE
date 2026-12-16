@@ -77,5 +77,4 @@ class Site:
 POE1 = Site(1, "poewiki.net", "Path of Exile Wiki", "Mastery")
 POE2 = Site(2, "poe2wiki.net", "Path of Exile 2 Wiki", "Buff")
 SITES = {1: POE1, 2: POE2}
-NAMESPACES = POE2.namespaces
 normalize_title = POE2.normalize

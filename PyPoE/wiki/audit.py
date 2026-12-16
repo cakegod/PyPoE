@@ -5,6 +5,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
+from contextlib import closing, nullcontext
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,19 +13,18 @@ from urllib.parse import quote
 
 from PyPoE.game.source.manifest import sha256
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.api import API_URL, Snapshot, WikiAPI, sign_in_reader
+from PyPoE.wiki.api import Snapshot, WikiAPI, sign_in_reader
 from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES, flat_gem
 from PyPoE.wiki.poe2.publishing.article_review import HISTORICAL
-from PyPoE.wiki.release.contracts import FAMILIES
-from PyPoE.wiki.snapshot import NAMESPACES, import_wiki, read_snapshot
+from PyPoE.wiki.release.contracts import DATA_NAMESPACES, family_for
+from PyPoE.wiki.sites import POE2, SITES, Site
+from PyPoE.wiki.snapshot import import_wiki, read_snapshot, snapshot_report
 
-DATA_NAMESPACES = {
-    rule.namespace: topic for topic, rule in FAMILIES.items() if rule.namespace not in (0, 828)
-}
 MAIN_TEMPLATES = {
     "Item": "items",
+    family_for(1, "incursion").template: "incursion",
     "MonsterBox": "monsters",
     "Ascendancy class": "ascendancies",
     "Buff": "buffs",
@@ -62,23 +62,26 @@ class Review:
     reason: str = ""
 
 
-def review(page: Snapshot) -> Review:
+def review(page: Snapshot, site: Site = POE2) -> Review:
     if page.model != "wikitext":
         return Review(page.model)
     if page.redirect:
         return Review("redirects")
     if HISTORICAL.search(page.text):
         return Review("historical")
-    if page.namespace in DATA_NAMESPACES:
-        topic = DATA_NAMESPACES[page.namespace]
-        name = FAMILIES[topic].template
+    namespaces = DATA_NAMESPACES[site.game]
+    if page.namespace in namespaces:
+        topic = namespaces[page.namespace]
+        name = family_for(site.game, topic).template
     elif page.namespace == 0 and (m := _MAIN.search(page.text)):
         name = _NAMES[m[1].casefold()]
         topic = MAIN_TEMPLATES[name]
+        if topic == "incursion" and site.game != 1:
+            return Review("editorial")
     else:
         return Review(
             {0: "editorial", 10: "templates"}.get(
-                page.namespace, NAMESPACES.get(page.namespace, "other")
+                page.namespace, site.namespaces.get(page.namespace, "other")
             )
         )
     try:
@@ -101,14 +104,23 @@ def review(page: Snapshot) -> Review:
         else:
             if not fields.get("base_item_id"):
                 required.append("metadata_id")
-            if fields.get("class_id") in GEM_ITEM_CLASSES:
+            if site.game == 1:
+                from PyPoE.wiki.poe1.items import GEM_CLASSES as POE1_GEMS
+
+                if fields.get("class_id") in POE1_GEMS:
+                    topic = "gems"
+                    required.append("skill_id")
+                elif fields.get("class_id") in {"Map", "MapKey"}:
+                    topic = "maps"
+                    required.append("map_series")
+            elif fields.get("class_id") in GEM_ITEM_CLASSES:
                 topic = "gems"
                 if fields.get("gem_format") != str(GEM_FORMAT) or not flat_gem(fields):
                     reason = f"Older gem reader layout. Use format {GEM_FORMAT} with flat tables."
                 if fields.get("class_id") in GEM_CLASSES:
                     required.extend(("skill_id", "gem_effect_id", "gem_description"))
-    elif topic in DATA_NAMESPACES.values():
-        required.append("id")
+    elif topic in namespaces.values() or topic == "incursion":
+        required.append(family_for(site.game, topic).identity)
     elif topic == "monsters" and not fields.get("metadata_id"):
         reason = "No explicit monster metadata ID. Resolve the name against client variants."
     elif topic == "ascendancies":
@@ -119,7 +131,8 @@ def review(page: Snapshot) -> Review:
 def audit_command(args) -> int:
     if args.snapshot and args.login_reader:
         raise ValueError("--login-reader requires --live")
-    output = args.output.expanduser()
+    site = SITES[args.game]
+    output = args.output.expanduser() if args.output else Path(site.domain.split(".")[0] + "-audit")
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError(f"Use an empty output directory: {output}")
@@ -127,7 +140,14 @@ def audit_command(args) -> int:
     # valid, replayable archive. Expose it last, after all reports succeed.
     with TemporaryDirectory(prefix=".pypoe-", dir=output) as temp:
         staged = Path(temp)
-        summary = _write_audit(args, staged)
+        job = JobAPI.inherited() if args.login_reader else None
+        api = job or (WikiAPI(site.game) if not args.snapshot else None)
+        with closing(api.session) if api and not job else nullcontext():
+            if api and api.site != site:
+                raise ValueError("This reader session belongs to a different wiki.")
+            if api and args.login_reader and job is None:
+                sign_in_reader(api)
+            summary = _write_audit(args, staged, site, api)
         names = ("issues.jsonl", "report.json", "pages.jsonl.gz")
         if any((output / name).exists() for name in names):
             raise ValueError(f"Audit output files already exist in {output}")
@@ -137,16 +157,12 @@ def audit_command(args) -> int:
     return 0
 
 
-def _write_audit(args, output: Path) -> str:
-    job = JobAPI.inherited() if args.login_reader else None
-    api = job or (WikiAPI() if not args.snapshot else None)
-    if api and args.login_reader and job is None:
-        sign_in_reader(api)
-    pages = (
-        import_wiki(api, args.cache.expanduser(), NAMESPACES)
-        if api
-        else read_snapshot(args.snapshot)
-    )
+def _write_audit(args, output: Path, site: Site, api: WikiAPI | None) -> str:
+    if api:
+        pages = import_wiki(api, args.cache.expanduser(), site.namespaces)
+    else:
+        snapshot_report(args.snapshot, site)
+        pages = read_snapshot(args.snapshot, site)
     topics: Counter[str] = Counter()
     namespaces: Counter[str] = Counter()
     issues: Counter[str] = Counter()
@@ -160,7 +176,7 @@ def _write_audit(args, output: Path) -> str:
 
         def issue(kind: str, title: str, **details):
             issues[kind] += 1
-            url = "https://www.poe2wiki.net/wiki/" + quote(title.replace(" ", "_"), safe="/:")
+            url = site.origin + "/wiki/" + quote(title.replace(" ", "_"), safe="/:")
             out.write(
                 json.dumps(
                     {"issue": kind, "title": title, "url": url, **details}, ensure_ascii=False
@@ -171,8 +187,8 @@ def _write_audit(args, output: Path) -> str:
         for number, page in enumerate(pages):
             report_progress("Archiving", number, unit="pages")
             archive.write(json.dumps(asdict(page), ensure_ascii=False) + "\n")
-            result = review(page)
-            namespaces[NAMESPACES.get(page.namespace) or "Main"] += 1
+            result = review(page, site)
+            namespaces[site.namespaces.get(page.namespace) or "Main"] += 1
             stamps.add(page.server_time)
             topics[result.topic] += 1
             for line, task in tasks(page.text):
@@ -210,10 +226,10 @@ def _write_audit(args, output: Path) -> str:
                 except ValueError as exc:
                     unavailable.append(str(exc))
     summary = {
-        "wiki": API_URL,
+        "wiki": site.api,
         "source": str(args.snapshot or "live"),
         "snapshot_sha256": sha256(output / "pages.jsonl.gz"),
-        "complete_namespaces": list(NAMESPACES) if api else [],
+        "complete_namespaces": list(site.namespaces) if api else [],
         "pages": topics.total(),
         **({"read_batch_limit": api.title_limit} if api and args.login_reader else {}),
         "namespaces": namespaces,

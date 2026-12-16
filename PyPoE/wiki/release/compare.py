@@ -13,24 +13,23 @@ from PyPoE.export.catalog import LUA_TOPICS
 from PyPoE.export.draft import Draft
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI
+from PyPoE.wiki.audit import discover, tasks
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
-from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
 from PyPoE.wiki.poe2.site.tags import merge_tags
-from PyPoE.wiki.release.contracts import ItemIndex, Match, merge
+from PyPoE.wiki.release.contracts import DATA_NAMESPACES, ItemIndex, Match, merge
 from PyPoE.wiki.release.dependencies import dependency_issues
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.shared_icons import link_icon
 from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
-from PyPoE.wiki.snapshot import NAMESPACES
 
 
 def _discover(api: WikiAPI, topics: set[str]) -> Iterable[str]:
     if "todos" in topics:
         # Scan main-space too: not all TODOs are transclusions or category members.
-        yield from discover(api, NAMESPACES)
+        yield from discover(api, api.site.namespaces)
     elif topics.intersection({"gems", "items"}):
         for page in api.listings(
             "embeddedin",
@@ -491,7 +490,7 @@ def compare_wiki(
     if "todos" in topics:
         for page_id in unique.keys() - matched:
             page = unique[page_id]
-            topic = DATA_NAMESPACES.get(page.namespace)
+            topic = DATA_NAMESPACES[log.site.game].get(page.namespace)
             if page.namespace == 0:
                 if re.search(r"\{\{\s*(?:Template:)?Item\s*[|}]", page.text, re.I):
                     topic = "items"

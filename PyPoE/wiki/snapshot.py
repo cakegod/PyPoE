@@ -1,4 +1,4 @@
-"""Revision cache and a read-only view over a captured PoE2Wiki database."""
+"""Revision cache and a read-only view over a captured wiki database."""
 
 import gzip
 import json
@@ -14,11 +14,22 @@ from PyPoE.game.source.manifest import sha256
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI, page_queries
-from PyPoE.wiki.sites import NAMESPACES as NAMESPACES
 from PyPoE.wiki.sites import POE2, Site
 
 # Keep redirects to distinguish missing articles from alternative titles.
 _REDIRECT = re.compile(r"^\s*#redirect\s*:?\s*\[\[\s*([^#|\]]+)", re.I)
+
+
+def snapshot_report(path: Path, site: Site) -> dict:
+    report = path.with_name("report.json")
+    if path.name != "pages.jsonl.gz" or not report.is_file():
+        return {}
+    info = json.loads(report.read_bytes())
+    if not isinstance(info, dict) or info.get("wiki") != site.api:
+        raise ValueError(f"Expected a snapshot from {site.domain}.")
+    if info.get("snapshot_sha256") and info["snapshot_sha256"] != sha256(path):
+        raise ValueError("Snapshot changed since the audit. Capture it again.")
+    return info
 
 
 def read_snapshot(path: Path, site: Site = POE2) -> Iterator[Snapshot]:
@@ -289,21 +300,14 @@ class SnapshotWiki(WikiAPI):
     @classmethod
     def open(cls, path: Path, site: Site = POE2) -> "SnapshotWiki":
         """Only an intact live audit proves absence across its captured namespaces."""
+        info = snapshot_report(path, site)
         complete = ()
-        report = path.with_name("report.json")
-        if path.name == "pages.jsonl.gz" and report.is_file():
-            info = json.loads(report.read_bytes())
-            if not isinstance(info, dict) or info.get("wiki") != site.api:
-                raise ValueError(f"Expected a snapshot from {site.domain}.")
-            if info.get("snapshot_sha256"):
-                if info["snapshot_sha256"] != sha256(path):
-                    raise ValueError("Snapshot changed since the audit. Capture it again.")
-                if info.get("source") == "live":
-                    complete = info.get("complete_namespaces")
-                    if not isinstance(complete, list) or not all(
-                        type(ns) is int and ns in site.namespaces for ns in complete
-                    ):
-                        raise ValueError("Invalid snapshot namespace coverage.")
+        if info.get("snapshot_sha256") and info.get("source") == "live":
+            complete = info.get("complete_namespaces")
+            if not isinstance(complete, list) or not all(
+                type(ns) is int and ns in site.namespaces for ns in complete
+            ):
+                raise ValueError("Invalid snapshot namespace coverage.")
         wiki = cls(read_snapshot(path, site), site=site, complete=complete)
         if complete and len(wiki.pages) != info.get("pages"):
             raise ValueError("Incomplete audit snapshot. Capture it again.")

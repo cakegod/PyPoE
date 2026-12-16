@@ -28,7 +28,7 @@ from PyPoE.wiki.poe2.publishing.article_review import (
     require_guided_item,
     review_article,
 )
-from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, sign_in_reader
+from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI, require_article, sign_in_reader
 from PyPoE.wiki.poe2.publishing.update_plan import Edit, Plan
 
 
@@ -194,6 +194,13 @@ def _credentials(interactive: bool) -> tuple[str, str]:
     return user, password
 
 
+def _articles(api: WikiAPI, titles: Sequence[str]) -> list[Snapshot]:
+    if len(titles) == 1:
+        return [api.snapshot(titles[0])]
+    pages = api.snapshots(titles)
+    return [require_article(title, pages[title]) for title in titles]
+
+
 def _apply(plan: Plan, interactive: bool) -> None:
     plan.require_current()
     if not plan.edits:
@@ -201,8 +208,8 @@ def _apply(plan: Plan, interactive: bool) -> None:
         return
     api = WikiAPI()
     pending = []
-    for edit in plan.edits:
-        base = api.snapshot(edit.title)
+    bases = _articles(api, [edit.title for edit in plan.edits])
+    for edit, base in zip(plan.edits, bases, strict=True):
         proposed = edit.check(base)
         if proposed is None:
             print(f"Already up to date: {base.title} (revision {base.revision})")
@@ -211,14 +218,21 @@ def _apply(plan: Plan, interactive: bool) -> None:
     if not pending:
         return
     api.login(*_credentials(interactive))
-    for edit, base, proposed in pending:
-        api.save(base, proposed, plan.patch.value)
-        current = api.snapshot(base.title)
-        if edit.check(current) is not None:
-            raise ValueError(
-                f"Could not verify {base.title} after saving; check the wiki before retrying"
-            )
-        print(f"Published {base.title}: revision {base.revision} → {current.revision}")
+    for offset in range(0, len(pending), 25):
+        saved = []
+        try:
+            for edit, base, proposed in pending[offset : offset + 25]:
+                api.save(base, proposed, plan.patch.value)
+                saved.append((edit, base))
+        finally:
+            if saved:
+                pages = _articles(api, [base.title for _, base in saved])
+                for (edit, base), current in zip(saved, pages, strict=True):
+                    if edit.check(current) is not None:
+                        raise ValueError(
+                            f"Could not verify {base.title} after saving; check the wiki before retrying"
+                        )
+                    print(f"Published {base.title}: revision {base.revision} → {current.revision}")
 
 
 def update(args: argparse.Namespace) -> int:
@@ -239,7 +253,7 @@ def update(args: argparse.Namespace) -> int:
     api = WikiAPI()
     if args.login_reader:
         sign_in_reader(api)
-    snapshots = [api.snapshot(title) for title in pages]
+    snapshots = _articles(api, pages)
     if len({base.page_id for base in snapshots}) != len(snapshots):
         raise ValueError("The page list contains duplicate titles or aliases")
     # Fail before checking the game data for obviously unsupported article shapes.

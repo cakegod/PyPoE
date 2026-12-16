@@ -308,8 +308,9 @@ class Artwork(Screen):
                 proposals.append((self.initial_title or "Local draft", self.draft))
             with _connection(reader) as api:
                 pages = []
+                links = set()
                 if titles:
-                    for title, page in api.snapshots(titles).items():
+                    for title, page in api.snapshots(titles, images=links).items():
                         if not page or page.missing:
                             raise ValueError(
                                 f"{title} is missing. Clear its title and use a local draft instead."
@@ -321,6 +322,7 @@ class Artwork(Screen):
                     patch,
                     output,
                     pages,
+                    links=links,
                     drafts=drafts,
                     mappings=maps,
                     proposals=proposals,

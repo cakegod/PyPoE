@@ -116,13 +116,14 @@ def _stage(
     keep_identical=False,
     shared_icons=None,
     image_index=None,
+    links=None,
 ):
     shared_icons = shared_icons or {}
     shared_names = set(shared_icons.values())
     owners = defaultdict(set)
     sources = defaultdict(set)
     issues = []
-    for owner, name in api.linked_images(pages):
+    for owner, name in api.linked_images(pages) if links is None else links:
         owners[file_name(name)].add(owner)
 
     def add(owner, art):
@@ -243,6 +244,7 @@ def stage_assets(
     proposals=(),
     shared_icons=None,
     image_index=None,
+    links=None,
     log=print,
 ):
     require_new(output)
@@ -264,6 +266,7 @@ def stage_assets(
             keep_identical,
             shared_icons,
             image_index,
+            links,
         )
         plan = {
             "format": 1,
@@ -298,7 +301,8 @@ def preview(args: argparse.Namespace) -> int:
         if args.login_reader:
             sign_in_reader(api)
         pages = []
-        for title, page in api.snapshots(args.pages).items():
+        links = set()
+        for title, page in api.snapshots(args.pages, images=links).items():
             if not page or page.missing:
                 raise ValueError(f"{title!r} is missing; use --draft for new articles")
             pages.append(page)
@@ -308,6 +312,7 @@ def preview(args: argparse.Namespace) -> int:
             patch,
             args.output_dir,
             pages,
+            links=links,
             drafts=args.draft,
             mappings=args.mapping,
             allow_download=args.allow_download,

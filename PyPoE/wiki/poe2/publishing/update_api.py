@@ -201,6 +201,21 @@ def _write_interval(user: dict, action: str) -> float:
     return interval
 
 
+def _image_links(page: dict) -> Iterator[tuple[str, str]]:
+    for image in page.get("images", []):
+        if not image["title"].startswith("File:"):
+            raise ValueError("Unexpected wiki image namespace")
+        yield page["title"], image["title"][5:]
+
+
+def require_article(title: str, page: Snapshot | None) -> Snapshot:
+    if page is None or page.missing or page.namespace != 0:
+        raise ValueError(f"{title!r} is not an existing main-namespace article")
+    if page.model != "wikitext":
+        raise ValueError(f"{title!r} is not a readable wikitext article")
+    return page
+
+
 class WikiAPI:
     def __init__(self) -> None:
         self.session = requests.Session()
@@ -290,7 +305,9 @@ class WikiAPI:
             _wait(delay)
         raise AssertionError("unreachable")
 
-    def snapshots(self, titles: Iterable[str]) -> dict[str, Snapshot | None]:
+    def snapshots(
+        self, titles: Iterable[str], *, images: set[tuple[str, str]] | None = None
+    ) -> dict[str, Snapshot | None]:
         """Resolve normalization and redirects by name, never by API result order.
 
         Missing, directly requested titles have page_id zero. Invalid targets, redirect
@@ -315,7 +332,8 @@ class WikiAPI:
                 self,
                 titles=titles_encoded,
                 redirects=1,
-                prop="revisions",
+                prop="revisions|images" if images is not None else "revisions",
+                **({"imlimit": self.list_limit} if images is not None else {}),
                 rvprop="ids|content|contentmodel|timestamp",
                 rvslots="main",
             ):
@@ -323,6 +341,8 @@ class WikiAPI:
                     title = row.get("title")
                     if not isinstance(title, str) or not title:
                         raise ValueError("Invalid wiki response title")
+                    if images is not None:
+                        images.update(_image_links(row))
                     if row.get("invalid"):
                         if title in pages or row.get("revisions") or row.get("pageid"):
                             raise ValueError(f"Contradictory wiki response for {title!r}")
@@ -377,12 +397,7 @@ class WikiAPI:
         return found
 
     def snapshot(self, title: str) -> Snapshot:
-        page = self.snapshots([title])[title]
-        if page is None or page.missing or page.namespace != 0:
-            raise ValueError(f"{title!r} is not an existing main-namespace article")
-        if page.model != "wikitext":
-            raise ValueError(f"{title!r} is not a readable wikitext article")
-        return page
+        return require_article(title, self.snapshots([title])[title])
 
     def linked_images(self, pages: Iterable[Snapshot]) -> Iterator[tuple[str, str]]:
         """Include images transcluded by templates, even on unsupported article types."""
@@ -394,10 +409,7 @@ class WikiAPI:
                         "title"
                     ):
                         raise ValueError("Article changed during file lookup")
-                    for image in page.get("images", []):
-                        if not image["title"].startswith("File:"):
-                            raise ValueError("Unexpected wiki image namespace")
-                        yield page["title"], image["title"][5:]
+                    yield from _image_links(page)
 
     def file_states(
         self, names: Iterable[str], *, urls: dict[str, str] | None = None

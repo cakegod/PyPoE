@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.wiki.poe2.publishing.release.review import Decision, Review
+from PyPoE.wiki.poe2.publishing.release.review import Decision, PublicationStatus, Review
 
 from . import action_label, highlighted
 
@@ -160,6 +160,24 @@ def test_publication_summary_names_saved_with_errors(statuses, expected, level):
         for i, status in enumerate(statuses)
     ]
     assert publication_summary(results) == (expected, level)
+
+
+def test_every_publication_status_has_an_explicit_glyph():
+    from PyPoE.tui.review import row_glyph
+
+    expected = {
+        PublicationStatus.PUBLISHED: "success",
+        PublicationStatus.CURRENT: "success",
+        PublicationStatus.ARTWORK_VERIFIED: "success",
+        PublicationStatus.SAVED_WITH_ERRORS: "error",
+        PublicationStatus.UNVERIFIED: "warning",
+        PublicationStatus.BLOCKED: "warning",
+        PublicationStatus.FAILED: "error",
+    }
+    assert {status: row_glyph(status) for status in PublicationStatus} == expected
+    assert row_glyph("Update") == "changed"
+    assert row_glyph("Needs art") == "warning"
+    assert row_glyph("Unknown") == "error"
 
 
 def test_bad_plan_does_not_hide_earlier_diffs(tmp_path):

@@ -820,9 +820,10 @@ def test_history_restores_exact_selection_and_requires_new_comparison(editor, tm
 
 
 def test_live_discovery_and_reader_settings_do_not_leak_offline(editor, tmp_path, monkeypatch):
-    from PyPoE.tui.reader_login import ReaderSetup
 
-    monkeypatch.setattr(ReaderSetup, "check", staticmethod(lambda u, p: ReaderLogin(u, p, 500)))
+    monkeypatch.setattr(
+        ReaderLogin, "connect", staticmethod(lambda u, p, game: ReaderLogin(u, p, 500, game=game))
+    )
     app, calls = editor
     app.session.offline = False
 
@@ -937,13 +938,14 @@ def test_reader_login_validates_before_comparison_and_supports_sign_out(editor, 
     monkeypatch.delenv("PYPOE_READ_PASSWORD", raising=False)
     monkeypatch.setattr(app, "open_url", urls.append)
 
-    def check(user, password):
+    def check(user, password, game):
+        assert game == 2
         checks.append(user)
         if len(checks) == 1:
             raise ValueError("Invalid password")
         return ReaderLogin(user, password, 500)
 
-    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
     async def exercise():
         async with app.run_test(size=size) as pilot:
@@ -1040,13 +1042,14 @@ def test_reader_login_keyring_controls(editor, monkeypatch):
 
     monkeypatch.setattr(BotLogin, "forget", forget)
 
-    def check(user, password):
+    def check(user, password, game):
+        assert game == 2
         if password != "generated-test-password":  # noqa: S105
             raise ValueError
         checks.append(user)
         return ReaderLogin(user, password, 500)
 
-    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:

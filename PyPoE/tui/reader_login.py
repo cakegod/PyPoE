@@ -1,4 +1,4 @@
-"""Configure and verify a PoE2Wiki reader account."""
+"""Configure and verify the selected wiki account."""
 
 from __future__ import annotations
 
@@ -52,7 +52,9 @@ class ReaderSetup(ModalScreen[bool]):
             self.app.action_context_help()
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Wiki account", "reader")
+        self.site = self.app.session.source.site
+        self.keyring = BotLogin.READER.for_game(self.site.game)
+        yield HeaderLine(f"{self.site.label} account", "reader")
         current = self.app.session.reader
         user = current.user if current else ""
         self.user = Input(user, placeholder="Account@Preview", id="reader-user")
@@ -96,7 +98,7 @@ class ReaderSetup(ModalScreen[bool]):
         if not self.app.session.reader:
             try:
                 with self.status.activity("Checking OS keyring"):
-                    pair = await asyncio.to_thread(BotLogin.READER.load)
+                    pair = await asyncio.to_thread(self.keyring.load)
                     self.saved_user = pair[0] if pair else ""
             except ValueError:
                 # Session sign-in also works without a native keyring.
@@ -144,11 +146,13 @@ class ReaderSetup(ModalScreen[bool]):
             Option(self.remember_label(), id="remember"),
         ]
         for role in ("BOT", "READ"):
-            if user := os.getenv(f"PYPOE_{role}_USER"):
-                if os.getenv(f"PYPOE_{role}_PASSWORD"):
+            if user := os.getenv(f"{self.site.env}_{role}_USER"):
+                if os.getenv(f"{self.site.env}_{role}_PASSWORD"):
                     options.append(
                         Option(
-                            CommandLabel("reader", plain_text(f"Use {user} · PYPOE_{role}…")),
+                            CommandLabel(
+                                "reader", plain_text(f"Use {user} · {self.site.env}_{role}…")
+                            ),
                             id=role,
                         )
                     )
@@ -223,8 +227,8 @@ class ReaderSetup(ModalScreen[bool]):
             self.submit(False, save=self.remember)
         elif event.option_id in {"BOT", "READ"}:
             role = event.option_id
-            user = os.getenv(f"PYPOE_{role}_USER")
-            password = os.getenv(f"PYPOE_{role}_PASSWORD")
+            user = os.getenv(f"{self.site.env}_{role}_USER")
+            password = os.getenv(f"{self.site.env}_{role}_PASSWORD")
             if user and password:
                 self.confirm_login(user, password)
             else:
@@ -248,7 +252,7 @@ class ReaderSetup(ModalScreen[bool]):
     async def check_saved(self) -> None:
         self.busy = True
         try:
-            pair = await asyncio.to_thread(BotLogin.READER.load)
+            pair = await asyncio.to_thread(self.keyring.load)
             if not pair:
                 self.status.show("No login saved in the OS keyring.")
                 return
@@ -277,7 +281,7 @@ class ReaderSetup(ModalScreen[bool]):
 
     def action_create_password(self) -> None:
         if not self.busy and not self.app.session.offline:
-            self.app.confirm_browser("https://www.poe2wiki.net/wiki/Special:BotPasswords")
+            self.app.confirm_browser(self.site.origin + "/wiki/Special:BotPasswords")
 
     def action_anonymous(self) -> None:
         if not self.busy:
@@ -308,7 +312,7 @@ class ReaderSetup(ModalScreen[bool]):
         self.row_actions.update("")
         self.keys.update("Deleting saved login…")
         try:
-            if not await asyncio.to_thread(BotLogin.READER.forget, expected=expected):
+            if not await asyncio.to_thread(self.keyring.forget, expected=expected):
                 self.status.show(
                     "Saved login changed. Nothing deleted. Review it again.", "warning"
                 )
@@ -346,9 +350,9 @@ class ReaderSetup(ModalScreen[bool]):
 
         self.app.push_screen(
             Confirm(
-                "Sign in to PoE2Wiki?",
+                f"Sign in to {self.site.label}?",
                 plain_text(
-                    f"Account: {user}\nSend this Bot Password to www.poe2wiki.net to check permissions. "
+                    f"Account: {user}\nSend this Bot Password to www.{self.site.domain} to check permissions. "
                     + (
                         "Save in the OS keyring and sign in automatically on future online launches."
                         if save
@@ -361,13 +365,11 @@ class ReaderSetup(ModalScreen[bool]):
         )
 
     @staticmethod
-    def check(user: str, password: str) -> ReaderLogin:
-        return ReaderLogin.connect(user, password)
-
-    @classmethod
-    async def connect(cls, user: str, password: str) -> ReaderLogin:
+    async def connect(user: str, password: str, game: int) -> ReaderLogin:
         # Cancelling the UI does not stop a synchronous login already in flight.
-        pending = asyncio.get_running_loop().run_in_executor(None, cls.check, user, password)
+        pending = asyncio.get_running_loop().run_in_executor(
+            None, ReaderLogin.connect, user, password, game
+        )
         try:
             return await asyncio.shield(pending)
         except asyncio.CancelledError:
@@ -379,7 +381,7 @@ class ReaderSetup(ModalScreen[bool]):
             pending.add_done_callback(discard)
             raise
 
-    @work(group="verify", exclusive=True, description="Verify PoE2Wiki reader")
+    @work(group="verify", exclusive=True, description="Verify wiki reader")
     async def verify(self, user: str, password: str | None, *, save: bool) -> None:
         verified = None
         editing = self.password.display
@@ -390,16 +392,16 @@ class ReaderSetup(ModalScreen[bool]):
         try:
             if password is None:
                 with self.status.activity("Reading OS keyring", keys=self.keys):
-                    login = await asyncio.to_thread(BotLogin.READER.load)
+                    login = await asyncio.to_thread(self.keyring.load)
                 if not login or login[0] != user:
                     self.status.show("Saved login unavailable. Use another account.", "error")
                     return
                 password = login[1]
             try:
                 with self.status.activity(
-                    "Signing in to PoE2Wiki", plain_text(user), keys=self.keys
+                    f"Signing in to {self.site.label}", plain_text(user), keys=self.keys
                 ):
-                    verified = await self.connect(user, password)
+                    verified = await self.connect(user, password, self.site.game)
             except (ValueError, KeyError, OSError):
                 self.status.show(
                     "Login failed. Check Account@Bot, the generated password and your connection.",
@@ -410,7 +412,7 @@ class ReaderSetup(ModalScreen[bool]):
                 self.writing = True
                 self.keys.update("Saving login…")
                 with self.status.activity("Saving login in OS keyring", plain_text(user)):
-                    await asyncio.to_thread(BotLogin.READER.save, user, password)
+                    await asyncio.to_thread(self.keyring.save, user, password)
             self.app.session.reader = verified
             verified = None
             self.dismiss(True)

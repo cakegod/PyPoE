@@ -178,8 +178,11 @@ def test_mercenary_icon_read_conversion_and_write_order(monkeypatch, table, colu
             parser.main(args)
         assert events == ([] if failure == "lookup" else ["Art/Fresh.dds"])
     else:
-        parser.main(args)
+        modules = parser.main(args)
         assert events == ["Art/Fresh.dds", f"Icon mercenary {role} icon.dds"]
+        [owner] = [page for page in modules if page.files]
+        assert owner.title == "Module:Mercenaries/" + table.lower()
+        assert owner.files == ((f"Icon mercenary {role} icon.png", "Art/Fresh.dds"),)
 
 
 def test_compact_lua_preserves_legacy_separators_and_escaping():

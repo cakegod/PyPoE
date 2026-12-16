@@ -83,7 +83,9 @@ class Comparison:
         live = self.snapshot is None
         if self.login_reader and not live:
             raise ValueError("--login-reader requires --live")
-        if self.allow_download and not (live and topics & (ARTWORK_TOPICS | {"artwork"})):
+        if self.allow_download and not (
+            live and topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
+        ):
             raise ValueError("--allow-download requires a live comparison with artwork.")
         live_items = live and "todos" not in topics and bool(topics & {"items", "gems"})
         if self.discovery is not None and (not live_items or self.discovery not in DISCOVERY):

@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
+from PyPoE.export.catalog import LUA_TOPICS
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
@@ -32,10 +33,13 @@ class ReleaseArtwork:
     def check(self, candidates: list[Change]) -> Iterable[Change]:
         log = self.writer.log
         # A publish may only recheck files named by the reviewed article rows.
+        topics = ARTWORK_TOPICS[log.site.game]
         articles = [
             c
             for c in candidates
-            if c.topic in ARTWORK_TOPICS and (not log.publish or c.uploads or c.reuse_icon)
+            if c.topic in topics
+            and (c.topic not in LUA_TOPICS or (c.source and c.source.files))
+            and (not log.publish or c.uploads or c.reuse_icon)
         ]
         if not articles:
             yield from candidates
@@ -55,6 +59,9 @@ class ReleaseArtwork:
                 c.title: c.reuse_icon.name if c.reuse_icon else c.shared_icon
                 for c in articles
                 if c.shared_icon or c.reuse_icon
+            },
+            attachments={
+                c.title: (c.topic, c.source.files) for c in articles if c.source and c.source.files
             },
             image_index=image_index,
             allow_download=self.allow_download,
@@ -79,7 +86,7 @@ class ReleaseArtwork:
             for name, digest in image_index.items():
                 existing.setdefault(digest, name)
         for change in candidates:
-            if change.topic not in ARTWORK_TOPICS:
+            if change.topic not in topics:
                 yield change
                 continue
             rows = by_article[change.title]

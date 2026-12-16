@@ -288,3 +288,19 @@ def test_map_review_uses_the_client_generation_tier_and_plate(
         )
         with pytest.raises(ValueError, match="unique map series"):
             list(article_art(client, text))
+
+
+def test_current_atlas_carries_node_files_without_reading_textures(client):
+    client.rr.add("MapSeries.datc64", {"Id": "Faridun", "Name": "Mirage"})
+    client.rr.add("MapSeriesTiers.dat64")
+    client.rr.add(
+        "AtlasNode.dat64",
+        {"Id": "Ice", "Tier": 12, "Node_DDSFile": "Art/Cold.dds"},
+        {"Id": "Old", "Tier": 0},
+    )
+    parser = MapsParser(client.base_path, context=client)
+    [module] = parser.export_atlas_nodes(BuilderOptions(game=1))
+    assert module.title == "Module:Atlas/nodes_Faridun"
+    assert module.files == (("Ice.png", "Art/Cold.dds"),)
+    client.file_system.dds.assert_not_called()
+    client.file_system.get_file.assert_not_called()

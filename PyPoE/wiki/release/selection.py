@@ -37,10 +37,10 @@ class Upload:
             raise ValueError(f"Invalid reviewed artwork for {self.name!r}")
 
     @classmethod
-    def for_article(cls, row: dict) -> tuple["Upload", ...]:
+    def for_article(cls, row: dict, game: int = 2) -> tuple["Upload", ...]:
         files = row.get("uploads", [])
         if not isinstance(files, list) or (
-            files and row["topic"] not in ARTWORK_TOPICS | {"artwork"}
+            files and row["topic"] not in ARTWORK_TOPICS[game] | {"artwork"}
         ):
             raise ValueError("Unexpected article artwork")
         uploads = tuple(cls(**file) for file in files)
@@ -163,7 +163,7 @@ class Selection:
                 topic, title = row["topic"], row["title"]
                 page, revision = row["page_id"], row["revision"]
                 before, after = row["before"], row["after"]
-                uploads = Upload.for_article(row)
+                uploads = Upload.for_article(row, site.game)
                 shared_icon = row.get("shared_icon", "")
                 if "shared_icon" in row and (
                     icon_filename(shared_icon) != shared_icon

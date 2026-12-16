@@ -2,13 +2,17 @@
 
 import json
 from dataclasses import replace
+from hashlib import sha1
+from io import BytesIO
 from unittest.mock import Mock
 
 import pytest
+from PIL import Image
 
 from PyPoE.export.draft import Draft
 from PyPoE.export.inventory import Inventory
 from PyPoE.game.source.builds import PatchVersion
+from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.wiki import workflow
 from PyPoE.wiki.api import Snapshot, WikiRefusal
 from PyPoE.wiki.poe2.article import ArticleTemplate
@@ -301,3 +305,89 @@ def test_limited_batch_resumes_only_the_remaining_creation(wiki):
     assert wiki.publish(approval, "next", limit=1) == 0
     assert wiki.build.call_args.kwargs["targets"] == {"mods": {"B"}}
     assert wiki.saved == [A.title, B.title]
+
+
+@pytest.fixture
+def images(wiki, monkeypatch):
+    fs = Mock(spec=CdnFileSystem)
+    fs.index = Mock()
+    monkeypatch.setattr("PyPoE.wiki.artwork.CdnFileSystem", lambda root, temp, cdn: fs)
+    files = {}
+    wiki.linked_images = Mock(return_value=[])
+    wiki.file_states = lambda names, **kwargs: {n: files.get(n) for n in names}
+    wiki.image_for_sha1 = lambda digest: next((k for k, v in files.items() if v == digest), None)
+
+    def upload(name, data, build):
+        assert wiki.enable_edits.called and name not in files and build == BUILD.value
+        attempt = json.loads((wiki.directory / "edits.jsonl").read_text().splitlines()[-1])
+        assert attempt["title"] == "File:" + name and attempt["status"] == "attempted"
+        files[name] = sha1(data, usedforsecurity=False).hexdigest()
+        assert files[name] == attempt["sha1"]
+        if wiki.failure == "upload":
+            raise ValueError("lost response")
+
+    def dds(path):
+        image = Image.new("RGBA", (120, 110), "red" if wiki.failure == "texture" else "green")
+        buffer = BytesIO()
+        image.save(buffer, format="DDS")
+        return buffer.getvalue()
+
+    fs.dds.side_effect = dds
+    wiki.upload_png = Mock(side_effect=upload)
+    return files
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(wiki, images, existing):
+    draft = Draft(
+        "atlas-nodes",
+        "Module:Atlas/nodes_Faridun",
+        "return {}",
+        game=1,
+        files=(("Beach.png", "Art/Beach.dds"),),
+    )
+    wiki.drafts = [draft]
+    title = POE1.normalize(draft.title)[0]
+    if existing:
+        wiki.pages[title] = Snapshot(title, 2, 12, "return {}\n", "now", 828, "Scribunto")
+    review = wiki.compare(topics=("atlas",))
+    [entry] = review.changes
+    assert not review.errors and entry.uploads[0].name == "Beach.png"
+    approval = approve(review, [entry])
+    assert approval.limit == (1 if existing else 2)
+    wiki.failure = "upload"
+    with pytest.raises(ValueError, match="lost response"):
+        wiki.publish(approval)
+    assert not wiki.saved and images == {"Beach.png": entry.uploads[0].sha1}
+    png = wiki.upload_png.call_args.args[1]
+    assert Image.open(BytesIO(png)).size == (78, 78)
+    wiki.failure = None
+    assert wiki.publish(approval, "retry") == 0
+    assert wiki.saved == ([] if existing else [title])
+    assert workflow.verify(wiki.directory / "retry", run_id="verify") == 0
+    wiki.upload_png.assert_called_once()
+    assert not wiki.compare(topics=("atlas",), run_id="current").changes
+
+
+@pytest.mark.parametrize("failure", ["texture", "collision", "removed"])
+def test_changed_module_artwork_holds_the_entire_selection(wiki, images, failure):
+    draft = Draft(
+        "modules",
+        "Module:Mercenaries/skills",
+        "return {}",
+        game=1,
+        files=(("Blue.png", "Art/Blue.dds"),),
+    )
+    wiki.drafts = [draft, B]
+    review = wiki.compare(topics=("module", "mod"), modules=("mercenaries",))
+    approval = approve(review, review.changes)
+    assert approval.limit == 3
+    if failure == "collision":
+        images["Blue.png"] = "a" * 40
+    elif failure == "removed":
+        wiki.drafts[0] = replace(draft, files=())
+    else:
+        wiki.failure = failure
+    assert wiki.publish(approval) == 1
+    assert not wiki.enable_edits.called and not wiki.started
+    wiki.upload_png.assert_not_called()

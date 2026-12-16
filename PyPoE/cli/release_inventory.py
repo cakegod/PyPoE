@@ -14,8 +14,6 @@ from PyPoE.support import diagnostics
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.projection import GemBuild, project_gems
-from PyPoE.wiki.poe2.page_results import PageResult
-from PyPoE.wiki.poe2.parser import WikiCondition
 
 
 @dataclass(slots=True)
@@ -52,39 +50,6 @@ class Inventory:
             )
 
 
-def _projection(topic: str, page: PageResult) -> Draft:
-    if topic in {"items", "mods"} and page.draft_name:
-        title = page.draft_name
-    elif len(page.candidates) == 1 and not page.candidates[0].blocked:
-        title = page.candidates[0].title
-    else:
-        raise ValueError(f"No single supported target for {page.out_file}")
-    text = page.render().strip()
-    if not text:
-        raise ValueError("Empty export")
-    key = None
-    if topic == "items":
-        if not isinstance(page.text, WikiCondition):
-            raise ValueError("Expected an Item condition")
-        key = ItemKey.from_fields({k: str(v) for k, v in page.text.data.items() if v is not None})
-    identity = getattr(page.text, "internal_name", None)
-    if isinstance(page.text, WikiCondition) and page.text.data.get("id"):
-        identity = str(page.text.data["id"])
-    return Draft(
-        topic,
-        title,
-        text,
-        key,
-        identity,
-        hold=page.hold,
-        match_only=topic == "items" and bool(page.draft_name),
-        local_only="Client marks this modifier [DNT-UNUSED]"
-        if topic == "mods" and page.draft_name
-        else "",
-        cleared=page.cleared,
-    )
-
-
 def _build_job(
     job: BatchJob, context: DataContext, topic: str, inventory: Inventory
 ) -> Iterator[Draft]:
@@ -112,12 +77,19 @@ def _build_job(
         inventory.skipped.extend((topic, title, reason) for title, reason in pages.skipped)
         inventory.failures.extend((topic, title, reason) for title, reason in pages.failures)
         for page in pages:
-            try:
-                yield _projection(topic, page)
-            except Exception as exc:
+            if (
+                page.game != context.game
+                or page.topic != topic
+                or not page.title
+                or not page.text.strip()
+            ):
                 inventory.failures.append(
-                    (topic, page.out_file or job.name, f"{type(exc).__name__}: {exc}")
+                    (topic, page.out_file or job.name, "Invalid or empty draft")
                 )
+            elif page.topic == "items" and not page.key:
+                inventory.failures.append((topic, page.title, "Missing item identity"))
+            else:
+                yield replace(page, text=page.text.strip(), fields=None)
 
     for start, end in job.windows(source):
         yield from window(start, end)

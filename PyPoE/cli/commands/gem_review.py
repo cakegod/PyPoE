@@ -45,7 +45,7 @@ def review(args: argparse.Namespace) -> int:
     from PyPoE.export.jobs import BuilderCommand
     from PyPoE.game.source.manifest import pinned_index_sha256
     from PyPoE.wiki.poe2.gems.source import read_gem_source
-    from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
+    from PyPoE.wiki.poe2.items import ItemsParser
     from PyPoE.wiki.poe2.publishing.article_review import review_article
     from PyPoE.wiki.wikitext import content_digest
 
@@ -87,16 +87,16 @@ def review(args: argparse.Namespace) -> int:
     source = builder.open(".", options, context)
     candidates = builder.build(source, options)
     # Ambiguous variants must not be resolved by display name or by choosing the first row.
-    if len(candidates) != 1 or not isinstance(candidates[0].text, ItemWikiCondition):
+    if len(candidates) != 1 or candidates[0].fields is None:
         raise ValueError(
             "Expected one supported Item export for this gem; source-only review is available"
         )
-    review = review_article(article, candidates[0].text.data, item_id)
+    review = review_article(article, candidates[0].fields, item_id)
     report["article"] = {
         "base_revision": args.base_revision,
         "source_sha256": content_digest(article),
         "proposed_sha256": content_digest(review.proposed),
-        "generated_sha256": content_digest(candidates[0].render()),
+        "generated_sha256": content_digest(candidates[0].text),
         "selected_fields": [],
         "field_differences": review.changes,
         "diff": review.diff,

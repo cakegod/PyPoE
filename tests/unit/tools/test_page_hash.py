@@ -2,9 +2,9 @@
 
 import pytest
 
+from PyPoE.export import batch
+from PyPoE.export.draft import Draft
 from PyPoE.wiki.page_stream import write_page_list
-from PyPoE.wiki.poe2 import batch
-from PyPoE.wiki.poe2.page_results import PageCandidate, PageResult
 from tools.release import page_hash
 from tools.release.page_hash import PageHash, encode_pages, hash_pages
 
@@ -36,12 +36,12 @@ def test_hash_pages_returns_the_known_stream_hash():
 
 
 def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys):
-    original = batch.AllCommandHandler._render_result
+    original = batch.Batch._render_result
 
     def fake_export_main(argv):
-        handler = object.__new__(batch.AllCommandHandler)
+        handler = object.__new__(batch.Batch)
         handler._render_result(
-            [PageResult("body", candidates=(PageCandidate("Title"),))],
+            [Draft("items", "Title", "body")],
             None,
         )
         return 0
@@ -53,7 +53,7 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys
 
     output = capsys.readouterr().out
     assert output.count("PAGES 1") == 2
-    assert batch.AllCommandHandler._render_result is original
+    assert batch.Batch._render_result is original
 
 
 def test_write_page_list_sorts_titles(tmp_path):
@@ -78,10 +78,10 @@ def test_main_writes_a_sorted_page_list(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
 
     def fake_export_main(argv):
-        handler = object.__new__(batch.AllCommandHandler)
+        handler = object.__new__(batch.Batch)
         for title in ("Zebra", "Alpha"):
             handler._render_result(
-                [PageResult("body", candidates=(PageCandidate(title),))],
+                [Draft("items", title, "body")],
                 None,
             )
         return 0
@@ -95,7 +95,7 @@ def test_main_writes_a_sorted_page_list(monkeypatch, tmp_path, capsys):
 
 
 def test_main_restores_the_renderer_after_a_failure(monkeypatch):
-    original = batch.AllCommandHandler._render_result
+    original = batch.Batch._render_result
 
     def fake_export_main(argv):
         raise RuntimeError("stop")
@@ -105,4 +105,4 @@ def test_main_restores_the_renderer_after_a_failure(monkeypatch):
     with pytest.raises(RuntimeError, match="stop"):
         page_hash.main([])
 
-    assert batch.AllCommandHandler._render_result is original
+    assert batch.Batch._render_result is original

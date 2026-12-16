@@ -1,29 +1,13 @@
 """Build PoE Wiki monster pages from PoE 1 records."""
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
 
 __all__ = []
-
-
-class MonsterWikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        "main_page",
-        "release_version",
-        "screenshot_ext",
-    )
-    COPY_CONDITIONS = {
-        "tags": parser.WikiCondition.tagsets_equal,
-        "mod_ids": parser.WikiCondition.tagsets_equal,
-        "skill_ids": parser.WikiCondition.tagsets_equal,
-    }
-
-    NAME = "Monster"
-    INDENT = 33
 
 
 class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
@@ -66,10 +50,12 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
             data = {k: v for k, v in project(monster, self._COPY_KEYS, required=True).items() if v}
 
             r.add_template(
-                MonsterWikiCondition(data, parsed_args),
+                1,
+                "monster",
+                data,
+                parsed_args,
+                title="Monster:" + self._format_wiki_title(metadata_id),
                 out_file="monster_%s.txt" % metadata_id.replace("/", "_"),
-                titles=["Monster:" + self._format_wiki_title(metadata_id)],
-                wiki_message="Monster updater",
             )
 
         return r

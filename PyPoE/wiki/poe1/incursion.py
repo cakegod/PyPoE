@@ -2,6 +2,7 @@
 
 import os
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.idl import IDLFile
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, present, project
@@ -9,17 +10,9 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import TableSelection
 
 __all__ = []
-
-
-class IncursionRoomWikiCondition(parser.WikiCondition):
-    COPY_KEYS = ()
-
-    NAME = "Incursion room"
-    INDENT = 24
 
 
 class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
@@ -106,8 +99,6 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
                 data["architect_metadata_id"] = game_id(mv)
                 data["architect_name"] = mv["Name"]
 
-            cond = IncursionRoomWikiCondition(data, parsed_args)
-
             if parsed_args.store_images and incursion_room["UIIcon"]:
                 idl_record = idl_lookup[incursion_room["UIIcon"]]
                 source = idl_record.source
@@ -128,13 +119,15 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
                 page += appendix
 
             r.add_template(
-                cond,
-                out_file="incursion_room_%s.txt" % page,
-                titles=[
-                    page,
+                1,
+                "incursion",
+                data,
+                parsed_args,
+                title=page,
+                alternatives=(
                     incursion_room["Name"] + " (%s)" % self._incursion_room_page_name[language],
-                ],
-                wiki_message="Incursion room updater",
+                ),
+                out_file="incursion_room_%s.txt" % page,
             )
 
         return r

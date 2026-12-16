@@ -85,7 +85,7 @@ def test_local_item_templates(name, item_parser):
     pages = item_parser.by_name(args)
     assert pages
     for page in pages:
-        fields = find_template(page["text"](), "Item")["kwargs"]
+        fields = find_template(page.text, "Item")["kwargs"]
         assert fields["name"]
         assert fields["class_id"]
         # Transfigured gems identify the shared base separately from their skill.

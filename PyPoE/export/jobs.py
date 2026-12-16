@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, module_command
+from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, TOPICS, module_command
 from PyPoE.export.context import use_data_context
 from PyPoE.export.options import BuilderOptions
 
@@ -43,6 +43,7 @@ class BatchJob:
             patch=context.patch,
             english_file_link=english_file_link,
             exclude_gems=exclude_gems,
+            include_gems=context.game == 1 and not exclude_gems,
         )
         return self.command.open(context.base_path, args, data_context=context), args
 
@@ -64,7 +65,7 @@ def release_jobs(topics: set[str] | None = None):
     order = ("item", "unique", "mod", "passive", "area", "module", "ascendancy")
     for key in (*order, *(k for k in RESOURCES if k not in order)):
         r = RESOURCES[key]
-        if not r.topic or (topics is not None and r.topic not in topics):
+        if key not in TOPICS or (topics is not None and r.topic not in topics):
             continue
         if key == "module":
             for name in MODULES[2]:
@@ -89,7 +90,7 @@ def poe1_jobs():
     """All PoE 1 exporters in the order used by the local page digest."""
     for key in ("item", "skill", "mod", "passive", "area", "monster", "mastery", "incursion"):
         resource = RESOURCES[key]
-        name = {"mastery": "masteries", "incursion": "incursion"}.get(key, key + "s")
+        name = resource.topic
         yield BatchJob(name, resource.command(1, "by_rowid"), topic=name)
         if key == "passive":
             yield BatchJob(

@@ -66,7 +66,8 @@ class Draft:
     def identity(self) -> tuple[str, str]:
         """Stable across display-name changes and DAT row reordering."""
         if self.key:
-            return self.topic, self.key.metadata + (
-                "#" + self.key.variant if self.key.variant else ""
+            variant = self.key.variant or (
+                self.key.skill if self.game == 1 and self.topic == "gems" else ""
             )
+            return self.topic, self.key.metadata + ("#" + variant if variant else "")
         return self.topic, self.internal_name or self.title

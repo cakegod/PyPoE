@@ -3,12 +3,12 @@ import posixpath
 import re
 import warnings
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
 
@@ -25,13 +25,6 @@ _PASSIVE_COLUMNS: ColumnMap = (
         when=bool,
     ),
 )
-
-
-class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = ()
-
-    NAME = "Passive skill"
-    INDENT = 28
 
 
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
@@ -218,10 +211,12 @@ class PassiveSkillParser(BasePassiveSkillParser):
                 add_tree_links(infobox, graph_id, skill_trees, by_id)
 
             r.add_template(
-                WikiCondition(infobox, parsed_args),
+                1,
+                "passive",
+                infobox,
+                parsed_args,
+                title="Passive Skill:" + self._format_wiki_title(game_id(passive)),
                 out_file="passive_skill_%s.txt" % infobox["id"],
-                titles=["Passive Skill:" + self._format_wiki_title(game_id(passive))],
-                wiki_message="Passive skill updater",
             )
 
         return r
@@ -284,10 +279,12 @@ class AlternatePassiveSkillParser(BasePassiveSkillParser):
                 infobox["stat_text"] = text
 
             r.add_template(
-                WikiCondition(infobox, parsed_args),
+                1,
+                "passive",
+                infobox,
+                parsed_args,
+                title="Passive Skill:" + self._format_wiki_title(game_id(passive)),
                 out_file="passive_skill_%s.txt" % infobox["id"],
-                titles=["Passive Skill:" + self._format_wiki_title(game_id(passive))],
-                wiki_message="Alternate passive skill updater",
             )
 
         return r

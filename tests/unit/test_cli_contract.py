@@ -61,7 +61,7 @@ _ROUTES = {
     "unique export": f"name* --all:0 --unique-snapshot {_OUTPUT} --format",
     "table export": f"files* --all:0 --format {_OUTPUT} --language --objects:0 --compact:0 --virtual-fields:0 --record-length:0 --ascii:0 --game {_SOURCE}",
     "table catalog": f"{_SOURCE} --output-dir!",
-    "batch export": f"{_SOURCE} --wiki-titles --fail-fast:0 --output-dir",
+    "batch export": f"{_SOURCE} --game --wiki-titles --fail-fast:0 --output-dir",
     "gem check": f"{_SOURCE} --format -o/--output --baseline --fail-on-change:0",
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
     "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",

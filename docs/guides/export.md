@@ -326,6 +326,11 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   The PoE 1 base item action passes `--exclude-gems`.
 - For a local batch, use `pypoe batch export --output-dir pages` with an empty folder.
   This writes thousands of files. Omit `--output-dir pages` to render and print a summary.
+  Add `--game 1` for all 25 PoE 1 exporters, including gems, alternate passives,
+  maps and the 13 Lua groups. The default PoE 2 batch keeps gems separate.
+  Use `pypoe gem export --all --output-dir gems` for their drafts and audit.
+  A second title in a local export is an alternative destination. Publishing
+  requires a single verified target.
   Add `--wiki-titles titles.json` with a JSON list of existing titles, such as
   `["Aegis Aurora", "Module:Game/gem_tags"]`, to count new and existing
   pages. Spaces and underscores match. **Update** means the title exists,

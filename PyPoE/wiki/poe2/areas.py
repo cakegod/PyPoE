@@ -3,16 +3,19 @@
 from collections import defaultdict
 from functools import cached_property
 
-from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, positive, project
+from PyPoE.export.render import ExporterResult
+from PyPoE.wiki.columns import (
+    AREA_FLAGS,
+    AREA_LEVEL,
+    LOADING_SCREEN,
+    Column,
+    ColumnMap,
+    joined_ids,
+    project,
+)
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import AreaSelection
-
-
-class WikiCondition(parser.WikiCondition):
-    NAME = "Area"
-
 
 # Internal scenes and world-map screens are not playable areas.
 _SCENES = frozenset(
@@ -40,26 +43,14 @@ def _distinct(rows):
 
 class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     _COPY_KEYS: ColumnMap = (
-        Column("Id", "id"),
-        Column("Name", "name", when=bool),
-        Column("Act", "act"),
-        Column("AreaLevel", "area_level", when=positive),
-        Column("MaxLevel", "level_restriction_max", when=lambda v: v < 100),
+        *AREA_LEVEL,
         Column("Tags", "tags", joined_ids, when=bool),
-        Column(
-            "LoadingScreens",
-            "loading_screen",
-            lambda v: v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", ""),
-            when=bool,
-        ),
+        LOADING_SCREEN,
         Column("ParentTown", "parent_area_id", game_id, when=bool),
         Column("AreaMods", "modifier_ids", joined_ids, when=bool),
         Column("Bosses", "boss_monster_ids", _distinct, when=bool),
         # Booleans
-        Column("IsMapArea", "is_map_area", when=bool),
-        Column("IsUniqueMapArea", "is_unique_map_area", when=bool),
-        Column("IsTown", "is_town_area", when=bool),
-        Column("IsHideout", "is_hideout_area", when=bool),
+        *AREA_FLAGS,
         Column("HasWaypoint", "has_waypoint", when=bool),
     )
 
@@ -111,7 +102,10 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                     infobox["flavour_text"] = self._format_lines([text])
 
             pages.add_template(
-                WikiCondition(infobox, parsed_args),
+                2,
+                "area",
+                infobox,
+                parsed_args,
                 title="Area:" + self._format_wiki_title(key),
                 out_file=f"area_{key}.txt",
                 hold=". ".join(issues),

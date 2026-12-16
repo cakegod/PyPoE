@@ -10,6 +10,7 @@ from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
 from PyPoE.wiki.poe1.inter_wiki import _compile
 from PyPoE.wiki.poe1.mods import ModParser
+from PyPoE.wiki.wikitext import find_template
 
 
 def test_incursion_template_keeps_ordered_titles_and_one_renderer():
@@ -27,13 +28,13 @@ def test_incursion_template_keeps_ordered_titles_and_one_renderer():
     }
     source = object.__new__(IncursionRoomParser)
     [page] = source.export(BuilderOptions(store_images=False, format="template"), [room])
-    assert page["out_file"] == "incursion_room_Queen's Chambers (tier 2).txt"
-    assert [target["page"] for target in page["wiki_page"]] == [
+    assert page.out_file == "incursion_room_Queen's Chambers (tier 2).txt"
+    assert list(page.titles) == [
         "Queen's Chambers (tier 2)",
         "Queen's Chambers (incursion room)",
     ]
-    assert all(target["condition"] is page["text"] for target in page["wiki_page"])
-    assert "QueensChambersII" in page["text"]()
+    assert page.identity == ("incursion", "QueensChambersII")
+    assert "QueensChambersII" in page.text
 
 
 def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
@@ -57,18 +58,18 @@ def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
         "ModTypeKey": None,
     }
     args = BuilderOptions()
-    assert "sell_price1_name" not in parser.export(args, [mod])[0]["text"].data
+    assert "sell_price1_name" not in parser.export(args, [mod])[0].text
     assert not lookups
 
     mod["ModTypeKey"] = {"Name": "Strength", "ModSellPriceTypesKeys": [{"Id": "Medium"}]}
     pages = parser.export(args, [mod, mod])
     assert lookups == [("BaseItemTypes.dat64", "Id")]
     for page in pages:
-        fields = page["text"].data
+        fields = find_template(page.text, "Mod")["kwargs"]
         assert fields["sell_price1_name"] == "Localized shard"
-        assert fields["sell_price1_amount"] == 3
+        assert fields["sell_price1_amount"] == "3"
         assert fields["spawn_weight1_tag"] == "ring"
-        assert fields["spawn_weight1_value"] == 0
+        assert fields["spawn_weight1_value"] == "0"
 
 
 @pytest.fixture(scope="module")

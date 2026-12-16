@@ -101,3 +101,15 @@ the rendered content and stable identity into comparison.
 The intermediate package contained 48,205 hand-written lines. The two
 pinned digests and all 25 PoE 1 job counts matched. The PoE 1 warning
 multiset also matched after removing checkout paths and line numbers.
+
+Phase 6 moved local exporters to the same draft type. Both games render each
+record once. Alternative titles share that content. Candidate matching reads
+the draft without carrying editor values over to the next candidate. Gem
+checks compare rendered fields with the original inputs and independently
+enumerate expected variants. The local batch streams those drafts in job
+order. Use `batch export --game 1` for the PoE 1 suite.
+
+Hand-written package size was 47,854 lines. The PoE 1 batch, including
+alternative titles, reproduced the same digest as the original page gate.
+The PoE 2 batch reproduced its digest too. The two base schemas and the
+set of required dependencies are unchanged.

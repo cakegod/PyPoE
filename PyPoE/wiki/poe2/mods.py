@@ -3,6 +3,7 @@
 import re
 from functools import cached_property
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants.poe2 import MOD_DOMAIN
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import DatRecord, IndexResult
@@ -17,7 +18,6 @@ from PyPoE.wiki.columns import (
 )
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import ModSelection, Row
 
 _RUNE_ICON = re.compile(r"<<ExpedRune\w+>>\s*")
@@ -41,10 +41,6 @@ def _stat_link(mod: Row, key: str):
     if isinstance(stat, int):
         raise ValueError(f"{game_id(mod)}: {key} refers to unavailable Stats row {stat}.")
     return stat
-
-
-class ModWikiCondition(parser.WikiCondition):
-    NAME = "Mod"
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
@@ -267,9 +263,12 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             title = "Modifier:" + self._format_wiki_title(game_id(mod))
             suffix = " - unused" if unused else ""
             pages.add_template(
-                ModWikiCondition(infobox, parsed_args),
-                title=None if unused else title,
-                draft_name=title if unused else None,
+                2,
+                "mod",
+                infobox,
+                parsed_args,
+                title=title,
+                local_only="Client marks this modifier [DNT-UNUSED]" if unused else "",
                 out_file=f"mod_{infobox['id']}{suffix}.txt",
                 hold=". ".join(self.page_issues),
             )

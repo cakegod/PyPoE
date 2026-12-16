@@ -47,3 +47,27 @@ def test_comparison_scope_changes_selection_without_expanding_release():
     assert job.command.action.__name__ == scope.action
     assert scope.create_only and job.topic == "mods"
     assert all(other.command != job.command for other in release_jobs())
+
+
+def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
+    from PyPoE.export.render import ExporterResult
+
+    original = {"base_item_id": "Metadata/Items/Fire", "skill_id": "Fire1", "name": "Fire"}
+    pages = ExporterResult()
+    for skill in ("Fire1", "Fire2"):
+        original["skill_id"] = skill
+        pages.add_template(
+            1,
+            "gem",
+            original,
+            BuilderOptions(game=1),
+            title="Fire",
+            alternatives=["Fire (gem)"],
+            out_file=skill + ".txt",
+        )
+    first, second = pages
+    assert first.titles == second.titles == ("Fire", "Fire (gem)")
+    assert first.identity == ("gems", "Metadata/Items/Fire#Fire1")
+    assert first.identity != second.identity
+    assert first.fields and first.fields["skill_id"] == "Fire1"
+    assert "Fire2" not in first.text and "Fire1" in first.text

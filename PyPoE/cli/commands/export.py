@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections.abc import Generator, Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
 from dataclasses import fields, replace
 from pathlib import Path
@@ -31,7 +31,6 @@ from PyPoE.support.diagnostics import Msg, console, quiet_mode, review, single_l
 
 if TYPE_CHECKING:
     from PyPoE.export.jobs import BuilderCommand
-    from PyPoE.wiki.poe2.page_results import PageResult
 
 # Keep option order, CLI help and the corresponding validation in one place.
 _MOD_FILTERS = {
@@ -225,8 +224,8 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
         actions.add_parser(
             "export",
             configure=_batch,
-            help="Run the PoE 2 release export suite offline",
-            description="Render PoE 2 wiki pages locally without publishing.",
+            help="Build a local batch of wiki drafts",
+            description="Render wiki pages locally. PoE 1 includes gems. For PoE 2 gems, use gem export --all.",
             epilog="Example:\n  pypoe batch export --output-dir pages",
         )
     else:
@@ -346,6 +345,7 @@ def _catalog(args: argparse.Namespace) -> int:
 
 
 def _batch(parser: argparse.ArgumentParser) -> None:
+    add_game(parser)
     add_data_arguments(parser)
     parser.add_argument(
         "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
@@ -363,10 +363,19 @@ def _batch(parser: argparse.ArgumentParser) -> None:
 
 
 def run_batch(args: argparse.Namespace) -> int:
-    from PyPoE.export.jobs import release_jobs
-    from PyPoE.wiki.poe2.batch import AllCommandHandler
+    from PyPoE.export.batch import Batch
+    from PyPoE.export.jobs import poe1_jobs, release_jobs
 
-    return AllCommandHandler(tuple(release_jobs())).run(args)
+    jobs = poe1_jobs() if args.game == 1 else release_jobs()
+    return Batch(tuple(jobs)).run(
+        game=args.game,
+        data_dir=args.data_dir,
+        patch=args.patch,
+        title_snapshot=args.wiki_titles,
+        directory=args.output_dir,
+        fail_fast=args.fail_fast,
+        debug=args.debug,
+    )
 
 
 def _tables(args: argparse.Namespace) -> int:
@@ -469,17 +478,6 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
     return RESOURCES[kind].command(game, action, alternate=getattr(args, "alternate", False))
 
 
-def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, str, str]]:
-    from PyPoE.wiki.poe2.page_results import PageResult
-
-    for page in pages:
-        if isinstance(page, PageResult):
-            yield page.out_file, page.render(), page.hold
-        else:
-            text = page["text"]
-            yield page["out_file"], text() if callable(text) else text, ""
-
-
 def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
     if target is None:
         return
@@ -525,10 +523,10 @@ def preview_pages(pages, args: BuilderOptions) -> str:
     """Render a read-only wikitext selection using the CLI page renderer."""
     require_pages(pages, args)
     rendered = []
-    for filename, text, hold in _render(pages):
-        if hold:
-            review(f"{filename} · {hold}")
-        rendered.append(text.rstrip("\n"))
+    for page in pages:
+        if page.hold:
+            review(f"{page.out_file} · {page.hold}")
+        rendered.append(page.text.rstrip("\n"))
     return "\n\n".join(rendered) + "\n"
 
 
@@ -538,7 +536,7 @@ def _build_pages(command: BuilderCommand, source, args: BuilderOptions, kind: st
         return command.build(source, args)
     if not (args.id or args.name):
         return command.build(source, args)
-    from PyPoE.wiki.poe2.page_results import ExporterResult
+    from PyPoE.export.render import ExporterResult
 
     selector = "id" if args.id else "name"
     pages = ExporterResult()
@@ -554,9 +552,7 @@ def _build_pages(command: BuilderCommand, source, args: BuilderOptions, kind: st
                     reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
                 missing.append(f"{term!r}: {reason}")
                 continue
-            # Render with the original operand in scope so deferred errors
-            # identify the requested record before any destination is opened.
-            pages.extend(replace(page, text=page.render()) for page in result)
+            pages.extend(result)
         except (LookupError, OSError, TypeError, ValueError) as exc:
             missing.append(f"{term!r}: {exc}")
     if missing:
@@ -627,12 +623,12 @@ def _pages(args: argparse.Namespace) -> int:
                 pages.extend(extra)
                 pages.skipped.extend(extra.skipped)
                 pages.failures.extend(extra.failures)
-        failures = getattr(pages, "failures", ())
+        failures = pages.failures
         if failures:
             console(f"Failed to render {len(failures):,} records.", msg=Msg.error)
             for title, reason in failures if args.debug else failures[:5]:
                 console(single_line(f"{title} · {reason}"), msg=Msg.error)
-        if skipped := getattr(pages, "skipped", ()):
+        if skipped := pages.skipped:
             console(f"Skipped {len(skipped):,} unsupported records.")
             for title, reason in skipped if args.debug else skipped[:5]:
                 console(single_line(f"  {title} · {reason}"))
@@ -646,7 +642,8 @@ def _pages(args: argparse.Namespace) -> int:
         files = {}
         rendered = []
         held = 0
-        for index, (filename, text, hold) in enumerate(_render(pages), 1):
+        for index, page in enumerate(pages, 1):
+            filename, text, hold = page.out_file, page.text, page.hold
             if hold:
                 held += 1
                 if held <= 5 or args.debug:

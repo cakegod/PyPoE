@@ -52,6 +52,26 @@ class Column:
 
 ColumnMap = tuple[Column, ...]
 
+AREA_LEVEL = (
+    Column("Id", "id"),
+    Column("Name", "name", when=bool),
+    Column("Act", "act"),
+    Column("AreaLevel", "area_level", when=positive),
+    Column("MaxLevel", "level_restriction_max", when=lambda v: v < 100),
+)
+LOADING_SCREEN = Column(
+    "LoadingScreens",
+    "loading_screen",
+    lambda paths: paths[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", ""),
+    when=bool,
+)
+AREA_FLAGS = (
+    Column("IsMapArea", "is_map_area", when=bool),
+    Column("IsUniqueMapArea", "is_unique_map_area", when=bool),
+    Column("IsTown", "is_town_area", when=bool),
+    Column("IsHideout", "is_hideout_area", when=bool),
+)
+
 
 def project(
     row: DatRecord | IndexResult | Mapping[str, object],

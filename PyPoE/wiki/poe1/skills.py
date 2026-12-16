@@ -6,26 +6,16 @@ from collections import OrderedDict
 from collections.abc import Iterable, MutableMapping
 from functools import cached_property
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.translations import StatInput, StatRange
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import SkillSelection, select_indexed_rows
 from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
 from PyPoE.wiki.skill_fields import POE1_FIELDS
 from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
-
-
-class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        "skill_icon",
-        "skill_screenshot",
-    )
-
-    NAME = "Skill"
-    INDENT = 40
 
 
 class SkillParserShared(parser.BaseParser):
@@ -305,14 +295,15 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 )
                 console(traceback.format_exc(), msg=Msg.error)
 
-            cond = WikiCondition(data, parsed_args)
             if "skill_id" not in data:
                 continue
             r.add_template(
-                cond,
+                1,
+                "skill",
+                data,
+                parsed_args,
+                title="Skill:" + self._format_wiki_title(data["skill_id"]),
                 out_file="skill_%s.txt" % data["skill_id"],
-                titles=["Skill:" + self._format_wiki_title(data["skill_id"])],
-                wiki_message="Skill updater",
             )
 
         return r

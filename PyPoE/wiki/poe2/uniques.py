@@ -123,8 +123,7 @@ class UniquesParser:
         return infobox
 
     def all(self, parsed_args):
-        from PyPoE.wiki.poe2.items import ItemWikiCondition
-        from PyPoE.wiki.poe2.page_results import ExporterResult
+        from PyPoE.export.render import ExporterResult
 
         result = ExporterResult()
         rows = self._rows(parsed_args)
@@ -133,9 +132,12 @@ class UniquesParser:
             return result
         for row in rows:
             result.add_template(
-                ItemWikiCondition(self._infobox(row), parsed_args),
+                2,
+                "unique",
+                self._infobox(row),
+                parsed_args,
                 title=row["name"],
-                hold=row.get("review_note", "").strip(),
                 out_file=f"unique_{row['name'].replace('/', '_')}.txt",
+                hold=row.get("review_note", "").strip(),
             )
         return result

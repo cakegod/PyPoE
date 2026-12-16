@@ -4,21 +4,14 @@ import os.path
 import posixpath
 import warnings
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ColumnPattern, TableSelection, select_indexed_rows
 
 __all__ = []
-
-
-class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = ()
-
-    NAME = "Mastery"
-    INDENT = 24
 
 
 class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
@@ -113,10 +106,12 @@ class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
                 effect_index = effect_index + 1
 
             r.add_template(
-                WikiCondition(infobox, parsed_args),
+                1,
+                "mastery",
+                infobox,
+                parsed_args,
+                title="Mastery:" + self._format_wiki_title(game_id(mastery)),
                 out_file=f"mastery_{infobox['id']}.txt",
-                titles=["Mastery:" + self._format_wiki_title(game_id(mastery))],
-                wiki_message="Mastery updater",
             )
 
         return r

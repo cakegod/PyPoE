@@ -4,11 +4,11 @@ import math
 import os
 import warnings
 from collections import Counter, OrderedDict, defaultdict
-from collections.abc import Mapping
 from functools import cached_property
 
 from PIL.Image import Image
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
@@ -46,9 +46,7 @@ from PyPoE.wiki.poe2.item_constants import (
     TITLES,
     WEAPON_CLASSES,
 )
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.numeric import OMITTED_ZERO
-from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 
@@ -128,20 +126,6 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
                 label = f"{name} ({key})"
             choices[label] = item
     return choices
-
-
-class WikiCondition(parser.WikiCondition):
-    NAME = "Item"
-    INDENT = 0
-
-
-class ItemWikiCondition(WikiCondition):
-    NAME = "Item"
-
-    def _get_text(self, data: Mapping[str, object]) -> str:
-        if self.cmdargs.format == "template":
-            return format_item_infobox(data)
-        return super()._get_text(data)
 
 
 class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
@@ -1016,10 +1000,13 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
 
                 fields = compact_gem(infobox) if gem else infobox
                 pages.add_template(
-                    ItemWikiCondition(fields, parsed_args),
-                    title=None if gem else page,
+                    2,
+                    "gem" if gem else "item",
+                    fields,
+                    parsed_args,
+                    title=label,
+                    match_only=not page,
                     out_file=f"item_{label}.txt",
-                    draft_name=None if page else label,
                     hold=reason,
                     cleared=frozenset(
                         key

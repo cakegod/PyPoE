@@ -6,11 +6,11 @@ import pytest
 
 from PyPoE.cli.commands import wiki_update
 from PyPoE.cli.frontend import main_cli
+from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BuilderCommand
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.items import ItemWikiCondition
-from PyPoE.wiki.poe2.page_results import ExporterResult, PageResult
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.update_plan import Edit, Plan
 
@@ -207,7 +207,7 @@ def test_cli_preview_then_publish_preserves_exactly_the_reviewed_scope(
     def generated(_source, args):
         assert args.id == ("Metadata/Items/Bows/Example",)
         return [
-            PageResult(ItemWikiCondition(candidate, args))
+            Draft("items", ITEM.title, ITEM.text, fields=candidate)
             for candidate in (
                 ITEM_CANDIDATE | {"metadata_id": "Metadata/Items/Bows/Foreign"},
                 ITEM_CANDIDATE | {"class_id": "Crossbow"},
@@ -402,8 +402,12 @@ def test_incomplete_client_draft_stops_guided_plan(api, tmp_path, monkeypatch, c
 
     def generated(_source, args):
         reason = "Missing client data"
-        page = PageResult(
-            ItemWikiCondition(ITEM_CANDIDATE, args), hold=reason if issue == "hold" else ""
+        page = Draft(
+            "items",
+            ITEM.title,
+            ITEM.text,
+            fields=ITEM_CANDIDATE,
+            hold=reason if issue == "hold" else "",
         )
         result = ExporterResult([page])
         if issue != "hold":

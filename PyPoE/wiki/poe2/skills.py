@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from functools import cached_property
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.translations import (
     MissingIdentifierWarning,
 )
@@ -15,7 +16,6 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
-from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.poe2.skill_properties import (
     effect_properties,
     section_attack_damage,
@@ -174,11 +174,6 @@ _PROJECTILE_IDS = {
 
 class UntranslatedSkillStatWarning(MissingIdentifierWarning):
     """The stat has no display string; the wiki output retains its ID and value."""
-
-
-class WikiCondition(parser.WikiCondition):
-    NAME = "Skill"
-    INDENT = 0
 
 
 @dataclass(slots=True)
@@ -1010,7 +1005,10 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 if data.get("skill_id") != key:
                     raise ValueError("Missing or incorrect skill_id")
                 pages.add_template(
-                    WikiCondition(data, parsed_args),
+                    2,
+                    "skill",
+                    data,
+                    parsed_args,
                     title="Skill:" + self._format_wiki_title(key),
                     out_file=f"skill_{key}.txt",
                     hold=evidence.standalone_hold(),

@@ -5,6 +5,7 @@ from functools import cached_property
 from typing import ClassVar
 
 from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
@@ -20,15 +21,9 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.card_art import passive_icon
 from PyPoE.wiki.poe2.numeric import validate_range
-from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph, normalize
 
 __all__ = []
-
-
-class WikiCondition(parser.WikiCondition):
-    NAME = "Passive skill"
-    INDENT = 36
 
 
 # Structural nodes can legitimately have no effect text.
@@ -73,7 +68,10 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
             if not fields.get("stat_text") and _STRUCTURAL.isdisjoint(fields):
                 self.page_issues.append("No passive description in the client")
             pages.add_template(
-                WikiCondition(fields, parsed_args),
+                2,
+                "passive",
+                fields,
+                parsed_args,
                 title="Passive Skill:" + self._format_wiki_title(passive_id),
                 out_file=f"passive_skill_{passive_id}.txt",
                 hold=". ".join(self.page_issues),

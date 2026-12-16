@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from itertools import chain
 from pathlib import Path
 
@@ -168,9 +169,9 @@ def _compare(
         root = (
             resolve_data_root(poe2=site.game == 2, data_dir=opts.data_dir)
             if opts.data_dir
-            else _cached_patch(opts.patch, site.game)
+            else _cached_patch(opts.build, site.game)
         )
-        digest = pinned_index_sha256(root, opts.patch)
+        digest = pinned_index_sha256(root, opts.build)
         log.metadata.update(data_dir=str(root.absolute()), bundle_index_sha256=digest)
         if approval and digest != approval.report["bundle_index_sha256"]:
             raise ValueError("The client build changed. Compare again before publishing.")
@@ -208,7 +209,7 @@ def _compare(
             return
         topics = {e.topic for e in selection.pending.values()}
     if topics == {"artwork"}:
-        artwork = ReleaseArtwork(writer, root, opts.patch, allow_download=opts.allow_download)
+        artwork = ReleaseArtwork(writer, root, opts.build, allow_download=opts.allow_download)
         files = artwork.standalone(
             pages=opts.titles,
             drafts=opts.drafts,
@@ -247,7 +248,7 @@ def _compare(
                 targets = None
                 break
             targets.setdefault(edit.topic, set()).add(edit.identity)
-    context = DataContext(str(root), Language("English"), opts.patch, game=site.game)
+    context = DataContext(str(root), Language("English"), opts.build, game=site.game)
     inventory = build_inventory(
         context,
         {scope} if scope else topics,
@@ -322,7 +323,7 @@ def _compare(
         )
     )
     artwork = (
-        ReleaseArtwork(writer, root, opts.patch, allow_download=opts.allow_download)
+        ReleaseArtwork(writer, root, opts.build, allow_download=opts.allow_download)
         if check_files
         else None
     )
@@ -352,7 +353,14 @@ def _compare(
 
 
 def compare(opts: Comparison) -> int:
-    return _run(opts, *opts.targets())
+    topics, scope = opts.targets()
+    if opts.data_dir and not opts.patch:
+        from PyPoE.game.source.discovery import resolve_data_root
+        from PyPoE.game.source.manifest import client_build
+
+        root = resolve_data_root(poe2=opts.game == 2, data_dir=opts.data_dir)
+        opts = replace(opts, patch=client_build(root))
+    return _run(opts, topics, scope)
 
 
 def publish(
@@ -400,7 +408,7 @@ def _run(
     root = opts.output.expanduser() if approval else site.state(opts.output.expanduser())
     with ReleaseLog(
         root,
-        opts.patch.value,
+        opts.build.value,
         bool(approval),
         site=site,
         run_id=opts.run_id,

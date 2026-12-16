@@ -11,7 +11,7 @@ from pathlib import Path
 from PyPoE.cli.arguments import add_wiki_cache, add_wiki_reader, nonblank, output_directory
 from PyPoE.cli.commands.data import add_game, add_patch_option
 from PyPoE.export.catalog import comparisons
-from PyPoE.game.source.builds import DEFAULT_BUILDS, DEFAULT_CACHE_POE2
+from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.wiki.release import DISCOVERY, Comparison, run_name
 from PyPoE.wiki.sites import SITES, Site
@@ -234,16 +234,10 @@ def _compare(args: argparse.Namespace) -> int:
             topics = ("artwork",)
         elif args.page:
             topics = ("item", "gem")
-    patch = args.patch
-    if args.data_dir and not patch:
-        from PyPoE.game.source.discovery import resolve_data_root
-        from PyPoE.game.source.manifest import client_build
-
-        patch = client_build(resolve_data_root(poe2=args.game == 2, data_dir=args.data_dir))
     return compare(
         Comparison(
             game=args.game,
-            patch=patch or DEFAULT_BUILDS[args.game],
+            patch=args.patch,
             data_dir=args.data_dir,
             output=args.output,
             cache=args.cache,

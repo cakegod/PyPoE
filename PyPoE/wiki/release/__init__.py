@@ -15,7 +15,7 @@ from PyPoE.export.catalog import (
     comparisons,
 )
 from PyPoE.export.catalog import TOPICS as TOPICS
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
+from PyPoE.game.source.builds import DEFAULT_BUILDS, DEFAULT_CACHE_POE2, PatchVersion
 
 DISCOVERY = ("smart", "quick", "exhaustive")
 
@@ -42,7 +42,7 @@ def review_digest(digest: str) -> str:
 @dataclass(frozen=True, slots=True)
 class Comparison:
     game: int = 2
-    patch: PatchVersion = DEFAULT_BUILD
+    patch: PatchVersion | None = None
     data_dir: str | None = None
     topics: tuple[str, ...] = ()
     modules: tuple[str, ...] = ()
@@ -64,6 +64,10 @@ class Comparison:
     marks: Path | None = None
     marks_digest: str | None = None
     debug: bool = False
+
+    @property
+    def build(self) -> PatchVersion:
+        return self.patch or DEFAULT_BUILDS[self.game]
 
     def targets(self) -> tuple[set[str], str | None]:
         """Resolve the same constraints before CLI dispatch and terminal confirmation."""

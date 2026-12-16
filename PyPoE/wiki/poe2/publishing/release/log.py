@@ -14,7 +14,7 @@ from PyPoE.wiki.poe2.publishing.release import new_run_name, run_name
 from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.release.selection import Upload
 from PyPoE.wiki.poe2.publishing.release.state import Baseline
-from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot
+from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
 from PyPoE.wiki.wikitext import content_digest
 
 _SCRIPT_ERROR_ADVICE = "Check the rendered page and Cargo indexing before continuing."
@@ -126,21 +126,22 @@ class ReleaseLog(ExitStack):
                 revision=base.revision,
                 diff=change.tooltip_diff,
             )
+        if (
+            not change.edits_text
+            and previous
+            and previous.get("script_error")
+            and previous.get("page_id") == base.page_id
+        ):
+            self.note(
+                change.topic,
+                "error",
+                base.title,
+                f"Saved revision {previous['saved']} was listed under Pages with script errors. "
+                + _SCRIPT_ERROR_ADVICE,
+                revision=base.revision,
+            )
+            return False
         if change.source and not change.edits_text and not change.uploads:
-            if (
-                previous
-                and previous.get("script_error")
-                and previous.get("page_id") == base.page_id
-            ):
-                self.note(
-                    change.topic,
-                    "error",
-                    base.title,
-                    f"Saved revision {previous['saved']} was listed under Pages with script errors. "
-                    + _SCRIPT_ERROR_ADVICE,
-                    revision=base.revision,
-                )
-                return False
             if change.artwork_notes:
                 self.note(
                     change.topic,
@@ -239,6 +240,28 @@ class ReleaseLog(ExitStack):
                     + _SCRIPT_ERROR_ADVICE,
                     revision=saved.revision,
                 )
+
+    def recheck_script_errors(self, api: WikiAPI) -> None:
+        """Clear a saved script-error hold only when the live category is clear."""
+        journal = self.journal
+        if journal is None:
+            return
+        held = sorted(title for title, entry in self.last.items() if entry.get("script_error"))
+        if not held:
+            return
+        errors: set[str] = set()
+        pages = api.snapshots(held, script_errors=errors)
+        changed = False
+        for title in held:
+            page = pages.get(title)
+            if page is None or page.title in errors:
+                continue
+            entry = {key: value for key, value in self.last[title].items() if key != "script_error"}
+            self.last[title] = entry
+            _append(journal, entry)
+            changed = True
+        if changed:
+            journal.flush()
 
     def finish(self, completed: bool) -> int:
         for stream in (self.coverage, self.todos, self.plan):

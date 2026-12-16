@@ -9,7 +9,7 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.artwork import check_uploads, read_image, stage_assets
-from PyPoE.wiki.poe2.assets import Artwork
+from PyPoE.wiki.assets import Artwork
 from PyPoE.wiki.release.log import Change
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
 from PyPoE.wiki.release.shared_icons import icon_filename, link_icon

@@ -43,6 +43,14 @@ __all__ = [
 ]
 
 
+def skill_icon_name(active: Row) -> str:
+    """Transfigured skills reuse their base name only when the artwork matches."""
+    base = active["TransfigureBase"]
+    if base and active["Icon_DDSFile"] == base["Icon_DDSFile"]:
+        return base["DisplayedName"]
+    return active["DisplayedName"]
+
+
 class BaseParser(ParserPrimitives):
     _constants = constants
 
@@ -72,12 +80,8 @@ class BaseParser(ParserPrimitives):
     def _export_skill_icon(
         self, active: Row, parsed_args: BuilderOptions, *, fallback: Callable[[], str]
     ) -> tuple[str, str]:
-        """Transfigured skills reuse their base name only when the artwork matches."""
-        name = active["DisplayedName"]
-        base = active["TransfigureBase"]
-        base_name = base["DisplayedName"] if base else name
+        name, icon_name = active["DisplayedName"], skill_icon_name(active)
         icon = active["Icon_DDSFile"]
-        icon_name = base_name if base and icon == base["Icon_DDSFile"] else name
         if parsed_args.store_images and icon:
             self._write_dds(
                 data=self.file_system.get_file(icon),

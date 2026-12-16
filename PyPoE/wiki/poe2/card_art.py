@@ -58,13 +58,3 @@ def card_images(
         images.append(CardImage(path, name + " skill cover.png", "skill_card_cover"))
         break
     return tuple(images)
-
-
-def passive_icon(path: str) -> str:
-    directory, filename = posixpath.split(path)
-    icon = filename.removesuffix(".dds")
-    if path.startswith("Art/2DArt/SkillIcons/passives/"):
-        folder = posixpath.basename(directory)
-        if folder != "passives":
-            icon += f" ({folder})"
-    return icon

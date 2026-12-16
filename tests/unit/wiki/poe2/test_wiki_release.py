@@ -21,8 +21,8 @@ from PyPoE.wiki import artwork as wiki_assets
 from PyPoE.wiki import snapshot as wiki_snapshot
 from PyPoE.wiki import workflow
 from PyPoE.wiki.api import Snapshot, WikiRefusal
+from PyPoE.wiki.assets import Artwork
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
-from PyPoE.wiki.poe2.assets import Artwork
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, literal, read_manifest
 from PyPoE.wiki.poe2.site import ASSETS, GEM_ASSETS
 from PyPoE.wiki.release.approval import Approval, approve
@@ -275,7 +275,7 @@ def wiki(monkeypatch, tmp_path):
     Image.new("RGBA", (4, 4), "green").save(buf, format="DDS")
     api.bundle.dds.return_value = buf.getvalue()
     monkeypatch.setattr(wiki_assets, "CdnFileSystem", Mock(return_value=api.bundle))
-    monkeypatch.setattr(wiki_assets, "article_art", lambda rr, index, text: api.artwork)
+    monkeypatch.setattr(wiki_assets, "article_art", lambda context, text: api.artwork)
 
     def inventory(
         _context, topics, _output, _digest, _debug, *, targets=None, modules=(), series_id=None
@@ -1679,7 +1679,7 @@ def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles
 
 
 def shared_keys(wiki, tmp_path, monkeypatch):
-    def art(rr, index, text):
+    def art(context, text):
         name = article_fields(text)["name"]
         assert "inventory_icon" not in article_fields(text)
         return [Artwork(f"{name} inventory icon.png", f"Art/{name}.dds", "inventory_icon")]

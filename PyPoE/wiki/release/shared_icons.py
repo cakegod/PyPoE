@@ -7,8 +7,8 @@ from collections.abc import Iterable
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
+from PyPoE.wiki.assets import file_name
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.assets import file_name
 from PyPoE.wiki.poe2.card_art import asset_stem
 
 if TYPE_CHECKING:

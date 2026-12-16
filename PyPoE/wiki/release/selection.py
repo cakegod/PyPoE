@@ -11,7 +11,7 @@ from PyPoE.export.catalog import ARTICLE_TOPICS as ARTICLE_TOPICS
 from PyPoE.export.catalog import ARTWORK_TOPICS as ARTWORK_TOPICS
 from PyPoE.export.catalog import LUA_TOPICS, comparisons
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.poe2.assets import file_name
+from PyPoE.wiki.assets import file_name
 from PyPoE.wiki.release.shared_icons import icon_filename, is_shared_icon
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest

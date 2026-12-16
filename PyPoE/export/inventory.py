@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft, ItemKey
-from PyPoE.export.jobs import BatchJob, poe1_jobs, release_jobs
+from PyPoE.export.jobs import BatchJob, release_jobs
 from PyPoE.support import diagnostics
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.gems.checks import finding_label
@@ -59,7 +59,7 @@ def _build_job(
     series_id: str | None,
 ) -> Iterator[Draft]:
     shared_items = context.game == 1 and job.topic == "items"
-    outputs = topics & {"items", "gems"} if shared_items else {job.topic}
+    outputs = topics & {"items", "gems"} if shared_items and "gems" in topics else {job.topic}
     topic = "gems" if outputs == {"gems"} else job.topic
     source, args = job.open(context, english_file_link=False, exclude_gems="gems" not in outputs)
     if shared_items:
@@ -197,8 +197,7 @@ def build_inventory(
             )
             inventory.add_gems(gems)
             del gems, audit
-        jobs = poe1_jobs if context.game == 1 else release_jobs
-        for job in jobs(topics, modules):
+        for job in release_jobs(topics, modules, game=context.game):
             if not quiet:
                 print(f"Building {job.name}…", file=sys.stderr, flush=True)
             try:

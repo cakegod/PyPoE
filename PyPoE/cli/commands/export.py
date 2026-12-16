@@ -399,10 +399,9 @@ def _batch(parser: argparse.ArgumentParser) -> None:
 
 def run_batch(args: argparse.Namespace) -> int:
     from PyPoE.export.batch import Batch
-    from PyPoE.export.jobs import poe1_jobs, release_jobs
+    from PyPoE.export.jobs import release_jobs
 
-    jobs = poe1_jobs() if args.game == 1 else release_jobs()
-    return Batch(tuple(jobs)).run(
+    return Batch(tuple(release_jobs(game=args.game))).run(
         game=args.game,
         data_dir=args.data_dir,
         patch=args.patch,

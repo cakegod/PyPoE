@@ -180,7 +180,7 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
             yield Draft("items", names[0], "draft", alternatives=tuple(names[1:]))
 
     job = BatchJob("sample", BuilderCommand(Source, Source.build))
-    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda: (job,))
+    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
     snapshot = tmp_path / "titles.json"
     # Namespaces ignore case, but the second word of an article title does not.
     snapshot.write_text(
@@ -250,7 +250,7 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(tmp_path, exporter_
             return [Draft("skills", "Skill:Example", "Skill data", game=1)]
 
     job = BatchJob("items", BuilderCommand(Source, Source.build))
-    monkeypatch.setattr("PyPoE.export.jobs.poe1_jobs", lambda: (job,))
+    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
     folder = tmp_path / "drafts"
     result = exporter_cli(
         "batch", "export", "--game", "1", "--data-dir", tmp_path, "--output-dir", folder

@@ -25,7 +25,7 @@ class Resource:
     artwork: tuple[int, ...] = ()
     images: bool = False
     language: bool = False
-    chunk: int = 0
+    chunk: tuple[int, int] = (0, 0)
     table: str = ""
     browse: str = ""
     example: str = ""
@@ -74,7 +74,7 @@ RESOURCES = {
         artwork=BOTH,
         images=True,
         language=True,
-        chunk=25,
+        chunk=(250, 25),
         table="BaseItemTypes.dat",
         browse="Base item",
         example="Crude Bow",
@@ -86,7 +86,7 @@ RESOURCES = {
         template="Mod",
         article=True,
         language=True,
-        chunk=250,
+        chunk=(250, 250),
         table="Mods.dat",
     ),
     "passive": Resource(
@@ -99,7 +99,7 @@ RESOURCES = {
         language=True,
         images=True,
         artwork=BOTH,
-        chunk=100,
+        chunk=(0, 100),
         table="PassiveSkills.dat",
     ),
     "area": Resource(
@@ -110,7 +110,7 @@ RESOURCES = {
         article=True,
         language=True,
         artwork=BOTH,
-        chunk=50,
+        chunk=(0, 50),
         table="WorldAreas.dat",
     ),
     "ascendancy": Resource(
@@ -123,7 +123,7 @@ RESOURCES = {
         article=True,
         language=True,
         images=True,
-        chunk=50,
+        chunk=(0, 50),
         table="Ascendancy.dat",
     ),
     "unique": Resource(
@@ -144,6 +144,7 @@ RESOURCES = {
         template="Skill",
         indent=(40, 0),
         wiki_games=(1,),
+        chunk=(250, 0),
         article=True,
         artwork=(1,),
         images=True,
@@ -154,6 +155,7 @@ RESOURCES = {
         topic="monsters",
         template="Monster",
         wiki_games=(1,),
+        chunk=(250, 0),
         article=True,
     ),
     "mastery": Resource(
@@ -280,7 +282,6 @@ def comparisons(game: int = 2) -> dict[str, str]:
     return result
 
 
-TOPICS = comparisons()
 ARTICLE_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.article)
 ARTWORK_TOPICS = {
     game: frozenset(r.topic for r in RESOURCES.values() if game in r.artwork) for game in BOTH

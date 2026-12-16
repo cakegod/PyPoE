@@ -12,6 +12,7 @@ import pytest
 from PIL import Image
 
 from PyPoE.cli.frontend import main_cli
+from PyPoE.export.catalog import SCOPES, Scope
 from PyPoE.export.draft import Draft
 from PyPoE.export.inventory import Inventory
 from PyPoE.game.source.builds import PatchVersion
@@ -345,6 +346,25 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
     followup = wiki.compare(**options, run_id="next")
     assert [d.title for d in followup.changes] == wiki.saved[:2]
     assert any(p.title == module and "maintainer" in p.detail() for p in followup.problems)
+
+
+def test_new_catalogue_scope_replays_without_implying_other_records_were_removed(wiki, monkeypatch):
+    initial = wiki.compare()
+    assert wiki.publish(approve(initial, initial.changes)) == 0
+    monkeypatch.setitem(SCOPES, "named", Scope("mod", "named modifiers", "by_name", games=(1,)))
+
+    def named(context, topics, *args, **kwargs):
+        assert topics == {"named"}
+        return wiki.inventory(context, {"mods"}, *args, **kwargs)
+
+    wiki.build.side_effect = named
+    wiki.drafts = [replace(A, text=A.text.replace("required_level=3", "required_level=4"))]
+    partial = wiki.compare(topics=("named",), run_id="filtered")
+    assert partial.report["scope"] == "named"
+    assert partial.report["counts"]["mods"] == {"update": 1}
+    assert [row.title for row in partial.changes] == [A.title]
+    assert wiki.publish(approve(partial, partial.changes), "update") == 0
+    assert wiki.saved == [A.title, B.title, A.title]
 
 
 def test_limited_batch_resumes_only_the_remaining_creation(wiki):

@@ -142,15 +142,24 @@ class Artwork(AppearanceScreen):
 
     def on_screen_resume(self):
         super().on_screen_resume()
-        if self.is_mounted and not self.app.session.offline:
+        if not self.is_mounted:
+            return
+        if not self.app.session.offline:
             self.refresh_actions()
+        if (
+            self.proposed
+            and not self.busy
+            and not self.controls.option_count
+            and not self.status.has_class("error")
+            and not self.status.has_class("success")
+        ):
+            self.call_after_refresh(self.action_check)
 
     def on_mount(self):
         self.remember_appearance()
         self.refresh_actions()
         if self.proposed:
             # The originating action already named the scope and online read.
-            self.call_after_refresh(self.action_check)
             return
         if self.app.session.offline:
             self.output.focus()

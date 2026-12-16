@@ -42,6 +42,10 @@ class Family:
         )
         if self.template == "Item":
             keys.difference_update(_ITEM_EDITOR_FIELDS)
+            # CurrencyItems can supply only the introductory sentence of an
+            # editor's tooltip. A new field is useful, replacing the whole
+            # existing parameter would lose lists, links and annotations.
+            keys.difference_update(before.keys() & {"description", "help_text", "flavour_text"})
             keys = {
                 key
                 for key in keys

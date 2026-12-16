@@ -204,6 +204,21 @@ def test_mod_without_text_or_identity_cannot_erase_an_editor_description():
             replace(source, text=generated).merge(missing)
 
 
+def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields():
+    prefix = (
+        "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
+    )
+    manual = "|description=Craft<br>Ruby: {{c|mod|Armour}}|help_text=[[Delirium]]|flavour_text="
+    generated = "|description=Craft|help_text=Use|flavour_text=Quote"
+    source = Projection("items", "Ire", prefix + "|stack_size=10" + generated + "}}")
+    base = Snapshot("Ire", 5, 6, prefix + "|stack_size=1" + manual + "}}\nHistory", "now")
+    expected = base.text.replace("stack_size=1", "stack_size=10")
+    assert source.merge(base) == expected
+    assert source.merge(replace(base, text=expected)) == expected
+    bare = replace(base, text=prefix + "|stack_size=1}}")
+    assert source.merge(bare) == source.text
+
+
 def test_passive_without_stats_cannot_erase_an_editor_description():
     base = Snapshot(
         "Passive Skill:X", 7, 9, "{{Passive skill|id=X|stat_text=Manual}}", "now", 10002

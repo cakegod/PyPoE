@@ -3,8 +3,15 @@ from unittest.mock import Mock
 
 import pytest
 
+from PyPoE.wiki.assets import Artwork, file_name
+from PyPoE.wiki.assets import article_art as resolve_art
 from PyPoE.wiki.poe2 import assets
-from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
+
+
+def article_art(rr, index, text):
+    context = Mock(rr=rr, game=2)
+    context.file_system.index = index
+    return resolve_art(context, text)
 
 
 def table(**values):

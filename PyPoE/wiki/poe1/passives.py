@@ -1,5 +1,4 @@
 import os.path
-import posixpath
 import re
 import warnings
 
@@ -8,6 +7,7 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
 from PyPoE.wiki.game_id import data_title, game_id
+from PyPoE.wiki.images import passive_icon
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph
 from PyPoE.wiki.selection import normalize as normalize
@@ -44,11 +44,7 @@ class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser
             warnings.warn(f"Icon path file not found for {game_id(passive)}: {passive['Name']}")
             return
 
-        infobox["icon"] = posixpath.basename(file_path).replace(".dds", "")
-        if file_path.startswith("Art/2DArt/SkillIcons/passives/"):
-            parts = file_path.split("/")
-            if parts[-2] != "passives":
-                infobox["icon"] = "%s (%s)" % (infobox["icon"], parts[-2])
+        infobox["icon"] = passive_icon(file_path)
 
         # Extract icons if specified
         if self.parsed_args.store_images:

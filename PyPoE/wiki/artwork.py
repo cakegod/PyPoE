@@ -20,9 +20,9 @@ from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.atomic import new_directory, require_new
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.assets import Artwork, article_art, file_name
 from PyPoE.wiki.images import decode_dds, flask_icon
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
 from PyPoE.wiki.sites import POE2, Site
 
 
@@ -143,7 +143,7 @@ def _stage(
                 if "inventory_icon" in article.params:
                     article.template.remove("inventory_icon")
                 text = str(article.code)
-            found = list(article_art(context.rr, context.file_system.index, text))
+            found = list(article_art(context, text))
             if target:
                 if sum(a.role in {"inventory_icon", "flask"} for a in found) != 1:
                     raise ValueError(f"No unique client inventory icon for {owner}")

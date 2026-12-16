@@ -212,7 +212,7 @@ class Review:
     def load_artwork(self, folder: Path, *, saved: bool = False) -> None:
         """Add read-only image references. Only plan.jsonl can propose uploads."""
         from PyPoE.wiki.artwork import load_plan
-        from PyPoE.wiki.poe2.assets import file_name
+        from PyPoE.wiki.assets import file_name
 
         site = SITES[self.report.get("game", 2)]
         plan, digest = load_plan(folder, site)

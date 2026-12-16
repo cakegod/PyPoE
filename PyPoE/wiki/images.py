@@ -1,5 +1,6 @@
 """Image operations shared by wiki item icons and map sigils."""
 
+import posixpath
 from dataclasses import dataclass
 from io import BytesIO
 from struct import pack, unpack_from
@@ -39,6 +40,16 @@ SHADE_LUT: dict[tuple[str, int], GemShadeConstants] = {
     ("int", 1): gemshade_constants_from_hex("AE 47 E1 BD AE 47 61 BE 0A D7 23 BD 00 00 80 3F"),
     ("int", 2): gemshade_constants_from_hex("8F C2 75 3D 0A D7 23 3D 0A D7 A3 BD 00 00 80 3F"),
 }
+
+
+def passive_icon(path: str) -> str:
+    directory, filename = posixpath.split(path)
+    icon = filename.removesuffix(".dds")
+    if path.startswith("Art/2DArt/SkillIcons/passives/"):
+        folder = posixpath.basename(directory)
+        if folder != "passives":
+            icon += f" ({folder})"
+    return icon
 
 
 def flask_icon(image: Image.Image, width: int, height: int) -> Image.Image:

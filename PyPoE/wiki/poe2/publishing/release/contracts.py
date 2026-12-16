@@ -66,7 +66,7 @@ FAMILIES = {
     "mods": Family(
         "Mod",
         10004,
-        "mod_groups mod_type required_level granted_buff_id granted_buff_value granted_skill tags",
+        "mod_groups mod_type required_level max_level granted_buff_id granted_buff_value granted_skill tags",
         _STATS + r"|spawn_weight[1-9]\d*_(?:tag|value)",
     ),
     "passives": Family(

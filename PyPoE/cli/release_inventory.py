@@ -126,6 +126,8 @@ def _build_job(
 
     for start, end in job.windows(source):
         yield from window(start, end)
+    if topic == "mods" and source.inactive_ranges:
+        inventory.sources[topic] = {"inactive_ranges": source.inactive_ranges}
 
 
 def build_inventory(

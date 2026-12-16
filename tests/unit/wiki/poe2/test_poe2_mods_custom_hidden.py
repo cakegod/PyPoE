@@ -181,6 +181,39 @@ def test_conflicting_ranges_keep_slots_without_choosing_an_input(modifier_client
     assert ArticleTemplate.read(identical.text, "Mod").fields["stat_text"] == "100 Power"
 
 
+def test_inactive_storage_requires_two_agreeing_sources(modifier_client, tmp_path):
+    power = {"Id": "local_power"}
+    kind = {"Name": "Power", "Stat": [power]}
+    gap = {"Stat2": None, "Stat2Min": 1, "Stat2Max": 5}
+    context = modifier_client(
+        {"ModType": kind, **gap},
+        gap,
+        {"ModType": kind, "Stat1": None, "Stat3": power, "Stat3Min": 1, "Stat3Max": 2, **gap},
+    )
+    inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
+    valid, incomplete, sparse = inventory.pages["mods"]
+    assert not valid.hold
+    assert inventory.sources["mods"]["inactive_ranges"] == {"Mod0": {"Stat2": (1, 5)}}
+    assert "stat2_min" not in valid.text
+    assert "no stat ID" in incomplete.hold and "no stat ID" in sparse.hold
+
+
+def test_mod_bounds_and_buff_capacity(modifier_client, tmp_path):
+    buff = {"BuffDefinition": {"Id": "Aura"}, "AuraRadius": 40, "StatsKey": []}
+    context = modifier_client(
+        {"MaxLevel": 68, "BuffTemplate2": [buff]},
+        {"MaxLevel": 100, "BuffTemplate": buff, "BuffTemplate2": [buff]},
+        {"Level": 5, "MaxLevel": 3},
+    )
+    one, two, inverted = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
+    fields = ArticleTemplate.read(one.text, "Mod").fields
+    assert not one.hold and fields["max_level"] == "68"
+    assert fields["granted_buff_id"] == "Aura" and fields["granted_buff_value"] == "40"
+    assert "Multiple granted buffs" in two.hold
+    assert "max_level" not in two.text
+    assert "Invalid modifier level range" in inverted.hold
+
+
 def test_confirmed_stats_can_be_stored_without_a_tooltip(modifier_client, tmp_path):
     hidden = {"Id": "radius", "IsPublic": True}
     kind = {"Name": "Radius", "Stat": [hidden]}

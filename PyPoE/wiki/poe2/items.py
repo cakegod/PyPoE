@@ -503,7 +503,9 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                     text = wrapper.replace("{0}", text)
                 elif radius != 3:
                     raise ValueError(f"unknown jewel radius type {radius}")
-                text = parser.process_keywords(text)
+                # The wiki lists the roll text in plain language. Several
+                # internal jewel keywords have no matching wiki article.
+                text = parser.strip_keywords(text)
                 if fractured:
                     text = "{{c|fractured|" + text + "}}"
                 lines.append(f"{label(heading)}: {text}")

@@ -4,7 +4,6 @@ import re
 import warnings
 
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.passive_graph import PSGFile
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
@@ -182,9 +181,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
         console("Accessing additional data...")
         skill_trees = {
-            game_id(row): index_passive_graph(
-                self.file_system, row["PassiveSkillGraph"] + ".psg", PSGFile
-            )
+            game_id(row): index_passive_graph(self.file_system, row["PassiveSkillGraph"] + ".psg")
             for row in self.rr["PassiveSkillTrees.dat64"]
         }
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")

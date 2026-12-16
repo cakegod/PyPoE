@@ -13,9 +13,9 @@ idl_path_result = os.path.join(cur_dir, "fixtures", "test_write.idl")
 
 
 data = [
-    ["Art/2DArt/Test1", "Art/Textures/Test.dds", 0, 0, 1, 1],
-    ["Art/2DArt/Test2", "Art/Textures/Test.dds", 1, 0, 2, 1],
-    ["Art/2DArt/Test3", "Art/Textures/Test.dds", 0, 1, 2, 2],
+    ("Art/2DArt/Test1", "Art/Textures/Test.dds", 0, 0, 1, 1),
+    ("Art/2DArt/Test2", "Art/Textures/Test.dds", 1, 0, 2, 1),
+    ("Art/2DArt/Test3", "Art/Textures/Test.dds", 0, 1, 2, 2),
 ]
 
 
@@ -126,3 +126,22 @@ class TestIDLFile:
                     assert f1.read() == f2.read(), (
                         "Written file should be equal to the write test file."
                     )
+
+
+def test_local_binary_stream_lifetime_and_invalid_mutation(tmp_path, idl_records):
+    from io import BytesIO
+
+    data = IDLFile()
+    data.extend(idl_records)
+    stream = BytesIO()
+    data.write(stream)
+    stream.seek(0)
+    data.read(stream)
+    assert not stream.closed and data == idl_records
+    path = tmp_path / "atlas.idl"
+    data.write(path)
+    data.read(path)
+    assert data == idl_records
+    with pytest.raises(TypeError):
+        data[:] = [idl_records[0], None]
+    assert data == idl_records

@@ -15,6 +15,7 @@ from PyPoE.game.formats.common import (
     ParserError,
     ReadBuffer,
     WriteBuffer,
+    read_buffer,
 )
 from PyPoE.support import InheritedDocStringsMeta
 from PyPoE.support.decorators import doc
@@ -391,9 +392,9 @@ class FileRecord(MixinRecord, BaseRecord):
             source = self._container._file_path_or_raw
             if source is None:
                 raise ValueError("GGPK file must be read before file records can be extracted")
-            return self._container.get_read_buffer(source, self.extract)
+            with read_buffer(source) as stream:
+                return self.extract(stream)
 
-        # The buffer object is taken care of in get_read_buffer if it's a file
         buffer.seek(self.data_start)
         # Keep the read result temporary so a traceback cannot pin a rejected buffer view.
         return io.BytesIO(_payload_bytes(buffer.read(self.data_length)))
@@ -458,7 +459,7 @@ class DirectoryNode(AbstractFileSystemNode):
         some kind of hash the game uses
     """
 
-    __slots__ = ["record", "hash", *AbstractFileSystemNode.__slots__]
+    __slots__ = ("record", "hash")
 
     _REPR_ARGUMENTS_IGNORE = {"parent"}
 

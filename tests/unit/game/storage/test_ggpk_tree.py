@@ -64,6 +64,9 @@ def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version):
     ]
     item = root["/DATA//ÉPÉE/"]
     assert item.data == b"second"
+    assert root[r"DATA\ÉPÉE"] is item
+    assert [entry.name for entry in root.search("pée")] == ["Épée", "épée"]
+    assert root.search("Data", search_directories=False) == []
     assert item.get_parent() is root
     assert item.get_parent(1) is root["Data"]
     assert item.get_parent(stop_at=root["Data"], make_list=True) == [item]

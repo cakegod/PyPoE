@@ -1,34 +1,14 @@
-"""Map virtual texture paths to rectangular regions of source images in .idl files."""
+"""Read the image rectangles in the client's UI atlas (.idl)."""
 
 import codecs
 import re
+from dataclasses import dataclass
 
-from PyPoE.game.formats.common import AbstractFile
-from PyPoE.support.containers import Record, TypedContainerMeta, TypedList
-
-__all__ = ["IDLFile", "IDLRecord"]
+from PyPoE.game.formats.common import AbstractFile, ReadBuffer, WriteBuffer
 
 
-class IDLRecord(Record):
-    """
-    Attributes
-    ----------
-    destination :  str
-        destination file (virtual path)
-    source :  str
-        source image file (path relative to content.ggpk)
-    x1 :  int
-        Upper left x coordinate
-    y1 :  int
-        Upper left y coordinate
-    x2 :  int
-        Lower right x coordinate
-    y2 :  int
-        Lower right y coordinate
-    """
-
-    __slots__ = ["destination", "source", "x1", "y1", "x2", "y2"]
-
+@dataclass(slots=True)
+class IDLRecord:
     destination: str
     source: str
     x1: int
@@ -36,117 +16,62 @@ class IDLRecord(Record):
     x2: int
     y2: int
 
-    def __init__(self, destination, source, x1, y1, x2, y2):
-        """
-        Creates a new IDLRecord instance.
-
-        The coordinates (x1, y1) and (x2, y2) can be understood as the upper
-        left and lower right corner of a bounding rectangle respectively.
-
-        Parameters
-        ----------
-        destination :  str
-            destination file (virtual path)
-        source :  str
-            source image file (path relative to content.ggpk)
-        x1 :  int
-            Upper left x coordinate
-        y1 :  int
-            Upper left y coordinate
-        x2 :  int
-            Lower right x coordinate
-        y2 :  int
-            Lower right y coordinate
-        """
-        self.destination = destination
-        self.source = source
-        self.x1 = int(x1)
-        self.y1 = int(y1)
-        self.x2 = int(x2)
-        self.y2 = int(y2)
-
     def __str__(self):
-        return '"%s" "%s" %i %i %i %i' % (
-            self.destination,
-            self.source,
-            self.x1,
-            self.y1,
-            self.x2,
-            self.y2,
-        )
+        return f'"{self.destination}" "{self.source}" {self.x1} {self.y1} {self.x2} {self.y2}'
 
     @property
     def w(self):
-        """
-        Returns
-        -------
-        int
-            width
-        """
         return self.x2 - self.x1
 
     @property
     def h(self):
-        """
-        Returns
-        -------
-        int
-            height
-        """
         return self.y2 - self.y1
 
 
-class IDLFile(AbstractFile, TypedList[IDLRecord], metaclass=TypedContainerMeta):
-    """
-    Encapsulated in-memory representation of .idl files.
+def _record(value) -> IDLRecord:
+    if not isinstance(value, IDLRecord):
+        raise TypeError("Expected an IDLRecord")
+    return value
 
-    Since .idl files basically act as list of IDLRecord instances
-    IDLFile also acts as a list, i.e. it supports the regular list interface.
-    However, added items may only be a IDLRecord
-    """
 
-    ACCEPTED_TYPES = IDLRecord
-
+class IDLFile(AbstractFile, list[IDLRecord]):
     EXTENSION = ".idl"
-
-    _regex_parse = re.compile(
-        r"^"
-        r'"(?P<destination>[\w\./_ ]+)"[ ]+'
-        r'"(?P<source>[\w\./_ ]+)"[ ]+'
-        r"(?P<x1>[0-9]+)[ ]+"
-        r"(?P<y1>[0-9]+)[ ]+"
-        r"(?P<x2>[0-9]+)[ ]+"
-        r"(?P<y2>[0-9]+)[ \r\n]*"
-        r"$",
-        re.UNICODE | re.MULTILINE,
+    _line = re.compile(
+        r'^"([\w./ ]+)" +"([\w./ ]+)" +(\d+) +(\d+) +(\d+) +(\d+) *\r?$', re.MULTILINE
     )
 
     def __init__(self):
-        AbstractFile.__init__(self)
-        TypedList.__init__(self)
+        super().__init__()
 
-    def _read(self, buffer, *args, **kwargs):
-        # Reset
-        TypedList.__init__(self)
+    def append(self, value, /):
+        super().append(_record(value))
 
-        data = buffer.read().decode("utf-16")
+    def insert(self, index, value, /):
+        super().insert(index, _record(value))
 
-        for match in self._regex_parse.finditer(data):
-            self.append(IDLRecord(**match.groupdict()))
+    def extend(self, values, /):
+        super().extend([_record(value) for value in values])
 
-    def _write(self, buffer, *args, **kwargs):
-        lines = []
-        for record in self:
-            lines.append(str(record))
-            lines.append("\n")
+    def __iadd__(self, values, /):
+        self.extend(values)
+        return self
 
-        buffer.write(codecs.BOM_UTF16_LE + "".join(lines).encode("utf-16_le"))
+    def __setitem__(self, key, value, /):
+        if isinstance(key, slice):
+            super().__setitem__(key, [_record(item) for item in value])
+        else:
+            super().__setitem__(key, _record(value))
+
+    def _read(self, buffer: ReadBuffer) -> None:
+        text = buffer.read().decode("utf-16")
+        self[:] = (
+            IDLRecord(destination, source, int(x1), int(y1), int(x2), int(y2))
+            for destination, source, x1, y1, x2, y2 in self._line.findall(text)
+        )
+
+    def _write(self, buffer: WriteBuffer) -> None:
+        text = "".join(f"{record}\n" for record in self)
+        buffer.write(codecs.BOM_UTF16_LE + text.encode("utf-16le"))
 
     def as_dict(self):
-        """
-        Returns
-        -------
-        dict[str, IDLRecord]
-            Lookup dictionary mapping the destinations to the records
-        """
         return {record.destination: record for record in self}

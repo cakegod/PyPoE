@@ -1,13 +1,11 @@
 """Tests for PyPoE.game.formats.passive_graph"""
 
 import struct
-from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.game.formats import passive_graph as psg
-from PyPoE.game.formats import passive_graph_poe2 as psg2
-from PyPoE.game.formats.dat import RelationalReader
 
 
 def test_psg(file_system, rr):
@@ -18,7 +16,7 @@ def test_psg(file_system, rr):
         pytest.skip(
             "%s is not in this data-only cache (data root: %s)" % (path, file_system.root_path)
         )
-    f = psg.PSGFile(passive_skills_dat_file=rr)
+    f = psg.PSGFile(rr["PassiveSkills.dat"])
     f.read(raw)
 
 
@@ -30,9 +28,8 @@ def passive_graph(root_curvature=0):
     return header + roots + group + node
 
 
-@pytest.mark.parametrize("module", [psg, psg2])
-def test_psg_decodes_local_graph(module):
-    graph = module.PSGFile()
+def test_psg_decodes_local_graph():
+    graph = psg.PSGFile()
     assert not graph.is_read
     graph.read(passive_graph())
     assert graph.is_read
@@ -40,10 +37,10 @@ def test_psg_decodes_local_graph(module):
     assert graph.skills_per_orbit == (1, 6)
     assert graph.root_passives == [12]
     (group,) = graph.groups
-    assert type(group) is module.GraphGroup
+    assert type(group) is psg.GraphGroup
     assert (group.id, (group.x, group.y), group.flag) == (0, (2.5, -4.0), 1)
     (node,) = group.nodes
-    assert type(node) is module.GraphGroupNode
+    assert type(node) is psg.GraphGroupNode
     assert node.parent is group
     assert (node.passive_skill, node.radius, node.position) == (12, 2, 3)
     assert node.connections == [34] and node.splines == [-1]
@@ -52,45 +49,27 @@ def test_psg_decodes_local_graph(module):
         ValueError, match="Unknown extra value 1 set for root passive 12 at offset 9"
     ):
         graph.read(passive_graph(root_curvature=1))
-    assert graph.root_passives == [12]  # Decoding retains its original partial-update order.
+    assert graph.root_passives == [12]  # Bad input leaves the last complete graph intact.
 
 
-@pytest.mark.parametrize(
-    ("module", "method", "table"),
-    [
-        (psg, "getitem", "PassiveSkills.dat"),
-        (psg2, "get_file", "Data/PassiveSkills.dat"),
-    ],
-)
-def test_psg_relational_reader_preserves_lookup_and_record_identity(module, method, table):
-    calls = []
+def test_optional_table_preserves_record_identity():
     root, connection = object(), object()
-
-    def ensure_index(column):
-        if column not in reader.index:
-            calls.append(("index", column))
-
-    reader = SimpleNamespace(
-        index={"PassiveSkillGraphId": {12: root, 34: connection}},
-        ensure_index=ensure_index,
-    )
-
-    class FixtureReader(RelationalReader):
-        def __init__(self):
-            pass
-
-        def __getitem__(self, item):
-            calls.append(("getitem", item))
-            return reader
-
-        def get_file(self, file_name):
-            calls.append(("get_file", file_name))
-            return SimpleNamespace(reader=reader)
-
-    graph = module.PSGFile(FixtureReader())
+    reader = Mock(index={"PassiveSkillGraphId": {12: root, 34: connection}})
+    graph = psg.PSGFile(reader)
     graph.read(passive_graph())
-    assert calls == [(method, table)]
-    assert graph.passive_skills_dat_file is reader
+    reader.ensure_index.assert_called_once_with("PassiveSkillGraphId")
+    assert graph.table is reader
     assert graph.root_passives[0] is root
     assert graph.groups[0].nodes[0].passive_skill is root
     assert graph.groups[0].nodes[0].connections[0] is connection
+
+
+def test_truncated_records_do_not_replace_the_last_tree():
+    graph = psg.PSGFile()
+    data = passive_graph()
+    graph.read(data)
+    groups = graph.groups
+    for end in range(len(data)):
+        with pytest.raises(struct.error):
+            graph.read(data[:end])
+        assert graph.groups is groups

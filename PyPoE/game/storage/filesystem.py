@@ -19,7 +19,7 @@ class MissingBundleError(OSError):
 class FileSystemNode(AbstractFileSystemNode):
     _REPR_ARGUMENTS_IGNORE = {"parent"}
 
-    __slots__ = ["file_system", *AbstractFileSystemNode.__slots__]
+    __slots__ = ("file_system", "_name")
 
     def __init__(
         self,

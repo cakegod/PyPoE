@@ -1,49 +1,28 @@
-"""Shared file readers, writers, filesystem nodes and parser diagnostics."""
+"""Local binary IO, parser diagnostics and game archive paths."""
+
+from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Generator, Iterator
+from contextlib import contextmanager
 from enum import IntEnum
 from io import BytesIO
-from time import sleep
-from typing import Generic, Literal, Protocol, TypeVar, Union, overload
-from urllib import parse, request
+from pathlib import Path
+from typing import Generic, Literal, Protocol, TypeVar, overload
 
-from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.mixins import ReprMixin
-
-__all__ = [
-    "FILE_SYSTEM_TYPES",
-    "AbstractFile",
-    "AbstractFileSystemNode",
-    "ParserError",
-    "ParserWarningAbstractFileReadOnly",
-]
-
-# Exceptions
 
 
 class ParserError(Exception):
-    """
-    This exception or subclasses of this exception are raised when general
-    errors related to the parsing of files occur, such as malformed files.
-    """
+    """The input could not be decoded."""
 
 
 class ParserWarning(UserWarning):
-    """
-    This warning or subclasses of this warning are emitted when during the
-    parsing process there are cases where issues are not severe enough to
-    entirely fail the passing, but could pose serious problems.
-    """
-
-
-# ABS
+    """A recoverable problem in a game file."""
 
 
 class ReadBuffer(Protocol):
-    """The binary stream operations used by game file readers."""
-
     def read(self, size: int = -1, /) -> bytes: ...
     def readline(self, size: int = -1, /) -> bytes: ...
     def seek(self, offset: int, whence: int = 0, /) -> int: ...
@@ -51,219 +30,49 @@ class ReadBuffer(Protocol):
 
 
 class WriteBuffer(Protocol):
-    """A writable binary stream."""
-
     def write(self, data: bytes, /) -> int: ...
 
 
-FileSource = BytesIO | bytes | str
+FileSource = BytesIO | bytes | str | Path
 ReadResult = TypeVar("ReadResult", covariant=True)
-CallbackResult = TypeVar("CallbackResult")
+
+
+@contextmanager
+def read_buffer(source: FileSource) -> Generator[ReadBuffer, None, None]:
+    """Close only streams owned by this read. Network access belongs to the downloader."""
+    if isinstance(source, BytesIO):
+        yield source
+    elif isinstance(source, bytes):
+        with BytesIO(source) as stream:
+            yield stream
+    elif isinstance(source, (str, Path)):
+        with open(source, "rb") as file:
+            yield file
+    else:
+        raise TypeError("Expected a file path, bytes or BytesIO")
 
 
 class AbstractFileReadOnly(ReprMixin, Generic[ReadResult]):
-    """
-    Abstract Base Class for reading.
+    def _read(self, buffer: ReadBuffer, *args, **kwargs) -> ReadResult:
+        raise NotImplementedError
 
-    It provides common methods as well as methods that implementing classes
-    should override.
-    """
-
-    def _read(self, buffer: ReadBuffer) -> ReadResult:
-        """
-        Parameters
-        ----------
-        buffer : io.BytesIO
-            The file/byte buffer
-        """
-        raise NotImplementedError()
-
-    def get_read_buffer(
-        self,
-        file_path_or_raw: FileSource,
-        function: Callable[..., CallbackResult],
-        *args: object,
-        **kwargs: object,
-    ) -> CallbackResult:
-        """
-        Will attempt to open the given file_path_or_raw in read mode and pass
-        the buffer to the specified function.
-        The function must accept at least one keyword argument called 'buffer'.
-
-        Parameters
-        ----------
-        file_path_or_raw
-            file path, bytes or buffer to read from
-        function
-            function that will be called with the buffer keyword argument
-        args
-            Additional positional arguments to pass to the specified function
-        kwargs
-            Additional keyword arguments to pass to the specified function
-
-
-        Returns
-        -------
-            Result of the function
-
-
-        Raises
-        ------
-        TypeError
-            if file_path_or_raw has an invalid type
-        """
-        if isinstance(file_path_or_raw, BytesIO):
-            return function(*args, buffer=file_path_or_raw, **kwargs)
-        elif isinstance(file_path_or_raw, bytes):
-            return function(*args, buffer=BytesIO(file_path_or_raw), **kwargs)
-        elif isinstance(file_path_or_raw, str):
-            if file_path_or_raw.startswith("https://"):
-                parsed = parse.urlparse(file_path_or_raw)
-                url = "https://" + parsed.netloc + parse.quote(parsed.path)
-                err = None
-                for i in range(4):
-                    try:
-                        return function(*args, buffer=request.urlopen(url), **kwargs)
-                    except Exception as e:
-                        if err:
-                            console(f"Error {i} was: {err}", msg=Msg.error)
-                        err = e
-                        sleep(2**i)
-                raise err
-
-            else:
-                with open(file_path_or_raw, "rb") as f:
-                    return function(*args, buffer=f, **kwargs)
-        else:
-            raise TypeError("file_path_or_raw must be a file path or bytes object")
-
-    def read(self, file_path_or_raw: FileSource, *args: object, **kwargs: object) -> ReadResult:
-        """
-        Reads the file contents into the specified path or buffer. This will
-        also reset any existing contents of the file.
-
-        If a buffer or bytes was given, the data will be read from the buffer
-        or bytes object.
-
-        If a file path was given, the resulting data will be read from the
-        specified file.
-
-        Parameters
-        ----------
-        file_path_or_raw
-            file path, bytes or buffer to read from
-        args
-            Additional positional arguments
-        kwargs
-            Additional keyword arguments
-
-
-        Returns
-        -------
-        object
-            result of the read operation, if any
-
-
-        Raises
-        ------
-        TypeError
-            if file_path_or_raw has an invalid type
-        """
-        return self.get_read_buffer(file_path_or_raw, self._read, *args, **kwargs)
+    def read(self, file_path_or_raw: FileSource, *args, **kwargs) -> ReadResult:
+        with read_buffer(file_path_or_raw) as stream:
+            return self._read(stream, *args, **kwargs)
 
 
 class AbstractFile(AbstractFileReadOnly[None]):
-    """
-    Abstract Base Class for reading and writing files.
-
-    It provides common methods as well as methods that implementing classes
-    should override.
-    """
-
     def _write(self, buffer: WriteBuffer) -> None:
-        """
-        Parameters
-        ----------
-        buffer : io.BytesIO
-            The file/byte buffer
-        """
-        raise NotImplementedError()
+        raise NotImplementedError
 
-    def get_write_buffer(
-        self,
-        file_path_or_raw: FileSource,
-        function: Callable[..., CallbackResult],
-        *args: object,
-        **kwargs: object,
-    ) -> CallbackResult:
-        """
-        Will attempt to open the given file_path_or_raw in write mode and pass
-        the buffer to the specified function.
-        The function must accept at least one keyword argument called 'buffer'.
-
-        Parameters
-        ----------
-        file_path_or_raw
-            file path, bytes or buffer to write to
-        args
-            Additional positional arguments to pass to the specified function
-        kwargs
-            Additional keyword arguments to pass to the specified function
-
-
-        Returns
-        -------
-        object
-            Result of the function
-
-
-        Raises
-        ------
-        TypeError
-            if file_path_or_raw has an invalid type
-        """
+    def write(self, file_path_or_raw: str | Path | BytesIO) -> None:
         if isinstance(file_path_or_raw, BytesIO):
-            return function(*args, buffer=file_path_or_raw, **kwargs)
-        elif isinstance(file_path_or_raw, bytes):
-            return function(*args, buffer=BytesIO(file_path_or_raw), **kwargs)
-        elif isinstance(file_path_or_raw, str):
-            with open(file_path_or_raw, "wb") as f:
-                return function(*args, buffer=f, **kwargs)
+            self._write(file_path_or_raw)
+        elif isinstance(file_path_or_raw, (str, Path)):
+            with open(file_path_or_raw, "wb") as file:
+                self._write(file)
         else:
-            raise TypeError("file_path_or_raw must be a file path or bytes object")
-
-    def write(self, file_path_or_raw: FileSource, *args: object, **kwargs: object) -> None:
-        """
-        Write the contents of file to the specified path or buffer.
-
-        If a buffer or bytes was given, a buffer object with the new data should
-        be returned.
-
-        If a file path was given, the resulting data should be written to the
-        specified file.
-
-        Parameters
-        ----------
-        file_path_or_raw
-            file path, bytes or buffer to write to
-        args
-            Additional positional arguments
-        kwargs
-            Additional keyword arguments
-
-
-        Returns
-        -------
-        object
-            result of the write operation, if any
-
-
-        Raises
-        ------
-        TypeError
-            if file_path_or_raw has an invalid type
-        """
-        return self.get_write_buffer(file_path_or_raw, self._write, *args, **kwargs)
+            raise TypeError("Expected a file path or a writable BytesIO")
 
 
 class FILE_SYSTEM_TYPES(IntEnum):
@@ -275,236 +84,112 @@ class FILE_SYSTEM_TYPES(IntEnum):
 
 
 class AbstractFileSystemNode(ReprMixin):
-    __slots__ = ["parent", "file_system_type", "is_file", "children"]
+    __slots__ = ("parent", "file_system_type", "is_file", "children")
 
     def __init__(
         self,
-        parent: "AbstractFileSystemNode | None",
+        parent: AbstractFileSystemNode | None,
         file_system_type: FILE_SYSTEM_TYPES,
         is_file: bool,
     ) -> None:
         self.parent = parent
-        self.file_system_type: FILE_SYSTEM_TYPES = file_system_type
-        self.is_file: bool = is_file
+        self.file_system_type = file_system_type
+        self.is_file = is_file
         self.children: dict[str, AbstractFileSystemNode] = {}
 
     def __bytes__(self) -> bytes:
         return self.data
 
-    def __getitem__(self, item: str) -> "AbstractFileSystemNode":
-        """Look up a relative path, ignoring case. Raise FileNotFoundError on a miss.
-
-        Use forward slashes for portability. For example, node["Data/Item.dat"]
-        and node["Data"]["Item.dat"] resolve to the same entry.
-        """
-        item = item.strip("/\\")
-        if not item:
-            return self
-
-        path = []
-        partial = item
-        while partial:
-            partial, result = os.path.split(partial)
-            path.append(result.lower())
-
-        obj = self
-        for part in reversed(path):
-            for child in obj.children.values():
+    def __getitem__(self, item: str) -> AbstractFileSystemNode:
+        node = self
+        for part in filter(None, item.replace("\\", "/").lower().split("/")):
+            for child in node.children.values():
                 if child.name.lower() == part:
-                    obj = child
+                    node = child
                     break
             else:
-                raise FileNotFoundError("%s/%s not found" % (self.get_path(), item))
-        return obj
+                raise FileNotFoundError(f"{self.get_path()}/{item} not found")
+        return node
 
     @property
     def data(self) -> bytes:
-        """
-        Returns the data contained within this object
-        """
         raise NotImplementedError
 
     @property
     def name(self) -> str:
-        """
-        Returns the name associated with the stored record.
-
-        Returns
-        -------
-            name of the file/directory
-        """
         raise NotImplementedError
 
     @property
-    def files(self) -> list["AbstractFileSystemNode"]:
-        """
-        Returns a list of nodes which belong to files
-
-        Returns
-        -------
-            list of AbstractFileSystemNode instances which reference
-            a file
-        """
+    def files(self) -> list[AbstractFileSystemNode]:
         return [child for child in self.children.values() if child.is_file]
 
     @property
-    def directories(self) -> list["AbstractFileSystemNode"]:
-        """
-        Returns a list of nodes which belong to directories
-
-        Returns
-        -------
-            list of AbstractFileSystemNode instances which reference
-            a directory
-        """
+    def directories(self) -> list[AbstractFileSystemNode]:
         return [child for child in self.children.values() if child.is_directory]
 
     @property
     def is_directory(self) -> bool:
-        """
-        Whether this node references a directory or file.
-        """
         return not self.is_file
 
+    def _tree(self) -> Iterator[tuple[AbstractFileSystemNode, int]]:
+        pending: list[tuple[AbstractFileSystemNode, int]] = [(self, 0)]
+        while pending:
+            node, depth = pending.pop()
+            yield node, depth
+            pending.extend((child, depth + 1) for child in node.children.values())
+
     def search(
-        self, regex: re.Pattern, search_files: bool = True, search_directories: bool = True
-    ) -> list["AbstractFileSystemNode"]:
-        """
-
-        Parameters
-        ----------
-        regex
-            compiled regular expression to use
-        search_files
-            Whether file instances should be searched
-        search_directories
-            Whether directory instances should be searched
-
-
-        Returns
-        -------
-            List of matching AbstractFileSystemNode instances
-        """
-        if isinstance(regex, str):
-            regex = re.compile(regex)
-
-        nodes = []
-
-        # func = lambda n: nodes.append(n) if re.search(regex, n.name) else None
-        # self.walk(func)
-
-        q = []
-        q.append(self)
-
-        while len(q) > 0:
-            node = q.pop()
-            if (
-                (search_files and node.is_file) or (search_directories and node.is_directory)
-            ) and re.search(regex, node.name):
-                nodes.append(node)
-
-            for child in node.children:
-                q.append(child)
-
-        return nodes
+        self, regex: re.Pattern | str, search_files: bool = True, search_directories: bool = True
+    ) -> list[AbstractFileSystemNode]:
+        pattern = re.compile(regex)
+        return [
+            node
+            for node, _ in self._tree()
+            if (search_files if node.is_file else search_directories) and pattern.search(node.name)
+        ]
 
     def get_path(self) -> str:
-        """
-        Returns the full path
-
-        Returns
-        -------
-            Full path
-        """
-        return "/".join([n.name for n in self.get_parent(make_list=True)])
+        return "/".join(node.name for node in self.get_parent(make_list=True))
 
     @overload
     def get_parent(
         self,
         n: int = -1,
-        stop_at: Union["AbstractFileSystemNode", None] = None,
-        make_list: Literal[True] = True,
-    ) -> list["AbstractFileSystemNode"]: ...
+        stop_at: AbstractFileSystemNode | None = None,
+        *,
+        make_list: Literal[True],
+    ) -> list[AbstractFileSystemNode]: ...
 
     @overload
     def get_parent(
         self,
         n: int = -1,
-        stop_at: Union["AbstractFileSystemNode", None] = None,
+        stop_at: AbstractFileSystemNode | None = None,
         make_list: Literal[False] = False,
-    ) -> "AbstractFileSystemNode": ...
+    ) -> AbstractFileSystemNode: ...
 
     def get_parent(
-        self,
-        n: int = -1,
-        stop_at: Union["AbstractFileSystemNode", None] = None,
-        make_list: bool = False,
-    ) -> "list[AbstractFileSystemNode] | AbstractFileSystemNode":
-        """
-        Gets the n-th parent or returns root parent if at top level.
-        Negative values for n will iterate until the root is found.
-
-        If the make_list keyword is set to True, a list of Nodes in the
-        following form will be returned:
-
-        [n-th parent, (n-1)-th parent, ..., self]
-
-        Parameters
-        ----------
-        n
-            Up to which depth to go to.
-        stop_at
-            AbstractFileSystemNode instance to stop the iteration at
-        make_list
-            Return a list of AbstractFileSystemNode instances instead of parent
-
-        Returns
-        -------
-            Returns parent or root AbstractFileSystemNode instance
-        """
+        self, n: int = -1, stop_at: AbstractFileSystemNode | None = None, make_list: bool = False
+    ) -> list[AbstractFileSystemNode] | AbstractFileSystemNode:
+        """Return the requested ancestor or the path below it, excluding the ancestor."""
         nodes = []
         node = self
-        while n != 0 and node.parent is not None and node is not stop_at:
+        while n and node.parent is not None and node is not stop_at:
             if make_list:
                 nodes.append(node)
             node = node.parent
             n -= 1
+        return nodes[::-1] if make_list else node
 
-        if make_list:
-            nodes.reverse()
-            return nodes
-        return node
-
-    def walk(self, function: Callable):
-        """Visit this node and its descendants in depth-first order.
-
-        The callback receives keyword arguments node and depth. The starting
-        node has depth zero.
-        """
-        pending: list[tuple[AbstractFileSystemNode, int]] = [(self, 0)]
-        while pending:
-            node, depth = pending.pop()
+    def walk(self, function: Callable) -> None:
+        for node, depth in self._tree():
             function(node=node, depth=depth)
-            for child in node.children.values():
-                pending.append((child, depth + 1))
 
-    def extract_to(self, target_directory: str):
-        """
-        Extracts the node and its contents (including sub-directories) to the
-        specified target directory.
-
-        Parameters
-        ----------
-        target_directory : str
-            Path to directory where to extract to.
-        """
-        dir_path = os.path.join(target_directory, self.name)
+    def extract_to(self, target_directory: str) -> None:
+        path = os.path.join(target_directory, self.name)
         if self.is_directory:
-            if not os.path.exists(dir_path):
-                os.mkdir(dir_path)
-
+            os.makedirs(path, exist_ok=True)
             for node in self.children.values():
-                node.extract_to(dir_path)
+                node.extract_to(path)
         else:
-            with open(dir_path, "wb") as f:
-                f.write(self.data)
+            Path(path).write_bytes(self.data)

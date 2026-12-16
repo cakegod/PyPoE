@@ -6,7 +6,6 @@ from functools import cached_property
 from typing import ClassVar
 
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.passive_graph_poe2 import PSGFile
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
     Column,
@@ -169,7 +168,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
 
     def _build_psg(self, psg_filename: str):
         try:
-            return index_passive_graph(self.file_system, psg_filename, PSGFile)
+            return index_passive_graph(self.file_system, psg_filename)
         except OSError:
             # The 1.0.0.1 CDN returns 403 for the league skill-graph bundle.
             # Those graphs only supply extra coordinates, not passive rows.

@@ -8,9 +8,9 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Generic, NewType, TypeVar
 
-from PyPoE.game.formats._passive_graph import GraphGroupNodeBase, PSGFileBase
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader, Table
 from PyPoE.game.formats.identity import GameId
+from PyPoE.game.formats.passive_graph import GraphGroupNode, PSGFile
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id, game_id_matches
@@ -111,11 +111,11 @@ def normalize(id: int) -> PassiveNodeId:
 
 
 def index_passive_graph(
-    file_system: FileSystem, psg_filename: str, graph_class: type[PSGFileBase]
-) -> dict[PassiveNodeId, GraphGroupNodeBase]:
-    graph = graph_class()
+    file_system: FileSystem, psg_filename: str
+) -> dict[PassiveNodeId, GraphGroupNode[int]]:
+    graph = PSGFile[int]()
     graph.read(file_system.get_file(psg_filename))
-    nodes: dict[PassiveNodeId, GraphGroupNodeBase] = {}
+    nodes: dict[PassiveNodeId, GraphGroupNode[int]] = {}
     for group in graph.groups:
         for node in group.nodes:
             nodes[normalize(node.passive_skill)] = node
@@ -133,7 +133,7 @@ def index_passive_graph(
 def add_tree_links(
     fields: dict[str, object],
     graph_id: PassiveNodeId,
-    trees: Mapping[GameId, Mapping[PassiveNodeId, GraphGroupNodeBase]],
+    trees: Mapping[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]],
     by_id: IndexMap,
 ) -> None:
     """Number connected trees in order. The first also supplies the unnumbered links."""

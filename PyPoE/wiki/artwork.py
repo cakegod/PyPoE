@@ -20,10 +20,10 @@ from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.atomic import new_directory, require_new
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.api import API_URL
 from PyPoE.wiki.images import decode_dds, flask_icon
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
+from PyPoE.wiki.sites import POE2, Site
 
 
 def _mapping(path: Path) -> list[Artwork]:
@@ -250,9 +250,10 @@ def stage_assets(
     require_new(output)
     digest = pinned_index_sha256(root, patch)
     with new_directory(output) as folder, TemporaryDirectory(dir=folder) as temp:
-        context = DataContext(str(root), Language("English"), patch)
+        site = api.site
+        context = DataContext(str(root), Language("English"), patch, game=site.game)
         context.file_system = CdnFileSystem(
-            root, Path(temp), FetchGame.POE2.cdn_url(patch) if allow_download else None
+            root, Path(temp), FetchGame(site.game).cdn_url(patch) if allow_download else None
         )
         texts = [(p.title, p.text) for p in pages]
         files, issues = _stage(
@@ -271,7 +272,7 @@ def stage_assets(
         )
         plan = {
             "format": 1,
-            "wiki": API_URL,
+            "wiki": site.api,
             "build": patch.value,
             "index_sha256": digest,
             "revisions": {p.title: p.revision for p in pages},
@@ -307,13 +308,13 @@ def read_image(folder, row):
     return data
 
 
-def load_plan(folder):
+def load_plan(folder, site: Site = POE2):
     raw = (folder / "plan.json").read_bytes()
     plan = json.loads(raw)
     if not isinstance(plan, dict):
         raise ValueError("Invalid asset preview")
-    if plan["format"] != 1 or plan["wiki"] != API_URL:
-        raise ValueError("Not a PoE2Wiki asset preview")
+    if plan["format"] != 1 or plan["wiki"] != site.api:
+        raise ValueError(f"Expected an asset preview for {site.domain}.")
     PatchVersion(plan["build"])
     return plan, hashlib.sha256(raw).hexdigest()
 
@@ -332,7 +333,7 @@ def require_distinct_images(rows):
 
 def check_uploads(api, folder, selection, digest, build):
     """Check every reviewed PNG and wiki revision before any upload."""
-    plan, current_digest = load_plan(folder)
+    plan, current_digest = load_plan(folder, api.site)
     if digest != current_digest or plan["build"] != build:
         raise ValueError("Asset plan changed. Reopen the preview before uploading.")
     selected = {file_name(name) for name in selection}

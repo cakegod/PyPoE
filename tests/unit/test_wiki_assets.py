@@ -12,6 +12,7 @@ from PyPoE.cli.frontend import _parser
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki import artwork as assets
 from PyPoE.wiki.api import Snapshot, WikiAPI
+from PyPoE.wiki.sites import POE1, POE2
 
 
 def test_only_publish_accepts_approved_writes():
@@ -31,7 +32,6 @@ def publish_files(api, folder, names=None, *, batch_size=25, verified=None):
     from PyPoE.wiki.release.review import Review
     from PyPoE.wiki.release.selection import Upload
     from PyPoE.wiki.release.writer import ReleaseWriter
-    from PyPoE.wiki.sites import POE2
 
     plan, digest = assets.load_plan(folder)
     api.site = POE2
@@ -92,7 +92,7 @@ def plan(tmp_path, monkeypatch):
     monkeypatch.setattr(assets, "DataContext", Mock())
     monkeypatch.setattr(assets, "pinned_index_sha256", lambda *_: "0" * 64)
     page = Snapshot("Other topic", 2, 123, "[[File:A.png]]", "timestamp")
-    api = Mock(spec=WikiAPI)
+    api = Mock(spec=WikiAPI, site=POE2)
     api.image_for_sha1.return_value = None
     api.linked_images.return_value = [(page.title, "A.png"), (page.title, "Photo.jpg")]
     api.snapshots.return_value = {page.title: page}
@@ -220,7 +220,7 @@ def test_bound_selection_cannot_follow_a_changed_plan(plan):
 
 
 def test_shared_filename_groups_references_and_uploads_once(tmp_path, monkeypatch):
-    api = Mock(spec=WikiAPI)
+    api = Mock(spec=WikiAPI, site=POE2)
     api.linked_images.return_value = [("Key one", "Common_key.png"), ("Key two", "Common key.png")]
     api.file_states.return_value = {"Common key.png": None}
     image = BytesIO()
@@ -241,7 +241,7 @@ def test_shared_filename_groups_references_and_uploads_once(tmp_path, monkeypatc
     (tmp_path / "plan.json").write_text(
         json.dumps(
             {
-                "wiki": assets.API_URL,
+                "wiki": POE2.api,
                 "build": DEFAULT_BUILD.value,
                 "format": 1,
                 "revisions": {},
@@ -286,7 +286,7 @@ def test_duplicate_batch_blocks_before_first_upload(plan):
     [("red", "pixel_match"), ("blue", "pixel_mismatch"), ((255, 0, 0, 100), "pixel_mismatch")],
 )
 def test_compare_pixel_values_instead_of_png_encoding(tmp_path, monkeypatch, color, expected):
-    api = Mock(spec=WikiAPI)
+    api = Mock(spec=WikiAPI, site=POE2)
     api.linked_images.return_value = []
 
     def lookup(names, *, urls):
@@ -394,3 +394,40 @@ def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, iss
         assert api.upload_png.call_count == 4
     api.image_index.assert_called_once_with()
     api.image_for_sha1.assert_not_called()
+
+
+def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(tmp_path, monkeypatch):
+    from PyPoE.game.source.builds import DEFAULT_BUILD_POE1
+    from PyPoE.game.source.fetch import FetchGame
+    from PyPoE.wiki.release.review import Review
+
+    context = Mock()
+    bundles = Mock()
+    monkeypatch.setattr(assets, "DataContext", context)
+    monkeypatch.setattr(assets, "CdnFileSystem", bundles)
+    monkeypatch.setattr(assets, "pinned_index_sha256", lambda *_: "1" * 64)
+    api = Mock(spec=WikiAPI, site=POE1)
+    api.linked_images.return_value = []
+    api.file_states.return_value = {"Example.png": None}
+    buf = BytesIO()
+    Image.new("RGBA", (3, 4), "blue").save(buf, format="DDS")
+    bundles.return_value.dds.return_value = buf.getvalue()
+    mapping = tmp_path / "source.json"
+    mapping.write_text('{"Example.png":"Art/Mapped.dds"}')
+    folder = tmp_path / "review"
+    plan, digest = assets.stage_assets(
+        api, tmp_path, DEFAULT_BUILD_POE1, folder, [], mappings=[mapping], allow_download=True
+    )
+    assert context.call_args.kwargs["game"] == 1
+    assert bundles.call_args.args[-1] == FetchGame.POE1.cdn_url(DEFAULT_BUILD_POE1)
+    assert plan["wiki"] == POE1.api
+    assert plan["files"][0]["status"] == "missing"
+    saved = Review(folder, report={"game": 1})
+    saved.load_artwork(folder, saved=True)
+    assert saved.report["site"] == POE1.api and not saved.changes
+    with pytest.raises(ValueError, match=r"poe2wiki\.net"):
+        assets.load_plan(folder, POE2)
+    api.site = POE2
+    with pytest.raises(ValueError, match=r"poe2wiki\.net"):
+        assets.check_uploads(api, folder, ["Example.png"], digest, DEFAULT_BUILD_POE1.value)
+    api.upload_png.assert_not_called()

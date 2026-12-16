@@ -153,6 +153,7 @@ def build_inventory(
     *,
     targets: dict[str, set[str]] | None = None,
     series_id: str | None = None,
+    modules: tuple[str, ...] = (),
 ) -> Inventory:
     inventory = Inventory()
     with diagnostics.quiet_mode(diagnostics.quiet or not debug) as quiet:
@@ -197,7 +198,7 @@ def build_inventory(
             inventory.add_gems(gems)
             del gems, audit
         jobs = poe1_jobs if context.game == 1 else release_jobs
-        for job in jobs(topics):
+        for job in jobs(topics, modules):
             if not quiet:
                 print(f"Building {job.name}…", file=sys.stderr, flush=True)
             try:

@@ -75,3 +75,20 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path):
     review.report["scope"] = "implicit"
     with pytest.raises(ValueError, match="live comparison"):
         approve(review, review.changes)
+
+
+@pytest.mark.parametrize(
+    ("game", "topic", "options"),
+    [
+        (2, "module", {"modules": ("bestiary",)}),
+        (1, "module", {"modules": ("tags",)}),
+        (1, "monster", {"modules": ("monster",)}),
+        (1, "map-series", {"series_id": "Necropolis"}),
+        (1, "map", {"series_id": " "}),
+        (2, "item", {"series_id": "Faridun"}),
+        (1, "gem", {"seed_dump": "dump.xml"}),
+    ],
+)
+def test_group_and_map_filters_require_their_matching_game_and_topic(game, topic, options):
+    with pytest.raises(ValueError, match=r"Lua group|series ID|seed-dump"):
+        Comparison(game=game, topics=(topic,), **options).targets()

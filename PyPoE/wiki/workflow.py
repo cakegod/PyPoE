@@ -155,6 +155,8 @@ def _compare(
         cache_file=str(cache),
         allow_download=opts.allow_download,
         fields=opts.fields,
+        modules=opts.modules,
+        series_id=opts.series_id,
     )
     if scope:
         log.metadata["scope"] = scope
@@ -246,7 +248,14 @@ def _compare(
             targets.setdefault(edit.topic, set()).add(edit.identity)
     context = DataContext(str(root), Language("English"), opts.patch, game=site.game)
     inventory = build_inventory(
-        context, {scope} if scope else topics, log.directory, digest, opts.debug, targets=targets
+        context,
+        {scope} if scope else topics,
+        log.directory,
+        digest,
+        opts.debug,
+        targets=targets,
+        series_id=opts.series_id,
+        modules=opts.modules,
     )
     del context
     topic = next(iter(topics)) if len(topics) == 1 else None
@@ -366,6 +375,8 @@ def publish(
         create=report["create"],
         allow_download=report.get("allow_download", False),
         fields=tuple(report.get("fields", ())),
+        modules=tuple(report.get("modules", ())),
+        series_id=report.get("series_id"),
         debug=debug,
     )
     topics = {e.topic for e in approval.selection.pending.values()}

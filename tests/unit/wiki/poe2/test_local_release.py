@@ -56,11 +56,11 @@ def drafts(tmp_path, exporter_cli):
 
 @pytest.fixture
 def preview(tmp_path, exporter_cli):
-    def run(topic, *pages):
+    def run(topic, *pages, **options):
         snapshot = tmp_path / "saved pages.jsonl"
         snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
         job = release_preview(
-            topic, patch=BUILD, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
+            topic, patch=BUILD, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot, **options
         )
         result = exporter_cli(*job.argv)
         assert result.returncode == 0, result.stderr
@@ -70,16 +70,10 @@ def preview(tmp_path, exporter_cli):
     return run
 
 
-def test_module_export_matches_offline_preview(
-    tables, preview, exporter_cli, tmp_path, monkeypatch
-):
-    from PyPoE.export import inventory as release_inventory
-    from PyPoE.export.jobs import release_jobs
+def test_module_export_matches_offline_preview(tables, preview, exporter_cli, tmp_path):
     from PyPoE.wiki.release.review import Review
 
     tables["GemTags.dat64"] = tables.add("GemTags.datc64", {"Id": "ice", "Name": "Cold"})
-    jobs = tuple(job for job in release_jobs() if job.name == "lua gemtags")
-    monkeypatch.setattr(release_inventory, "release_jobs", lambda topics: jobs)
     target = tmp_path / "modules"
     command = bulk_export(
         "module",
@@ -102,9 +96,12 @@ def test_module_export_matches_offline_preview(
         ("wikitext", text, "review"),
     ):
         directory = preview(
-            "module", Snapshot(page.title, 3, 10, before, "now", page.namespace, model)
+            "module",
+            Snapshot(page.title, 3, 10, before, "now", page.namespace, model),
+            modules=("gemtags",),
         )
         report = Review.read(directory)
+        assert report.report["modules"] == ["gemtags"]
         assert report.report["counts"]["modules"] == {state: 1}
         assert not report.changes
         if before != text:

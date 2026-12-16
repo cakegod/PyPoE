@@ -66,20 +66,16 @@ class UniquesParser:
                     )
 
         self.aliases = data.get("aliases", {})
-        names = self.names
+        self._position = {row["name"]: i for i, row in enumerate(self.uniques)}
+        self.names = self._position.keys()
         if not isinstance(self.aliases, dict) or any(
-            not alias.strip() or not isinstance(target, str) or target not in names
+            not alias.strip() or not isinstance(target, str) or target not in self.names
             for alias, target in self.aliases.items()
         ):
             raise ValueError(f"{self.path}: invalid unique aliases or unknown targets.")
-        if len({s.casefold() for s in names | self.aliases.keys()}) != len(self.uniques) + len(
-            self.aliases
-        ):
+        self._choices = self.names | self.aliases.keys()
+        if len({s.casefold() for s in self._choices}) != len(self.uniques) + len(self.aliases):
             raise ValueError(f"{self.path}: duplicate unique name or alias.")
-
-    @property
-    def names(self) -> set[str]:
-        return {row["name"] for row in self.uniques}
 
     def search(self, query):
         """Aliases are lookup keys, not separate drafts or additional search results."""
@@ -91,11 +87,12 @@ class UniquesParser:
             return self.uniques
         matches = exact_names(
             names,
-            self.names | self.aliases.keys(),
+            self._choices,
             getattr(parsed_args, "find_hint", "Check the name in your unique snapshot."),
         )
-        requested = {self.aliases.get(name, name) for name in matches}
-        return [row for row in self.uniques if row["name"] in requested]
+        # Preserve snapshot order and collapse aliases without rescanning every preview.
+        positions = {self._position[self.aliases.get(name, name)] for name in matches}
+        return [self.uniques[i] for i in sorted(positions)]
 
     @staticmethod
     def _infobox(row):

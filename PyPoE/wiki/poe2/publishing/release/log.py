@@ -85,12 +85,19 @@ class ReleaseLog(ExitStack):
             for name in ("coverage.jsonl", "todos.jsonl", "plan.jsonl")
         )
         self.last: dict[str, dict] = {}
+        self.script_error_holds: dict[int, dict] = {}
         self.history = self.directory.parent / "edits.jsonl"
         if self.history.exists():
             with self.history.open(encoding="utf-8") as history:
                 for line in history:
                     entry = json.loads(line)
                     self.last[entry["title"]] = entry
+                    if entry.get("saved") is None:
+                        continue
+                    if entry.get("script_error"):
+                        self.script_error_holds[entry["page_id"]] = entry
+                    else:
+                        self.script_error_holds.pop(entry["page_id"], None)
         self.journal = (
             self.enter_context(self.history.open("a", encoding="utf-8")) if publish else None
         )
@@ -116,19 +123,6 @@ class ReleaseLog(ExitStack):
     def propose(self, change: Change) -> bool:
         base = change.base
         previous = self.last.get(change.title)
-        held = (
-            previous
-            if previous and previous.get("page_id") == base.page_id
-            else max(
-                (
-                    entry
-                    for entry in self.last.values()
-                    if entry.get("page_id") == base.page_id and entry.get("saved") is not None
-                ),
-                key=lambda entry: entry["saved"],
-                default=None,
-            )
-        )
         if change.tooltip_diff:
             self.note(
                 change.topic,
@@ -139,7 +133,7 @@ class ReleaseLog(ExitStack):
                 revision=base.revision,
                 diff=change.tooltip_diff,
             )
-        if not change.edits_text and held and held.get("script_error"):
+        if not change.edits_text and (held := self.script_error_holds.get(base.page_id)):
             self.note(
                 change.topic,
                 "error",
@@ -230,6 +224,10 @@ class ReleaseLog(ExitStack):
         self.journal.flush()
         self.last[base.title] = entry
         if saved:
+            if script_error:
+                self.script_error_holds[entry["page_id"]] = entry
+            else:
+                self.script_error_holds.pop(entry["page_id"], None)
             if change.source and not script_error:
                 self.baseline.confirm(change.source, saved)
             self.note(
@@ -252,21 +250,21 @@ class ReleaseLog(ExitStack):
     def recheck_script_errors(self, api: WikiAPI) -> None:
         """Clear a saved script-error hold only when the live category is clear."""
         journal = self.journal
-        if journal is None:
+        if journal is None or not self.script_error_holds:
             return
-        held = sorted(title for title, entry in self.last.items() if entry.get("script_error"))
-        if not held:
-            return
+        held = sorted(self.script_error_holds.items(), key=lambda item: item[1]["title"])
         errors: set[str] = set()
-        pages = api.snapshots(held, script_errors=errors)
+        pages = api.snapshots([entry["title"] for _, entry in held], script_errors=errors)
         changed = False
-        for title in held:
+        for page_id, entry in held:
+            title = entry["title"]
             page = pages.get(title)
-            if page is None or page.title in errors:
+            if page is None or page.title in errors or page.page_id != entry["page_id"]:
                 continue
-            entry = {key: value for key, value in self.last[title].items() if key != "script_error"}
-            self.last[title] = entry
-            _append(journal, entry)
+            cleared = {key: value for key, value in entry.items() if key != "script_error"}
+            self.last[title] = cleared
+            self.script_error_holds.pop(page_id, None)
+            _append(journal, cleared)
             changed = True
         if changed:
             journal.flush()

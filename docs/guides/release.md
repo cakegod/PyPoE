@@ -441,6 +441,11 @@ limits can reduce these numbers. Read pacing is unchanged. Check
 `read_batch_limit` in `report.json` to see which limit applied. Signing in to compare
 does not request an edit token or authorize publication.
 
+`wiki_requests` in each live release report counts logical API reads, authentication
+calls, edits and uploads. `elapsed_ms` includes pacing, network time and retries.
+Retries count as part of the original request, and the TUI session handshake is
+not a wiki request.
+
 Publication asks for the account's edit and upload limits with the edit token.
 Writes remain serial, with a minimum interval of half a second and a one-second
 fallback when no quota or exemption is reported. Slower quotas take precedence.

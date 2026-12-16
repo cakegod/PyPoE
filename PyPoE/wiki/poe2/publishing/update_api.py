@@ -7,6 +7,7 @@ import time
 from collections.abc import Iterable, Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import cached_property
 from threading import Event
 from urllib.parse import quote_plus
 
@@ -216,6 +217,37 @@ def require_article(title: str, page: Snapshot | None) -> Snapshot:
     return page
 
 
+def recheck_pages(api: "WikiAPI", bases: list[Snapshot]) -> dict[str, Snapshot | None]:
+    """Use compact IDs when long titles would split an existing-page verification."""
+    titles = [p.title for p in bases]
+    if any(p.missing for p in bases) or sum(len(quote_plus(t)) + 3 for t in titles) <= 6000:
+        return api.snapshots(titles)
+    expected = {p.page_id: p.title for p in bases}
+    if len(expected) != len(bases):
+        raise ValueError("Duplicate page ID during verification")
+    found: dict[str, Snapshot] = {}
+    for ids in _batches(list(map(str, expected)), api.title_limit):
+        for query, timestamp in page_queries(
+            api,
+            pageids=ids,
+            prop="revisions",
+            rvprop="ids|content|contentmodel|timestamp",
+            rvslots="main",
+        ):
+            for row in query["pages"]:
+                title = expected.get(row.get("pageid"))
+                if not title or row.get("title") != title or row.get("missing"):
+                    raise ValueError("Page moved or disappeared during verification")
+                if row.get("revisions"):
+                    page = Snapshot.from_page(row, timestamp)
+                    if title in found and not page.same_revision(found[title]):
+                        raise ValueError(f"Conflicting saved revisions for {title}")
+                    found[title] = page
+    if found.keys() != set(titles):
+        raise ValueError("Incomplete saved revision lookup")
+    return found
+
+
 class WikiAPI:
     def __init__(self) -> None:
         self.session = requests.Session()
@@ -223,6 +255,10 @@ class WikiAPI:
         self.next_query = 0.0
         self.next_write = 0.0
         self._reset_login()
+
+    @cached_property
+    def request_stats(self) -> dict[str, int]:
+        return {"reads": 0, "edits": 0, "uploads": 0, "auth": 0, "elapsed_ms": 0}
 
     @property
     def reader_name(self) -> str:
@@ -236,6 +272,26 @@ class WikiAPI:
         self.write_intervals = {"edit": 1.0, "upload": 1.0}
 
     def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
+        # Count logical calls in the caller, including time queued in the TUI.
+        action = values.get("action", method)
+        if action in ("login", "clientlogin") or values.get("meta") in (
+            "tokens",
+            "tokens|userinfo",
+            "userinfo",
+        ):
+            kind = "auth"
+        elif action in ("edit", "upload"):
+            kind = "edits" if action == "edit" else "uploads"
+        else:
+            kind = "reads"
+        self.request_stats[kind] += 1
+        start = time.perf_counter()
+        try:
+            return self._send(method, upload=upload, **values)
+        finally:
+            self.request_stats["elapsed_ms"] += round((time.perf_counter() - start) * 1000)
+
+    def _send(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
         data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
         reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
         if reading and self._reader:

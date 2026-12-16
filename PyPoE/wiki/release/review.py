@@ -21,6 +21,7 @@ from PyPoE.wiki.release.selection import (
     unique_uploads,
 )
 from PyPoE.wiki.release.shared_icons import apply_choice, shared_icons
+from PyPoE.wiki.sites import SITES
 
 
 class PublicationStatus(StrEnum):
@@ -425,7 +426,12 @@ class Review:
                 for decision in self.changes:
                     if decision in wanted:
                         target.write(decision.line(source))
-            selection = Selection.read(temporary, {d.topic for d in wanted}, create=True)
+            selection = Selection.read(
+                temporary,
+                {d.topic for d in wanted},
+                create=True,
+                site=SITES[self.report.get("game", 2)],
+            )
         creates = sum(
             not edit.page_id and edit.topic != "artwork" for edit in selection.pending.values()
         )

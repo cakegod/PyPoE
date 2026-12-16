@@ -171,7 +171,7 @@ def _compare(
             raise ValueError("The client build changed. Compare again before publishing.")
     selection = None
     if opts.marks:
-        selection = Selection.read(opts.marks.expanduser(), topics, create=opts.create)
+        selection = Selection.read(opts.marks.expanduser(), topics, create=opts.create, site=site)
         if not opts.marks_digest or selection.digest != opts.marks_digest:
             raise ValueError("The saved marks changed. Review again.")
         if (

@@ -358,6 +358,7 @@ class ReviewScreen(Screen[None]):
             self.icons = icon_style()
             self.theme = self.app.theme
             self.header.refresh_icon()
+            self.status.refresh()
             self.action_page(0, index=self.results.highlighted or 0)
         elif self.is_mounted and self.bundle_policy != self.app.session.artwork_download:
             self.refresh_actions(len(self.chosen.difference(self.entries)))

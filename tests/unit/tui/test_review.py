@@ -208,8 +208,15 @@ def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
     from PyPoE.tui.review import row_glyph
 
     async def check(pilot, screen):
+        def status_line():
+            return next(
+                line.text
+                for line in screen._compositor.render_strips()
+                if "Published 1 article" in line.text
+            )
+
         nerd = icon_slot(row_glyph(PublicationStatus.PUBLISHED))
-        assert nerd in screen.results.render_line(0).text
+        assert nerd in screen.results.render_line(0).text and nerd in status_line()
         await pilot.press("f2")
         menu = shell.screen
         assert isinstance(menu, Manage) and menu.settings
@@ -219,7 +226,7 @@ def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
         assert shell.screen is screen and shell.session.icons == "minimal"
         minimal = icon_slot(row_glyph(PublicationStatus.PUBLISHED))
         assert minimal != nerd
-        assert minimal in screen.results.render_line(0).text
+        assert minimal in screen.results.render_line(0).text and minimal in status_line()
 
     review_view(shell, tmp_path, check, status=PublicationStatus.PUBLISHED)
 

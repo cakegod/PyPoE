@@ -65,6 +65,7 @@ class ReleaseArtwork:
             },
             image_index=image_index,
             allow_download=self.allow_download,
+            report_empty=False,
             log=lambda _: None,
         )
         files = plan["files"]
@@ -75,6 +76,9 @@ class ReleaseArtwork:
             "plan_sha256": self.digest,
         }
         by_article: dict[str, dict[str, dict]] = defaultdict(dict)
+        issues: dict[str, list[str]] = defaultdict(list)
+        for title, reason in plan["issues"]:
+            issues[title].append(reason)
         for row in files:
             for title in row["owners"]:
                 by_article[title][row["name"]] = row
@@ -130,7 +134,7 @@ class ReleaseArtwork:
                 yield change
                 continue
             uploads = []
-            notes = []
+            notes = issues.pop(change.title, [])
             for name, row in rows.items():
                 if row["status"] == "missing":
                     if change.topic in {"items", "gems"} and row["sources"][0][1] in {

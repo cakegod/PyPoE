@@ -252,7 +252,13 @@ class Wiki:
 @pytest.fixture
 def wiki(monkeypatch, tmp_path):
     api = Wiki()
-    monkeypatch.setattr(update_api, "WikiAPI", lambda game=2: api)
+
+    class FakeAPI:
+        def __new__(cls, game=2):
+            assert game == 2
+            return api
+
+    monkeypatch.setattr(update_api, "WikiAPI", FakeAPI)
 
     def imported(*args, items_only=False, exclude=None, stats=None, preview=False):
         if items_only:
@@ -1653,6 +1659,37 @@ def test_missing_artwork_without_local_texture_is_never_counted_current(wiki, tm
     assert problem.title == "Bow" and "Missing bundle" in problem.detail()
     assert "Bow inventory icon.png" in problem.detail()
     assert not problem.selectable and not review.changes and not wiki.upload_png.called
+
+
+@pytest.mark.parametrize("current", [False, True])
+def test_client_artwork_error_is_visible_even_without_a_file(wiki, tmp_path, monkeypatch, current):
+    reason = "Ambiguous inventory artwork"
+    monkeypatch.setattr(wiki_assets, "article_art", Mock(side_effect=ValueError(reason)))
+    _, review = bow_with_art(wiki, tmp_path, current=current)
+    [decision] = review.problems if current else review.changes
+    assert decision.title == "Bow" and reason in decision.detail()
+    assert review.report["counts"]["items"] == {("artwork_needed" if current else "update"): 1}
+    assert not decision.uploads and not wiki.writes and not wiki.upload_png.called
+
+
+def test_no_default_art_is_only_a_note_in_an_explicit_artwork_check(wiki, tmp_path, monkeypatch):
+    monkeypatch.setattr(wiki_assets, "article_art", Mock(return_value=[]))
+    _, review = bow_with_art(wiki, tmp_path, current=True)
+    assert review.report["counts"]["items"] == {"current": 1}
+    assert not review.problems
+    draft = tmp_path / "bow.wiki"
+    draft.write_text(BOW.text)
+    job = release_preview(
+        "artwork",
+        patch=DEFAULT_BUILD.value,
+        data_dir=tmp_path,
+        state_dir=tmp_path,
+        live=True,
+        drafts=(draft,),
+    )
+    assert main_cli(job.argv) == 0
+    [problem] = Review.read(job.directory).problems
+    assert "No automatic client artwork" in problem.detail()
 
 
 def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles(wiki, tmp_path):

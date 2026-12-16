@@ -4,6 +4,7 @@ import argparse
 import json
 from collections.abc import Callable
 from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -19,19 +20,21 @@ from PyPoE.cli.arguments import (
 )
 from PyPoE.cli.cdn_filesystem import CdnFileSystem
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
+from PyPoE.export.context import DataContext
+from PyPoE.export.jobs import BuilderCommand
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, review
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import decode_dds
-from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, gem_name
 from PyPoE.wiki.poe2.gems.projection import check_gem_page, source_variants
 from PyPoE.wiki.poe2.gems.source import gem_name_matches, gem_variants, select_gem
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
+from PyPoE.wiki.poe2.parser import WikiCondition
 
 
 def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
@@ -74,7 +77,7 @@ def _finding_text(finding) -> str:
 def build_gem_drafts(
     command: BuilderCommand,
     source,
-    args: argparse.Namespace,
+    args: BuilderOptions,
     *,
     on_review: Callable[[str], None] = review,
 ):
@@ -93,7 +96,8 @@ def build_gem_drafts(
     }
     if not variants:
         expected.add(None)  # Uncut gems have no effect.
-    args.section_sources = {}
+    evidence = {}
+    args = replace(args, section_sources=evidence)
     pages = command.build(source, args, [base])
     selected = []
     seen = set()
@@ -104,7 +108,7 @@ def build_gem_drafts(
         key = data.get("gem_effect_id")
         if key in variants and key not in expected:
             continue
-        record, _ = check_gem_page(source, base, variants, page, args.section_sources)
+        record, _ = check_gem_page(source, base, variants, page, evidence)
         key = record["variant"]
         if key in seen or key not in expected:
             raise ValueError(f"Unexpected or duplicate gem variant {key!r}")
@@ -182,15 +186,18 @@ def export_gem_package(args: argparse.Namespace) -> int:
                 Path(temp) / "bundles",
                 FetchGame.POE2.cdn_url(args.patch) if args.allow_download else None,
             )
-        args.gem_inventory = True
-        args.include_gems = True
-        args.store_images = False
-        args.english_file_link = False
-        args.format = "template"
+        options = BuilderOptions(
+            gem=args.gem,
+            effect=args.effect,
+            debug=args.debug,
+            gem_inventory=True,
+            include_gems=True,
+            english_file_link=False,
+        )
         command = BuilderCommand(ItemsParser, ItemsParser.export)
-        source = command.open(".", args, context)
+        source = command.open(".", options, context)
         reviews: list[str] = []
-        base, selected = build_gem_drafts(command, source, args, on_review=reviews.append)
+        base, selected = build_gem_drafts(command, source, options, on_review=reviews.append)
         for message in reviews:
             review(message)
         if temp is None:

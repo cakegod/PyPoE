@@ -111,8 +111,8 @@ def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels():
 def test_module_preview_uses_an_additive_diff_and_never_queues_a_tag_edit(tmp_path):
     import json
 
+    from PyPoE.export.draft import Draft
     from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
-    from PyPoE.wiki.poe2.publishing.release.contracts import Projection
     from PyPoE.wiki.poe2.publishing.release.log import ReleaseLog
     from PyPoE.wiki.poe2.publishing.update_api import Snapshot
     from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
@@ -120,7 +120,7 @@ def test_module_preview_uses_an_additive_diff_and_never_queues_a_tag_edit(tmp_pa
     title = "Module:Game/tags"
     render = lua.LuaFormatter.format_module
     page = Snapshot(title, 12, 27, render({"old": {}}), "now", 828, "Scribunto")
-    source = Projection("modules", title, render({"fire_implicit_skill": {}}))
+    source = Draft("modules", title, render({"fire_implicit_skill": {}}))
     with ReleaseLog(tmp_path, "1.0.0.4.3", False) as log:
         assert not compare_wiki(SnapshotWiki([page]), log, [source], {"modules"}, create=True)
     issue = json.loads((log.directory / "todos.jsonl").read_bytes())

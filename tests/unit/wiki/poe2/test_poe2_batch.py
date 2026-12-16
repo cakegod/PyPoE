@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from PyPoE.export.jobs import BatchJob, BuilderCommand
 from PyPoE.wiki.poe2 import batch as batch
-from PyPoE.wiki.poe2.batch_jobs import BatchJob, BuilderCommand
 from PyPoE.wiki.poe2.page_results import ExporterResult, PageCandidate, PageResult
 from PyPoE.wiki.poe2.uniques import UniquesParser
 
@@ -174,7 +174,7 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
             yield PageResult("draft", candidates=tuple(PageCandidate(title) for title in names))
 
     job = BatchJob("sample", BuilderCommand(Source, Source.build))
-    monkeypatch.setattr("PyPoE.wiki.poe2.builders.release_jobs", lambda: (job,))
+    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda: (job,))
     snapshot = tmp_path / "titles.json"
     # Namespaces ignore case, but the second word of an article title does not.
     snapshot.write_text(

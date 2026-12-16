@@ -6,6 +6,7 @@ from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 
+from PyPoE.export.context import DataContext
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
 from PyPoE.game.formats.mat_table import MAT_SPEC, read_mat_table
@@ -13,7 +14,6 @@ from PyPoE.game.formats.table_paths import poe2_tables, table_is_64bit
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.catalog import Catalog
-from PyPoE.wiki.poe2.parser import DataContext
 
 _INLINE = {
     "data/balance/languages.dat": ("languages", LANGUAGE_SPEC, read_languages),

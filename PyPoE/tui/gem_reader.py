@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import asyncio
 import io
 import json
@@ -53,13 +52,12 @@ def _bundled_names(source: Source, kind: str) -> tuple[Result, dict[str, str]]:
 def _table_preview(context, name: str, game: int = 2) -> str:
     from PyPoE.cli.commands.tables import table_language
     from PyPoE.game.formats.identity import Language
-    from PyPoE.game.schemas import load
     from PyPoE.table_export.json import preview_table
     from PyPoE.table_export.plan import ExportPlan, iter_dat_files
 
     root = Path(context.base_path)
     language = Language(table_language(root, game, context.language))
-    plan = ExportPlan.select(context.specification if game == 2 else load(), [name], language)
+    plan = ExportPlan.select(context.specification, [name], language)
     # Wiki rows contain dereferenced records, not the raw IDs the table view
     # requires. Share the sparse filesystem and layout, never the resolved rows.
     (table,) = iter_dat_files(plan, root, file_system=context.file_system)
@@ -73,16 +71,17 @@ def _serve() -> None:
     from PyPoE.cli.commands.data import context_names
     from PyPoE.cli.commands.export import preview_pages
     from PyPoE.cli.commands.gem_package import build_gem_drafts
+    from PyPoE.export.context import DataContext
+    from PyPoE.export.jobs import BuilderCommand
+    from PyPoE.export.options import BuilderOptions
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.game.source.manifest import pinned_index_sha256
     from PyPoE.support.names import matching_names
     from PyPoE.wiki.game_id import game_id
-    from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
     from PyPoE.wiki.poe2.gems.source import gem_variants
     from PyPoE.wiki.poe2.item_infobox import format_item_infobox
     from PyPoE.wiki.poe2.items import ItemsParser
-    from PyPoE.wiki.poe2.parser import DataContext
 
     class PreviewItems(ItemsParser):
         def _index_for(self, table_name, column):
@@ -95,7 +94,7 @@ def _serve() -> None:
 
     root, language, build, game = sys.argv[1:]
     patch = PatchVersion(build) if build else None
-    context = DataContext(root, Language(language), patch)
+    context = DataContext(root, Language(language), patch, game=int(game))
     output = sys.stdout
     sources = {}
     checked = False
@@ -110,7 +109,7 @@ def _serve() -> None:
 
             if kind not in sources:
                 sources[kind] = UniquesParser(None)
-            args = argparse.Namespace(name=[name], format="template", game=2, exclude_gems=False)
+            args = BuilderOptions(name=(name,))
             return preview_pages(sources[kind].all(args), args), ""
         if root and kind == "table" and name:
             return _table_preview(context, name, int(game)), ""
@@ -125,21 +124,15 @@ def _serve() -> None:
         if gem and not checked:
             pinned_index_sha256(Path(root), patch)
             checked = True
-        args = argparse.Namespace(
-            game=2,
+        args = BuilderOptions(
             gem_inventory=gem,
             include_gems=gem,
             exclude_gems=not gem,
-            store_images=False,
             english_file_link=not gem,
-            format="template",
-            quiet=True,
             patch=patch,
-            effect=None,
-            gem=name if gem else None,
-            name=[name],
-            id=[name],
-            debug=False,
+            gem=name if gem else "",
+            name=(name,),
+            id=(name,),
         )
         action = (
             ItemsParser.export

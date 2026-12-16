@@ -11,17 +11,18 @@ from dataclasses import replace
 from pathlib import Path
 
 from PyPoE.cli.arguments import file_or_stdout
+from PyPoE.export.context import DataContext
+from PyPoE.export.jobs import BuilderCommand
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import fetch
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES
 from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
 from PyPoE.wiki.poe2.page_results import ExporterResult
-from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.publishing.article_review import (
     editable_field,
     item_identity,
@@ -45,11 +46,11 @@ def _cached_patch(patch: PatchVersion) -> Path:
 
 
 def _projection(
-    builder: BuilderCommand, source: ItemsParser, args: argparse.Namespace, base: Snapshot
+    builder: BuilderCommand, source: ItemsParser, args: BuilderOptions, base: Snapshot
 ) -> Mapping[str, object]:
     existing = article_fields(base.text)
     item_id = item_identity(existing)
-    args.id = [item_id]
+    args = replace(args, id=(item_id,))
     matches = []
     pages = builder.build(source, args)
     if isinstance(pages, ExporterResult) and (issues := pages.failures or pages.skipped):
@@ -268,14 +269,11 @@ def update(args: argparse.Namespace) -> int:
     root = _cached_patch(patch)
     context = DataContext(str(root), Language("English"), patch)
     builder = BuilderCommand(ItemsParser, ItemsParser.by_id)
-    args.format = "template"
-    args.include_gems = False
-    args.store_images = False
-    args.english_file_link = False
-    source = builder.open(".", args, data_context=context)
+    options = BuilderOptions(english_file_link=False)
+    source = builder.open(".", options, context)
     edits = []
     for base in snapshots:
-        record = _projection(builder, source, args, base)
+        record = _projection(builder, source, options, base)
         if edit := _prepare_edit(base, record, args.field or ()):
             edits.append(edit)
     if getattr(args, "assets_dir", None):

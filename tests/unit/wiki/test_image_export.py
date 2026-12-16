@@ -1,4 +1,3 @@
-from argparse import Namespace
 from io import BytesIO
 from struct import pack
 
@@ -6,6 +5,7 @@ import brotli
 import pytest
 from PIL import Image
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki.images import GemShadeConstants, _shade_gem, crop_icon, decode_dds
 from PyPoE.wiki.parser_base import ParserPrimitives
@@ -90,7 +90,7 @@ def test_image_export_converts_each_storage_type(storage, tmp_path):
 
     parser = ParserPrimitives()
     parser.file_system = FileSystem(str(tmp_path))
-    parser._write_dds(contents, str(tmp_path / "icon.dds"), Namespace(convert_images=".png"))
+    parser._write_dds(contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(tmp_path / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
 

@@ -3,10 +3,11 @@ from dataclasses import replace
 import pytest
 
 from PyPoE.cli.release_inventory import build_inventory
+from PyPoE.export.context import DataContext
+from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki.poe2.parser import DataContext
-from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, ItemKey, Projection
+from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, merge
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 
@@ -67,33 +68,33 @@ def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
     suffix = "|" + manual + "|release_version=Early|custom2={{Link|a|b}}}}\n{{Todo|review}}\n"
     base = Snapshot("Page", 5, 6, prefix + old + suffix, "now", namespace)
     source = "{{" + template + "|" + identity + "|" + new + "}}"
-    page = Projection(topic, base.title, source)
-    result = page.merge(base)
+    page = Draft(topic, base.title, source)
+    result = merge(page, base)
     assert result == prefix + new + suffix
-    assert page.merge(replace(base, text=result)) == result
-    assert page.merge(replace(base, text="", page_id=0, revision=0)) == source
+    assert merge(page, replace(base, text=result)) == result
+    assert merge(page, replace(base, text="", page_id=0, revision=0)) == source
     with pytest.raises(ValueError, match="namespace"):
-        page.merge(replace(base, namespace=123))
+        merge(page, replace(base, namespace=123))
     with pytest.raises(ValueError, match="bot restrictions"):
-        page.merge(replace(base, text="{{Nobots}}" + base.text))
+        merge(page, replace(base, text="{{Nobots}}" + base.text))
 
 
 def test_legacy_ascendancy_id_changes_only_for_the_matching_class():
     base = Snapshot("Deadeye", 3, 5, "{{Ascendancy class|name=Ranger1}}", "time")
-    source = Projection(
+    source = Draft(
         "ascendancies", "Deadeye", "{{Ascendancy class|name=Deadeye}}", internal_name="Ranger1"
     )
-    assert source.merge(base) == source.text
+    assert merge(source, base) == source.text
     with pytest.raises(ValueError, match="identity"):
-        replace(source, internal_name="Ranger2").merge(base)
+        merge(replace(source, internal_name="Ranger2"), base)
     with pytest.raises(ValueError, match="identity"):
-        source.merge(replace(base, text="{{Ascendancy class|name=Deadeye|id=Ranger2}}"))
+        merge(source, replace(base, text="{{Ascendancy class|name=Deadeye|id=Ranger2}}"))
     with pytest.raises(ValueError, match="identity"):
-        replace(source, text="{{Ascendancy class|name=Titan}}").merge(base)
+        merge(replace(source, text="{{Ascendancy class|name=Titan}}"), base)
 
 
 def test_discovery_uses_game_ids_and_refuses_alias_collisions():
-    source = Projection("gems", "Old", "", ItemKey("Metadata/Gem", "Effect", "A"))
+    source = Draft("gems", "Old", "", ItemKey("Metadata/Gem", "Effect", "A"))
     current = Snapshot(
         "Renamed", 10, 123, "{{Item|metadata_id=Metadata/Gem|skill_id=Effect}}", "now"
     )
@@ -105,14 +106,14 @@ def test_discovery_uses_game_ids_and_refuses_alias_collisions():
     second = replace(source, title="Another", key=ItemKey("Metadata/Gem", "Effect", "B"))
     matches = list(index.resolve([source, second], {}))
     assert all(m.reason == "Ambiguous wiki identity" for m in matches)
-    aliases = [Projection("areas", name, "") for name in ("X", "Y")]
+    aliases = [Draft("areas", name, "") for name in ("X", "Y")]
     assert all(m.reason for m in index.resolve(aliases, {"X": current, "Y": current}))
 
 
 @pytest.mark.parametrize("modern", [True, False])
 @pytest.mark.parametrize("reverse", [True, False])
 def test_unique_id_match_wins_over_same_title_with_different_metadata(modern, reverse):
-    a = Projection("gems", "Herald", "", ItemKey("Metadata/Gem", "Effect", "A"))
+    a = Draft("gems", "Herald", "", ItemKey("Metadata/Gem", "Effect", "A"))
     b = replace(a, key=ItemKey("Metadata/Granted", "GrantedEffect", "B"))
     variant = "|gem_effect_id=A" if modern else ""
     page = Snapshot(
@@ -130,7 +131,7 @@ def test_unique_id_match_wins_over_same_title_with_different_metadata(modern, re
 
 
 def test_current_variant_id_disambiguates_shared_effects():
-    a = Projection("gems", "A", "", ItemKey("Metadata/Gem", "Effect", "A"))
+    a = Draft("gems", "A", "", ItemKey("Metadata/Gem", "Effect", "A"))
     b = replace(a, title="B", key=ItemKey("Metadata/Gem", "Effect", "B"))
     index = ItemIndex()
     for i, variant in enumerate(("B", "A"), 1):
@@ -154,7 +155,7 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path):
     assert inventory.sources["uniques"]["reference_only"]
     page = next(p for p in inventory.pages["uniques"] if p.title == "Widowhail")
     with pytest.raises(ValueError, match="no verified client build"):
-        page.merge(Snapshot(page.title, 12, 45, page.text, "now"))
+        merge(page, Snapshot(page.title, 12, 45, page.text, "now"))
 
 
 @pytest.mark.parametrize(
@@ -168,13 +169,13 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path):
     ],
 )
 def test_item_creation_requires_the_declared_game_identity_and_class(properties):
-    page = Projection("items", "Bow", "{{Item|" + properties + "}}", ItemKey("Metadata/Bow"))
+    page = Draft("items", "Bow", "{{Item|" + properties + "}}", ItemKey("Metadata/Bow"))
     with pytest.raises(ValueError, match="identity"):
-        page.merge(Snapshot("Bow", 0, 0, "", "now"))
+        merge(page, Snapshot("Bow", 0, 0, "", "now"))
 
 
 def test_local_variant_names_never_become_wiki_titles():
-    page = Projection(
+    page = Draft(
         "items",
         "Ring (local)",
         "{{Item|metadata_id=Metadata/Ring|class_id=Ring}}",
@@ -183,7 +184,7 @@ def test_local_variant_names_never_become_wiki_titles():
     )
     missing = Snapshot(page.title, 0, 0, "", "now")
     with pytest.raises(ValueError, match="local draft"):
-        page.merge(missing)
+        merge(page, missing)
     index = ItemIndex()
     [unmatched] = index.resolve([page], {page.title: missing})
     assert unmatched.page is None and "metadata ID" in unmatched.reason
@@ -195,13 +196,13 @@ def test_local_variant_names_never_become_wiki_titles():
 
 def test_mod_without_text_or_identity_cannot_erase_an_editor_description():
     base = Snapshot("Modifier:X", 7, 9, "{{Mod|id=X|stat_text=Manual}}", "now", 10004)
-    source = Projection("mods", base.title, "{{Mod|id=X|stat_text=}}", internal_name="X")
+    source = Draft("mods", base.title, "{{Mod|id=X|stat_text=}}", internal_name="X")
     with pytest.raises(ValueError, match="No replacement"):
-        source.merge(base)
+        merge(source, base)
     missing = replace(base, page_id=0, revision=0, text="")
     for generated in ("{{Mod|stat_text=Text}}", "{{Mod|id=Y}}"):
         with pytest.raises(ValueError, match="game ID"):
-            replace(source, text=generated).merge(missing)
+            merge(replace(source, text=generated), missing)
 
 
 def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields():
@@ -210,13 +211,13 @@ def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields():
     )
     manual = "|description=Craft<br>Ruby: {{c|mod|Armour}}|help_text=[[Delirium]]|flavour_text="
     generated = "|description=Craft|help_text=Use|flavour_text=Quote"
-    source = Projection("items", "Ire", prefix + "|stack_size=10" + generated + "}}")
+    source = Draft("items", "Ire", prefix + "|stack_size=10" + generated + "}}")
     base = Snapshot("Ire", 5, 6, prefix + "|stack_size=1" + manual + "}}\nHistory", "now")
     expected = base.text.replace("stack_size=1", "stack_size=10")
-    assert source.merge(base) == expected
-    assert source.merge(replace(base, text=expected)) == expected
+    assert merge(source, base) == expected
+    assert merge(source, replace(base, text=expected)) == expected
     bare = replace(base, text=prefix + "|stack_size=1}}")
-    assert source.merge(bare) == source.text
+    assert merge(source, bare) == source.text
 
 
 def test_liquid_emotion_merge_only_extends_an_exact_intro():
@@ -226,20 +227,20 @@ def test_liquid_emotion_merge_only_extends_an_exact_intro():
     )
     intro = "Augment a [[Jewel]]<br>with a modifier"
     text = prefix + intro + "<br><br>Ruby: (12-18)% increased [[Armour]]}}"
-    source = Projection("items", "Ire", text)
+    source = Draft("items", "Ire", text)
     base = Snapshot("Ire", 5, 6, prefix + intro + "}}\nHistory", "now")
     expected = text + "\nHistory"
-    assert source.merge(base) == expected
+    assert merge(source, base) == expected
     for existing in (
         expected,
         base.text.replace(intro, ""),
         base.text.replace(intro, "Manual"),
         base.text.replace(intro, intro + "<br><br>Ruby: custom"),
     ):
-        assert source.merge(replace(base, text=existing)) == existing
+        assert merge(source, replace(base, text=existing)) == existing
     other = replace(source, text=text.replace("mushrune, ", ""))
-    assert other.merge(
-        replace(base, text=base.text.replace("mushrune, ", ""))
+    assert merge(
+        other, replace(base, text=base.text.replace("mushrune, ", ""))
     ) == base.text.replace("mushrune, ", "")
 
 
@@ -259,18 +260,18 @@ def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
         "|tags=mushrune|description=Intro<br><br>Ruby: "
     )
-    source = Projection("items", "Ire", prefix + "(12-18)% increased Armour}}")
+    source = Draft("items", "Ire", prefix + "(12-18)% increased Armour}}")
     base = Snapshot("Ire", 5, 6, prefix + old + "}}\nHistory", "now")
-    assert source.merge(base) == (source.text + "\nHistory" if refresh else base.text)
+    assert merge(source, base) == (source.text + "\nHistory" if refresh else base.text)
 
 
 def test_passive_without_stats_cannot_erase_an_editor_description():
     base = Snapshot(
         "Passive Skill:X", 7, 9, "{{Passive skill|id=X|stat_text=Manual}}", "now", 10002
     )
-    source = Projection("passives", base.title, "{{Passive skill|id=X|is_icon_only=True}}")
+    source = Draft("passives", base.title, "{{Passive skill|id=X|is_icon_only=True}}")
     with pytest.raises(ValueError, match="No replacement"):
-        source.merge(base)
+        merge(source, base)
 
 
 def _item(fields):
@@ -286,15 +287,15 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values():
         partner = ""
         if stem in ITEM_RANGES:
             partner = f"|{stem}_{'max' if field.endswith('_min') else 'min'}=12"
-        source = Projection("items", "Test", _item(f"{field}=12{partner}"))
+        source = Draft("items", "Test", _item(f"{field}=12{partner}"))
         for old in ("{{Q|12}}", "12-13", "1 + 3", "12%", "2e4", "NaN"):
             page = Snapshot("Test", 1, 2, _item(f"{field}={old}{partner}"), "now")
             with pytest.raises(ValueError, match=field):
-                source.merge(page)
+                merge(source, page)
         ordinary = Snapshot("Test", 1, 2, _item(f"{field}=12.00{partner}"), "now")
-        assert source.merge(ordinary) == source.text
+        assert merge(source, ordinary) == source.text
         with pytest.raises(ValueError, match=field):
-            replace(source, text=_item("tags=unchanged" + partner)).merge(ordinary)
+            merge(replace(source, text=_item("tags=unchanged" + partner)), ordinary)
 
 
 @pytest.mark.parametrize(
@@ -308,29 +309,29 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values():
     ],
 )
 def test_invalid_item_ranges_are_not_proposed_even_on_creation(after):
-    source = Projection("items", "Test", _item(after))
+    source = Draft("items", "Test", _item(after))
     with pytest.raises(ValueError, match=r"range|negative"):
-        source.merge(Snapshot("Test", 0, 0, "", "now"))
+        merge(source, Snapshot("Test", 0, 0, "", "now"))
 
 
 def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(tmp_path):
     from PyPoE.wiki.poe2.publishing.release.state import Baseline
 
     old = Snapshot("Test", 1, 2, _item("armour_min=5|armour_max=5|attack_speed=1.2"), "now")
-    new = Projection(
+    new = Draft(
         "items",
         "Test",
         _item("attack_speed=1.200"),
         ItemKey("Metadata/Items/Fixture"),
         cleared=frozenset({"armour_min", "armour_max"}),
     )
-    assert new.merge(old) == new.text
+    assert merge(new, old) == new.text
     with pytest.raises(ValueError, match="armour"):
-        new.merge(replace(old, text=old.text.replace("armour_max=5", "armour_max=15")))
+        merge(new, replace(old, text=old.text.replace("armour_max=5", "armour_max=15")))
     with pytest.raises(ValueError, match="evidence"):
-        replace(new, cleared=frozenset()).merge(old)
+        merge(replace(new, cleared=frozenset()), old)
     with pytest.raises(ValueError, match="evidence"):
-        replace(new, cleared=frozenset({"tags"})).merge(old)
+        merge(replace(new, cleared=frozenset({"tags"})), old)
 
     # A previous matching page may not stand in for changed source evidence.
     baseline = Baseline(tmp_path, "1.0", True)
@@ -363,26 +364,26 @@ def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad):
 
     current = template("random_stats_min=2|random_stats_max=3")
     new = template("random_stats_min=0|random_stats_max=1")
-    source = Projection("passives", "Node", new)
+    source = Draft("passives", "Node", new)
     base = Snapshot("Node", 2, 3, current + "\nManual prose", "now", 10002)
-    assert source.merge(base) == new + "\nManual prose"
+    assert merge(source, base) == new + "\nManual prose"
     with pytest.raises(ValueError, match="random_stats"):
-        source.merge(replace(base, text=template(bad)))
+        merge(source, replace(base, text=template(bad)))
     incomplete = replace(source, text=template(bad))
     with pytest.raises(ValueError, match="random_stats"):
-        incomplete.merge(base)
+        merge(incomplete, base)
     with pytest.raises(ValueError, match="random_stats"):
-        incomplete.merge(replace(base, page_id=0, text=""))
+        merge(incomplete, replace(base, page_id=0, text=""))
     with pytest.raises(ValueError, match="random_stats"):
-        replace(source, text="{{Passive skill|id=Node}}").merge(base)
+        merge(replace(source, text="{{Passive skill|id=Node}}"), base)
 
 
 @pytest.mark.parametrize("key", ["area_level", "tags", "loading_screen"])
 def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key):
     old = "{{Area|id=T1|" + key + "=1}}"
     base = Snapshot("Gates", 1, 23, old + "\nLocal prose", "now", 10012)
-    source = Projection("areas", "Gates", old.replace("=1}", "=2}"))
-    assert source.merge(base) == source.text + "\nLocal prose"
+    source = Draft("areas", "Gates", old.replace("=1}", "=2}"))
+    assert merge(source, base) == source.text + "\nLocal prose"
     for empty in ("", "|" + key + "="):
         with pytest.raises(ValueError, match=key):
-            replace(source, text="{{Area|id=T1" + empty + "}}").merge(base)
+            merge(replace(source, text="{{Area|id=T1" + empty + "}}"), base)

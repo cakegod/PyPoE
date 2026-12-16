@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import re
-from argparse import Namespace
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Generic, NewType, TypeVar
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader, Table
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.formats.passive_graph import GraphGroupNode, PSGFile
@@ -73,22 +73,22 @@ class TableSelection(Generic[_Result]):
     rr: RelationalReader
     table_name: str
 
-    def export(self, parsed_args: Namespace, rows: Sequence[Row], /) -> _Result:
+    def export(self, parsed_args: BuilderOptions, rows: Sequence[Row], /) -> _Result:
         raise NotImplementedError
 
-    def by_rowid(self, parsed_args: Namespace) -> _Result:
+    def by_rowid(self, parsed_args: BuilderOptions) -> _Result:
         rows = self.rr[self.table_name].table_data[parsed_args.start : parsed_args.end]
         return self.export(parsed_args, rows)
 
-    def by_id(self, parsed_args: Namespace) -> _Result:
+    def by_id(self, parsed_args: BuilderOptions) -> _Result:
         rows = select_indexed_rows(self.rr[self.table_name], "Id", parsed_args.id)
         return self.export(parsed_args, rows)
 
-    def by_name(self, parsed_args: Namespace) -> _Result:
+    def by_name(self, parsed_args: BuilderOptions) -> _Result:
         rows = select_indexed_rows(self.rr[self.table_name], "Name", parsed_args.name)
         return self.export(parsed_args, rows)
 
-    def by_filter(self, parsed_args: Namespace) -> _Result:
+    def by_filter(self, parsed_args: BuilderOptions) -> _Result:
         pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         rows = self.rr[self.table_name].table_data
         if pattern:
@@ -152,7 +152,7 @@ def add_tree_links(
 
 
 class PassiveSelection(TableSelection[_Result]):
-    def _apply_filter(self, parsed_args: Namespace, passives: Sequence[Row]) -> Sequence[Row]:
+    def _apply_filter(self, parsed_args: BuilderOptions, passives: Sequence[Row]) -> Sequence[Row]:
         pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         return passives if pattern is None else [row for row in passives if pattern.matches(row)]
 
@@ -206,7 +206,7 @@ class ItemSelection(TableSelection[_Result]):
         table.ensure_index("Name")
         return [item for item in table.index["Name"].get(name, ()) if not self._in_skip_list(item)]
 
-    def by_filter(self, parsed_args: Namespace) -> _Result:
+    def by_filter(self, parsed_args: BuilderOptions) -> _Result:
         name = ColumnPattern.compile("Name", parsed_args.re_name)
         id_pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         items = [
@@ -228,7 +228,7 @@ class ItemSelection(TableSelection[_Result]):
             items = selected
         return self.export(parsed_args, items)
 
-    def _parse_class_filter(self, parsed_args: Namespace) -> set[GameId]:
+    def _parse_class_filter(self, parsed_args: BuilderOptions) -> set[GameId]:
         terms = parsed_args.item_class_id or parsed_args.item_class
         if not terms:
             return set()
@@ -254,7 +254,7 @@ class ItemSelection(TableSelection[_Result]):
 class ModSelection(TableSelection[_Result]):
     table_name = "Mods.datc64"
 
-    def by_filter(self, parsed_args: Namespace) -> _Result:
+    def by_filter(self, parsed_args: BuilderOptions) -> _Result:
         pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         domain, generation, mode = (
             parsed_args.domain,
@@ -278,7 +278,7 @@ class SkillSelection(TableSelection[_Result]):
     def _effects_from_named_skills(self, active_skills: Iterable[Row]) -> Sequence[Row]:
         raise NotImplementedError
 
-    def by_name(self, parsed_args: Namespace) -> _Result:
+    def by_name(self, parsed_args: BuilderOptions) -> _Result:
         table = self.rr["ActiveSkills.dat64"]
         rows = select_indexed_rows(table, "DisplayedName", parsed_args.name)
         return self.export(parsed_args, self._effects_from_named_skills(rows))

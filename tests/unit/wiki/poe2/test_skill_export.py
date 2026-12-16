@@ -2,9 +2,9 @@
 
 import pytest
 
+from PyPoE.export.context import DataContext
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.skill_fields import POE2_FIELDS
 
 

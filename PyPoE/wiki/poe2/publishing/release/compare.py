@@ -8,11 +8,12 @@ from collections.abc import Callable, Iterable
 from hashlib import sha256
 from pathlib import Path
 
+from PyPoE.export.draft import Draft
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.poe2.publishing.audit import DATA_NAMESPACES, discover, tasks
-from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, Match, Projection
+from PyPoE.wiki.poe2.publishing.release.contracts import ItemIndex, Match, merge
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.selection import Selection
 from PyPoE.wiki.poe2.publishing.release.shared_icons import link_icon
@@ -40,7 +41,7 @@ def _discover(api: WikiAPI, topics: set[str]) -> Iterable[str]:
             yield page["title"]
 
 
-def _reference(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
+def _reference(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
     if page.missing:
         log.note(
             source.topic,
@@ -72,7 +73,7 @@ def _reference(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
         log.note(source.topic, "reference_match", page.title, revision=page.revision)
 
 
-def _module(page: Snapshot, source: Projection, log: ReleaseLog) -> None:
+def _module(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
     if (
         normalize_title(page.title) != normalize_title(source.title)
         or page.namespace != 828
@@ -159,7 +160,7 @@ def _compare(
         return None
     try:
         tooltips = TooltipReview(log.baseline.item_text(source)) if check_text else None
-        proposed = source.merge(page, tooltips=tooltips)
+        proposed = merge(source, page, tooltips=tooltips)
         if expected and (
             icon := expected.reuse_icon.name if expected.reuse_icon else expected.shared_icon
         ):
@@ -236,7 +237,7 @@ def _check_dependencies(
 def compare_wiki(
     api: WikiAPI,
     log: ReleaseLog,
-    sources: Iterable[Projection],
+    sources: Iterable[Draft],
     topics: set[str],
     *,
     create: bool,

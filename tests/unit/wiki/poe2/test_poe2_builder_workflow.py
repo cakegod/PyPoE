@@ -1,12 +1,15 @@
 import json
 from argparse import Namespace
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.cli.release_inventory import _projection
+from PyPoE.export import context as export_context
+from PyPoE.export.context import use_data_context
+from PyPoE.export.jobs import release_jobs
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
 from PyPoE.game.schemas.fields import TableSpec
@@ -15,9 +18,8 @@ from PyPoE.support.settings import config
 from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2 import batch as batch
-from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.builders import release_jobs
+from PyPoE.wiki.poe2.publishing.release.contracts import merge
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 
@@ -70,7 +72,7 @@ def item_row(name, path, item_class, *, rowid=0, drop_level=14):
 @pytest.fixture
 def item_context(tmp_path, dat_tables):
     def make(*items, patch=None):
-        context = parser.DataContext(str(tmp_path), Language("English"), patch)
+        context = export_context.DataContext(str(tmp_path), Language("English"), patch)
         context.rr = dat_tables(context.specification)
         context.rr["BaseItemTypes.dat64"] = Table(items)
         context.rr.add("ItemInherentSkills.dat64")
@@ -105,7 +107,7 @@ def test_language_defaults_to_english_when_unset(monkeypatch):
 
 
 def test_wiki_builders_share_translations_in_the_selected_language(tmp_path):
-    context = parser.DataContext(str(tmp_path), Language("French"))
+    context = export_context.DataContext(str(tmp_path), Language("French"))
     cache = context.translation_cache()
     assert cache.language == "French" and cache.share_includes
     assert context.translation_cache(language="French") is cache
@@ -114,14 +116,14 @@ def test_wiki_builders_share_translations_in_the_selected_language(tmp_path):
 
 
 def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsys):
-    context = parser.DataContext(str(tmp_path), Language("English"), "1.0.0.1")
+    context = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.1")
     context.quantifiers = {}
     context.rr = {
         "Ascendancy.dat": Table(
             [{"Name": "Deadeye", "Id": "Ranger1", "Disabled": False, "FlavourText": "Aim true."}]
         )
     }
-    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
     assert main_cli(["ascendancy", "export", "--all", "--data-dir", str(tmp_path)]) == 0
     result = capsys.readouterr().out
     assert "|name = Deadeye" in result
@@ -140,10 +142,10 @@ def test_single_and_batch_item_builders_render_same_page(
         "AttributeRequirements.dat64",
         {"BaseItemType": 0, "ReqStr": 0, "ReqInt": 18, "ReqDex": 0},
     )
-    job = release_jobs()[0]
+    job = next(release_jobs())
     command = batch.AllCommandHandler([job])
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
     # The fixture exposes both spellings read by the two layers, as the real
     # RelationalReader would via its table resolver.
     item_data.rr["BaseItemTypes.datc64"] = item_data.rr["BaseItemTypes.dat64"]
@@ -168,7 +170,7 @@ def test_single_and_batch_item_builders_render_same_page(
 
 @pytest.mark.parametrize(("english", "icon"), [(True, "StarStaff"), (False, "SceptreÉtoilé")])
 def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, english, icon):
-    source, args = release_jobs()[0].open(item_data, english_file_link=english)
+    source, args = next(release_jobs()).open(item_data, english_file_link=english)
     source.lang = Language("French")
     item = item_data.rr[source.table_name][0]
     art = {"DDSFile": "icon.dds", "Composition": None}
@@ -176,8 +178,7 @@ def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, engl
     source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
     source._titles = ItemTitles(suffixes={}, pages={"English": {item["Id"]: "Star:Staff"}})
     (tmp_path / "icon.dds").write_bytes(b"fixture")
-    args.store_images = True
-    args.convert_images = "md5sum"
+    args = replace(args, store_images=True, convert_images="md5sum")
 
     [page] = source.export(args, [item])
     assert page.candidates[0].title == "Sceptre:Étoilé"
@@ -192,19 +193,24 @@ def test_standalone_uniques_needs_no_game_data(exporter_cli):
 
 
 def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path):
-    first = parser.DataContext(str(tmp_path / "first"), Language("English"))
-    second = parser.DataContext(str(tmp_path / "second"), Language("English"))
+    first = export_context.DataContext(
+        str(tmp_path / "first"), Language("French"), "3.30.0.9.2", game=1
+    )
+    second = export_context.DataContext(str(tmp_path / "second"), Language("English"), "1.0.0.4.3")
     first.quantifiers = {}
     second.quantifiers = {}
     handler = TranslationQuantifierHandler()
     name = "passive_hash"
     global_quantifier = handler.handlers[name]
 
-    with parser.use_data_context(first):
+    with use_data_context(first):
+        assert get_language() == "French"
         first_quantifier = TranslationQuantifier(id=name, handler=lambda value: "first")
-        with parser.use_data_context(second):
+        with use_data_context(second):
+            assert get_language() == "English"
             second_quantifier = TranslationQuantifier(id=name, handler=lambda value: "second")
             assert handler._lookup_quantifier(name) is second_quantifier
+        assert get_language() == "French"
         assert handler._lookup_quantifier(name) is first_quantifier
     assert handler.handlers[name] is global_quantifier
 
@@ -216,7 +222,7 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
     root.mkdir()
 
     def fields():
-        context = parser.DataContext(str(root), Language("English"))
+        context = export_context.DataContext(str(root), Language("English"))
         return context.specification["GrantedEffects.dat"].fields
 
     assert "Unknown7" in fields()
@@ -242,10 +248,9 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
             "SkillGemBlueText": {"Text": "Grants a level {0} gem."},
         }
     )
-    job = release_jobs()[0]
+    job = next(release_jobs())
     source, args = job.open(item_data, english_file_link=False)
-    args.gem_inventory = True
-    args.include_gems = True
+    args = replace(args, gem_inventory=True, include_gems=True)
     [page] = source.export(args, [base])
     fields = article_fields(page.render())
     assert fields["gem_format"] == str(GEM_FORMAT)
@@ -254,12 +259,12 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
     assert not fields.keys() & (GEM_TABLES | {"skill_id", "gem_level_count"})
     assert not review_article(page.render(), fields, base["Id"]).diff
 
-    args.exclude_gems = True
+    args = replace(args, exclude_gems=True)
     assert not source.export(args, [base])
 
 
 def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
     options = ["--data-dir", str(tmp_path), "--quiet"]
     assert main_cli(["item", "find", "FIXTURE scep", *options]) == 0
     assert capsys.readouterr().out == "Fixture Sceptre\n"
@@ -281,7 +286,7 @@ def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, m
 def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     item_data, tmp_path, monkeypatch, capsys
 ):
-    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
     items = item_data.rr["BaseItemTypes.dat64"]
     items[0].update(Name="Two-Stone Ring", ItemClass={"Id": "Ring"}, DropLevel=35)
     items.extend(
@@ -303,7 +308,7 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert "|name = Two-Stone Ring\n" in draft
     assert "FourRing13b" in draft and "FourRing13a" not in draft
     # Each choice can be saved locally, without making it an automatic wiki title.
-    source, args = release_jobs()[0].open(item_data, exclude_gems=True)
+    source, args = next(release_jobs()).open(item_data, exclude_gems=True)
     records = source.by_rowid(args)
     assert [p.draft_name for p in records] == names
     assert all(not p.candidates for p in records)
@@ -321,7 +326,7 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     build = "1.0.0.2.8"
     source = item_context(*items, patch=build)
     source.rr["BaseItemTypes.dat"] = source.rr["BaseItemTypes.dat64"]
-    monkeypatch.setattr(parser, "DataContext", lambda *_: source)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: source)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
 
     for fmt in ("wikitext", "lua"):
@@ -373,7 +378,7 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     quest = item_row(crisis["Name"], "BurningMonolithKey1Quest", "QuestItem", rowid=3)
     context = item_context(retired, current, crisis, quest, patch="1.0.0.2.8")
     context.rr.add("QuestItems.dat64", {"BaseItemType": quest.rowid})
-    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
 
     options = ("--data-dir", tmp_path, "--quiet")
     named = exporter_cli("item", "export", name, *options)
@@ -417,7 +422,7 @@ def test_shield_classes_keep_their_own_id_and_all_components(
         },
     )
     context.rr.add("ShieldTypes.dat64", {"BaseItemType": 0, "Block": 26})
-    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
 
     result = exporter_cli("item", "export", shield["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
@@ -464,7 +469,7 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
         {"BaseItemTypesKey": life["Id"], "MaxCharges": 70, "PerCharge": 7},
         {"BaseItemTypesKey": mana["Id"], "MaxCharges": 75, "PerCharge": 5},
     )
-    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
 
     for item, recovery, duration, maximum, per_use in (
         (life, {"flask_life": "300"}, "4", "70", "7"),
@@ -501,7 +506,7 @@ def test_essence_description_joins_only_present_parts_in_client_order(
         {"Essence": essence, "TargetItemCategory": None, "Text": "Add 3"},
         {"Essence": essence, "TargetItemCategory": {"Text": "Gloves"}, "Text": "Add 5"},
     )
-    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
 
     result = exporter_cli("item", "export", base["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
@@ -539,7 +544,7 @@ def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
     assert "Incomplete liquid emotion outcomes" in source.hold
     assert ("no jewel modifiers" if count == 1 else f"found {count}") in source.hold
     with pytest.raises(ValueError, match="liquid emotion outcomes"):
-        source.merge(Snapshot(source.title, 0, 0, "", "now"))
+        merge(source, Snapshot(source.title, 0, 0, "", "now"))
 
 
 def test_charm_keeps_each_translated_buff_in_client_order(
@@ -581,7 +586,7 @@ def test_charm_keeps_each_translated_buff_in_client_order(
         'description\n 1 ward\n 1\n # "Ward active {0}"\n',
         encoding="utf-16",
     )
-    monkeypatch.setattr(parser, "DataContext", lambda *_: context)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: context)
 
     result = exporter_cli("item", "export", charm["Name"], "--data-dir", tmp_path, "--quiet")
     assert result.returncode == 0, result.stderr
@@ -616,7 +621,7 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
         {"BaseItemType": 0, "ReqStr": 5, "ReqDex": 23, "ReqInt": 0},
         {"BaseItemType": 1, "ReqStr": 1, "ReqDex": 2, "ReqInt": 0},
     )
-    monkeypatch.setattr(parser, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
     options = ["--data-dir", str(tmp_path)]
 
     result = exporter_cli("item", "export", "--all", *options)
@@ -696,7 +701,7 @@ def test_atlas_items_use_currency_rows(item_context, cls):
 def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, broken):
     item = item_row("Relic", "Relic", "Relic")
     context = item_context(item)
-    source, args = release_jobs()[0].open(context, exclude_gems=True)
+    source, args = next(release_jobs()).open(context, exclude_gems=True)
     base = tmp_path / "Metadata/Items/Test/Base.it"
     data = base.read_bytes()
     child = base.with_name("Relic.it")
@@ -722,7 +727,7 @@ def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, b
 
 
 def _item_projections(context):
-    source, args = release_jobs()[0].open(context, exclude_gems=True)
+    source, args = next(release_jobs()).open(context, exclude_gems=True)
     return [_projection("items", page) for page in source.by_rowid(args)]
 
 
@@ -765,12 +770,12 @@ def test_source_zeros_authorize_only_the_matched_items_omitted_values(item_conte
         )
 
     before = stale(first, "|armour_min = 11\n|armour_max = 11\n|required_dexterity = 12\n")
-    result = first.merge(before)
+    result = merge(first, before)
     assert (
         "armour_" not in result and "required_dexterity" not in result and "Editor text" in result
     )
     with pytest.raises(ValueError, match="required_dexterity"):
-        second.merge(stale(second, "|required_dexterity = 12\n"))
+        merge(second, stale(second, "|required_dexterity = 12\n"))
 
 
 @pytest.mark.parametrize("level", [None, 0, 47, "missing"])
@@ -782,7 +787,7 @@ def test_waystone_needs_its_own_map_level_for_release(item_context, level):
     if level in (None, "missing"):
         assert "map area level" in source.hold
         with pytest.raises(ValueError, match="map area level"):
-            source.merge(Snapshot(source.title, 0, 0, "", "now"))
+            merge(source, Snapshot(source.title, 0, 0, "", "now"))
     else:
         assert not source.hold and article_fields(source.text)["map_area_level"] == str(level)
 

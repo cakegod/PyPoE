@@ -824,7 +824,7 @@ def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
 
 
 def test_image_workspace_is_never_an_input_source(exporter_cli, tmp_path, monkeypatch):
-    from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
+    from PyPoE.export.jobs import BuilderCommand
     from PyPoE.wiki.poe2.parser import _get_poe2_data_path
 
     selected = tmp_path / DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value

@@ -157,14 +157,16 @@ def test_mod_row_export_only_reads_selected_ids(
 
 
 def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch):
+    from PyPoE.export.context import DataContext
+    from PyPoE.export.jobs import release_jobs
     from PyPoE.game.formats.identity import Language
-    from PyPoE.wiki.poe2.builders import release_jobs
-    from PyPoE.wiki.poe2.parser import DataContext
 
     context = DataContext(str(tablet_patch), Language("English"), tablet_patch.name)
     job = next(job for job in release_jobs() if job.name == "mods")
     source, args = job.open(context)
-    args.end = 1
+    from dataclasses import replace
+
+    args = replace(args, end=1)
     assert len(job.command.build(source, args)) == 1
     assert source.rr is context.rr
     assert context.rr["Stats.dat64"].index["Id"]["tablet_count"].rowid == 0

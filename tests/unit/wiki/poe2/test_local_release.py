@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
+from PyPoE.export import context as export_context
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import manifest
-from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
@@ -19,7 +19,7 @@ BUILD = "1.0.0.2.8"
 
 @pytest.fixture
 def tables(tmp_path, dat_tables, monkeypatch):
-    client = parser.DataContext(str(tmp_path), Language("English"), BUILD)
+    client = export_context.DataContext(str(tmp_path), Language("English"), BUILD)
     client.quantifiers = {}
     client.rr = dat_tables(client.specification)
     client.rr.read_options = {}
@@ -28,7 +28,7 @@ def tables(tmp_path, dat_tables, monkeypatch):
         assert Path(root) == tmp_path and language == "English" and patch.value == BUILD
         return client
 
-    monkeypatch.setattr(parser, "DataContext", context)
+    monkeypatch.setattr(export_context, "DataContext", context)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "1" * 64)
     return client.rr
 
@@ -74,12 +74,12 @@ def test_module_export_matches_offline_preview(
     tables, preview, exporter_cli, tmp_path, monkeypatch
 ):
     from PyPoE.cli import release_inventory
-    from PyPoE.wiki.poe2.builders import release_jobs
+    from PyPoE.export.jobs import release_jobs
     from PyPoE.wiki.poe2.publishing.release.review import Review
 
     tables["GemTags.dat64"] = tables.add("GemTags.datc64", {"Id": "ice", "Name": "Cold"})
     jobs = tuple(job for job in release_jobs() if job.name == "lua gemtags")
-    monkeypatch.setattr(release_inventory, "release_jobs", lambda: jobs)
+    monkeypatch.setattr(release_inventory, "release_jobs", lambda topics: jobs)
     target = tmp_path / "modules"
     command = bulk_export(
         "module",

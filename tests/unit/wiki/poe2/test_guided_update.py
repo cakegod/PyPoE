@@ -6,9 +6,9 @@ import pytest
 
 from PyPoE.cli.commands import wiki_update
 from PyPoE.cli.frontend import main_cli
+from PyPoE.export.jobs import BuilderCommand
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.items import ItemWikiCondition
 from PyPoE.wiki.poe2.page_results import ExporterResult, PageResult
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
@@ -205,7 +205,7 @@ def test_cli_preview_then_publish_preserves_exactly_the_reviewed_scope(
     monkeypatch.setattr(wiki_update, "BuilderCommand", lambda *_: builder)
 
     def generated(_source, args):
-        assert args.id == ["Metadata/Items/Bows/Example"]
+        assert args.id == ("Metadata/Items/Bows/Example",)
         return [
             PageResult(ItemWikiCondition(candidate, args))
             for candidate in (

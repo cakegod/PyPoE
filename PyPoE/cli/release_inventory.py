@@ -4,30 +4,23 @@ import json
 import sys
 from collections import defaultdict
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from PyPoE.export.context import DataContext
+from PyPoE.export.draft import Draft, ItemKey
+from PyPoE.export.jobs import BatchJob, release_jobs
 from PyPoE.support import diagnostics
-from PyPoE.wiki.poe2.batch_jobs import BatchJob, BuilderCommand
-from PyPoE.wiki.poe2.builders import release_jobs
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.projection import GemBuild, project_gems
 from PyPoE.wiki.poe2.page_results import PageResult
-from PyPoE.wiki.poe2.parser import DataContext, WikiCondition
-from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
-
-_JOB_TOPICS = {
-    "passive": "passives",
-    "alternate passive": "passives",
-    "area": "areas",
-    "ascendancy": "ascendancies",
-}
+from PyPoE.wiki.poe2.parser import WikiCondition
 
 
 @dataclass(slots=True)
 class Inventory:
-    pages: dict[str, list[Projection]] = field(default_factory=lambda: defaultdict(list))
+    pages: dict[str, list[Draft]] = field(default_factory=lambda: defaultdict(list))
     failures: list[tuple[str, str, str]] = field(default_factory=list)
     sources: dict[str, dict] = field(default_factory=dict)
     catalog: Catalog | None = None
@@ -49,7 +42,7 @@ class Inventory:
                 )
                 continue
             self.pages["gems"].append(
-                Projection(
+                Draft(
                     "gems",
                     row["name"],
                     build.text[row["id"], row["variant"]],
@@ -59,7 +52,7 @@ class Inventory:
             )
 
 
-def _projection(topic: str, page: PageResult) -> Projection:
+def _projection(topic: str, page: PageResult) -> Draft:
     if topic in {"items", "mods"} and page.draft_name:
         title = page.draft_name
     elif len(page.candidates) == 1 and not page.candidates[0].blocked:
@@ -77,7 +70,7 @@ def _projection(topic: str, page: PageResult) -> Projection:
     identity = getattr(page.text, "internal_name", None)
     if isinstance(page.text, WikiCondition) and page.text.data.get("id"):
         identity = str(page.text.data["id"])
-    return Projection(
+    return Draft(
         topic,
         title,
         text,
@@ -94,7 +87,7 @@ def _projection(topic: str, page: PageResult) -> Projection:
 
 def _build_job(
     job: BatchJob, context: DataContext, topic: str, inventory: Inventory
-) -> Iterator[Projection]:
+) -> Iterator[Draft]:
     source, args = job.open(context, english_file_link=False, exclude_gems=True)
     if topic == "uniques":
         inventory.sources[topic] = {
@@ -103,10 +96,9 @@ def _build_job(
             "reference_only": True,
         }
 
-    def window(start: int, end: int | None) -> Iterator[Projection]:
-        args.start, args.end = start, end
+    def window(start: int, end: int | None) -> Iterator[Draft]:
         try:
-            pages = job.command.build(source, args)
+            pages = job.command.build(source, replace(args, start=start, end=end))
         except Exception as exc:
             # One malformed record should not hide every good page in its window.
             if isinstance(exc, ValueError) and end is not None and end - start > 1:
@@ -178,16 +170,8 @@ def build_inventory(
             )
             inventory.add_gems(gems)
             del gems, audit
-        for job in release_jobs():
-            topic = (
-                "modules" if job.name.startswith("lua ") else _JOB_TOPICS.get(job.name, job.name)
-            )
-            if topic == "mods" and "implicit" in topics:
-                from PyPoE.wiki.poe2.mods import ModParser
-
-                job = BatchJob("mods", BuilderCommand(ModParser, ModParser.by_item))
-            elif topic not in topics:
-                continue
+        for job in release_jobs(topics):
+            topic = job.topic
             if not quiet:
                 print(f"Building {job.name}…", file=sys.stderr, flush=True)
             try:

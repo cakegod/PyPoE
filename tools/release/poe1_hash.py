@@ -7,98 +7,22 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-from argparse import Namespace
 from collections.abc import Sequence
 from pathlib import Path
 
 from PyPoE.cli.data_paths import parse_patch
-from PyPoE.game.source.builds import PatchVersion
+from PyPoE.export.context import DataContext
+from PyPoE.export.jobs import poe1_jobs
+from PyPoE.export.options import BuilderOptions
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.source.fetch import FetchGame, latest_build
 from PyPoE.support.settings import config
 from PyPoE.wiki.page_stream import PageDigest, encode_page, write_page_list
 
-JOBS: tuple[tuple[str, str, str, str], ...] = (
-    ("items", "items", "ItemsParser", "by_rowid"),
-    ("skills", "skills", "SkillParser", "by_rowid"),
-    ("mods", "mods", "ModParser", "by_rowid"),
-    ("passives", "passives", "PassiveSkillParser", "by_rowid"),
-    ("alt-passives", "passives", "AlternatePassiveSkillParser", "by_rowid"),
-    ("areas", "areas", "AreaParser", "by_rowid"),
-    ("monsters", "monsters", "MonsterParser", "by_rowid"),
-    ("masteries", "masteries", "MasteryParser", "by_rowid"),
-    ("incursion", "incursion", "IncursionRoomParser", "by_rowid"),
-    ("maps", "maps", "MapsParser", "export_maps"),
-    ("map-series", "maps", "MapsParser", "export_map_series"),
-    ("atlas-nodes", "maps", "MapsParser", "export_atlas_nodes"),
-)
 
-LUA_JOBS = (
-    "ot",
-    "minimap",
-    "monster",
-    "packs",
-    "bestiary",
-    "blight",
-    "crafting-bench",
-    "delve",
-    "harvest",
-    "heist",
-    "pantheon",
-    "synthesis",
-    "mercenaries",
-)
-
-
-def _arguments(patch: PatchVersion | None, root: Path) -> Namespace:
-    return Namespace(
-        format="template",
-        start=0,
-        end=None,
-        store_images=False,
-        convert_images=None,
-        include_gems=True,
-        exclude_gems=False,
-        english_file_link=True,
-        data_root=str(root),
-        quiet=True,
-        name=[],
-        all=True,
-        rows=None,
-        id=None,
-        re_id=None,
-        re_name=None,
-        item_class=None,
-        item_class_id=None,
-        domain=None,
-        generation_type=None,
-        game_mode=None,
-        alternate=False,
-        map_series=None,
-        map_series_id=None,
-        map_kind="item",
-        game=1,
-        patch=patch,
-    )
-
-
-def _builders() -> list[tuple[str, tuple[type, str]]]:
-    from importlib import import_module
-
-    jobs: list[tuple[str, tuple[type, str]]] = []
-    for name, module, cls, action in JOBS:
-        parser: type = getattr(import_module(f"PyPoE.wiki.poe1.{module}"), cls)
-        jobs.append((name, (parser, action)))
-    for module in LUA_JOBS:
-        parser: type = getattr(import_module("PyPoE.wiki.poe1.lua"), _lua_class(module))
-        jobs.append((f"lua-{module}", (parser, "main")))
-    return jobs
-
-
-def _lua_class(module: str) -> str:
-    from PyPoE.cli.commands.export import LUA_POE1
-
-    return LUA_POE1[module]
+def _builders():
+    return [(job.name, job.command) for job in poe1_jobs()]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -124,11 +48,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     digest = PageDigest()
     rows: list[tuple[str, str]] = []
     failed = 0
-    for name, (parser_class, action) in jobs:
-        parsed = _arguments(patch, root)
+    data = DataContext(str(root), Language("English"), patch, game=1)
+    parsed = BuilderOptions(game=1, patch=patch, include_gems=True)
+    for name, command in jobs:
         try:
-            source = parser_class(base_path=root, parsed_args=parsed)
-            result = getattr(source, action)(parsed)
+            source = command.open(root, parsed, data)
+            result = command.build(source, parsed)
         except Exception as exc:
             failed += 1
             print(f"FAILED {name}: {type(exc).__name__}: {exc}", flush=True)

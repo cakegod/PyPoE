@@ -7,15 +7,16 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from PyPoE.export.draft import Draft
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
-from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES, Projection
+from PyPoE.wiki.poe2.publishing.release.contracts import FAMILIES
 from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.wikitext import content_digest
 
 
-def _fingerprint(source: Projection) -> str:
+def _fingerprint(source: Draft) -> str:
     # Old comparisons treated withheld fields as current. Re-evaluate those
     # baselines, including when a client zero and missing data render identically.
     if source.topic in {"items", "areas", "passives"}:
@@ -36,7 +37,7 @@ class Confirmed:
     page_id: int
     revision: int
 
-    def current(self, source: Projection, page: Snapshot) -> bool:
+    def current(self, source: Draft, page: Snapshot) -> bool:
         return (page.page_id, page.revision) == (
             self.page_id,
             self.revision,
@@ -84,7 +85,7 @@ class Baseline:
     def commit(self) -> None:
         self.db.commit()
 
-    def item_text(self, source: Projection) -> dict[str, str]:
+    def item_text(self, source: Draft) -> dict[str, str]:
         previous = self.records.get(source.identity)
         if not self.has_item_text or not previous or source.topic != "items":
             return {}
@@ -95,7 +96,7 @@ class Baseline:
         return json.loads(row[0]) if row else {}
 
     def compare(
-        self, sources: Iterable[Projection], topics: set[str]
+        self, sources: Iterable[Draft], topics: set[str]
     ) -> tuple[dict[str, Counter[str]], list[tuple[str, Confirmed]]]:
         counts: dict[str, Counter[str]] = defaultdict(Counter)
         present, held = set(), set()
@@ -127,7 +128,7 @@ class Baseline:
                 absent.append((topic, record))
         return counts, absent
 
-    def conflict(self, source: Projection, page: Snapshot, proposed: str) -> str:
+    def conflict(self, source: Draft, page: Snapshot, proposed: str) -> str:
         """A third version of an owned field is an editor decision, not a stale value."""
         previous = self.records.get(source.identity)
         if previous is None:
@@ -146,7 +147,7 @@ class Baseline:
         )
         return f"Edited since {previous.build}: {', '.join(overlap[:8])}" if overlap else ""
 
-    def confirm(self, source: Projection, page: Snapshot) -> None:
+    def confirm(self, source: Draft, page: Snapshot) -> None:
         if not self.publish:
             return
         previous = self.records.get(source.identity)

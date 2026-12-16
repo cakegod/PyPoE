@@ -5,7 +5,6 @@ import os
 import posixpath
 import re
 import warnings
-from argparse import Namespace
 from collections import OrderedDict
 from collections.abc import Callable, MutableMapping, Sequence
 from typing import ClassVar, Protocol, runtime_checkable
@@ -13,12 +12,12 @@ from typing import ClassVar, Protocol, runtime_checkable
 from PIL import Image
 from PIL.Image import Image as PILImage
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
-from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon
@@ -1145,7 +1144,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         for i, mod in enumerate(base_item_type["TalismanEnchants"]):
             infobox["enchantment%s" % (i + 1)] = game_id(mod)
 
-    def export(self, parsed_args: Namespace, items: Sequence[Row], /) -> ExporterResult:
+    def export(self, parsed_args: BuilderOptions, items: Sequence[Row], /) -> ExporterResult:
         self.parsed_args = parsed_args
         console("Found %s items. Removing disabled items..." % len(items))
         items = [

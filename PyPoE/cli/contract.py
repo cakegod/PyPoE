@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from PyPoE.export.catalog import MODULES, RESOURCES
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.names import is_local_label as is_local_label
 from PyPoE.support.names import is_local_literal as is_local_literal
@@ -128,29 +129,18 @@ class BulkExport:
 
 def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     """The first format is the editor default. No choices means no export."""
-    game_number = _game(game)
-    if topic == "module":
-        return ("lua",)
-    if game_number == "2":
-        if topic == "data":
-            return ("lua",)
-        if topic == "gem":
-            return ("wikitext",)
-        if topic in ("item", "mod", "passive", "area", "ascendancy"):
-            return ("wikitext", "lua")
-    elif topic in {"item", "mod"}:
-        return ("wikitext",)
-    return ()
+    _game(game)
+    resource = RESOURCES.get(topic)
+    if not resource or game not in resource.games or not resource.topic or topic == "unique":
+        return ()
+    if game == 1 and topic != "module":
+        return ("wikitext",) if topic in {"item", "mod"} else ()
+    return resource.formats
 
 
 def module_names(game: int) -> tuple[str, ...]:
-    if _game(game) == "1":
-        from PyPoE.cli.commands.export import LUA_POE1
-
-        return tuple(sorted(LUA_POE1))
-    from PyPoE.wiki.poe2.lua import MODULES
-
-    return tuple(sorted(MODULES))
+    _game(game)
+    return tuple(sorted(MODULES[game]))
 
 
 def bulk_export(

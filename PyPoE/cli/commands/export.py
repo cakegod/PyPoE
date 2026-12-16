@@ -6,7 +6,7 @@ import argparse
 import re
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager, nullcontext
-from dataclasses import replace
+from dataclasses import fields, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -23,43 +23,15 @@ from PyPoE.cli.arguments import (
 )
 from PyPoE.cli.commands.data import add_game
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language
+from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS, module_command
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import Msg, console, quiet_mode, review, single_line
 
 if TYPE_CHECKING:
-    from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
+    from PyPoE.export.jobs import BuilderCommand
     from PyPoE.wiki.poe2.page_results import PageResult
-
-# The positional terms are always exact in-game names. Other selectors get
-# explicit flags, so a name that happens to look like a row number isn't ambiguous.
-# Each entry provides the CLI help and the lazily imported module and parser.
-SELECTORS = {
-    "item": ("Base items", "items", "ItemsParser"),
-    "skill": ("Skills and granted effects", "skills", "SkillParser"),
-    "mod": ("Modifiers", "mods", "ModParser"),
-    "passive": ("Passive skills", "passives", "PassiveSkillParser"),
-    "area": ("Areas", "areas", "AreaParser"),
-    "monster": ("Monsters", "monsters", "MonsterParser"),
-    "ascendancy": ("Ascendancies (PoE 2)", "ascendancies", "AscendancyParser"),
-    "mastery": ("Passive masteries (PoE 1)", "masteries", "MasteryParser"),
-    "incursion": ("Incursion rooms (PoE 1)", "incursion", "IncursionRoomParser"),
-}
-LUA_POE1 = {
-    "ot": "OTStatsParser",
-    "minimap": "MinimapIconsParser",
-    "monster": "MonsterParser",
-    "packs": "MonsterPackParser",
-    "bestiary": "BestiaryParser",
-    "blight": "BlightParser",
-    "crafting-bench": "CraftingBenchParser",
-    "delve": "DelveParser",
-    "harvest": "HarvestParser",
-    "heist": "HeistParser",
-    "pantheon": "PantheonParser",
-    "synthesis": "SynthesisParser",
-    "mercenaries": "MercenariesParser",
-}
 
 # Keep option order, CLI help and the corresponding validation in one place.
 _MOD_FILTERS = {
@@ -201,7 +173,8 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
 
 def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
     if kind in SELECTORS:
-        help_text, _, _ = SELECTORS[kind]
+        resource = SELECTORS[kind]
+        help_text = resource.help
         command = actions.add_parser(
             "export",
             help=f"Export {help_text[0].lower() + help_text[1:]}",
@@ -213,14 +186,14 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             ),
         )
         _add_selection(command, kind)
-        if kind in {"item", "mod", "passive", "area", "ascendancy"}:
+        if resource.language:
             add_read_language(command)
-        if kind in {"mastery", "incursion", "ascendancy"}:
-            command.set_defaults(game=2 if kind == "ascendancy" else 1)
+        if len(resource.games) == 1:
+            command.set_defaults(game=resource.games[0])
         else:
             add_game(command)
-        add_data_arguments(command, poe1_only=kind in {"mastery", "incursion"})
-        _output(command, images=kind not in {"mod", "area", "monster"})
+        add_data_arguments(command, poe1_only=resource.games == (1,))
+        _output(command, images=resource.images)
         command.set_defaults(func=_pages, needs_config=True, kind=kind)
     elif kind == "module":
         actions.add_parser(
@@ -326,20 +299,19 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
 
 
 def _lua(lua: argparse.ArgumentParser) -> None:
-    from PyPoE.wiki.poe2.lua import MODULES
-
+    first, second = MODULES[1].keys(), MODULES[2].keys()
     lua.add_argument(
         "module",
         metavar="MODULE",
-        choices=sorted(LUA_POE1.keys() | MODULES.keys()),
+        choices=sorted(first | second),
         help="Wiki module to render",
     )
     lua.description = "\n".join(
         f"{label}: {', '.join(sorted(modules))}"
         for label, modules in (
-            ("Both games", LUA_POE1.keys() & MODULES.keys()),
-            ("PoE 2", MODULES.keys() - LUA_POE1.keys()),
-            ("PoE 1", LUA_POE1.keys() - MODULES.keys()),
+            ("Both games", first & second),
+            ("PoE 2", second - first),
+            ("PoE 1", first - second),
         )
     )
     _output(lua, lua=True)
@@ -352,9 +324,9 @@ def _lua(lua: argparse.ArgumentParser) -> None:
 def _catalog(args: argparse.Namespace) -> int:
     from PyPoE.cli.catalog_builder import build_catalog
     from PyPoE.cli.data_paths import gem_source
+    from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256
-    from PyPoE.wiki.poe2.parser import DataContext
 
     if args.output_dir.exists() or args.output_dir.is_symlink():
         raise ValueError(f"{args.output_dir} already exists. Choose a new destination.")
@@ -391,10 +363,10 @@ def _batch(parser: argparse.ArgumentParser) -> None:
 
 
 def run_batch(args: argparse.Namespace) -> int:
+    from PyPoE.export.jobs import release_jobs
     from PyPoE.wiki.poe2.batch import AllCommandHandler
-    from PyPoE.wiki.poe2.builders import release_jobs
 
-    return AllCommandHandler(release_jobs()).run(args)
+    return AllCommandHandler(tuple(release_jobs())).run(args)
 
 
 def _tables(args: argparse.Namespace) -> int:
@@ -449,29 +421,20 @@ def _selection(args: argparse.Namespace) -> str:
 def _command(args: argparse.Namespace) -> BuilderCommand:
     from importlib import import_module
 
-    from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
-
     kind, game = args.kind, args.game
     if kind == "unique" or (kind == "map" and args.map_kind == "item"):
         if bool(args.name) == args.all:
             raise UsageError(f"Give one or more {kind} names, or use --all")
     if kind == "unique":
-        from PyPoE.wiki.poe2.uniques import UniquesParser
-
-        return BuilderCommand(UniquesParser, UniquesParser.all)
+        return RESOURCES[kind].command(game, "all")
     if game == 2 and kind == "skill" and args.gem:
         raise UsageError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
     if kind == "lua":
-        from PyPoE.wiki.poe2.lua import MODULES
-
-        modules = LUA_POE1 if game == 1 else MODULES
-        if args.module not in modules:
-            other = 1 if game == 2 else 2
-            raise UsageError(f"Lua module {args.module!r} is only available with --game {other}.")
-        if game == 2:
-            builder = MODULES[args.module]
-            return BuilderCommand(builder, builder.main)
-        module, cls, action = "lua", LUA_POE1[args.module], "main"
+        if args.module not in MODULES[game]:
+            raise UsageError(
+                f"Lua module {args.module!r} is only available with --game {3 - game}."
+            )
+        return module_command(game, args.module)
     elif kind == "map":
         if args.map_kind != "item":
             if args.format:
@@ -485,16 +448,12 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
                 "--kind series exports the complete catalogue. "
                 "Use --series or --series-id with map items or --kind atlas."
             )
-        module, cls = "maps", "MapsParser"
         action = {
             "item": "export_maps",
             "series": "export_map_series",
             "atlas": "export_atlas_nodes",
         }[args.map_kind]
     else:
-        _, module, cls = SELECTORS[kind]
-        if kind == "passive" and getattr(args, "alternate", False):
-            cls = "AlternatePassiveSkillParser"
         action = _selection(args)
     if kind == "mod":
         limits = import_module(f"PyPoE.game.constants.poe{game}")
@@ -507,8 +466,7 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
                     raise UsageError(
                         f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(allowed.__members__)}"
                     )
-    cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), cls)
-    return BuilderCommand(cls, getattr(cls, action))
+    return RESOURCES[kind].command(game, action, alternate=getattr(args, "alternate", False))
 
 
 def _render(pages: list[PageResult] | list[dict]) -> Iterator[tuple[str | None, str, str]]:
@@ -554,7 +512,7 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
             console(f"Saved artwork in {directory}")
 
 
-def require_pages(pages, args: argparse.Namespace) -> None:
+def require_pages(pages, args: BuilderOptions) -> None:
     if not pages:
         if args.exclude_gems and args.game == 2:
             raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
@@ -563,7 +521,7 @@ def require_pages(pages, args: argparse.Namespace) -> None:
         )
 
 
-def preview_pages(pages, args: argparse.Namespace) -> str:
+def preview_pages(pages, args: BuilderOptions) -> str:
     """Render a read-only wikitext selection using the CLI page renderer."""
     require_pages(pages, args)
     rendered = []
@@ -574,9 +532,9 @@ def preview_pages(pages, args: argparse.Namespace) -> str:
     return "\n\n".join(rendered) + "\n"
 
 
-def _build_pages(command: BuilderCommand, source, args: argparse.Namespace):
+def _build_pages(command: BuilderCommand, source, args: BuilderOptions, kind: str):
     """Check each exact operand before writing any drafts, including picker aliases."""
-    if args.game != 2 or args.kind not in {"item", "area", "ascendancy", "passive"}:
+    if args.game != 2 or kind not in {"item", "area", "ascendancy", "passive"}:
         return command.build(source, args)
     if not (args.id or args.name):
         return command.build(source, args)
@@ -586,13 +544,13 @@ def _build_pages(command: BuilderCommand, source, args: argparse.Namespace):
     pages = ExporterResult()
     missing = []
     for term in getattr(args, selector):
-        selection = argparse.Namespace(**(vars(args) | {selector: [term]}))
+        selection = replace(args, **{selector: (term,)})
         try:
             result = command.build(source, selection)
             problems = result.failures or result.skipped
             if not result or problems:
                 reason = problems[0][1] if problems else "No matching exportable record"
-                if args.kind == "item":
+                if kind == "item":
                     reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
                 missing.append(f"{term!r}: {reason}")
                 continue
@@ -640,14 +598,16 @@ def _pages(args: argparse.Namespace) -> int:
     )
     args.english_file_link = getattr(args, "english_file_link", True)
     if args.game == 1:
-        args.data_root = str(
-            resolve_data_root(poe2=False, data_dir=args.data_dir, patch=args.patch)
-        )
+        args.data_dir = str(resolve_data_root(poe2=False, data_dir=args.data_dir, patch=args.patch))
     elif args.kind != "unique":
         # The builder's workspace is an image destination, never a data source.
         args.data_dir = str(resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch))
+    values = {f.name: vars(args)[f.name] for f in fields(BuilderOptions) if f.name in vars(args)}
+    for column in ("id", "name", "item_class", "item_class_id"):
+        values[column] = tuple(values.get(column) or ())
+    options = BuilderOptions(**values)
     with _image_workspace(image_dir, target) as workspace:
-        source = command.open(workspace, args)
+        source = command.open(workspace, options)
         summarize = (
             split
             and args.game == 2
@@ -656,12 +616,14 @@ def _pages(args: argparse.Namespace) -> int:
             and not args.debug
         )
         with quiet_mode() if summarize else nullcontext():
-            pages = _build_pages(command, source, args)
+            pages = _build_pages(command, source, options, args.kind)
             if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
                 # The release topic covers both tables. Reuse its data and translation caches.
                 args.alternate = True
                 alternate = _command(args)
-                extra = alternate.build(alternate.open(workspace, args, source.data_context), args)
+                extra = alternate.build(
+                    alternate.open(workspace, options, source.data_context), options
+                )
                 pages.extend(extra)
                 pages.skipped.extend(extra.skipped)
                 pages.failures.extend(extra.failures)
@@ -676,7 +638,7 @@ def _pages(args: argparse.Namespace) -> int:
                 console(single_line(f"  {title} · {reason}"))
             if len(skipped) > 5 and not args.debug:
                 console("Use --debug for the complete list.")
-        require_pages(pages, args)
+        require_pages(pages, options)
         if (lua_records or args.kind == "lua") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         if target:

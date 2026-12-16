@@ -10,16 +10,17 @@ import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.release_inventory import build_inventory
+from PyPoE.export import context as export_context
+from PyPoE.export.jobs import BuilderCommand
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
-from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.mods import ModParser
+from PyPoE.wiki.poe2.publishing.release.contracts import merge
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
@@ -50,7 +51,7 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path):
     descriptions.mkdir(parents=True)
     (descriptions / "stat_descriptions.csd").write_text("", encoding="utf-16")
 
-    context = parser.DataContext(str(tmp_path), Language("English"))
+    context = export_context.DataContext(str(tmp_path), Language("English"))
     command = BuilderCommand(ModParser, ModParser.export)
     args = Namespace(format="template")
     source = command.open(str(tmp_path), args, context)
@@ -68,7 +69,7 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path):
 
 @pytest.fixture
 def modifier_client(tmp_path, dat_tables):
-    source = parser.DataContext(str(tmp_path), Language("English"), "1.0.0.2.8")
+    source = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.2.8")
     source.quantifiers = {}
     folder = tmp_path / "Data" / "StatDescriptions"
     folder.mkdir(parents=True)
@@ -214,10 +215,10 @@ def test_placeholder_is_not_an_editor_name_and_unused_mods_have_no_target(
     assert inventory.sources["mods"]["placeholder_names"] == ["Mod0"]
     old = valid.text.replace("}}", "|name = Editor name\n}}").replace("100 Power", "90 Power")
     base = Snapshot(valid.title, 1, 21, old, "now", 10004)
-    assert valid.merge(base) == old.replace("90 Power", "100 Power")
+    assert merge(valid, base) == old.replace("90 Power", "100 Power")
     assert unused.local_only and not unused.hold
     with pytest.raises(ValueError, match="DNT-UNUSED"):
-        unused.merge(base)
+        merge(unused, base)
     assert unfinished.hold and incomplete.hold
 
 
@@ -316,7 +317,7 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
         assert Path(root) == tmp_path and language == "English" and build.value == patch
         return source
 
-    monkeypatch.setattr(parser, "DataContext", context)
+    monkeypatch.setattr(export_context, "DataContext", context)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
     job = bulk_export(
         "mod",

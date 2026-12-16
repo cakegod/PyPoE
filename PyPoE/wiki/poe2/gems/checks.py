@@ -6,13 +6,14 @@ from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from itertools import takewhile
 
+from PyPoE.export.context import use_data_context
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.gems.comparison import SECTION_TEXT, normalized_field
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
-from PyPoE.wiki.poe2.parser import process_keywords, use_data_context
+from PyPoE.wiki.poe2.parser import process_keywords
 from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, single_gem_level, stat_values
 
 _LABELS = {

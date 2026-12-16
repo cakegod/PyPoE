@@ -87,3 +87,17 @@ Both game export digests matched the baseline. All 25 PoE 1 jobs retained
 their counts and warnings. The three-run PoE 2 batch median was 10.465 s CPU
 and 10.427 s wall, with a peak of 620.7 MiB. The repaired catalog had 1,107
 ready tables and 1,019,943 rows including the two inline layouts.
+
+## Shared exports
+
+Phase 5 introduced `PyPoE/export`. The catalog lists resources and optional
+comparison scopes. A job loads its selected builder on demand. One
+`DataContext` owns the build, schema, tables and translation caches during
+an operation. A nested builder restores the caller's language and translation
+rules even if it fails. Use a new context after changing the game, source,
+language or build. `BuilderOptions` holds the selection and `Draft` carries
+the rendered content and stable identity into comparison.
+
+The intermediate package contained 48,205 hand-written lines. The two
+pinned digests and all 25 PoE 1 job counts matched. The PoE 1 warning
+multiset also matched after removing checkout paths and line numbers.

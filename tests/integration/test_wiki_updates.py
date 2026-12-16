@@ -12,6 +12,7 @@ import pytest
 
 from PyPoE.cli.contract import bulk_export, module_names, release_preview
 from PyPoE.cli.release_inventory import build_inventory
+from PyPoE.export.context import DataContext
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
@@ -21,8 +22,8 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, read_manifest
-from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
+from PyPoE.wiki.poe2.publishing.release.contracts import merge
 from PyPoE.wiki.poe2.publishing.release.log import ReleaseLog
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki
@@ -103,7 +104,7 @@ def test_pinned_gem_release(client, tmp_path, game_build):
     assert "assumed zero" in arrow.hold
     previous = arrow.text.replace("projectile_speed = 54", "projectile_speed = 47")
     with pytest.raises(ValueError, match="assumed zero"):
-        arrow.merge(Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))
+        merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))
 
     clean = next(g for g in gems if g.title == "Find Weakness")
     expected = clean.text + "\n== History ==\nEditor text."

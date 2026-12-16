@@ -13,6 +13,7 @@ from PIL import Image
 from PyPoE.cli import gem_cache
 from PyPoE.cli.commands import gem_audit, gem_package
 from PyPoE.cli.contract import bulk_export, gem_export
+from PyPoE.export.context import DataContext
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
@@ -20,7 +21,6 @@ from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
-from PyPoE.wiki.poe2.parser import DataContext
 
 BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 

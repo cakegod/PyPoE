@@ -1,0 +1,49 @@
+"""Readers, selectors and caches belong to one game and build."""
+
+from dataclasses import replace
+
+import pytest
+
+from PyPoE.export.catalog import RESOURCES, SCOPES
+from PyPoE.export.context import DataContext, active_data, use_data_context
+from PyPoE.export.jobs import release_jobs
+from PyPoE.export.options import BuilderOptions
+from PyPoE.game.formats.identity import Language
+from PyPoE.wiki.parser_base import get_language
+
+
+def test_each_operation_owns_its_build_and_language(tmp_path):
+    one = DataContext(str(tmp_path), Language("French"), "3.30.0.9.2", game=1)
+    two = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3", game=2)
+    other = DataContext(str(tmp_path), Language("English"), "1.0.0.1", game=2)
+    assert one.specification is not two.specification
+    assert one.rr is not two.rr and two.rr is not other.rr
+    assert one.translation_cache().sequel == 1
+    assert two.translation_cache().sequel == 2
+    assert two.translation_cache() is not other.translation_cache()
+    with use_data_context(one):
+        assert active_data() is one
+        with pytest.raises(RuntimeError, match="interrupted English"), use_data_context(two):
+            raise RuntimeError(f"interrupted {get_language()}")
+        assert get_language() == "French"
+    assert active_data() is None
+
+
+@pytest.mark.parametrize("game", [1, 2])
+def test_exporter_rejects_other_game_before_opening_files(game):
+    command = RESOURCES["area"].command(game, "by_rowid")
+    with pytest.raises(ValueError, match=f"PoE {game}"):
+        command.open(
+            ".", BuilderOptions(game=game), DataContext(".", Language("English"), game=3 - game)
+        )
+
+
+def test_comparison_scope_changes_selection_without_expanding_release():
+    args = BuilderOptions(start=100)
+    assert replace(args, start=0).start == 0
+    assert args.start == 100
+    [job] = release_jobs({"implicit"})
+    scope = SCOPES["implicit"]
+    assert job.command.action.__name__ == scope.action
+    assert scope.create_only and job.topic == "mods"
+    assert all(other.command != job.command for other in release_jobs())

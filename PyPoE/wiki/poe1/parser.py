@@ -9,31 +9,26 @@ from functools import partial
 from pathlib import Path
 from typing import ClassVar, Protocol, runtime_checkable
 
+from PyPoE.export.context import DataContext
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
-from PyPoE.game.formats.translation_quantifiers import install_data_dependant_quantifiers
 from PyPoE.game.formats.translations import (
     TranslationFile,
-    TranslationFileCache,
     TranslationResult,
-    get_custom_translation_file,
 )
-from PyPoE.game.schemas import load
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import (
     ParserPrimitives,
     format_result_rows,
     get_language,
-    wiki_reader,
 )
 from PyPoE.wiki.poe1.inter_wiki import link_english
 from PyPoE.wiki.selection import Row
@@ -64,24 +59,18 @@ class BaseParser(ParserPrimitives):
         self,
         base_path: str | os.PathLike[str],
         parsed_args: BuilderOptions | None = None,
+        *,
+        context: DataContext | None = None,
     ) -> None:
         self.parsed_args = parsed_args
-        self.specification = load()
         self.base_path = Path(base_path)
-        root = getattr(parsed_args, "data_root", None) or resolve_data_root(poe2=False)
-        self.file_system = FileSystem(root_path=str(root), sparse_lookup=True)
-        self.lang = get_language()
-        self.rr = wiki_reader(self.file_system, self.specification, self.lang)
-        install_data_dependant_quantifiers(self.rr)
-        self.tc = TranslationFileCache(
-            path_or_file_system=self.file_system,
-            language=self.lang,
-            share_includes=True,
-            merge_with_custom_file=self._merge_custom_translations,
-        )
-        self.ot = OTFileCache(path_or_file_system=self.file_system)
-        self.it = ITFileCache(path_or_file_system=self.file_system)
-        self.custom = get_custom_translation_file()
+        if context is None:
+            root = getattr(parsed_args, "data_dir", None) or resolve_data_root(poe2=False)
+            language = getattr(parsed_args, "language", None) or get_language()
+            context = DataContext(str(root), language, getattr(parsed_args, "patch", None), game=1)
+        elif context.game != 1:
+            raise ValueError("PoE 1 exporter requires a PoE 1 source")
+        self._bind(context)
 
     def _export_skill_icon(
         self, active: Row, parsed_args: BuilderOptions, *, fallback: Callable[[], str]

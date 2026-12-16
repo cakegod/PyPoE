@@ -4,8 +4,8 @@ from unittest.mock import Mock, call
 
 import pytest
 
+from PyPoE.export.draft import Draft
 from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
-from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.release.selection import Upload
@@ -147,7 +147,7 @@ def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
 def script_error_retry(tmp_path):
     base = Snapshot("A", 1, 101, ITEM_OLD, "now")
     saved = replace(base, revision=102, text=ITEM_NEW)
-    source = Projection("items", "A", ITEM_NEW)
+    source = Draft("items", "A", ITEM_NEW)
     api = Mock()
     api.save.return_value = 102
 

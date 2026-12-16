@@ -12,6 +12,8 @@ from typing import ClassVar
 
 from PIL.Image import Image
 
+from PyPoE.export.context import DataContext, active_data
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import RelationalReader, RelationColumns
 from PyPoE.game.formats.identity import Language
@@ -23,12 +25,10 @@ from PyPoE.game.formats.translations import (
     TranslationFileCache,
     TranslationResult,
 )
-from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.simulation.mods import get_mod_translation_file
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import console
 from PyPoE.support.settings import config
-from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.game_id import GameIdSource, game_id
 from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.lua_tokens import format_template_module
@@ -46,29 +46,8 @@ _STAT_COLUMNS = tuple(
 
 def get_language() -> Language:
     """Return the configured language, defaulting to English when unset."""
-    return Language(config.get("language"))
-
-
-def wiki_reader(
-    files: FileSystem,
-    specification: Specification,
-    language: Language,
-    relation_columns: RelationColumns | None = None,
-) -> RelationalReader:
-    """Resolve only the cells used by the current export, keeping raw index keys."""
-    return RelationalReader(
-        path_or_file_system=files,
-        specification=specification,
-        language=language,
-        relation_columns=relation_columns,
-        defer_relations=True,
-        read_options={
-            "use_dat_value": False,
-            "auto_build_index": True,
-            "x64": True,
-            "defer_cells": True,
-        },
-    )
+    context = active_data()
+    return context.language if context else Language(config.get("language"))
 
 
 class ParserPrimitives:
@@ -99,6 +78,24 @@ class ParserPrimitives:
         "base_minimum_frenzy_charges": -1,
         "base_minimum_power_charges": -1,
     }
+
+    _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
+    _index_on_demand: ClassVar[bool] = False
+
+    def _bind(self, context: DataContext) -> None:
+        self.data_context = context
+        self.lang = context.language
+        self.specification = context.specification
+        self.file_system = context.file_system
+        self.rr = (
+            context.rr
+            if self._RELATION_COLUMNS is None
+            else context.relational_reader(relation_columns=self._RELATION_COLUMNS)
+        )
+        self.tc = context.translation_cache(merge_with_custom_file=self._merge_custom_translations)
+        self.ot = context.ot
+        self.it = context.it
+        self.custom = context.custom
 
     @property
     def parsed_args(self) -> BuilderOptions:

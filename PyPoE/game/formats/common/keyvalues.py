@@ -1,336 +1,134 @@
-"""Read sectioned key-value files and resolve inherited settings.
+"""Sectioned UTF-16 game definitions. A child overrides individual fields."""
 
-Each section has a name and a brace-delimited body. Values may be quoted.
-File subclasses define the section types and how repeated keys are merged.
-"""
+from __future__ import annotations
 
 import re
 import warnings
-from collections import OrderedDict, defaultdict
-from typing import Generic, TypeVar, Union
+from collections import OrderedDict
+from typing import ClassVar, Generic, TypeVar
 
 from PyPoE.game.formats.common import AbstractFile, ParserError, ParserWarning
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.support.decorators import doc
 
-__all__ = ["AbstractKeyValueFile", "AbstractKeyValueFileCache", "AbstractKeyValueSection"]
+_HEADER = re.compile(r'^version (\d+)[\r\n]+(?:abstract[\r\n]+)?extends "([\w./]+)"')
+_SECTION = re.compile(r"^(\w+)[\r\n]+^{([^}]*)^}", re.MULTILINE)
+_PAIR = re.compile(r'^\s*([^\s=]+)\s*=\s*("[^"]*"|\S+)\s*$', re.MULTILINE)
 
 
-class AbstractKeyValueSection(dict):
-    APPEND_KEYS = set()
-    ORDERED_HASH_KEYS = set()
-    NAME = ""
+def _value(text: str):
+    value = text.strip('"')
+    if value in ("true", "false"):
+        return value == "true"
+    for cast in (int, float):
+        try:
+            return cast(value)
+        except ValueError:
+            pass
+    return value
 
-    def __init__(self, parent, name=None, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.parent: AbstractKeyValueFile = parent
-        if name:
-            self.name: str = name
-        elif self.NAME:
-            self.name: str = self.NAME
-        else:
-            raise ParserError("Missing name for section")
+
+class Section(dict):
+    def __init__(self, parent: KeyValueFile, name: str):
+        super().__init__()
+        self.parent = parent
+        self.name = name
 
     def __setitem__(self, key, value):
-        # Equals "override" behaviour
-        if key in self.ORDERED_HASH_KEYS:
-            if not isinstance(value, OrderedDict):
-                if key in self:
-                    self[key][value] = True
-                    return
-                else:
-                    value = OrderedDict(((value, True),))
-        elif key in self.APPEND_KEYS:
-            if not isinstance(value, list):
-                if key in self:
-                    self[key].append(value)
-                    return
-                else:
-                    value = [
-                        value,
-                    ]
-        super().__setitem__(key, value)
+        field = self.name, key
+        if field in self.parent.ORDERED and not isinstance(value, dict):
+            self.setdefault(key, OrderedDict())[value] = True
+        elif field in self.parent.APPEND and not isinstance(value, list):
+            self.setdefault(key, []).append(value)
+        else:
+            super().__setitem__(key, value)
 
-    def merge(self, other: "AbstractKeyValueSection"):
-        if not isinstance(other, AbstractKeyValueSection):
-            raise TypeError(
-                'Other must be a AbstractKeyValuesSection instance, got "%s" instead.'
-                % other.__class__.__name__
-            )
-
-        for k, v in other.items():
-            if k in self.ORDERED_HASH_KEYS:
-                if isinstance(v, OrderedDict):
-                    if k in self:
-                        v = OrderedDict(list(self[k].items()) + list(v.items()))
-                    else:
-                        v = OrderedDict(v.items())
-                else:
-                    if k in self:
-                        self[k][v] = True
-                        continue
-                    else:
-                        v = OrderedDict(((v, True),))
-            elif k in self.APPEND_KEYS:
-                if isinstance(v, list):
-                    if k in self:
-                        v += self[k]
-                    else:
-                        pass
-                else:
-                    if k in self:
-                        self[k].append(v)
-                        continue
-                    else:
-                        v = [
-                            v,
-                        ]
-            elif k in self:
-                continue
-
-            self[k] = v
+    def inherit(self, parent: Section) -> None:
+        for key, value in parent.items():
+            if isinstance(value, dict):
+                # Ordered sets keep the child's order, then unseen parent keys.
+                self.setdefault(key, OrderedDict()).update(value)
+            elif isinstance(value, list):
+                self[key] = value + self.get(key, [])
+            else:
+                self.setdefault(key, value)
 
 
-class AbstractKeyValueFile(AbstractFile, defaultdict):
-    """
-    Attributes
-    ----------
-    SECTIONS : dict[AbstractKeyValueSection]
-        Registered sections for this class
-    EXTENSION : str
-        File extension (if any) for this file class
-    _parent_dir : str
-
-    _parent_ggpk : GGPKFile
-
-    _parent_file : AbstractKeyValueFile
-
-    version : None or int
-        File format version of the file
-    extends : None or str
-        Whether the file extends another file
-    """
-
-    version = None
-    extends = None
-
-    name: str
-
-    SECTIONS = {}
-
+class KeyValueFile(AbstractFile, dict[str, Section]):
     EXTENSION = ""
-
-    _re_header = re.compile(
-        r"^"
-        r"version (?P<version>[0-9]+)[\r\n]*"
-        r"(?P<abstract>abstract)?[\r\n]*"
-        r'extends "(?P<extends>[\w\./_]+)"[\r\n]*'
-        r"(?P<remainder>.*)"  # Match the rest
-        r"$",
-        re.UNICODE | re.MULTILINE | re.DOTALL,
-    )
-
-    _re_find_kv_sections = re.compile(
-        r"^(?P<key>[\w]+)[\r\n]+" r"^{" r"(?P<contents>[^}]*)" r"^}",
-        re.UNICODE | re.MULTILINE,
-    )
-
-    _re_find_kv_pairs = re.compile(
-        r"^[\s]*" r"(?P<key>[\S]+)" r"[\s]*=[\s]*" r'(?P<value>"[^"]*"|[\S]+)' r"[\s]*$",
-        re.UNICODE | re.MULTILINE,
-    )
+    ORDERED: ClassVar[set[tuple[str, str]]] = {("Base", "tag"), ("Mods", "enable_rarity")}
+    APPEND: ClassVar[set[tuple[str, str]]] = set()
 
     def __init__(
         self,
-        parent_or_file_system: Union["AbstractKeyValueFile", FileSystem, None] = None,
+        parent_or_file_system: KeyValueFile | FileSystem | None = None,
         version: int | None = None,
         extends: str | None = None,
-        keys=None,
     ):
-        AbstractFile.__init__(self)
-        defaultdict.__init__(self, keys)
+        super().__init__()
+        self.version = version
+        self.extends = extends
+        self.parent = parent_or_file_system
 
-        self.version: int | None = version
-        self.extends: str | None = extends
+    def __missing__(self, key: str) -> Section:
+        self[key] = section = Section(self, key)
+        return section
 
-        self._parent_file: AbstractKeyValueFile | None = None
-        self._parent_file_system: FileSystem | None = None
+    def _read(self, buffer, *, ancestors: frozenset[str] = frozenset()):
+        text = buffer.read().decode("utf-16")
+        if not (header := _HEADER.match(text)):
+            raise ParserError(f"File is not a valid {type(self).__name__} file.")
+        self.clear()
+        self.version = int(header[1])
+        self.extends = None if header[2] == "nothing" else header[2]
+        for match in _SECTION.finditer(text, header.end()):
+            section = self[match[1]]
+            for key, value in _PAIR.findall(match[2]):
+                section[key] = _value(value)
 
-        if isinstance(parent_or_file_system, AbstractKeyValueFile):
-            self._parent_file = parent_or_file_system
-        elif isinstance(parent_or_file_system, FileSystem):
-            self._parent_file_system = parent_or_file_system
-        elif parent_or_file_system is not None:
-            raise TypeError("parent_or_file_system is of invalid type.")
+        if not self.extends:
+            return
+        if isinstance(self.parent, FileSystem):
+            path = self.extends + self.EXTENSION
+            if path.lower() in ancestors:
+                raise ParserError(f"Cyclic inheritance at {path}")
+            parent = type(self)(self.parent)
+            parent.read(self.parent.get_file(path), ancestors=ancestors | {path.lower()})
+        elif isinstance(self.parent, KeyValueFile):
+            parent = self.parent
+            if (name := getattr(parent, "name", self.extends)) != self.extends:
+                warnings.warn(f"Parent {name} differs from {self.extends}", ParserWarning)
+        else:
+            raise ParserError(f'File extends "{self.extends}", but no parent was supplied.')
+        self.merge(parent)
 
-    #
-    # Properties
-    #
-    @property
-    def parent_or_file_system(self) -> Union["AbstractKeyValueFile", FileSystem]:
-        parent = self._parent_file or self._parent_file_system
-        if parent is None:
-            raise AttributeError("Key-value file has no parent file or file system")
-        return parent
+    def merge(self, parent: KeyValueFile) -> None:
+        if not isinstance(parent, type(self)):
+            raise ValueError("Parent and child must have the same file type")
+        for key, values in parent.items():
+            self[key].inherit(values)
 
-    #
-    # Special
-    #
-    def __missing__(self, key) -> AbstractKeyValueSection:
-        try:
-            self[key] = self.SECTIONS[key](parent=self)
-        except KeyError:
-            self[key] = AbstractKeyValueSection(parent=self, name=key)
-
-        return self[key]
-
-    def __delitem__(self, key):
-        raise NotImplementedError()
-
-    def __repr__(self) -> str:
-        return '%(name)s(extends="%(extends)s", version="%(version)s", keys=%(keys)s' % {
-            "name": self.__class__.__name__,
-            "extends": self.extends,
-            "version": self.version,
-            "keys": defaultdict.__repr__(self),
-        }
-
-    @doc(doc=AbstractFile._read)
-    def _read(self, buffer, *args, **kwargs):
-        data = buffer.read().decode("utf-16")
-
-        match = self._re_header.match(data)
-        if match is None:
-            raise ParserError("File is not a valid %s file." % self.__class__.__name__)
-
-        self.version = int(match.group("version"))
-
-        for section_match in self._re_find_kv_sections.finditer(match.group("remainder")):
-            key = section_match.group("key")
-
-            try:
-                section = self[key]
-            except KeyError:
-                # print('Extra section:', key)
-                section = AbstractKeyValueSection(parent=self, name=key)
-                self[key] = section
-
-            for kv_match in self._re_find_kv_pairs.finditer(section_match.group("contents")):
-                value = kv_match.group("value").strip('"')
-                if value == "true":
-                    value = True
-                elif value == "false":
-                    value = False
-                else:
-                    try:
-                        value = int(value)
-                    except ValueError:
-                        try:
-                            value = float(value)
-                        except ValueError:
-                            pass
-
-                section[kv_match.group("key")] = value
-
-        extend = match.group("extends")
-
-        if extend == "nothing":
-            self.extends = None
-        elif extend:
-            if self._parent_file:
-                self.merge(self._parent_file)
-                if self._parent_file.name != extend:
-                    warnings.warn(
-                        'Parent file name "%s" doesn\'t match extended file name "%s"'
-                        % (self._parent_file.name, extend),
-                        ParserWarning,
-                    )
-            elif self._parent_file_system:
-                obj = self.__class__(parent_or_file_system=self._parent_file_system)
-                obj.read(
-                    file_path_or_raw=self._parent_file_system.get_file(extend + self.EXTENSION),
-                )
-                self.merge(obj)
-            else:
-                raise ParserError(
-                    'File extends "%s", but parent_or_file_system has not '
-                    "been specified on class creation." % extend
-                )
-            self.extends = extend
-
-    @doc(doc=AbstractFile._write)
-    def _write(self, buffer, *args, **kwargs):
-        lines = [
-            "version %s" % self.version,
-            'extends "%s"' % (self.extends if self.extends else "nothing"),
-        ]
-
-        for section, keyvalues in self.items():
-            lines.append("")
-            lines.append(section)
-            lines.append("{")
-            for key, value in keyvalues.items():
-                if isinstance(value, list):
-                    for v in value:
-                        lines.append(self._get_write_line(key, v))
-                else:
-                    lines.append(self._get_write_line(key, value))
+    def _write(self, buffer):
+        """Write the effective settings, including inherited values."""
+        lines = [f"version {self.version}", f'extends "{self.extends or "nothing"}"']
+        for name, section in self.items():
+            lines.extend(("", name, "{"))
+            for key, value in section.items():
+                for item in value if isinstance(value, (list, dict)) else (value,):
+                    text = str(item).lower() if isinstance(item, bool) else str(item)
+                    lines.append(f'\t{key} = "{text}"')
             lines.append("}")
-
         buffer.write("\n".join(lines).encode("utf-16le"))
 
-    @doc(prepend=AbstractFile.write)
-    def write(self, *args, **kwargs):
-        """
-        Warning
-        -------
-            The current values held by the file instance will be written. This
-            means values inherited from parent files will also be written.
-        """
-        return super().write(*args, **kwargs)
 
-    def _get_write_line(self, key, value):
-        return '\t%s = "%s"' % (key, value)
-
-    def merge(self, other: "AbstractKeyValueFile"):
-        """
-        Merge with other file.
-
-        Parameters
-        ----------
-        other : AbstractKeyValueFile
-            Instance of the other file to merge with
+FileType = TypeVar("FileType", bound=KeyValueFile)
 
 
-        Raises
-        ------
-        ValueError
-            if other has a different type then this instance
-        """
-        if not isinstance(other, self.__class__):
-            raise ValueError(
-                'Can\'t merge only with classes with the same base class, got "%s" instead'
-                % other.__class__.__name__
-            )
-
-        for k, v in other.items():
-            if k in self:
-                self[k].merge(v)
-            else:
-                self[k] = v
-
-
-FileType = TypeVar("FileType", bound=AbstractKeyValueFile)
-
-
-class AbstractKeyValueFileCache(Generic[FileType], AbstractFileCache[FileType, FileType]):
+class KeyValueCache(Generic[FileType], AbstractFileCache[FileType, FileType]):
     def __getitem__(self, item: str) -> FileType:
         return self.get_file(item)
 
-    @doc(doc=AbstractFileCache._get_file_instance_args)
     def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
-        options = super()._get_file_instance_args(file_name)
-        options["parent_or_file_system"] = self.file_system
-
-        return options
+        return super()._get_file_instance_args(file_name) | {
+            "parent_or_file_system": self.file_system
+        }

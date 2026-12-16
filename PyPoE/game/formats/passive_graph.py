@@ -1,34 +1,110 @@
-"""Read PoE 1 passive skill graph (.psg) groups, positions and connections."""
+"""Read the passive tree layout shared by both games."""
 
-from collections import OrderedDict
+from __future__ import annotations
 
-from PyPoE.game.formats._passive_graph import PSG_COL as PSG_COL
-from PyPoE.game.formats._passive_graph import GraphGroupBase, GraphGroupNodeBase, PSGFileBase
+import warnings
+from dataclasses import dataclass, field
+from struct import Struct, error
+from typing import Generic, TypeVar
 
-__all__ = ["PSGFile"]
+from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
+from PyPoE.game.formats.dat import Table
 
-
-class GraphGroup(GraphGroupBase):
-    __doc__ = GraphGroupBase.__doc__
-    __slots__ = ["x", "y", "id", "nodes", "flag"]
-    _REPR_EXTRA_ATTRIBUTES = OrderedDict((("nodes", None),))
-
-
-class GraphGroupNode(GraphGroupNodeBase):
-    __doc__ = GraphGroupNodeBase.__doc__
-    __slots__ = ["parent", "passive_skill", "radius", "position", "connections"]
-
-
-class PSGFile(PSGFileBase):
-    __doc__ = PSGFileBase.__doc__
-    _group_type = GraphGroup
-    _node_type = GraphGroupNode
-
-    @staticmethod
-    def _from_relational_reader(reader):
-        return reader["PassiveSkills.dat"]
+PSG_COL = "PassiveSkillGraphId"
+Ref = TypeVar("Ref")
+_COUNT = Struct("<I")
+_ROOT = Struct("<II")
+_GROUP = Struct("<ffIIbI")
+_NODE = Struct("<IIII")
+_EDGE = Struct("<Ii")
 
 
-if __name__ == "__main__":
-    psg = PSGFile()
-    psg.read("C:/Temp/Metadata/PassiveSkillGraph.psg")
+@dataclass(slots=True)
+class GraphGroup(Generic[Ref]):
+    x: float
+    y: float
+    id: int
+    flag: int
+    nodes: list[GraphGroupNode[Ref]] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class GraphGroupNode(Generic[Ref]):
+    parent: GraphGroup[Ref] = field(repr=False)
+    passive_skill: Ref
+    radius: int
+    position: int
+    connections: list[Ref]
+    splines: list[int]
+
+
+class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
+    """Use integer graph IDs by default. Supply a PassiveSkills table for row references."""
+
+    def __init__(self, table: Table | None = None):
+        self.unk = (0, 0)
+        self.skills_per_orbit: tuple[int, ...] = ()
+        self.root_passives: list[Ref] = []
+        self.groups: list[GraphGroup[Ref]] = []
+        self.table = table
+
+    @property
+    def is_read(self) -> bool:
+        return bool(self.groups)
+
+    def _read(self, buffer: ReadBuffer) -> None:
+        data = buffer.read()
+        offset = 0
+
+        def take(layout: Struct):
+            nonlocal offset
+            values = layout.unpack_from(data, offset)
+            offset += layout.size
+            return values
+
+        index = None
+        if self.table is not None:
+            self.table.ensure_index(PSG_COL)
+            index = self.table.index[PSG_COL]
+
+        def resolve(key):
+            return key if index is None else index[key]
+
+        major, minor, orbits = take(Struct("<BBB"))
+        orbit_sizes = take(Struct(f"<{orbits}B"))
+        (root_count,) = take(_COUNT)
+        if root_count > 1000:
+            raise ValueError(f"root_length is unrealistically large at {root_count}")
+        roots = []
+        for _ in range(root_count):
+            key, curvature = take(_ROOT)
+            if curvature:
+                raise ValueError(
+                    f"Unknown extra value {curvature} set for root passive {key} at offset {offset - _ROOT.size}"
+                )
+            roots.append(resolve(key))
+
+        groups = []
+        (group_count,) = take(_COUNT)
+        for group_id in range(group_count):
+            x, y, flag, _, _, size = take(_GROUP)
+            group: GraphGroup[Ref] = GraphGroup(x, y, group_id, flag)
+            for _ in range(size):
+                key, radius, position, count = take(_NODE)
+                if count > 1000:
+                    if offset + _EDGE.size * count > len(data):
+                        raise error(f"Truncated connections for passive {key}")
+                    warnings.warn(f"Skipping {count} connections for passive {key}")
+                    offset += _EDGE.size * count
+                    continue
+                node = GraphGroupNode(group, resolve(key), radius, position, [], [])
+                for _ in range(count):
+                    target, curve = take(_EDGE)
+                    node.connections.append(resolve(target))
+                    node.splines.append(curve)
+                group.nodes.append(node)
+            groups.append(group)
+        self.unk = major, minor
+        self.skills_per_orbit = orbit_sizes
+        self.root_passives = roots
+        self.groups = groups

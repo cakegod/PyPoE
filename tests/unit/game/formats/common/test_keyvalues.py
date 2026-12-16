@@ -36,39 +36,13 @@ data = {
 }
 
 
-class KeyValuesSectionAppend(keyvalues.AbstractKeyValueSection):
-    NAME = "Append"
-    APPEND_KEYS = {"key"}
-
-
-class KeyValuesSectionOverride(keyvalues.AbstractKeyValueSection):
-    NAME = "Override"
-
-
-class KeyValuesSectionOverrideGeneric(keyvalues.AbstractKeyValueSection):
-    NAME = "OverrideGeneric"
-
-
-class KeyValuesSectionHash(keyvalues.AbstractKeyValueSection):
-    NAME = "Hash"
-    ORDERED_HASH_KEYS = {"key"}
-
-
-class KeyValuesFile(keyvalues.AbstractKeyValueFile):
+class KeyValuesFile(keyvalues.KeyValueFile):
     EXTENSION = ".kv"
-
-    SECTIONS = {
-        s.NAME: s
-        for s in [
-            KeyValuesSectionAppend,
-            KeyValuesSectionOverride,
-            KeyValuesSectionOverrideGeneric,
-            KeyValuesSectionHash,
-        ]
-    }
+    ORDERED = {("Hash", "key")}
+    APPEND = {("Append", "key")}
 
 
-class KeyValuesFileCache(keyvalues.AbstractKeyValueFileCache[KeyValuesFile]):
+class KeyValuesFileCache(keyvalues.KeyValueCache[KeyValuesFile]):
     FILE_TYPE = KeyValuesFile
 
 
@@ -94,8 +68,6 @@ class TestKeyValuesFile:
         kf = KeyValuesFile()
         kf.version = 2
         kf.extends = None
-        kf["Section1"] = keyvalues.AbstractKeyValueSection(parent=kf, name="Section")
-        kf["Section2"] = keyvalues.AbstractKeyValueSection(parent=kf, name="Section")
         kf["Section1"]["key"] = 42
         kf["Section2"]["key"] = 42
 
@@ -133,3 +105,43 @@ class TestKeyValuesFileCache:
     def test_cache_get_file(self, kf_cache):
         kf = kf_cache.get_file(_read_file_name)
         assert kf is kf_cache.get_file(_read_file_name)
+
+
+def test_inherited_repeated_values_do_not_alias_parent():
+    parent = KeyValuesFile()
+    parent["Append"]["key"] = 1
+    parent["Hash"]["key"] = 1
+    child = KeyValuesFile()
+    child["Append"]["key"] = 2
+    child.merge(parent)
+    child["Hash"]["key"] = 2
+    assert parent["Append"]["key"] == [1]
+    assert child["Append"]["key"] == [1, 2]
+    assert list(parent["Hash"]["key"]) == [1]
+    assert list(child["Hash"]["key"]) == [1, 2]
+
+
+def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path):
+    from PyPoE.game.formats.it import ITFile
+    from PyPoE.game.formats.ot import OTFile
+
+    for cls in (OTFile, ITFile):
+        source = cls(version=2)
+        for tag in ("b", "a", "b"):
+            source["Base"]["tag"] = tag
+        source["Mods"]["enable_rarity"] = "Rare"
+        source["Unknown"]["active"] = False
+        path = tmp_path / "output"
+        source.write(str(path))
+        result = cls()
+        result.read(str(path))
+        assert list(result["Base"]["tag"]) == ["b", "a"]
+        assert result["Unknown"]["active"] is False
+        assert source == result
+
+
+def test_cyclic_parent_is_rejected(tmp_path):
+    text = 'version 2\nextends "self"'.encode("utf-16")
+    (tmp_path / "self.kv").write_bytes(text)
+    with pytest.raises(keyvalues.ParserError, match="Cyclic inheritance"):
+        KeyValuesFile(FileSystem(root_path=str(tmp_path))).read(text)

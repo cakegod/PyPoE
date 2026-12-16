@@ -4,7 +4,16 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, SELECTORS, TOPICS, module_command
+from PyPoE.export.catalog import (
+    MAP_KINDS,
+    MODULES,
+    RESOURCES,
+    SCOPES,
+    SELECTORS,
+    TOPICS,
+    map_command,
+    module_command,
+)
 from PyPoE.export.context import use_data_context
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
@@ -181,10 +190,9 @@ def poe1_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = ()):
                 cmd.parser_class.table_name,
                 topic=topic,
             )
-    for name in ("maps", "map-series", "atlas-nodes"):
+    for key, kind in MAP_KINDS.items():
+        name = RESOURCES[key].topic
         if topics is None or name in topics:
-            yield BatchJob(
-                name, RESOURCES["map"].command(1, "export_" + name.replace("-", "_")), topic=name
-            )
+            yield BatchJob(name, map_command(kind), topic=name)
     if topics is None or "modules" in topics:
         yield from _module_jobs(1, modules)

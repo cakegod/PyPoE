@@ -1,5 +1,6 @@
 """PoE 1 draft selection through the CLI against synthetic DATC64 tables."""
 
+import asyncio
 import re
 
 import pytest
@@ -187,6 +188,68 @@ def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(map_patch
     assert atlas == exporter_cli(*args, "atlas", "--series", "Necropolis")
     assert re.findall(r'series_id = "([^"]+)"', atlas.stdout) == ["Necropolis", "Necropolis"]
     assert re.findall(r'area_id = "([^"]+)"', atlas.stdout) == ["Temple", "UniqueTemple"]
+
+
+def test_legacy_series_has_no_atlas_export(map_patch, exporter_cli):
+    result = exporter_cli(
+        "map", "export", "--patch", map_patch, "--kind", "atlas", "--series-id", "Map2"
+    )
+    assert result.returncode == 1 and not result.stdout
+    assert "No Atlas node data for legacy map series Archive" in result.stderr
+
+
+def test_tui_selects_series_by_id_for_drafts_and_comparisons(
+    map_patch, poe1_tables, tmp_path, monkeypatch
+):
+    pytest.importorskip("textual")
+    from PyPoE.tui.choices import ActionMenu
+    from PyPoE.tui.session import Session, Source
+    from PyPoE.tui.shell import Shell
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    root, _ = poe1_tables
+    monkeypatch.chdir(tmp_path)
+    session = Session(offline=True)
+    session.source = Source(1, root, map_patch)
+    snapshot = tmp_path / "pages.jsonl"
+    snapshot.touch()
+    session.wiki_copy = snapshot
+    app = Shell(session=session)
+
+    async def exercise():
+        async with app.run_test(size=(110, 30)) as pilot:
+            for topic, export in (("map", False), ("atlas", True), ("map-series", True)):
+                form = WikiTask(session.source, topic, export=export)
+                await app.push_screen(form)
+                if topic != "map-series":
+                    form.actions.restore("series")
+                    await pilot.press("enter")
+                    await app.workers.wait_for_complete()
+                    await pilot.pause()
+                    assert isinstance(app.screen, ActionMenu), form.status.content
+                    if topic == "map":
+                        await pilot.press(*"archive")
+                        assert {o.id for o in app.screen.actions.options} == {"Map2", "MapAtlas"}
+                        key = "Map2"
+                    else:
+                        assert "Map2" not in {o.id for o in app.screen.actions.options}
+                        key = "Necropolis"
+                    app.screen.actions.restore(key)
+                    await pilot.press("enter")
+                    assert app.screen is form and form.series_id == key
+                    argv = form.request().argv
+                    assert argv[argv.index("--series-id") + 1] == key
+                else:
+                    assert "series" not in {o.id for o in form.actions.options}
+                job = form.request()
+                if export:
+                    result = await app.runner(job.argv)
+                    assert result.returncode == 0, result.stderr
+                    [lua] = job.directory.glob("*.lua")
+                    assert "Necropolis" in lua.read_text()
+                await pilot.press("escape")
+
+    asyncio.run(exercise())
 
 
 def test_wiki_inventory_uses_the_same_series_destinations_and_lua(

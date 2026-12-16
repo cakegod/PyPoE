@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from PyPoE.export.catalog import MODULES, RESOURCES, comparisons
+from PyPoE.export.catalog import MAP_KINDS, MODULES, RESOURCES, SERIES_TOPICS, comparisons
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.names import is_local_label as is_local_label
 from PyPoE.support.names import is_local_literal as is_local_literal
@@ -133,7 +133,7 @@ def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     resource = RESOURCES.get(topic)
     if not resource or game not in resource.games:
         return ()
-    if not resource.builder and topic not in {"gem", "module", "data"}:
+    if not resource.builder and topic not in {"gem", "module", "data", *MAP_KINDS}:
         return ()
     return resource.formats
 
@@ -153,6 +153,7 @@ def bulk_export(
     language: str,
     format: str = "wikitext",
     module: str | None = None,
+    series_id: str | None = None,
     config: str | Path | None = None,
 ) -> BulkExport:
     """Save local drafts independently of a wiki comparison."""
@@ -167,6 +168,8 @@ def bulk_export(
         raise ValueError(f"Choose a Lua module available for PoE {game}.")
     if topic != "module" and module is not None:
         raise ValueError("Only a module export accepts a module name.")
+    if series_id is not None and (topic not in SERIES_TOPICS or not series_id.strip()):
+        raise ValueError("Choose a map series ID with maps or atlas nodes.")
     resource = RESOURCES[topic]
     folder = local_path(output_dir, "output directory")
     destination = ("--output-dir", str(folder))
@@ -187,12 +190,17 @@ def bulk_export(
             ("table", "catalog", "--offline", *source, *destination), folder, folder / "tables.json"
         )
     lang = game == 2 and resource.language
+    selector = () if module else ("--all",)
+    if topic in MAP_KINDS and topic != "map":
+        selector = ("--kind", MAP_KINDS[topic])
+        topic = "map"
     return BulkExport(
         (
             topic,
             "export",
             "--offline",
-            *(("--all",) if not module else ()),
+            *selector,
+            *_option("--series-id", series_id),
             *_option("--config", local_path(config, "profile") if config else None),
             *(("--exclude-gems",) if game == 1 and topic == "item" else ()),
             *_option("--game", str(game) if len(resource.games) > 1 else None),

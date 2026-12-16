@@ -9,10 +9,12 @@ from typing import Literal
 from PIL import Image
 from PIL.Image import Image as PILImage
 
+from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.identity import Language
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
@@ -178,6 +180,21 @@ class MapsParser(ItemsParser):
             name = f"{name} ({map_series['Name']})"
         return name
 
+    @classmethod
+    def series_options(cls, root: str, *, atlas: bool) -> list[tuple[str, str]]:
+        """Expose exact IDs, excluding generations that have no atlas data."""
+        source = cls(root, context=DataContext(root, Language("English"), game=1))
+        options = {}
+        for row in source.rr[cls._MAPSERIES_FILE_NAME]:
+            key = game_id(row)
+            if not key or key in options:
+                raise ValueError(f"Missing or duplicate map series ID {key!r}.")
+            if not atlas or not source._is_legacy_series(key, warn=False):
+                options[key] = row["Name"]
+        if not options:
+            raise ValueError("No matching map series in this build.")
+        return list(options.items())
+
     def _get_map_series(self) -> Row:
         args = self.parsed_args
         if args.map_series_id is not None:
@@ -209,17 +226,18 @@ class MapsParser(ItemsParser):
             series_id, constants.MAP_GENERATION.WAR_FOR_THE_ATLAS
         )
 
-    def _is_legacy_series(self, series_id: str) -> bool:
+    def _is_legacy_series(self, series_id: str, *, warn: bool = True) -> bool:
         if f"{series_id}Tier" not in self.rr["MapSeriesTiers.dat64"].specification.columns_all:
             # If series is missing tier data, it's probably a legacy map series.
             # Otherwise, there's a problem with the dat spec.
             generation = self._get_map_generation(series_id)
             if generation < constants.MAP_GENERATION.WAR_FOR_THE_ATLAS:
                 return True
-            console(
-                f'Unable to locate tier data for map series ID "{series_id}".',
-                msg=Msg.warning,
-            )
+            if warn:
+                console(
+                    f'Unable to locate tier data for map series ID "{series_id}".',
+                    msg=Msg.warning,
+                )
         return False
 
     def _get_maps_in_series(self, map_series: Row) -> list[DatRecord]:
@@ -639,13 +657,8 @@ class MapsParser(ItemsParser):
         r = ExporterResult()
 
         map_series = self._get_map_series()
-        legacy = self._is_legacy_series(game_id(map_series))
-        if legacy:
-            console(
-                f"There is no additional Atlas node data to export for legacy map series {map_series['Name']}.",
-                msg=Msg.error,
-            )
-            return r
+        if self._is_legacy_series(game_id(map_series)):
+            raise ValueError(f"No Atlas node data for legacy map series {map_series['Name']}.")
 
         files = []
         if map_series.rowid == self.rr[self._MAPSERIES_FILE_NAME][-1].rowid:

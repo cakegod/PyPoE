@@ -24,7 +24,14 @@ from PyPoE.cli.arguments import (
 )
 from PyPoE.cli.commands.data import add_game, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language
-from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS, module_command
+from PyPoE.export.catalog import (
+    MAP_KINDS,
+    MODULES,
+    RESOURCES,
+    SELECTORS,
+    map_command,
+    module_command,
+)
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.discovery import resolve_data_root
@@ -279,7 +286,7 @@ def _add_map(actions: argparse._SubParsersAction) -> None:
     maps.add_argument(
         "--kind",
         dest="map_kind",
-        choices=("item", "series", "atlas"),
+        choices=tuple(MAP_KINDS.values()),
         default="item",
         help="What to export (default: item)",
     )
@@ -483,13 +490,8 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
                 "--kind series exports the complete catalogue. "
                 "Use --series or --series-id with map items or --kind atlas."
             )
-        action = {
-            "item": "export_maps",
-            "series": "export_map_series",
-            "atlas": "export_atlas_nodes",
-        }[args.map_kind]
-    else:
-        action = _selection(args)
+        return map_command(args.map_kind)
+    action = _selection(args)
     if kind == "mod":
         limits = import_module(f"PyPoE.game.constants.poe{game}")
         for field, (enum, _) in _MOD_FILTERS.items():

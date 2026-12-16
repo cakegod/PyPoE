@@ -23,8 +23,10 @@ from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.formats.table_paths import TableFile, poe2_tables
 from PyPoE.game.source import fetch
 from PyPoE.game.source import manifest as cache_manifest
-from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
+from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.filesystem import FileSystem
+
+from . import bundle as _bundle
 
 TABLE = "Data/ItemClasses.datc64"  # Fallback from Data/Balance for this PoE 2 cache.
 BUNDLE = "test.bundle.bin"
@@ -52,19 +54,6 @@ def test_table_discovery_reconciles_new_tables_and_missing_schema_entries(monkey
         "PyPoE.game.schemas.load_for_poe2_patch", lambda patch: ["Known.dat", "Old.dat"]
     )
     assert fetch.all_poe2_tables(index) == ["Data/Balance/new.datc64", "Data/Known.datc64"]
-
-
-def _bundle(data):
-    # Oodle raw block in a single Kraken chunk. No native encoder is needed.
-    raw = b"\x4c\x06" + data
-    size = len(data)
-    assert 0 < size <= 512, "The fixture uses a single raw Kraken chunk"
-    return (
-        struct.pack("<III", size, len(raw), 52)
-        + struct.pack("<IIQQIIIIII", ENCODE_TYPES.KRAKEN, 0, size, len(raw), 1, 512, 0, 0, 0, 0)
-        + struct.pack("<I", len(raw))
-        + raw
-    )
 
 
 def _single_table_index(table_hash):

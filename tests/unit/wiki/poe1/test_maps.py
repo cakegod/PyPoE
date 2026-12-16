@@ -81,7 +81,7 @@ def test_map_export(
         monkeypatch.setattr(
             parser, "_type_map_key", lambda data, _: data.update(map_tier=16, map_area_level=83)
         )
-        expected_title = "Example"
+        expected_titles = ("Example",)
     else:
         export = parser._export_legacy_maps
         legacy_rows = [
@@ -98,7 +98,7 @@ def test_map_export(
             "_process_name_conflicts",
             lambda _, row, _lang: None if row["Id"] == "duplicate" else row["Name"] + " page",
         )
-        expected_title = "Map:Example page"
+        expected_titles = ("Map:Example (Sample Series)", "Map:Example page")
 
     if store_images:
         with pytest.warns(UserWarning, match='Missing inventory icon for "Missing"'):
@@ -109,7 +109,7 @@ def test_map_export(
     assert [page.out_file for page in result] == ["map_Example.txt", "map_Missing.txt"]
     page = result[0]
     assert page.game == 1 and page.identity == ("maps", f"{item_id}#Sample")
-    assert page.titles == (expected_title,)
+    assert page.titles == expected_titles
     is_skipped = item_id in parser._MAPS_TO_SKIP_COMPOSITING
     icon_name = "Example" if is_skipped else "Example (Sample Series)"
     icon_field = "inventory_icon" if is_skipped else "map_series_icon"

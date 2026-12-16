@@ -527,8 +527,10 @@ class ReviewScreen(Screen[None]):
             for row in self.remaining
             if row in self.chosen
             or (
-                row.status == "Artwork"
+                row.topic in {"items", "gems"}
+                and row.status == "Artwork"
                 and len(row.uploads) == 1
+                and row.uploads[0].name in self.shared.get(row.uploads[0].sha256, ())
                 and row.uploads[0].sha256 in selected
                 and not row.artwork_notes
                 and (row.topic, row.title) not in self.uncertain

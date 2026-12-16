@@ -1,5 +1,7 @@
 """Reconcile wiki coverage in both directions, including maintenance work."""
 
+from __future__ import annotations
+
 import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable
@@ -17,6 +19,7 @@ from PyPoE.wiki.poe2.publishing.release.shared_icons import link_icon
 from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS, TooltipReview
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import NAMESPACES
+from PyPoE.wiki.poe2.site.item import item_issues, stored_modifiers
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
 from PyPoE.wiki.poe2.site.tags import merge_tags
 from PyPoE.wiki.poe2.titles import normalize_title
@@ -189,6 +192,47 @@ def _compare(
     )
 
 
+def _check_dependencies(
+    api: WikiAPI,
+    candidates: list[Change],
+    log: ReleaseLog,
+    *,
+    missing_implicit: bool,
+    reviewed: bool,
+) -> list[Change]:
+    # Check the final merged wikitext. A reviewed subset must not cause
+    # dependency reads or publication decisions for unmarked articles.
+    if missing_implicit:
+        ids = {c.title: ArticleTemplate.read(c.text, "Mod").fields["id"] for c in candidates}
+        counts = stored_modifiers(api, set(ids.values()))
+        issues = {
+            title: f"Cargo already stores {mid}. Check its page and redirects before creating it."
+            for title, mid in ids.items()
+            if counts[mid]
+        }
+    else:
+        issues = item_issues(api, {c.title: c.text for c in candidates if c.topic == "items"})
+    if not issues:
+        return candidates
+    ready = []
+    for change in candidates:
+        if reason := issues.get(change.title):
+            log.note(
+                change.topic,
+                "conflict" if reviewed else "review",
+                change.title,
+                reason,
+                revision=change.base.revision,
+            )
+        else:
+            ready.append(change)
+    if reviewed:
+        for change in ready:
+            log.note(change.topic, "blocked", change.title, "Reviewed batch failed preflight")
+        return []
+    return ready
+
+
 def compare_wiki(
     api: WikiAPI,
     log: ReleaseLog,
@@ -199,6 +243,7 @@ def compare_wiki(
     missing_implicit: bool = False,
     selection: Selection | None = None,
     item_pages: Iterable[Snapshot] | None = None,
+    dependency_api: WikiAPI | None = None,
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
     ready = []
@@ -353,6 +398,14 @@ def compare_wiki(
                 continue
             candidates.append(change)
             proposed += change.edits_text
+    if dependency_api is not None and (missing_implicit or "items" in topics):
+        candidates = _check_dependencies(
+            dependency_api,
+            candidates,
+            log,
+            missing_implicit=missing_implicit,
+            reviewed=selection is not None,
+        )
     for change in check_artwork(candidates) if check_artwork else candidates:
         if log.propose(change):
             changes[change.topic].append(change)

@@ -460,6 +460,7 @@ def run(args: argparse.Namespace) -> int:
                 missing_implicit=implicit,
                 selection=selection,
                 item_pages=item_pages,
+                dependency_api=api if args.live else None,
                 check_artwork=artwork.check if artwork else None,
             )
             _apply(writer, changes, args.install_site and "gems" in topics, artwork)

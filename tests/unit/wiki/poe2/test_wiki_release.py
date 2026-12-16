@@ -69,6 +69,27 @@ class Wiki:
         self.pages = {
             "Old Spark": Snapshot("Old Spark", 1, 10, OLD, "now"),
             "History": Snapshot("History", 2, 13, "<!-- TODO: link notes -->", "now"),
+            "Module:Game": Snapshot(
+                "Module:Game",
+                701,
+                23,
+                "game.constants.item.classes = {\n"
+                "    ['Bow'] = {\n        id = 1,\n    },\n"
+                "    ['InstanceLocalItem'] = {\n        id = 2,\n    },\n"
+                "    ['Currency'] = {\n        id = 3,\n        disabled = true,\n    },\n}\n",
+                "now",
+                828,
+                "Scribunto",
+            ),
+            "Module:Game/tags": Snapshot(
+                "Module:Game/tags",
+                702,
+                29,
+                "local data = {\n\tdefault = {},\n}\nreturn data",
+                "now",
+                828,
+                "Scribunto",
+            ),
         }
         for i, asset in enumerate(ASSETS, 20):
             self.pages[asset.title] = Snapshot(
@@ -1001,6 +1022,109 @@ def test_concurrent_article_creation_is_left_untouched(wiki, monkeypatch, tmp_pa
     assert attempt["title"] == "Bow" and attempt["saved"] is None
 
 
+@pytest.mark.parametrize("bad", ["duplicate", "disabled", "dynamic", "truncated", "missing"])
+def test_unrecognized_reader_blocks_writes(wiki, tmp_path, bad):
+    module = wiki.pages["Module:Game"]
+    text = module.text
+    if bad == "duplicate":
+        text = text.replace("Currency", "Bow")
+    elif bad == "disabled":
+        text = text.replace("true", "1")
+    elif bad == "dynamic":
+        text = text.replace("id = 1", "id = calculated()")
+    elif bad == "truncated":
+        text = text[:-2]
+    wiki.pages[module.title] = replace(module, text=text)
+    if bad == "missing":
+        del wiki.pages[module.title]
+    assert run(tmp_path, "publish", "--topic", "item", "--create") == 1
+    assert not wiki.login.called and not wiki.writes
+    assert "Module:Game" in next(tmp_path.glob("*/*/todos.jsonl")).read_text()
+
+
+def test_base_item_review_reports_installed_classes_tags_and_cargo(wiki, tmp_path):
+    def item(name, kind, extra):
+        return Projection(
+            "items",
+            name,
+            "{{Item|metadata_id=Metadata/" + name + "|class_id=" + kind + extra + "}}",
+            ItemKey("Metadata/" + name),
+        )
+
+    wiki.inventory.pages["items"] = [
+        item("Normal", "Bow", "|tags=default|implicit1=Present"),
+        item("Missing", "TowerShield", "|tags=default, crest|implicit1=NewMod"),
+        item("Disabled", "Currency", ""),
+        item("Duplicate", "Bow", "|implicit1=Double"),
+        item("Malformed", "Bow", '|implicit1=Unknown"'),
+    ]
+    wiki._request = Mock(
+        return_value={
+            "cargoquery": [{"title": {"mid": mid}} for mid in ("Present", "Double", "Double")]
+        }
+    )
+    assert run(tmp_path, "preview", "--topic", "item", "--create", "--discovery", "quick") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    review = Review.read(plan.parent)
+    assert [r.title for r in review.changes] == ["Normal"]
+    reasons = {r.title: r.detail() for r in review.problems}
+    assert all(s in reasons["Missing"] for s in ("TowerShield", "crest", "NewMod"))
+    assert "disabled" in reasons["Disabled"] and "Currency" in reasons["Disabled"]
+    assert "Multiple" in reasons["Duplicate"] and "Double" in reasons["Duplicate"]
+    assert "implicit1" in reasons["Malformed"]
+    wiki._request.assert_called_once()
+    assert wiki._request.call_args.kwargs["where"] == 'mods.id IN ("Double","NewMod","Present")'
+    assert not wiki.writes and not wiki.login_reader.called
+
+
+@pytest.mark.parametrize("failure", ["class", "tag", "missing", "ambiguous", "invalid"])
+def test_changed_item_dependencies_block_the_whole_marked_batch(wiki, tmp_path, failure):
+    first = replace(BOW, text=BOW.text[:-2] + "|tags=default|implicit1=First}}")
+    second = replace(
+        BOW,
+        title="Next",
+        key=ItemKey("Metadata/Next"),
+        text=BOW.text.replace("Metadata/Bow", "Metadata/Next"),
+    )
+    wiki.inventory.pages["items"] = [first, second]
+    original = wiki._request
+    stored = [{"title": {"mid": "First"}}]
+
+    def request(method, **params):
+        if params.get("tables") == "mods":
+            assert params["where"] == 'mods.id IN ("First")'
+            return {"cargoquery": stored}
+        return original(method, **params)
+
+    wiki._request = request
+    assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    review = Review.read(plan.parent)
+    assert len(review.changes) == 2
+    chosen = review.save_selection(review.changes)
+    if failure == "class":
+        page = wiki.pages["Module:Game"]
+        wiki.pages[page.title] = replace(page, text=page.text.replace("Bow", "Other"))
+    elif failure == "tag":
+        page = wiki.pages["Module:Game/tags"]
+        wiki.pages[page.title] = replace(page, text=page.text.replace("default", "other"))
+    elif failure == "missing":
+        stored.clear()
+    elif failure == "ambiguous":
+        stored.extend(stored.copy())
+    else:
+        stored.append({"title": {"mid": "Unexpected"}})
+    assert (
+        run(tmp_path, "publish", "--topic", "item", "--create", "--reviewed", str(chosen.path)) == 1
+    )
+    assert wiki.login_reader.called and not wiki.enable_edits.called
+    assert not wiki.writes and not wiki.upload_png.called
+    if failure != "invalid":
+        assert reports(tmp_path)[-1]["counts"]["items"] == (
+            {"conflict": 2} if failure == "class" else {"blocked": 1, "conflict": 1}
+        )
+
+
 def test_live_item_preview_only_queries_titles_outside_the_index(wiki, tmp_path):
     wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
     wiki.snapshots = Mock(wraps=wiki.snapshots)
@@ -1177,6 +1301,8 @@ def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, to
         expected = [[target]]
         if topic == "gem":
             expected.append([asset.title for asset in GEM_ASSETS])
+        else:
+            expected.append(["Module:Game", "Module:Game/tags"])
         if action == "publish":
             expected.append([target])
         assert lookups == expected

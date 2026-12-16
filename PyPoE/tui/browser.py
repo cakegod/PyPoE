@@ -22,7 +22,6 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.resources import ALL_RESOURCES, NAMES, RESOURCES
 from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
-from PyPoE.tui.app import _literal, _names
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ChoiceList, matches_query
 from PyPoE.tui.chrome import (
@@ -37,12 +36,11 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
 from PyPoE.tui.infobox import render_infobox
-from PyPoE.tui.local_discovery import _inspect
+from PyPoE.tui.preview import Table, _decode, _inspect, _literal, _names
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT, Result
 from PyPoE.tui.save import SaveNew, SaveSpec, review_warning
 from PyPoE.tui.session import Source
-from PyPoE.tui.tables import Table, _decode
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -117,7 +115,6 @@ class Report(Readout):
                     request,
                     self.name_value if self.name_value.startswith("Metadata/") else None,
                     limit=REPORT_LIMIT,
-                    full=True,
                 )
             )
             self.status.show("See Technical details for warnings." if messages else "", "warning")

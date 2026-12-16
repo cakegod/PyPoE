@@ -75,7 +75,7 @@ Checked means a building block exists, not that it satisfies the end-to-end guar
 - [x] [Cache manifest](../../PyPoE/game/source/manifest.py): build metadata, SHA-256 and size for downloaded files, index pinning helpers and partial-cache tracking. This is **not** an export manifest.
 - [x] [Table export](../../PyPoE/table_export/): schema-based selection, named paths, multiple tables, JSON and optional Parquet. `--all` walks the specification, not every physical variant.
 - [x] [Format readers](../../PyPoE/game/formats/): DAT, item/object templates, translations, passive graphs and other specialized readers. Some are used only internally.
-- [x] [TUI browser](../../PyPoE/tui/browser.py): table previews for both games, PoE 2 item/gem drafts and snapshot uniques. [Task catalog](../../PyPoE/tui/task_catalog.py) describes additional CLI-only exports.
+- [x] [TUI browser](../../PyPoE/tui/browser.py): table previews for both games, PoE 2 item/gem drafts and snapshot uniques. [CLI reference](../../PyPoE/tui/reference.py) describes additional CLI-only exports.
 - [x] [Atomic file output](../../PyPoE/support/atomic.py) with optional no-overwrite publication, plus [bundle property tests](../../tests/unit/game/storage/test_bundle_properties.py) and [cached table tests](../../tests/integration/test_cached_tables.py).
 
 ### Why stitching these together is insufficient
@@ -435,7 +435,7 @@ coercing them. Each requested output gets its own outcome and digest.
 
 #### Game-aware resource browser and specialized exporters
 
-Use the [CLI selectors](../../PyPoE/cli/commands/export.py) and [task catalog](../../PyPoE/tui/task_catalog.py)
+Use the [CLI selectors](../../PyPoE/cli/commands/export.py) and [CLI reference](../../PyPoE/tui/reference.py)
 as starting points, not proof of working TUI forms. Register supported games,
 build requirements, source type, filter combinations, output formats and side
 effects for each resource. Validate requests rather than executing arbitrary

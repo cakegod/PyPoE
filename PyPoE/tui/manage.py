@@ -18,11 +18,11 @@ from PyPoE.cli.arguments import single_value
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES
-from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
+from PyPoE.tui.preview import _literal
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import ICON_STYLES

@@ -38,6 +38,17 @@ new tags and preserves older keys and wiki labels. Have a site maintainer
 check the revision and apply the additions before publishing items with those
 tags. PyPoE leaves custom Lua code for a manual merge.
 
+Live **Base items** comparisons also check the class and tags on each
+matched article against the installed `Module:Game` and `Module:Game/tags`.
+PyPoE checks the proposed item's modifier IDs against Cargo in batches.
+Open a review row to see which class, tag or modifier needs attention.
+An existing modifier article may still be waiting for Cargo to index it.
+**Missing item modifiers** holds creations if Cargo already has that ID.
+
+Publishing repeats these checks on marked rows. A failed check stops the
+marked batch before any uploads or edits. Offline comparisons have no live
+reader or Cargo check. Use **Compare online** before publishing.
+
 ### Reviewing item descriptions
 
 The client sometimes supplies only the introduction to a tooltip. Check

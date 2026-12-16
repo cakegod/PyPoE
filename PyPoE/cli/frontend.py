@@ -244,12 +244,13 @@ def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
 
 
 def _audit(args: argparse.Namespace) -> int:
-    from PyPoE.wiki.poe2.publishing.audit import audit_command
+    from PyPoE.wiki.audit import audit_command
 
     return audit_command(args)
 
 
 def _wiki(wiki: CommandParser) -> None:
+    from PyPoE.cli.commands.data import add_game
     from PyPoE.cli.commands.wiki import add_commands
 
     actions = wiki.commands("action")
@@ -273,10 +274,10 @@ def _wiki(wiki: CommandParser) -> None:
         "--output-dir",
         dest="output",
         type=output_directory,
-        default=Path("poe2wiki-audit"),
         metavar="DIR",
-        help="Empty report directory (default: %(default)s)",
+        help="Empty report directory (default: poe2wiki-audit or poewiki-audit)",
     )
+    add_game(audit)
     add_wiki_reader(audit)
     add_wiki_cache(audit)
     audit.set_defaults(func=_audit)

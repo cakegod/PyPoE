@@ -145,9 +145,7 @@ class Wiki:
         return SnapshotWiki(self.pages.values()).listings(kind, **kwargs)
 
     def snapshots(self, titles, *, script_errors=None):
-        return SnapshotWiki(self.pages.values(), complete=wiki_snapshot.NAMESPACES).snapshots(
-            titles
-        )
+        return SnapshotWiki(self.pages.values(), complete=self.site.namespaces).snapshots(titles)
 
     def save(self, base, text, build, *, summary, bot):
         assert self.login.called and bot

@@ -7,8 +7,9 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.cli.frontend import main_cli
+from PyPoE.wiki import audit
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.poe2.publishing import audit
+from PyPoE.wiki.sites import POE2
 from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
 
 GEM = Snapshot(
@@ -41,13 +42,13 @@ def test_reports_real_legacy_gem_shape_and_maintenance_markers():
 
 
 def test_audit_captures_wanted_reports_and_round_trips_offline(monkeypatch, tmp_path):
-    api = Mock()
+    api = Mock(site=POE2)
     api.listings.side_effect = [
         [{"title": "Equipped", "value": "370"}],
         [],
         WikiRefusal("disabled", "Unavailable"),
     ]
-    monkeypatch.setattr(audit, "WikiAPI", lambda: api)
+    monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
     monkeypatch.setattr(audit, "import_wiki", lambda *args: iter([GEM, ALIAS]))
     output = tmp_path / "live"
     assert main_cli(["wiki", "audit", "--live", "--output-dir", str(output)]) == 0
@@ -277,11 +278,9 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, mo
 
 
 def test_authenticated_audit_reuses_read_limits_without_an_edit_token(monkeypatch, tmp_path):
-    from PyPoE.wiki.sites import POE2
-
     api = Mock(title_limit=500, list_limit=5000, site=POE2)
     api.listings.return_value = []
-    monkeypatch.setattr(audit, "WikiAPI", lambda: api)
+    monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
     monkeypatch.setattr(audit, "import_wiki", lambda *args: iter([GEM]))
     monkeypatch.setenv("PYPOE_READ_USER", "Test@Read")
     monkeypatch.setenv("PYPOE_READ_PASSWORD", "test-only")

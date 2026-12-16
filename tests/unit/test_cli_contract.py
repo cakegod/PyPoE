@@ -72,7 +72,7 @@ _ROUTES = {
     "wiki review": "run --diff:0 --page --approve[] --approve-all:0 --approve-marks --icon[]",
     "wiki publish": "approval --sha256! --limit --batch-size --no-input:0 --run-id",
     "wiki verify": "run --login-reader:0 --run-id",
-    "wiki audit": "--output-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file",
+    "wiki audit": "--game --output-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file",
     "site export": "--output-dir --live:0",
     "config show": "",
     "config get": "key",

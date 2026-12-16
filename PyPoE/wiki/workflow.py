@@ -146,7 +146,7 @@ def _compare(
     from PyPoE.game.source.manifest import pinned_index_sha256
     from PyPoE.wiki.release.artwork import ReleaseArtwork
     from PyPoE.wiki.release.compare import compare_wiki
-    from PyPoE.wiki.snapshot import NAMESPACES, NamespacePreview, SnapshotWiki, import_wiki
+    from PyPoE.wiki.snapshot import NamespacePreview, SnapshotWiki, import_wiki
 
     live = opts.snapshot is None
     site = log.site
@@ -237,7 +237,9 @@ def _compare(
         log.metadata["seed_pages"] = seed_dump(opts.seed_dump.expanduser(), cache)
     if live and "todos" in topics:
         reader = SnapshotWiki(
-            import_wiki(api, cache, NAMESPACES, preview=True), site=site, complete=NAMESPACES
+            import_wiki(api, cache, site.namespaces, preview=True),
+            site=site,
+            complete=site.namespaces,
         )
     targets = None
     if selection:

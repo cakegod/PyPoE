@@ -19,7 +19,7 @@ from PyPoE.wiki.poe2.publishing import update_api
 from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
-from . import action_label, rendered_color, toggle_theme
+from . import action_label, rendered_color, toggle_setting
 
 
 @pytest.fixture
@@ -79,7 +79,7 @@ def test_settings_theme_change_refreshes_wiki_task_source_row(editor):
             await app.push_screen(form)
             await pilot.pause()
             before = rendered_color(form, "Source", icon_slot("copies"))
-            await toggle_theme(app, pilot)
+            await toggle_setting(app, pilot, "theme")
             assert app.screen is form and app.session.theme == "contrast"
             after = rendered_color(form, "Source", icon_slot("copies"))
             assert after == semantic_color("copies") and after != before

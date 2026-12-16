@@ -19,13 +19,15 @@ def rendered_color(screen, line_text, segment_text):
     return segment.style.color.get_truecolor().hex
 
 
-async def toggle_theme(app, pilot):
+async def toggle_setting(app, pilot, key, presses=1):
     from PyPoE.tui.manage import Manage
 
     await pilot.press("f2")
     menu = app.screen
     assert isinstance(menu, Manage) and menu.settings
-    menu.actions.restore("theme")
-    await pilot.press("enter", "end", "enter")
+    menu.actions.restore(key)
+    for _ in range(presses):
+        await pilot.press("enter")
+    await pilot.press("end", "enter")
     await pilot.pause()
     assert app.screen is not menu

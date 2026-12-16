@@ -9,7 +9,7 @@ import pytest
 
 from PyPoE.wiki.poe2.publishing.release.review import Decision, PublicationStatus, Review
 
-from . import action_label, highlighted
+from . import action_label, highlighted, toggle_setting
 
 BUILD = "1.0.0.2.8"
 
@@ -184,15 +184,20 @@ def test_every_publication_status_has_an_explicit_glyph():
     assert row_glyph("Unknown") == "error"
 
 
+@pytest.mark.parametrize("icons", ["nerd", "minimal"])
 @pytest.mark.parametrize("status", list(PublicationStatus))
-def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, status):
+def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, icons, status):
     from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.icons import ICONS, icon_slot
     from PyPoE.tui.review import row_glyph
 
     async def check(pilot, screen):
+        if icons == "minimal":
+            await toggle_setting(shell, pilot, "icons", presses=2)
+            assert shell.screen is screen and shell.session.icons == "minimal"
         glyph = row_glyph(status)
         slot = icon_slot(glyph)
+        assert slot == ICONS[glyph][icons != "nerd"] + " "
         line = screen.results.render_line(0)
         assert slot in line.text
         for text in (slot, " " + screen.display_status(screen.entries[0])):
@@ -204,7 +209,6 @@ def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, status):
 
 def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
     from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.manage import Manage
     from PyPoE.tui.review import row_glyph
 
     async def check(pilot, screen):
@@ -217,12 +221,7 @@ def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
 
         nerd = icon_slot(row_glyph(PublicationStatus.PUBLISHED))
         assert nerd in screen.results.render_line(0).text and nerd in status_line()
-        await pilot.press("f2")
-        menu = shell.screen
-        assert isinstance(menu, Manage) and menu.settings
-        menu.actions.highlighted = menu.actions.get_option_index("icons")
-        await pilot.press("enter", "enter", "end", "enter")
-        await pilot.pause()
+        await toggle_setting(shell, pilot, "icons", presses=2)
         assert shell.screen is screen and shell.session.icons == "minimal"
         minimal = icon_slot(row_glyph(PublicationStatus.PUBLISHED))
         assert minimal != nerd
@@ -234,7 +233,6 @@ def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
 def test_theme_change_refreshes_outcome_row_and_action_colors(shell, tmp_path):
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.manage import Manage
     from PyPoE.tui.review import row_glyph
 
     status = PublicationStatus.FAILED
@@ -262,12 +260,7 @@ def test_theme_change_refreshes_outcome_row_and_action_colors(shell, tmp_path):
 
         before, actions_before = colors()
         assert before == {text: semantic_color(glyph) for text in (slot, *labels)}
-        await pilot.press("f2")
-        menu = shell.screen
-        assert isinstance(menu, Manage) and menu.settings
-        menu.actions.highlighted = menu.actions.get_option_index("theme")
-        await pilot.press("enter", "end", "enter")
-        await pilot.pause()
+        await toggle_setting(shell, pilot, "theme")
         assert shell.screen is screen and shell.session.theme == "contrast"
         after, actions_after = colors()
         assert after == {text: semantic_color(glyph) for text in (slot, *labels)}

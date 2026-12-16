@@ -301,7 +301,11 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
         {"reviewed": "https://example.test/plan.jsonl"},
         {"cache_file": "offline.db"},
         {"reviewed_sha256": "a" * 64},
+        {"reviewed": "approved.jsonl"},
         {"reviewed": "approved.jsonl", "reviewed_sha256": "invalid"},
+        {"topic": "data", "titles": ("Page",)},
+        {"titles": (" ",)},
+        {"drafts": (Path("article"),)},
     ],
 )
 def test_release_preview_rejects_an_unsafe_or_incomplete_request(options):
@@ -314,6 +318,24 @@ def test_release_preview_rejects_an_unsafe_or_incomplete_request(options):
     }
     with pytest.raises(ValueError, match=r"Choose|Invalid patch|only available"):
         release_preview(**(defaults | options))
+
+
+def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    job = release_preview(
+        "artwork",
+        patch="1.2",
+        data_dir="client",
+        state_dir="runs",
+        live=True,
+        titles=("--create", "--login-reader"),
+        drafts=(Path("--drafts"),),
+        mappings=(Path("image sources"),),
+    )
+    args = _parser().parse_args(job.argv)
+    assert args.page == ["--create", "--login-reader"]
+    assert not args.create and not args.login_reader
+    assert args.draft == [tmp_path / "--drafts"] and args.mapping == [tmp_path / "image sources"]
 
 
 def test_search_uses_one_literal_operand_and_no_shell_quoting():

@@ -1,10 +1,16 @@
 """Match and publish a complete release against a recorded baseline."""
 
 import re
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
 
+from PyPoE.export.catalog import ARTICLE_TOPICS, ARTWORK_TOPICS, SCOPES, comparisons
 from PyPoE.export.catalog import TOPICS as TOPICS
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
+
+DISCOVERY = ("smart", "quick", "exhaustive")
 
 
 def run_name(name: str) -> str:
@@ -18,3 +24,82 @@ def run_name(name: str) -> str:
 
 def new_run_name() -> str:
     return datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ-") + uuid4().hex[:8]
+
+
+def review_digest(digest: str) -> str:
+    if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise ValueError("Choose a verified selection of reviewed changes.")
+    return digest
+
+
+@dataclass(frozen=True, slots=True)
+class Comparison:
+    game: int = 2
+    patch: PatchVersion = DEFAULT_BUILD
+    data_dir: str | None = None
+    topics: tuple[str, ...] = ()
+    output: Path = DEFAULT_CACHE_POE2 / "releases"
+    cache: Path = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
+    run_id: str | None = None
+    snapshot: Path | None = None
+    create: bool = False
+    login_reader: bool = False
+    discovery: str | None = None
+    seed_dump: Path | None = None
+    allow_download: bool = False
+    titles: tuple[str, ...] = ()
+    fields: tuple[str, ...] = ()
+    drafts: tuple[Path, ...] = ()
+    mappings: tuple[Path, ...] = ()
+    check_existing: bool = False
+    marks: Path | None = None
+    marks_digest: str | None = None
+    debug: bool = False
+
+    def targets(self) -> tuple[set[str], str | None]:
+        """Resolve the same constraints before CLI dispatch and terminal confirmation."""
+        if any(
+            type(flag) is not bool for flag in (self.create, self.login_reader, self.allow_download)
+        ):
+            raise ValueError("Choose whether to log in, include new pages or download artwork.")
+        available = comparisons(self.game)
+        keys = set(self.topics) or (available.keys() - SCOPES.keys() - {"artwork"})
+        if not keys or not keys <= available.keys():
+            raise ValueError(f"Choose a supported PoE {self.game} wiki topic.")
+        scopes = keys & SCOPES.keys()
+        if (scopes or "artwork" in keys) and len(keys) > 1:
+            raise ValueError("Use a comparison scope or artwork on its own.")
+        topics = {available[k] for k in keys}
+        live = self.snapshot is None
+        if self.login_reader and not live:
+            raise ValueError("--login-reader requires --live")
+        if self.allow_download and not (live and topics & (ARTWORK_TOPICS | {"artwork"})):
+            raise ValueError("--allow-download requires a live comparison with artwork.")
+        live_items = live and "todos" not in topics and bool(topics & {"items", "gems"})
+        if self.discovery is not None and (not live_items or self.discovery not in DISCOVERY):
+            raise ValueError("--discovery requires a live gem or item comparison without todos.")
+        if self.seed_dump and (
+            not live or self.discovery == "quick" or not (live_items or "todos" in topics)
+        ):
+            raise ValueError("--seed-dump requires live item, gem or todo discovery.")
+        if self.fields and (not self.titles or not topics <= {"items", "gems"} or self.create):
+            raise ValueError("Select fields on existing item or gem pages with --page.")
+        if any(not isinstance(t, str) or not t.strip() or "\0" in t for t in self.titles):
+            raise ValueError("Choose a non-blank wiki title.")
+        if self.titles and topics & {"data", "todos"}:
+            raise ValueError("Choose an article topic with --page.")
+        if (self.drafts or self.mappings or self.check_existing) and topics != {"artwork"}:
+            raise ValueError("Choose --topic artwork for draft or mapped images.")
+        if topics == {"artwork"} and (
+            not live or not (self.titles or self.drafts or self.mappings)
+        ):
+            raise ValueError(
+                "Compare artwork with --live and at least one --page, --draft or --mapping."
+            )
+        if (self.marks is None) != (self.marks_digest is None) or (
+            self.marks and not topics <= ARTICLE_TOPICS
+        ):
+            raise ValueError("Choose saved article marks and their SHA-256 together.")
+        if self.marks_digest is not None:
+            review_digest(self.marks_digest)
+        return topics, next(iter(scopes), None)

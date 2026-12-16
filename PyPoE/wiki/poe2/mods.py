@@ -94,10 +94,16 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 return endgame
         return None
 
-    def _mod_lines(self, mod, stats, values, private):
+    def _mod_lines(self, mod, ranges, private, complete):
+        stats, values = list(ranges), list(ranges.values())
         if getattr(mod["Domain"], "name", None) != "HEIST_AREA":
             return self._get_stats(
-                stats, values, mod, self._map_descriptions(mod, stats), retained_private=private
+                stats,
+                values,
+                mod,
+                self._map_descriptions(mod, stats),
+                retained_private=private,
+                standalone=complete,
             )
 
         # Map modifiers also carry contract-specific effects. Neither CSD
@@ -119,7 +125,11 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         for pairs, path in ((normal, "map_stat_descriptions.csd"), (contract, extra)):
             if pairs:
                 keys, amounts = zip(*pairs, strict=True)
-                lines.extend(self._get_stats(keys, amounts, mod, path, retained_private=private))
+                lines.extend(
+                    self._get_stats(
+                        keys, amounts, mod, path, retained_private=private, standalone=complete
+                    )
+                )
         return lines
 
     def export(self, parsed_args, mods):
@@ -149,6 +159,7 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             ranges = {}
             conflicts = set()
             public = set()
+            linked = []
             for i in MOD_STATS_RANGE:
                 key = f"Stat{i}"
                 if key not in columns:
@@ -164,11 +175,12 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 stat = game_id(link)
                 if "IsPublic" not in link.keys() or link["IsPublic"] is not False:  # noqa: SIM118
                     public.add(stat)
-                if i > 1 and f"stat{i - 1}_id" not in infobox:
-                    self.page_issues.append(f"Gap in client stat slots before {key}")
-                infobox[f"stat{i}_id"] = stat
-                infobox[f"stat{i}_min"] = low
-                infobox[f"stat{i}_max"] = high
+                # Module:Util stops at the first missing ordinal.
+                linked.append(stat)
+                slot = len(linked)
+                infobox[f"stat{slot}_id"] = stat
+                infobox[f"stat{slot}_min"] = low
+                infobox[f"stat{slot}_max"] = high
                 if link in buff_stats or stat in conflicts:
                     continue
                 # CSD inputs are keyed by ID, not slot. Never choose one of
@@ -177,9 +189,18 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                     del ranges[stat]
                     conflicts.add(stat)
                     self.page_issues.append(f"Conflicting ranges for {stat}; translation omitted")
-            lines = self._mod_lines(
-                mod, list(ranges), list(ranges.values()), frozenset(ranges.keys() - public)
-            )
+            # ModType independently enumerates the stat IDs in order, even
+            # for a marker with no stats. Only that agreement establishes a
+            # complete standalone record. Sparse clients keep strict checks.
+            kind = mod["ModType"]
+            complete = False
+            if kind and "Stat" in kind.keys():  # noqa: SIM118
+                declared = [game_id(stat) for stat in kind["Stat"]]
+                if declared != linked:
+                    self.page_issues.append("Linked stats disagree with ModType")
+                else:
+                    complete = True
+            lines = self._mod_lines(mod, ranges, frozenset(ranges.keys() - public), complete)
             text = _RUNE_ICON.sub("", "<br>".join(lines))
             name = mod["Name"] or ""
             if name == "TBD" or any(mark in name or mark in text for mark in ("[DNT", "[UNUSED")):
@@ -188,10 +209,14 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
                 self.page_issues.append("Client description has an unresolved monster modifier")
             if "MaxLevel" in columns and mod["MaxLevel"] != 100:
                 self.page_issues.append(f"Nonstandard MaxLevel {mod['MaxLevel']} not represented")
-            if not text.strip() and (
-                ranges
-                or conflicts
-                or not (infobox.get("granted_skill") or infobox.get("granted_buff_id"))
+            if (
+                not complete
+                and not text.strip()
+                and (
+                    ranges
+                    or conflicts
+                    or not (infobox.get("granted_skill") or infobox.get("granted_buff_id"))
+                )
             ):
                 self.page_issues.append("No modifier description for the client effect")
             if "BuffTemplate2" in columns and mod["BuffTemplate2"]:

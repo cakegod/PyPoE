@@ -173,11 +173,15 @@ class ParserPrimitives:
             self.page_issues.append(reason)
 
     def _monster_lines(
-        self, result: TranslationResult, suppressed: set[str]
+        self, result: TranslationResult, suppressed: set[str], standalone: bool
     ) -> tuple[list[str], set[str]]:
         """Compare game and default wording once, keeping the default stat order."""
         default = self.tc["stat_descriptions.csd"].get_translation(
-            result.source_ids, result.source_values, full_result=True, lang=self.lang
+            result.source_ids,
+            result.source_values,
+            full_result=True,
+            lang=self.lang,
+            standalone=standalone,
         )
         self._check_partial_translation(default)
         current = list(zip(result.found_ids, result.found_lines, strict=True))
@@ -220,6 +224,7 @@ class ParserPrimitives:
         translation_file: str | None = None,
         *,
         retained_private: frozenset[str] = frozenset(),
+        standalone: bool = False,
     ) -> list[str]:
         if translation_file is None:
             if mod is None:
@@ -244,7 +249,9 @@ class ParserPrimitives:
                 inputs[name] = value
 
         dictionary = self.tc[translation_file]
-        result = dictionary.get_translation(ids, inputs, full_result=True, lang=self.lang)
+        result = dictionary.get_translation(
+            ids, inputs, full_result=True, lang=self.lang, standalone=standalone
+        )
         suppressed: set[str] = {key for key in result.missing_ids if dictionary.suppresses(key)}
         self._check_partial_translation(result)
         lines = []
@@ -252,7 +259,7 @@ class ParserPrimitives:
             lines.append(effect)
         covered: set[str] = set()
         if mod and mod["Domain"] == self._constants.MOD_DOMAIN.MONSTER:
-            monster, covered = self._monster_lines(result, suppressed)
+            monster, covered = self._monster_lines(result, suppressed, standalone)
             lines.extend(monster)
         else:
             for index, line in enumerate(result.lines):
@@ -272,9 +279,9 @@ class ParserPrimitives:
             for key, value in zip(result.missing_ids, result.missing_values, strict=True)
             if key not in covered
             and key not in suppressed
-            # A private input with no client line is still retained in the
-            # numeric slots. Do not ignore a defined but unrenderable line.
-            and not (key in retained_private and not dictionary.describes(key))
+            # A complete Mod stores every stat in the wiki's numeric slots.
+            # An absent dictionary entry is not a missing numeric effect.
+            and not ((standalone or key in retained_private) and not dictionary.describes(key))
         ]
         if missing:
             if self.page_issues is not None:

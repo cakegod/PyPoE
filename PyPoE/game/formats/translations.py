@@ -1766,6 +1766,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         lang: str | None = "English",
         restriction: str | None = None,
         use_placeholder: bool | Callable[[int], str] | None = False,
+        standalone: bool = False,
     ) -> TranslationResult: ...
 
     @overload
@@ -1802,11 +1803,15 @@ class TranslationFile(AbstractFileReadOnly[None]):
         full_result: bool = False,
         use_placeholder: bool | Callable[[int], str] | None = False,
         only_values: bool = False,
+        *,
+        standalone: bool = False,
     ) -> TranslationResult | dict[str, tuple[str, str] | None] | list[str]:
         """Format nonzero stats in the requested language.
 
         Supply values in tag order or by ID. A mapping can include companion
         values for a multi-stat description. Missing companions count as zero.
+        On a complete standalone modifier, absent stats can select a branch
+        (e.g. no damage override), but never supply a displayed number.
         Use full_result for the matched descriptions and any missing tags,
         only_values for formatted numbers, or use_placeholder to label slots.
         """
@@ -1856,9 +1861,10 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 for key in tr.ids:
                     number = values.get(key)
                     if number is None:
-                        if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
-                            missing_inputs.add(key)
-                        incomplete = True
+                        if not standalone:
+                            if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
+                                missing_inputs.add(key)
+                            incomplete = True
                         number = 0
                     numbers.append(number)
                 if incomplete:
@@ -1883,6 +1889,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
         for tr, numbers in zip(trans_found, trans_found_values, strict=True):
             tl = tr.get_language(lang)
             match = tl.get_string(numbers, restriction) if tl is not None else None
+            if (
+                standalone
+                and match
+                and any(values.get(tr.ids[i]) is None for i in match.string.tags)
+            ):
+                match = None
             if match is not None:
                 ts = match.string
                 string_instances.append(ts)

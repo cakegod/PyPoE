@@ -347,14 +347,16 @@ class ReviewScreen(Screen[None]):
     def on_mount(self) -> None:
         self.bundle_policy = self.app.session.artwork_download
         self.icons = icon_style()
+        self.theme = self.app.theme
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
             self.batch_actions.focus()
 
     def on_screen_resume(self) -> None:
-        if self.is_mounted and self.icons != icon_style():
+        if self.is_mounted and (self.icons != icon_style() or self.theme != self.app.theme):
             self.icons = icon_style()
+            self.theme = self.app.theme
             self.header.refresh_icon()
             self.action_page(0, index=self.results.highlighted or 0)
         elif self.is_mounted and self.bundle_policy != self.app.session.artwork_download:

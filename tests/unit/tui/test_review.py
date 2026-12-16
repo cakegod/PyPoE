@@ -224,6 +224,52 @@ def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
     review_view(shell, tmp_path, check, status=PublicationStatus.PUBLISHED)
 
 
+def test_theme_change_refreshes_outcome_row_and_action_colors(shell, tmp_path):
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.manage import Manage
+    from PyPoE.tui.review import row_glyph
+
+    status = PublicationStatus.FAILED
+
+    async def check(pilot, screen):
+        glyph = row_glyph(status)
+        slot = icon_slot(glyph)
+        labels = (" " + screen.display_status(screen.entries[0]),)
+
+        def colors():
+            line = screen.results.render_line(0)
+            row = {
+                text: next(s.style.color.get_truecolor().hex for s in line if text in s.text)
+                for text in (slot, *labels)
+            }
+            actions = {
+                key: next(
+                    s.style.color.get_truecolor().hex
+                    for s in screen.batch_actions.render_line(i)
+                    if label in s.text
+                )
+                for i, key, label in ((0, "back", "Back to review"), (1, "files", "View reports"))
+            }
+            return row, actions
+
+        before, actions_before = colors()
+        assert before == {text: semantic_color(glyph) for text in (slot, *labels)}
+        await pilot.press("f2")
+        menu = shell.screen
+        assert isinstance(menu, Manage) and menu.settings
+        menu.actions.highlighted = menu.actions.get_option_index("theme")
+        await pilot.press("enter", "end", "enter")
+        await pilot.pause()
+        assert shell.screen is screen and shell.session.theme == "contrast"
+        after, actions_after = colors()
+        assert after == {text: semantic_color(glyph) for text in (slot, *labels)}
+        assert actions_after == {key: semantic_color(key) for key in ("back", "files")}
+        assert after != before and actions_after != actions_before
+
+    review_view(shell, tmp_path, check, status=status)
+
+
 def test_bad_plan_does_not_hide_earlier_diffs(tmp_path):
     folder = comparison(tmp_path)
     plan = folder / "plan.jsonl"

@@ -189,6 +189,13 @@ def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
     assert wiki.pages[A.title].text == OLD.text.replace("required_level=1", "required_level=3")
     assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
     assert wiki.rendered == [A.title, A.title] and wiki.saved == [A.title]
+    checked = Review.read(wiki.directory / "verified", mode="verify")
+    [result] = checked.references
+    assert checked.completed and checked.report["topics"] == ["mods"]
+    assert result.status == "verified" and result.title == A.title and not result.selectable
+    assert "New revision  50" in result.detail()
+    result.path.write_bytes(b"")
+    assert not Review.read(checked.directory, mode=None).completed
     assert (wiki.directory.parent / "poewiki.sqlite3").exists()
     assert not (wiki.directory.parent / "poe2wiki.sqlite3").exists()
 
@@ -230,12 +237,14 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki, failure):
     else:
         assert wiki.saved == [A.title]
     if failure == "cargo":
-        assert (
-            Review.read(wiki.directory / "publish", mode="publish").report["counts"]["mods"][
-                "pending"
-            ]
-            == 1
-        )
+        history = Review.read(wiki.directory / "publish", mode=None)
+        assert history.report["counts"]["mods"]["pending"] == 1
+        assert not history.references
+        # Even without the separate to-do list, a saved revision can be pending.
+        (history.directory / "todos.jsonl").write_bytes(b"")
+        partial = Review.read(history.directory, mode="publish")
+        assert not partial.references
+        assert partial.publication_results(review.changes)[0].status == "Verification pending"
         wiki.pending.clear()
         assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
         assert wiki.publish(approval, "resume") == 0 and wiki.saved == [A.title, B.title]

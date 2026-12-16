@@ -2,7 +2,7 @@
 
 import json
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from hashlib import sha256
@@ -452,15 +452,99 @@ class Review:
             len(wanted) - selection.edit_count,
         )
 
+    def _records(self, name: str) -> Iterator[tuple[Decision, dict]]:
+        path = self.directory / name
+        try:
+            with path.open("rb") as stream:
+                offset = 0
+                for line in stream:
+                    row = json.loads(line)
+                    if not isinstance(row, dict):
+                        raise ValueError("Expected an article record")
+                    status = "" if name == "plan.jsonl" else row["status"]
+                    if not isinstance(row["title"], str) or not isinstance(status, str):
+                        raise ValueError("Expected a page title and a decision.")
+                    entry = Decision(
+                        row["title"],
+                        status,
+                        path,
+                        offset,
+                        str(row.get("topic", "")),
+                        sha256(line).digest(),
+                        bool(row.get("diff")),
+                        reason_code=row.get("reason_code", ""),
+                    )
+                    if name == "plan.jsonl":
+                        entry = self._proposal(entry, row)
+                    yield entry, row
+                    offset += len(line)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+            self.errors.append(f"Could not finish {name}. {exc}")
+
+    def _proposal(self, entry: Decision, row: dict) -> Decision:
+        if not isinstance(row["before"], str) or not isinstance(row["after"], str):
+            raise ValueError("Expected article text for both sides of the diff.")
+        uploads = Upload.for_article(row, self.report.get("game", 2))
+        if "shared_icon" in row and not any(f.name == row["shared_icon"] for f in uploads):
+            raise ValueError("Invalid shared inventory icon")
+        notes = row.get("artwork_notes", [])
+        if not isinstance(notes, list) or not all(isinstance(n, str) for n in notes):
+            raise ValueError("Invalid artwork notes")
+        status = "Update" if row["page_id"] else "Create"
+        if uploads and row["before"] == row["after"]:
+            status = "Artwork"
+        return replace(
+            entry,
+            status=status,
+            uploads=uploads,
+            artwork_notes=tuple(notes),
+            shared_icon=row.get("shared_icon", ""),
+            reuse_icon=Upload.reused_icon(row),
+        )
+
+    def _coverage(self) -> None:
+        """Show recorded outcomes only. A pending check overrides a saved revision."""
+        held = {(p.topic, p.title) for p in self.problems if p.status in {"pending", "error"}}
+        counts = Counter()
+        for entry, row in self._records("coverage.jsonl"):
+            key = entry.topic, entry.title
+            counts[entry.topic, entry.status] += 1
+            if entry.status in {"pending", "error"}:
+                if key not in held:
+                    held.add(key)
+                    self.problems.append(entry)
+                continue
+            if entry.status == "saved":
+                self.verified.add(key)
+            elif entry.status == "verified" and entry.topic == "artwork":
+                if not isinstance(row.get("sha256"), str):
+                    self.errors.append(f"Missing upload digest for {entry.title}.")
+                    continue
+                self.verified_files[entry.title] = row["sha256"]
+            elif entry.status == "current" and "reviewed" in self.report and entry.topic != "site":
+                self.current.add(key)
+                if self.report["mode"] == "verify":
+                    entry = replace(entry, status="verified")
+            elif entry.status != "deferred":
+                continue
+            self.references.append(entry)
+        self.references = [e for e in self.references if (e.topic, e.title) not in held]
+        for topic, totals in self.report["counts"].items():
+            for status, n in totals.items():
+                if n > counts[topic, status]:
+                    self.errors.append(f"Missing {status} records for {topic} in coverage.jsonl.")
+
     @classmethod
-    def read(cls, directory: Path, *, mode: str = "preview") -> "Review":
+    def read(cls, directory: Path, *, mode: str | None = "preview") -> "Review":
         """An interrupted run may still have usable rows before a truncated line."""
         review = cls(directory)
         try:
             report = json.loads((directory / "report.json").read_bytes())
             if not isinstance(report, dict) or report.get("run_id") != directory.name:
                 raise ValueError("The report belongs to a different run.")
-            if report.get("mode") != mode:
+            if mode is None:
+                mode = report.get("mode")
+            if mode not in ("preview", "publish", "verify") or report.get("mode") != mode:
                 raise ValueError(f"Expected a release {mode} report.")
             if not valid_counts(report.get("counts")):
                 raise ValueError("Invalid comparison counts.")
@@ -481,63 +565,11 @@ class Review:
             review.report = report
         except (OSError, ValueError, RecursionError) as exc:
             review.errors.append(f"Could not read report.json. {exc}")
-        for name, entries in (("todos.jsonl", review.problems), ("plan.jsonl", review.changes)):
-            path = directory / name
-            try:
-                with path.open("rb") as stream:
-                    offset = 0
-                    for line in stream:
-                        row = json.loads(line)
-                        if not isinstance(row, dict):
-                            raise ValueError("Expected an article record")
-                        uploads = (
-                            Upload.for_article(row, review.report.get("game", 2))
-                            if name == "plan.jsonl"
-                            else ()
-                        )
-                        if "shared_icon" in row and not any(
-                            f.name == row["shared_icon"] for f in uploads
-                        ):
-                            raise ValueError("Invalid shared inventory icon")
-                        notes = row.get("artwork_notes", [])
-                        if not isinstance(notes, list) or not all(
-                            isinstance(n, str) for n in notes
-                        ):
-                            raise ValueError("Invalid artwork notes")
-                        status = (
-                            row["status"]
-                            if name == "todos.jsonl"
-                            else "Artwork"
-                            if uploads and row["before"] == row["after"]
-                            else "Update"
-                            if row["page_id"]
-                            else "Create"
-                        )
-                        if not isinstance(row["title"], str) or not isinstance(status, str):
-                            raise ValueError("Expected a page title and a decision.")
-                        if name == "plan.jsonl" and not (
-                            isinstance(row["before"], str) and isinstance(row["after"], str)
-                        ):
-                            raise ValueError("Expected article text for both sides of the diff.")
-                        entries.append(
-                            Decision(
-                                row["title"],
-                                status,
-                                path,
-                                offset,
-                                str(row.get("topic", "")),
-                                sha256(line).digest(),
-                                bool(row.get("diff")),
-                                uploads=uploads,
-                                artwork_notes=tuple(notes),
-                                shared_icon=row.get("shared_icon", ""),
-                                reuse_icon=Upload.reused_icon(row),
-                                reason_code=row.get("reason_code", ""),
-                            )
-                        )
-                        offset += len(line)
-            except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
-                review.errors.append(f"Could not finish {name}. {exc}")
+        review.problems = [entry for entry, _ in review._records("todos.jsonl")]
+        if mode != "verify":
+            review.changes = [entry for entry, _ in review._records("plan.jsonl")]
+        if mode in ("publish", "verify") and review.report:
+            review._coverage()
         if (
             mode == "preview"
             and review.report.get("topics") == ["artwork"]
@@ -558,19 +590,6 @@ class Review:
                 for status, n in counts.items():
                     if status in _REVIEW_ROWS and n > rows[topic, status]:
                         review.errors.append(f"Missing {status} records for {topic}.")
-        if mode == "publish" and review.report:
-            try:
-                with (directory / "coverage.jsonl").open("rb") as stream:
-                    for line in stream:
-                        record = json.loads(line)
-                        if record["status"] == "saved":
-                            review.verified.add((record["topic"], record["title"]))
-                        elif record["status"] == "verified" and record["topic"] == "artwork":
-                            review.verified_files[record["title"]] = record["sha256"]
-                        elif record["status"] == "current" and "reviewed" in review.report:
-                            review.current.add((record["topic"], record["title"]))
-            except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
-                review.errors.append(f"Could not finish coverage.jsonl. {exc}")
         review.problems.sort(
             key=lambda row: row.status not in {"error", "conflict", "blocked", "pending"}
         )

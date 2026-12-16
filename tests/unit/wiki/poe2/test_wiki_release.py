@@ -22,7 +22,6 @@ from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, litera
 from PyPoE.wiki.poe2.publishing import update_api, wiki_snapshot
 from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
 from PyPoE.wiki.poe2.publishing.release.review import Review
-from PyPoE.wiki.poe2.publishing.release.writer import ReleaseWriter
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki, import_wiki
 from PyPoE.wiki.poe2.site import ASSETS, GEM_ASSETS
@@ -211,7 +210,6 @@ def wiki(monkeypatch, tmp_path):
         )
 
     monkeypatch.setattr(release_inventory, "build_inventory", inventory)
-    monkeypatch.setattr(ReleaseWriter, "pace", lambda _s: None)
     monkeypatch.setenv("PYPOE_BOT_USER", BOT_USER)
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", BOT_PASSWORD)
     return api

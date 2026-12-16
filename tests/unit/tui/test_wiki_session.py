@@ -172,7 +172,15 @@ def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
 @pytest.mark.parametrize(
     ("method", "values"),
     [
-        ("GET", {"action": "query", "meta": "tokens|userinfo", "assert": "user"}),
+        (
+            "GET",
+            {
+                "action": "query",
+                "meta": "tokens|userinfo",
+                "uiprop": "rights|ratelimits",
+                "assert": "user",
+            },
+        ),
         ("POST", {"action": "edit"}),
         ("POST", {"action": "login"}),
         ("GET", {"action": "logout"}),
@@ -296,7 +304,13 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_
         "query": {"userinfo": {"name": "Alice"}, "tokens": {"csrftoken": "private"}}
     }
     response = channel.exchange(
-        "GET", {"action": "query", "meta": "tokens|userinfo", "assert": "user"}
+        "GET",
+        {
+            "action": "query",
+            "meta": "tokens|userinfo",
+            "uiprop": "rights|ratelimits",
+            "assert": "user",
+        },
     )
     assert response["query"]["tokens"]["csrftoken"] == "job"
     for wrong in (
@@ -313,5 +327,9 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_
         channel.exchange("upload", packet)
     reader.api.upload_png.assert_called_once_with("Town.png", data, build)
     reader.api._request.assert_called_once_with(
-        "GET", action="query", meta="tokens|userinfo", **{"assert": "user"}
+        "GET",
+        action="query",
+        meta="tokens|userinfo",
+        uiprop="rights|ratelimits",
+        **{"assert": "user"},
     )

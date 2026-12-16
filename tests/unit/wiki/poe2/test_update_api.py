@@ -220,7 +220,13 @@ def test_login_uses_canonical_account_and_authenticated_csrf(monkeypatch):
             lgpassword="fake-password",
             lgtoken="login-token",
         ),
-        call("GET", action="query", meta="tokens|userinfo", **{"assert": "user"}),
+        call(
+            "GET",
+            action="query",
+            meta="tokens|userinfo",
+            uiprop="rights|ratelimits",
+            **{"assert": "user"},
+        ),
     ]
 
 
@@ -547,3 +553,54 @@ def test_image_index_rejects_incomplete_results(monkeypatch, bad):
     monkeypatch.setattr(api, "_request", Mock(return_value=result))
     with pytest.raises(ValueError, match="image"):
         api.image_index()
+
+
+@pytest.mark.parametrize(
+    ("user", "interval"),
+    [
+        ({"rights": ["apihighlimits"]}, 1.0),
+        ({"rights": ["noratelimit"]}, 0.5),
+        ({"ratelimits": {"edit": {"bot": {"hits": 300, "seconds": 60}}}}, 0.5),
+        ({"ratelimits": {"edit": {"bot": {"hits": 0, "seconds": 60}}}}, 1.0),
+        (
+            {
+                "ratelimits": {
+                    "edit": {"ip": {"hits": 8, "seconds": 60}, "user": {"hits": 2, "seconds": 1}}
+                }
+            },
+            7.5,
+        ),
+    ],
+)
+def test_write_interval_uses_actual_limits_not_high_read_rights(user, interval):
+    assert update_api._write_interval(user, "edit") == interval
+
+
+def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(monkeypatch):
+    api = WikiAPI()
+    user = {"name": "Account", "ratelimits": {"edit": {"bot": {"hits": 2, "seconds": 1}}}}
+    request = Mock(
+        side_effect=[
+            response({"query": {"userinfo": user, "tokens": {"csrftoken": "private"}}}),
+            response({"edit": {"result": "Success"}}),
+            response({"error": {"code": "ratelimited"}}, headers={"Retry-After": "12"}),
+            response({"upload": {"result": "Success"}}),
+            response({"edit": {"result": "Success"}}),
+        ]
+    )
+    now = [10.0]
+
+    def advance(seconds):
+        now[0] += seconds
+
+    wait = Mock(side_effect=advance)
+    monkeypatch.setattr(api.session, "request", request)
+    monkeypatch.setattr(update_api.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(update_api, "_wait", wait)
+    api.enable_edits()
+    api._request("POST", action="edit")
+    advance(0.25)
+    api._request("POST", action="upload")
+    api._request("POST", action="edit")
+    assert wait.call_args_list == [call(0.25), call(12), call(2.0)]
+    assert request.call_count == 5

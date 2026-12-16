@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import sys
-import time
 from collections import Counter, defaultdict
 from dataclasses import replace
 from io import BytesIO
@@ -370,7 +369,6 @@ def apply_assets(
     digest=None,
     log=print,
     verified=None,
-    pace=None,
     batch_size=25,
 ):
     """Revalidate the reviewed plan and its selected images before obtaining an edit token."""
@@ -438,10 +436,6 @@ def apply_assets(
         try:
             for i, name in enumerate(names[start : start + batch_size], start):
                 report_progress("Uploading artwork", i, len(names), "files", detail=name)
-                if pace:
-                    pace()
-                elif i:
-                    time.sleep(1)
                 api.upload_png(name, read_image(folder, pending[name]), build.value)
                 saved.append(name)
         finally:

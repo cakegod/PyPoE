@@ -437,9 +437,15 @@ any edits already made before starting a new comparison.
 PyPoE checks the session's `apihighlimits` right, not your account name or group.
 If granted, batches can contain up to 500 page IDs instead of 50 and index
 requests up to 5,000 instead of 500 entries. URL length, response size and wiki
-limits can reduce these numbers. Request pacing is unchanged. Check
+limits can reduce these numbers. Read pacing is unchanged. Check
 `read_batch_limit` in `report.json` to see which limit applied. Signing in to compare
 does not request an edit token or authorize publication.
+
+Publication asks for the account's edit and upload limits with the edit token.
+Writes remain serial, with a minimum interval of half a second and a one-second
+fallback when no quota or exemption is reported. Slower quotas take precedence.
+An explicit rate refusal increases the wait. `apihighlimits` alone does not speed
+up writes, and an uncertain write is never replayed automatically.
 
 For a high-limit live preview of more than 500 modifiers, passive skills or areas
 (one topic at a time), PyPoE checks the namespace revision index and downloads

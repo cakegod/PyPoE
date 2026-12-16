@@ -1,6 +1,5 @@
 """Serial bot writes with bounded verification batches and an interruption journal."""
 
-import time
 from collections.abc import Callable, Sequence
 
 from PyPoE.support.progress import report_progress
@@ -25,17 +24,14 @@ class ReleaseWriter:
         *,
         batch_size: int = 25,
         limit: int | None = None,
-        delay: float = 1.0,
     ) -> None:
         self.api = api
         self.log = log
         self.credentials = credentials
         self.batch_size = batch_size
         self.remaining = limit
-        self.delay = delay
         self.signed_in = False
         self.can_edit = False
-        self.next_write = 0.0
 
     def sign_in_for_checks(self, *, upload: bool = False) -> None:
         """Use the confirmed publisher for reads without requesting an edit token."""
@@ -66,11 +62,6 @@ class ReleaseWriter:
                 self.api.login(*self.credentials())
             self.can_edit = True
 
-    def pace(self) -> None:
-        if (wait := self.next_write - time.monotonic()) > 0:
-            time.sleep(wait)
-        self.next_write = time.monotonic() + self.delay
-
     def apply(self, changes: Sequence[Change]) -> None:
         if not self.log.publish:
             return
@@ -94,7 +85,6 @@ class ReleaseWriter:
                     "checked",
                     detail=f"{len(saved)} written, {number - len(saved)} skipped",
                 )
-                self.pace()
                 self.log.checkpoint(change)
                 try:
                     revision = self.api.save(

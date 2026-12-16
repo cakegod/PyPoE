@@ -181,7 +181,6 @@ class ReleaseArtwork:
                 authorize=writer.authenticate,
                 digest=self.digest,
                 verified=verified,
-                pace=writer.pace,
                 batch_size=writer.batch_size,
                 log=lambda _: None,
             )

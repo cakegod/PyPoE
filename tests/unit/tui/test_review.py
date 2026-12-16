@@ -994,76 +994,144 @@ def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
     asyncio.run(exercise())
 
 
+def outcome_view(
+    shell,
+    tmp_path,
+    check,
+    *,
+    status,
+    outcome="Saved revision 102.",
+    exit_code=0,
+    error="",
+    errors=(),
+    with_problems=False,
+):
+    from PyPoE.tui.review import ReviewScreen
+
+    outcomes = (
+        [Decision("Bow", status, tmp_path / "plan.jsonl", 0, "items", b"", outcome=outcome)]
+        if status is not None
+        else None
+    )
+    review = Review(
+        tmp_path,
+        problems=[Decision("Check", "review", tmp_path / "todos.jsonl", 0, "items", b"")]
+        if with_problems
+        else [],
+        errors=list(errors),
+    )
+    screen = ReviewScreen(review, exit_code, error, outcomes=outcomes)
+
+    async def exercise():
+        async with shell.run_test(size=(120, 36)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            await check(pilot, screen)
+
+    asyncio.run(exercise())
+
+
 @pytest.mark.parametrize("status", ["Saved with errors", "Failed"])
 def test_outcome_detail_keeps_error_glyph_and_color(shell, tmp_path, status):
     from textual.color import Color
 
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
 
-    outcome = Decision(
-        "Bow", status, tmp_path / "plan.jsonl", 0, "items", b"", outcome="Saved revision 102."
-    )
-    screen = ReviewScreen(Review(tmp_path), 0, outcomes=[outcome])
+    async def check(pilot, screen):
+        await pilot.press("enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        detail = shell.screen
+        assert isinstance(detail, Readout)
+        assert detail.outcome == "error" and detail.heading_bar.kind == "error"
+        view = detail.heading_bar.query_one(".view")
+        assert view.styles.color == Color.parse(semantic_color("error"))
 
-    async def exercise():
-        async with shell.run_test(size=(120, 36)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
-            await pilot.press("enter")
-            await shell.workers.wait_for_complete()
-            await pilot.pause()
-            detail = shell.screen
-            assert isinstance(detail, Readout)
-            assert detail.outcome == "error" and detail.heading_bar.kind == "error"
-            view = detail.heading_bar.query_one(".view")
-            assert view.styles.color == Color.parse(semantic_color("error"))
-
-    asyncio.run(exercise())
+    outcome_view(shell, tmp_path, check, status=status)
 
 
 @pytest.mark.parametrize("status", ["Failed", "Saved with errors"])
 def test_outcome_detail_shows_when_stderr_is_empty(shell, tmp_path, status):
     from textual.widgets import Static
 
-    from PyPoE.tui.review import ReviewScreen
+    async def check(pilot, screen):
+        assert screen.query_one("#warning", Static).content == "Saved revision 102."
 
-    outcome = Decision(
-        "Bow",
-        status,
-        tmp_path / "plan.jsonl",
-        0,
-        "items",
-        b"",
+    outcome_view(
+        shell,
+        tmp_path,
+        check,
+        status=status,
         outcome="Saved revision 102.\nMore detail.",
+        exit_code=1,
     )
-    screen = ReviewScreen(Review(tmp_path), 1, "", outcomes=[outcome])
-
-    async def exercise():
-        async with shell.run_test(size=(120, 36)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
-            assert screen.query_one("#warning", Static).content == "Saved revision 102."
-
-    asyncio.run(exercise())
 
 
 def test_empty_stderr_without_outcome_issue_has_no_warning(shell, tmp_path):
-    from PyPoE.tui.review import ReviewScreen
+    async def check(pilot, screen):
+        assert not list(screen.query("#warning"))
 
-    outcome = Decision(
-        "Bow", "Published", tmp_path / "plan.jsonl", 0, "items", b"", outcome="Saved."
-    )
-    screen = ReviewScreen(Review(tmp_path), 1, "", outcomes=[outcome])
+    outcome_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
 
-    async def exercise():
-        async with shell.run_test(size=(120, 36)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        (
+            {
+                "status": "Failed",
+                "exit_code": 1,
+                "error": "CLI failed.",
+                "errors": ("Read report failed.",),
+            },
+            "CLI failed.",
+        ),
+        (
+            {"status": "Failed", "exit_code": 1, "errors": ("Read report failed.",)},
+            "Read report failed.",
+        ),
+        (
+            {
+                "status": "Failed",
+                "exit_code": 1,
+                "error": "CLI failed.",
+                "with_problems": True,
+            },
+            "Saved revision 102.",
+        ),
+        (
+            {
+                "status": "Published",
+                "exit_code": 1,
+                "error": "CLI failed.",
+                "with_problems": True,
+            },
+            None,
+        ),
+        ({"status": None, "exit_code": 1, "error": "CLI failed."}, "CLI failed."),
+        ({"status": None, "exit_code": 1}, None),
+        (
+            {
+                "status": None,
+                "exit_code": 1,
+                "error": "CLI failed.",
+                "errors": ("Read report failed.",),
+            },
+            "Read report failed.",
+        ),
+    ],
+)
+def test_warning_priority(shell, tmp_path, options, expected):
+    from textual.widgets import Static
+
+    async def check(pilot, screen):
+        if expected is None:
             assert not list(screen.query("#warning"))
+        else:
+            assert screen.query_one("#warning", Static).content == expected
 
-    asyncio.run(exercise())
+    outcome_view(shell, tmp_path, check, **options)
 
 
 def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):

@@ -25,7 +25,7 @@ from PyPoE.tui.chrome import (
 )
 from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
-from PyPoE.tui.icons import icon_slot
+from PyPoE.tui.icons import icon_slot, icon_style
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import LIVE_WIKI
 from PyPoE.wiki.poe2.publishing.release import TOPICS
@@ -279,11 +279,11 @@ class ReviewScreen(Screen[None]):
             if self.history
             else "Comparison results"
         )
-        header = HeaderLine(title, "history" if self.history else "wiki")
-        header.context.update(
+        self.header = HeaderLine(title, "history" if self.history else "wiki")
+        self.header.context.update(
             plain_text(f"{mode} · {report['build']}" if report.get("build") else mode)
         )
-        yield header
+        yield self.header
         level = "info"
         if self.outcomes is not None:
             info, level = publication_summary(self.outcomes)
@@ -346,13 +346,18 @@ class ReviewScreen(Screen[None]):
 
     def on_mount(self) -> None:
         self.bundle_policy = self.app.session.artwork_download
+        self.icons = icon_style()
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
             self.batch_actions.focus()
 
     def on_screen_resume(self) -> None:
-        if self.is_mounted and self.bundle_policy != self.app.session.artwork_download:
+        if self.is_mounted and self.icons != icon_style():
+            self.icons = icon_style()
+            self.header.refresh_icon()
+            self.action_page(0, index=self.results.highlighted or 0)
+        elif self.is_mounted and self.bundle_policy != self.app.session.artwork_download:
             self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False

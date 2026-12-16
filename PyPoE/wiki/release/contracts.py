@@ -1,13 +1,14 @@
-"""The contract between the client builders and the pages PoE2Wiki maintains."""
+"""Match generated fields to the templates and game identities of each wiki."""
 
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.numeric import validate_item, validate_range
+from PyPoE.wiki.numeric import ITEM_RANGES, validate_item, validate_range
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.publishing.article_review import (
@@ -15,16 +16,23 @@ from PyPoE.wiki.poe2.publishing.article_review import (
     require_editable_article,
 )
 from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
+from PyPoE.wiki.sites import SITES
+from PyPoE.wiki.skill_fields import POE1_FIELDS
 
 
 @dataclass(frozen=True, slots=True)
 class Family:
-    template: str
+    resource: str
     namespace: int
     # Fields whose absence is meaningful. Never delete an arbitrary old argument.
     optional: str = ""
     series: str = ""
     cargo: str = ""
+    identity: str = "id"
+
+    @property
+    def template(self) -> str:
+        return RESOURCES[self.resource].template
 
     def owned(self, before: dict[str, str], after: dict[str, str]) -> set[str]:
         keys = set(after).union(self.optional.split())
@@ -63,22 +71,23 @@ class Family:
 
 _ITEM_EDITOR_FIELDS = frozenset(
     """name name_list metadata_id base_item_id class_id rarity_id inventory_icon skill_icon
-    skill_card_cover drop_enabled drop_rarities_ids drop_text quality frame_type""".split()
+    skill_card_cover map_series_icon drop_enabled drop_rarities_ids drop_text quality frame_type""".split()
 )
 _STATS = r"stat[1-9]\d*_(?:id|min|max|value)"
+_WEIGHTS = r"spawn_weight[1-9]\d*_(?:tag|value)"
 FAMILIES = {
-    "gems": Family("Item", 0, cargo="items.metadata_id"),
-    "items": Family("Item", 0, series=r"implicit[1-9]\d*", cargo="items.metadata_id"),
+    "gems": Family("gem", 0, cargo="items.metadata_id"),
+    "items": Family("item", 0, series=r"implicit[1-9]\d*", cargo="items.metadata_id"),
     "mods": Family(
-        "Mod",
+        "mod",
         10004,
         """mod_groups mod_type domain_name required_level max_level
         granted_buff_id granted_buff_value granted_skill tags""",
-        _STATS + r"|spawn_weight[1-9]\d*_(?:tag|value)",
+        _STATS + "|" + _WEIGHTS,
         cargo="mods.id",
     ),
     "passives": Family(
-        "Passive skill",
+        "passive",
         10002,
         """is_keystone is_notable is_multiple_choice is_multiple_choice_option is_jewel_socket
         is_ascendancy_starting_node is_atlas_starting_node is_icon_only is_attribute is_free
@@ -88,16 +97,177 @@ FAMILIES = {
         cargo="passive_skills.id",
     ),
     "areas": Family(
-        "Area",
+        "area",
         10012,
         """connection_ids modifier_ids boss_monster_ids has_waypoint is_map_area is_unique_map_area
         is_town_area is_hideout_area parent_area_id level_restriction_max""",
         cargo="areas.id",
     ),
-    "ascendancies": Family("Ascendancy class", 0, cargo="ascendancy_classes.name"),
-    "uniques": Family("Item", 0),
-    "modules": Family("", 828),
+    "ascendancies": Family("ascendancy", 0, cargo="ascendancy_classes.name"),
+    "uniques": Family("unique", 0),
+    "modules": Family("module", 828),
 }
+
+
+# PoE 1 uses separate Skill articles and numbered level rows. Only fields
+# emitted by the builder belong to the group, never arbitrary level notes.
+_SKILL_FIELDS = "|".join(sorted({column.target for column in POE1_FIELDS.columns}))
+_LEVELS = (
+    rf"level[1-9]\d*|(?:static|level[1-9]\d*)_(?:{_SKILL_FIELDS}|stat_text|level_requirement)"
+    r"|(?:static|level[1-9]\d*|quality_type1)_stat[1-9]\d*_(?:id|value)"
+    r"|quality_type1_(?:stat_text|breakpoints)"
+)
+_GEM_LEVELS = r"level[1-9]\d*_(?:experience|(?:level|strength|dexterity|intelligence)_requirement)"
+_POE1 = {
+    "items": Family(
+        "item", 0, series=r"(?:implicit|enchantment)[1-9]\d*", cargo="items.metadata_id"
+    ),
+    "gems": Family("gem", 0, series=_GEM_LEVELS, cargo="items.metadata_id"),
+    "skills": Family(
+        "skill",
+        10010,
+        "is_support max_level support_gem_letter",
+        _LEVELS,
+        "skills.skill_id",
+        "skill_id",
+    ),
+    "mods": Family(
+        "mod",
+        10004,
+        "mod_groups mod_type required_level granted_buff_id granted_buff_value granted_skill tags",
+        _STATS + "|" + _WEIGHTS + r"|generation_weight[1-9]\d*_(?:tag|value)"
+        r"|granted_effect[1-9]\d*_(?:id|level)|sell_price[1-9]\d*_(?:name|amount)",
+        "mods.id",
+    ),
+    "passives": Family(
+        "passive",
+        10002,
+        """is_keystone is_notable is_multiple_choice is_multiple_choice_option is_jewel_socket
+        is_ascendancy_starting_node is_icon_only is_atlas_passive skill_points ascendancy_class
+        connections is_anointment_only is_expansion mastery is_atlas_wormhole descendancy_class
+        is_genesis_passive is_genesis_starting_node is_genesis_womb genesis_branch""",
+        r"(?:ruthless_)?" + _STATS + r"|tree[1-9]\d*_(?:connections|id)",
+        "passive_skills.id",
+    ),
+    "masteries": Family(
+        "mastery",
+        10000,
+        series=r"effect[1-9]\d*_(?:id|stat_text|stat[1-9]\d*_(?:id|value))",
+        cargo="masteries.id",
+    ),
+    "areas": Family(
+        "area",
+        10012,
+        """connection_ids modifier_ids boss_monster_ids has_waypoint is_map_area is_unique_map_area
+        is_town_area is_hideout_area parent_area_id level_restriction_max monster_ids vaal_area_ids
+        is_vaal_area is_labyrinth_area is_labyrinth_airlock_area is_labyrinth_boss_area""",
+        _WEIGHTS,
+        "areas.id",
+    ),
+    "monsters": Family("monster", 10006, cargo="monsters.metadata_id", identity="metadata_id"),
+    "incursion": Family("incursion", 0, cargo="incursion_rooms.id"),
+    "maps": Family("map", 10016, cargo="items.metadata_id"),
+    "modules": FAMILIES["modules"],
+    "map-series": FAMILIES["modules"],
+    "atlas-nodes": FAMILIES["modules"],
+}
+
+
+_BY_GAME = {1: _POE1, 2: FAMILIES}
+
+
+def family_for(game: int, topic: str) -> Family:
+    try:
+        return _BY_GAME[game][topic]
+    except KeyError:
+        raise ValueError(f"Unknown PoE {game} wiki topic {topic!r}") from None
+
+
+def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> None:
+    topic = draft.topic
+    if topic == "maps":
+        metadata = ItemKey.from_fields(after).metadata
+        if (
+            not draft.internal_name
+            or draft.internal_name.partition("#")[0] != metadata
+            or not draft.internal_name.partition("#")[2]
+            or not after.get("map_series")
+            or after.get("class_id") not in {"Map", "MapKey"}
+            or (before and before.get("map_series") != after["map_series"])
+        ):
+            raise ValueError("Map identity, series or destination mismatch")
+    if topic == "gems":
+        if not after.get("skill_id") or "gem_effect_id" in after:
+            raise ValueError("Expected a PoE 1 gem with a granted skill")
+        if before and (
+            ("base_item_id" in before) != ("base_item_id" in after)
+            or any(
+                before.get(k) and before[k] != after.get(k)
+                for k in (
+                    "secondary_skill_id",
+                    "ruthless_skill_id",
+                    "ruthless_secondary_skill_id",
+                    "vaal_variant_id",
+                    "awakened_variant_id",
+                    "regular_variant_id",
+                )
+            )
+            or (before.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"})
+            != (after.get("is_vaal_skill_gem", "").lower() in {"1", "yes", "true"})
+        ):
+            raise ValueError("Gem variant or linked skill mismatch")
+    if topic == "items" and (after.get("class_id") in {"Map", "MapKey"} or "base_item_id" in after):
+        raise ValueError("Expected an ordinary base item")
+    if before:
+        if before.get("alternate_tree") != after.get("alternate_tree"):
+            raise ValueError("Alternate passive tree mismatch")
+        if before.get("game_mode") and before["game_mode"] != after.get("game_mode"):
+            raise ValueError("Modifier game mode mismatch")
+        for key in ("ruthless_stat_text", "has_ruthless_alternate"):
+            if before.get(key) and not after.get(key):
+                raise ValueError(f"No replacement for {key}")
+        first = {
+            "gems": "level1_level_requirement",
+            "skills": "level1",
+            "masteries": "effect1_id",
+        }.get(topic)
+        if first and first in before and not after.get(first):
+            raise ValueError(f"No replacement for {first}")
+
+    groups = defaultdict(set)
+    for key in after:
+        if match := _SLOT.fullmatch(key):
+            groups[match[1]].add(match[2])
+    for name, parts in groups.items():
+        if parts not in _COMPLETE_SLOTS:
+            raise ValueError(f"Incomplete {name} group")
+
+
+_SLOT = re.compile(
+    r"((?:spawn|generation)_weight\d+|granted_effect\d+|sell_price\d+|"
+    r"(?:(?:effect\d+|quality_type1|level\d+|static|ruthless)_)?stat\d+)_(\w+)"
+)
+_COMPLETE_SLOTS = (
+    {"tag", "value"},
+    {"id", "level"},
+    {"name", "amount"},
+    {"id", "value"},
+    {"id", "min", "max"},
+)
+
+
+def _poe1_selection(fields, owned, after):
+    selected = set(fields)
+    if len(selected) != len(fields) or not selected <= owned & after.keys():
+        raise ValueError("Choose distinct generated fields managed by this template")
+    for stem in ITEM_RANGES:
+        pair = {stem + "_min", stem + "_max"}
+        if selected & pair:
+            selected.update(pair & owned)
+    for pattern in (_GEM_LEVELS, r"implicit[1-9]\d*", r"enchantment[1-9]\d*"):
+        if any(re.fullmatch(pattern, k) for k in selected):
+            selected.update(k for k in owned if re.fullmatch(pattern, k))
+    return selected
 
 
 def merge(
@@ -108,26 +278,37 @@ def merge(
     fields: tuple[str, ...] = (),
 ) -> str:
     """Update only a positively identified template in its real namespace."""
-    if draft.game != 2:
-        raise ValueError("Expected a PoE 2 draft")
-    family = FAMILIES[draft.topic]
+    family = family_for(draft.game, draft.topic)
+    poe1 = draft.game == 1
     if draft.hold or draft.local_only:
         raise ValueError(draft.hold or draft.local_only)
-    if base.namespace != family.namespace or base.model != "wikitext" or not family.template:
+    if base.model != "wikitext" or not family.template:
         raise ValueError("Unexpected target namespace or content model")
     if draft.topic == "uniques":
         raise ValueError("Reference snapshot has no verified client build")
+    if poe1 and SITES[1].normalize(base.title)[1] != base.namespace:
+        raise ValueError("Unexpected PoE 1 namespace")
     require_editable_article(base.text)
     source = ArticleTemplate.read(draft.text, family.template)
     after = source.fields
+    namespace = (
+        0 if draft.topic == "maps" and after.get("class_id") == "MapKey" else family.namespace
+    )
+    if base.namespace != namespace:
+        raise ValueError("Unexpected target namespace")
     if str(source.template) != draft.text.strip():
         raise ValueError("Generated page is not a single infobox")
     if family.template == "Item":
         key = ItemKey.from_fields(after)
+        gem_classes = GEM_ITEM_CLASSES
+        if poe1:
+            from PyPoE.wiki.poe1.items import GEM_CLASSES
+
+            gem_classes = GEM_CLASSES
         if (
             (draft.key and draft.key != key)
             or not after.get("class_id")
-            or (after["class_id"] in GEM_ITEM_CLASSES) != (draft.topic == "gems")
+            or (after["class_id"] in gem_classes) != (draft.topic == "gems")
             or after.get("rarity_id", "normal") != "normal"
         ):
             raise ValueError("Generated Item identity, class or rarity mismatch")
@@ -136,13 +317,15 @@ def merge(
             draft.internal_name and after["name"] not in (draft.title, draft.internal_name)
         ):
             raise ValueError("Generated ascendancy identity mismatch")
-    elif not after.get("id") or (draft.internal_name and after["id"] != draft.internal_name):
+    elif not after.get(family.identity) or (
+        draft.internal_name and after[family.identity] != draft.internal_name
+    ):
         raise ValueError(f"Generated {family.template} game ID mismatch")
     if draft.topic == "passives":
         validate_range(after, "random_stats")
-    if fields:
-        if base.missing or draft.topic not in {"items", "gems"}:
-            raise ValueError("Field selection requires an existing Item article.")
+    if fields and (base.missing or draft.topic not in {"items", "gems"}):
+        raise ValueError("Field selection requires an existing Item article.")
+    if fields and not poe1:
         from PyPoE.wiki.poe2.publishing.article_review import review_article, selected_fields
 
         before = ArticleTemplate.read(base.text).fields
@@ -150,24 +333,26 @@ def merge(
         return review_article(
             base.text, after, ItemKey.from_fields(after).metadata, selected, gem_only=False
         ).proposed
-    if draft.topic == "gems" and not base.missing:
+    if not poe1 and draft.topic == "gems" and not base.missing:
         return merge_gem(base.text, draft.text)
-    if base.missing:
-        if draft.topic == "items":
-            validate_item({}, after, draft.cleared)
+    target = None if base.missing else ArticleTemplate.read(base.text, family.template)
+    before = target.fields if target else {}
+    if poe1:
+        _check_poe1(draft, before, after)
+    if target is None:
+        if draft.topic == "items" or (poe1 and family.template == "Item"):
+            validate_item({}, after, draft.cleared, game=draft.game)
         if draft.match_only:
             raise ValueError("A local draft name cannot be used to create an article")
         return draft.text.strip()
-    target = ArticleTemplate.read(base.text, family.template)
-    before = target.fields
-    if draft.topic == "items":
+    if family.template == "Item":
         if (
             ItemKey.from_fields(before) != key
             or before.get("class_id") != after.get("class_id")
             or before.get("rarity_id", "normal") != "normal"
         ):
             raise ValueError("Item identity, class or rarity mismatch")
-        validate_item(before, after, draft.cleared)
+        validate_item(before, after, draft.cleared, game=draft.game)
     elif draft.topic == "ascendancies":
         if (
             not before.get("name")
@@ -175,7 +360,7 @@ def merge(
             or (before.get("id") and before["id"] != draft.internal_name)
         ):
             raise ValueError("Ascendancy identity mismatch")
-    elif before.get("id") != after["id"]:
+    elif before.get(family.identity) != after[family.identity]:
         raise ValueError(f"{family.template} game ID mismatch")
     if draft.topic == "passives":
         validate_range(before, "random_stats")
@@ -186,11 +371,13 @@ def merge(
             if before.get(key) and not after.get(key):
                 raise ValueError(f"No client evidence for {key}. Review the existing value.")
     if (
-        draft.topic in {"mods", "passives"}
+        draft.topic in {"mods", "passives", "skills"}
         and before.get("stat_text")
         and not after.get("stat_text")
     ):
         raise ValueError("No replacement for the existing stat description")
+    if before.get("release_version", "").casefold() == "unreleased":
+        raise ValueError("Article is marked as unreleased")
     if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
         "false",
         "no",
@@ -198,9 +385,15 @@ def merge(
     }:
         raise ValueError("Article is marked as historical")
     owned = family.owned(before, after)
+    if poe1:
+        owned.difference_update(
+            before.keys() & {"name", "description", "gem_description", "flavour_text", "skill_icon"}
+        )
     if draft.topic == "items":
         owned.update(draft.cleared)
         owned.update((tooltips or TooltipReview()).updates(before, after))
+    if fields:
+        owned = _poe1_selection(fields, owned, after)
     return target.merge(source, owned)
 
 

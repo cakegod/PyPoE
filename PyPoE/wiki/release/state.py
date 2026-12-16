@@ -11,7 +11,7 @@ from PyPoE.export.draft import Draft
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
-from PyPoE.wiki.release.contracts import FAMILIES
+from PyPoE.wiki.release.contracts import family_for
 from PyPoE.wiki.release.tooltips import TOOLTIPS
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
@@ -25,11 +25,12 @@ def _fingerprint(source: Draft) -> str:
     return content_digest(source.text)
 
 
-def _fields(topic: str, text: str) -> dict[str, str]:
-    if topic == "modules":
+def _fields(source: Draft, text: str) -> dict[str, str]:
+    family = family_for(source.game, source.topic)
+    if not family.template:
         return {"body": content_digest(text)}
-    fields = ArticleTemplate.read(text, FAMILIES[topic].template).fields
-    return projection_fields(fields) if topic == "gems" else fields
+    fields = ArticleTemplate.read(text, family.template).fields
+    return projection_fields(fields) if source.game == 2 and source.topic == "gems" else fields
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,7 +139,7 @@ class Baseline:
             return ""
         if previous.revision == page.revision:
             return ""
-        live, expected = _fields(source.topic, page.text), _fields(source.topic, proposed)
+        live, expected = _fields(source, page.text), _fields(source, proposed)
         row = self.db.execute(
             "SELECT fields FROM confirmed WHERE topic=? AND game_id=?", source.identity
         ).fetchone()
@@ -156,9 +157,9 @@ class Baseline:
         previous = self.records.get(source.identity)
         if previous and previous.current(source, page) and previous.title == page.title:
             return
-        fields = _fields(source.topic, page.text)
+        fields = _fields(source, page.text)
         if source.topic == "items":
-            generated = _fields("items", source.text)
+            generated = _fields(source, source.text)
             verified = {
                 key: fields[key]
                 for key in TOOLTIPS

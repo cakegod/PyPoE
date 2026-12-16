@@ -1188,8 +1188,10 @@ class TQRelationalData(TranslationQuantifier):
                 value = self.table[v][self.value_column]
 
             return self.format_value(value)
-        except KeyError:
-            return self.placeholder
+        except KeyError as exc:
+            if self.placeholder is not None:
+                return self.placeholder
+            raise ValueError(f"{self.id}: no {self._table_name} entry for {v}") from exc
 
     def get_value(
         self,
@@ -1207,9 +1209,13 @@ class TQRelationalData(TranslationQuantifier):
         if convert_type == "short":
             values = [v - 0x10000 if isinstance(v, int) and v & 0x8000 else v for v in values]
 
-        if len(values) == 1:
-            return values[0]
-        return values
+        # Non-unique DAT indexes return an empty list for a missing key.
+        # Neither [] nor a Python list of alternatives is a display value.
+        if not values:
+            raise KeyError(self.index_column)
+        if len(values) != 1:
+            raise ValueError(f"{self.id}: ambiguous {self._table_name} lookup")
+        return values[0]
 
 
 class TQClientString(TranslationQuantifier):

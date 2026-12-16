@@ -755,6 +755,47 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     assert registry.handlers == defaults
 
 
+def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(monkeypatch):
+    class Reader(dict):
+        specification = Specification(2)
+
+    def indexed(column, rows):
+        return SimpleNamespace(index={column: rows}, ensure_index=lambda _: None)
+
+    reader = Reader()
+    reader.specification.poe2_patch = (1, 0, 0, 1)
+    reader["UltimatumWagerTypes.dat64"] = indexed(
+        "HASH16",
+        {
+            54496: [{"DisplayText": "20 Regal Orbs"}],
+            123: [],
+            234: [{"DisplayText": "A"}, {"DisplayText": "B"}],
+        },
+    )
+    reader["UniqueSoulEntrapment.dat64"] = indexed("Unknown0", {1: [{"Id": "Steel"}]})
+    reader["SkillGemsForUniqueStat.dat64"] = indexed("Index", {0: []})
+    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
+    with translations.use_translation_quantifiers({}):
+        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        file = translations.TranslationFile()
+        file.read(
+            (
+                'description\n 1 a\n 1\n # "Sacrifice {0}" ultimatum_wager_type_hash 1\n'
+                'description\n 1 b\n 1\n # "Soulflame of {0}" soul_entrapment_soul_name 1\n'
+                'description\n 2 c d\n 1\n # # "+{0} to all {1} Skills" specific_skill 2\n'
+            ).encode("utf-16")
+        )
+        assert file.get_translation(["a", "b", "c", "d"], [-11040, 1, 2, 0]) == [
+            "Sacrifice 20 Regal Orbs",
+            "Soulflame of Steel",
+            "+2 to all &lt;Skill Name&gt; Skills",
+        ]
+        with pytest.raises(ValueError, match="no UltimatumWagerTypes"):
+            file.get_translation(["a"], [123])
+        with pytest.raises(ValueError, match="ambiguous"):
+            file.get_translation(["a"], [234])
+
+
 def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(monkeypatch):
     class Reader(dict):
         specification = Specification(2)

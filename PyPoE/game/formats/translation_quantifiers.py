@@ -125,6 +125,7 @@ _POE2 = {
         TQRelationalData,
         table="UltimatumWagerTypes.dat64",
         index_column="HASH16",
+        convert_type="short",
         value_column="DisplayText",
     ),
     "specific_skill": partial(
@@ -132,6 +133,7 @@ _POE2 = {
         table="SkillGemsForUniqueStat.dat64",
         index_column="Index",
         value_column="SkillGems",
+        placeholder="&lt;Skill Name&gt;",
         format_value=lambda r: " and ".join(skill["BaseItemType"]["Name"] for skill in r),
     ),
     "passive_keystone_index": partial(
@@ -146,7 +148,7 @@ _POE2 = {
         table="UniqueMagesLegacy.dat64",
         index_start=1,
         value_column="DisplayText",
-        placeholder="Legacy of &lt;Utility Flask&gt;",
+        placeholder="&lt;Utility Flask&gt;",
     ),
 }
 
@@ -202,10 +204,9 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
             TQRelationalData(
                 id="soul_entrapment_soul_name",
                 relational_reader=relational_reader,
-                table="SoulCores.dat64",
-                value_column="BaseItemType",
-                format_value=lambda row: row["Name"],
-                placeholder="<Soul Core>",
+                table="UniqueSoulEntrapment.dat64",
+                index_column="Unknown0",
+                value_column="Id",
             )
 
             def monster_mods():

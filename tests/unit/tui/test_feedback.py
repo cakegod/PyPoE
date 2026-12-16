@@ -19,7 +19,7 @@ from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
 from PyPoE.tui.wiki_updates import WikiTask
 
-from . import rendered_color, toggle_theme
+from . import rendered_color, toggle_setting
 
 
 def screen_text(app):
@@ -849,7 +849,7 @@ def test_settings_theme_change_refreshes_choices_headers():
             await app.push_screen(screen)
             await pilot.pause()
             before = rendered_color(screen, heading, icon_slot(kind))
-            await toggle_theme(app, pilot)
+            await toggle_setting(app, pilot, "theme")
             assert app.screen is screen and app.session.theme == "contrast"
             after = rendered_color(screen, heading, icon_slot(kind))
             assert after == semantic_color(kind) and after != before
@@ -934,20 +934,10 @@ def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path):
                     line for line in screen_text(app).splitlines() if "Preferences saved." in line
                 )
 
-            await pilot.press("f2")
-            menu = app.screen
-            assert isinstance(menu, Manage)
-            menu.actions.restore("icons")
-            await pilot.press("enter", "enter", "end", "enter")
-            await pilot.pause()
+            await toggle_setting(app, pilot, "icons", presses=2)
             assert app.session.icons == "minimal"
             assert icon_slot("success") in notice_line()
-            await pilot.press("f2")
-            menu = app.screen
-            assert isinstance(menu, Manage)
-            menu.actions.restore("icons")
-            await pilot.press("enter", "end", "enter")
-            await pilot.pause()
+            await toggle_setting(app, pilot, "icons")
             assert app.session.icons == "nerd"
             assert icon_slot("success") in notice_line()
 

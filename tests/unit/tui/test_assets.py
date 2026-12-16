@@ -12,7 +12,7 @@ from PIL import Image
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI
 
-from . import action_label, highlighted, rendered_color, toggle_theme
+from . import action_label, highlighted, rendered_color, toggle_setting
 
 pytest.importorskip("textual")
 
@@ -621,7 +621,7 @@ def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
 
             before = colors()
             assert before == (semantic_color("all"), semantic_color("save"))
-            await toggle_theme(app, pilot)
+            await toggle_setting(app, pilot, "theme")
             assert app.screen is screen and session.theme == "contrast"
             assert screen.search.value == "ice"
             assert screen.current == ("gem", "Ice Crash")
@@ -660,7 +660,7 @@ def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder
             await app.push_screen(artwork)
             await pilot.pause()
             before = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
-            await toggle_theme(app, pilot)
+            await toggle_setting(app, pilot, "theme")
             assert app.screen is artwork and app.session.theme == "contrast"
             after = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
             assert after == semantic_color("wiki") and after != before
@@ -671,7 +671,7 @@ def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder
             await app.push_screen(assets)
             await pilot.pause()
             before = rendered_color(assets, "Wiki artwork", icon_slot("wiki"))
-            await toggle_theme(app, pilot)
+            await toggle_setting(app, pilot, "theme")
             assert app.screen is assets and app.session.theme == "wraeclast"
             after = rendered_color(assets, "Wiki artwork", icon_slot("wiki"))
             assert after == semantic_color("wiki") and after != before

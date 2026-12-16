@@ -5,8 +5,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from PyPoE.cli.commands.export import SELECTORS, _command
+from PyPoE.cli.commands.export import SELECTORS, _command, _options
 from PyPoE.cli.frontend import _parser, main_cli
+from PyPoE.export.draft import Draft
+from PyPoE.export.jobs import BuilderCommand, select_pages
+from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1, poe2
 from PyPoE.game.formats.translations import DuplicateIdentifierWarning, PartialTagMatchWarning
 from PyPoE.game.schemas import load_for_poe2_patch
@@ -115,6 +119,29 @@ def test_special_selections(selection, builder_name, action):
     builder = _command(_parser().parse_args([selection[0], "export", *selection[1:]]))
     assert builder.parser_class.__name__ == builder_name
     assert builder.action is getattr(builder.parser_class, action)
+
+
+def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path):
+    args = _parser().parse_args(
+        ["skill", "export", "--game", "1", "--gem", "Fireball", "--data-dir", str(tmp_path)]
+    )
+    before = vars(args).copy()
+    _command(args)
+    options = _options(args, None)
+    assert options.name == ("Fireball",) and options.gem == ""
+    assert vars(args) == before
+
+
+@pytest.mark.parametrize("names", [("alias",), ("valid", "alias")])
+def test_exact_preview_and_export_reject_skipped_aliases(names):
+    def build(source, options):
+        pages = ExporterResult([Draft("items", "Valid", "text")])
+        if options.name == ("alias",):
+            pages.skipped.append(("alias", "missing base"))
+        return pages
+
+    with pytest.raises(ValueError, match="'alias': missing base"):
+        select_pages(BuilderCommand(object, build), None, BuilderOptions(name=names), "item")
 
 
 @pytest.mark.parametrize("debug", [False, True])

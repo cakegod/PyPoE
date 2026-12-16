@@ -22,6 +22,7 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.console import run
 from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.cli.resources import DRAFT_EXAMPLES, RESOURCES
+from PyPoE.export.catalog import RESOURCES as CATALOG
 from PyPoE.game.source.builds import DEFAULT_BUILD
 
 
@@ -35,7 +36,6 @@ def _parser(*, color: bool = True) -> CommandParser:
     from PyPoE.cli.commands import data, export
     from PyPoE.cli.commands.settings import add_config
     from PyPoE.cli.commands.terminal import add_tui
-    from PyPoE.cli.commands.unique import add_unique
 
     parser = CommandParser(
         prog="pypoe",
@@ -97,18 +97,15 @@ def _parser(*, color: bool = True) -> CommandParser:
     start.set_defaults(func=_start)
     add_tui(commands)
     add_config(commands)
-    add_unique(commands)
-    for kind, resource in export.SELECTORS.items():
-        summary = resource.help
-        commands.add_parser(
-            kind, help=summary, description=summary + ".", configure=partial(_local, kind)
-        )
-    for kind, summary in (
-        ("table", "Look up table names or export DAT records"),
-        ("map", "Maps, map series and atlas nodes (PoE 1)"),
-        ("module", "Named wiki Lua modules"),
-        ("batch", "Batch export of wiki drafts"),
-    ):
+    local = {
+        "unique": "Find unique items and export drafts offline",
+        **{kind: resource.help for kind, resource in export.SELECTORS.items()},
+        "table": "Look up table names or export DAT records",
+        "map": CATALOG["map"].help,
+        "module": "Named wiki Lua modules",
+        "batch": "Batch export of wiki drafts",
+    }
+    for kind, summary in local.items():
         commands.add_parser(
             kind, help=summary, description=summary + ".", configure=partial(_local, kind)
         )
@@ -143,7 +140,7 @@ def _local(kind: str, resource: CommandParser) -> None:
     from PyPoE.cli.commands.export import add_export
 
     actions = resource.commands("action")
-    if kind in {"item", "table"}:
+    if kind in RESOURCES:
         add_find(actions, kind)
     add_export(actions, kind)
     resource.epilog = "Show options and examples:\n" + "\n".join(
@@ -367,9 +364,10 @@ def _execute(argv: Sequence[str]) -> int:
     ):
         task.error("For PoE 1, use --patch or --data-dir, not both.")
     if (
-        args.task in {"item", "mod", "passive", "area", "module"}
+        args.task in CATALOG
+        and CATALOG[args.task].language
         and args.action == "export"
-        and args.game == 1
+        and getattr(args, "game", None) == 1
         and args.language is not None
     ):
         task.error(f"--language for {args.task} export is PoE 2 only. For PoE 1 use --config FILE.")

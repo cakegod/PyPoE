@@ -369,7 +369,7 @@ class Session:
             # Command-line locations must never silently fall back to a saved source.
             from dataclasses import replace
 
-            from PyPoE.cli.commands.tables import table_language
+            from PyPoE.table_export.plan import table_language
 
             warning = self.source_warning
             self.select(folder)

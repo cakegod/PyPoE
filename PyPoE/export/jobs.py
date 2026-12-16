@@ -1,12 +1,14 @@
 """Builder execution and row windows for local exports."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, TOPICS, module_command
 from PyPoE.export.context import use_data_context
 from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
+from PyPoE.support.diagnostics import Msg, console, review, single_line
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +22,72 @@ class BuilderCommand:
     def build(self, source, args, *extra, **kwargs):
         with use_data_context(getattr(source, "data_context", None)):
             return self.action(source, args, *extra, **kwargs)
+
+
+def select_pages(
+    command: BuilderCommand, source, args: BuilderOptions, kind: str
+) -> ExporterResult:
+    """Check each exact operand before writing any drafts, including picker aliases."""
+    if (
+        args.game != 2
+        or kind not in {"item", "area", "ascendancy", "passive"}
+        or not (args.id or args.name)
+    ):
+        return command.build(source, args)
+    selector = "id" if args.id else "name"
+    pages = ExporterResult()
+    missing = []
+    for term in args.id or args.name:
+        selection = replace(args, **{selector: (term,)})
+        try:
+            result = command.build(source, selection)
+            problems = result.failures or result.skipped
+            if not result or problems:
+                reason = problems[0][1] if problems else "No matching exportable record"
+                if kind == "item":
+                    reason += ". For PoE 2 gems use 'pypoe gem export NAME'."
+                missing.append(f"{term!r}: {reason}")
+                continue
+            pages.extend(result)
+        except (LookupError, OSError, TypeError, ValueError) as exc:
+            missing.append(f"{term!r}: {exc}")
+    if missing:
+        raise ValueError("Cannot export " + "; ".join(map(single_line, missing)))
+    return pages
+
+
+def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
+    """Explain incomplete drafts and reject empty exports before any output."""
+
+    def report(records, label, level):
+        if records:
+            console(label.format(len(records)), msg=level)
+            for title, reason in records if options.debug else records[:5]:
+                console(single_line(f"  {title} · {reason}"), msg=level)
+            if len(records) > 5 and not options.debug:
+                console("Use --debug for the complete list.")
+
+    report(pages.failures, "Failed to render {:,} records.", Msg.error)
+    report(pages.skipped, "Skipped {:,} unsupported records.", Msg.default)
+    if not pages:
+        if options.exclude_gems and options.game == 2:
+            raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
+        raise ValueError(
+            "No matching export. Check the in-game or snapshot spelling and your filters."
+        )
+    held = 0
+    for page in pages:
+        if page.hold:
+            held += 1
+            if held <= 5 or options.debug:
+                review(f"{page.out_file} · {page.hold}")
+    if held > 5 and not options.debug:
+        review(f"needed for {held:,} drafts. Use --debug for all reasons.")
+    return held
+
+
+def page_text(pages: ExporterResult):
+    return (page.text.rstrip("\n") for page in pages)
 
 
 @dataclass(frozen=True, slots=True)

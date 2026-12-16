@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Callable
+from pathlib import Path
 
 from PyPoE.cli.arguments import CommandParser, UsageError, directory_path, nonblank
 from PyPoE.cli.commands.tables import list_tables
@@ -45,27 +46,11 @@ def _download(args: argparse.Namespace) -> int:
 
 
 def available_names(kind: str, args: argparse.Namespace) -> set[str]:
-    from PyPoE.export.context import DataContext
+    from PyPoE.export.context import DataContext, context_names
 
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     data = DataContext(str(root), read_language(args), args.patch)
     return context_names(kind, data)
-
-
-def context_names(kind: str, data) -> set[str]:
-    """List the same labels for a CLI search or a live browser context."""
-    if kind == "gems":
-        from PyPoE.wiki.poe2.gems.source import gem_names
-
-        return gem_names(data.rr)
-
-    from PyPoE.wiki.poe2.items import item_choices
-
-    choices = item_choices(data.rr, data.language)
-    # A generated suffix such as "(drop level 8)" can disguise an otherwise blank name.
-    for row in choices.values():
-        checked_local_name(row["Name"])
-    return set(choices)
 
 
 def name_search(kind: str, args: argparse.Namespace) -> Callable[[str], list[str]]:
@@ -140,6 +125,16 @@ def _build(resource: CommandParser) -> None:
         task.set_defaults(func=_download, check=check, force=False, latest=False, live=not check)
 
 
+def add_snapshot(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--unique-snapshot",
+        dest="unique_file",
+        type=Path,
+        metavar="FILE",
+        help="Read this local PoE2DB JSON snapshot instead of the included copy",
+    )
+
+
 def add_find(actions: argparse._SubParsersAction, kind: str) -> argparse.ArgumentParser:
     example = {"table": "Item", "item": "bow", "gem": "ice", "unique": "hail"}[kind]
     source = {
@@ -163,7 +158,9 @@ def add_find(actions: argparse._SubParsersAction, kind: str) -> argparse.Argumen
         )
         add_game(search)
         search.set_defaults(func=list_tables)
-    elif kind != "unique":
+    elif kind == "unique":
+        add_snapshot(search)
+    else:
         add_data_arguments(search)
         add_read_language(search)
         search.set_defaults(needs_config=True)

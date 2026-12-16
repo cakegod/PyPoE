@@ -394,6 +394,23 @@ def release_preview(
     )
 
 
+def release_verify(directory: Path, *, login_reader: bool = False) -> tuple[tuple[str, ...], Path]:
+    """Read the recorded publication and save a separate verification report."""
+    from PyPoE.wiki.release import new_run_name
+
+    run = local_path(directory, "publication directory")
+    name = new_run_name()
+    argv = (
+        "wiki",
+        "verify",
+        str(run),
+        "--run-id",
+        name,
+        *(("--login-reader",) if login_reader else ()),
+    )
+    return argv, run.parent / name
+
+
 @dataclass(frozen=True, slots=True)
 class BuildVerification:
     """One read-only build check, independent of the child process's cwd."""

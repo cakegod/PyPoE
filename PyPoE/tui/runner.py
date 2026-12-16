@@ -125,7 +125,10 @@ async def run_cli(
     """Use the interpreter and package that started the app, not PATH or the user's cwd."""
     environment = _RUNTIME_PATHS
     if (
-        argv[:3] in {("wiki", "compare", "--live"), ("wiki", "audit", "--live")}
+        (
+            argv[:3] in {("wiki", "compare", "--live"), ("wiki", "audit", "--live")}
+            or argv[:2] == ("wiki", "verify")
+        )
         and "--login-reader" in argv
         and not {"--offline", "--wiki-snapshot"}.intersection(argv)
     ):

@@ -404,7 +404,7 @@ class Shell(TerminalApp):
             )
 
     async def run_wiki_task(self, argv: tuple[str, ...]) -> Result:
-        if self.session.offline and "--live" in argv:
+        if self.session.offline and ("--live" in argv or argv[:2] == ("wiki", "verify")):
             raise ValueError("Wiki access is disabled offline.")
         if self.runner is run_cli and "--login-reader" in argv:
             return await run_cli(argv, durable=True, reader=self.session.reader)

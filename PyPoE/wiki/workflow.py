@@ -433,8 +433,10 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
         or report.get("run_id") != directory.name
     ):
         raise ValueError("Choose a publishing run to verify.")
-    reviewed = report.get("reviewed", {})
-    approval = read_approval(Path(reviewed["path"]), reviewed["sha256"])
+    reviewed = report.get("reviewed")
+    if not isinstance(reviewed, dict) or not isinstance(reviewed.get("path"), str):
+        raise ValueError("This publication has no recorded approval.")
+    approval = read_approval(Path(reviewed["path"]), reviewed.get("sha256", ""))
     site = approval.selection.site
     if (
         report.get("game") != site.game
@@ -454,7 +456,11 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
     ) as log:
         complete = False
         try:
-            log.metadata.update(reviewed=reviewed, publication=directory.name)
+            log.metadata.update(
+                reviewed=reviewed,
+                publication=directory.name,
+                topics=sorted({e.topic for e in approval.selection.pending.values()}),
+            )
             if not log.attempts:
                 raise ValueError("No attempted writes for this approval.")
             recover(_connect(log, login_reader=login_reader), log, approval, retry=False)

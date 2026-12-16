@@ -109,14 +109,7 @@ class Report(Readout):
                 self.diagnostics += "\n" + messages
             if result.returncode:
                 raise ValueError(messages or f"CLI exit {result.returncode}")
-            self.data = plain_text(
-                _inspect(
-                    result.stdout,
-                    request,
-                    self.name_value if self.name_value.startswith("Metadata/") else None,
-                    limit=REPORT_LIMIT,
-                )
-            )
+            self.data = plain_text(_inspect(result.stdout, request, limit=REPORT_LIMIT))
             self.status.show("See Technical details for warnings." if messages else "", "warning")
         except (ValueError, RuntimeError, OSError) as exc:
             self.status.show("Gem JSON unavailable", "error")

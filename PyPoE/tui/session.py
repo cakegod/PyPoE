@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Lock
+from typing import Literal
 
 from PyPoE.cli import contract
 from PyPoE.cli.resources import RESOURCES
@@ -62,55 +63,50 @@ class Source:
             return contract.table_find(
                 "", game=self.game, patch=self.build if self.game == 2 else None
             ).argv
-        find = contract.gem_find if kind == "gem" else contract.item_find
-        return find("", data_dir=self.directory(), language=self.language, patch=self.build).argv
+        return self._request(kind, "find", "").argv
+
+    def _request(
+        self,
+        kind: str,
+        action: Literal["find", "inspect", "export"],
+        name: str,
+        output: Path | None = None,
+    ) -> contract.LocalRequest:
+        if self.game != 2 or kind not in ("item", "gem"):
+            raise ValueError("Choose a PoE 2 base item or gem.")
+        if kind == "gem" and action != "find" and not self.build:
+            raise ValueError(
+                "Gem details need a known build. Use Game data to select a build or identify this folder."
+            )
+        by_id = name.startswith("Metadata/")
+        return contract.local_request(
+            kind,
+            action,
+            None if by_id else name,
+            self.directory(),
+            self.language,
+            self.build,
+            metadata_id=name if by_id else None,
+            output=output,
+        )
 
     def gem_report(self, name: str) -> contract.LocalRequest:
-        by_id = name.startswith("Metadata/")
-        return contract.gem_inspect(
-            None if by_id else name,
-            gem_id=name if by_id else None,
-            data_dir=self.directory(),
-            language=self.language,
-            patch=self.build,
-        )
+        return self._request("gem", "inspect", name)
 
     def export(self, kind: str, name: str, output: Path | None = None) -> tuple[str, ...]:
         if kind == "unique":
             return contract.unique_export(name, output=output).argv
-        root = self.directory()
         if kind == "table":
             return contract.table_export(
                 name,
                 game=self.game,
-                data_dir=root,
+                data_dir=self.directory(),
                 language=self.language,
                 patch=self.build if self.game == 2 else None,
                 compact=True,
                 output=output,
             ).argv
-        by_id = name.startswith("Metadata/")
-        if kind == "gem":
-            if not self.build:
-                raise ValueError(
-                    "Gem details need a known build. Use Game data to select a build or identify this folder."
-                )
-            return contract.gem_export(
-                None if by_id else name,
-                gem_id=name if by_id else None,
-                data_dir=root,
-                language=self.language,
-                patch=self.build,
-                output=output,
-            ).argv
-        return contract.item_export(
-            None if by_id else name,
-            item_id=name if by_id else None,
-            data_dir=root,
-            language=self.language,
-            patch=self.build,
-            output=output,
-        ).argv
+        return self._request(kind, "export", name, output).argv
 
 
 @dataclass(slots=True, eq=False)

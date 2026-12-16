@@ -127,17 +127,14 @@ def publish_label(changes) -> str:
     return " and ".join(parts)
 
 
-_PUBLICATION_GLYPHS = {
-    PublicationStatus.PUBLISHED: "success",
-    PublicationStatus.CURRENT: "success",
-    PublicationStatus.ARTWORK_VERIFIED: "success",
-    PublicationStatus.SAVED_WITH_ERRORS: "error",
-    PublicationStatus.UNVERIFIED: "warning",
-    PublicationStatus.BLOCKED: "warning",
-    PublicationStatus.FAILED: "error",
-}
-
 _ROW_GLYPHS = {
+    PublicationStatus.PUBLISHED.casefold(): "success",
+    PublicationStatus.CURRENT.casefold(): "success",
+    PublicationStatus.ARTWORK_VERIFIED.casefold(): "success",
+    PublicationStatus.SAVED_WITH_ERRORS.casefold(): "error",
+    PublicationStatus.UNVERIFIED.casefold(): "warning",
+    PublicationStatus.BLOCKED.casefold(): "warning",
+    PublicationStatus.FAILED.casefold(): "error",
     "artwork": "changed",
     "needs art": "warning",
     "update": "changed",
@@ -151,10 +148,7 @@ _ROW_GLYPHS = {
 
 
 def row_glyph(status: str) -> str:
-    try:
-        return _PUBLICATION_GLYPHS[PublicationStatus(status)]
-    except ValueError:
-        return _ROW_GLYPHS.get(status.casefold(), "error")
+    return _ROW_GLYPHS.get(status.casefold(), "error")
 
 
 def publication_summary(results: list[Decision]) -> tuple[str, str]:

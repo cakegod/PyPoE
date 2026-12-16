@@ -921,6 +921,36 @@ def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
     asyncio.run(exercise())
 
 
+def test_publication_rows_only_adds_same_role_shared_icon_repairs(tmp_path):
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.poe2.publishing.release.selection import Upload
+
+    digest = "a" * 64
+
+    def row(title, topic, status, name):
+        return Decision(
+            title,
+            status,
+            tmp_path / "plan.jsonl",
+            0,
+            topic,
+            b"",
+            uploads=(Upload(name, digest, "b" * 40),),
+        )
+
+    first = row("A", "items", "Update", "A inventory icon.png")
+    second = row("B", "items", "Update", "B inventory icon.png")
+    repair = row("E", "items", "Artwork", "E inventory icon.png")
+    other_name = row("C", "items", "Artwork", "C.png")
+    other_topic = row("D", "areas", "Artwork", "D inventory icon.png")
+    screen = ReviewScreen(
+        Review(tmp_path, changes=[first, second, repair, other_name, other_topic]),
+        0,
+        marked={first, second},
+    )
+    assert [row.title for row in screen.publication_rows()] == ["A", "B", "E"]
+
+
 def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch, SharedIconPicker

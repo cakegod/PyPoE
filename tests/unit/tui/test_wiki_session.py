@@ -183,6 +183,9 @@ def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
             },
         ),
         ("POST", {"action": "edit"}),
+        ("POST", {"action": "parse", "text": "unsafe"}),
+        ("POST", {"action": "parse", "oldid": 5, "text": "unsafe"}),
+        ("POST", {"action": "parse", "oldid": 0}),
         ("POST", {"action": "login"}),
         ("GET", {"action": "logout"}),
     ],
@@ -193,6 +196,16 @@ def test_read_only_channel_cannot_arm_or_change_the_session(reader, method, valu
     with pytest.raises(ValueError, match="not approved"):
         WikiChannel(reader).exchange(method, values)
     reader.api._request.assert_not_called()
+
+
+def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(reader):
+    from PyPoE.tui.wiki_channel import WikiChannel
+
+    channel = WikiChannel(reader)
+    values = {"action": "parse", "oldid": 7, "disableeditsection": 1, "prop": "text|revid"}
+    channel.exchange("POST", values)
+    reader.api._request.assert_called_once_with("POST", **values)
+    reader.api.enable_edits.assert_not_called()
 
 
 def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, tmp_path):

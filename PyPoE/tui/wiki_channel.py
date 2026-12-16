@@ -160,10 +160,18 @@ class WikiChannel:
                 return {
                     "query": {"userinfo": {"name": self.account}, "tokens": {"csrftoken": "job"}}
                 }
-        elif method == "POST" and self.publishing:
-            if action == "parse":  # Preview readers and verify saved revisions.
-                return self.reader.request(method, values, publishing=True)
-            if action == "edit":
+        elif method == "POST":
+            # A reader can verify a stored revision, never submit preview text or edits.
+            if action == "parse" and (
+                self.publishing
+                or (
+                    type(values.get("oldid")) is int
+                    and values["oldid"] > 0
+                    and values.keys() <= {"action", "oldid", "disableeditsection", "prop"}
+                )
+            ):
+                return self.reader.request(method, values, publishing=self.publishing)
+            if self.publishing and action == "edit":
                 self._authorize_edit(values)
                 return self.reader.request(
                     method, {**values, "token": self._token}, publishing=True

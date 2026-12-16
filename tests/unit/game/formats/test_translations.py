@@ -418,17 +418,16 @@ class TestTranslationResults:
     def test_quantifier_mod_value_to_item_class(self, tf_data, rr):
         rr["ItemClasses.dat"].build_index("Id")
         row = rr["ItemClasses.dat"].index["Id"]["Bow"]
-        tags = [
-            "test_quantifier_mod_value_to_item_class",
-        ]
-        values = [
-            row.rowid,
-        ]
-        result = [
+        index = row.rowid
+        if (rr.specification.poe2_patch or ()) >= (1, 0, 0, 1):
+            mods = rr["Mods.dat"]
+            mods.ensure_index("Id")
+            drop = mods.index["Id"]["DarkshrineDrop5RareBows"]
+            index = drop["Stat2Min"]
+            assert index == drop["Stat2Max"] != row.rowid
+        assert tf_data.get_translation(["test_quantifier_mod_value_to_item_class"], [index]) == [
             "Item class: %s" % row["Name"],
         ]
-
-        assert tf_data.get_translation(tags, values) == result, "normal failed"
 
     def test_quantifier_tempest_mod_text(self, tf_data, rr):
         rr["Mods.dat"].build_index("Id")
@@ -794,6 +793,33 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(monkeypatch):
             file.get_translation(["a"], [123])
         with pytest.raises(ValueError, match="ambiguous"):
             file.get_translation(["a"], [234])
+
+
+def test_poe2_drop_choices_are_not_item_class_rows(monkeypatch):
+    class Reader(dict):
+        specification = Specification(2)
+
+    reader = Reader()
+    reader.specification.poe2_patch = (1, 0, 0, 1)
+    reader["ItemClasses.dat64"] = [{"Id": "LifeFlask", "Name": "Life Flasks"}]
+    stat = {"Id": "unique_map_boss_class_of_rare_items_to_drop"}
+    row = {"Stat2": stat, "Stat2Min": 0, "Stat2Max": 0}
+    reader["Mods.dat64"] = [
+        {**row, "Id": "DarkshrineDrop5RareAmulets_"},
+        {**row, "Id": "DarkshrineDrop5RareRings", "Stat2Max": 23},
+        {**row, "Id": "DarkshrineDrop5RareWands", "Stat2": None},
+    ]
+    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
+    with translations.use_translation_quantifiers({}):
+        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        file = translations.TranslationFile()
+        file.read(
+            'description\n 2 a b\n 1\n # # "{0} Rare {1}" mod_value_to_item_class 2\n'.encode(
+                "utf-16"
+            )
+        )
+        assert file.get_translation(["a", "b"], [5, 0]) == ["5 Rare Amulets"]
+        assert file.get_translation(["a", "b"], [5, 1]) == ["5 Rare &lt;item class 1&gt;"]
 
 
 def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(monkeypatch):

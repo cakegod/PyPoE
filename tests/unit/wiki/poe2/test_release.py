@@ -243,6 +243,27 @@ def test_liquid_emotion_merge_only_extends_an_exact_intro():
     ) == base.text.replace("mushrune, ", "")
 
 
+@pytest.mark.parametrize(
+    ("old", "refresh"),
+    [
+        ("(10—20)% increased Armour", True),
+        ("(12—18)% increased Armour", False),
+        ("(10—20)% increased Armour (legacy)", False),
+        ("(10—20)% increased [[Armour]]", False),
+        ("(10—20)% increased Attack Speed", False),
+        ("#% increased Armour", False),
+    ],
+)
+def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(old, refresh):
+    prefix = (
+        "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
+        "|tags=mushrune|description=Intro<br><br>Ruby: "
+    )
+    source = Projection("items", "Ire", prefix + "(12-18)% increased Armour}}")
+    base = Snapshot("Ire", 5, 6, prefix + old + "}}\nHistory", "now")
+    assert source.merge(base) == (source.text + "\nHistory" if refresh else base.text)
+
+
 def test_passive_without_stats_cannot_erase_an_editor_description():
     base = Snapshot(
         "Passive Skill:X", 7, 9, "{{Passive skill|id=X|stat_text=Manual}}", "now", 10002

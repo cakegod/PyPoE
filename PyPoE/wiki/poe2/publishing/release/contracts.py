@@ -13,6 +13,7 @@ from PyPoE.wiki.poe2.publishing.article_review import (
     merge_gem,
     require_editable_article,
 )
+from PyPoE.wiki.poe2.publishing.release.tooltips import TOOLTIPS, TooltipReview
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 
 
@@ -45,7 +46,7 @@ class Family:
             # CurrencyItems can supply only the introductory sentence of an
             # editor's tooltip. A new field is useful, replacing the whole
             # existing parameter would lose lists, links and annotations.
-            keys.difference_update(before.keys() & {"description", "help_text", "flavour_text"})
+            keys.difference_update(before.keys() & set(TOOLTIPS))
             keys = {
                 key
                 for key in keys
@@ -139,7 +140,7 @@ class Projection:
             )
         return self.topic, self.internal_name or self.title
 
-    def merge(self, base: Snapshot) -> str:
+    def merge(self, base: Snapshot, *, tooltips: TooltipReview | None = None) -> str:
         """Update only a positively identified template in its real namespace."""
         family = FAMILIES[self.topic]
         if self.hold or self.local_only:
@@ -221,17 +222,7 @@ class Projection:
         owned = family.owned(before, after)
         if self.topic == "items":
             owned.update(self.cleared)
-            # Repair the intro-only export without replacing an editor's
-            # outcomes, comments, intentional blank or different introduction.
-            intro, separator, outcomes = after.get("description", "").partition("<br><br>")
-            if (
-                "mushrune" in after.get("tags", "").split(", ")
-                and intro
-                and separator
-                and outcomes
-                and before.get("description") == intro
-            ):
-                owned.add("description")
+            owned.update((tooltips or TooltipReview()).updates(before, after))
         return target.merge(source, owned)
 
 

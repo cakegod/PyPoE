@@ -113,6 +113,7 @@ class ReleaseLog(ExitStack):
 
     def propose(self, change: Change) -> bool:
         base = change.base
+        previous = self.last.get(change.title)
         if change.tooltip_diff:
             self.note(
                 change.topic,
@@ -124,6 +125,16 @@ class ReleaseLog(ExitStack):
                 diff=change.tooltip_diff,
             )
         if change.source and not change.edits_text and not change.uploads:
+            if previous and previous.get("script_error") and previous.get("saved") == base.revision:
+                self.note(
+                    change.topic,
+                    "error",
+                    base.title,
+                    f"Saved revision {base.revision} was listed under Pages with script errors. "
+                    "Check the rendered page and Cargo indexing before continuing.",
+                    revision=base.revision,
+                )
+                return False
             if change.artwork_notes:
                 self.note(
                     change.topic,
@@ -138,7 +149,6 @@ class ReleaseLog(ExitStack):
             self.baseline.confirm(change.source, base)
             self.note(change.topic, "current", change.title, revision=base.revision)
             return False
-        previous = self.last.get(change.title)
         if change.source and change.source.identity in self.baseline.records:
             if reason := self.baseline.conflict(change.source, base, change.text):
                 self.note(change.topic, "conflict", base.title, reason, revision=base.revision)
@@ -198,6 +208,7 @@ class ReleaseLog(ExitStack):
             "revision": base.revision,
             "after": content_digest(change.text),
             "saved": saved.revision if saved else None,
+            **({"script_error": True} if script_error else {}),
         }
         self.plan.flush()
         _append(self.journal, entry)

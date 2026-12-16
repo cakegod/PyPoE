@@ -377,6 +377,9 @@ class Shell(TerminalApp):
         if self.gems and not self.session.names:
             self.gems.invalidate()
         self.update_home("Preferences saved." if menu and menu.saved else "")
+        self.notice.refresh()
+        self.warning.refresh()
+        self.login_status.refresh()
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)

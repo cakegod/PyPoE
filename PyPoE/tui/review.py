@@ -21,11 +21,13 @@ from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
     NavigationLabel,
+    appearance_changed,
+    remember_appearance,
     semantic_color,
 )
 from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
-from PyPoE.tui.icons import icon_slot, icon_style
+from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import LIVE_WIKI
 from PyPoE.wiki.poe2.publishing.release import TOPICS
@@ -346,17 +348,14 @@ class ReviewScreen(Screen[None]):
 
     def on_mount(self) -> None:
         self.bundle_policy = self.app.session.artwork_download
-        self.icons = icon_style()
-        self.theme = self.app.theme
+        remember_appearance(self)
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
             self.batch_actions.focus()
 
     def on_screen_resume(self) -> None:
-        if self.is_mounted and (self.icons != icon_style() or self.theme != self.app.theme):
-            self.icons = icon_style()
-            self.theme = self.app.theme
+        if self.is_mounted and appearance_changed(self):
             self.header.refresh_icon()
             self.status.refresh()
             self.action_page(0, index=self.results.highlighted or 0)

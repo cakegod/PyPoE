@@ -11,9 +11,8 @@ from typing import Literal
 
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
-from PyPoE.tui.chrome import NavigationLabel, topic_kind
+from PyPoE.tui.chrome import NavigationLabel, appearance_changed, topic_kind
 from PyPoE.tui.controls import Confirm
-from PyPoE.tui.icons import icon_style
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
@@ -378,9 +377,12 @@ class History(Choices):
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
 
     def on_screen_resume(self) -> None:
-        if self.icons != icon_style() or self.theme != self.app.theme:
-            self.labels.clear()
-        super().on_screen_resume()
+        if not appearance_changed(self):
+            return
+        self.labels.clear()
+        self.header.refresh_icon()
+        self.status.refresh()
+        self.refresh_choices()
 
     def set_root(self, path: Path | None) -> None:
         if path is not None:

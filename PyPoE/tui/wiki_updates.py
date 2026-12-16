@@ -21,13 +21,15 @@ from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
     NavigationLabel,
+    appearance_changed,
     destination_kind,
     navigation_label,
+    remember_appearance,
     topic_kind,
 )
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
-from PyPoE.tui.icons import icon_slot, icon_style
+from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
@@ -272,9 +274,7 @@ class WikiUpdates(Choices):
         if self.section == "compare" and self.app.session.source.game != 2:
             self.dismiss()
         elif hasattr(self, "actions"):
-            if self.icons != icon_style() or self.theme != self.app.theme:
-                self.icons = icon_style()
-                self.theme = self.app.theme
+            if appearance_changed(self):
                 self.header.refresh_icon()
                 self.status.refresh()
             self.refresh_choices()
@@ -400,8 +400,7 @@ class WikiTask(Screen[str | None]):
         return folder
 
     def on_mount(self) -> None:
-        self.icons = icon_style()
-        self.theme = self.app.theme
+        remember_appearance(self)
         self.refresh_mode()
         if (
             self.direct
@@ -415,11 +414,10 @@ class WikiTask(Screen[str | None]):
             return
         source = self.app.session.source
         changed_source = self.source.language != source.language and self.source.game == source.game
-        if changed_source or self.icons != icon_style() or self.theme != self.app.theme:
+        appearance = appearance_changed(self)
+        if changed_source or appearance:
             current = self.actions.highlighted_option
             self.source = source
-            self.icons = icon_style()
-            self.theme = self.app.theme
             self.header.refresh_icon()
             self.status.refresh()
             self.refresh_mode(current.id if current and current.id else "run")

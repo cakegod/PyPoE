@@ -28,7 +28,9 @@ from PyPoE.tui.choices import ChoiceList, matches_query
 from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
+    appearance_changed,
     navigation_label,
+    remember_appearance,
     resource_label,
     semantic_color,
 )
@@ -230,9 +232,7 @@ class Browser(Screen[None]):
             self.remember()
             self.reload(position=self.app.session.positions[self.key])
             return
-        if self.icons != icon_style() or self.theme != self.app.theme:
-            self.icons = icon_style()
-            self.theme = self.app.theme
+        if appearance_changed(self):
             self.header.refresh_icon()
             self.status.refresh()
             selected = self.matches.highlighted
@@ -249,8 +249,7 @@ class Browser(Screen[None]):
             if self.app.gems:
                 self.app.gems.invalidate()
         self.generation += 1
-        self.icons = icon_style()
-        self.theme = self.app.theme
+        remember_appearance(self)
         self.show_results()
         self.rows.clear()
         self.loaded = False

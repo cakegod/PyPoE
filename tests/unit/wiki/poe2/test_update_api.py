@@ -510,3 +510,40 @@ def test_wiki_wide_image_match_must_return_requested_digest(monkeypatch):
     response["warnings"] = {"allimages": "Invalid parameter"}
     with pytest.raises(ValueError, match="checksum"):
         api.image_for_sha1(digest)
+
+
+def test_image_index_follows_continuation_and_uses_display_names(monkeypatch):
+    api = WikiAPI()
+    api.list_limit = 5000
+    more = {"aicontinue": "Second_file.png", "continue": "-||"}
+    replies = [
+        {
+            "batchcomplete": True,
+            "query": {"allimages": [{"ns": 6, "title": "File:" + name, "sha1": digest}]},
+        }
+        for name, digest in [("First.png", "a" * 40), ("Second file.png", "b" * 40)]
+    ]
+    replies[0]["continue"] = more
+    request = Mock(side_effect=replies)
+    monkeypatch.setattr(api, "_request", request)
+    assert api.image_index() == {"First.png": "a" * 40, "Second file.png": "b" * 40}
+    request.assert_called_with(
+        "GET", action="query", list="allimages", aiprop="sha1", ailimit=5000, **more
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"warnings": {"api": "truncated"}},
+        {"batchcomplete": False},
+        {"continue": {}},
+        {"query": {"allimages": [{"ns": 6, "title": "File:Incomplete.png"}]}},
+    ],
+)
+def test_image_index_rejects_incomplete_results(monkeypatch, bad):
+    api = WikiAPI()
+    result = {"batchcomplete": True, "query": {"allimages": []}, **bad}
+    monkeypatch.setattr(api, "_request", Mock(return_value=result))
+    with pytest.raises(ValueError, match="image"):
+        api.image_index()

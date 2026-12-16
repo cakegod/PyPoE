@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import time
 from collections.abc import Iterable, Iterator
 from contextvars import ContextVar
@@ -426,6 +427,53 @@ class WikiAPI:
         if hashlib.sha1(data, usedforsecurity=False).hexdigest() != expected:
             raise ValueError("Wiki image changed during comparison")
         return bytes(data)
+
+    def image_index(self) -> dict[str, str]:
+        """Current local files by display name, for one large artwork preview."""
+        images: dict[str, str] = {}
+        more: dict = {}
+        seen = set()
+        while True:
+            report_progress("Indexing wiki artwork", len(images), unit="files")
+            result = self._request(
+                "GET",
+                action="query",
+                list="allimages",
+                aiprop="sha1",
+                ailimit=self.list_limit,
+                **more,
+            )
+            rows = result.get("query", {}).get("allimages")
+            if (
+                result.get("warnings")
+                or result.get("batchcomplete") is not True
+                or not isinstance(rows, list)
+            ):
+                raise ValueError("Incomplete wiki image index. Run again.")
+            for row in rows:
+                title, digest = row.get("title"), row.get("sha1")
+                if (
+                    row.get("ns") != 6
+                    or not isinstance(title, str)
+                    or not title.startswith("File:")
+                    or not title[5:]
+                    or title[5:] in images
+                    or not isinstance(digest, str)
+                    or not re.fullmatch("[0-9a-f]{40}", digest)
+                ):
+                    raise ValueError("Unexpected wiki image index entry. Run again.")
+                images[title[5:]] = digest
+            if "continue" not in result:
+                return images
+            more = result["continue"]
+            if (
+                not isinstance(more, dict)
+                or set(more) != {"continue", "aicontinue"}
+                or not all(isinstance(v, str) and v for v in more.values())
+                or more["aicontinue"] in seen
+            ):
+                raise ValueError("Invalid wiki image continuation. Run again.")
+            seen.add(more["aicontinue"])
 
     def image_for_sha1(self, digest: str) -> str | None:
         """Find one current local wiki image with these exact bytes, independent of title."""

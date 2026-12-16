@@ -39,6 +39,9 @@ class ReleaseArtwork:
             yield from candidates
             return
         report_progress("Checking article artwork", 0, len(articles), "articles")
+        # High-limit readers can list thousands of files per request. Never
+        # reuse this preview index for publication or across comparisons.
+        image_index = {} if not log.publish and self.writer.api.list_limit == 5000 else None
         plan, self.digest = stage_assets(
             self.writer.api,
             self.root,
@@ -51,6 +54,7 @@ class ReleaseArtwork:
                 for c in articles
                 if c.shared_icon or c.reuse_icon
             },
+            image_index=image_index,
             allow_download=self.allow_download,
             log=lambda _: None,
         )
@@ -68,6 +72,10 @@ class ReleaseArtwork:
         # Multiple articles may have the same default image under different
         # filenames. Look up each missing inventory image just once.
         existing: dict[str, str | None] = {}
+        if image_index:
+            log.metadata["artwork"]["indexed_images"] = len(image_index)
+            for name, digest in image_index.items():
+                existing.setdefault(digest, name)
         for change in candidates:
             if change.topic not in ARTWORK_TOPICS:
                 yield change
@@ -121,9 +129,9 @@ class ReleaseArtwork:
                         "flask",
                     }:
                         digest = row["sha1"]
-                        if digest not in existing:
+                        if not image_index and digest not in existing:
                             existing[digest] = self.writer.api.image_for_sha1(digest)
-                        if target := existing[digest]:
+                        if target := existing.get(digest):
                             try:
                                 if icon_filename(target) != target or target == name:
                                     raise ValueError("Check the existing wiki filename")

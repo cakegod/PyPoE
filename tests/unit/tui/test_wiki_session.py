@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.tui.session import ReaderLogin, Session
-from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal
+from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
 
 
 @pytest.fixture
@@ -290,10 +290,15 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_
     }
     with pytest.raises(ValueError, match=r"not approved|confirmed review"):
         channel.exchange("upload", packet)
+    reader.api._reader = "Alice"
+    reader.api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(reader.api)
     reader.api._request.return_value = {
         "query": {"userinfo": {"name": "Alice"}, "tokens": {"csrftoken": "private"}}
     }
-    channel.exchange("GET", {"action": "query", "meta": "tokens|userinfo", "assert": "user"})
+    response = channel.exchange(
+        "GET", {"action": "query", "meta": "tokens|userinfo", "assert": "user"}
+    )
+    assert response["query"]["tokens"]["csrftoken"] == "job"
     for wrong in (
         {"filename": "Other.png"},
         {"build": "1.0.0.0"},
@@ -307,3 +312,6 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_
     with pytest.raises(ValueError, match=r"not approved|confirmed review"):
         channel.exchange("upload", packet)
     reader.api.upload_png.assert_called_once_with("Town.png", data, build)
+    reader.api._request.assert_called_once_with(
+        "GET", action="query", meta="tokens|userinfo", **{"assert": "user"}
+    )

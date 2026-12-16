@@ -242,6 +242,9 @@ def test_pinned_mod_release(client, tmp_path):
     assert not inventory.failures
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
     assert len(mods) == 18697
+    assert not {p.title: p.hold for p in mods.values() if p.hold}
+    assert sum(bool(p.local_only) for p in mods.values()) == 17
+    assert len(inventory.sources["mods"]["placeholder_names"]) == 107
     for implicit, effect in (
         ("BucklerImplicitDisplayParry1", "ParryPlayer"),
         ("ShieldImplicitDisplayRaiseShield1", "ShieldBlockPlayer"),
@@ -263,11 +266,14 @@ def test_pinned_mod_release(client, tmp_path):
     implicits = {
         mod["Id"] for base in context.rr["BaseItemTypes.dat"] for mod in base["Implicit_Mods"]
     }
-    assert all(not mods[key].hold for key in implicits)
+    assert all(not mods[key].local_only for key in implicits)
     for row in context.rr["Mods.dat"]:
         page = mods[row["Id"]]
         fields = ArticleTemplate.read(page.text, "Mod").fields
         assert fields["id"] == row["Id"]
+        if row["Name"] == "TBD":
+            assert "name" not in fields
+        assert bool(page.local_only) == ("[DNT-UNUSED]" in page.text)
         assert int(fields["required_level"]) == row["Level"]
         assert int(fields.get("max_level", 100)) == row["MaxLevel"]
         declared = [stat["Id"] for stat in row["ModType"]["Stat"]]

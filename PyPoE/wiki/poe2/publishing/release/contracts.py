@@ -123,6 +123,7 @@ class Projection:
     hold: str = ""
     match_only: bool = False
     cleared: frozenset[str] = frozenset()
+    local_only: str = ""
 
     @property
     def identity(self) -> tuple[str, str]:
@@ -136,8 +137,8 @@ class Projection:
     def merge(self, base: Snapshot) -> str:
         """Update only a positively identified template in its real namespace."""
         family = FAMILIES[self.topic]
-        if self.hold:
-            raise ValueError(self.hold)
+        if self.hold or self.local_only:
+            raise ValueError(self.hold or self.local_only)
         if base.namespace != family.namespace or base.model != "wikitext" or not family.template:
             raise ValueError("Unexpected target namespace or content model")
         if self.topic == "uniques":

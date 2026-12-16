@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PyPoE.cli.frontend import main_cli
+from PyPoE.export.batch import PageDigest, capture_pages, encode_page
 from PyPoE.wiki.page_stream import write_page_list
-from PyPoE.wiki.poe2.batch import PageDigest, capture_pages, encode_page
 
 CACHE_ROOT = Path(".cache/pypoe2")
 

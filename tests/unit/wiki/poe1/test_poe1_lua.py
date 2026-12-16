@@ -32,14 +32,11 @@ def test_minimap_modules_keep_file_and_result_order(monkeypatch):
 
     rows, lookup = parser.main(Namespace())
 
-    assert rows["out_file"] == "minimap_icons.lua"
-    assert lookup == {
-        "text": 'local data = {\n\tportal = 5, \n\t["new-waypoint"] = 5, \n}\nreturn data',
-        "out_file": "minimap_icons_lookup.lua",
-        "wiki_page": [{"page": "Module:Minimap/minimap_icons_lookup", "condition": None}],
-        "wiki_message": "Minimap data exporter",
-        "data_pages": None,
-    }
+    assert rows.out_file == "minimap_icons.lua"
+    assert lookup.text == 'local data = {\n\tportal = 5, \n\t["new-waypoint"] = 5, \n}\nreturn data'
+    assert lookup.out_file == "minimap_icons_lookup.lua"
+    assert lookup.titles == ("Module:Minimap/minimap_icons_lookup",)
+    assert lookup.game == 1 and not lookup.related
 
 
 def test_harvest_extra_page_is_nested_under_module_target(monkeypatch):
@@ -58,14 +55,8 @@ def test_harvest_extra_page_is_nested_under_module_target(monkeypatch):
 
     (result,) = parser.main(Namespace())
 
-    assert result["wiki_page"] == [
-        {
-            "page": "Module:Harvest/harvest_crafting_options",
-            "condition": None,
-            "data_pages": ["Template:Harvest/cargo/harvest_crafting_options/store_data_1"],
-        }
-    ]
-    assert result["data_pages"] is None
+    assert result.titles == ("Module:Harvest/harvest_crafting_options",)
+    assert result.related == ("Template:Harvest/cargo/harvest_crafting_options/store_data_1",)
 
 
 def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(monkeypatch):
@@ -86,18 +77,18 @@ def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(monkeypatch):
 
     results = parser.main(Namespace())
 
-    assert [r["out_file"] for r in results] == [
+    assert [r.out_file for r in results] == [
         "monster_packs.lua",
         "necropolis_packs.lua",
         "necropolis_pack_lookup.lua",
     ]
-    assert results[1]["wiki_page"] == [{"page": "Module:Necropolis_packs/data", "condition": None}]
-    assert 'description = "One\\n* Two"' in results[1]["text"]
-    assert "leader =" not in results[1]["text"]
+    assert results[1].titles == ("Module:Necropolis_packs/data",)
+    assert 'description = "One\\n* Two"' in results[1].text
+    assert "leader =" not in results[1].text
     pack["PackLeader2"] = "One\n<white>{Heading}\nPack Leader\n\nDetail\n<red>{Last}"
     assert (
         'leader = "One\\n* {{c|white|Heading}}\\nPack Leader\\n\\n** Detail\\n** {{c|red|Last}}"'
-        in parser.main(Namespace())[1]["text"]
+        in parser.main(Namespace())[1].text
     )
 
 
@@ -123,7 +114,7 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(monkeypatc
     cache = {"stat_descriptions.csd": SimpleNamespace(get_translation=translate)}
     monkeypatch.setattr(parser, "tc", cache, raising=False)
     monkeypatch.setattr(parser, "rr", tables, raising=False)
-    modules = {page["out_file"]: page["text"] for page in parser.main(Namespace())}
+    modules = {page.out_file: page.text for page in parser.main(Namespace())}
     assert 'stat_text = "example"' in modules["heist_npcs.lua"]
     stats = " ".join(modules["heist_npc_stats.lua"].split())
     assert stats.count('npc_id = "Npc"') == 2

@@ -12,7 +12,7 @@ from contextlib import redirect_stdout
 from dataclasses import dataclass
 
 from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki.poe2 import batch
+from PyPoE.export import batch
 
 # Compare on the same host and input before attributing a slowdown to code.
 BASELINE_CPU = 31.973

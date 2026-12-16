@@ -3,14 +3,13 @@ from typing import cast
 from unittest.mock import Mock
 
 from PyPoE.cli.commands import gem_audit
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems import checks, projection
 from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.items import ItemWikiCondition
-from PyPoE.wiki.poe2.page_results import PageResult
 
 
 def row(**fields: object) -> DatRecord:
@@ -106,22 +105,24 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
         assert bases == [base]
         assert options.gem_inventory and options.include_gems and not options.store_images
         options.skill_diagnostics["test"] += 1
-        return [
-            PageResult(
-                ItemWikiCondition(
-                    {
-                        "metadata_id": base["Id"],
-                        "name": "Shared",
-                        "class_id": cls,
-                        "skill_id": "SharedPlayer",
-                        "gem_format": 1,
-                        "gem_effect_id": key,
-                    },
-                    options,
-                )
+        result = ExporterResult()
+        for key in ("A", "B"):
+            result.add_template(
+                2,
+                "gem",
+                {
+                    "metadata_id": base["Id"],
+                    "name": "Shared",
+                    "class_id": cls,
+                    "skill_id": "SharedPlayer",
+                    "gem_format": 1,
+                    "gem_effect_id": key,
+                },
+                options,
+                title="Shared",
+                out_file=key,
             )
-            for key in ("A", "B")
-        ]
+        return result
 
     builder.build.side_effect = render
     monkeypatch.setattr(projection, "BuilderCommand", lambda *a: builder)

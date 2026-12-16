@@ -1,13 +1,14 @@
 import hashlib
 import json
-from argparse import Namespace
 from types import SimpleNamespace
 
 import pytest
 
+from PyPoE.export import batch as batch
+from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BatchJob, BuilderCommand
-from PyPoE.wiki.poe2 import batch as batch
-from PyPoE.wiki.poe2.page_results import ExporterResult, PageCandidate, PageResult
+from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.poe2.uniques import UniquesParser
 
 
@@ -16,8 +17,8 @@ def run_batch(monkeypatch, tmp_path):
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
 
     def run(*builders, fail_fast=False):
-        command = batch.AllCommandHandler(builders)
-        return command.run(Namespace(wiki_titles=None, fail_fast=fail_fast))
+        command = batch.Batch(builders)
+        return command.run(fail_fast=fail_fast)
 
     return run
 
@@ -75,17 +76,22 @@ def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, ca
 def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, fail_fast):
     calls = []
 
-    class BrokenPage(PageResult):
-        def render(self):
-            raise ValueError("bad page")
-
     class Broken:
         def __init__(self, **kwargs):
             self.rr = {"Table.dat": SimpleNamespace(table_data=[0, 1, 2])}
 
         def by_rowid(self, args):
             calls.append((args.start, args.end))
-            return [BrokenPage("") if args.start == 0 else PageResult("OK")]
+            result = ExporterResult()
+            result.add_template(
+                2,
+                "area",
+                {"id": "test"},
+                BuilderOptions(format="broken" if args.start == 0 else "template"),
+                title="Area:Test",
+                out_file="test.txt",
+            )
+            return result
 
     class Next:
         def __init__(self, **kwargs):
@@ -102,7 +108,9 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
         )
         == 1
     )
-    assert "Failed to render a page: bad page" in capsys.readouterr().err
+    assert (
+        "Failed to render Area:Test: ValueError: Unknown output format" in capsys.readouterr().err
+    )
     assert calls == ([(0, 2)] if fail_fast else [(0, 2), (2, 3), "next"])
 
 
@@ -130,13 +138,12 @@ def test_batch_hashes_the_exact_stream_written_to_disk(run_batch, tmp_path, caps
             pass
 
         def build(self, args):
-            yield PageResult("ü", candidates=(PageCandidate("é"), PageCandidate("Skill:Test")))
+            yield Draft("items", "é", "ü", alternatives=("Skill:Test",))
 
     job = BatchJob("unicode", BuilderCommand(Source, Source.build))
     output = tmp_path / "output"
-    args = Namespace(wiki_titles=None, output_dir=output, fail_fast=True)
     with batch.capture_pages() as digest:
-        assert batch.AllCommandHandler([job]).run(args) == 0
+        assert batch.Batch([job]).run(directory=output, fail_fast=True) == 0
     stream = (output / "pages.stream").read_bytes()
     assert digest.pages == 2
     assert digest.byte_count == len(stream)
@@ -156,8 +163,7 @@ def test_batch_hashes_the_exact_stream_written_to_disk(run_batch, tmp_path, caps
 def test_nonempty_output_directory_preserves_console_state(run_batch, tmp_path, monkeypatch):
     monkeypatch.setattr(batch.diagnostics, "quiet", False)
     (tmp_path / "existing").touch()
-    args = Namespace(wiki_titles=None, output_dir=tmp_path, fail_fast=True)
-    assert batch.AllCommandHandler([]).run(args) == 1
+    assert batch.Batch([]).run(directory=tmp_path, fail_fast=True) == 1
     assert not batch.diagnostics.quiet
 
 
@@ -171,7 +177,7 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
             pass
 
         def build(self, args):
-            yield PageResult("draft", candidates=tuple(PageCandidate(title) for title in names))
+            yield Draft("items", names[0], "draft", alternatives=tuple(names[1:]))
 
     job = BatchJob("sample", BuilderCommand(Source, Source.build))
     monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda: (job,))
@@ -209,7 +215,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
         def build(self, args):
             assert args.exclude_gems
             result = ExporterResult(
-                [PageResult("Data", draft_name="Ring (A)", hold="Missing tags")]
+                [Draft("items", "Ring (A)", "Data", match_only=True, hold="Missing tags")]
             )
             result.skipped.append(("Other", "Unsupported"))
             return result
@@ -222,8 +228,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
         monkeypatch.setattr(batch.PageFiles, "write", fail)
     job = BatchJob("items", BuilderCommand(Source, Source.build))
     output = tmp_path / "drafts"
-    args = Namespace(wiki_titles=None, output_dir=output, fail_fast=True)
-    assert batch.AllCommandHandler([job]).run(args) == int(broken)
+    assert batch.Batch([job]).run(directory=output, fail_fast=True) == int(broken)
     report = json.loads((output / "report.json").read_text())
     assert report["execution_complete"] is not broken and not report["coverage_complete"]
     if not broken:
@@ -233,3 +238,26 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
         assert (output / "pages.stream").read_bytes() == batch.encode_page("", b"Data")
         counts = report["jobs"][0]["counts"]
         assert counts["held"] == counts["local_drafts"] == counts["skipped"] == 1
+
+
+def test_poe1_batch_uses_its_own_namespace_and_includes_gems(tmp_path, exporter_cli, monkeypatch):
+    class Source:
+        def __init__(self, base_path, parsed_args, context):
+            assert context.game == parsed_args.game == 1
+            assert parsed_args.include_gems and not parsed_args.exclude_gems
+
+        def build(self, args):
+            return [Draft("skills", "Skill:Example", "Skill data", game=1)]
+
+    job = BatchJob("items", BuilderCommand(Source, Source.build))
+    monkeypatch.setattr("PyPoE.export.jobs.poe1_jobs", lambda: (job,))
+    folder = tmp_path / "drafts"
+    result = exporter_cli(
+        "batch", "export", "--game", "1", "--data-dir", tmp_path, "--output-dir", folder
+    )
+    assert result.returncode == 0, result.stderr
+    assert "PoE 1 builder summary" in result.stdout
+    assert "Not run" not in result.stdout
+    report = json.loads((folder / "report.json").read_text())
+    assert report["coverage_complete"] and not report["excluded"]
+    assert report["jobs"][0]["counts"]["blocked"] == 0

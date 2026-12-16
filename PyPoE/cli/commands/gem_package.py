@@ -2,9 +2,7 @@
 
 import argparse
 import json
-from collections.abc import Callable
 from contextlib import nullcontext
-from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -29,12 +27,10 @@ from PyPoE.support.diagnostics import console, review
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import decode_dds
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
-from PyPoE.wiki.poe2.gems.checks import finding_label
-from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, gem_name
-from PyPoE.wiki.poe2.gems.projection import check_gem_page, source_variants
-from PyPoE.wiki.poe2.gems.source import gem_name_matches, gem_variants, select_gem
+from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
+from PyPoE.wiki.poe2.gems.projection import build_gem_drafts
+from PyPoE.wiki.poe2.gems.source import gem_variants
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.parser import WikiCondition
 
 
 def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
@@ -63,72 +59,6 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
         add_read_language(parser)
         parser.set_defaults(allow_download=False)
     parser.set_defaults(func=export_gem_package, needs_config=True)
-
-
-def _finding_text(finding) -> str:
-    reason = finding.get("message") or finding_label(finding["check"])
-    if owner := finding.get("owner"):
-        reason += f" ({owner})"
-    if levels := finding.get("levels"):
-        reason += ": " + ", ".join(map(str, levels))
-    return reason
-
-
-def build_gem_drafts(
-    command: BuilderCommand,
-    source,
-    args: BuilderOptions,
-    *,
-    on_review: Callable[[str], None] = review,
-):
-    """Select the same variants for CLI export and the reusable TUI reader."""
-    base, match_base = select_gem(source.rr, args.gem, args.effect)
-    variants = source_variants(
-        source.rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ())
-    )
-    # Select from the source, not the output being checked. An omitted or
-    # mislabelled sibling must not turn a partial result into a cache hit.
-    expected: set[str | None] = {
-        key
-        for key, (_, variant) in variants.items()
-        if (not args.effect or game_id(variant["GrantedEffect"]) == args.effect)
-        and (match_base or gem_name_matches(args.gem.casefold(), gem_name(variant["Name"]), base))
-    }
-    if not variants:
-        expected.add(None)  # Uncut gems have no effect.
-    evidence = {}
-    args = replace(args, section_sources=evidence)
-    pages = command.build(source, args, [base])
-    selected = []
-    seen = set()
-    for page in pages:
-        if not isinstance(page.text, WikiCondition):
-            raise ValueError("Gem builder did not produce Item arguments")
-        data = dict(page.text.data)
-        key = data.get("gem_effect_id")
-        if key in variants and key not in expected:
-            continue
-        record, _ = check_gem_page(source, base, variants, page, evidence)
-        key = record["variant"]
-        if key in seen or key not in expected:
-            raise ValueError(f"Unexpected or duplicate gem variant {key!r}")
-        seen.add(key)
-        label = f"{record['name']} ({key or record['id']})"
-        reasons = []
-        if internal := record.get("internal_reason"):
-            reasons.append(internal)
-        for finding in record["findings"]:
-            if finding["severity"] == "error":
-                raise ValueError(f"{label}: {_finding_text(finding)}")
-            reasons.append(_finding_text(finding))
-        if reasons:
-            on_review(f"{label} · {'; '.join(reasons)}")
-        selected.append(data)
-    if not selected:
-        raise ValueError(f"No exportable gem infobox for {args.gem!r}")
-    if missing := expected - seen:
-        raise ValueError(f"Missing gem variants: {sorted(map(str, missing))}")
-    return base, selected
 
 
 def _export_all(context: DataContext, output: Path, digest: str, debug: bool) -> int:
@@ -201,7 +131,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
         for message in reviews:
             review(message)
         if temp is None:
-            text = "\n\n".join(format_item_infobox(data).rstrip() for data in selected)
+            text = "\n\n".join(page.text.rstrip() for page in selected)
             if version and query and not reviews:
                 gem_cache.store(root, version, {query: text})
             write_output(text, target, overwrite=False)
@@ -233,7 +163,8 @@ def export_gem_package(args: argparse.Namespace) -> int:
                 "effect": owner,
             }
 
-        for data in selected:
+        for page in selected:
+            data = dict(page.fields or {})
             skill_id = data.get("skill_id")
             # Bound gems omit the runtime ": {0}" suffix from their display name.
             variant = next(

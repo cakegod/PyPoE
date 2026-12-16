@@ -3,10 +3,9 @@ from typing import cast
 
 import pytest
 
-from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.wiki.poe2.gems.source import gem_names, select_gem
-from PyPoE.wiki.poe2.items import ItemWikiCondition
+from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 
 class Record(dict):
@@ -62,9 +61,9 @@ def test_selects_distinct_gem_ids_and_named_variants():
 
 def test_gem_item_condition_renders_compact_wikitext():
     fields = {"name": "Gem", "gem_format": 1, "gem_levels": "\nlevel; cost_amounts\n1; 0"}
-    card = ItemWikiCondition(fields, BuilderOptions(format="template"))
-    assert card.render().startswith("{{Item\n|gem_format = 1\n|name = Gem\n")
-    assert "1     ; 0" in card.render()
+    card = format_item_infobox(fields)
+    assert card.startswith("{{Item\n|gem_format = 1\n|name = Gem\n")
+    assert "1     ; 0" in card
 
 
 def test_item_layout_is_shared_across_base_items_uniques_and_gems():
@@ -75,7 +74,7 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems():
         {"gem_format": 2, "class_id": "Active Skill Gem"},
     ):
         data = fields | extra
-        result = ItemWikiCondition(data, BuilderOptions(format="template")).render()
+        result = format_item_infobox(data)
         assert (
             f"|name = Example\n|class_id = {data['class_id']}\n|rarity_id = {data['rarity_id']}\n|required_level = 0\n"
             in result

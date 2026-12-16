@@ -241,7 +241,7 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
 def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     tables, tmp_path, exporter_cli, monkeypatch, failure
 ):
-    from PyPoE.wiki.poe2.areas import WikiCondition
+    from PyPoE.export import render
 
     common = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
     tables.add(
@@ -256,14 +256,14 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     )
     tables["MapPins.datc64"] = tables["EndgameMaps.datc64"] = []
     if failure == "render":
-        render = WikiCondition.render
+        original = render.render
 
-        def fail(condition):
-            if condition.data["id"] == "West":
+        def fail(game, kind, fields, fmt):
+            if fields["id"] == "West":
                 raise IndexError("Missing rendering data")
-            return render(condition)
+            return original(game, kind, fields, fmt)
 
-        monkeypatch.setattr(WikiCondition, "render", fail)
+        monkeypatch.setattr(render, "render", fail)
 
     target = tmp_path / "drafts"
     result = exporter_cli(

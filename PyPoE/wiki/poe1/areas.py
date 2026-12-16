@@ -1,83 +1,45 @@
-from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, project, text_of
+"""PoE 1 areas with map pins, Atlas flavour text and spawn weights."""
+
+from PyPoE.export.render import ExporterResult
+from PyPoE.wiki.columns import (
+    AREA_FLAGS,
+    AREA_LEVEL,
+    LOADING_SCREEN,
+    Column,
+    ColumnMap,
+    add_weights,
+    joined_ids,
+    name_of,
+    project,
+    text_of,
+)
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import AreaSelection
 
 __all__ = []
 
 
-class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        "main_page",
-        "release_version",
-        "screenshot_ext",
-        "vaal_area_spawn_chance",
+class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
+    _SKIP_AREAS_BY_ID = frozenset(
+        """NULL AncestralTrialTest AnyAfflictionEndgameArea
+        AnyCorruptedSideArea AnyUberTabTrial BetrayalTest BlackTest CharacterSelect Delve_Empty
+        Design DGRMulti GuildHideout__ HideoutTencentApocalypse HideoutYaochi InvasionBoss
+        Kitavafilming PersonalHideout PetFlats Programming Programming_Lite TGRMulti VFXTest""".split()
     )
 
-    NAME = "Area"
-    INDENT = 33
-
-
-class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
-    _MAPPINS_FILE_NAME = "MapPins.datc64"
-    _ATLASNODE_FILE_NAME = "AtlasNode.datc64"
-    # Unreleased or disabled areas to avoid exporting to the wiki
-    _SKIP_AREAS_BY_ID = [
-        "NULL",
-        "AncestralTrialTest",
-        "AnyAfflictionEndgameArea",
-        "AnyCorruptedSideArea",
-        "AnyUberTabTrial",
-        "BetrayalTest",
-        "BlackTest",
-        "CharacterSelect",
-        "Delve_Empty",
-        "Design",
-        "DGRMulti",
-        "GuildHideout__",
-        "HideoutTencentApocalypse",
-        "HideoutYaochi",
-        "InvasionBoss",
-        "Kitavafilming",
-        "PersonalHideout",
-        "PetFlats",
-        "Programming",
-        "Programming_Lite",
-        "TGRMulti",
-        "VFXTest",
-    ]
-
     _COPY_KEYS: ColumnMap = (
-        Column("Id", "id"),
-        Column("Name", "name", when=bool),
-        Column("Act", "act"),
-        Column("AreaLevel", "area_level", when=positive),
-        Column("MaxLevel", "level_restriction_max", when=lambda v: v < 100),
+        *AREA_LEVEL,
         Column("AreaTypeTags", "area_type_tags", joined_ids, when=bool),
         Column("TagsKeys", "tags", joined_ids, when=bool),
-        Column(
-            "LoadingScreens",
-            "loading_screen",
-            lambda v: (
-                v[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
-                if v
-                else ""
-            ),
-            when=bool,
-        ),
+        LOADING_SCREEN,
         Column(
             "Connections_WorldAreasKeys",
             "connection_ids",
-            lambda v: ", ".join(
+            lambda rows: ", ".join(
                 dict.fromkeys(
-                    [
-                        game_id(area)
-                        for area in v
-                        if game_id(area) not in AreaParser._SKIP_AREAS_BY_ID
-                    ]
-                ).keys()
+                    key for key in map(game_id, rows) if key not in AreaParser._SKIP_AREAS_BY_ID
+                )
             ),
             when=bool,
         ),
@@ -88,10 +50,7 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
         Column("FirstEntry_NPCTextAudioKey", "entry_text", text_of, when=bool),
         Column("FirstEntry_NPCsKey", "entry_npc", name_of, when=bool),
         Column("VaalArea", "vaal_area_ids", joined_ids, when=bool),
-        Column("IsMapArea", "is_map_area", when=bool),
-        Column("IsUniqueMapArea", "is_unique_map_area", when=bool),
-        Column("IsTown", "is_town_area", when=bool),
-        Column("IsHideout", "is_hideout_area", when=bool),
+        *AREA_FLAGS,
         Column("IsVaalArea", "is_vaal_area", when=bool),
         Column("IsLabyrinthArea", "is_labyrinth_area", when=bool),
         Column("IsLabyrinthAirlock", "is_labyrinth_airlock_area", when=bool),
@@ -100,60 +59,29 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
     )
 
     def export(self, parsed_args, areas):
-        r = ExporterResult()
-
-        console("Removing disabled areas...")
-        areas = [a for a in areas if game_id(a) not in self._SKIP_AREAS_BY_ID]
-        areas = [
-            a
-            for a in areas
-            if a["Name"]
-            and not a["Name"].startswith("[DNT")
-            and not a["Name"].startswith("[UNUSED")
-        ]
-        console("%s areas left for processing." % len(areas))
-
-        if not areas:
-            console(
-                "No areas found for the specified parameters. Quitting.",
-                msg=Msg.warning,
-            )
-            return r
-
-        console("Accessing additional data...")
-        self.rr[self._MAPPINS_FILE_NAME].ensure_index("WorldAreasKeys")
-        self.rr[self._ATLASNODE_FILE_NAME].ensure_index("Area2")
-        self.rr["MapSeries.dat64"].ensure_index("Id")
-        console("Found %s areas, processing..." % len(areas))
-
+        pages = ExporterResult()
+        pins = self._index_for("MapPins.datc64", "WorldAreasKeys")
+        nodes = self._index_for("AtlasNode.datc64", "Area2")
         for area in areas:
-            infobox = {}
-
-            # Copy over simple fields from the .dat64
-            infobox.update(project(area, self._COPY_KEYS))
-
-            for i, (tag, value) in enumerate(
-                zip(area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"], strict=False), start=1
-            ):
-                infobox["spawn_weight%s_tag" % i] = game_id(tag)
-                infobox["spawn_weight%s_value" % i] = value
-
-            # Flavour text
-            flavour_text = None
-            map_pins = self.rr[self._MAPPINS_FILE_NAME].index["WorldAreasKeys"].get(area)
-            if map_pins:
-                flavour_text = map_pins[0]["FlavourText"]
-            atlas_nodes = self.rr[self._ATLASNODE_FILE_NAME].index["Area2"].get(area)
-            if atlas_nodes:
-                flavour_text = atlas_nodes[0]["FlavourText"]["Text"]
-            if flavour_text:
-                infobox["flavour_text"] = flavour_text.replace("\n", "<br>").replace("\r", "")
-
-            r.add_template(
-                WikiCondition(infobox, parsed_args),
-                out_file="area_%s.txt" % infobox["id"],
-                titles=["Area:" + self._format_wiki_title(game_id(area))],
-                wiki_message="Area updater",
+            key, name = game_id(area), area["Name"]
+            if key in self._SKIP_AREAS_BY_ID or not name or name.startswith(("[DNT", "[UNUSED")):
+                continue
+            infobox = project(area, self._COPY_KEYS)
+            add_weights(infobox, "spawn", area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"])
+            flavour = None
+            if atlas := nodes.get(area):
+                flavour = atlas[0]["FlavourText"]["Text"]
+            elif pin := pins.get(area):
+                flavour = pin[0]["FlavourText"]
+            if flavour:
+                infobox["flavour_text"] = self._format_lines([flavour])
+            pages.add_template(
+                1,
+                "area",
+                infobox,
+                parsed_args,
+                title="Area:" + self._format_wiki_title(key),
+                out_file=f"area_{key}.txt",
             )
 
-        return r
+        return pages

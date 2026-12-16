@@ -15,14 +15,14 @@ def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch):
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"Armour": {"links": [("Hard", "Armour")]}})
     keywords, lookup = builder.main(Namespace())
 
-    assert keywords.candidates[0].title == "Module:Keyword/keywords"
+    assert keywords.title == "Module:Keyword/keywords"
     assert keywords.out_file == "lua_module_keywords.lua"
-    assert " ".join(keywords.render().split()) == (
+    assert " ".join(keywords.text.split()) == (
         "local data = { { id = 'Armour', title = 'Armour', desc = 'A<br>B', "
         "links = { { 'Hard', 'Armour' } }, } } return data"
     )
-    assert lookup.candidates[0].title == "Module:Keyword/keywords_lookup"
-    assert lookup.render() == "local data = {\n\tArmour = 1,\n}\nreturn data"
+    assert lookup.title == "Module:Keyword/keywords_lookup"
+    assert lookup.text == "local data = {\n\tArmour = 1,\n}\nreturn data"
 
 
 def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(monkeypatch):
@@ -65,7 +65,7 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(mon
     ]
     monkeypatch.setattr(builder, "_index_for", lambda *_: {pack: entries})
     pages = builder.main(Namespace())
-    text = " ".join(pages[0].render().split())
+    text = " ".join(pages[0].text.split())
     assert "min_count = 2, max_count = 4, boss_count = 1, boss_chance = 33" in text
     assert "area_id = 'A', name = 'One', }, { area_id = 'B', name = 'Two'" in text
     assert "weight = 0" in text and "weight = 9" not in text and "NULL" not in text
@@ -85,8 +85,8 @@ def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch):
     monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": [row]}, raising=False)
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"HitDamage": {"default": "Hit"}})
     result = builder.main(Namespace())
-    assert not result.skipped and "default = 'Hit'" in result[0].render()
-    assert "HitDamage" not in result[1].render()
+    assert not result.skipped and "default = 'Hit'" in result[0].text
+    assert "HitDamage" not in result[1].text
     row["Term"] = "Different"
     assert builder.main(Namespace()).skipped
 

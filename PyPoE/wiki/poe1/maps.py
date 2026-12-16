@@ -9,6 +9,8 @@ from typing import Literal
 from PIL import Image
 from PIL.Image import Image as PILImage
 
+from PyPoE.export.draft import Draft
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.support.diagnostics import Msg, console
@@ -16,33 +18,13 @@ from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.items import poe1_component
-from PyPoE.wiki.poe1.items import ItemsParser, WikiCondition
+from PyPoE.wiki.poe1.items import ItemsParser
 from PyPoE.wiki.poe1.lua import LuaFormatter
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ItemExclusions, Row
 
 
 def _crop_map_icon(image: PILImage) -> PILImage:
     return image.crop((0, 0, 78, 78))
-
-
-class MapItemLegacyWikiCondition(WikiCondition):
-    NAME = "Item"
-
-    def __init__(self, data, cmdargs, *args, **kwargs):
-        super().__init__(data, cmdargs, *args, **kwargs)
-
-        # These are added to COPY_KEYS
-        additional_keys = [
-            "help_text",
-            "map_guild_character",
-            "unique_map_guild_character",
-        ]
-        self.COPY_KEYS = tuple(list(self.COPY_KEYS) + additional_keys)
-
-
-class MapKeyWikiCondition(WikiCondition):
-    NAME = "Item"
 
 
 class MapsParser(ItemsParser):
@@ -429,7 +411,7 @@ class MapsParser(ItemsParser):
             self._process_base_item_type(base_item_type, infobox)
             if map_keys:
                 self._type_map_key(infobox, base_item_type)
-                condition, title = MapKeyWikiCondition, name
+                title = name
             else:
                 self._type_map(infobox, base_item_type)
                 page = self._process_name_conflicts(infobox, base_item_type, self.lang)
@@ -442,14 +424,17 @@ class MapsParser(ItemsParser):
                     infobox["unique_map_area_level"] = 67 + tier
                 # Maps drop at one tier lower, except tier 1 maps can drop early.
                 infobox["drop_level"] = 66 + tier if tier > 1 else 58
-                condition, title = MapItemLegacyWikiCondition, f"Map:{page}"
+                title = f"Map:{page}"
 
             icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
             r.add_template(
-                condition(infobox, parsed_args),
+                1,
+                "map",
+                infobox,
+                parsed_args,
+                title=title,
+                internal_name=f"{game_id(base_item_type)}#{game_id(map_series)}",
                 out_file=f"map_{name}.txt",
-                titles=[title],
-                wiki_message="Map exporter",
             )
 
             if parsed_args.store_images:
@@ -517,24 +502,23 @@ class MapsParser(ItemsParser):
     def export_map_series(self, parsed_args):
         r = ExporterResult()
 
-        r.add_result(
-            text=LuaFormatter.format_module(
-                [
-                    {
-                        "ordinal": i,
-                        "id": game_id(tier),
-                        "name": tier["Name"],
-                    }
-                    for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
-                ]
-            ),
-            out_file="map_series.lua",
-            wiki_page=[
-                {
-                    "page": "Module:Atlas/map series",
-                    "condition": None,
-                }
-            ],
+        r.append(
+            Draft(
+                "map-series",
+                "Module:Atlas/map series",
+                LuaFormatter.format_module(
+                    [
+                        {
+                            "ordinal": i,
+                            "id": game_id(tier),
+                            "name": tier["Name"],
+                        }
+                        for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
+                    ]
+                ),
+                game=1,
+                out_file="map_series.lua",
+            )
         )
 
         return r
@@ -635,15 +619,14 @@ class MapsParser(ItemsParser):
             atlas_data = self._process_atlas_nodes_old(map_series)
         console(f"Finished processing {len(atlas_data)} nodes.")
 
-        r.add_result(
-            text=LuaFormatter.format_module(atlas_data),
-            out_file="atlas_nodes_%s.lua" % game_id(map_series),
-            wiki_page=[
-                {
-                    "page": "Module:Atlas/nodes_%s" % game_id(map_series),
-                    "condition": None,
-                }
-            ],
+        r.append(
+            Draft(
+                "atlas-nodes",
+                "Module:Atlas/nodes_%s" % game_id(map_series),
+                LuaFormatter.format_module(atlas_data),
+                game=1,
+                out_file="atlas_nodes_%s.lua" % game_id(map_series),
+            )
         )
 
         return r

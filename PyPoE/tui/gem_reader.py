@@ -70,17 +70,17 @@ def _table_preview(context, name: str, game: int = 2) -> str:
 def _serve() -> None:
     from PyPoE.cli.commands.data import context_names
     from PyPoE.cli.commands.export import preview_pages
-    from PyPoE.cli.commands.gem_package import build_gem_drafts
     from PyPoE.export.context import DataContext
     from PyPoE.export.jobs import BuilderCommand
     from PyPoE.export.options import BuilderOptions
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.game.source.manifest import pinned_index_sha256
+    from PyPoE.support.diagnostics import review
     from PyPoE.support.names import matching_names
     from PyPoE.wiki.game_id import game_id
+    from PyPoE.wiki.poe2.gems.projection import build_gem_drafts
     from PyPoE.wiki.poe2.gems.source import gem_variants
-    from PyPoE.wiki.poe2.item_infobox import format_item_infobox
     from PyPoE.wiki.poe2.items import ItemsParser
 
     class PreviewItems(ItemsParser):
@@ -148,12 +148,15 @@ def _serve() -> None:
         source = sources[kind]
         if not gem:
             return preview_pages(command.build(source, args), args), ""
-        base, rows = build_gem_drafts(command, source, args)
-        text = "\n\n".join(format_item_infobox(row).rstrip() for row in rows) + "\n"
+        base, rows = build_gem_drafts(command, source, args, on_review=review)
+        text = "\n\n".join(row.text.rstrip() for row in rows) + "\n"
         icon = ""
         for variant in gem_variants(source.rr, base):
             effect = variant["GrantedEffect"]
-            if game_id(effect) == rows[0].get("skill_id") and effect["ActiveSkill"] is not None:
+            if (
+                game_id(effect) == (rows[0].fields or {}).get("skill_id")
+                and effect["ActiveSkill"] is not None
+            ):
                 icon = effect["ActiveSkill"]["Icon_DDSFile"] or ""
                 break
         return text, icon

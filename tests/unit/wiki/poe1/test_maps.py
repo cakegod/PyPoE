@@ -1,11 +1,11 @@
 """Map export cases that don't require an installed game."""
 
-from argparse import Namespace
 from types import SimpleNamespace
 
 import pytest
 
-from PyPoE.wiki.poe1.maps import MapItemLegacyWikiCondition, MapKeyWikiCondition, MapsParser
+from PyPoE.export.options import BuilderOptions
+from PyPoE.wiki.poe1.maps import MapsParser
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def parser():
 def test_map_export(
     parser, monkeypatch, tmp_path, mode, item_id, tier, color, composite, store_images
 ):
-    parser.parsed_args = Namespace(store_images=store_images)
+    parser.parsed_args = BuilderOptions(game=1, store_images=store_images)
     parser.lang = "English"
     parser._img_path = tmp_path
 
@@ -82,7 +82,6 @@ def test_map_export(
             parser, "_type_map_key", lambda data, _: data.update(map_tier=16, map_area_level=83)
         )
         expected_title = "Example"
-        expected_type = MapKeyWikiCondition
     else:
         export = parser._export_legacy_maps
         legacy_rows = [
@@ -100,7 +99,6 @@ def test_map_export(
             lambda _, row, _lang: None if row["Id"] == "duplicate" else row["Name"] + " page",
         )
         expected_title = "Map:Example page"
-        expected_type = MapItemLegacyWikiCondition
 
     if store_images:
         with pytest.warns(UserWarning, match='Missing inventory icon for "Missing"'):
@@ -108,14 +106,15 @@ def test_map_export(
     else:
         result = export(series)
 
-    assert [page["out_file"] for page in result] == ["map_Example.txt", "map_Missing.txt"]
+    assert [page.out_file for page in result] == ["map_Example.txt", "map_Missing.txt"]
     page = result[0]
-    assert isinstance(page["text"], expected_type)
-    assert page["wiki_page"] == [{"page": expected_title, "condition": page["text"]}]
+    assert page.game == 1 and page.identity == ("maps", f"{item_id}#Sample")
+    assert page.titles == (expected_title,)
     is_skipped = item_id in parser._MAPS_TO_SKIP_COMPOSITING
     icon_name = "Example" if is_skipped else "Example (Sample Series)"
     icon_field = "inventory_icon" if is_skipped else "map_series_icon"
-    fields = page["text"].data
+    fields = page.fields
+    assert fields
     assert (fields["map_tier"], fields["map_area_level"]) == (tier, 67 + tier)
     assert fields["map_series"] == "Sample Series"
     assert fields[icon_field] == icon_name

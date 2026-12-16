@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable, Mapping, MutableMapping
+from collections.abc import Callable, Mapping
 from functools import partial
 from pathlib import Path
-from typing import ClassVar, Protocol, runtime_checkable
+from typing import ClassVar
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
@@ -27,19 +27,16 @@ from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import (
     ParserPrimitives,
-    format_result_rows,
     get_language,
 )
 from PyPoE.wiki.poe1.inter_wiki import link_english
 from PyPoE.wiki.selection import Row
-from PyPoE.wiki.wikitext import TemplateMatch, find_template
+from PyPoE.wiki.wikitext import find_template
 
 __all__ = [
     "BaseParser",
     "TagHandler",
-    "WikiCondition",
     "find_template",
-    "format_result_rows",
     "make_inter_wiki_links",
     "process_keywords",
     "strip_keywords",
@@ -165,103 +162,6 @@ class TagHandler(DescriptionTags):
         "brequelmutated": partial(DescriptionTags._default_handler, tid="foulborn"),
         "legiondivergent": partial(DescriptionTags._default_handler, tid="vestigial"),
     }
-
-
-class WikiCondition:
-    COPY_KEYS: tuple[str, ...] = ()
-    COPY_MATCH: ClassVar[re.Pattern[str] | None] = None
-    COPY_CONDITIONS: ClassVar[dict[str, Callable[..., bool]]] = {}
-
-    NAME: ClassVar[str] = ""
-    MATCH: ClassVar[str | None] = None
-    INDENT: ClassVar[int] = 33
-    ADD_INCLUDE: ClassVar[bool] = False
-
-    data: MutableMapping[str, object]
-    cmdargs: BuilderOptions
-    handler: Callable[[str], str]
-    template_arguments: TemplateMatch | None
-
-    def __init__(
-        self,
-        data: MutableMapping[str, object],
-        cmdargs: BuilderOptions,
-        handler: Callable[[str], str] | None = None,
-    ) -> None:
-        self.data = data
-        self.cmdargs = cmdargs
-        self.handler = self._handler if handler is None else handler
-        self.template_arguments = None
-
-    def __call__(self, *args: object, **kwargs: object) -> str | bool:
-        page = kwargs.get("page")
-
-        if page is not None:
-            # Abuse this so it can be called as "text" and "condition"
-            if self.template_arguments is None:
-                self.template_arguments = find_template(_page_text(page), self.MATCH or self.NAME)
-                if len(self.template_arguments["texts"]) == 1:
-                    self.template_arguments = None
-                    return False
-
-                return True
-
-            for k in self.COPY_KEYS:
-                try:
-                    self.data[k] = self.template_arguments["kwargs"][k]
-                except KeyError:
-                    pass
-
-            if self.COPY_MATCH:
-                for k, v in self.template_arguments["kwargs"].items():
-                    if self.COPY_MATCH.match(k):
-                        self.data[k] = v
-
-            for k, condition in self.COPY_CONDITIONS.items():
-                if k in self.template_arguments["kwargs"] and condition(
-                    self.template_arguments["kwargs"][k], self.data.get(k, None)
-                ):
-                    self.data[k] = self.template_arguments["kwargs"][k]
-
-            prefix = ""
-            if self.ADD_INCLUDE and "<onlyinclude></onlyinclude>" not in _page_text(page):
-                prefix = "<onlyinclude></onlyinclude>"
-
-            return self.handler(
-                prefix
-                + self.template_arguments["texts"][0]
-                + self._get_text()
-                + "".join(self.template_arguments["texts"][1:])
-            )
-        else:
-            return self.handler(self._get_text())
-
-    def _handler(self, text: str) -> str:
-        return text
-
-    def _get_text(self) -> str:
-        return format_result_rows(
-            parsed_args=self.cmdargs,
-            template_name=self.NAME,
-            indent=self.INDENT,
-            ordered_dict=self.data,
-        )
-
-    def tagsets_equal(page_value: str, new_value: str) -> bool:
-        return bool(new_value) and set(page_value.split(", ")) == set(new_value.split(", "))
-
-
-@runtime_checkable
-class PageText(Protocol):
-    """A wiki page that can render its current wikitext."""
-
-    def text(self) -> str: ...
-
-
-def _page_text(page: object) -> str:
-    if not isinstance(page, PageText):
-        raise TypeError("Wiki page does not support reading its text")
-    return page.text()
 
 
 def make_inter_wiki_links(string: str) -> str:

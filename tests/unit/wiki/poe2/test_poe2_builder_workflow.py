@@ -1,12 +1,11 @@
 import json
-from argparse import Namespace
 from dataclasses import asdict, replace
 
 import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
-from PyPoE.cli.release_inventory import _projection
+from PyPoE.export import batch as batch
 from PyPoE.export import context as export_context
 from PyPoE.export.context import use_data_context
 from PyPoE.export.jobs import release_jobs
@@ -17,7 +16,6 @@ from PyPoE.game.source import manifest
 from PyPoE.support.settings import config
 from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
-from PyPoE.wiki.poe2 import batch as batch
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.publishing.release.contracts import merge
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
@@ -143,9 +141,9 @@ def test_single_and_batch_item_builders_render_same_page(
         {"BaseItemType": 0, "ReqStr": 0, "ReqInt": 18, "ReqDex": 0},
     )
     job = next(release_jobs())
-    command = batch.AllCommandHandler([job])
+    command = batch.Batch([job])
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: item_data)
     # The fixture exposes both spellings read by the two layers, as the real
     # RelationalReader would via its table resolver.
     item_data.rr["BaseItemTypes.datc64"] = item_data.rr["BaseItemTypes.dat64"]
@@ -156,7 +154,7 @@ def test_single_and_batch_item_builders_render_same_page(
     single = target.read_text(encoding="utf-8").rstrip("\n")
 
     output = tmp_path / "batch"
-    assert command.run(Namespace(wiki_titles=None, fail_fast=True, output_dir=output)) == 0
+    assert command.run(fail_fast=True, directory=output) == 0
     [page] = output.glob("*.wiki")
     assert page.read_text(encoding="utf-8") == single
     fields = article_fields(single)
@@ -181,8 +179,8 @@ def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, engl
     args = replace(args, store_images=True, convert_images="md5sum")
 
     [page] = source.export(args, [item])
-    assert page.candidates[0].title == "Sceptre:Étoilé"
-    assert f"|inventory_icon = {icon}" in page.render()
+    assert page.title == "Sceptre:Étoilé"
+    assert f"|inventory_icon = {icon}" in page.text
     assert (tmp_path / "img" / f"{icon} inventory icon.md5sum").is_file()
 
 
@@ -252,19 +250,19 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
     source, args = job.open(item_data, english_file_link=False)
     args = replace(args, gem_inventory=True, include_gems=True)
     [page] = source.export(args, [base])
-    fields = article_fields(page.render())
+    fields = article_fields(page.text)
     assert fields["gem_format"] == str(GEM_FORMAT)
     assert fields["description"] == "Grants a level # gem."
     assert fields["help_text"] == "Choose a skill."
     assert not fields.keys() & (GEM_TABLES | {"skill_id", "gem_level_count"})
-    assert not review_article(page.render(), fields, base["Id"]).diff
+    assert not review_article(page.text, fields, base["Id"]).diff
 
     args = replace(args, exclude_gems=True)
     assert not source.export(args, [base])
 
 
 def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: item_data)
     options = ["--data-dir", str(tmp_path), "--quiet"]
     assert main_cli(["item", "find", "FIXTURE scep", *options]) == 0
     assert capsys.readouterr().out == "Fixture Sceptre\n"
@@ -286,7 +284,7 @@ def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, m
 def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     item_data, tmp_path, monkeypatch, capsys
 ):
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: item_data)
     items = item_data.rr["BaseItemTypes.dat64"]
     items[0].update(Name="Two-Stone Ring", ItemClass={"Id": "Ring"}, DropLevel=35)
     items.extend(
@@ -310,8 +308,8 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     # Each choice can be saved locally, without making it an automatic wiki title.
     source, args = next(release_jobs()).open(item_data, exclude_gems=True)
     records = source.by_rowid(args)
-    assert [p.draft_name for p in records] == names
-    assert all(not p.candidates for p in records)
+    assert [p.title for p in records] == names
+    assert all(not p.titles for p in records)
     assert records.skipped[0][0] == "Lost Key" and "QuestItem" in records.skipped[0][1]
     assert main_cli(["item", "export", "--all", *options]) == 0
     assert capsys.readouterr().out.count("|name = Two-Stone Ring") == 2
@@ -469,7 +467,7 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
         {"BaseItemTypesKey": life["Id"], "MaxCharges": 70, "PerCharge": 7},
         {"BaseItemTypesKey": mana["Id"], "MaxCharges": 75, "PerCharge": 5},
     )
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: item_data)
 
     for item, recovery, duration, maximum, per_use in (
         (life, {"flask_life": "300"}, "4", "70", "7"),
@@ -621,7 +619,7 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
         {"BaseItemType": 0, "ReqStr": 5, "ReqDex": 23, "ReqInt": 0},
         {"BaseItemType": 1, "ReqStr": 1, "ReqDex": 2, "ReqInt": 0},
     )
-    monkeypatch.setattr(export_context, "DataContext", lambda *_: item_data)
+    monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: item_data)
     options = ["--data-dir", str(tmp_path)]
 
     result = exporter_cli("item", "export", "--all", *options)
@@ -715,20 +713,20 @@ def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, b
     [page] = source.export(args, [item])
     assert "Incomplete item definition" in page.hold and ".it" in page.hold
     if broken == "missing":
-        assert "|tags = child" in page.render()
+        assert "|tags = child" in page.text
         child.unlink()
     if broken == "nested":
-        assert "|tags = test" in page.render()
+        assert "|tags = test" in page.text
         child.unlink()
     else:
         base.write_bytes(data)
     [retried] = source.export(args, [item])
-    assert not retried.hold and "|tags = test" in retried.render()
+    assert not retried.hold and "|tags = test" in retried.text
 
 
 def _item_projections(context):
     source, args = next(release_jobs()).open(context, exclude_gems=True)
-    return [_projection("items", page) for page in source.by_rowid(args)]
+    return source.by_rowid(args)
 
 
 def test_source_zeros_authorize_only_the_matched_items_omitted_values(item_context):

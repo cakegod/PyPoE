@@ -18,6 +18,9 @@ class Resource:
     games: tuple[int, ...] = BOTH
     formats: tuple[str, ...] = PAGES
     topic: str = ""
+    template: str = ""
+    indent: tuple[int, int] = (33, 33)
+    wiki_games: tuple[int, ...] = (2,)
     article: bool = False
     artwork: bool = False
     images: bool = False
@@ -54,6 +57,8 @@ RESOURCES = {
         games=(2,),
         formats=TEXT,
         topic="gems",
+        template="Item",
+        indent=(40, 0),
         article=True,
         artwork=True,
         language=True,
@@ -64,6 +69,8 @@ RESOURCES = {
         "base items",
         "items.ItemsParser",
         topic="items",
+        template="Item",
+        indent=(40, 0),
         article=True,
         artwork=True,
         images=True,
@@ -77,6 +84,7 @@ RESOURCES = {
         "modifiers",
         "mods.ModParser",
         topic="mods",
+        template="Mod",
         article=True,
         language=True,
         chunk=250,
@@ -86,6 +94,8 @@ RESOURCES = {
         "passive skills",
         "passives.PassiveSkillParser",
         topic="passives",
+        template="Passive skill",
+        indent=(28, 36),
         article=True,
         language=True,
         images=True,
@@ -97,6 +107,7 @@ RESOURCES = {
         "areas",
         "areas.AreaParser",
         topic="areas",
+        template="Area",
         article=True,
         language=True,
         artwork=True,
@@ -108,6 +119,8 @@ RESOURCES = {
         "ascendancies.AscendancyParser",
         (2,),
         topic="ascendancies",
+        template="Ascendancy class",
+        indent=(0, 0),
         article=True,
         language=True,
         images=True,
@@ -119,15 +132,51 @@ RESOURCES = {
         "uniques.UniquesParser",
         (2,),
         topic="uniques",
+        template="Item",
+        indent=(40, 0),
         browse="Unique item",
         example="Widowhail",
     ),
     "table": Resource("tables", formats=("json", "parquet"), browse="Table"),
-    "skill": Resource("skills and granted effects", "skills.SkillParser", images=True),
-    "monster": Resource("monsters", "monsters.MonsterParser"),
-    "mastery": Resource("passive masteries", "masteries.MasteryParser", (1,), images=True),
-    "incursion": Resource("incursion rooms", "incursion.IncursionRoomParser", (1,), images=True),
-    "map": Resource("maps, map series and atlas nodes", "maps.MapsParser", (1,), images=True),
+    "skill": Resource(
+        "skills and granted effects",
+        "skills.SkillParser",
+        topic="skills",
+        template="Skill",
+        indent=(40, 0),
+        wiki_games=(),
+        images=True,
+    ),
+    "monster": Resource(
+        "monsters", "monsters.MonsterParser", topic="monsters", template="Monster", wiki_games=()
+    ),
+    "mastery": Resource(
+        "passive masteries",
+        "masteries.MasteryParser",
+        (1,),
+        topic="masteries",
+        template="Mastery",
+        indent=(24, 24),
+        images=True,
+    ),
+    "incursion": Resource(
+        "incursion rooms",
+        "incursion.IncursionRoomParser",
+        (1,),
+        topic="incursion",
+        template="Incursion room",
+        indent=(24, 24),
+        images=True,
+    ),
+    "map": Resource(
+        "maps, map series and atlas nodes",
+        "maps.MapsParser",
+        (1,),
+        topic="maps",
+        template="Item",
+        indent=(40, 40),
+        images=True,
+    ),
     "module": Resource("Lua modules", formats=LUA, topic="modules", language=True),
     "data": Resource("game tables", games=(2,), formats=LUA, topic="data"),
     "todo": Resource("maintenance tasks", games=(2,), formats=(), topic="todos"),
@@ -192,10 +241,10 @@ SCOPES = {
 }
 
 
-def comparisons() -> dict[str, str]:
+def comparisons(game: int = 2) -> dict[str, str]:
     result = {}
     for key, resource in RESOURCES.items():
-        if resource.topic:
+        if resource.topic and game in resource.games and game in resource.wiki_games:
             result[key] = resource.topic
             result.update((k, s.topic) for k, s in SCOPES.items() if s.resource == key)
     return result

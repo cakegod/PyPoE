@@ -4,28 +4,29 @@ import pytest
 from mwparserfromhell import parse
 from PIL import Image
 
-from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import render
 from PyPoE.wiki.poe1 import lua as poe1_lua
-from PyPoE.wiki.poe1 import parser as poe1_parser
 from PyPoE.wiki.poe1.maps import MapsParser
 from PyPoE.wiki.poe2 import items as poe2_item
 from PyPoE.wiki.poe2 import lua as poe2_lua
-from PyPoE.wiki.poe2 import parser as poe2_parser
+from PyPoE.wiki.wikitext import format_template
 
 
-@pytest.mark.parametrize("module", [poe1_parser, poe2_parser])
-def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(module):
+@pytest.mark.parametrize("game", [1, 2])
+def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(game):
     fields = {"name": "A|B", "skip": None, "wiki": "[[A|B]]", "count": 0}
-    assert module.format_result_rows(
-        BuilderOptions(format="template"), fields, "Item", indent=6
-    ) == ("{{Item\n|name  = A{{!}}B\n|wiki  = [[A|B]]\n|count = 0\n}}")
+    assert render(game, "area", fields, "template") == format_template(fields, "Area", 33)
+    assert (
+        format_template(fields, "Item", 6)
+        == "{{Item\n|name  = A{{!}}B\n|wiki  = [[A|B]]\n|count = 0\n}}"
+    )
     assert list(fields) == ["name", "skip", "wiki", "count"]
 
 
 def test_compact_item_keeps_every_parsed_value():
     fields = {"name": "A|B", "skip": None, "quality": 0, "stat_text": "[[A|B]]<br>\n{{x|v=1}}"}
-    aligned = poe2_parser.format_result_rows(BuilderOptions(format="template"), fields, "Item")
-    compact = poe2_item.ItemWikiCondition(fields, BuilderOptions(format="template")).render()
+    aligned = format_template(fields, "Item", 32)
+    compact = render(2, "item", fields, "template")
     assert len(compact) < len(aligned)
     assert "|name = A{{!}}B" in compact
 
@@ -36,10 +37,10 @@ def test_compact_item_keeps_every_parsed_value():
     assert parsed(compact) == parsed(aligned)
 
 
-@pytest.mark.parametrize("module", [poe1_parser, poe2_parser])
-def test_template_lua_escapes_values_without_adding_fields(module):
+@pytest.mark.parametrize("game", [1, 2])
+def test_template_lua_escapes_values_without_adding_fields(game):
     fields = {"end": '"É\\\n\x001', "skip": None, "level1": False, "zero": 0, "empty": ""}
-    assert module.format_result_rows(BuilderOptions(format="module"), fields, "Item") == (
+    assert render(game, "item", fields, "module") == (
         "return {\n"
         '    ["end"] = "\\034É\\092\\010\\0001",\n'
         '    ["level1"] = "False",\n'
@@ -52,7 +53,7 @@ def test_template_lua_escapes_values_without_adding_fields(module):
 
 def test_template_lua_executes_and_returns_literal_fields(tmp_path, lua):
     fields = {"name": 'a"b\\c\né', "missing": None, "a-b": "x\x00y"}
-    module = poe2_parser.format_result_rows(BuilderOptions(format="module"), fields, "Item")
+    module = render(2, "item", fields, "module")
     (tmp_path / "item.lua").write_text(module, encoding="utf-8")
     verify = r"""
         local data = dofile('item.lua')

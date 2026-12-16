@@ -2,16 +2,22 @@
 
 from collections import Counter
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PyPoE import __version__
 from PyPoE.export.context import DataContext
+from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.gems.checks import internal_reason, missing_fields, variant_findings
+from PyPoE.wiki.poe2.gems.checks import (
+    finding_label,
+    internal_reason,
+    missing_fields,
+    variant_findings,
+)
 from PyPoE.wiki.poe2.gems.comparison import (
     AUDIT_VERSION,
     Record,
@@ -25,8 +31,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     decode_gem,
     gem_name,
 )
-from PyPoE.wiki.poe2.gems.source import renders_gem_style
-from PyPoE.wiki.poe2.page_results import PageResult
+from PyPoE.wiki.poe2.gems.source import gem_name_matches, renders_gem_style, select_gem
 
 
 @dataclass(slots=True)
@@ -67,16 +72,15 @@ def source_variants(gems: Iterable[DatRecord]) -> dict[str, tuple[DatRecord, Dat
 
 
 def check_gem_page(
-    source, base: DatRecord, variants, page: PageResult, section_sources
+    source, base: DatRecord, variants, page: Draft, section_sources
 ) -> tuple[Record, str]:
     """Validate a single rendered infobox for both bulk and selected exports."""
-    from PyPoE.wiki.poe2.items import ItemWikiCondition
 
     metadata, cls, name = game_id(base), game_id(base["ItemClass"]), base["Name"]
-    if not isinstance(page.text, ItemWikiCondition):
+    if page.topic != "gems" or page.fields is None:
         raise ValueError("Expected an Item infobox")
-    packed = page.text.data
-    text = page.render()
+    packed = page.fields
+    text = page.text
     rendered_text = text.rstrip()
     arguments = article_fields(text)
     if arguments.get("gem_format") != str(GEM_FORMAT):
@@ -237,3 +241,69 @@ def project_gems(
         item["status"] = status
         counts[status] += 1
     return GemBuild(records, text_by_variant, counts, skipped, diagnostics.total())
+
+
+def _finding_text(finding) -> str:
+    reason = finding.get("message") or finding_label(finding["check"])
+    if owner := finding.get("owner"):
+        reason += f" ({owner})"
+    if levels := finding.get("levels"):
+        reason += ": " + ", ".join(map(str, levels))
+    return reason
+
+
+def build_gem_drafts(
+    command: BuilderCommand,
+    source,
+    args: BuilderOptions,
+    *,
+    on_review: Callable[[str], None],
+):
+    """Select the same variants for CLI export and the reusable TUI reader."""
+    base, match_base = select_gem(source.rr, args.gem, args.effect)
+    variants = source_variants(
+        source.rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ())
+    )
+    # Select from the source, not the output being checked. An omitted or
+    # mislabelled sibling must not turn a partial result into a cache hit.
+    expected: set[str | None] = {
+        key
+        for key, (_, variant) in variants.items()
+        if (not args.effect or game_id(variant["GrantedEffect"]) == args.effect)
+        and (match_base or gem_name_matches(args.gem.casefold(), gem_name(variant["Name"]), base))
+    }
+    if not variants:
+        expected.add(None)  # Uncut gems have no effect.
+    evidence = {}
+    args = replace(args, section_sources=evidence)
+    pages = command.build(source, args, [base])
+    selected: list[Draft] = []
+    seen = set()
+    for page in pages:
+        if page.topic != "gems" or page.fields is None:
+            raise ValueError("Gem builder did not produce Item arguments")
+        data = page.fields
+        key = data.get("gem_effect_id")
+        if key in variants and key not in expected:
+            continue
+        record, _ = check_gem_page(source, base, variants, page, evidence)
+        key = record["variant"]
+        if key in seen or key not in expected:
+            raise ValueError(f"Unexpected or duplicate gem variant {key!r}")
+        seen.add(key)
+        label = f"{record['name']} ({key or record['id']})"
+        reasons = []
+        if internal := record.get("internal_reason"):
+            reasons.append(internal)
+        for finding in record["findings"]:
+            if finding["severity"] == "error":
+                raise ValueError(f"{label}: {_finding_text(finding)}")
+            reasons.append(_finding_text(finding))
+        if reasons:
+            on_review(f"{label} · {'; '.join(reasons)}")
+        selected.append(page)
+    if not selected:
+        raise ValueError(f"No exportable gem infobox for {args.gem!r}")
+    if missing := expected - seen:
+        raise ValueError(f"Missing gem variants: {sorted(map(str, missing))}")
+    return base, selected

@@ -1,14 +1,8 @@
 """Render the class infobox and retain its client ID for matching older articles."""
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import TableSelection
-
-
-class AscendancyWikiCondition(parser.WikiCondition):
-    NAME = "Ascendancy class"
-    INDENT = 0
-    internal_name: str
 
 
 class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
@@ -33,7 +27,13 @@ class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
                 "name": name if self.specification.poe2_patch else key,
                 "flavour_text": f"''{flavour}''",
             }
-            condition = AscendancyWikiCondition(data, parsed_args)
-            condition.internal_name = key
-            pages.add_template(condition, title=name, out_file=f"ascendancy_{key}.txt")
+            pages.add_template(
+                2,
+                "ascendancy",
+                data,
+                parsed_args,
+                title=name,
+                internal_name=key,
+                out_file=f"ascendancy_{key}.txt",
+            )
         return pages

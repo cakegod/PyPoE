@@ -13,6 +13,7 @@ from PIL import Image
 from PIL.Image import Image as PILImage
 
 from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
@@ -25,8 +26,9 @@ from PyPoE.wiki.images import _resize_icon as _resize_item_icon
 from PyPoE.wiki.items import ItemBuilder, poe1_component
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import Row
+
+GEM_CLASSES = ("Active Skill Gem", "Support Skill Gem")
 
 # Wiki display order: per-item exceptions, then their category fallback.
 _ESSENCE_CATEGORIES = (
@@ -45,67 +47,6 @@ class GemAttribute(Protocol):
     """An attribute constant exposing its short code (``str``/``dex``/``int``)."""
 
     abbr_lower: str
-
-
-class WikiCondition(parser.WikiCondition):
-    COPY_KEYS = (
-        # all items
-        "aliases",
-        "quality",
-        # Icons & Visuals
-        "inventory_icon",
-        "alternate_art_inventory_icons",
-        "frame_type",
-        "influences",
-        "card_effects",
-        # Drop restrictions
-        "drop_enabled",
-        "acquisition_tags",
-        "drop_areas",
-        "drop_text",
-        "drop_monsters",
-        "is_drop_restricted",
-        "drop_level_maximum",
-        "drop_rarities_ids",
-        # Item flags
-        "is_corrupted",
-        "is_mirrored",
-        "is_fractured",
-        "is_synthesised",
-        "is_searing_exarch_item",
-        "is_eater_of_worlds_item",
-        "is_veiled",
-        "is_replica",
-        "can_not_be_traded_or_modified",
-        "is_sellable",
-        "is_in_game",
-        "is_unmodifiable",
-        "is_account_bound",
-        "suppress_improper_modifiers_category",
-        "disable_automatic_recipes",
-        # MTX Categorization
-        "cosmetic_type",
-        # Version information
-        "release_version",
-        "removal_version",
-        # Heist
-        "heist_target",
-        # Sentinels
-        "sentinel_monster",
-        "sentinel_monster_level",
-    )
-
-    COPY_MATCH = re.compile(
-        r"^(quest_reward|recipe|sell_price|(?:enchantment|implicit)[0-9]+_(?:text|random_list)).*",
-        re.UNICODE,
-    )
-
-    NAME = "Item"
-    INDENT = 40
-
-
-class ItemWikiCondition(WikiCondition):
-    NAME = "Item"
 
 
 class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
@@ -1151,11 +1092,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             base_item_type for base_item_type in items if not self._in_skip_list(base_item_type)
         ]
         if getattr(parsed_args, "exclude_gems", False):
-            items = [
-                row
-                for row in items
-                if game_id(row["ItemClassesKey"]) not in ("Active Skill Gem", "Support Skill Gem")
-            ]
+            items = [row for row in items if game_id(row["ItemClassesKey"]) not in GEM_CLASSES]
             if not items:
                 return ExporterResult()
         console("%s items left for processing." % len(items))
@@ -1192,11 +1129,9 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                     infobox, base_item_type, cls_id, page, parsed_args
                 )
 
-                cond = ItemWikiCondition(infobox, parsed_args)
-
-                titles = [page]
+                alternatives = []
                 if infobox.get("cosmetic_type") == "Armour Skin" and "Armour" not in page:
-                    titles.append(page + " Armour")
+                    alternatives.append(page + " Armour")
 
                 ddsfile = base_item_type["ItemVisualIdentityKey"]["DDSFile"]
                 if ddsfile and ddsfile in self._PLACEHOLDER_IMAGES:
@@ -1206,10 +1141,13 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                     continue
 
                 r.add_template(
-                    cond,
+                    1,
+                    "gem" if cls_id in GEM_CLASSES else "item",
+                    infobox,
+                    parsed_args,
+                    title=page,
+                    alternatives=alternatives,
                     out_file="item_%s.txt" % page,
-                    titles=titles,
-                    wiki_message="Item exporter",
                 )
 
                 if parsed_args.store_images:
@@ -1258,7 +1196,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                 return self._resize_icon(flask_icon(img, 78, 156))
 
             return flask_icon_process
-        if game_id(base_item_type["ItemClassesKey"]) in ("Active Skill Gem", "Support Skill Gem"):
+        if game_id(base_item_type["ItemClassesKey"]) in GEM_CLASSES:
             return self._get_gem_icon_process(infobox, comp)
         return self._resize_icon
 

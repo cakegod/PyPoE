@@ -58,8 +58,8 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path):
     result = command.build(source, args, [_record(fixture)])
 
     assert len(result) == 1
-    assert result[0].candidates[0].title == "Modifier:SwordImplicitFireDamage1"
-    fields = ArticleTemplate.read(result[0].render(), "Mod").fields
+    assert result[0].title == "Modifier:SwordImplicitFireDamage1"
+    fields = ArticleTemplate.read(result[0].text, "Mod").fields
     assert fields["stat1_id"] == "local_weapon_implicit_hidden_%_base_damage_is_fire"
     assert fields["stat1_min"] == fields["stat1_max"] == "100"
     assert fields["stat_text"] == (

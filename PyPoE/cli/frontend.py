@@ -107,7 +107,7 @@ def _parser(*, color: bool = True) -> CommandParser:
         ("table", "Look up table names or export DAT records"),
         ("map", "Maps, map series and atlas nodes (PoE 1)"),
         ("module", "Named wiki Lua modules"),
-        ("batch", "Local PoE 2 release export suite"),
+        ("batch", "Batch export of wiki drafts"),
     ):
         commands.add_parser(
             kind, help=summary, description=summary + ".", configure=partial(_local, kind)

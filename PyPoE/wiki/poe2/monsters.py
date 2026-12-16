@@ -1,18 +1,13 @@
 """Build PoE2Wiki monster pages from PoE 2 records."""
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, name_of, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.poe2.page_results import ExporterResult
 from PyPoE.wiki.selection import MonsterSelection
 
 __all__ = []
-
-
-class MonsterWikiCondition(parser.WikiCondition):
-    NAME = "Monster"
-    INDENT = 33
 
 
 class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
@@ -49,7 +44,10 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
             infobox = project(monster, self._COPY_KEYS)
             metadata_id = game_id(monster)
             pages.add_template(
-                MonsterWikiCondition(infobox, parsed_args),
+                2,
+                "monster",
+                infobox,
+                parsed_args,
                 title="Monster:" + self._format_wiki_title(metadata_id),
                 out_file=f"monster_{metadata_id.replace('/', '_')}.txt",
             )

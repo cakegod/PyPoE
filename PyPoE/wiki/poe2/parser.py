@@ -2,9 +2,8 @@
 
 import os
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from functools import cached_property, partial
-from types import NotImplementedType
 from typing import ClassVar
 
 from PyPoE.export import context as export_context
@@ -19,15 +18,13 @@ from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.text import parse_description_tags
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.description_tags import DescriptionTags
-from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language
+from PyPoE.wiki.parser_base import ParserPrimitives, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
 
 __all__ = [
     "BaseParser",
     "TagHandler",
-    "WikiCondition",
-    "format_result_rows",
     "parse_and_handle_description_tags",
     "process_keywords",
     "strip_keywords",
@@ -128,46 +125,6 @@ class TagHandler(DescriptionTags):
         "i": _italic_handler,
         "italic": _italic_handler,
     }
-
-
-class WikiCondition:
-    NAME: ClassVar[str | NotImplementedType] = NotImplemented
-    INDENT: ClassVar[int] = 33
-
-    data: Mapping[str, object]
-    cmdargs: BuilderOptions
-    handler: Callable[[str], str]
-
-    def __init__(
-        self,
-        data: Mapping[str, object],
-        cmdargs: BuilderOptions,
-        handler: Callable[[str], str] | None = None,
-    ) -> None:
-        self.data = data
-        self.cmdargs = cmdargs
-        self.handler = handler if handler is not None else self._handler
-
-    @property
-    def template_name(self) -> str:
-        """Name of the template this condition maintains; subclasses set ``NAME``."""
-        if not isinstance(self.NAME, str):
-            raise NotImplementedError(f"{type(self).__name__} does not name a template")
-        return self.NAME
-
-    def render(self) -> str:
-        return self.handler(self._get_text(self.data))
-
-    def _handler(self, text: str) -> str:
-        return text
-
-    def _get_text(self, data: Mapping[str, object]) -> str:
-        return format_result_rows(
-            parsed_args=self.cmdargs,
-            template_name=self.template_name,
-            indent=self.INDENT,
-            ordered_dict=data,
-        )
 
 
 def get_keywords_rr() -> Table:

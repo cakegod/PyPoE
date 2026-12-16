@@ -5,13 +5,14 @@ import posixpath
 from collections import defaultdict
 from functools import partial
 
+from PyPoE.export.draft import Draft
+from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.columns import Column, lua_column, merge_rows, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tables import OT_NAMES, monster_tables, ot_stats, project_table
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.lua_tokens import module_key, module_string
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 
 
 class LuaFormatter:
@@ -56,15 +57,16 @@ class LuaFormatter:
         return '"%s"' % value
 
 
-def _add_module(result, data, title, out_file, message, *, data_pages=None, br=True):
-    wiki_page = {"page": f"Module:{title}", "condition": None}
-    if data_pages is not None:
-        wiki_page["data_pages"] = data_pages
-    result.add_result(
-        text=LuaFormatter.format_module(data, br=br),
-        out_file=out_file,
-        wiki_page=[wiki_page],
-        wiki_message=message,
+def _add_module(result, data, title, out_file, *, data_pages=(), br=True):
+    result.append(
+        Draft(
+            "modules",
+            f"Module:{title}",
+            LuaFormatter.format_module(data, br=br),
+            game=1,
+            out_file=out_file,
+            related=tuple(data_pages),
+        )
     )
 
 
@@ -77,8 +79,7 @@ def _lua_modules(data, page, *, file_prefix="", extra_pages=()):
             module_data,
             f"{page}/{key}",
             f"{file_prefix}{key}.lua",
-            f"{page} data exporter",
-            data_pages=[item % key for item in extra_pages] if extra_pages else None,
+            data_pages=(item % key for item in extra_pages),
         )
     return result
 
@@ -123,7 +124,6 @@ class OTStatsParser(parser.BaseParser):
                 ot_stats(self, name, parser.strip_keywords),
                 f"Data tables/{name}_stats",
                 f"{name}_stats.lua",
-                "OT stats exporter",
             )
         return result
 
@@ -728,9 +728,7 @@ class MonsterPackParser(parser.BaseParser):
             ("Necropolis_packs", necro_data),
             ("Necropolis_pack_lookup", ember_data),
         ]:
-            _add_module(
-                r, data, f"{key}/data", f"{key.lower()}.lua", "Monster pack data exporter", br=False
-            )
+            _add_module(r, data, f"{key}/data", f"{key.lower()}.lua", br=False)
 
         return r
 

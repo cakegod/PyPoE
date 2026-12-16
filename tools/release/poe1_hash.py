@@ -59,16 +59,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"FAILED {name}: {type(exc).__name__}: {exc}", flush=True)
             continue
         count = 0
-        for entry in result:
-            text = entry.get("text") or ""
-            if callable(text):
-                text = text()
-            pages = entry.get("wiki_page") or [{"page": entry.get("out_file")}]
-            for page in pages:
-                title = page.get("page") or entry.get("out_file") or name
-                frame = encode_page(title, text.encode())
-                digest.update(frame)
-                rows.append((hashlib.sha256(text.encode()).hexdigest(), title))
+        for title, reason in result.failures:
+            failed += 1
+            print(f"FAILED {name} {title}: {reason}", flush=True)
+        for draft in result:
+            body = draft.text.encode()
+            for title in draft.titles or (draft.out_file or name,):
+                digest.update(encode_page(title, body))
+                rows.append((hashlib.sha256(body).hexdigest(), title))
                 count += 1
         print(f"BUILT {name} {count}", flush=True)
 

@@ -1,5 +1,6 @@
 """Build PoE Wiki modifier pages from PoE 1 records."""
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
@@ -14,17 +15,7 @@ from PyPoE.wiki.columns import (
 )
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import ModSelection
-
-
-class ModWikiCondition(parser.WikiCondition):
-    COPY_KEYS = ("tier_text",)
-    COPY_CONDITIONS = {
-        "tags": parser.WikiCondition.tagsets_equal,
-    }
-
-    NAME = "Mod"
 
 
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
@@ -97,9 +88,11 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
 
             title = "Modifier:" + self._format_wiki_title(game_id(mod))
             pages.add_template(
-                ModWikiCondition(data, parsed_args),
+                1,
+                "mod",
+                data,
+                parsed_args,
+                title=title,
                 out_file=f"mod_{data['id']}.txt",
-                titles=[title],
-                wiki_message="Mod updater",
             )
         return pages

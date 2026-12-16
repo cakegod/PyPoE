@@ -1,8 +1,7 @@
-"""Run the PoE 2 release export suite with one shared data context."""
+"""Stream a local export suite through one shared data context."""
 
 from __future__ import annotations
 
-import argparse
 import gc
 import json
 import os
@@ -23,7 +22,9 @@ except ImportError:  # Windows
     resource = None
 
 from PyPoE.export import context as export_context
+from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BatchJob
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support import diagnostics
 from PyPoE.support.atomic import atomic_output
@@ -31,10 +32,9 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
-from PyPoE.wiki.poe2.page_results import PageResult
 from PyPoE.wiki.poe2.titles import normalize_title
 
-__all__ = ["AllCommandHandler", "PageDigest", "capture_pages", "encode_page"]
+__all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
 
 
 _capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
@@ -59,15 +59,15 @@ class PageFiles:
         self.manifest = stack.enter_context((directory / "pages.jsonl").open("w", encoding="utf-8"))
         self.digest = _capture.get() or PageDigest()
 
-    def write(self, title: str | None, body: bytes, row: PageResult) -> None:
+    def write(self, title: str | None, body: bytes, row: Draft) -> None:
         # Empty stream titles designate local drafts, never wiki destinations.
         frame = encode_page(title or "", body)
-        safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", title or row.draft_name or "").strip(" .")
+        safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", title or row.title or "").strip(" .")
         name = f"{self.digest.pages + 1:05d}_{(safe or 'page')[:150]}.wiki"
         (self.directory / name).write_bytes(body)
         entry = {"title": title, "file": name, "text_bytes": len(body)}
         if title is None:
-            entry["draft_name"] = row.draft_name
+            entry["draft_name"] = row.title
         if row.hold:
             entry["review"] = row.hold
         self.manifest.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -145,7 +145,7 @@ class MemorySampler:
         self._thread.join(timeout=1)
 
 
-class AllCommandHandler:
+class Batch:
     def __init__(self, jobs: Sequence[BatchJob]) -> None:
         self.jobs = jobs
 
@@ -175,9 +175,8 @@ class AllCommandHandler:
 
     def _render_result(
         self,
-        result: Iterable[PageResult],
+        result: Iterable[Draft],
         titles: Set[str] | None,
-        fail_fast: bool = False,
         files: PageFiles | None = None,
     ) -> PageCounts:
         counts = PageCounts(
@@ -185,32 +184,26 @@ class AllCommandHandler:
             failures=len(getattr(result, "failures", ())),
         )
         capture = _capture.get()
+        for name, reason in getattr(result, "failures", ()):
+            console(f"Failed to render {name}: {reason}", msg=Msg.error)
         for row in result:
-            try:
-                text = row.render()
-            except Exception as exc:
-                counts.failures += 1
-                console(f"Failed to render a page: {exc}", msg=Msg.error)
-                if fail_fast:
-                    break
-                continue
-            if not row.candidates and not row.draft_name:
+            if not row.title:
                 counts.skipped += 1
                 continue
-            for candidate in row.candidates or (None,):
-                title = candidate.title if candidate else None
+            body = row.text.encode() if files or capture else b""
+            for title in row.titles or (None,):
                 if files:
-                    files.write(title, text.encode(), row)
+                    files.write(title, body, row)
                 elif capture:
-                    capture.update(encode_page(title or "", text.encode()))
+                    capture.update(encode_page(title or "", body))
                 counts.pages += 1
                 counts.held += int(bool(row.hold))
-                if candidate is None:
+                if title is None:
                     counts.local_drafts += 1
-                elif candidate.blocked:
+                elif row.game == 2 and title.startswith(("Skill:", "Monster:")):
                     counts.blocked += 1
                 elif titles is not None:
-                    if self._title_key(candidate.title) in titles:
+                    if self._title_key(title) in titles:
                         counts.updated += 1
                     else:
                         counts.created += 1
@@ -228,7 +221,7 @@ class AllCommandHandler:
         files: PageFiles | None,
         sampler: MemorySampler | None,
     ) -> str | None:
-        source, args = job.open(data, exclude_gems=job.name == "items")
+        source, args = job.open(data, exclude_gems=data.game == 2 and job.name == "items")
         if sampler:
             print(f"INIT {job.name} {sampler.current:.1f} MB", file=sys.stderr, flush=True)
         try:
@@ -242,7 +235,6 @@ class AllCommandHandler:
                 self._render_result(
                     job.command.build(source, replace(args, start=start, end=end)),
                     titles,
-                    fail_fast,
                     files,
                 )
             )
@@ -250,24 +242,27 @@ class AllCommandHandler:
                 break
         return None
 
-    def run(self, args: argparse.Namespace) -> int:
-        titles = self._existing_titles(args.wiki_titles)
-        base_path = str(
-            resolve_data_root(
-                poe2=True,
-                data_dir=getattr(args, "data_dir", None),
-                patch=getattr(args, "patch", None),
-            )
-        )
-        console(f"PoE 2 data: {base_path}")
-        data = export_context.DataContext(base_path, get_language(), getattr(args, "patch", None))
-        directory = getattr(args, "output_dir", None)
+    def run(
+        self,
+        *,
+        game: int = 2,
+        data_dir: str | None = None,
+        patch: PatchVersion | None = None,
+        title_snapshot: Path | None = None,
+        directory: Path | None = None,
+        fail_fast: bool = False,
+        debug: bool = False,
+    ) -> int:
+        titles = self._existing_titles(title_snapshot)
+        base_path = str(resolve_data_root(poe2=game == 2, data_dir=data_dir, patch=patch))
+        console(f"PoE {game} data: {base_path}")
+        data = export_context.DataContext(base_path, get_language(), patch, game=game)
         if directory is not None and directory.exists() and any(directory.iterdir()):
             console(f"Output directory is not empty: {directory}", msg=Msg.error)
             return 1
 
         results: list[BuilderReport] = []
-        debug = os.environ.get("PYPOE_ALL_DEBUG")
+        debug = debug or bool(os.environ.get("PYPOE_ALL_DEBUG"))
         trace = os.environ.get("PYPOE_ALL_TRACEMALLOC")
         started = time.perf_counter()
         with diagnostics.quiet_mode() as quiet, ExitStack() as stack:
@@ -304,10 +299,10 @@ class AllCommandHandler:
 
                 reason = None
                 try:
-                    reason = self._build(job, data, counts, titles, args.fail_fast, files, sampler)
+                    reason = self._build(job, data, counts, titles, fail_fast, files, sampler)
                 except Exception as exc:
                     counts.failures += 1
-                    if getattr(args, "debug", False):
+                    if debug:
                         console(traceback.format_exc(), msg=Msg.error)
                     console(
                         f"Builder {job.name} failed: {type(exc).__name__}: {exc} (data root: {base_path})",
@@ -329,7 +324,7 @@ class AllCommandHandler:
                     )
                     for stat in tracemalloc.take_snapshot().statistics("lineno")[:10]:
                         print(f"TRACE {stat}", file=sys.stderr, flush=True)
-                if counts.failures and args.fail_fast:
+                if counts.failures and fail_fast:
                     break
 
         # Rows refer back to their tables. Release those cycles once the shared
@@ -346,8 +341,10 @@ class AllCommandHandler:
             BuilderReport(job.name, PageCounts(), 0, "stopped after failure")
             for job in self.jobs[len(results) :]
         )
-        self._print_summary(results, total_time, peak, titles is not None)
-        exclusions = ["skill gems"] if any(job.name == "items" for job in self.jobs) else []
+        self._print_summary(results, total_time, peak, titles is not None, game)
+        exclusions = (
+            ["skill gems"] if game == 2 and any(job.name == "items" for job in self.jobs) else []
+        )
         report = {
             "execution_complete": not failed,
             "coverage_complete": not exclusions
@@ -371,9 +368,13 @@ class AllCommandHandler:
 
     @staticmethod
     def _print_summary(
-        results: Sequence[BuilderReport], total_time: float, peak_mb: float, titles_supplied: bool
+        results: Sequence[BuilderReport],
+        total_time: float,
+        peak_mb: float,
+        titles_supplied: bool,
+        game: int,
     ) -> None:
-        print("PoE 2 builder summary")
+        print(f"PoE {game} builder summary")
         print(
             "%-22s %8s %7s %7s %8s %8s %9s"
             % ("Builder", "Pages", "New", "Update", "Blocked", "Failures", "Time")
@@ -406,9 +407,8 @@ class AllCommandHandler:
                 )
             if row.not_run:
                 print("Not run: %s (%s)" % (row.name, row.not_run))
-        print(
-            "Not run: skill gems (Skill: namespace has no pages on poe2wiki).",
-        )
+        if game == 2 and any(row.name == "items" for row in results):
+            print("For PoE 2 gems use pypoe gem export --all --output-dir gems.")
         if not titles_supplied:
             print(
                 "Created and updated are '-' because no --wiki-titles snapshot was supplied.",

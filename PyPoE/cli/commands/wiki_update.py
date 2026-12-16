@@ -14,6 +14,7 @@ from PyPoE.cli.arguments import file_or_stdout
 from PyPoE.export.context import DataContext
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import fetch
 from PyPoE.game.source.builds import PatchVersion
@@ -21,8 +22,7 @@ from PyPoE.support.bot_login import BotLogin
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES
-from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
-from PyPoE.wiki.poe2.page_results import ExporterResult
+from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.poe2.publishing.article_review import (
     editable_field,
     item_identity,
@@ -56,8 +56,8 @@ def _projection(
     if isinstance(pages, ExporterResult) and (issues := pages.failures or pages.skipped):
         raise ValueError(f"{base.title}: incomplete Item export for {item_id}: {issues[0][1]}")
     for page in pages:
-        if isinstance(page.text, ItemWikiCondition):
-            record = page.text.data
+        if page.fields is not None:
+            record = page.fields
             if (
                 item_id in (record.get("metadata_id"), record.get("base_item_id"))
                 and record.get("class_id") == existing.get("class_id")

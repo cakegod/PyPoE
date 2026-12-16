@@ -116,6 +116,19 @@ class ReleaseLog(ExitStack):
     def propose(self, change: Change) -> bool:
         base = change.base
         previous = self.last.get(change.title)
+        held = (
+            previous
+            if previous and previous.get("page_id") == base.page_id
+            else max(
+                (
+                    entry
+                    for entry in self.last.values()
+                    if entry.get("page_id") == base.page_id and entry.get("saved") is not None
+                ),
+                key=lambda entry: entry["saved"],
+                default=None,
+            )
+        )
         if change.tooltip_diff:
             self.note(
                 change.topic,
@@ -126,17 +139,12 @@ class ReleaseLog(ExitStack):
                 revision=base.revision,
                 diff=change.tooltip_diff,
             )
-        if (
-            not change.edits_text
-            and previous
-            and previous.get("script_error")
-            and previous.get("page_id") == base.page_id
-        ):
+        if not change.edits_text and held and held.get("script_error"):
             self.note(
                 change.topic,
                 "error",
                 base.title,
-                f"Saved revision {previous['saved']} was listed under Pages with script errors. "
+                f"Saved revision {held['saved']} was listed under Pages with script errors. "
                 + _SCRIPT_ERROR_ADVICE,
                 revision=base.revision,
             )

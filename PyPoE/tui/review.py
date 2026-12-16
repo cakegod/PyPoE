@@ -36,7 +36,7 @@ from PyPoE.wiki.poe2.publishing.release.review import (
     Review,
     SavedSelection,
 )
-from PyPoE.wiki.poe2.publishing.release.shared_icons import shared_icons
+from PyPoE.wiki.poe2.publishing.release.shared_icons import is_shared_icon, shared_icons
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -527,11 +527,12 @@ class ReviewScreen(Screen[None]):
             for row in self.remaining
             if row in self.chosen
             or (
-                row.topic in {"items", "gems"}
-                and row.status == "Artwork"
+                row.status == "Artwork"
                 and len(row.uploads) == 1
-                and row.uploads[0].name in self.shared.get(row.uploads[0].sha256, ())
-                and row.uploads[0].sha256 in selected
+                and (file := row.uploads[0])
+                and is_shared_icon(row.topic, file.name)
+                and file.name in self.shared.get(file.sha256, ())
+                and file.sha256 in selected
                 and not row.artwork_notes
                 and (row.topic, row.title) not in self.uncertain
             )

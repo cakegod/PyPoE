@@ -46,6 +46,17 @@ def test_unique_name_filter():
     assert [row.title for row in rows] == ["Widowhail"]
 
 
+def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path):
+    source = json.loads(FIXTURE.read_bytes())
+    first, second = [row["name"] for row in source["uniques"]]
+    source["aliases"] = {"Old name": first}
+    path = tmp_path / "snapshot.json"
+    path.write_text(json.dumps(source))
+    parser = UniquesParser(None, _args(path))
+    for selection in ([second, first, "Old name"], ["old name", second]):
+        assert [p.title for p in parser.all(_args(path, selection))] == [first, second]
+
+
 def test_missing_unique_file_is_reported(tmp_path):
     with pytest.raises(FileNotFoundError, match="Unique data file"):
         UniquesParser(None, _args(path=tmp_path / "missing.json"))

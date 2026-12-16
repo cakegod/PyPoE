@@ -422,16 +422,23 @@ def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
         return Match(source, primary if all(candidates) else None)
     if len(existing) == 1:
         return Match(source, next(iter(existing.values())))
-    # Several Incursion room tiers can share a name. Only a unique ID is evidence.
+    # Incursion rooms share names. Legacy map generations share metadata IDs.
     matches = []
     rule = family_for(source.game, source.topic)
     if source.internal_name:
+        expected = {rule.identity: source.internal_name}
+        if source.topic == "maps":
+            try:
+                fields = ArticleTemplate.read(source.text).fields
+                expected = {k: fields[k] for k in ("metadata_id", "map_series")}
+            except (KeyError, ValueError):
+                return Match(source, None, "Missing map identity or series")
         for page in existing.values():
             try:
                 fields = ArticleTemplate.read(page.text, rule.template).fields
             except ValueError:
                 continue
-            if fields.get(rule.identity) == source.internal_name:
+            if expected.items() <= fields.items():
                 matches.append(page)
     if len(matches) == 1:
         return Match(source, matches[0])

@@ -50,6 +50,30 @@ def test_room_uses_the_single_matching_id_without_rewriting_the_draft(tmp_path):
     assert not edits and counts["review"] == 1
 
 
+def test_map_aliases_must_match_the_metadata_and_selected_series(tmp_path):
+    text = "{{Item|metadata_id=Metadata/Beach|class_id=Map|map_series=Necropolis|map_tier=5}}"
+    draft = Draft(
+        "maps",
+        "Map:Beach (Necropolis)",
+        text,
+        game=1,
+        internal_name="Metadata/Beach#Necropolis",
+        alternatives=("Map:Beach (War for the Atlas)",),
+    )
+    old = Snapshot(draft.alternatives[0], 5, 6, text.replace("tier=5", "tier=4"), "now", 10016)
+    [edit], _ = compare(tmp_path, [old], draft, complete=False)
+    assert edit.title == old.title and edit.text == text
+    primary = replace(old, title=draft.title, page_id=7)
+    for wrong in ("Metadata/Beach", "Necropolis"):
+        other = replace(old, text=old.text.replace(wrong, "Other"))
+        [edit], _ = compare(tmp_path, [primary, other], draft)
+        assert edit.title == draft.title
+        edits, counts = compare(tmp_path, [other], draft)
+        assert not edits and counts["review"] == 1
+    edits, counts = compare(tmp_path, [old, primary], draft)
+    assert not edits and counts["review"] == 1
+
+
 def test_creation_needs_proof_that_every_candidate_title_is_absent(tmp_path):
     missing = Snapshot(ROOM.title, 0, 0, "", "now")
     edits, counts = compare(tmp_path, [missing], complete=False)

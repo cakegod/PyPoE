@@ -143,14 +143,15 @@ class MapsParser(ItemsParser):
     )
 
     def _conflict_maps(self, infobox, base_item_type, rr, language):
-        base_id = game_id(base_item_type).replace("Metadata/Items/Maps/", "")
-        map_series = None
-        for row in rr[self._MAPSERIES_FILE_NAME]:
-            if not base_id.startswith(game_id(row)):
-                continue
-            map_series = row
-        name = self._format_map_name(base_item_type, map_series)
-        return name
+        # Legacy titles use the generation, which can span many selected series.
+        base_id = game_id(base_item_type).removeprefix("Metadata/Items/Maps/")
+        generation = max(
+            (key for key in constants.MAP_SERIES_GENERATION_MAP if base_id.startswith(key)),
+            key=len,
+            default="",
+        )
+        series = self._index_for(self._MAPSERIES_FILE_NAME, "Id").get(generation, ())
+        return self._format_map_name(base_item_type, series[0] if len(series) == 1 else None)
 
     _conflict_resolver_map = {
         "Map": _conflict_maps,
@@ -469,6 +470,7 @@ class MapsParser(ItemsParser):
 
             infobox = {}
             self._process_base_item_type(base_item_type, infobox)
+            alternatives = ()
             if map_keys:
                 self._type_map_key(infobox, base_item_type)
                 title = name
@@ -484,7 +486,9 @@ class MapsParser(ItemsParser):
                     infobox["unique_map_area_level"] = 67 + tier
                 # Maps drop at one tier lower, except tier 1 maps can drop early.
                 infobox["drop_level"] = 66 + tier if tier > 1 else 58
-                title = f"Map:{page}"
+                title = f"Map:{name_series}"
+                if page != name_series:
+                    alternatives = (f"Map:{page}",)
 
             icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
             r.add_template(
@@ -493,6 +497,7 @@ class MapsParser(ItemsParser):
                 infobox,
                 parsed_args,
                 title=title,
+                alternatives=alternatives,
                 internal_name=f"{game_id(base_item_type)}#{game_id(map_series)}",
                 out_file=f"map_{name}.txt",
             )

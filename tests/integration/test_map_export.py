@@ -1,10 +1,14 @@
 """PoE 1 draft selection through the CLI against synthetic DATC64 tables."""
 
 import asyncio
+import json
 import re
+from dataclasses import asdict
 
 import pytest
 from mwparserfromhell import parse
+
+from . import pin_loose_tables
 
 
 @pytest.fixture
@@ -252,6 +256,70 @@ def test_tui_selects_series_by_id_for_drafts_and_comparisons(
     asyncio.run(exercise())
 
 
+def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
+    map_patch, poe1_tables, exporter_cli, tmp_path
+):
+    from PyPoE.wiki.api import Snapshot
+    from PyPoE.wiki.release.review import Review
+    from PyPoE.wiki.sites import POE1
+
+    root, _ = poe1_tables
+    pin_loose_tables(root)
+    local = ("map", "export", "--quiet", "--patch", map_patch)
+    series = exporter_cli(*local, "--kind", "series").stdout
+    atlas = exporter_cli(*local, "--kind", "atlas", "--series-id", "Necropolis").stdout
+    current = exporter_cli(*local, "--all", "--series-id", "Necropolis").stdout
+    old = re.sub(r"(map_tier\s*=\s*)12", r"\g<1>9", current)
+    assert old != current
+    title = "Map:Vaal Temple Map (Necropolis)"
+    copy = tmp_path / "copy.jsonl"
+    pages = [
+        Snapshot(title, 8, 77, "Lead\n" + old + "Notes", "now", 10016),
+        Snapshot("Module:Atlas/map series", 0, 0, "", "now", 828),
+        Snapshot("Module:Atlas/nodes Necropolis", 0, 0, "", "now", 828),
+    ]
+    copy.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
+    state = tmp_path / "reviews"
+    args = (
+        "wiki",
+        "compare",
+        "--game",
+        "1",
+        "--data-dir",
+        root,
+        "--offline",
+        "--wiki-snapshot",
+        copy,
+        "--state-dir",
+        state,
+        "--series-id",
+        "Necropolis",
+        "--create",
+    )
+    result = exporter_cli(
+        *args, "--topic", "map", "--topic", "map-series", "--topic", "atlas", "--run-id", "maps"
+    )
+    assert result.returncode == 0, result.stderr
+    folder = POE1.state(state) / map_patch / "maps"
+    review = Review.read(folder)
+    assert review.completed, review.errors
+    assert review.report["series_id"] == "Necropolis"
+    assert review.report["generated"] == {"maps": 1, "map-series": 1, "atlas-nodes": 1}
+    proposals = {
+        row["title"]: row["after"]
+        for row in map(json.loads, (folder / "plan.jsonl").read_text().splitlines())
+    }
+    assert proposals == {
+        title: "Lead\n" + current + "Notes",
+        pages[1].title: series.strip(),
+        pages[2].title: atlas.strip(),
+    }, [row.detail() for row in review.problems]
+    details = exporter_cli("wiki", "review", folder, "--page", title)
+    assert details.returncode == 0 and "map_tier" in details.stdout
+    refused = exporter_cli("wiki", "review", folder, "--approve-all")
+    assert refused.returncode and not list(folder.glob("approval*.json"))
+
+
 def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     map_patch, poe1_tables, exporter_cli, tmp_path
 ):
@@ -266,7 +334,7 @@ def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     assert not inventory.failures
     assert set(inventory.pages) == topics
     [legacy] = inventory.pages["maps"]
-    assert legacy.title.startswith("Map:Vaal Temple Map")
+    assert legacy.titles == ("Map:Vaal Temple Map (Necropolis)", "Map:Vaal Temple Map")
     assert legacy.identity == ("maps", "Metadata/Items/Maps/MapWorldsVaalTemple#Necropolis")
     [series] = inventory.pages["map-series"]
     [atlas] = inventory.pages["atlas-nodes"]

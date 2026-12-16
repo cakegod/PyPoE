@@ -233,7 +233,7 @@ class Artwork(AppearanceScreen):
         try:
             if folder.name == "plan.json" and folder.is_file():
                 folder = folder.parent
-            review = Review(folder)
+            review = Review(folder, report={"game": self.app.session.source.game})
             review.load_artwork(folder, saved=True)
             self.app.push_screen(ReviewScreen(review, 0, history=True))
         except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:

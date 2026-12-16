@@ -214,10 +214,17 @@ class Review:
         from PyPoE.wiki.artwork import load_plan
         from PyPoE.wiki.poe2.assets import file_name
 
-        plan, digest = load_plan(folder)
+        site = SITES[self.report.get("game", 2)]
+        plan, digest = load_plan(folder, site)
         self.image_folder = folder
         if saved:
-            self.report = {"build": plan["build"], "topics": ["artwork"], "completed": True}
+            self.report = {
+                "build": plan["build"],
+                "topics": ["artwork"],
+                "completed": True,
+                "game": site.game,
+                "site": site.api,
+            }
         elif (
             plan["build"] != self.report["build"] or digest != self.report["artwork"]["plan_sha256"]
         ):

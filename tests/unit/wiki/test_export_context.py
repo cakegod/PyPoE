@@ -64,6 +64,21 @@ def test_poe1_wiki_jobs_select_only_the_requested_builders():
     assert not list(poe1_jobs({"implicit", "ascendancies", "data"}))
 
 
+def test_independent_defence_bounds_need_evidence_for_both_sides():
+    from PyPoE.wiki.numeric import validate_item
+
+    armour = {"armour_min": "3", "armour_max": "9"}
+    validate_item({}, armour, game=1)
+    with pytest.raises(ValueError, match="armour range"):
+        validate_item({}, armour, game=2)
+    partial = {"armour_max": "11"}
+    with pytest.raises(ValueError, match="No client evidence"):
+        validate_item(armour, partial, game=1)
+    validate_item(armour, partial, frozenset({"armour_min"}), game=1)
+    with pytest.raises(ValueError, match="conflicting"):
+        validate_item({}, armour, frozenset({"armour_min"}), game=1)
+
+
 def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
     from PyPoE.export.render import ExporterResult
 

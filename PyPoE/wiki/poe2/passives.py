@@ -18,9 +18,9 @@ from PyPoE.wiki.columns import (
     project,
 )
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.numeric import validate_range
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.card_art import passive_icon
-from PyPoE.wiki.poe2.numeric import validate_range
 from PyPoE.wiki.selection import PassiveSelection, add_tree_links, index_passive_graph, normalize
 
 __all__ = []

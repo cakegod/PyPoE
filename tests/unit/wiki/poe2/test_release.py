@@ -279,7 +279,7 @@ def _item(fields):
 
 
 def test_release_guard_covers_numeric_fields_without_touching_editor_values():
-    from PyPoE.wiki.poe2.numeric import ITEM_NUMBERS, ITEM_RANGES
+    from PyPoE.wiki.numeric import ITEM_NUMBERS, ITEM_RANGES
 
     # Exercise replacements and missing evidence for every supported column.
     for field in sorted(ITEM_NUMBERS):

@@ -184,6 +184,24 @@ def test_every_publication_status_has_an_explicit_glyph():
     assert row_glyph("Unknown") == "error"
 
 
+@pytest.mark.parametrize("status", list(PublicationStatus))
+def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, status):
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.review import row_glyph
+
+    async def check(pilot, screen):
+        glyph = row_glyph(status)
+        slot = icon_slot(glyph)
+        line = screen.results.render_line(0)
+        assert slot in line.text
+        for text in (slot, " " + screen.display_status(screen.entries[0])):
+            segment = next(segment for segment in line if text in segment.text)
+            assert segment.style.color.get_truecolor().hex == semantic_color(glyph)
+
+    review_view(shell, tmp_path, check, status=status)
+
+
 def test_bad_plan_does_not_hide_earlier_diffs(tmp_path):
     folder = comparison(tmp_path)
     plan = folder / "plan.jsonl"

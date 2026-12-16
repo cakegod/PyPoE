@@ -63,6 +63,7 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
     variants = [
         {
             "Id": i,
+            "Name": f"Key {i}",
             "GrantedEffect": {
                 "Id": i,
                 "ActiveSkill": {"Id": i, "DisplayedName": "Fire", "Icon_DDSFile": f"Art/{i}.dds"},
@@ -75,6 +76,22 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
         list(article_art(rr, None, fields + "}}"))
     result = list(article_art(rr, Mock(), fields + "|gem_effect_id=b|skill_id=b}}"))
     assert result[1] == Artwork("Fire skill icon.png", "Art/4k/b.dds", "skill_card_icon")
+    package = fields + "|name=Key b|skill_icon=Key b|gem_effect_id=b|skill_id=b}}"
+    for draft in (
+        package.replace("|gem_effect_id=b", ""),
+        package.replace("|skill_id=b", ""),
+        package.replace("Key b", "Editor alias"),
+        package.replace("skill_icon=Key b", "skill_icon=Shared"),
+    ):
+        assert [a.role for a in article_art(rr, Mock(), draft)] == [
+            "inventory_icon",
+            "skill_card_cover",
+        ]
+    variants[0]["Name"] = "Key_b"
+    assert [a.role for a in article_art(rr, Mock(), package)] == [
+        "inventory_icon",
+        "skill_card_cover",
+    ]
 
 
 @pytest.mark.parametrize("alias", ["snow_orb", "Sno:w orb"])

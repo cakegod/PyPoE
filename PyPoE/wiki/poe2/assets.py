@@ -8,6 +8,7 @@ from PyPoE.export.draft import item_identity
 from PyPoE.wiki.assets import Artwork, by_id, file_name
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
+from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.gems.source import gem_variants
 from PyPoE.wiki.poe2.item_constants import TITLES
 
@@ -94,6 +95,18 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
                     stem = fields.get("active_skill_name") or active["DisplayedName"] or name
                     if not fields.get("skill_icon") or fields["skill_icon"] == stem:
                         yield Artwork(asset_stem(stem) + " skill icon.png", art.asset, art.field)
+                    elif gem_id and skill_id and fields["skill_icon"] == name:
+                        # A gem package names its icon after the gem, not its granted skill.
+                        owners = [
+                            game_id(v)
+                            for v in variants
+                            if file_name(asset_stem(gem_name(v["Name"] or base["Name"])))
+                            == file_name(name)
+                        ]
+                        if owners == [gem_id] and fields.get("name") == gem_name(
+                            matches[0]["Name"] or base["Name"]
+                        ):
+                            yield Artwork(art.filename, art.asset, art.field)
                 elif (
                     not fields.get("skill_card_cover") or fields["skill_card_cover"] == art.filename
                 ):

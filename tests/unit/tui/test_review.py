@@ -1023,6 +1023,49 @@ def test_outcome_detail_keeps_error_glyph_and_color(shell, tmp_path, status):
     asyncio.run(exercise())
 
 
+@pytest.mark.parametrize("status", ["Failed", "Saved with errors"])
+def test_outcome_detail_shows_when_stderr_is_empty(shell, tmp_path, status):
+    from textual.widgets import Static
+
+    from PyPoE.tui.review import ReviewScreen
+
+    outcome = Decision(
+        "Bow",
+        status,
+        tmp_path / "plan.jsonl",
+        0,
+        "items",
+        b"",
+        outcome="Saved revision 102.\nMore detail.",
+    )
+    screen = ReviewScreen(Review(tmp_path), 1, "", outcomes=[outcome])
+
+    async def exercise():
+        async with shell.run_test(size=(120, 36)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            assert screen.query_one("#warning", Static).content == "Saved revision 102."
+
+    asyncio.run(exercise())
+
+
+def test_empty_stderr_without_outcome_issue_has_no_warning(shell, tmp_path):
+    from PyPoE.tui.review import ReviewScreen
+
+    outcome = Decision(
+        "Bow", "Published", tmp_path / "plan.jsonl", 0, "items", b"", outcome="Saved."
+    )
+    screen = ReviewScreen(Review(tmp_path), 1, "", outcomes=[outcome])
+
+    async def exercise():
+        async with shell.run_test(size=(120, 36)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            assert not list(screen.query("#warning"))
+
+    asyncio.run(exercise())
+
+
 def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch, SharedIconPicker

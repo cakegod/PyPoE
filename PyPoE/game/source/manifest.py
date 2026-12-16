@@ -116,10 +116,14 @@ def checked_manifest(root: Path, requested: PatchVersion | None) -> CacheManifes
     return manifest
 
 
-def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersion | None:
+def client_build(root: Path, requested: PatchVersion | None = None) -> PatchVersion | None:
     """Choose a layout from the cache manifest, explicit build or versioned folder."""
     if manifest := checked_manifest(root, requested):
         return manifest.patch
+    return _folder_build(root, requested)
+
+
+def _folder_build(root: Path, requested: PatchVersion | None) -> PatchVersion | None:
     try:
         detected = PatchVersion(root.name)
     except ValueError:
@@ -130,6 +134,10 @@ def poe2_build(root: Path, requested: PatchVersion | None = None) -> PatchVersio
     return detected
 
 
+# Keep the original public name for callers selecting PoE 2 layouts.
+poe2_build = client_build
+
+
 def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     """Reject a mislabeled or replaced cache before selecting schemas or CDN data."""
     # FileSystem prefers the archive; never pin a different, loose index.
@@ -138,6 +146,8 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
             f"{root} contains both Content.ggpk and {Index.PATH}; use a separate cache"
         )
     manifest = checked_manifest(root, patch)
+    if manifest is None:
+        _folder_build(root, patch)
     digest = sha256(root / Index.PATH)
     if manifest is not None:
         index = manifest.files.get(Index.PATH)

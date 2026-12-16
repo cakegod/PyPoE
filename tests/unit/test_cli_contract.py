@@ -288,7 +288,8 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
 @pytest.mark.parametrize(
     "options",
     [
-        {"game": 1},
+        {"game": 1, "topic": "implicit"},
+        {"game": 3},
         {"patch": "latest"},
         {"data_dir": ""},
         {"state_dir": " "},
@@ -602,3 +603,34 @@ def test_table_requests_keep_names_and_sources_literal():
         table_export(" ", game=1, data_dir=Path("."), language="English")
     with pytest.raises(ValueError, match="An explicit layout requires PoE 2"):
         table_export("Stats", game=1, data_dir=Path("."), language="English", patch="1.2")
+
+
+@pytest.mark.parametrize(
+    ("topic", "options"),
+    [
+        ("atlas", {"series_id": "Map2"}),
+        ("module", {"modules": ("delve", "heist")}),
+        ("mastery", {}),
+    ],
+)
+def test_poe1_preview_and_publish_share_the_site_directory(tmp_path, topic, options):
+    job = release_preview(
+        topic,
+        patch="3.30.0.9.2",
+        game=1,
+        data_dir=tmp_path,
+        state_dir=tmp_path,
+        live=True,
+        **options,
+    )
+    assert job.argv[:3] == ("wiki", "compare", "--live")
+    args = _parser().parse_args(job.argv)
+    assert args.topic == [topic] and args.game == 1
+    assert args.series_id == options.get("series_id")
+    assert tuple(args.module or ()) == options.get("modules", ())
+    assert job.directory == tmp_path / "poewiki.net" / job.patch / args.run_id
+    publication = release_publish(
+        job, approval=job.directory / "approve", digest="0" * 64, limit=1, create=False
+    )
+    assert publication.game == 1 and publication.directory.parent == job.directory.parent
+    assert "--game" not in publication.argv

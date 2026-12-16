@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from PyPoE.export.catalog import MODULES, RESOURCES
+from PyPoE.export.catalog import MODULES, RESOURCES, comparisons
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.names import is_local_label as is_local_label
 from PyPoE.support.names import is_local_literal as is_local_literal
@@ -258,10 +258,10 @@ class ReleasePublication:
 def release_publish(
     preview: ReleasePreview, *, approval: str | Path, digest: str, limit: int, create: bool
 ) -> ReleasePublication:
-    from PyPoE.wiki.release import TOPICS, new_run_name, review_digest
+    from PyPoE.wiki.release import new_run_name, review_digest
     from PyPoE.wiki.release.selection import WRITE_TOPICS
 
-    if not preview.live or TOPICS.get(preview.topic) not in WRITE_TOPICS:
+    if not preview.live or comparisons(preview.game).get(preview.topic) not in WRITE_TOPICS:
         raise ValueError("Choose a live comparison before publishing.")
     if type(create) is not bool or (create and not preview.create):
         raise ValueError("New pages require a comparison with creation enabled.")
@@ -300,9 +300,9 @@ def release_preview(
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
     from PyPoE.wiki.release import Comparison, new_run_name
+    from PyPoE.wiki.sites import SITES
 
-    if _game(game) != "2":
-        raise ValueError("Release previews are only available for PoE 2.")
+    game_arg = _game(game)
     if not isinstance(topic, str):
         raise ValueError("Choose one release topic.")
     _exact_patch(patch)
@@ -346,6 +346,8 @@ def release_preview(
             "wiki",
             "compare",
             *mode,
+            "--game",
+            game_arg,
             "--topic",
             topic,
             "--patch",
@@ -371,7 +373,7 @@ def release_preview(
             *_option("--marks-sha256", reviewed_sha256),
             *(("--create",) if create else ()),
         ),
-        state / patch / name,
+        SITES[game].state(state) / patch / name,
         topic,
         patch,
         root,

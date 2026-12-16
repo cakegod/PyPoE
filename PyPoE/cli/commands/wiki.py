@@ -9,9 +9,9 @@ import warnings
 from pathlib import Path
 
 from PyPoE.cli.arguments import add_wiki_cache, add_wiki_reader, nonblank, output_directory
-from PyPoE.cli.data_paths import parse_patch
+from PyPoE.cli.commands.data import add_game, add_patch_option
 from PyPoE.export.catalog import comparisons
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
+from PyPoE.game.source.builds import DEFAULT_BUILDS, DEFAULT_CACHE_POE2
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.wiki.release import DISCOVERY, Comparison, run_name
 from PyPoE.wiki.sites import SITES, Site
@@ -29,7 +29,7 @@ def add_commands(actions) -> None:
         "compare",
         help="Find changes without editing the wiki",
         description="Compare a pinned English build with live pages or an offline audit. Review the saved run before publishing.",
-        epilog='Examples:\n  pypoe wiki compare --topic mod --live\n  pypoe wiki compare --topic item --page "Crude Bow" --live\n  pypoe wiki compare --topic implicit --create --live',
+        epilog='Examples:\n  pypoe wiki compare --game 1 --topic mod --live\n  pypoe wiki compare --topic item --page "Crude Bow" --live\n  pypoe wiki compare --topic implicit --create --live',
     )
     source = compare.add_mutually_exclusive_group(required=True)
     source.add_argument("--live", action="store_true", help="Read current revisions from the wiki")
@@ -40,13 +40,7 @@ def add_commands(actions) -> None:
         metavar="FILE",
         help="Read a saved wiki audit offline",
     )
-    compare.add_argument(
-        "--patch",
-        type=parse_patch,
-        default=DEFAULT_BUILD,
-        metavar="BUILD",
-        help=f"Exact client build (default: {DEFAULT_BUILD.value})",
-    )
+    add_patch_option(compare)
     compare.add_argument(
         "--data-dir", type=nonblank, metavar="DIR", help="Use this local game directory"
     )
@@ -218,14 +212,8 @@ def add_commands(actions) -> None:
     )
     login.add_argument("--forget", action="store_true", help="Delete the saved publishing login")
     login.set_defaults(func=_login, live=True)
-    for task in (login, compare):
-        task.add_argument(
-            "--game",
-            type=int,
-            choices=(2,),
-            default=2,
-            help="Choose the English wiki (default: PoE 2)",
-        )
+    add_game(login)
+    add_game(compare)
     for task in (compare, publish, verify):
         task.add_argument(
             "--run-id",
@@ -244,10 +232,16 @@ def _compare(args: argparse.Namespace) -> int:
             topics = ("artwork",)
         elif args.page:
             topics = ("item", "gem")
+    patch = args.patch
+    if args.data_dir and not patch:
+        from PyPoE.game.source.discovery import resolve_data_root
+        from PyPoE.game.source.manifest import client_build
+
+        patch = client_build(resolve_data_root(poe2=args.game == 2, data_dir=args.data_dir))
     return compare(
         Comparison(
             game=args.game,
-            patch=args.patch or DEFAULT_BUILD,
+            patch=patch or DEFAULT_BUILDS[args.game],
             data_dir=args.data_dir,
             output=args.output,
             cache=args.cache,
@@ -378,14 +372,14 @@ def _login(args: argparse.Namespace) -> int:
     site = SITES[args.game]
     if args.forget:
         BotLogin.PUBLISHER.for_game(site.game).forget()
-        print("Publishing login removed from the OS keyring.")
+        print(f"{site.label} publishing login removed from the OS keyring.")
     else:
         login = _prompt_login()
         api = WikiAPI(site.game)
         with api.session:
             api.login_reader(*login)
         BotLogin.PUBLISHER.for_game(site.game).save(*login)
-        print("Publishing login saved in the OS keyring for interactive use.")
+        print(f"{site.label} publishing login saved in the OS keyring for interactive use.")
     return 0
 
 

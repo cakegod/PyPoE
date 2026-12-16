@@ -9,7 +9,7 @@ from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from PyPoE.cli.resources import NAMES
 from PyPoE.game.schemas.generator import import_schema
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, DEFAULT_BUILDS
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.names import checked_local_name, matching_names
 
@@ -17,6 +17,15 @@ from PyPoE.support.names import checked_local_name, matching_names
 def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
     parser.add_argument(
         "--game", type=int, choices=(1, 2), default=default, help=f"Game (default: {default})"
+    )
+
+
+def add_patch_option(parser) -> None:
+    parser.add_argument(
+        "--patch",
+        type=parse_patch,
+        metavar="BUILD",
+        help=f"Exact build (default: PoE 2 {DEFAULT_BUILD.value}, PoE 1 {DEFAULT_BUILD_POE1.value})",
     )
 
 
@@ -34,7 +43,7 @@ def _download(args: argparse.Namespace) -> int:
     if args.latest:
         patch = fetch.latest_build(game)
     else:
-        patch = args.patch or (DEFAULT_BUILD if args.game == 2 else DEFAULT_BUILD_POE1)
+        patch = args.patch or DEFAULT_BUILDS[args.game]
     request = fetch.FetchRequest(
         game,
         patch,
@@ -97,12 +106,7 @@ def _build(resource: CommandParser) -> None:
         )
         add_game(task)
         build = task if check else task.add_mutually_exclusive_group()
-        build.add_argument(
-            "--patch",
-            type=parse_patch,
-            metavar="BUILD",
-            help=f"Exact build (default: PoE 2 {DEFAULT_BUILD.value}, PoE 1 {DEFAULT_BUILD_POE1.value})",
-        )
+        add_patch_option(build)
         task.add_argument(
             "--cache-dir",
             dest="cache",

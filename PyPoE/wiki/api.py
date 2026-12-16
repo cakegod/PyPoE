@@ -52,7 +52,7 @@ def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
 
 class WikiRefusal(ValueError):
     def __init__(self, code: str, info: str) -> None:
-        super().__init__(f"PoE2Wiki refused the request ({code}): {info}")
+        super().__init__(f"Wiki refused the request ({code}): {info}")
         self.code = code
         self.info = info
 
@@ -355,7 +355,7 @@ class WikiAPI:
                     _wait(delay)
                     continue
                 raise ValueError(
-                    "Could not reach PoE2Wiki. No edit will be retried automatically."
+                    f"Could not reach {self.site.label}. No edit will be retried automatically."
                 ) from exc
             retry = response.headers.get("Retry-After", "")
             if retry.isdecimal():
@@ -366,13 +366,13 @@ class WikiAPI:
                         delay = max(delay, 60 * (attempt + 1))
                     _wait(delay)
                     continue
-                raise ValueError(f"PoE2Wiki returned HTTP {response.status_code}")
+                raise ValueError(f"{self.site.label} returned HTTP {response.status_code}")
             try:
                 result = response.json()
             except ValueError as exc:
-                raise ValueError("PoE2Wiki returned an unreadable response") from exc
+                raise ValueError(f"{self.site.label} returned an unreadable response") from exc
             if not isinstance(result, dict):
-                raise ValueError("PoE2Wiki returned an unexpected response")
+                raise ValueError(f"{self.site.label} returned an unexpected response")
             if not (error := result.get("error")):
                 return result
             if writing and error["code"] == "ratelimited":

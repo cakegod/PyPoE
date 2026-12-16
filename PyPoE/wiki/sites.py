@@ -44,6 +44,10 @@ class Site:
         )
 
     @property
+    def label(self) -> str:
+        return "PoE2Wiki" if self.game == 2 else "PoEWiki"
+
+    @property
     def origin(self) -> str:
         return "https://www." + self.domain
 

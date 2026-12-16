@@ -1,6 +1,7 @@
 """Exercise publication against changing revisions without sending network requests."""
 
 import json
+import shlex
 from dataclasses import replace
 from hashlib import sha1
 from io import BytesIO
@@ -9,6 +10,7 @@ from unittest.mock import Mock
 import pytest
 from PIL import Image
 
+from PyPoE.cli.frontend import main_cli
 from PyPoE.export.draft import Draft
 from PyPoE.export.inventory import Inventory
 from PyPoE.game.source.builds import PatchVersion
@@ -391,3 +393,61 @@ def test_changed_module_artwork_holds_the_entire_selection(wiki, images, failure
     assert wiki.publish(approval) == 1
     assert not wiki.enable_edits.called and not wiki.started
     wiki.upload_png.assert_not_called()
+
+
+def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
+    wiki, tmp_path, capsys, monkeypatch
+):
+    folder = wiki.client.rename(tmp_path / BUILD.value)
+    for prefix in ("PYPOE", "PYPOE1"):
+        monkeypatch.setenv(prefix + "_BOT_USER", prefix + "@Bot")
+        monkeypatch.setenv(prefix + "_BOT_PASSWORD", prefix + "-secret")
+    assert (
+        main_cli(
+            [
+                "wiki",
+                "compare",
+                "--game",
+                "1",
+                "--topic",
+                "mod",
+                "--live",
+                "--create",
+                "--data-dir",
+                str(folder),
+                "--state-dir",
+                str(tmp_path),
+                "--run-id",
+                "preview",
+            ]
+        )
+        == 0
+    )
+    run = wiki.directory / "preview"
+    assert not wiki.login_reader.called and not wiki.saved
+    assert main_cli(["wiki", "review", str(run), "--approve", A.title]) == 0
+    output = capsys.readouterr().out
+    assert POE1.api in output and POE2.api not in output
+    command = shlex.split(output.splitlines()[-1])
+    assert command[:3] == ["pypoe", "wiki", "publish"] and "--game" not in command
+    assert main_cli([*command[1:], "--no-input", "--run-id", "changes"]) == 0
+    wiki.login_reader.assert_called_once_with("PYPOE1@Bot", "PYPOE1-secret")
+    assert wiki.saved == [A.title]
+    assert main_cli(["wiki", "verify", str(wiki.directory / "changes")]) == 0
+    assert wiki.rendered == [A.title, A.title]
+    assert "secret" not in output + capsys.readouterr().out
+    assert not any(b"-secret" in p.read_bytes() for p in wiki.directory.rglob("*.json*"))
+
+
+def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(monkeypatch, tmp_path):
+    args = ["wiki", "compare", "--game", "1", "--topic", "mod", "--live"]
+    client = tmp_path / BUILD.value
+    (client / "Bundles2").mkdir(parents=True)
+    (client / "Bundles2/_.index.bin").write_bytes(b"pinned")
+    api = Mock(side_effect=AssertionError("unexpected sign-in or read"))
+    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", api)
+    assert (
+        main_cli([*args, "--data-dir", str(client), "--patch", "1.2", "--state-dir", str(tmp_path)])
+        == 1
+    )
+    api.assert_not_called()

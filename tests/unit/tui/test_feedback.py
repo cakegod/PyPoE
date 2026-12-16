@@ -837,13 +837,13 @@ def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_p
     asyncio.run(exercise())
 
 
-def test_settings_theme_change_refreshes_choices_headers():
+def test_settings_theme_change_refreshes_choices_headers(tmp_path):
     from PyPoE.tui.choices import ActionMenu
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.wiki_updates import WikiUpdates
 
     async def check(make, heading, kind):
-        app = Shell(session=Session())
+        app = Shell(session=Session(tmp_path / f"{kind}.conf"))
         async with app.run_test(size=(102, 30)) as pilot:
             screen = make()
             await app.push_screen(screen)

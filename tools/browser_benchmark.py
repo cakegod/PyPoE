@@ -146,7 +146,7 @@ async def sample(args):
                         await asyncio.sleep(0.005)
                     await select(view, indices[0], kind + " backtrack")
             for query in ("a", "an", "a-n", "", *list(session.aliases)[:1]):
-                expected = view._matching_names(query, query.casefold())
+                expected = view._matching_names(query)
                 before = clock()
                 view.search.value = query
                 await painted(

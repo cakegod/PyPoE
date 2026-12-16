@@ -22,10 +22,9 @@ from PyPoE.game.formats.common import ParserError
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.tui.asset_review import AssetReview
 from PyPoE.tui.choices import LocalPath
-from PyPoE.tui.chrome import CommandLabel, HeaderLine
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, appearance_changed, remember_appearance
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
-from PyPoE.tui.icons import icon_style
 from PyPoE.tui.readout import plain_text
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
@@ -144,17 +143,14 @@ class Artwork(Screen):
     def on_screen_resume(self):
         if not self.is_mounted:
             return
-        if self.icons != icon_style() or self.theme != self.app.theme:
-            self.icons = icon_style()
-            self.theme = self.app.theme
+        if appearance_changed(self):
             self.header.refresh_icon()
             self.status.refresh()
         if not self.app.session.offline:
             self.refresh_actions()
 
     def on_mount(self):
-        self.icons = icon_style()
-        self.theme = self.app.theme
+        remember_appearance(self)
         self.refresh_actions()
         if self.proposed:
             # The originating action already named the scope and online read.

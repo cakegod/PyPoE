@@ -14,7 +14,7 @@ from textual.theme import Theme
 from textual.visual import Padding, RenderOptions
 from textual.widgets import Static
 
-from PyPoE.tui.icons import ALIASES, icon_slot
+from PyPoE.tui.icons import ALIASES, icon_slot, icon_style
 
 # PoE2Wiki MediaWiki:Common.css --poe-color-{gemitem,whiteitem,uniqueitem,magicitem}.
 RESOURCE_COLORS = {
@@ -58,6 +58,18 @@ CONTRAST_THEME = replace(
     warning="#ffe189",
     success="#9dffb0",
 )
+
+
+def remember_appearance(screen) -> None:
+    screen.icons = icon_style()
+    screen.theme = screen.app.theme
+
+
+def appearance_changed(screen) -> bool:
+    if screen.icons == icon_style() and screen.theme == screen.app.theme:
+        return False
+    remember_appearance(screen)
+    return True
 
 
 def resource_label(key: str, label: str, suffix: str = "", *, prefix: str = "") -> Content:

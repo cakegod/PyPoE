@@ -895,6 +895,36 @@ def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path
     assert restored.icons == "minimal"
 
 
+def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path):
+    async def exercise():
+        app = Shell(session=Session(tmp_path / "preferences.toml"))
+        async with app.run_test(size=(102, 30)) as pilot:
+
+            def notice_line():
+                return next(
+                    line for line in screen_text(app).splitlines() if "Preferences saved." in line
+                )
+
+            await pilot.press("f2")
+            menu = app.screen
+            assert isinstance(menu, Manage)
+            menu.actions.restore("icons")
+            await pilot.press("enter", "enter", "end", "enter")
+            await pilot.pause()
+            assert app.session.icons == "minimal"
+            assert icon_slot("success") in notice_line()
+            await pilot.press("f2")
+            menu = app.screen
+            assert isinstance(menu, Manage)
+            menu.actions.restore("icons")
+            await pilot.press("enter", "end", "enter")
+            await pilot.pause()
+            assert app.session.icons == "nerd"
+            assert icon_slot("success") in notice_line()
+
+    asyncio.run(exercise())
+
+
 def test_filtered_command_labels_have_one_effect_and_a_local_key():
     from PyPoE.tui.choices import ActionMenu
 

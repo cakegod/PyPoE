@@ -15,12 +15,12 @@ from textual.content import Content
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
-from PyPoE.cli.contract import ReleasePreview
+from PyPoE.cli.contract import ReleasePreview, release_verify
 from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic_color
-from PyPoE.tui.controls import DiscardMarks, MarkableMatches, Matches, ReviewActions
+from PyPoE.tui.controls import Confirm, DiscardMarks, MarkableMatches, Matches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import _literal
@@ -149,6 +149,9 @@ _ROW_GLYPHS = {
     "conflict": "warning",
     "review": "warning",
     "saved": "success",
+    "verified": "success",
+    "pending": "warning",
+    "deferred": "pending",
     "skipped": "pending",
 }
 
@@ -185,6 +188,11 @@ class ReviewScreen(AppearanceScreen[None]):
 
     @property
     def help_text(self) -> str:
+        if self.publication:
+            return (
+                "Enter opens a recorded result. Verify saved changes checks the live revisions, "
+                "rendering, indexing and uploads for this approval. It never writes to the wiki."
+            )
         if self.artwork:
             return (
                 "Enter opens the local PNG and its sources. Filter by filename, article or status. "
@@ -266,15 +274,23 @@ class ReviewScreen(AppearanceScreen[None]):
         self.exit_code = exit_code
         self.error = error
         self.outcomes = outcomes
-        self.publication = outcomes is not None
+        self.run_mode = review.report.get("mode")
+        self.publication = outcomes is not None or self.run_mode in ("publish", "verify")
+        self.verifying = False
         self.uncertain: set[tuple[str, str]] = set()
         self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
         self.initial_mode = self.mode
-        self.remaining = [
-            *review.changes,
-            *(r for r in review.problems if r.status == "artwork_needed"),
+        self.remaining = (
+            []
+            if self.publication
+            else [
+                *review.changes,
+                *(r for r in review.problems if r.status == "artwork_needed"),
+            ]
+        )
+        self.problems = [
+            r for r in review.problems if self.publication or r.status != "artwork_needed"
         ]
-        self.problems = [r for r in review.problems if r.status != "artwork_needed"]
         self.shared = shared_icons(self.remaining)
         self.legacy_artwork = (
             history
@@ -331,7 +347,9 @@ class ReviewScreen(AppearanceScreen[None]):
         if self.history and "snapshot" not in report:
             mode = "Not refreshed"
         title = (
-            "Publication results"
+            "Verification results"
+            if self.run_mode == "verify"
+            else "Publication results"
             if self.publication
             else "Saved comparison"
             if self.history
@@ -345,6 +363,18 @@ class ReviewScreen(AppearanceScreen[None]):
         level = "info"
         if self.outcomes is not None:
             info, level = publication_summary(self.outcomes)
+        elif self.publication:
+            count = len(self.review.references)
+            if not self.review.completed or self.exit_code:
+                info, level = "Incomplete · Check the recorded results", "error"
+            elif self.problems or any(r.status == "deferred" for r in self.review.references):
+                info, level = "Some results need review", "warning"
+            elif not count:
+                info = "No saved revisions or files were recorded."
+            elif self.run_mode == "verify":
+                info, level = f"Verified {count_text(count, 'write')}", "success"
+            else:
+                info = count_text(count, "recorded result")
         elif not self.review.completed or self.exit_code:
             info, level = "Comparison incomplete · Check the errors", "error"
         elif self.artwork and self.review.references and not self.remaining and not self.problems:
@@ -486,6 +516,10 @@ class ReviewScreen(AppearanceScreen[None]):
 
     def action_back(self) -> None:
         if self.app.write_task:
+            if self.verifying:
+                from PyPoE.tui.runner import stop_progress
+
+                stop_progress(self.app.write_task)
             return
         if self.search.display:
             self.search.value = ""
@@ -619,6 +653,71 @@ class ReviewScreen(AppearanceScreen[None]):
                     build=self.review.report["build"],
                 )
             )
+
+    @property
+    def can_verify(self) -> bool:
+        session = self.app.session
+        return (
+            self.run_mode == "publish"
+            and not session.offline
+            and session.source.site.owns_report(self.review.report)
+            and isinstance(self.review.report.get("reviewed"), dict)
+        )
+
+    def confirm_verify(self) -> None:
+        if not self.can_verify:
+            return
+        session = self.app.session
+        reader = session.reader
+
+        def start(confirmed: bool | None) -> None:
+            if not confirmed or self.app.write_task:
+                return
+            if not self.can_verify or session.reader is not reader:
+                self.status.show("Wiki settings changed. Confirm again.", "error")
+                return
+            self.verifying = True
+            self.keys.update("Esc Stop")
+            self.app.write_task = asyncio.create_task(self.verify(reader is not None))
+
+        self.app.push_screen(
+            Confirm(
+                "Verify saved changes?",
+                f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\n"
+                f"Build {self.review.report['build']} · {self.review.directory.name}\n"
+                "Check attempted writes for this approval online. No wiki edits or uploads.",
+                "Verify online",
+            ),
+            start,
+        )
+
+    async def verify(self, login_reader: bool) -> None:
+        try:
+            argv, folder = release_verify(self.review.directory, login_reader=login_reader)
+            with self.status.activity("Verifying saved changes", keys=self.keys):
+                result = await self.app.run_wiki_task(argv)
+                checked = await asyncio.to_thread(Review.read, folder, mode="verify")
+            report = checked.report
+            error = _literal(result.stderr)
+            if not report:
+                raise ValueError(error or " ".join(checked.errors))
+            if (
+                not self.app.session.source.site.owns_report(report)
+                or report.get("reviewed") != self.review.report["reviewed"]
+                or report.get("publication") != self.review.directory.name
+                or report.get("build") != self.review.report.get("build")
+            ):
+                raise ValueError("This verification belongs to a different publication.")
+            self.status.show("Verification report saved.")
+            self.app.push_screen(ReviewScreen(checked, result.returncode, error))
+        except asyncio.CancelledError:
+            self.status.show("Verification stopped.", "warning")
+        except (ValueError, OSError, RuntimeError) as exc:
+            self.status.show(plain_text(str(exc)), "error")
+        finally:
+            self.verifying = False
+            self.app.write_task = None
+            self.update_keys()
 
     def start_selection(self, *, publish: bool) -> None:
         if not self.selectable or self.app.write_task or self.reveal_hidden():
@@ -797,7 +896,9 @@ class ReviewScreen(AppearanceScreen[None]):
             actions.append(Option(CommandLabel(key, label), id=key))
 
         if self.publication or (not self.remaining and not self.problems):
-            add("back", "Back to review" if self.publication else "Done")
+            add("back", "Back to review" if self.outcomes is not None else "Done")
+            if self.can_verify:
+                add("verify", "Verify saved changes…")
         else:
             if hidden:
                 add("show", f"Show {count_text(hidden, 'hidden mark')}")
@@ -911,6 +1012,8 @@ class ReviewScreen(AppearanceScreen[None]):
                     self.action_mark_filtered()
                 elif event.option_id == "artwork":
                     self.action_artwork()
+                elif event.option_id == "verify":
+                    self.confirm_verify()
                 elif event.option_id == "resume":
                     self.resume_review()
                 elif event.option_id in {"save", "publish"}:

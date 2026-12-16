@@ -110,6 +110,26 @@ def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_p
     assert "Saved revision 102" in result.detail()
 
 
+def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
+    api = simulate()
+    read = api.snapshots.side_effect
+
+    def broken(titles, *, script_errors):
+        script_errors.update(titles)
+        return read(titles)
+
+    api.snapshots.side_effect = broken
+    change = replace(EDITS[0], tooltip_diff="description\nold → new")
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        with pytest.raises(ValueError, match="script errors on A"):
+            writer.apply([change] if log.propose(change) else [])
+        assert log.finish(False) == 1
+    report = Review.read(log.directory, mode="publish")
+    [result] = report.publication_results(report.changes)
+    assert result.status == "Saved with errors"
+
+
 def test_failed_read_back_stops_before_the_next_batch(tmp_path):
     api = Mock()
     api.save.return_value = 102

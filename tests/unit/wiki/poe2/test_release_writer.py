@@ -23,6 +23,16 @@ def simulate():
     return api
 
 
+def script_errors_on_read(api):
+    read = api.snapshots.side_effect
+
+    def broken(titles, *, script_errors):
+        script_errors.update(titles)
+        return read(titles)
+
+    api.snapshots.side_effect = broken
+
+
 def test_preview_only_logs_old_and_new_bodies(tmp_path):
     api, credentials = Mock(), Mock()
     with ReleaseLog(tmp_path, BUILD, False) as log:
@@ -86,16 +96,11 @@ def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_pa
 
 def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_path):
     api = simulate()
-    read = api.snapshots.side_effect
     with ReleaseLog(tmp_path, BUILD, False) as preview:
         assert preview.propose(EDITS[0])
         assert preview.finish(True) == 0
 
-    def broken(titles, *, script_errors):
-        script_errors.update(titles)
-        return read(titles)
-
-    api.snapshots.side_effect = broken
+    script_errors_on_read(api)
     with ReleaseLog(tmp_path, BUILD, True) as log:
         writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
         with pytest.raises(ValueError, match="script errors on A"):
@@ -112,20 +117,23 @@ def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_p
 
 def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
     api = simulate()
-    read = api.snapshots.side_effect
-
-    def broken(titles, *, script_errors):
-        script_errors.update(titles)
-        return read(titles)
-
-    api.snapshots.side_effect = broken
+    script_errors_on_read(api)
     change = replace(EDITS[0], tooltip_diff="description\nold → new")
     with ReleaseLog(tmp_path, BUILD, True) as log:
         writer = ReleaseWriter(api, log, lambda: ("name", ""), batch_size=1)
+        assert log.propose(change)
         with pytest.raises(ValueError, match="script errors on A"):
-            writer.apply([change] if log.propose(change) else [])
+            writer.apply([change])
         assert log.finish(False) == 1
     report = Review.read(log.directory, mode="publish")
+    assert [(row.status, row.title) for row in report.problems] == [
+        ("error", "A"),
+        ("review", "A"),
+    ]
+    [result] = report.publication_results(report.changes)
+    assert result.status == "Saved with errors"
+    assert "Saved revision 102" in result.detail()
+    report.problems.reverse()
     [result] = report.publication_results(report.changes)
     assert result.status == "Saved with errors"
 

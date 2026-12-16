@@ -1,5 +1,6 @@
 """Exercise publication against changing revisions without sending network requests."""
 
+import asyncio
 import json
 import shlex
 from dataclasses import replace
@@ -404,6 +405,76 @@ def test_changed_module_artwork_holds_the_entire_selection(wiki, images, failure
     assert wiki.publish(approval) == 1
     assert not wiki.enable_edits.called and not wiki.started
     wiki.upload_png.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("key", "options", "topic", "title"),
+    [
+        ("module", {"modules": ("minimap",)}, "modules", "Module:Minimap/minimap_icons"),
+        ("atlas", {"series_id": "Necropolis"}, "atlas-nodes", "Module:Atlas/nodes_Necropolis"),
+    ],
+)
+def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
+    wiki, tmp_path, monkeypatch, key, options, topic, title
+):
+    pytest.importorskip("textual")
+    from PyPoE.tui.publish import PublishBatch
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.runner import Result
+    from PyPoE.tui.session import ReaderLogin, Session, Source
+    from PyPoE.tui.shell import Shell
+
+    wiki.drafts = [
+        Draft(topic, title, "return {1}", game=1),
+        Draft(topic, "Module:Other/data", "return {2}", game=1),
+    ]
+    review = wiki.compare(topics=(key,), **options)
+    selected = [d for d in review.changes if d.title == POE1.normalize(title)[0]]
+    review.save_selection(selected)
+    for role in ("READ", "BOT"):
+        monkeypatch.setenv(f"PYPOE1_{role}_USER", "Edit@Bot")
+        monkeypatch.setenv(f"PYPOE1_{role}_PASSWORD", "fake")
+    session = Session()
+    session.reports = tmp_path
+    session.source = Source(1, wiki.client, BUILD.value)
+    session.reader = ReaderLogin("Edit@Bot", "fake", 50, frozenset({"edit", "createpage"}), game=1)
+    calls = []
+
+    async def runner(argv, *, durable=False):
+        assert durable
+        calls.append(argv)
+        return Result(main_cli(argv), b"", b"")
+
+    app = Shell(session=session, runner=runner)
+
+    async def exercise():
+        async with app.run_test(size=(110, 30)) as pilot:
+            await pilot.press(*"history", "enter", "down", "enter")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert isinstance(app.screen, ReviewScreen) and app.screen.can_resume
+            assert app.screen.chosen == set(selected)
+            await pilot.press("tab", "enter")
+            assert "1 selected page" in app.screen.message and not calls
+            await pilot.press("down", "enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, ReviewScreen) and screen.can_publish, screen.status.content
+            assert len(screen.chosen) == 1 and not wiki.started
+            assert wiki.build.call_args.kwargs.items() >= options.items()
+            await pilot.press("tab", "enter")
+            assert isinstance(app.screen, PublishBatch) and not wiki.started
+            await pilot.press("down", "enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert [argv[1] for argv in calls] == ["compare", "publish"]
+            assert wiki.saved == [selected[0].title]
+            assert "Published 1 page" in str(app.screen.status.content)
+
+    asyncio.run(exercise())
 
 
 def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(

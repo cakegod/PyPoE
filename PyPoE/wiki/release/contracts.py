@@ -404,6 +404,33 @@ class Match:
     reason: str = ""
 
 
+def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
+    """An alternate title can identify an existing page, never a second creation."""
+    primary = pages.get(source.title)
+    if not source.alternatives:
+        return Match(source, primary)
+    candidates = [pages.get(title) for title in source.titles]
+    existing = {p.page_id: p for p in candidates if p and not p.missing}
+    if not existing:
+        return Match(source, primary if all(candidates) else None)
+    if len(existing) == 1:
+        return Match(source, next(iter(existing.values())))
+    # Several Incursion room tiers can share a name. Only a unique ID is evidence.
+    matches = []
+    rule = family_for(source.game, source.topic)
+    if source.internal_name:
+        for page in existing.values():
+            try:
+                fields = ArticleTemplate.read(page.text, rule.template).fields
+            except ValueError:
+                continue
+            if fields.get(rule.identity) == source.internal_name:
+                matches.append(page)
+    if len(matches) == 1:
+        return Match(source, matches[0])
+    return Match(source, None, "Ambiguous wiki destinations")
+
+
 class ItemIndex:
     """Find renamed articles by game ID, including old pages without GemEffects.Id."""
 
@@ -440,7 +467,6 @@ class ItemIndex:
             if identities[source.identity] > 1:
                 matches.append(Match(source, None, "Duplicate game identity in export"))
                 continue
-            page = pages.get(source.title)
             if source.key:
                 key = source.key
                 named = self.exact.get(key.lookup, [])
@@ -451,12 +477,14 @@ class ItemIndex:
                 if named or legacy:
                     page = (named or legacy)[0]
                     identified[page.title].append(source)
-                elif source.match_only:
+                    matches.append(Match(source, page))
+                    continue
+                if source.match_only:
                     matches.append(
                         Match(source, None, "Shared name. No article matches this metadata ID")
                     )
                     continue
-            matches.append(Match(source, page))
+            matches.append(_destination(source, pages))
         # Account for aliases and title collisions before the first edit in a group.
         targets = Counter(
             m.page.title if m.page else m.projection.title for m in matches if not m.reason

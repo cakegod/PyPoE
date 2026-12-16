@@ -23,7 +23,6 @@ from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.shared_icons import link_icon
 from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
-from PyPoE.wiki.sites import normalize_title
 from PyPoE.wiki.snapshot import NAMESPACES
 
 
@@ -288,14 +287,17 @@ def compare_wiki(
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
     if selection:
+        if selection.site != log.site:
+            raise ValueError("The reviewed pages belong to a different wiki.")
         selection = selection.subset({t for t, e in selection.pending.items() if e.topic != "data"})
     if live_api is not None:
         log.recheck_script_errors(live_api, set(selection.pending) if selection else None)
     wanted = {log.site.normalize(t)[0] for t in titles_filter}
     ready = []
     for source in sources:
-        if not source.title.strip() or re.search(
-            r"[\n\r#|\[\]{}<>]|\b(?:DNT|UNUSED)\b", source.title
+        if any(
+            not title.strip() or re.search(r"[\n\r#|\[\]{}<>]|\b(?:DNT|UNUSED)\b", title)
+            for title in (source.title, *source.alternatives)
         ):
             if selection is not None:
                 continue
@@ -361,12 +363,15 @@ def compare_wiki(
             )
         )
     for source in batch:
-        if (selection or wanted) and source.topic in {"items", "gems"}:
+        # Reviewed items use their exact wiki title. Recheck declared alternatives
+        # as well so a newly occupied destination cannot slip through preflight.
+        if (selection or wanted) and source.key and not source.alternatives:
             continue
-        if wanted and log.site.normalize(source.title)[0] not in wanted:
+        if wanted and not any(log.site.normalize(t)[0] in wanted for t in source.titles):
             continue
-        if not source.match_only and source.title not in pages:
-            titles[source.title] = None
+        for title in source.titles:
+            if title not in pages:
+                titles[title] = None
     if wanted:
         titles.update(dict.fromkeys(titles_filter))
     if item_pages is not None or selection:
@@ -401,7 +406,7 @@ def compare_wiki(
         # A proposed creation can come back with normalized casing or spaces.
         for source in batch:
             if source.key and source.title not in pages:
-                pages[source.title] = direct.get(normalize_title(source.title)[0])
+                pages[source.title] = direct.get(log.site.normalize(source.title)[0])
     unique = {page.page_id: page for page in pages.values() if page and not page.missing}
     index = ItemIndex()
     items = topics.intersection({"items", "gems"})

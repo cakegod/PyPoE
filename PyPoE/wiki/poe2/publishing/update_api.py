@@ -15,6 +15,7 @@ import requests
 
 from PyPoE import __version__
 from PyPoE.support.progress import report_progress
+from PyPoE.wiki.poe2.publishing.preview_cache import PreviewCache
 
 API_URL = "https://www.poe2wiki.net/api.php"
 MAX_TITLES = 50
@@ -225,7 +226,7 @@ def recheck_pages(api: "WikiAPI", bases: list[Snapshot]) -> dict[str, Snapshot |
     expected = {p.page_id: p.title for p in bases}
     if len(expected) != len(bases):
         raise ValueError("Duplicate page ID during verification")
-    found: dict[str, Snapshot] = {}
+    found: dict[str, Snapshot | None] = {}
     for ids in _batches(list(map(str, expected)), api.title_limit):
         for query, timestamp in page_queries(
             api,
@@ -240,7 +241,7 @@ def recheck_pages(api: "WikiAPI", bases: list[Snapshot]) -> dict[str, Snapshot |
                     raise ValueError("Page moved or disappeared during verification")
                 if row.get("revisions"):
                     page = Snapshot.from_page(row, timestamp)
-                    if title in found and not page.same_revision(found[title]):
+                    if (prior := found.get(title)) and not page.same_revision(prior):
                         raise ValueError(f"Conflicting saved revisions for {title}")
                     found[title] = page
     if found.keys() != set(titles):
@@ -249,6 +250,8 @@ def recheck_pages(api: "WikiAPI", bases: list[Snapshot]) -> dict[str, Snapshot |
 
 
 class WikiAPI:
+    preview_cache: PreviewCache | None = None
+
     def __init__(self) -> None:
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "PyPoE wiki updater (https://github.com/cakegod/PyPoE)"
@@ -530,9 +533,14 @@ class WikiAPI:
             raise ValueError("Wiki image changed during comparison")
         return bytes(data)
 
-    def image_index(self) -> dict[str, str]:
+    def image_index(self, *, preview: bool = False) -> dict[str, str]:
         """Current local files by display name, for one artwork check."""
+        if preview and self.preview_cache and (cached := self.preview_cache.load(self, 6)):
+            images, _ = cached
+            if isinstance(images, dict):
+                return images
         images: dict[str, str] = {}
+        timestamp = None
         more: dict = {}
         seen = set()
         while True:
@@ -541,10 +549,13 @@ class WikiAPI:
                 "GET",
                 action="query",
                 list="allimages",
+                curtimestamp=1,
                 aiprop="sha1",
                 ailimit=self.list_limit,
                 **more,
             )
+            if not more:
+                timestamp = result.get("curtimestamp")
             rows = result.get("query", {}).get("allimages")
             if (
                 result.get("warnings")
@@ -566,6 +577,8 @@ class WikiAPI:
                     raise ValueError("Unexpected wiki image index entry. Run again.")
                 images[title[5:]] = digest
             if "continue" not in result:
+                if preview and self.preview_cache and timestamp and len(images) > self.list_limit:
+                    self.preview_cache.store(6, timestamp, images)
                 return images
             more = result["continue"]
             if (

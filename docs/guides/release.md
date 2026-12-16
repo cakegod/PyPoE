@@ -462,9 +462,16 @@ and publishing do not use this shortcut.
 For live release previews checking more than 500 artwork filenames, a high-limit
 session reads the wiki's current image names and SHA-1 hashes in bulk. It uses
 that list for shared-icon suggestions, checks unlisted names directly for
-reserved pages, and discards the list after the preview. `artwork.indexed_images`
+reserved pages. `artwork.indexed_images`
 in `report.json` shows how many files were indexed. Publication still checks
 selected files directly.
+
+For up to 15 minutes, repeated high-limit previews can reuse large image or game
+namespace indexes in the SQLite revision cache. The same account must confirm a
+complete recent-change feed with no related edits or log events. A stale or
+inconclusive index requires a fresh listing. `reused_indexes` lists the namespace
+IDs reused (6 for files). This shortcut never applies to publishing or reviewed
+selections.
 
 ### Start with a trusted XML dump
 

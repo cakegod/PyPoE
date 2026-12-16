@@ -534,7 +534,7 @@ def test_image_index_follows_continuation_and_uses_display_names(monkeypatch):
     monkeypatch.setattr(api, "_request", request)
     assert api.image_index() == {"First.png": "a" * 40, "Second file.png": "b" * 40}
     request.assert_called_with(
-        "GET", action="query", list="allimages", aiprop="sha1", ailimit=5000, **more
+        "GET", action="query", list="allimages", curtimestamp=1, aiprop="sha1", ailimit=5000, **more
     )
 
 

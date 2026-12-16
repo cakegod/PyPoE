@@ -60,6 +60,7 @@ def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection)
 
 
 class Wiki:
+    reader_name = "Mock"
     list_limit = 500
 
     def __init__(self):
@@ -1568,7 +1569,7 @@ def test_high_limit_artwork_preview_checks_only_unlisted_names(wiki, tmp_path, m
     wiki.files["Reserved.png"] = ""
     wiki.file_states = Mock(wraps=wiki.file_states)
     assert run(tmp_path, "preview", "--topic", "item", "--login-reader") == 0
-    wiki.image_index.assert_called_once_with()
+    wiki.image_index.assert_called_once_with(preview=True)
     wiki.file_states.assert_called_once_with([upload.name, "Reserved.png"], urls=None)
     wiki.image_for_sha1.assert_not_called()
     report = reports(tmp_path)[-1]

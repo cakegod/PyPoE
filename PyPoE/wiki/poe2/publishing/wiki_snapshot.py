@@ -72,6 +72,31 @@ def _cached_page(
     return replace(page, server_time=timestamp)
 
 
+def _index_queries(
+    api: WikiAPI, ns: int, listing: dict, preview: bool
+) -> Iterator[tuple[dict, str]]:
+    # Only complete game namespaces are eligible. Item transclusion membership
+    # can change without an edit to the article itself.
+    cache = api.preview_cache if preview and ns in {10002, 10004, 10012} else None
+    if cache and (cached := cache.load(api, ns)):
+        rows, timestamp = cached
+        if isinstance(rows, list):
+            yield {"pages": rows}, timestamp
+            return
+    rows = []
+    start = None
+    for query, timestamp in page_queries(api, prop="info", **listing):
+        yield query, timestamp
+        if cache:
+            start = start or timestamp
+            rows.extend(
+                {k: row[k] for k in ("pageid", "title", "lastrevid", "ns")}
+                for row in query["pages"]
+            )
+    if cache and start and len(rows) > api.list_limit:
+        cache.store(ns, start, rows)
+
+
 def import_wiki(
     api: WikiAPI,
     cache: Path,
@@ -108,7 +133,7 @@ def import_wiki(
                 if items_only
                 else {"generator": "allpages", "gapnamespace": ns, "gaplimit": api.list_limit}
             )
-            for query, timestamp in page_queries(api, prop="info", **listing):
+            for query, timestamp in _index_queries(api, ns, listing, preview):
                 for row in query["pages"]:
                     key, title, revision = row.get("pageid"), row.get("title"), row.get("lastrevid")
                     if (
@@ -238,7 +263,7 @@ class SnapshotWiki(WikiAPI):
         self.pages = {normalize_title(p.title)[0]: p for p in pages}
         self.timestamp = max((p.server_time for p in self.pages.values()), default="")
 
-    def _request(self, method: str, **values: str | int) -> dict:
+    def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
         raise ValueError("A wiki snapshot is read-only")
 
     def listings(self, kind: str, **values: str | int) -> Iterator[dict]:
@@ -259,7 +284,11 @@ class SnapshotWiki(WikiAPI):
             ):
                 yield {"title": page.title}
 
-    def snapshots(self, titles: Iterable[str]) -> dict[str, Snapshot | None]:
+    def snapshots(
+        self, titles: Iterable[str], *, images: set[tuple[str, str]] | None = None
+    ) -> dict[str, Snapshot | None]:
+        if images is not None:
+            raise ValueError("Linked images require a live wiki lookup")
         found = {}
         for raw in titles:
             name, ns = normalize_title(raw)
@@ -285,7 +314,11 @@ class NamespacePreview(SnapshotWiki):
         self.api = api
         self.namespace = namespace
 
-    def snapshots(self, titles: Iterable[str]) -> dict[str, Snapshot | None]:
+    def snapshots(
+        self, titles: Iterable[str], *, images: set[tuple[str, str]] | None = None
+    ) -> dict[str, Snapshot | None]:
+        if images is not None:
+            return self.api.snapshots(titles, images=images)
         found: dict[str, Snapshot | None] = {}
         direct = []
         for raw in titles:

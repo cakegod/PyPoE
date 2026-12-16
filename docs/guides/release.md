@@ -437,6 +437,13 @@ limits can reduce these numbers. Request pacing is unchanged. Check
 `read_batch_limit` in `report.json` to see which limit applied. Signing in to compare
 does not request an edit token or authorize publication.
 
+For a high-limit live preview of more than 500 modifiers, passive skills or areas
+(one topic at a time), PyPoE checks the namespace revision index and downloads
+only new or changed pages. The first run populates the cache. Check
+`namespace_index` in `report.json` for candidate, cache hit and download counts.
+Redirects and unusual titles still use direct wiki lookups. Reviewed selections
+and publishing do not use this shortcut.
+
 For live release previews checking more than 500 artwork filenames, a high-limit
 session reads the wiki's current image names and SHA-1 hashes in bulk. It uses
 that list for shared-icon suggestions, checks unlisted names directly for

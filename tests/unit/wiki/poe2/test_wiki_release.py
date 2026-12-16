@@ -1576,3 +1576,61 @@ def test_high_limit_artwork_preview_checks_only_unlisted_names(wiki, tmp_path, m
     assert report["artwork"]["indexed_images"] == 501
     assert report["artwork"]["missing"] == 1
     assert report["counts"]["items"] == {"missing": 2, "update": 1}
+
+
+def test_large_mod_preview_refreshes_only_changed_revisions(wiki, tmp_path, monkeypatch):
+    monkeypatch.setattr(wiki_snapshot, "import_wiki", import_wiki)
+    monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
+    monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)
+    wiki.inventory.pages["mods"] = [
+        Projection("mods", f"Modifier:Strong{i}", "{{Mod|id=Strong" + str(i) + "}}")
+        for i in range(502)
+    ]
+    revision = 42
+    reads = []
+
+    def recorded(method, **params):
+        assert method == "GET" and params["action"] == "query"
+        if "pageids" in params:
+            ids = list(map(int, params["pageids"].split("|")))
+            reads.append(len(ids))
+        else:
+            assert params["gapnamespace"] == 10004 and params["gaplimit"] == 5000
+            ids = range(1, 502)
+            reads.append("index")
+        rows = []
+        for i in ids:
+            rev = revision if i == 1 else 1
+            row = {"pageid": i, "ns": 10004, "title": f"Modifier:Strong{i}", "lastrevid": rev}
+            if "pageids" in params:
+                main = {"contentmodel": "wikitext", "content": wiki.inventory.pages["mods"][i].text}
+                row["revisions"] = [{"revid": rev, "slots": {"main": main}}]
+            rows.append(row)
+        return {"curtimestamp": "now", "query": {"pages": rows}}
+
+    wiki._request = recorded
+    wiki.snapshots = Mock(side_effect=AssertionError("Unexpected title lookup"))
+    flags = ("--topic", "mod", "--login-reader", "--cache-file", str(tmp_path / "wiki.db"))
+    assert run(tmp_path, "preview", *flags) == 0
+    assert reads == ["index", 500, 1]
+    reads.clear()
+    assert run(tmp_path, "preview", *flags) == 0
+    assert reads == ["index"]
+    reads.clear()
+    revision += 1
+    assert run(tmp_path, "preview", *flags) == 0
+    assert reads == ["index", 1]
+    report = reports(tmp_path)[-1]
+    assert report["namespace_index"] == {"candidates": 501, "cached": 500, "downloads": 1}
+    assert report["counts"]["mods"] == {"current": 501, "missing": 1}
+
+
+def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki):
+    alias = Snapshot("Modifier:Old", 1, 2, "#REDIRECT [[History]]", "now", 10004, redirect=True)
+    wiki.pages[alias.title] = alias
+    wiki.snapshots = Mock(wraps=wiki.snapshots)
+    preview = wiki_snapshot.NamespacePreview(wiki, [alias], 10004)
+    result = preview.snapshots([alias.title, "Modifier:New", "Modifier:É", "History"])
+    wiki.snapshots.assert_called_once_with([alias.title, "Modifier:É", "History"])
+    assert result[alias.title].title == "History"
+    assert result["Modifier:New"].missing

@@ -275,3 +275,36 @@ class SnapshotWiki(WikiAPI):
                 page = Snapshot(name, 0, 0, "", self.timestamp, ns)
             found[raw] = page
         return found
+
+
+class NamespacePreview(SnapshotWiki):
+    """Use a freshly indexed game namespace for a preview, not as an edit base."""
+
+    def __init__(self, api: WikiAPI, pages: Iterable[Snapshot], namespace: int) -> None:
+        super().__init__(pages)
+        self.api = api
+        self.namespace = namespace
+
+    def snapshots(self, titles: Iterable[str]) -> dict[str, Snapshot | None]:
+        found: dict[str, Snapshot | None] = {}
+        direct = []
+        for raw in titles:
+            name, ns = normalize_title(raw)
+            page = self.pages.get(name)
+            # Leave redirects, unusual title normalization and an empty index
+            # to MediaWiki. Simple game IDs map directly to this namespace.
+            identifier = raw.partition(":")[2]
+            if (
+                not self.timestamp
+                or ns != self.namespace
+                or not re.fullmatch(r"[A-Za-z0-9_~-]{1,255}", identifier)
+                or "~~~" in identifier
+                or not name.partition(":")[2]
+                or (page and page.redirect)
+            ):
+                direct.append(raw)
+            else:
+                found[raw] = page or Snapshot(name, 0, 0, "", self.timestamp, ns)
+        if direct:
+            found.update(self.api.snapshots(direct))
+        return found

@@ -514,8 +514,7 @@ def test_essence_description_joins_only_present_parts_in_client_order(
     assert (fields["stack_size"], fields["stack_size_currency_tab"]) == ("10", "5000")
 
 
-@pytest.mark.parametrize("count", [0, 1, 2])
-def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
+def _emotion(item_context, action):
     base = item_row("Fixture Emotion", "Emotion", "StackableCurrency")
     context = item_context(base, patch="1.0.0.2.8")
     for name in (
@@ -533,16 +532,51 @@ def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
             "BaseItemType": 0,
             "StackSize": 10,
             "CurrencyTab_StackSize": 5000,
-            "Action": "use_liquid_emotion",
+            "Action": action,
             "Description": "Intro",
         },
     )
+    return context, base
+
+
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
+    context, base = _emotion(item_context, "use_liquid_emotion")
     context.rr.add("LiquidEmotionOutcomes.dat64", *[{"BaseItemType": base}] * count)
     [source] = _item_projections(context)
     assert "Incomplete liquid emotion outcomes" in source.hold
     assert ("no jewel modifiers" if count == 1 else f"found {count}") in source.hold
     with pytest.raises(ValueError, match="liquid emotion outcomes"):
         merge(source, Snapshot(source.title, 0, 0, "", "now"))
+
+
+def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(item_context, monkeypatch):
+    context, base = _emotion(item_context, "use_liquid_emotion_then_fracture")
+    labels = {
+        "LiquidEmotionStr": "Ruby",
+        "LiquidEmotionInt": "Sapphire",
+        "LiquidEmotionDex": "Emerald",
+        "LiquidEmotionAllGemsEitherMod": "OR",
+        "ModStatJewelAddToNotable": "Notables grant {0}",
+    }
+    context.rr.add("ClientStrings.dat64", *({"Id": k, "Text": v} for k, v in labels.items()))
+    pair = {
+        "Prefix": {"RadiusJewelType": 2, "text": "(12-18)% increased Armour"},
+        "Suffix": {"RadiusJewelType": 3, "text": "+1% to Fire Resistance"},
+    }
+    jewels = ("Ruby", "Sapphire", "Emerald")
+    outcomes = {jewel + key: mod for jewel in jewels for key, mod in pair.items()}
+    context.rr.add("LiquidEmotionOutcomes.dat64", {"BaseItemType": base, **outcomes})
+    source, args = next(release_jobs()).open(context, exclude_gems=True)
+    monkeypatch.setattr(source, "_get_stats", lambda mod, **_: [mod["text"]])
+    [page] = source.by_rowid(args)
+    assert not page.hold
+    expected = "<br>".join(
+        jewel + ": {{c|fractured|Notables grant (12-18)% increased Armour}}"
+        "<br>OR: {{c|fractured|+1% to Fire Resistance}}"
+        for jewel in jewels
+    )
+    assert article_fields(page.text)["description"] == "Intro<br><br>" + expected
 
 
 def test_charm_keeps_each_translated_buff_in_client_order(

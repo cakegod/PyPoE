@@ -18,6 +18,7 @@ from PyPoE.wiki.poe1.items import (
     gem_icon,
     inventory_icon,
 )
+from PyPoE.wiki.poe1.maps import MapsParser
 
 
 def _gem(rr, item, skill):
@@ -45,9 +46,13 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
     kind = game_id(item["ItemClassesKey"])
     if fields.get("rarity_id", "normal") != "normal" or fields.get("class_id") != kind:
         raise ValueError("Check the base item class and rarity before using its artwork")
-    if kind in {"Map", "MapKey"}:
-        return
     visual = item["ItemVisualIdentity"]
+    if kind in {"Map", "MapKey"}:
+        if visual and (path := visual["DDSFile"]):
+            series, stem = MapsParser(context.base_path, context=context).icon_series(item, fields)
+            identity = f"{key}#{game_id(series)}"
+            yield Artwork(stem + " inventory icon.png", path, "map_icon", identity)
+        return
     name = item["Name"]
     identity = ""
     if kind in GEM_CLASSES:
@@ -79,6 +84,10 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
 
 
 def compose(context: DataContext, art: Artwork, image):
+    def layer(path):
+        context.file_system.index.get_file_record(path)
+        return decode_dds(context.file_system.dds(path)).convert("RGBA")
+
     if art.role == "incursion_icon":
         record = context.ui_images[art.identity]
         if record.source != art.path:
@@ -90,6 +99,19 @@ def compose(context: DataContext, art: Artwork, image):
         if image.width < 234 or image.height < 156:
             raise ValueError("Not a three-layer PoE 1 flask texture")
         return inventory_icon(image.convert("RGBA"), flask=True)
+    if art.role == "map_icon":
+        key, _, series_id = art.identity.partition("#")
+        item = by_id(context.rr, "BaseItemTypes", key)
+        series = by_id(context.rr, "MapSeries", series_id)
+        if item["ItemVisualIdentity"]["DDSFile"] != art.path:
+            raise ValueError("The map sigil changed")
+        parser = MapsParser(context.base_path, context=context)
+        return parser.render_icon(
+            item,
+            series,
+            image.convert("RGBA"),
+            layer,
+        )
     if art.role != "inventory_icon":
         return image
     if not art.identity:
@@ -110,5 +132,5 @@ def compose(context: DataContext, art: Artwork, image):
         comp,
         attribute.abbr_lower,
         variant["ItemColor"],
-        lambda path: decode_dds(context.file_system.dds(path)).convert("RGBA"),
+        layer,
     )

@@ -49,7 +49,6 @@ class MapsParser(ItemsParser):
     )
 
     _MAP_COLORS = {
-        "low tier": (248, 248, 248),
         "mid tier": (252, 159, 14),
         "high tier": (235, 3, 0),
         "purple tier": (131, 54, 231),
@@ -206,11 +205,9 @@ class MapsParser(ItemsParser):
         return matches[0]
 
     def _get_map_generation(self, series_id: str) -> int:
-        for sid, gen in constants.MAP_SERIES_GENERATION_MAP.items():
-            if series_id == sid:
-                return gen
-        else:
-            return gen
+        return constants.MAP_SERIES_GENERATION_MAP.get(
+            series_id, constants.MAP_GENERATION.WAR_FOR_THE_ATLAS
+        )
 
     def _is_legacy_series(self, series_id: str) -> bool:
         if f"{series_id}Tier" not in self.rr["MapSeriesTiers.dat64"].specification.columns_all:
@@ -274,16 +271,17 @@ class MapsParser(ItemsParser):
                 return override
         return tiers[f"{series_id}Tier"]
 
+    _PLATES = {
+        "Base": "BaseIcon_DDSFile",
+        "Shaper": "Shaper_DDSFile",
+        "Nightmare": "Purple_DDSFile",
+        "UberMemory": "UberMemory_DDSFile",
+    }
+
     def _get_map_tablet_images(self, map_series: Row) -> dict[str, PILImage | None]:
         parsed_args = self.parsed_args
-
         images = {}
-        for name, column in (
-            ("Base", "BaseIcon_DDSFile"),
-            ("Shaper", "Shaper_DDSFile"),
-            ("Nightmare", "Purple_DDSFile"),
-            ("UberMemory", "UberMemory_DDSFile"),
-        ):
+        for name, column in self._PLATES.items():
             file = map_series[column]
             if file:
                 img = os.path.join(self._img_path, f"{name}.dds")
@@ -300,6 +298,25 @@ class MapsParser(ItemsParser):
                 images[name] = None
         return images
 
+    def _plate(self, item, plates):
+        key = game_id(item)
+        if key in self._MAPS_NIGHTMARE and plates["Nightmare"]:
+            return "Nightmare"
+        if key in self._MAPS_UBER_MEMORY and plates["UberMemory"]:
+            return "UberMemory"
+        if plates["Shaper"] and any(
+            game_id(mod) == "MapShaperInfluence" for mod in item["Implicit_ModsKeys"]
+        ):
+            return "Shaper"
+        return "Base"
+
+    def _icon_options(self, item, mode):
+        key = game_id(item)
+        return (
+            mode == "series" and key not in self._MAPS_TO_SKIP_COLORING,
+            mode != "legacy" and key not in self._MAPS_TO_SKIP_COMPOSITING,
+        )
+
     def _get_map_icon_process(
         self,
         map_tier: int,
@@ -313,36 +330,14 @@ class MapsParser(ItemsParser):
 
         def process(img: PILImage) -> PILImage:
             # Recolor the map icon if appropriate and layer the map icon with the base icon.
-            if do_coloring:
-                color = None
-                if 5 < map_tier <= 10:
-                    color = self._MAP_COLORS["mid tier"]
-                if map_tier > 10:
-                    color = self._MAP_COLORS["high tier"]
+            if do_coloring and map_tier > 5:
+                shade = "mid tier" if map_tier <= 10 else "high tier"
                 if map_tier > 16:
-                    color = self._MAP_COLORS["purple tier"]
-
-                # This isn't quite how the game actually makes these map icons,
-                # so it isn't ideal, but it works.
-                if color:
-                    img = self._shade_sigil(img, color)
+                    shade = "purple tier"
+                img = self._shade_sigil(img, self._MAP_COLORS[shade])
 
             if do_compositing:
-                if game_id(base_item_type) in self._MAPS_NIGHTMARE and tablet_images["Nightmare"]:
-                    plate_img = tablet_images["Nightmare"]
-                elif (
-                    game_id(base_item_type) in self._MAPS_UBER_MEMORY
-                    and tablet_images["UberMemory"]
-                ):
-                    plate_img = tablet_images["UberMemory"]
-                elif (
-                    "MapShaperInfluence"
-                    in [game_id(mod) for mod in base_item_type["Implicit_ModsKeys"]]
-                    and tablet_images["Shaper"]
-                ):
-                    plate_img = tablet_images["Shaper"]
-                else:
-                    plate_img = tablet_images["Base"]
+                plate_img = tablet_images[self._plate(base_item_type, tablet_images)]
                 if plate_img is not None:
                     canvas = Image.new(plate_img.mode, plate_img.size, (0, 0, 0, 0))
                     paste_origin = (
@@ -374,6 +369,53 @@ class MapsParser(ItemsParser):
                 "English",
             )
         return icon_name
+
+    def icon_series(self, item, fields):
+        """Disambiguate recurring series labels using the actual map generation."""
+        table = self.rr["MapSeries.dat64"]
+        table.ensure_index("Name")
+        mirage = table.one("Id", "Faridun")
+        keys = game_id(item["ItemClassesKey"]) == "MapKey"
+        generation = (
+            None
+            if keys
+            else self.rr["Maps.dat64"].one("BaseItemTypesKey", item.rowid)["MapGeneration"]
+        )
+        matches = [
+            row
+            for row in table.index["Name"].get(fields.get("map_series"), ())
+            if (row.rowid >= mirage.rowid) == keys
+            and (keys or self._get_map_generation(game_id(row)) == generation)
+        ]
+        if len(matches) != 1:
+            raise ValueError("No unique map series for this generation")
+        series = matches[0]
+        names = {}
+        stem = self._map_icon_name(
+            names, item, series, self._format_map_name(item), self._format_map_name(item, series)
+        )
+        if any(fields.get(k) != v for k, v in names.items()):
+            raise ValueError("Map icon differs from the client")
+        return series, stem
+
+    def render_icon(self, item, series, image, load):
+        """Load only the one plate needed by this missing file."""
+        if game_id(item["ItemClassesKey"]) == "MapKey":
+            mode = "map_key"
+            tier = self.rr["MapKeys.dat64"].one("BaseItemType", item.rowid)["MapTier"]
+        else:
+            mode = "legacy" if self._is_legacy_series(game_id(series)) else "series"
+            row = self.rr["Maps.dat64"].one("BaseItemTypesKey", item.rowid)
+            tier = row["Tier"] if mode == "legacy" else self._get_map_series_tier(row, series)
+        color, composite = self._icon_options(item, mode)
+        tablets: dict[str, PILImage | None] = dict.fromkeys(self._PLATES)
+        if composite:
+            paths = {key: series[field] for key, field in self._PLATES.items()}
+            key = self._plate(item, paths)
+            if not paths[key]:
+                raise ValueError("Missing map plate")
+            tablets[key] = _crop_map_icon(load(paths[key]))
+        return self._get_map_icon_process(tier, item, color, composite, tablets)(image)
 
     def _export_map_items(
         self,
@@ -446,13 +488,7 @@ class MapsParser(ItemsParser):
                     continue
 
                 map_ico = os.path.join(self._img_path, f"{icon_name} inventory icon.dds")
-                do_coloring = (
-                    mode == "series" and game_id(base_item_type) not in self._MAPS_TO_SKIP_COLORING
-                )
-                do_compositing = (
-                    mode != "legacy"
-                    and game_id(base_item_type) not in self._MAPS_TO_SKIP_COMPOSITING
-                )
+                do_coloring, do_compositing = self._icon_options(base_item_type, mode)
                 self._write_dds(
                     data=self.file_system.get_file(dds_file_path),
                     out_path=map_ico,

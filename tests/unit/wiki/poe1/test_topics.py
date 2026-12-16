@@ -4,12 +4,13 @@ import pytest
 
 from PyPoE.export.catalog import comparisons
 from PyPoE.export.draft import Draft
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import approve, read_approval
 from PyPoE.wiki.release.compare import compare_wiki
-from PyPoE.wiki.release.log import ReleaseLog
+from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.review import Review
-from PyPoE.wiki.release.selection import Selection
+from PyPoE.wiki.release.selection import Selection, Upload
 from PyPoE.wiki.sites import POE1, POE2
 from PyPoE.wiki.snapshot import SnapshotWiki
 
@@ -78,6 +79,65 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path):
     review.report["scope"] = "implicit"
     with pytest.raises(ValueError, match="live comparison"):
         approve(review, review.changes)
+
+
+@pytest.mark.parametrize("same_pixels", [False, True])
+def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(tmp_path, same_pixels):
+    digest = "c" * 64
+    target = "Cold inventory icon.png"
+    choices = {digest: target}
+    with ReleaseLog(tmp_path, "3.30.0.9.2", False, site=POE1) as log:
+        log.metadata.update(
+            topics=["items", "masteries"],
+            language="English",
+            create=False,
+            data_dir=str(tmp_path),
+            bundle_index_sha256="b" * 64,
+        )
+        for page, name in enumerate(("Cold", "Fire"), 1):
+            text = f"{{{{Item|name={name}|metadata_id=Metadata/{name}|class_id=Ring|rarity_id=normal}}}}"
+            files = [Upload(f"{name} inventory icon.png", digest, "a" * 40)]
+            if name == "Fire":
+                files.append(
+                    Upload(
+                        "Fire skill icon.png",
+                        digest if same_pixels else "e" * 64,
+                        ("a" if same_pixels else "f") * 40,
+                    )
+                )
+            draft = Draft("items", name, text, internal_name=f"Metadata/{name}", game=1)
+            assert log.propose(
+                Change("items", Snapshot(name, page, 1, text, "now"), text, draft, tuple(files))
+            )
+        mastery = Snapshot("Mastery:Ice", 3, 1, "{{Mastery|id=Ice|icon=Ice}}", "now")
+        ice = Upload(
+            "Ice mastery icon.png",
+            digest if same_pixels else "d" * 64,
+            ("a" if same_pixels else "b") * 40,
+        )
+        draft = Draft("masteries", mastery.title, mastery.text, internal_name="Ice", game=1)
+        assert log.propose(Change("masteries", mastery, mastery.text, draft, (ice,)))
+        log.finish(True)
+    review = Review.read(log.directory)
+    original = (log.directory / "plan.jsonl").read_bytes()
+    resolved = review.with_shared_icons(review.changes, choices)
+    assert {f.name for row in resolved for f in row.uploads} == {
+        target,
+        "Fire skill icon.png",
+        ice.name,
+    }
+    if same_pixels:
+        with pytest.raises(ValueError, match="single filename for duplicate images"):
+            approve(review, review.changes, icons=choices)
+        return
+    approval = approve(review, review.changes, icons=choices)
+    selected = read_approval(approval.path, approval.digest).selection
+    assert selected.site == POE1 and selected.edit_count == 1
+    assert set(selected.uploads) == {target, "Fire skill icon.png", ice.name}
+    assert {row.title: row.uploads for row in resolved} == {
+        title: edit.uploads for title, edit in selected.pending.items()
+    }
+    assert (log.directory / "plan.jsonl").read_bytes() == original
 
 
 @pytest.mark.parametrize(

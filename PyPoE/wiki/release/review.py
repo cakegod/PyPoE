@@ -20,7 +20,7 @@ from PyPoE.wiki.release.selection import (
     Upload,
     unique_uploads,
 )
-from PyPoE.wiki.release.shared_icons import apply_choice, shared_icons
+from PyPoE.wiki.release.shared_icons import apply_choice, is_shared_icon, shared_icons
 from PyPoE.wiki.sites import SITES
 
 
@@ -405,7 +405,10 @@ class Review:
         resolved = []
         with (self.directory / "plan.jsonl").open("rb") as source:
             for decision in chosen:
-                if any(f.sha256 in icons for f in decision.uploads):
+                if any(
+                    f.sha256 in icons and is_shared_icon(decision.topic, f.name)
+                    for f in decision.uploads
+                ):
                     row = apply_choice(json.loads(decision.line(source)), icons)
                     status = (
                         "Update"

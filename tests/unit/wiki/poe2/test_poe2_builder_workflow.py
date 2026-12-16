@@ -511,6 +511,37 @@ def test_essence_description_joins_only_present_parts_in_client_order(
     assert (fields["stack_size"], fields["stack_size_currency_tab"]) == ("10", "5000")
 
 
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
+    base = item_row("Fixture Emotion", "Emotion", "StackableCurrency")
+    context = item_context(base, patch="1.0.0.2.8")
+    for name in (
+        "Words",
+        "BlightCraftingItems",
+        "Essences",
+        "TieredCurrency",
+        "AbyssBenchTicketTypes",
+        "ClientStrings",
+    ):
+        context.rr.add(name + ".dat64")
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {
+            "BaseItemType": 0,
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 5000,
+            "Action": "use_liquid_emotion",
+            "Description": "Intro",
+        },
+    )
+    context.rr.add("LiquidEmotionOutcomes.dat64", *[{"BaseItemType": base}] * count)
+    [source] = _item_projections(context)
+    assert "Incomplete liquid emotion outcomes" in source.hold
+    assert ("no jewel modifiers" if count == 1 else f"found {count}") in source.hold
+    with pytest.raises(ValueError, match="liquid emotion outcomes"):
+        source.merge(Snapshot(source.title, 0, 0, "", "now"))
+
+
 def test_charm_keeps_each_translated_buff_in_client_order(
     tmp_path, monkeypatch, exporter_cli, item_context
 ):

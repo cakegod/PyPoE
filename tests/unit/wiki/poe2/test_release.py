@@ -219,6 +219,30 @@ def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields():
     assert source.merge(bare) == source.text
 
 
+def test_liquid_emotion_merge_only_extends_an_exact_intro():
+    prefix = (
+        "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
+        "|tags=mushrune, currency|description="
+    )
+    intro = "Augment a [[Jewel]]<br>with a modifier"
+    text = prefix + intro + "<br><br>Ruby: (12-18)% increased [[Armour]]}}"
+    source = Projection("items", "Ire", text)
+    base = Snapshot("Ire", 5, 6, prefix + intro + "}}\nHistory", "now")
+    expected = text + "\nHistory"
+    assert source.merge(base) == expected
+    for existing in (
+        expected,
+        base.text.replace(intro, ""),
+        base.text.replace(intro, "Manual"),
+        base.text.replace(intro, intro + "<br><br>Ruby: custom"),
+    ):
+        assert source.merge(replace(base, text=existing)) == existing
+    other = replace(source, text=text.replace("mushrune, ", ""))
+    assert other.merge(
+        replace(base, text=base.text.replace("mushrune, ", ""))
+    ) == base.text.replace("mushrune, ", "")
+
+
 def test_passive_without_stats_cannot_erase_an_editor_description():
     base = Snapshot(
         "Passive Skill:X", 7, 9, "{{Passive skill|id=X|stat_text=Manual}}", "now", 10002

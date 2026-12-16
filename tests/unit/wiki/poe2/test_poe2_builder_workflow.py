@@ -15,6 +15,7 @@ from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
 from PyPoE.support.settings import config
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.assets import article_art
 from PyPoE.wiki.items import ItemTitles
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.article import article_fields
@@ -321,8 +322,10 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     items = [item_row("Two-Stone Ring", code, "Ring", rowid=i) for i, code in enumerate("abc")]
     for item in items:
         item["Id"] = "Metadata/Items/Rings/FourRing13" + item["Id"][-1]
+        item["ItemVisualIdentity"] = {"Composition": 0, "DDSFile": f"Art/{item.rowid}.dds"}
     build = "1.0.0.2.8"
     source = item_context(*items, patch=build)
+    source.rr.add("SkillGems.dat64")
     source.rr["BaseItemTypes.dat"] = source.rr["BaseItemTypes.dat64"]
     monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: source)
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
@@ -343,6 +346,9 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
         assert exporter_cli(*job.argv).returncode
     draft = (tmp_path / "wikitext" / "item_Two-Stone Ring (Fire and Cold).txt").read_text()
     assert items[0]["Id"] in draft and "Fire and Cold" not in draft
+    for file in (tmp_path / "wikitext").glob("*.txt"):
+        with pytest.raises(ValueError, match=r"Ambiguous.*Two-Stone Ring"):
+            list(article_art(source, file.read_text()))
     assert (
         (tmp_path / "lua" / "item_Two-Stone Ring (Fire and Cold).lua")
         .read_text()

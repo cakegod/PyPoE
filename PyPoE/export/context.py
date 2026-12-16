@@ -103,6 +103,12 @@ class DataContext:
         return icons.as_dict()
 
     @cached_property
+    def poe2_inventory_icons(self):
+        from PyPoE.wiki.poe2.assets import inventory_icons
+
+        return inventory_icons(self.rr)
+
+    @cached_property
     def quantifiers(self):
         overrides = {}
         with use_translation_quantifiers(overrides):

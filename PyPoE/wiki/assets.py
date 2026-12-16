@@ -85,7 +85,7 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
             else:
                 from PyPoE.wiki.poe2.assets import item_art as poe2_items
 
-                yield from poe2_items(rr, index, fields)
+                yield from poe2_items(context, fields)
         elif template == "Skill":
             effect = by_id(rr, "GrantedEffects", fields.get("skill_id"))
             yield from skill_art(effect, fields, fields["skill_id"])

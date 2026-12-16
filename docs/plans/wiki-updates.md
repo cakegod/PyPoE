@@ -87,8 +87,8 @@ read-only snapshot of Item transclusions, potential targets and gem readers:
 
 | Resource | Workflow | Validation |
 | --- | --- | --- |
-| Base items | **Wiki tools → Save local drafts → Base items**, or `item export --game 1 --all --exclude-gems --data-dir CLIENT_DIR --output-dir items` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
-| Modifiers | **Wiki tools → Save local drafts → Modifiers**, or `mod export --game 1 --all --data-dir CLIENT_DIR --output-dir mods` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
+| Base items | **Wiki → Save local drafts → Base items**, or `item export --game 1 --all --exclude-gems --data-dir CLIENT_DIR --output-dir items` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
+| Modifiers | **Wiki → Save local drafts → Modifiers**, or `mod export --game 1 --all --data-dir CLIENT_DIR --output-dir mods` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
 
 ## Checklist for each resource
 
@@ -127,7 +127,7 @@ credentials or live writes are required.
 
 1. **Backend:** follow a changed gem, an unchanged gem and an ambiguous variant through the [gem projection](../../PyPoE/wiki/poe2/gems/projection.py), [release inventory](../../PyPoE/cli/release_inventory.py) and [page comparison](../../PyPoE/wiki/poe2/publishing/release/compare.py). Check English values against the client and extend the [release tests](../../tests/unit/wiki/poe2/test_wiki_release.py) for gaps.
 2. **CLI:** validate [release preview](../../PyPoE/cli/commands/wiki_release.py) using the same build and snapshot. Ensure two runs sharing `--state-dir` can each locate their own [reports](../../PyPoE/wiki/poe2/publishing/release/log.py), even on partial failure. Never guess the newest directory.
-3. **TUI:** add **Wiki tools → Compare with wiki → Gems**. Show live versus snapshot mode, `report.json` totals and completion, `todos.jsonl` problems first, and a selected title's `plan.jsonl` before/after diff. Link to `coverage.jsonl` and `gems.json`. An incomplete snapshot can make pages look missing; completion is not approval.
+3. **TUI:** use **Wiki → Compare pages → Gems**. Show live versus snapshot mode, `report.json` totals and completion, `todos.jsonl` problems first, and a selected title's `plan.jsonl` before/after diff. Link to `coverage.jsonl` and `gems.json`. An incomplete snapshot can make pages look missing; completion is not approval.
 
 For a live comparison with the matching build cached, replace `BUILD` with the
 exact client version. This reads the wiki and writes local reports only:

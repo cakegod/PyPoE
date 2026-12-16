@@ -1,7 +1,7 @@
 [project]
 name = "PyPoE"
 version = "2.0.0"
-description = "A suite of tools to export game data for Path of Exile"
+description = "Tools to export game data and build wiki drafts for Path of Exile and Path of Exile 2"
 authors = [{ name = "Fábio Rodrigues Sousa", email = "cakegod@users.noreply.github.com" }]
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]

@@ -1,15 +1,4 @@
-"""Tests for PyPoE.game.formats.idl
-
-Tests for PyPoE/game/formats/idl.py
-
-TODO
-===============================================================================
-
-- IDLFile:
--- __add__
--- __setitem__
--- insert
-"""
+"""Tests for PyPoE.game.formats.idl."""
 
 import os
 from tempfile import TemporaryDirectory

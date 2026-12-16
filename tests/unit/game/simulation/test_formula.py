@@ -1,12 +1,4 @@
-"""Tests for PyPoE.game.simulation.formula
-
-Tests for formula.py
-
-TODO
-===============================================================================
-
--
-"""
+"""Tests for PyPoE.game.simulation.poe1_formulas."""
 
 import pytest
 

@@ -245,7 +245,7 @@ class ParserPrimitives:
 
         dictionary = self.tc[translation_file]
         result = dictionary.get_translation(ids, inputs, full_result=True, lang=self.lang)
-        suppressed = {key for key in result.missing_ids if dictionary.suppresses(key)}
+        suppressed: set[str] = {key for key in result.missing_ids if dictionary.suppresses(key)}
         self._check_partial_translation(result)
         lines = []
         if mod and (effect := self._granted_effect(mod, result)):

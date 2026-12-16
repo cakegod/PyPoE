@@ -65,6 +65,7 @@ class Wiki:
 
     def __init__(self):
         self.request_stats = {}
+        self.bundle = Mock()
         self.pages = {
             "Old Spark": Snapshot("Old Spark", 1, 10, OLD, "now"),
             "History": Snapshot("History", 2, 13, "<!-- TODO: link notes -->", "now"),
@@ -197,11 +198,10 @@ def wiki(monkeypatch, tmp_path):
     monkeypatch.setattr(manifest, "pinned_index_sha256", lambda root, patch: "a" * 64)
     monkeypatch.setattr(wiki_assets, "pinned_index_sha256", manifest.pinned_index_sha256)
     monkeypatch.setattr(wiki_assets, "DataContext", Mock())
-    bundle = Mock()
     buf = BytesIO()
     Image.new("RGBA", (4, 4), "green").save(buf, format="DDS")
-    bundle.dds.return_value = buf.getvalue()
-    monkeypatch.setattr(wiki_assets, "CdnFileSystem", Mock(return_value=bundle))
+    api.bundle.dds.return_value = buf.getvalue()
+    monkeypatch.setattr(wiki_assets, "CdnFileSystem", Mock(return_value=api.bundle))
     monkeypatch.setattr(wiki_assets, "article_art", lambda rr, index, text: api.artwork)
 
     def inventory(_context, topics, _output, _digest, _debug):
@@ -1336,7 +1336,7 @@ def test_failed_artwork_preflight_or_upload_never_commits_the_article(wiki, tmp_
     if failure == "changed_pixels":
         buf = BytesIO()
         Image.new("RGBA", (4, 4), "red").save(buf, format="DDS")
-        wiki_assets.CdnFileSystem.return_value.dds.return_value = buf.getvalue()
+        wiki.bundle.dds.return_value = buf.getvalue()
     elif failure == "appeared":
         wiki.files[file.name] = "d" * 40
     elif failure == "unverified":
@@ -1363,7 +1363,7 @@ def test_failed_artwork_preflight_or_upload_never_commits_the_article(wiki, tmp_
 
 
 def test_missing_artwork_without_local_texture_is_never_counted_current(wiki, tmp_path):
-    wiki_assets.CdnFileSystem.return_value.dds.side_effect = FileNotFoundError("Missing bundle")
+    wiki.bundle.dds.side_effect = FileNotFoundError("Missing bundle")
     _, review = bow_with_art(wiki, tmp_path, current=True)
     assert review.report["counts"]["items"] == {"artwork_needed": 1}
     [problem] = review.problems
@@ -1475,7 +1475,7 @@ def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
     if failure == "changed":
         wiki.pages["Morukoa"] = replace(wiki.pages["Morukoa"], revision=6)
     if failure == "different":
-        fs = wiki_assets.CdnFileSystem.return_value
+        fs = wiki.bundle
         old = fs.dds.return_value
         data = BytesIO()
         Image.new("RGBA", (4, 4), "red").save(data, format="DDS")
@@ -1537,9 +1537,8 @@ def test_previously_current_item_reuses_already_uploaded_icon_as_a_link_edit(
     review = Review.read(preview.directory)
     assert review.completed
     original = next(row for row in review.changes if row.title == "Morukoa")
-    assert (
-        original.status == "Update" and not original.uploads and original.reuse_icon.name == target
-    )
+    assert original.status == "Update" and not original.uploads
+    assert original.reuse_icon and original.reuse_icon.name == target
     assert "inventory_icon=Strawberry" in original.detail()
     saved = review.save_selection([original])
     assert saved.updates == 1 and not saved.artwork_only
@@ -1632,8 +1631,9 @@ def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki):
     preview = wiki_snapshot.NamespacePreview(wiki, [alias], 10004)
     result = preview.snapshots([alias.title, "Modifier:New", "Modifier:É", "History"])
     wiki.snapshots.assert_called_once_with([alias.title, "Modifier:É", "History"])
-    assert result[alias.title].title == "History"
-    assert result["Modifier:New"].missing
+    old, new = result[alias.title], result["Modifier:New"]
+    assert old and old.title == "History"
+    assert new and new.missing
 
 
 def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path):

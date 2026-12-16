@@ -172,18 +172,16 @@ async def _run(
         "PyPoE",
         *argv,
     )
-    options = {
-        "cwd": Path(__file__).resolve().parents[2],
-        "env": env,
-        "stdin": asyncio.subprocess.DEVNULL,
-        "stdout": asyncio.subprocess.PIPE,
-        "stderr": asyncio.subprocess.PIPE,
-    }
-    service = None
-    if channel:
-        process, service = await channel.spawn(*command, **options)
-    else:
-        process = await asyncio.create_subprocess_exec(*command, **options)
+    spawn = channel.spawn if channel else asyncio.create_subprocess_exec
+    child = await spawn(
+        *command,
+        cwd=Path(__file__).resolve().parents[2],
+        env=env,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    process, service = child if isinstance(child, tuple) else (child, None)
     # Keep both readers alive until the child exits, even on cancellation: waiting
     # for a child while either pipe is full can deadlock.
     limit = REPORT_LIMIT if argv[:2] == ("gem", "inspect") else LIMIT

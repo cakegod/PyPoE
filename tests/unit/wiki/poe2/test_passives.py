@@ -70,14 +70,14 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(monkeypat
             assert not source.page_issues
 
 
-def test_replacements_require_a_graph_anchor_and_an_owner():
+def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch):
     source = object.__new__(PassiveSkillParser)
     source._skill_trees = {"Default": {12: SimpleNamespace(connections=[])}}
     base, absent = (
         {"Id": key, "Name": key, "PassiveSkillGraphId": number, "VariantType": {"Id": key}}
         for key, number in (("base", 12), ("orphan", 13))
     )
-    source.rr = {
+    tables = {
         source.table_name: [base, absent],
         "ClassPassiveSkillOverrides.dat": [
             {"CharacterToOverrideFor": owner, "SkillToOverride": anchor, "Override": {"Id": name}}
@@ -95,9 +95,10 @@ def test_replacements_require_a_graph_anchor_and_an_owner():
             }
         ],
         "PassiveSkillVariants.dat": [
-            {"Type": anchor["VariantType"], "Variant": {"Id": anchor["Id"] + "_variant"}}
+            {"Type": anchor["VariantType"], "Variant": {"Id": f"{anchor['Id']}_variant"}}
             for anchor in (base, absent)
         ],
     }
-    source.specification = source.rr
+    monkeypatch.setattr(source, "rr", tables, raising=False)
+    monkeypatch.setattr(source, "specification", tables, raising=False)
     assert source._graph_replacements == {"valid", "base_variant"}

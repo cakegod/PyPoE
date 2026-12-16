@@ -152,8 +152,9 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless(monkeypatch):
     assert fields["ruthless_stat_text"] == "{{Radius|close|2.5m}} 1"
 
 
-def test_no_description_blocks_monster_fallback_but_not_unrelated_effects():
-    parser = object.__new__(poe2.BaseParser)
+@pytest.mark.parametrize("module", [poe1, poe2])
+def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(module):
+    parser = object.__new__(module.BaseParser)
     parser.lang = "English"
     parser.page_issues = []
     monster = _translations(x="Hidden {0}")
@@ -162,6 +163,10 @@ def test_no_description_blocks_monster_fallback_but_not_unrelated_effects():
         "stat_descriptions.csd": _translations(x="Fallback {0}", y="Shown {0}"),
         "mods.csd": monster,
     }
-    mod = {"Id": "Test", "Domain": poe2.constants.MOD_DOMAIN.MONSTER}
+    mod = {
+        "Id": "Test",
+        "Domain": module.constants.MOD_DOMAIN.MONSTER,
+        "GrantedEffectsPerLevelKeys": [],
+    }
     assert parser._get_stats(["x", "y", "z"], [1, 2, 3], mod, "mods.csd") == ["Shown 2 (Hidden)"]
     assert parser.page_issues == ["Missing translation for z"]

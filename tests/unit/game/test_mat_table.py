@@ -46,4 +46,4 @@ def test_rejects_invalid_structure(offset, value, error):
     raw = bytearray(sample())
     struct.pack_into("<Q" if offset == 58 else "<H", raw, offset, value)
     with pytest.raises(ValueError, match=error):
-        read_mat_table(raw)
+        read_mat_table(bytes(raw))

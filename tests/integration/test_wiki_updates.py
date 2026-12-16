@@ -252,8 +252,16 @@ def test_pinned_mod_release(client, tmp_path):
         assert ArticleTemplate.read(page.text, "Mod").fields["granted_skill"] == effect
     assert "no stat ID" in mods["UniqueFragileRegrowth1"].hold
     assert "MaxLevel 68" in mods["CorruptedSideAreaLife"].hold
-    assert "local_weapon_no_physical_damage" in mods["LocalIncreasedPhysicalDamagePercent1"].hold
-    assert "No modifier description" in mods["TrapTriggerRadius1"].hold
+    physical = mods["LocalIncreasedPhysicalDamagePercent1"]
+    assert not physical.hold and "(40-49)% increased [[Physical]] Damage" in physical.text
+    for name in ("TrapTriggerRadius1", "JewelRadiusImplicit", "MonsterAttackersTakeColdDamage1"):
+        page = mods[name]
+        fields = ArticleTemplate.read(page.text, "Mod").fields
+        assert not page.hold and fields["stat1_id"] and not fields.get("stat_text")
+    implicits = {
+        mod["Id"] for base in context.rr["BaseItemTypes.dat"] for mod in base["Implicit_Mods"]
+    }
+    assert all(not mods[key].hold for key in implicits)
     for row in context.rr["Mods.dat"]:
         page = mods[row["Id"]]
         fields = ArticleTemplate.read(page.text, "Mod").fields

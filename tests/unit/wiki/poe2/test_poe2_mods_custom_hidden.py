@@ -181,6 +181,42 @@ def test_conflicting_ranges_keep_slots_without_choosing_an_input(modifier_client
     assert ArticleTemplate.read(identical.text, "Mod").fields["stat_text"] == "100 Power"
 
 
+def test_confirmed_stats_can_be_stored_without_a_tooltip(modifier_client, tmp_path):
+    hidden = {"Id": "radius", "IsPublic": True}
+    kind = {"Name": "Radius", "Stat": [hidden]}
+    context = modifier_client(
+        {"Stat1": hidden, "ModType": kind},
+        {"Stat1": hidden, "Stat1Min": 0, "Stat1Max": 0, "ModType": kind},
+        {"ModType": kind},
+    )
+    raw, zero, mismatch = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
+    for page, amount in ((raw, "100"), (zero, "0")):
+        fields = ArticleTemplate.read(page.text, "Mod").fields
+        assert not page.hold and fields["stat1_id"] == "radius"
+        assert fields["stat1_min"] == fields["stat1_max"] == amount
+        assert not fields.get("stat_text")
+    assert "disagree with ModType" in mismatch.hold
+
+
+def test_standalone_modifier_can_select_a_branch_but_cannot_invent_amounts(
+    modifier_client, tmp_path
+):
+    kind = {"Name": "Power", "Stat": [{"Id": "local_power"}]}
+    context = modifier_client({"ModType": kind})
+    path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
+    path.write_text(
+        'description\n 2 local_power override\n 2\n # 0 "{0} Power"\n # 1 "No Power"\n'
+        'description\n 2 local_power unknown_max\n 1\n # # "{0} to {1} Power"\n',
+        encoding="utf-16",
+    )
+    with pytest.warns(translations.DuplicateIdentifierWarning):
+        [page] = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
+    assert not page.hold
+    fields = ArticleTemplate.read(page.text, "Mod").fields
+    assert fields["stat_text"] == "100 Power"
+    assert fields["stat1_id"] == "local_power" and "stat2_id" not in fields
+
+
 def test_partial_description_requires_review_even_when_a_line_renders(modifier_client, tmp_path):
     context = modifier_client({}, {})
     path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"

@@ -429,7 +429,7 @@ class WikiAPI:
         return bytes(data)
 
     def image_index(self) -> dict[str, str]:
-        """Current local files by display name, for one large artwork preview."""
+        """Current local files by display name, for one artwork check."""
         images: dict[str, str] = {}
         more: dict = {}
         seen = set()

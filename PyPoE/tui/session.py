@@ -12,16 +12,16 @@ from typing import Literal
 from PyPoE.cli import contract
 from PyPoE.cli.resources import RESOURCES
 from PyPoE.game.source.builds import (
-    DEFAULT_BUILD,
-    DEFAULT_BUILD_POE1,
+    DEFAULT_BUILDS,
     DEFAULT_CACHE_POE1,
     DEFAULT_CACHE_POE2,
     PatchVersion,
 )
 from PyPoE.game.source.discovery import cached_roots, resolve_data_root
-from PyPoE.game.source.manifest import poe2_build
+from PyPoE.game.source.manifest import client_build
 from PyPoE.support.settings import Settings, validate
 from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
+from PyPoE.wiki.sites import SITES, Site
 
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
 LIVE_WIKI = "Live PoE2Wiki"
@@ -35,6 +35,10 @@ class Source:
     build: str | None = None
     language: str = "English"
     selected: Path | None = None
+
+    @property
+    def site(self) -> Site:
+        return SITES[self.game]
 
     @property
     def build_label(self) -> str:
@@ -124,8 +128,10 @@ class ReaderLogin:
 
     @classmethod
     def connect(cls, user: str, password: str, game: int = 2) -> ReaderLogin:
-        api = WikiAPI() if game == 2 else WikiAPI(game)
+        api = WikiAPI(game)
         try:
+            if api.site != SITES[game]:
+                raise ValueError("This connection belongs to another wiki.")
             rights = api.login_reader(user, password)
             return cls(user, password, api.title_limit, rights, api, game)
         except BaseException:
@@ -238,9 +244,9 @@ class Session:
         self.path = path
         self.offline = offline
         self.artwork_download = False
-        self.wiki_copy: Path | None = None
+        self._copies: dict[int, Path | None] = {}
         self.wiki_cache = Path("wiki-copies/revisions.sqlite").absolute()
-        self._reader: ReaderLogin | None = None
+        self._readers: dict[int, ReaderLogin] = {}
         self.reports = Path("releases").absolute()
         self.source = Source()
         self.source_warning = ""
@@ -254,14 +260,33 @@ class Session:
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
 
     @property
+    def wiki_copy(self) -> Path | None:
+        return self._copies.get(self.source.game)
+
+    @wiki_copy.setter
+    def wiki_copy(self, path: Path | None) -> None:
+        self._copies[self.source.game] = path
+
+    @property
     def reader(self) -> ReaderLogin | None:
-        return self._reader if self._reader and not self._reader.closed else None
+        reader = self._readers.get(self.source.game)
+        return reader if reader and not reader.closed else None
 
     @reader.setter
     def reader(self, value: ReaderLogin | None) -> None:
-        if self._reader is not None and self._reader is not value:
-            self._reader.close()
-        self._reader = value
+        game = self.source.game
+        if value and game != value.game:
+            raise ValueError("Choose the account for the selected wiki.")
+        previous = self._readers.pop(game, None)
+        if previous and previous is not value:
+            previous.close()
+        if value:
+            self._readers[game] = value
+
+    def close_readers(self) -> None:
+        for reader in self._readers.values():
+            reader.close()
+        self._readers.clear()
 
     @property
     def warning(self) -> str:
@@ -295,7 +320,7 @@ class Session:
 
     @property
     def default(self) -> str:
-        return (DEFAULT_BUILD if self.source.game == 2 else DEFAULT_BUILD_POE1).value
+        return DEFAULT_BUILDS[self.source.game].value
 
     def select(self, path: str, build: str | None = None) -> None:
         if (
@@ -307,7 +332,7 @@ class Session:
         game = self.source.game
         selected = resolve_data_root(poe2=game == 2, data_dir=path)
         root = selected.resolve()
-        detected = poe2_build(root)
+        detected = client_build(root)
         if build:
             if detected and detected.value != build:
                 raise ValueError(f"This folder identifies build {detected.value}, not {build}.")

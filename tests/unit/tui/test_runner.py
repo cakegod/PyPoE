@@ -9,6 +9,7 @@ import pytest
 
 from PyPoE.tui import runner
 from PyPoE.wiki.job_api import CHANNEL
+from PyPoE.wiki.sites import POE2
 
 
 def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monkeypatch):
@@ -226,7 +227,9 @@ def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
     from PyPoE.tui.session import ReaderLogin
 
     spawn = asyncio.create_subprocess_exec
-    reader = ReaderLogin("Test@Reader", "test-generated-secret", 500, api=Mock(reader_name="Test"))
+    reader = ReaderLogin(
+        "Test@Reader", "test-generated-secret", 500, api=Mock(reader_name="Test", site=POE2)
+    )
     seen = []
 
     async def child(*args, **kwargs):
@@ -257,7 +260,7 @@ def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
 
     monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
     monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
-    api = Mock(reader_name="Test")
+    api = Mock(reader_name="Test", site=POE2)
     reader = ReaderLogin(
         "Test@Editor",
         "generated-test-password",

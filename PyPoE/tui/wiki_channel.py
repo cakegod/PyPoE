@@ -20,6 +20,8 @@ class WikiChannel:
     def __init__(self, reader: ReaderLogin) -> None:
         if reader.closed or not reader.api or not reader.api.reader_name:
             raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
+        if reader.api.site.game != reader.game:
+            raise ValueError("This account belongs to a different wiki.")
         self.reader = reader
         self.account = reader.api.reader_name
         self.publishing = False
@@ -159,7 +161,7 @@ class WikiChannel:
                     "query": {"userinfo": {"name": self.account}, "tokens": {"csrftoken": "job"}}
                 }
         elif method == "POST" and self.publishing:
-            if action == "parse":  # Render a representative gem before enabling edits.
+            if action == "parse":  # Preview readers and verify saved revisions.
                 return self.reader.request(method, values, publishing=True)
             if action == "edit":
                 self._authorize_edit(values)

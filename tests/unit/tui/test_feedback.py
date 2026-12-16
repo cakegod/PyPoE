@@ -982,14 +982,15 @@ def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_re
     started, release = Event(), Event()
     checks = []
 
-    def check(user, password):
+    def check(user, password, game):
+        assert game == 2
         checks.append(user)
         started.set()
         assert release.wait(5)
         return ReaderLogin(user, password, 500)
 
     monkeypatch.setattr(BotLogin, "load", lambda _: None)
-    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
     async def exercise():
         app = Shell(session=Session())
@@ -1027,7 +1028,8 @@ def test_remembered_account_restores_once_without_blocking_navigation(monkeypatc
     started, release = Event(), Event()
     checks = []
 
-    def check(user, password):
+    def check(user, password, game):
+        assert game == 2
         checks.append(user)
         started.set()
         assert release.wait(8)
@@ -1038,7 +1040,7 @@ def test_remembered_account_restores_once_without_blocking_navigation(monkeypatc
         "load",
         lambda role: ("Example@Reader", "test-secret") if role == BotLogin.READER else None,
     )
-    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
     async def exercise():
         app = Shell(session=Session())
@@ -1068,7 +1070,6 @@ def test_remembered_account_restores_once_without_blocking_navigation(monkeypatc
 @pytest.mark.parametrize("mode", ["offline", "active", "empty", "locked", "failed"])
 def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeypatch, mode):
     from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.reader_login import ReaderSetup
     from PyPoE.tui.session import ReaderLogin
 
     loads, checks = [], []
@@ -1079,12 +1080,13 @@ def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeyp
             raise ValueError("test-secret")
         return None if mode == "empty" else ("Example@Reader", "test-secret")
 
-    def check(user, password):
+    def check(user, password, game):
+        assert game == 2
         checks.append(user)
         raise ValueError(password)
 
     monkeypatch.setattr(BotLogin, "load", load)
-    monkeypatch.setattr(ReaderSetup, "check", staticmethod(check))
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
     monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "test-secret")
 
@@ -1139,5 +1141,92 @@ def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(tmp_p
             await pilot.press("left")
             assert str(file.content_text.content) == "é" * Readout.SIZE
             assert "↑↓ Scroll" in str(file.keys.content)
+
+    asyncio.run(exercise())
+
+
+def test_poe1_reader_restoration_disposes_a_late_login_after_switching_games(monkeypatch):
+    from threading import Event
+
+    from PyPoE.support.bot_login import BotLogin
+    from PyPoE.tui.session import ReaderLogin, Source
+
+    started, release = Event(), Event()
+    result = ReaderLogin("One@Read", "one-secret", 500, game=1)
+
+    def check(user, password, game):
+        assert (user, password, game) == (result.user, result.password, result.game)
+        started.set()
+        assert release.wait(5)
+        return result
+
+    monkeypatch.setattr(
+        BotLogin,
+        "load",
+        lambda role: ("One@Read", "one-secret") if role == BotLogin.READER_ONE else None,
+    )
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
+
+    async def exercise():
+        session = Session()
+        session.source = Source(game=1)
+        app = Shell(session=session)
+        async with app.run_test(size=(102, 30)) as pilot:
+            try:
+                assert await asyncio.to_thread(started.wait, 1)
+                await pilot.pause()
+                assert "Signing in to PoEWiki" in screen_text(app)
+                session.source = Source(game=2)
+            finally:
+                release.set()
+            await app.workers.wait_for_complete()
+            assert result.closed and not result.password and not session.reader
+            session.source = Source(game=1)
+            assert not session.reader
+
+    asyncio.run(exercise())
+
+
+def test_settings_only_offers_credentials_for_the_active_site(monkeypatch):
+    from PyPoE.support.bot_login import BotLogin
+    from PyPoE.tui.reader_login import ReaderSetup
+    from PyPoE.tui.session import ReaderLogin, Source
+
+    logins = []
+
+    def check(user, password, game):
+        logins.append((user, password, game))
+        return ReaderLogin(user, password, 50, game=game)
+
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
+    monkeypatch.setattr(BotLogin, "load", lambda role: None)
+    for prefix in ("PYPOE", "PYPOE1"):
+        monkeypatch.setenv(prefix + "_READ_USER", prefix + "@Read")
+        monkeypatch.setenv(prefix + "_READ_PASSWORD", prefix + "-secret")
+
+    async def exercise():
+        session = Session()
+        session.source = Source(game=1)
+        app = Shell(session=session)
+        urls = []
+        monkeypatch.setattr(app, "confirm_browser", urls.append)
+        async with app.run_test(size=(102, 30)) as pilot:
+            await app.workers.wait_for_complete()
+            setup = ReaderSetup()
+            await app.push_screen(setup)
+            await pilot.pause()
+            assert setup.keyring == BotLogin.READER_ONE
+            setup.action_create_password()
+            assert urls == ["https://www.poewiki.net/wiki/Special:BotPasswords"]
+            text = screen_text(app)
+            assert "PYPOE1@Read" in text and "PYPOE@Read" not in text and "-secret" not in text
+            setup.actions.restore("READ")
+            setup.actions.focus()
+            await pilot.press("enter")
+            assert "www.poewiki.net" in screen_text(app) and not logins
+            await pilot.press("down", "enter")
+            await app.workers.wait_for_complete()
+            assert logins == [("PYPOE1@Read", "PYPOE1-secret", 1)]
+            assert session.reader and session.reader.game == 1
 
     asyncio.run(exercise())

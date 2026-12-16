@@ -4,15 +4,16 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.tui.session import ReaderLogin, Session
+from PyPoE.tui.session import ReaderLogin, Session, Source
 from PyPoE.wiki.api import WikiAPI, WikiRefusal
+from PyPoE.wiki.sites import POE1, POE2
 
 
 @pytest.fixture
 def reader(monkeypatch):
-    api = Mock(reader_name="Alice", title_limit=500, list_limit=5000)
+    api = Mock(reader_name="Alice", title_limit=500, list_limit=5000, site=POE2)
     api.login_reader.return_value = frozenset({"edit", "apihighlimits"})
-    monkeypatch.setattr("PyPoE.tui.session.WikiAPI", lambda: api)
+    monkeypatch.setattr("PyPoE.tui.session.WikiAPI", lambda game: api)
     return ReaderLogin.connect("Alice@Wiki", "fake-test-password")
 
 
@@ -85,7 +86,6 @@ def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
     import requests
 
     from PyPoE.cli.contract import release_preview
-    from PyPoE.tui.reader_login import ReaderSetup
     from PyPoE.tui.runner import progress_listener, run_cli
 
     def wiki(method, **params):
@@ -126,7 +126,7 @@ def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
 
     monkeypatch.setattr(requests.Session, "request", respond)
     monkeypatch.setattr("PyPoE.wiki.api._wait", lambda delay: None)
-    reader = ReaderSetup.check("Alice@Wiki", "fake-test-password")
+    reader = ReaderLogin.connect("Alice@Wiki", "fake-test-password")
     cache = tmp_path / "cache.sqlite"
     output = tmp_path / "download"
     events = []
@@ -315,3 +315,38 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(reader, tmp_
         uiprop="rights|ratelimits",
         **{"assert": "user"},
     )
+
+
+def test_switching_games_isolates_active_accounts_and_copies(reader, tmp_path):
+    session = Session()
+    session.reader = reader
+    session.wiki_copy = tmp_path / "two"
+    session.source = Source(game=1)
+    assert session.reader is session.wiki_copy is None
+    with pytest.raises(ValueError, match="selected wiki"):
+        session.reader = reader
+    api = Mock(reader_name="One", site=POE1)
+    session.reader = one = ReaderLogin("One@Read", "secret", 50, api=api, game=1)
+    session.wiki_copy = tmp_path / "one"
+    session.source = Source(game=2)
+    assert session.reader is reader and session.wiki_copy == tmp_path / "two"
+    session.reader = None
+    assert reader.closed and not one.closed
+    session.source = Source(game=1)
+    assert session.reader is one and session.wiki_copy == tmp_path / "one"
+    session.source = Source(game=2)
+    session.close_readers()
+    api.session.close.assert_called_once()
+    assert one.closed and not one.password
+
+
+def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(monkeypatch):
+    from PyPoE.tui.wiki_channel import WikiChannel
+
+    api = Mock(reader_name="Two", site=POE2)
+    monkeypatch.setattr("PyPoE.tui.session.WikiAPI", lambda game: api)
+    with pytest.raises(ValueError, match="another wiki"):
+        ReaderLogin.connect("Test@Read", "test-only", 1)
+    api.login_reader.assert_not_called()
+    with pytest.raises(ValueError, match="different wiki"):
+        WikiChannel(ReaderLogin("Test@Read", "test-only", 50, api=api, game=1))

@@ -26,7 +26,7 @@ def editor(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     session = Session(tmp_path / "prefs.ini")
     session.source = Source(2, tmp_path, DEFAULT_BUILD.value)
-    api = Mock(spec=WikiAPI)
+    api = Mock(spec=WikiAPI, site=session.source.site)
     api.image_for_sha1.return_value = None
     api.session = Mock()
     api.reader_name = "Editor"

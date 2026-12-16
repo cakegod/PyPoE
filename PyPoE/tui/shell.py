@@ -193,25 +193,35 @@ class Shell(TerminalApp):
 
     @work(description="Restore saved Wiki account")
     async def restore_reader(self) -> None:
-        """Try the remembered reader once per launch, never environment or publisher logins."""
+        """Restore only the reader remembered for the selected site at launch."""
+        site = self.session.source.site
         try:
             try:
-                pair = await asyncio.to_thread(BotLogin.READER.load)
+                pair = await asyncio.to_thread(BotLogin.READER.for_game(site.game).load)
             except ValueError:
                 return  # The native keyring is optional.
-            if not pair or self.session.offline or self.session.reader is not None:
+            if (
+                not pair
+                or self.session.offline
+                or self.session.source.site != site
+                or self.session.reader is not None
+            ):
                 return
             self.login_status.display = True
             try:
-                with self.login_status.activity("Signing in to PoE2Wiki", plain_text(pair[0])):
-                    reader = await ReaderSetup.connect(*pair)
+                with self.login_status.activity(f"Signing in to {site.label}", plain_text(pair[0])):
+                    reader = await ReaderSetup.connect(*pair, site.game)
             except (ValueError, KeyError, OSError):
                 self.login_status.show(
                     "Wiki sign-in failed. Reading anonymously. Retry in Settings → Wiki account.",
                     "warning",
                 )
                 return
-            if not self.session.offline and self.session.reader is None:
+            if (
+                not self.session.offline
+                and self.session.source.site == site
+                and self.session.reader is None
+            ):
                 self.session.reader = reader
             else:
                 reader.close()
@@ -454,4 +464,4 @@ class Shell(TerminalApp):
             if self.write_task:
                 await self.write_task
         finally:
-            self.session.reader = None
+            self.session.close_readers()

@@ -10,17 +10,20 @@ from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.poe1 import ATTRIBUTES, GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.wiki.artwork import _render
 from PyPoE.wiki.assets import Artwork, article_art
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
 from PyPoE.wiki.poe1.items import GEM_OVERLAYS, ItemsParser
+from PyPoE.wiki.poe1.maps import MapsParser
 
 
 @pytest.fixture
 def client(tmp_path, dat_tables):
     context = DataContext(str(tmp_path), Language("English"), game=1)
     context.rr = dat_tables(context.specification)
-    context.file_system = Mock()
+    context.file_system = Mock(spec=CdnFileSystem)
+    context.file_system.index = Mock()
     return context
 
 
@@ -211,3 +214,77 @@ def test_incursion_review_crops_the_same_rectangle_as_local_export(client, tmp_p
     fs.dds.return_value = dds(Image.new("RGBA", (11, 14)))
     with pytest.raises(ValueError, match="outside"):
         _render(client, art)
+
+
+@pytest.mark.parametrize(
+    ("kind", "generation", "series", "plate"),
+    [
+        ("Map", 2, "Map2", ""),
+        ("Map", 3, "MapAtlas", ""),
+        ("Map", 4, "Necropolis", "Shaper"),
+        ("MapKey", None, "Faridun", "Base"),
+    ],
+)
+def test_map_review_uses_the_client_generation_tier_and_plate(
+    client, kind, generation, series, plate
+):
+    label = "Archive" if generation in (2, 3) else "Mirage" if kind == "MapKey" else series
+    modifiers = [{"Id": "MapShaperInfluence"}] if plate == "Shaper" else []
+    [item] = client.rr.add(
+        "BaseItemTypes.dat64",
+        {
+            "Id": "Metadata/Ice",
+            "Name": "Ice",
+            "ItemClassesKey": {"Id": kind},
+            "ItemVisualIdentity": {"DDSFile": "Art/Ice.dds"},
+            "Implicit_ModsKeys": modifiers,
+        },
+    )
+    plates = {"BaseIcon_DDSFile": "Art/Base.dds", "Shaper_DDSFile": "Art/Shaper.dds"}
+    client.rr.add(
+        "MapSeries.dat64",
+        {"Id": "Map2", "Name": "Archive"},
+        {"Id": "MapAtlas", "Name": "Archive"},
+        {"Id": "Necropolis", "Name": "Necropolis", **plates},
+        {"Id": "Faridun", "Name": "Mirage", **plates},
+    )
+    client.rr.add("Maps.dat64", {"BaseItemTypesKey": 0, "MapGeneration": generation, "Tier": 1})
+    client.rr.add("MapKeys.dat64", {"BaseItemType": 0, "MapTier": 14})
+    client.rr.add("MapSeriesTiers.dat64", {"MapsKey": 0, "NecropolisTier": 12})
+    text = (
+        "{{Item|metadata_id=Metadata/Ice"
+        f"|class_id={kind}|map_series={label}|map_series_icon=Ice ({label})"
+        "}}"
+    )
+    [art] = article_art(client, text)
+    assert art == Artwork(
+        f"Ice ({label}) inventory icon.png", "Art/Ice.dds", "map_icon", f"Metadata/Ice#{series}"
+    )
+    sigil = Image.new("RGBA", (78, 78))
+    sigil.paste("white", (5, 5, 10, 10))
+    base = Image.new("RGBA", (78, 78), "blue")
+    shaper = Image.new("RGBA", (78, 78), "green")
+    client.file_system.dds.side_effect = {
+        "Art/Ice.dds": dds(sigil),
+        "Art/Base.dds": dds(base),
+        "Art/Shaper.dds": dds(shaper),
+    }.__getitem__
+    png, size = _render(client, art)
+    assert size == (78, 78)
+    processor = MapsParser(client.base_path, context=client)._get_map_icon_process(
+        12, item, generation == 4, bool(plate), {"Shaper": shaper, "Base": base}
+    )
+    actual = Image.open(BytesIO(png))
+    assert actual.tobytes() == processor(sigil).tobytes()
+    assert (actual.getpixel((5, 5)) != (255, 255, 255, 255)) == (generation == 4)
+    assert client.file_system.dds.call_count == 1 + bool(plate)
+    with pytest.raises(ValueError, match="differs"):
+        list(article_art(client, text.replace("Ice (", "Other (")))
+    with pytest.raises(ValueError, match="unique map series"):
+        list(article_art(client, text.replace(label, "Unknown")))
+    if kind == "MapKey":
+        client.rr.add(
+            "MapSeries.dat64", {"Id": "Faridun", "Name": label}, {"Id": "Another", "Name": label}
+        )
+        with pytest.raises(ValueError, match="unique map series"):
+            list(article_art(client, text))

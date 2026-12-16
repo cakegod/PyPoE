@@ -1162,6 +1162,32 @@ def test_base_item_review_reports_installed_classes_tags_and_cargo(wiki, tmp_pat
     assert not wiki.writes and not wiki.login_reader.called
 
 
+def test_aldur_rune_needs_the_installed_tag_and_a_clean_full_page_render(wiki, tmp_path):
+    title = "Legacy of Ashrend"
+    key = ItemKey("Metadata/Items/Test/Aldur")
+    text = "{{Item|metadata_id=" + key.metadata + "|class_id=Rune|tags=default, aldurs_legacy_str}}"
+    wiki.inventory.pages["items"] = [Draft("items", title, text, key)]
+    game = wiki.pages["Module:Game"]
+    wiki.pages[game.title] = replace(game, text=game.text.replace("Bow", "Rune"))
+    assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    review = Review.read(plan.parent)
+    assert not review.changes
+    assert any("aldurs_legacy_str" in p.detail() for p in review.problems)
+
+    tags = wiki.pages["Module:Game/tags"]
+    wiki.pages[tags.title] = replace(
+        tags, text=tags.text.replace("default", "aldurs_legacy_str = {},\n\tdefault")
+    )
+    assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
+    review = Review.read(max(tmp_path.glob("*/*/plan.jsonl")).parent)
+    assert [r.title for r in review.changes] == [title]
+    wiki.render_errors.add(title)
+    assert publish_approval(approve(review, review.changes)) == 1
+    assert wiki.rendered == [title]
+    assert reports(tmp_path)[-1]["counts"]["items"]["error"] == 1
+
+
 @pytest.mark.parametrize("failure", ["class", "tag", "missing", "ambiguous", "invalid"])
 def test_changed_item_dependencies_block_the_whole_marked_batch(wiki, tmp_path, failure):
     first = replace(BOW, text=BOW.text[:-2] + "|tags=default|implicit1=First}}")

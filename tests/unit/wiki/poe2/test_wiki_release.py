@@ -135,7 +135,7 @@ class Wiki:
     def listings(self, kind, **kwargs):
         return SnapshotWiki(self.pages.values()).listings(kind, **kwargs)
 
-    def snapshots(self, titles):
+    def snapshots(self, titles, *, script_errors=None):
         return SnapshotWiki(self.pages.values()).snapshots(titles)
 
     def save(self, base, text, build, *, summary, bot):
@@ -1284,7 +1284,7 @@ def test_marked_item_checks_only_read_the_real_selected_title(wiki, tmp_path, to
     original_snapshots = wiki.snapshots
     lookups = []
 
-    def snapshots(titles):
+    def snapshots(titles, *, script_errors=None):
         assert wiki.login_reader.called
         lookups.append(list(titles))
         return original_snapshots(lookups[-1])

@@ -184,7 +184,9 @@ class ReleaseLog(ExitStack):
         self.note(change.topic, status, base.title, revision=base.revision)
         return True
 
-    def checkpoint(self, change: Change, saved: Snapshot | None = None) -> None:
+    def checkpoint(
+        self, change: Change, saved: Snapshot | None = None, *, script_error: bool = False
+    ) -> None:
         if self.journal is None:
             raise RuntimeError("Cannot publish from a preview")
         base = change.base
@@ -202,7 +204,7 @@ class ReleaseLog(ExitStack):
         self.journal.flush()
         self.last[base.title] = entry
         if saved:
-            if change.source:
+            if change.source and not script_error:
                 self.baseline.confirm(change.source, saved)
             self.note(
                 change.topic,
@@ -211,6 +213,15 @@ class ReleaseLog(ExitStack):
                 revision=base.revision,
                 new_revision=saved.revision,
             )
+            if script_error:
+                self.note(
+                    change.topic,
+                    "error",
+                    base.title,
+                    f"Saved revision {saved.revision}. The wiki lists this page under Pages with script errors. "
+                    "Check the rendered page and Cargo indexing before continuing.",
+                    revision=saved.revision,
+                )
 
     def finish(self, completed: bool) -> int:
         for stream in (self.coverage, self.todos, self.plan):

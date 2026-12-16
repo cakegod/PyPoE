@@ -285,8 +285,14 @@ class SnapshotWiki(WikiAPI):
                 yield {"title": page.title}
 
     def snapshots(
-        self, titles: Iterable[str], *, images: set[tuple[str, str]] | None = None
+        self,
+        titles: Iterable[str],
+        *,
+        images: set[tuple[str, str]] | None = None,
+        script_errors: set[str] | None = None,
     ) -> dict[str, Snapshot | None]:
+        if script_errors is not None:
+            raise ValueError("Script error categories require a live wiki lookup")
         if images is not None:
             raise ValueError("Linked images require a live wiki lookup")
         found = {}
@@ -315,8 +321,14 @@ class NamespacePreview(SnapshotWiki):
         self.namespace = namespace
 
     def snapshots(
-        self, titles: Iterable[str], *, images: set[tuple[str, str]] | None = None
+        self,
+        titles: Iterable[str],
+        *,
+        images: set[tuple[str, str]] | None = None,
+        script_errors: set[str] | None = None,
     ) -> dict[str, Snapshot | None]:
+        if script_errors is not None:
+            return self.api.snapshots(titles, images=images, script_errors=script_errors)
         if images is not None:
             return self.api.snapshots(titles, images=images)
         found: dict[str, Snapshot | None] = {}

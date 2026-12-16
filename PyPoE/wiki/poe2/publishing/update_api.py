@@ -19,6 +19,7 @@ from PyPoE.wiki.poe2.publishing.preview_cache import PreviewCache
 
 API_URL = "https://www.poe2wiki.net/api.php"
 MAX_TITLES = 50
+SCRIPT_ERRORS = "Category:Pages with script errors"
 
 # Per-job, not per-session: asyncio.to_thread propagates the supervising task's
 # context. Stopping a preview must not cancel a later job on the same connection.
@@ -218,10 +219,24 @@ def require_article(title: str, page: Snapshot | None) -> Snapshot:
     return page
 
 
-def recheck_pages(api: "WikiAPI", bases: list[Snapshot]) -> dict[str, Snapshot | None]:
+def _check_categories(page: dict, errors: set[str]) -> None:
+    categories = page.get("categories", [])
+    if not isinstance(categories, list) or not all(
+        isinstance(c, dict) and c.get("title") == SCRIPT_ERRORS for c in categories
+    ):
+        raise ValueError("Unexpected category response while checking for script errors")
+    if categories:
+        errors.add(page["title"])
+
+
+def recheck_pages(
+    api: "WikiAPI", bases: list[Snapshot], *, script_errors: set[str] | None = None
+) -> dict[str, Snapshot | None]:
     """Use compact IDs when long titles would split an existing-page verification."""
     titles = [p.title for p in bases]
     if any(p.missing for p in bases) or sum(len(quote_plus(t)) + 3 for t in titles) <= 6000:
+        if script_errors is not None:
+            return api.snapshots(titles, script_errors=script_errors)
         return api.snapshots(titles)
     expected = {p.page_id: p.title for p in bases}
     if len(expected) != len(bases):
@@ -231,7 +246,10 @@ def recheck_pages(api: "WikiAPI", bases: list[Snapshot]) -> dict[str, Snapshot |
         for query, timestamp in page_queries(
             api,
             pageids=ids,
-            prop="revisions",
+            prop="revisions|categories" if script_errors is not None else "revisions",
+            **(
+                {"clcategories": SCRIPT_ERRORS, "cllimit": 500} if script_errors is not None else {}
+            ),
             rvprop="ids|content|contentmodel|timestamp",
             rvslots="main",
         ):
@@ -239,6 +257,8 @@ def recheck_pages(api: "WikiAPI", bases: list[Snapshot]) -> dict[str, Snapshot |
                 title = expected.get(row.get("pageid"))
                 if not title or row.get("title") != title or row.get("missing"):
                     raise ValueError("Page moved or disappeared during verification")
+                if script_errors is not None:
+                    _check_categories(row, script_errors)
                 if row.get("revisions"):
                     page = Snapshot.from_page(row, timestamp)
                     if (prior := found.get(title)) and not page.same_revision(prior):
@@ -363,7 +383,11 @@ class WikiAPI:
         raise AssertionError("unreachable")
 
     def snapshots(
-        self, titles: Iterable[str], *, images: set[tuple[str, str]] | None = None
+        self,
+        titles: Iterable[str],
+        *,
+        images: set[tuple[str, str]] | None = None,
+        script_errors: set[str] | None = None,
     ) -> dict[str, Snapshot | None]:
         """Resolve normalization and redirects by name, never by API result order.
 
@@ -389,8 +413,15 @@ class WikiAPI:
                 self,
                 titles=titles_encoded,
                 redirects=1,
-                prop="revisions|images" if images is not None else "revisions",
+                prop="revisions"
+                + ("|images" if images is not None else "")
+                + ("|categories" if script_errors is not None else ""),
                 **({"imlimit": self.list_limit} if images is not None else {}),
+                **(
+                    {"clcategories": SCRIPT_ERRORS, "cllimit": 500}
+                    if script_errors is not None
+                    else {}
+                ),
                 rvprop="ids|content|contentmodel|timestamp",
                 rvslots="main",
             ):
@@ -400,6 +431,8 @@ class WikiAPI:
                         raise ValueError("Invalid wiki response title")
                     if images is not None:
                         images.update(_image_links(row))
+                    if script_errors is not None:
+                        _check_categories(row, script_errors)
                     if row.get("invalid"):
                         if title in pages or row.get("revisions") or row.get("pageid"):
                             raise ValueError(f"Contradictory wiki response for {title!r}")

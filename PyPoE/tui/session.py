@@ -260,6 +260,10 @@ class Session:
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
 
     @property
+    def copies_root(self) -> Path:
+        return self.source.site.state(self.wiki_cache.parent)
+
+    @property
     def wiki_copy(self) -> Path | None:
         return self._copies.get(self.source.game)
 

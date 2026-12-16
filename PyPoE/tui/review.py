@@ -16,6 +16,7 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli.contract import ReleasePreview
+from PyPoE.export.catalog import LUA_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic_color
@@ -24,8 +25,6 @@ from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
-from PyPoE.tui.session import LIVE_WIKI
-from PyPoE.wiki.release import TOPICS
 from PyPoE.wiki.release.review import (
     VERIFIED_STATUSES,
     Decision,
@@ -34,6 +33,7 @@ from PyPoE.wiki.release.review import (
     SavedSelection,
 )
 from PyPoE.wiki.release.shared_icons import shared_icons
+from PyPoE.wiki.sites import SITES
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -222,6 +222,8 @@ class ReviewScreen(AppearanceScreen[None]):
         if not request.directory.is_dir():
             raise ValueError(error or "No report was saved. Check the reports folder.")
         review = await asyncio.to_thread(Review.read, request.directory)
+        if review.report and not SITES[request.game].owns_report(review.report):
+            raise ValueError("This comparison belongs to a different wiki.")
         if review.report.get("reader_login_failed"):
             raise ValueError("Sign-in failed. Check Settings → Wiki account. No pages edited.")
         if request.topic == "artwork" and not review.completed:
@@ -253,7 +255,7 @@ class ReviewScreen(AppearanceScreen[None]):
             "file"
             if self.artwork
             else "page"
-            if set(review.report.get("topics", ())) & {"modules", "data"}
+            if set(review.report.get("topics", ())) & LUA_TOPICS
             else "article"
         )
         self.duplicates = (
@@ -292,7 +294,7 @@ class ReviewScreen(AppearanceScreen[None]):
         topic = (
             review.changes[0].topic
             if history and review.changes
-            else TOPICS[preview.topic]
+            else comparisons(preview.game).get(preview.topic)
             if preview
             else None
         )
@@ -300,7 +302,13 @@ class ReviewScreen(AppearanceScreen[None]):
             (preview or history)
             and not exit_code
             and review.completed
-            and (not preview or review.directory == preview.directory)
+            and (
+                not preview
+                or (
+                    review.directory == preview.directory
+                    and SITES[preview.game].owns_report(review.report)
+                )
+            )
             and review.report.get("mode") == "preview"
             and isinstance(review.report.get("build"), str)
             and (not preview or review.report.get("build") == preview.patch)
@@ -311,7 +319,13 @@ class ReviewScreen(AppearanceScreen[None]):
 
     def compose(self) -> ComposeResult:
         report = self.review.report
-        mode = "Offline copy" if "snapshot" in report else LIVE_WIKI if report else "Comparison"
+        mode = (
+            "Offline copy"
+            if "snapshot" in report
+            else self.app.session.source.site.live
+            if report
+            else "Comparison"
+        )
         if self.history and "snapshot" not in report:
             mode = "Not refreshed"
         title = (
@@ -553,6 +567,7 @@ class ReviewScreen(AppearanceScreen[None]):
             self.selectable
             and self.preview
             and self.preview.live
+            and self.app.session.source.game == self.preview.game
             and not self.app.session.offline
             and not any((d.topic, d.title) in self.uncertain for d in self.chosen)
         )
@@ -577,14 +592,14 @@ class ReviewScreen(AppearanceScreen[None]):
             from PyPoE.tui.wiki_updates import Recheck, WikiTask
 
             source = self.app.session.source
-            if source.game != 2:
+            if not source.site.owns_report(self.review.report):
                 self.status.display = True
-                self.status.show("Switch to PoE 2 in Game data before comparing.", "error")
+                self.status.show("Select the matching game in Game data before comparing.", "error")
                 return
             rows = tuple(row for row in self.remaining if row in self.chosen)
             saved = self.saved if self.chosen == self.original_marks else None
             topic = self.review.report.get("scope") or next(
-                k for k, v in TOPICS.items() if v == rows[0].topic
+                k for k, v in comparisons(source.game).items() if v == rows[0].topic
             )
             self.app.push_screen(
                 WikiTask(

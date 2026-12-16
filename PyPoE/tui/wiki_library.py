@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Generic, Literal, TypeVar
 
+from PyPoE.export.catalog import comparisons
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
@@ -16,9 +17,9 @@ from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
-from PyPoE.tui.session import LIVE_WIKI
-from PyPoE.wiki.release import TOPICS, new_run_name
+from PyPoE.wiki.release import new_run_name
 from PyPoE.wiki.release.review import Decision, Review, SavedSelection, valid_counts
+from PyPoE.wiki.sites import POE2
 
 
 def metadata(folder: Path) -> dict:
@@ -96,13 +97,13 @@ class WikiCopies(_LibraryChoices[Path]):
     heading = "Offline copies"
     prompt = "Filter downloads and imports"
     guide = (
-        "A copy contains English PoE2Wiki page text and revision numbers, not game data. "
+        "A copy contains English wiki page text and revision numbers. "
         "Use it for repeated comparisons without a connection. It cannot be published from.\n\n"
         "Download reads public pages using the account shown at confirmation. Import checks a PyPoE wiki audit file "
         "(.jsonl or .jsonl.gz) offline. Esc stops either operation. Neither operation edits the wiki. "
-        "Imported files may omit pages; a missing page in a copy might exist online.\n\n"
+        "Imported files may omit pages that exist online.\n\n"
         "Copies are kept in wiki-copies/ in the launch folder. To download on another computer, "
-        "run pypoe wiki audit --live --output-dir audit and transfer audit/pages.jsonl.gz."
+        "run pypoe wiki audit --game {game} --live --output-dir audit and transfer the audit folder."
     )
 
     def __init__(self, *, for_comparison: bool = False, current: CopyChoice = None) -> None:
@@ -117,14 +118,16 @@ class WikiCopies(_LibraryChoices[Path]):
 
     @property
     def help_text(self) -> str:
-        return f"{self.copy_error}\n\n{self.guide}" if self.copy_error else self.guide
+        guide = self.guide.format(game=self.app.session.source.game)
+        return f"{self.copy_error}\n\n{guide}" if self.copy_error else guide
 
     def show_error(self, summary: str, details: str) -> None:
         self.copy_error = plain_text(details)
         self.status.show(f"{summary} · F1 Details", "error")
 
     def on_mount(self) -> None:
-        self.root = self.app.session.wiki_cache.parent
+        self.site = self.app.session.source.site
+        self.root = self.app.session.copies_root
         if not self.for_comparison:
             self.current = self.app.session.wiki_copy
         self.scan()
@@ -135,7 +138,7 @@ class WikiCopies(_LibraryChoices[Path]):
                 continue
             report = metadata(path.parent)
             count = report.get("pages")
-            if type(count) is not int or count < 1:
+            if type(count) is not int or count < 1 or report.get("wiki", POE2.api) != self.site.api:
                 continue
             when = timestamp(path.parent, report.get("last_read"))
             kind = "Downloaded" if report.get("source") == "live" else "Imported · coverage unknown"
@@ -157,8 +160,10 @@ class WikiCopies(_LibraryChoices[Path]):
         rows = list(self.rows)
         if not offline:
             if self.for_comparison or self.app.session.wiki_copy:
-                rows.append(("live", LIVE_WIKI, "use live wiki source online"))
-            rows.append(("download", "Download English PoE2Wiki…", "live refresh snapshot"))
+                rows.append(("live", self.site.live, "use live wiki source online"))
+            rows.append(
+                ("download", f"Download English {self.site.label}…", "live refresh snapshot")
+            )
         rows.append(("import", "Import a wiki audit file…", "pages.jsonl.gz snapshot file offline"))
         current = next((key for key, path in self.files.items() if path == self.current), None)
         if self.current == "live" and not offline:
@@ -197,7 +202,10 @@ class WikiCopies(_LibraryChoices[Path]):
 
             def approved(yes: bool | None) -> None:
                 if yes and self.is_active:
-                    if reader is not self.app.session.reader:
+                    if (
+                        reader is not self.app.session.reader
+                        or self.site != self.app.session.source.site
+                    ):
                         self.problem("Wiki account changed. Confirm the download again.")
                         return
                     self.start(None)
@@ -205,7 +213,7 @@ class WikiCopies(_LibraryChoices[Path]):
             account = reader.user if reader else "Anonymous"
             self.app.push_screen(
                 Confirm(
-                    "Download English PoE2Wiki?",
+                    f"Download English {self.site.label}?",
                     plain_text(
                         f"Account · {account}\n\nSave a local copy of public pages. This may take a while. No wiki edits."
                     ),
@@ -258,13 +266,21 @@ class WikiCopies(_LibraryChoices[Path]):
         try:
             if path is not None and not available_copy(path):
                 raise ValueError(f"{path} is missing or is a link.")
-            if self.root.is_symlink():
+            if self.root.is_symlink() or self.app.session.wiki_cache.parent.is_symlink():
                 raise ValueError(f"Choose a copy directory that is not a link: {self.root}")
             with self.status.activity(
                 "Checking imported pages" if path else "Downloading English pages", keys=self.keys
             ):
                 result = await self.app.run_wiki_task(
-                    ("wiki", "audit", *source, "--output-dir", str(folder))
+                    (
+                        "wiki",
+                        "audit",
+                        *source,
+                        "--game",
+                        str(self.site.game),
+                        "--output-dir",
+                        str(folder),
+                    )
                 )
             self.scan()
             saved = next(
@@ -317,7 +333,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.labels: dict[str, NavigationLabel] = {}
 
     def on_mount(self) -> None:
-        self.root = self.app.session.reports
+        self.site = self.app.session.source.site
+        self.root = self.site.state(self.app.session.reports)
         self.reader = SelectionReader(self.actions, self.status)
         self.scan()
 
@@ -335,6 +352,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         if self._root_problem(self.root):
             return
         runs = []
+        available = comparisons(self.site.game)
         for report in self.root.glob("*/*/report.json"):
             folder = report.parent
             if folder.is_symlink() or folder.parent.is_symlink():
@@ -342,7 +360,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             record = metadata(folder)
             topics = record.get("topics")
             if (
-                record.get("mode") != "preview"
+                not self.site.owns_report(record)
+                or record.get("mode") != "preview"
                 or not isinstance(topics, list)
                 or record.get("run_id") != folder.name
             ):
@@ -361,7 +380,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             if record.get("completed") is not True or not valid_counts(record.get("counts")):
                 label += " · incomplete"
             kind = next(
-                (topic_kind(k) for k, v in TOPICS.items() if topics == [v] and k != "todo"),
+                (topic_kind(k) for k, v in available.items() if topics == [v] and k != "todo"),
                 self.kind,
             )
             runs.append((finished.timestamp() if finished else float("-inf"), folder, label, kind))
@@ -456,6 +475,9 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     def show_review(
         self, review: Review, marked: set[Decision], saved: SavedSelection | None
     ) -> None:
+        if review.report and not self.site.owns_report(review.report):
+            self.problem("This review belongs to another wiki.")
+            return
         screen = ReviewScreen(
             review,
             int(any(d.status in {"error", "conflict", "blocked"} for d in review.problems)),

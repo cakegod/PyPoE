@@ -24,6 +24,7 @@ from PyPoE.wiki.release.approval import approve
 from PyPoE.wiki.release.review import Decision, Review, SavedSelection
 from PyPoE.wiki.release.selection import unique_uploads
 from PyPoE.wiki.release.shared_icons import SUFFIX, icon_filename
+from PyPoE.wiki.sites import SITES
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -183,6 +184,7 @@ class PublishBatch(ModalScreen[None]):
     ):
         super().__init__()
         self.preview = preview
+        self.site = SITES[preview.game]
         self.owner = owner
         self.originals = changes
         self.icons = dict(icons or {})
@@ -195,7 +197,7 @@ class PublishBatch(ModalScreen[None]):
         self.publisher: PublisherLogin | None = None
 
     def compose(self) -> ComposeResult:
-        yield HeaderLine("Publish to PoE2Wiki", "live")
+        yield HeaderLine(f"Publish to {self.site.label}", "live")
         self.status = StatusLine(id="status", markup=False)
         yield self.status
         yield Static(
@@ -248,7 +250,7 @@ class PublishBatch(ModalScreen[None]):
             self.blocked(str(exc))
             return
         self.status.show(
-            plain_text(f"www.poe2wiki.net · {self.publisher.user}"),
+            plain_text(f"www.{self.site.domain} · {self.publisher.user}"),
             "warning",
         )
         self.actions.offer(publish_label(self.changes))
@@ -287,7 +289,8 @@ class PublishBatch(ModalScreen[None]):
             )
         source = self.app.session.source
         if (
-            source.game != 2
+            source.site != self.site
+            or not self.site.owns_report(self.owner.review.report)
             or source.build != self.preview.patch
             or source.directory() != self.preview.data_dir
         ):
@@ -316,7 +319,8 @@ class PublishBatch(ModalScreen[None]):
                     approve, self.owner.review, self.originals, icons=self.icons
                 )
             if (
-                len(saved.selection.pending) != len(self.changes)
+                saved.selection.site != self.site
+                or len(saved.selection.pending) != len(self.changes)
                 or saved.creates != self.creates
                 or saved.selection.edit_count != len(self.changes) - self.artwork_only
             ):
@@ -338,6 +342,9 @@ class PublishBatch(ModalScreen[None]):
             except (OSError, RuntimeError) as exc:
                 code, error = 1, str(exc) or "Connection lost during publication."
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
+            if report.report and not self.site.owns_report(report.report):
+                error, code = "The publishing report belongs to another wiki.", 1
+                report = Review(request.directory, errors=[error])
             results = await asyncio.to_thread(report.publication_results, self.changes)
             self.owner.apply_publication(self.originals, results)
             self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results))

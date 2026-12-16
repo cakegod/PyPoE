@@ -7,7 +7,7 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import SCRIPT_ERRORS, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.site import Rendered
-from PyPoE.wiki.release.contracts import FAMILIES
+from PyPoE.wiki.release.contracts import family_for
 
 
 def _render(api: WikiAPI, page: Snapshot) -> None:
@@ -85,11 +85,13 @@ def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str
         report_progress("Checking rendered pages", number, len(pages), "articles")
         try:
             _render(api, page)
-            family = FAMILIES[topic]
+            family = family_for(api.site.game, topic)
             if field := family.cargo:
                 fields = ArticleTemplate.read(page.text, family.template).fields
+                if api.site.game == 1 and topic == "gems" and "base_item_id" in fields:
+                    field = "items.base_item_id"
                 key = field.split(".")[1]
-                identity = item_identity(fields) if key == "metadata_id" else fields[key]
+                identity = item_identity(fields) if family.template == "Item" else fields[key]
                 if not identity:
                     raise ValueError("Missing identity for the Cargo check.")
                 tables[field][page.page_id] = (page.title, identity)

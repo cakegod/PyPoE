@@ -6,7 +6,6 @@ import warnings
 
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.columns import Column, ColumnMap, project
 from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import ColumnPattern, TableSelection, select_indexed_rows
@@ -18,12 +17,10 @@ class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
     table_name = "PassiveSkillMasteryGroups.datc64"
     _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
 
-    _COPY_KEYS: ColumnMap = (Column("Id", "id"),)
-
     def _handle_icon(self, infobox, mastery):
-        file_path = mastery["Art"]["InactiveIcon"]
-        if not file_path:
-            warnings.warn(f"Icon path file not found for {game_id(mastery)}: {infobox['Name']}")
+        art = mastery["Art"]
+        if not art or not (file_path := art["InactiveIcon"]):
+            warnings.warn(f"Missing mastery icon for {infobox['id']} ({infobox['name']})")
             return
 
         infobox["icon"] = posixpath.basename(file_path).replace(".dds", "")
@@ -63,22 +60,17 @@ class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
             return r
 
         console("Accessing additional data...")
-        self.rr[self._PASSIVES_FILE_NAME].ensure_index("MasteryGroup")
+        by_group = self._index_for(self._PASSIVES_FILE_NAME, "MasteryGroup")
         console("Found %s masteries, processing..." % len(masteries))
 
         self._image_init(parsed_args)
 
         for mastery in masteries:
-            infobox = {}
-
-            # Copy over simple fields from the .dat64
-            infobox.update(project(mastery, self._COPY_KEYS))
-
-            # Name
-            passives = self.rr[self._PASSIVES_FILE_NAME].index["MasteryGroup"][mastery]
-            infobox["name"] = passives[0]["Name"]
-
-            # Handle icon
+            key = game_id(mastery)
+            if not (passives := by_group.get(mastery)):
+                r.skipped.append((key, "No linked passive skill"))
+                continue
+            infobox = {"id": key, "name": passives[0]["Name"]}
             self._handle_icon(infobox, mastery)
 
             # Parse effects
@@ -110,8 +102,8 @@ class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
                 "mastery",
                 infobox,
                 parsed_args,
-                title=data_title("Mastery", game_id(mastery)),
-                out_file=f"mastery_{infobox['id']}.txt",
+                title=data_title("Mastery", key),
+                out_file=f"mastery_{key}.txt",
             )
 
         return r

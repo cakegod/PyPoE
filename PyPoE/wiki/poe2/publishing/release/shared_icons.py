@@ -15,6 +15,12 @@ if TYPE_CHECKING:
     from PyPoE.wiki.poe2.publishing.release.review import Decision
 
 SUFFIX = " inventory icon.png"
+SHARED_ICON_TOPICS = frozenset({"items", "gems"})
+
+
+def is_shared_icon(topic: str, filename: str) -> bool:
+    """Only item and gem inventory icons can share one reviewed upload."""
+    return topic in SHARED_ICON_TOPICS and filename.endswith(SUFFIX)
 
 
 def icon_filename(value: str) -> str:
@@ -54,10 +60,9 @@ def shared_icons(rows: Iterable[Decision]) -> dict[str, tuple[str, ...]]:
     """Only mark names interchangeable when the rendered PNGs are byte-identical."""
     groups: dict[str, set[str]] = defaultdict(set)
     for row in rows:
-        if row.topic in {"items", "gems"}:
-            for file in row.uploads:
-                if file.name.endswith(SUFFIX):
-                    groups[file.sha256].add(file.name)
+        for file in row.uploads:
+            if is_shared_icon(row.topic, file.name):
+                groups[file.sha256].add(file.name)
     return {digest: tuple(sorted(names)) for digest, names in groups.items() if len(names) > 1}
 
 
@@ -69,7 +74,7 @@ def apply_choice(row: dict, choices: dict[str, str]) -> dict:
     selected = [file for file in files if file.sha256 in choices]
     if not selected:
         return row
-    if len(selected) != 1 or row["topic"] not in {"items", "gems"}:
+    if len(selected) != 1 or not is_shared_icon(row["topic"], selected[0].name):
         raise ValueError(f"Ambiguous shared icon for {row['title']}.")
     file = selected[0]
     target = choices[file.sha256]

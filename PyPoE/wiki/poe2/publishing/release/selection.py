@@ -8,7 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from PyPoE.wiki.poe2.assets import file_name
-from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename
+from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename, is_shared_icon
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.titles import normalize_title
 from PyPoE.wiki.wikitext import content_digest
@@ -51,7 +51,7 @@ class Upload:
             return None
         file = cls(**row["reuse_icon"])
         if (
-            row["topic"] not in {"items", "gems"}
+            not is_shared_icon(row["topic"], file.name)
             or icon_filename(file.name) != file.name
             or "shared_icon" in row
             or any(other.name == file.name for other in cls.for_article(row))
@@ -132,7 +132,7 @@ class Selection:
                     uploads = Upload.for_article(row)
                     shared_icon = row.get("shared_icon", "")
                     if "shared_icon" in row and (
-                        topic not in {"items", "gems"}
+                        not is_shared_icon(topic, shared_icon)
                         or icon_filename(shared_icon) != shared_icon
                         or not any(f.name == shared_icon for f in uploads)
                     ):

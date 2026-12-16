@@ -183,6 +183,32 @@ def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path, revis
         baseline.close()
 
 
+def test_moved_script_error_page_stays_held_by_page_id(tmp_path):
+    saved, source = script_error_retry(tmp_path)
+    moved = replace(saved, title="B")
+    retry = Change("items", moved, ITEM_NEW, source)
+
+    def listed(titles, *, script_errors):
+        script_errors.add("B")
+        return {"A": moved}
+
+    live = Mock()
+    live.snapshots.side_effect = listed
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        log.recheck_script_errors(live)
+        assert log.last["A"]["script_error"] is True
+        assert not log.propose(retry)
+        assert log.counts["items"]["error"] == 1
+        assert log.counts["items"]["current"] == 0
+        log.baseline.commit()
+        assert log.finish(True) == 1
+    baseline = Baseline(tmp_path, BUILD, True)
+    try:
+        assert source.identity not in baseline.records
+    finally:
+        baseline.close()
+
+
 def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path):
     saved, source = script_error_retry(tmp_path)
     upload = Upload("Icon.png", "0" * 64, "0" * 40)

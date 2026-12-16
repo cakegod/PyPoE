@@ -308,7 +308,7 @@ class History(Choices):
         self.files.clear()
         self.kinds: dict[str, str] = {}
         self.rows = []
-        self.labels: dict[str, NavigationLabel] = {}
+        self.labels.clear()
         runs = []
         for report in self.root.glob("*/*/report.json"):
             folder = report.parent

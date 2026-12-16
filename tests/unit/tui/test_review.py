@@ -9,7 +9,7 @@ import pytest
 
 from PyPoE.wiki.poe2.publishing.release.review import Decision, PublicationStatus, Review
 
-from . import action_label, highlighted, toggle_setting
+from . import action_label, highlighted, rendered_color, toggle_setting
 
 BUILD = "1.0.0.2.8"
 
@@ -312,6 +312,45 @@ def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
             history.scan()
             await pilot.pause()
             assert history.files[highlighted(history.actions).id][1] == path
+
+    asyncio.run(exercise())
+
+
+def test_theme_change_refreshes_history_cached_labels(shell):
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.wiki_library import History
+
+    comparison(shell.session.reports, "theme", topics=["custom"])
+    history = History()
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(history)
+            await pilot.pause()
+            keys = set(history.labels)
+            labels_before = {key: history.labels[key] for key in keys}
+            assert "root" in labels_before and len(labels_before) >= 2
+
+            def colors():
+                return (
+                    rendered_color(
+                        history,
+                        "Choose another reports folder…",
+                        "Choose another reports folder…",
+                    ),
+                    rendered_color(history, "custom ·", icon_slot("history")),
+                )
+
+            before = colors()
+            assert before == (semantic_color("folder"), semantic_color("history"))
+            await toggle_setting(shell, pilot, "theme")
+            assert shell.screen is history and shell.session.theme == "contrast"
+            assert set(history.labels) == keys
+            assert all(history.labels[key] is not label for key, label in labels_before.items())
+            after = colors()
+            assert after == (semantic_color("folder"), semantic_color("history"))
+            assert all(new != old for new, old in zip(after, before, strict=True))
 
     asyncio.run(exercise())
 

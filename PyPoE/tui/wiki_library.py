@@ -7,7 +7,7 @@ import json
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Generic, Literal, TypeVar
 
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
@@ -68,7 +68,29 @@ def copy_label(path: Path) -> str:
     return date if report else path.name
 
 
-class WikiCopies(Choices):
+Entry = TypeVar("Entry")
+
+
+class _LibraryChoices(Choices, Generic[Entry]):
+    """Reset library state, collect rows, then refresh the visible choices."""
+
+    files: dict[str, Entry]
+    rows: list[tuple[str, str, str]]
+
+    def scan(self) -> None:
+        self.files.clear()
+        self.rows = []
+        self.collect_rows()
+        self.refresh_choices()
+
+    def collect_rows(self) -> None:
+        raise NotImplementedError
+
+    def add_row(self, key: str, label: str, aliases: str) -> None:
+        self.rows.append((key, label, aliases))
+
+
+class WikiCopies(_LibraryChoices[Path]):
     DEFAULT_CSS = "WikiCopies.compact #info { display: none; }"
     kind = "copies"
     heading = "Offline copies"
@@ -107,9 +129,7 @@ class WikiCopies(Choices):
             self.current = self.app.session.wiki_copy
         self.scan()
 
-    def scan(self) -> None:
-        self.files.clear()
-        self.rows = []
+    def collect_rows(self) -> None:
         for path in sorted(self.root.glob("*/pages.jsonl.gz"), reverse=True):
             if not available_copy(path, root=self.root):
                 continue
@@ -121,14 +141,11 @@ class WikiCopies(Choices):
             kind = "Downloaded" if report.get("source") == "live" else "Imported · coverage unknown"
             key = str(len(self.files))
             self.files[key] = path
-            self.rows.append(
-                (
-                    key,
-                    f"{when} · {count:,} {'page' if count == 1 else 'pages'} · {kind}",
-                    "offline copy",
-                )
+            self.add_row(
+                key,
+                f"{when} · {count:,} {'page' if count == 1 else 'pages'} · {kind}",
+                "offline copy",
             )
-        self.refresh_choices()
 
     def refresh_choices(self) -> None:
         offline = self.app.session.offline
@@ -283,7 +300,7 @@ class WikiCopies(Choices):
             self.update_keys()
 
 
-class History(Choices):
+class History(_LibraryChoices[tuple[Path, Path | None]]):
     DEFAULT_CSS = "History.compact #info { display: none; }"
     kind = "history"
     heading = "Review history"
@@ -304,10 +321,8 @@ class History(Choices):
         self.reader = SelectionReader(self.actions, self.status)
         self.scan()
 
-    def scan(self) -> None:
-        self.files.clear()
+    def collect_rows(self) -> None:
         self.kinds: dict[str, str] = {}
-        self.rows = []
         self.labels.clear()
         runs = []
         for report in self.root.glob("*/*/report.json"):
@@ -352,7 +367,6 @@ class History(Choices):
                     saved.append((int(suffix), path))
             for number, path in sorted(saved, reverse=True):
                 self.add(folder, path, f"Saved review {number} · {label}", kind)
-        self.refresh_choices()
 
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         # Keep options fresh for event identity but don't restyle thousands
@@ -368,7 +382,7 @@ class History(Choices):
         key = str((path or folder).relative_to(self.root))
         self.files[key] = folder, path
         self.kinds[key] = kind
-        self.rows.append((key, label, "comparison" if path is None else "selection"))
+        self.add_row(key, label, "comparison" if path is None else "selection")
 
     def refresh_choices(self) -> None:
         self.info.update("Reopen a comparison or restore your saved marks. No network access.")

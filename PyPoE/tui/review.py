@@ -822,11 +822,12 @@ class ReviewScreen(Screen[None]):
         if event.option is not self.results.highlighted_option:
             return
         entry = self.entries[self.start + event.option_index]
+        outcome = row_glyph(self.display_status(entry)) if self.outcomes is not None else ""
         self.reader.open(
             "Opening article diff…",
             lambda: entry.detail(summarize=True),
             lambda detail: self.app.push_screen(
-                Readout(self.label(entry), detail, diff=entry.selectable)
+                Readout(self.label(entry), detail, outcome=outcome, diff=entry.selectable)
             ),
             lambda error: self.app.push_screen(Readout("Could not read the record", error)),
         )

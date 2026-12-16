@@ -994,6 +994,35 @@ def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
     asyncio.run(exercise())
 
 
+@pytest.mark.parametrize("status", ["Saved with errors", "Failed"])
+def test_outcome_detail_keeps_error_glyph_and_color(shell, tmp_path, status):
+    from textual.color import Color
+
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
+
+    outcome = Decision(
+        "Bow", status, tmp_path / "plan.jsonl", 0, "items", b"", outcome="Saved revision 102."
+    )
+    screen = ReviewScreen(Review(tmp_path), 0, outcomes=[outcome])
+
+    async def exercise():
+        async with shell.run_test(size=(120, 36)) as pilot:
+            await shell.push_screen(screen)
+            await pilot.pause()
+            await pilot.press("enter")
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            detail = shell.screen
+            assert isinstance(detail, Readout)
+            assert detail.outcome == "error" and detail.heading_bar.kind == "error"
+            view = detail.heading_bar.query_one(".view")
+            assert view.styles.color == Color.parse(semantic_color("error"))
+
+    asyncio.run(exercise())
+
+
 def test_shared_name_includes_previous_article_link_and_keeps_marks_on_cancel(shell):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch, SharedIconPicker

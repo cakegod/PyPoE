@@ -263,7 +263,7 @@ class SnapshotWiki(WikiAPI):
         self.pages = {normalize_title(p.title)[0]: p for p in pages}
         self.timestamp = max((p.server_time for p in self.pages.values()), default="")
 
-    def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
+    def _request(self, method: str, upload: bytes | None = None, /, **values: str | int) -> dict:
         raise ValueError("A wiki snapshot is read-only")
 
     def listings(self, kind: str, **values: str | int) -> Iterator[dict]:

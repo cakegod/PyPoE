@@ -274,7 +274,7 @@ class WikiAPI:
         self.list_limit = 500
         self.write_intervals = {"edit": 1.0, "upload": 1.0}
 
-    def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
+    def _request(self, method: str, upload: bytes | None = None, /, **values: str | int) -> dict:
         # Count logical calls in the caller, including time queued in the TUI.
         action = values.get("action", method)
         if action in ("login", "clientlogin") or values.get("meta") in (
@@ -290,11 +290,11 @@ class WikiAPI:
         self.request_stats[kind] += 1
         start = time.perf_counter()
         try:
-            return self._send(method, upload=upload, **values)
+            return self._send(method, upload, **values)
         finally:
             self.request_stats["elapsed_ms"] += round((time.perf_counter() - start) * 1000)
 
-    def _send(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
+    def _send(self, method: str, upload: bytes | None = None, /, **values: str | int) -> dict:
         data = {"format": "json", "formatversion": "2", "maxlag": 5, **values}
         reading = data.get("action") in {"query", "parse", "expandtemplates", "cargoquery"}
         if reading and self._reader:
@@ -323,11 +323,9 @@ class WikiAPI:
                     data=data if method == "POST" else None,
                     timeout=(10, 60),
                     allow_redirects=False,
-                    **(
-                        {"files": {"file": (values["filename"], upload, "image/png")}}
-                        if upload is not None
-                        else {}
-                    ),
+                    files={"file": (str(values["filename"]), upload, "image/png")}
+                    if upload is not None
+                    else None,
                 )
             except requests.RequestException as exc:
                 if reading and attempt < 3 and not isinstance(exc, requests.exceptions.ProxyError):
@@ -618,9 +616,9 @@ class WikiAPI:
         # might have appeared after preflight or exist under a different title.
         response = self._request(
             "POST",
+            data,
             action="upload",
             filename=name,
-            upload=data,
             comment=f"PyPoE {__version__}: client artwork (PoE 2 build {build})",
             text="== Licensing ==\n{{Copyright Grinding Gear Games}}",
             token=self.csrf,

@@ -179,6 +179,7 @@ def test_save_only_targets_the_reviewed_page_identity(monkeypatch, base, bot, ta
         "POST",
         API_URL,
         params=None,
+        files=None,
         data={
             "format": "json",
             "formatversion": "2",

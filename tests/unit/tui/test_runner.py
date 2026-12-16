@@ -330,8 +330,10 @@ except ValueError as exc:
 else:
     raise AssertionError('repeated edit')
 """
-    from PyPoE.wiki.poe2.publishing.update_api import WikiRefusal
+    from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
 
+    reader.api._reader = "Test"
+    reader.api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(reader.api)
     reader.api._request.side_effect = [
         {"parse": {}},
         {"query": {"userinfo": {"name": "Test"}, "tokens": {"csrftoken": "local-only"}}},

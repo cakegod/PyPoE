@@ -127,7 +127,7 @@ class WikiChannel:
                         if api.reader_name != self.account:
                             raise ValueError("Wiki account changed. Confirm again.")
                         if api.account != self.account or api.csrf != self._token:
-                            api.enable_edits()
+                            raise ValueError("Wiki session changed. Confirm again.")
                         api.upload_png(name, data, self._build)
                     return {}
             raise ValueError("This file does not match the confirmed review.")
@@ -141,11 +141,13 @@ class WikiChannel:
                 "assert": "user",
             }:
                 # Only the confirmed writer's enable_edits step can arm this channel.
-                query = self.reader.request(method, values, publishing=True)["query"]
-                csrf = query["tokens"]["csrftoken"]
-                if query["userinfo"]["name"] != self.account or not csrf or csrf == "+\\":
-                    raise ValueError("Could not establish an authenticated wiki session")
-                self._token = csrf
+                # Arm the same session that sends multipart uploads. The child
+                # receives only the job placeholder, never the real token.
+                with self.reader.asset_session() as api:
+                    if api.reader_name != self.account:
+                        raise ValueError("Wiki account changed. Confirm again.")
+                    api.enable_edits()
+                    self._token = api.csrf
                 return {
                     "query": {"userinfo": {"name": self.account}, "tokens": {"csrftoken": "job"}}
                 }

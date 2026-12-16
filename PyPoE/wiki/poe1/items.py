@@ -1120,6 +1120,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
 
             self._print_item_rowid(len(items), base_item_type)
 
+            self._begin_item()
             base_fields = OrderedDict()
             self._process_base_item_type(base_item_type, base_fields)
 
@@ -1151,6 +1152,8 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
                     parsed_args,
                     title=page,
                     alternatives=alternatives,
+                    cleared=self._cleared(infobox),
+                    hold=". ".join(self.page_issues or ()),
                     out_file="item_%s.txt" % page,
                 )
 

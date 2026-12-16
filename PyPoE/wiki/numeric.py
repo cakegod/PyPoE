@@ -43,7 +43,11 @@ def validate_range(fields: Mapping[str, str], stem: str, *, fixed: bool = False)
 
 
 def validate_item(
-    before: Mapping[str, str], after: Mapping[str, str], cleared: frozenset[str] = frozenset()
+    before: Mapping[str, str],
+    after: Mapping[str, str],
+    cleared: frozenset[str] = frozenset(),
+    *,
+    game: int = 2,
 ) -> None:
     """Check only the supplied fields; guided edits include both partners of each range."""
     if not cleared <= OMITTED_ZERO or cleared.intersection(after):
@@ -55,7 +59,9 @@ def validate_item(
         for key in sorted(ITEM_NUMBERS.intersection(fields)):
             if fields is after or fields[key]:
                 _number(key, fields[key])
-        # Each defence has a single source value. An existing unequal pair
-        # is not a client projection, even if both numbers look ordinary.
+        # PoE 1 stores independent bounds. A suppressed zero still belongs to the range.
+        bounds = fields
+        if game == 1 and fields is after and cleared:
+            bounds = {**fields, **dict.fromkeys(cleared, "0")}
         for stem in ITEM_RANGES:
-            validate_range(fields, stem, fixed=stem != "physical_damage")
+            validate_range(bounds, stem, fixed=game == 2 and stem != "physical_damage")

@@ -8,6 +8,7 @@ from difflib import unified_diff
 from mwparserfromhell.nodes.extras import Parameter
 
 from PyPoE.export.draft import item_identity
+from PyPoE.wiki.numeric import ITEM_RANGES, validate_item
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields, replace_value
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.gems.infobox import (
@@ -20,7 +21,6 @@ from PyPoE.wiki.poe2.gems.infobox import (
     gem_table_rows,
     progression_field,
 )
-from PyPoE.wiki.poe2.numeric import ITEM_RANGES, validate_item
 from PyPoE.wiki.wikitext import format_template
 
 HISTORICAL = re.compile(

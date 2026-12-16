@@ -7,9 +7,9 @@ from dataclasses import dataclass
 
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.numeric import validate_item, validate_range
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
-from PyPoE.wiki.poe2.numeric import validate_item, validate_range
 from PyPoE.wiki.poe2.publishing.article_review import (
     merge_gem,
     require_editable_article,

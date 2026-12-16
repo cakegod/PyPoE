@@ -46,7 +46,6 @@ from PyPoE.wiki.poe2.item_constants import (
     TITLES,
     WEAPON_CLASSES,
 )
-from PyPoE.wiki.poe2.numeric import OMITTED_ZERO
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 
@@ -144,31 +143,6 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         # Keep gems out of bulk runs, but allow an explicitly requested gem's Item template.
         if getattr(kwargs.get("parsed_args"), "include_gems", False):
             self._exclusions = self._exclusions.allowing(GEM_CLASSES)
-
-    def _item_columns(self, row, columns):
-        if self.page_issues is None:
-            return super()._item_columns(row, columns)
-        # The template deliberately omits zeros. Keep their source evidence
-        # separate so an absent column or an unmatched join can never clear data.
-        usable = []
-        for column in columns:
-            key = column.target
-            if key in OMITTED_ZERO or key == "spirit":
-                try:
-                    value = row[column.source]
-                except KeyError:
-                    names = row.keys()
-                    if column.source in names:
-                        raise
-                    value = None
-                if isinstance(value, bool) or not isinstance(value, int | float):
-                    if key in {"spirit", "crafting_mod_level_min", "crafting_item_level_max"}:
-                        self.page_issues.append(f"Missing client value for {key}")
-                    continue
-                if self._source_numbers.setdefault(key, value) != value:
-                    self.page_issues.append(f"Conflicting client values for {key}")
-            usable.append(column)
-        return super()._item_columns(row, tuple(usable))
 
     def _skill_gem(self, infobox: OrderedDict, base_item_type):
         gems = self.rr["SkillGems.dat64"].index["BaseItemType"].get(base_item_type.rowid)
@@ -944,8 +918,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                 self._print_item_rowid(len(items), base_item_type)
 
             base_fields = OrderedDict()
-            self.page_issues = []
-            self._source_numbers: dict[str, int | float] = {}
+            self._begin_item()
             try:
                 definition = self._process_base_item_type(base_item_type, base_fields)
             except MissingBundleError as exc:
@@ -975,7 +948,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
             ):
                 components = (*components, type(self)._type_attribute)
             variants = self._item_variants(base_fields, base_item_type, components, strict=gem)
-            reason = ". ".join(self.page_issues)
+            reason = ". ".join(self.page_issues or ())
             if reason:
                 console(f"{name}: {reason}", msg=Msg.warning)
             if not variants:
@@ -1008,11 +981,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
                     match_only=not page,
                     out_file=f"item_{label}.txt",
                     hold=reason,
-                    cleared=frozenset(
-                        key
-                        for key, value in self._source_numbers.items()
-                        if value == 0 and key in OMITTED_ZERO and key not in fields
-                    ),
+                    cleared=self._cleared(fields),
                 )
 
                 if parsed_args.store_images:

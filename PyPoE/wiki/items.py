@@ -14,6 +14,7 @@ from PyPoE.game.storage.filesystem import FileSystem, MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.numeric import OMITTED_ZERO
 from PyPoE.wiki.selection import ItemSelection
 
 _Result = TypeVar("_Result", covariant=True)
@@ -81,7 +82,7 @@ class ItemTables:
                 if missing != "ignore":
                     if (issues := getattr(parser, "page_issues", None)) is not None:
                         issues.append(f"No matching {table} record")
-                    else:
+                    if issues is None or not self.single:
                         warnings.warn(f'Missing {table} info for "{item["Name"]}"')
                 return missing != "skip"
 
@@ -121,8 +122,43 @@ class ItemBuilder(ItemSelection[_Result]):
     specification: Specification
     _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
 
+    page_issues: list[str] | None = None
+
+    def _begin_item(self) -> None:
+        self.page_issues = []
+        self._source_numbers: dict[str, int | float] = {}
+
+    def _cleared(self, fields: Mapping[str, object]) -> frozenset[str]:
+        return frozenset(
+            key
+            for key, value in self._source_numbers.items()
+            if value == 0 and key in OMITTED_ZERO and key not in fields
+        )
+
     def _item_columns(self, row, columns: ColumnMap) -> dict[str, object]:
-        return project(row, columns)
+        if self.page_issues is None:
+            return project(row, columns)
+        # The template deliberately omits zeros. Keep their source evidence
+        # separate so an absent column or an unmatched join can never clear data.
+        usable = []
+        for column in columns:
+            key = column.target
+            if key in OMITTED_ZERO or key == "spirit":
+                try:
+                    value = row[column.source]
+                except KeyError:
+                    names = row.keys()
+                    if column.source in names:
+                        raise
+                    value = None
+                if isinstance(value, bool) or not isinstance(value, int | float):
+                    if key in {"spirit", "crafting_mod_level_min", "crafting_item_level_max"}:
+                        self.page_issues.append(f"Missing client value for {key}")
+                    continue
+                if self._source_numbers.setdefault(key, value) != value:
+                    self.page_issues.append(f"Conflicting client values for {key}")
+            usable.append(column)
+        return project(row, tuple(usable))
 
     @cached_property
     def english_reader(self) -> RelationalReader:

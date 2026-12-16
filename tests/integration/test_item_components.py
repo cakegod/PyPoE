@@ -56,6 +56,17 @@ def test_export_equipment_components(game, poe1_tables, poe2_tables, exporter_cl
         not {"required_strength", "required_dexterity", "evasion_min", "ward_max"} & armour.keys()
     )
     if game == 1:
+        from PyPoE.export.context import DataContext
+        from PyPoE.export.inventory import build_inventory
+        from PyPoE.game.formats.identity import Language
+
+        data = DataContext(str(root), Language("English"), root.name, game=1)
+        result = build_inventory(data, {"items"}, root, "", targets={"items": {shield}})
+        assert not result.failures
+        [selected] = result.pages["items"]
+        assert selected.identity == ("items", shield)
+        assert selected.cleared == {"required_dexterity", "energy_shield_min"}
+        assert "required_strength" not in selected.cleared
         assert (armour["armour_min"], armour["armour_max"], armour["evasion_max"]) == (
             "3",
             "9",

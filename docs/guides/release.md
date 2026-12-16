@@ -160,6 +160,9 @@ and build. PyPoE checks nested `.wiki` drafts and exported `.txt` articles
 for items, areas, passives, skills, maps, masteries and Incursion rooms.
 It skips files marked ` - review`, Lua and unrelated text files. You can
 also pass unheld JSONL with inline draft text for the selected build.
+Keep `gems.json` or `manifest.json` beside exported gems. Artwork checks
+use the pinned PoE 2 build and skip held variants, even if renamed.
+Regenerate older packages without review status using `pypoe gem package`.
 Don't use a `batch export` folder, its numbered files or its index:
 the files omit review flags and the index doesn't identify the build.
 

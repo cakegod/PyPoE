@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 
 from PyPoE.export.context import DataContext
+from PyPoE.export.draft import ItemKey
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
@@ -23,7 +24,7 @@ from PyPoE.support.atomic import new_directory, require_new
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.assets import Artwork, article_art, file_name
 from PyPoE.wiki.images import decode_dds, flask_icon
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.sites import POE2, Site
 
 
@@ -94,7 +95,61 @@ def _draft_files(path: Path):
     return files
 
 
-def _drafts(paths, patch):
+def _gem_checks(folder, patch, game, digest):
+    """Bind package and bulk gem drafts to client identities, not display filenames."""
+    checks = {}
+    for name in ("manifest.json", "gems.json"):
+        path = folder / name
+        if not path.is_file():
+            continue
+        report = json.loads(path.read_text(encoding="utf-8"))
+        package = name == "manifest.json"
+        marker = "gem_format" if package else "audit_version"
+        if not isinstance(report, dict) or marker not in report:
+            continue
+        if (
+            game != 2
+            or report.get("build") != patch.value
+            or not report.get("bundle_index_sha256")
+            or (digest is not None and report["bundle_index_sha256"] != digest)
+        ):
+            raise ValueError(
+                f"{path}: expected PoE 2 gem drafts for the pinned build {patch.value}"
+            )
+        if not package:
+            from PyPoE.wiki.poe2.gems.comparison import validate_baseline
+
+            validate_baseline(report, "English")
+        rows = report.get("variants" if package else "records")
+        if not isinstance(rows, list) or not rows:
+            raise ValueError(f"{path}: incomplete gem export")
+        for row in rows:
+            if not isinstance(row, dict) or row.get("status") not in (
+                "checked",
+                "review",
+                "internal",
+            ):
+                raise ValueError(
+                    f"{path}: missing review status; regenerate with pypoe gem package"
+                )
+            metadata = report.get("metadata_id") if package else row["id"]
+            if not isinstance(metadata, str) or not all(
+                isinstance(row.get(key, False), str | None) for key in ("variant", "effect")
+            ):
+                raise ValueError(f"{path}: missing gem identity")
+            key = ItemKey(metadata, row["effect"] or "", row["variant"] or "")
+            if key in checks:
+                raise ValueError(f"{path}: duplicate gem identity {key}")
+            checks[key] = (
+                row["status"] == "checked"
+                and not row.get("findings")
+                and not row.get("internal_reason")
+            )
+    return checks
+
+
+def _drafts(paths, patch, *, game=2, digest=None):
+    gems = {}
     for path in paths:
         files = _draft_files(path)
         numbered = {f.parent for f in files if re.fullmatch(r"\d{5,}_.*\.wiki", f.name)}
@@ -106,11 +161,26 @@ def _drafts(paths, patch):
                     f"{folder}: batch export does not bind drafts to a build; "
                     "use a resource's --output-dir for artwork"
                 )
+            if folder not in gems:
+                gems[folder] = _gem_checks(folder, patch, game, digest)
+        found = False
         for file in files:
             if file.suffix == ".jsonl":
                 yield from _batch(file, patch)
             else:
-                yield str(file), file.read_text(encoding="utf-8")
+                text = file.read_text(encoding="utf-8")
+                if checks := gems[file.parent]:
+                    key = ItemKey.from_fields(article_fields(text))
+                    if key not in checks:
+                        raise ValueError(f"{file}: draft does not match its gem export")
+                    if not checks[key]:
+                        if path.is_dir():
+                            continue
+                        raise ValueError(f"{file}: resolve the gem review before checking artwork")
+                yield str(file), text
+            found = True
+        if not found:
+            raise ValueError(f"No unheld drafts in {path}")
 
 
 def _render(context, art):
@@ -319,7 +389,7 @@ def stage_assets(
             api,
             context,
             pages,
-            chain(texts, proposals, _drafts(drafts, patch)),
+            chain(texts, proposals, _drafts(drafts, patch, game=site.game, digest=digest)),
             mappings,
             check_existing,
             keep_identical,

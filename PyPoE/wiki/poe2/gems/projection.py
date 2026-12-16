@@ -303,7 +303,8 @@ def build_gem_drafts(
                 raise ValueError(f"{label}: {_finding_text(finding)}")
             reasons.append(_finding_text(finding))
         if reasons:
-            on_review(f"{label} · {'; '.join(reasons)}")
+            page = replace(page, hold="; ".join(reasons))
+            on_review(f"{label} · {page.hold}")
         selected.append(page)
     if not selected:
         raise ValueError(f"No exportable gem infobox for {args.gem!r}")

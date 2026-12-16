@@ -222,7 +222,15 @@ def export_gem_package(args: argparse.Namespace) -> int:
                         elif i == 0 and art.field == "skill_card_cover":
                             data[art.field] = art.filename
             (package / filename).write_text(format_item_infobox(data) + "\n", encoding="utf-8")
-            manifest.append({"infobox": filename, "effect": skill_id, "images": images})
+            manifest.append(
+                {
+                    "infobox": filename,
+                    "variant": data.get("gem_effect_id"),
+                    "effect": skill_id,
+                    "status": "review" if page.hold else "checked",
+                    "images": images,
+                }
+            )
         (package / "manifest.json").write_text(
             json.dumps(
                 {

@@ -175,9 +175,10 @@ pypoe wiki upload-assets key-art --file "Morukoa Vault Key inventory icon.png"
 Repeat `--file` to select more, or use `--all-missing` instead after inspecting
 **every** eligible image. The uploader rechecks page revisions, local hashes
 and file availability before login, skips an already matching upload, and checks
-the wiki SHA-1 after each save. It never requests a warning override. A duplicate
-or other warning stops the run; check the wiki before retrying. Earlier uploads
-may already be live. `wiki apply` and `release publish` do not upload artwork.
+each uploaded SHA-1 in groups of up to 25 files. It never requests a warning
+override. A duplicate or other warning stops the run; check the wiki before
+retrying. Earlier uploads may already be live. `wiki apply` does not upload
+artwork; `release publish` uploads only explicitly reviewed files.
 
 ## Review a release
 
@@ -333,8 +334,11 @@ A mismatch or missing target blocks the whole selection before PyPoE requests
 an edit token. Recheck the diff before retrying. Already
 current pages need no save, so the same selection can resume after the pilot.
 Check the pilot's saved revision, rendered page and Cargo rows first. A larger
-`--limit` bounds the next batch. `--batch-size` controls how often saves are
-verified.
+`--limit` bounds the next batch. `--batch-size` controls how often article and PNG saves are
+verified (default 25). Use 1 for immediate verification. An upload warning stops
+the group immediately; a checksum mismatch stops the next group and any dependent
+article edits. For five or more pending uploads, high-limit sessions check for
+duplicate hashes against a fresh live image listing before the first upload.
 
 Choose explicit article topics. A selection containing new pages requires
 `--create` on both commands. Review site upgrades separately. The selection

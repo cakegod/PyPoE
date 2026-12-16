@@ -182,6 +182,7 @@ class ReleaseArtwork:
                 digest=self.digest,
                 verified=verified,
                 pace=writer.pace,
+                batch_size=writer.batch_size,
                 log=lambda _: None,
             )
         for change in batch:

@@ -362,9 +362,20 @@ def require_distinct_images(rows):
 
 
 def apply_assets(
-    api, folder, selection, *, authorize, digest=None, log=print, verified=None, pace=None
+    api,
+    folder,
+    selection,
+    *,
+    authorize,
+    digest=None,
+    log=print,
+    verified=None,
+    pace=None,
+    batch_size=25,
 ):
     """Revalidate the reviewed plan and its selected images before obtaining an edit token."""
+    if not 1 <= batch_size <= 50:
+        raise ValueError("Verify between 1 and 50 uploads at a time.")
     plan, current_digest = load_plan(folder)
     if digest is not None and digest != current_digest:
         raise ValueError("Asset plan changed. Reopen the preview before uploading.")
@@ -407,27 +418,49 @@ def apply_assets(
         log("All selected files are already present.")
         return
     require_distinct_images(pending.values())
+    # For larger selections, check all hashes against one fresh listing. A
+    # preview index is never authoritative for publishing. MediaWiki's own
+    # duplicate warnings remain enabled for races after this check.
+    by_hash = {}
+    if len(pending) >= 5 and api.list_limit == 5000:
+        for filename, digest in api.image_index().items():
+            by_hash.setdefault(digest, filename)
     for name, row in pending.items():
-        match = api.image_for_sha1(row["sha1"])
+        match = by_hash.get(row["sha1"]) if by_hash else api.image_for_sha1(row["sha1"])
         if match:
             raise ValueError(
                 f"{name} already exists as File:{match}. Reuse it or review the article links."
             )
     authorize()
-    for i, (name, row) in enumerate(pending.items()):
-        report_progress("Uploading artwork", i, len(pending), "files", detail=name)
-        if pace:
-            pace()
-        elif i:
-            time.sleep(1)
-        api.upload_png(name, read_image(folder, row), build.value)
-        if api.file_states([name])[name] != row["sha1"]:
-            raise ValueError(
-                f"Cannot verify {name} after upload. Inspect the wiki before retrying."
-            )
-        if verified:
-            verified(name)
-        log(f"Uploaded and verified File:{name}")
+    names = list(pending)
+    for start in range(0, len(names), batch_size):
+        saved = []
+        try:
+            for i, name in enumerate(names[start : start + batch_size], start):
+                report_progress("Uploading artwork", i, len(names), "files", detail=name)
+                if pace:
+                    pace()
+                elif i:
+                    time.sleep(1)
+                api.upload_png(name, read_image(folder, pending[name]), build.value)
+                saved.append(name)
+        finally:
+            # Even a failed upload can follow successful ones. Record only
+            # confirmed matches, and never retry an uncertain write.
+            if saved:
+                states = api.file_states(saved)
+                failed = []
+                for name in saved:
+                    if states.get(name) != pending[name]["sha1"]:
+                        failed.append(name)
+                        continue
+                    if verified:
+                        verified(name)
+                    log(f"Uploaded and verified File:{name}")
+                if failed:
+                    raise ValueError(
+                        f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
+                    )
 
 
 def upload(args: argparse.Namespace) -> int:

@@ -1,5 +1,6 @@
 """Exercise the complete asset review path without touching the live wiki."""
 
+import hashlib
 import json
 from io import BytesIO
 from unittest.mock import Mock
@@ -260,3 +261,82 @@ def test_reject_untrusted_or_changed_images():
     with pytest.raises(ValueError, match="changed"):
         api.image_bytes("https://www.poe2wiki.net/images/x.png", "0" * 40)
     assert not api.session.get.call_args.kwargs["allow_redirects"]
+
+
+@pytest.mark.parametrize("issue", [None, "duplicate", "interrupted", "mismatch"])
+def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, issue):
+    api, folder, rows = plan
+    api.list_limit = 5000
+    path = folder / "plan.json"
+    data = json.loads(path.read_bytes())
+    files = []
+    for i in range(6):
+        name = f"Icon {i}.png"
+        image = folder / "images" / name
+        Image.new("RGB", (3, 5), (i, 0, 0)).save(image)
+        content = image.read_bytes()
+        files.append(
+            rows["A.png"]
+            | {
+                "name": name,
+                "sha1": hashlib.sha1(content, usedforsecurity=False).hexdigest(),
+                "sha256": hashlib.sha256(content).hexdigest(),
+            }
+        )
+    path.write_text(json.dumps(data | {"files": files}))
+    api.image_index.return_value = {
+        "Other.png": files[-1]["sha1"] if issue == "duplicate" else "b" * 40
+    }
+    remote = {}
+    lookups = []
+    verified = []
+
+    def upload(name, png, build):
+        if issue == "interrupted" and len(remote) == 2:
+            raise ValueError("interrupted")
+        remote[name] = hashlib.sha1(png, usedforsecurity=False).hexdigest()
+        if issue == "mismatch" and len(remote) == 2:
+            remote[name] = "c" * 40
+
+    def lookup(names):
+        lookups.append(len(names))
+        return {name: remote.get(name) for name in names}
+
+    api.upload_png.side_effect = upload
+    api.file_states.side_effect = lookup
+
+    def apply():
+        assets.apply_assets(
+            api,
+            folder,
+            [],
+            authorize=api.enable_edits,
+            pace=Mock(),
+            verified=verified.append,
+            batch_size=4,
+        )
+
+    names = [row["name"] for row in files]
+    if issue is None:
+        apply()
+        assert lookups == [6, 4, 2]
+        assert verified == names
+    elif issue == "duplicate":
+        with pytest.raises(ValueError, match=r"Other\.png"):
+            apply()
+        api.enable_edits.assert_not_called()
+        api.upload_png.assert_not_called()
+    elif issue == "interrupted":
+        with pytest.raises(ValueError, match="interrupted"):
+            apply()
+        assert lookups == [6, 2]
+        assert verified == names[:2]
+        assert api.upload_png.call_count == 3
+    else:
+        with pytest.raises(ValueError, match=r"Cannot verify Icon 1\.png"):
+            apply()
+        assert lookups == [6, 4]
+        assert verified == [names[0], *names[2:4]]
+        assert api.upload_png.call_count == 4
+    api.image_index.assert_called_once_with()
+    api.image_for_sha1.assert_not_called()

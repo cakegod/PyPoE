@@ -141,7 +141,7 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(client, styl
     item = add_item(client, "Active Skill Gem", ITEM_VISUAL_COMPOSITIONS.GEM)
     name = "" if style == GEM_STYLES.DEFAULT else "Ice of Winter"
     grant = {"Id": "IceA", "Attribute": ATTRIBUTES.INTELLIGENCE, "ActiveSkill": None}
-    effect = {"Name": name, "GrantedEffect": grant, "ItemColor": style}
+    effect = {"Name": name, "GrantedEffect": grant, "ItemColor": int(style)}
     client.rr.add("SkillGems.dat64", {"BaseItemTypesKey": 0, "GemVariants": [effect]})
     texture = Image.new("RGBA", (234, 78))
     texture.paste((20, 40, 75, 180), (156, 0, 234, 78))
@@ -169,6 +169,21 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(client, styl
     assert Image.open(BytesIO(data)).tobytes() == local(texture).tobytes()
     with pytest.raises(ValueError, match="unique client gem"):
         list(article_art(client, text.replace("IceA", "IceB")))
+
+
+def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(client):
+    item = add_item(client, "Active Skill Gem", 99)
+    grant = {"Id": "IceA", "Attribute": ATTRIBUTES.INTELLIGENCE, "ActiveSkill": None}
+    effect = {"Name": "", "GrantedEffect": grant, "ItemColor": 98}
+    client.rr.add("SkillGems.dat64", {"BaseItemTypesKey": 0, "GemVariants": [effect]})
+    text = "{{Item|class_id=Active Skill Gem|metadata_id=Metadata/Ice|skill_id=IceA}}"
+    with pytest.raises(ValueError, match="99"):
+        list(article_art(client, text))
+    item["ItemVisualIdentity"]["Composition"] = ITEM_VISUAL_COMPOSITIONS.GEM
+    [art] = article_art(client, text)
+    client.file_system.dds.return_value = dds(Image.new("RGBA", (234, 78)))
+    with pytest.raises(ValueError, match="98"):
+        _render(client, art)
 
 
 def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(client):

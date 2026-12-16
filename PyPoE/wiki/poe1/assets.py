@@ -74,11 +74,9 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
     stem = name.replace(":", "")
     if fields.get("inventory_icon", stem) != stem or fields.get("name", name) != name:
         return
-    comp = visual["Composition"]
+    comp = ITEM_VISUAL_COMPOSITIONS(visual["Composition"])
     if comp == ITEM_VISUAL_COMPOSITIONS.GEM and not identity:
         raise ValueError("Gem artwork needs an exact variant")
-    if comp not in ITEM_VISUAL_COMPOSITIONS:
-        raise ValueError(f"Unknown inventory composition: {comp}")
     role = "flask" if comp == ITEM_VISUAL_COMPOSITIONS.FLASK else "inventory_icon"
     yield Artwork(stem + " inventory icon.png", path, role, identity)
 
@@ -122,17 +120,17 @@ def compose(context: DataContext, art: Artwork, image):
     item = by_id(context.rr, "BaseItemTypes", key)
     visual = item["ItemVisualIdentity"]
     variant = _gem(context.rr, item, skill)
-    comp = visual["Composition"]
+    comp = ITEM_VISUAL_COMPOSITIONS(visual["Composition"])
     width = 234 if comp == ITEM_VISUAL_COMPOSITIONS.GEM else 78
     if visual["DDSFile"] != art.path or image.width < width or image.height < 78:
         raise ValueError("The gem texture no longer matches the client")
     attribute = variant["GrantedEffect"]["Attribute"]
-    if not isinstance(attribute, GemAttribute) or variant["ItemColor"] not in GEM_STYLES:
-        raise ValueError(f"Unknown gem style or attribute for {skill}")
+    if not isinstance(attribute, GemAttribute):
+        raise ValueError(f"Unknown gem attribute for {skill}")
     return gem_icon(
         image.convert("RGBA"),
         comp,
         attribute.abbr_lower,
-        variant["ItemColor"],
+        GEM_STYLES(variant["ItemColor"]),
         layer,
     )

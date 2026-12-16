@@ -13,7 +13,7 @@ from PyPoE.cli.data_paths import parse_patch
 from PyPoE.export.catalog import comparisons
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.wiki.release import run_name
+from PyPoE.wiki.release import DISCOVERY, Comparison, run_name
 from PyPoE.wiki.sites import SITES, Site
 
 
@@ -54,7 +54,7 @@ def add_commands(actions) -> None:
     add_wiki_cache(compare)
     compare.add_argument(
         "--discovery",
-        choices=("smart", "quick", "exhaustive"),
+        choices=DISCOVERY,
         help="Live item discovery. Quick can miss renamed or duplicate pages",
     )
     compare.add_argument(
@@ -223,7 +223,7 @@ def add_commands(actions) -> None:
 
 
 def _compare(args: argparse.Namespace) -> int:
-    from PyPoE.wiki.workflow import Comparison, compare
+    from PyPoE.wiki.workflow import compare
 
     topics = tuple(args.topic or ())
     if not topics and not args.all:

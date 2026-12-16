@@ -2,17 +2,17 @@
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
 
-from PyPoE.export.catalog import SCOPES, comparisons
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2, PatchVersion
+from PyPoE.export.catalog import SCOPES
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import WikiAPI
 from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
+from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import Approval, read_approval
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Selection
@@ -20,31 +20,6 @@ from PyPoE.wiki.release.writer import ReleaseWriter, recover
 from PyPoE.wiki.sites import SITES, Site
 
 Credentials = Callable[[Site], tuple[str, str]]
-
-
-@dataclass(frozen=True, slots=True)
-class Comparison:
-    game: int = 2
-    patch: PatchVersion = DEFAULT_BUILD
-    data_dir: str | None = None
-    topics: tuple[str, ...] = ()
-    output: Path = DEFAULT_CACHE_POE2 / "releases"
-    cache: Path = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
-    run_id: str | None = None
-    snapshot: Path | None = None
-    create: bool = False
-    login_reader: bool = False
-    discovery: str | None = None
-    seed_dump: Path | None = None
-    allow_download: bool = False
-    titles: tuple[str, ...] = ()
-    fields: tuple[str, ...] = ()
-    drafts: tuple[Path, ...] = ()
-    mappings: tuple[Path, ...] = ()
-    check_existing: bool = False
-    marks: Path | None = None
-    marks_digest: str | None = None
-    debug: bool = False
 
 
 def _cached_patch(patch: PatchVersion, game: int = 2) -> Path:
@@ -364,39 +339,7 @@ def _compare(
 
 
 def compare(opts: Comparison) -> int:
-    available = comparisons(opts.game)
-    keys = set(opts.topics) or (available.keys() - SCOPES.keys() - {"artwork"})
-    if not keys or not keys <= available.keys():
-        raise ValueError(f"Choose a supported PoE {opts.game} wiki topic.")
-    scopes = keys & SCOPES.keys()
-    if (scopes or "artwork" in keys) and len(keys) > 1:
-        raise ValueError("Use a comparison scope or artwork on its own.")
-    topics = {available[k] for k in keys}
-    live = not opts.snapshot
-    if opts.login_reader and not live:
-        raise ValueError("--login-reader requires --live")
-    if opts.allow_download and not (live and topics & (ARTWORK_TOPICS | {"artwork"})):
-        raise ValueError("--allow-download requires a live comparison with artwork.")
-    live_items = live and "todos" not in topics and bool(topics & {"items", "gems"})
-    if opts.discovery and not live_items:
-        raise ValueError("--discovery requires a live gem or item comparison without todos.")
-    if opts.seed_dump and (
-        not live or opts.discovery == "quick" or not (live_items or "todos" in topics)
-    ):
-        raise ValueError("--seed-dump requires live item, gem or todo discovery.")
-    if opts.fields and (not opts.titles or not topics <= {"items", "gems"} or opts.create):
-        raise ValueError("Select fields on existing item or gem pages with --page.")
-    if opts.titles and topics & {"data", "todos"}:
-        raise ValueError("Choose an article topic with --page.")
-    if (opts.drafts or opts.mappings or opts.check_existing) and topics != {"artwork"}:
-        raise ValueError("Choose --topic artwork for draft or mapped images.")
-    if topics == {"artwork"} and (not live or not (opts.titles or opts.drafts or opts.mappings)):
-        raise ValueError(
-            "Compare artwork with --live and at least one --page, --draft or --mapping."
-        )
-    if bool(opts.marks) != bool(opts.marks_digest) or (opts.marks and topics & {"artwork", "data"}):
-        raise ValueError("Choose saved article marks and their SHA-256 together.")
-    return _run(opts, topics, next(iter(scopes), None))
+    return _run(opts, *opts.targets())
 
 
 def publish(

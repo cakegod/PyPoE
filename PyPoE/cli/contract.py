@@ -208,27 +208,21 @@ def bulk_export(
 
 
 @dataclass(frozen=True, slots=True)
-class ReleaseRun:
+class ReleasePreview:
     """An exact report location, known before the command starts."""
 
     argv: tuple[str, ...]
     directory: Path
-
-    @property
-    def report(self) -> Path:
-        return self.directory / "report.json"
-
-
-@dataclass(frozen=True, slots=True)
-class ReleasePreview(ReleaseRun):
     topic: str
     patch: str
     data_dir: Path
     live: bool
     create: bool
-    cache_file: Path | None = None
-    allow_download: bool = False
     game: int = 2
+
+    @property
+    def report(self) -> Path:
+        return self.directory / "report.json"
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,34 +255,10 @@ class ReleasePublication:
         )
 
 
-def _release_scope(topic: str, patch: str, root: Path, state: Path, name: str) -> tuple[str, ...]:
-    """Preview and publish pin the same inputs, but each run has a distinct report."""
-    return (
-        "--topic",
-        topic,
-        "--patch",
-        patch,
-        "--data-dir",
-        str(root),
-        "--state-dir",
-        str(state),
-        "--run-id",
-        name,
-    )
-
-
-def _review_digest(digest: str) -> str:
-    import re
-
-    if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
-        raise ValueError("Choose a verified selection of reviewed changes.")
-    return digest
-
-
 def release_publish(
     preview: ReleasePreview, *, approval: str | Path, digest: str, limit: int, create: bool
 ) -> ReleasePublication:
-    from PyPoE.wiki.release import TOPICS, new_run_name
+    from PyPoE.wiki.release import TOPICS, new_run_name, review_digest
     from PyPoE.wiki.release.selection import WRITE_TOPICS
 
     if not preview.live or TOPICS.get(preview.topic) not in WRITE_TOPICS:
@@ -301,7 +271,7 @@ def release_publish(
     if path.parent != preview.directory:
         raise ValueError("Choose the approval from this comparison.")
     return ReleasePublication(
-        path, _review_digest(digest), limit, preview.directory.parent / new_run_name(), preview.game
+        path, review_digest(digest), limit, preview.directory.parent / new_run_name(), preview.game
     )
 
 
@@ -327,68 +297,67 @@ def release_preview(
     mappings: tuple[Path, ...] = (),
 ) -> ReleasePreview:
     """Compare one topic against a snapshot or an explicitly requested live read."""
-    from PyPoE.wiki.release import TOPICS, new_run_name
-    from PyPoE.wiki.release.selection import ARTWORK_TOPICS
+    from PyPoE.wiki.release import Comparison, new_run_name
 
     if _game(game) != "2":
         raise ValueError("Release previews are only available for PoE 2.")
-    if not isinstance(topic, str) or topic not in TOPICS:
+    if not isinstance(topic, str):
         raise ValueError("Choose one release topic.")
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
-    if type(allow_download) is not bool or (
-        allow_download and (not live or TOPICS[topic] not in ARTWORK_TOPICS | {"artwork"})
-    ):
-        raise ValueError("Artwork downloads require a live article comparison.")
-    if discovery is not None and (
-        not live
-        or topic not in ("item", "gem")
-        or discovery not in ("smart", "quick", "exhaustive")
-    ):
-        raise ValueError("Choose smart, quick or exhaustive for live gem/item discovery.")
-    if seed_dump is not None:
-        if not live or topic not in ("gem", "item", "todo") or discovery == "quick":
-            raise ValueError("XML dumps require live item, gem or todo discovery, not Quick.")
-        seed_dump = local_path(seed_dump, "wiki XML dump")
     if cache_file is not None:
         if not live:
             raise ValueError("Choose a live comparison to use a wiki revision cache.")
         cache_file = local_path(cache_file, "wiki revision cache")
-    if type(login_reader) is not bool or (login_reader and not live):
-        raise ValueError("Reader login requires a live preview.")
-    if type(create) is not bool:
-        raise ValueError("Choose whether to include new pages.")
-    if reviewed_sha256 is not None:
-        if reviewed is None:
-            raise ValueError("Choose a saved selection before checking its digest.")
-        _review_digest(reviewed_sha256)
+    if seed_dump is not None:
+        seed_dump = local_path(seed_dump, "wiki XML dump")
     if reviewed is not None:
-        from PyPoE.wiki.release.selection import ARTICLE_TOPICS
-
-        if TOPICS[topic] not in ARTICLE_TOPICS:
-            raise ValueError("Choose an article topic for a reviewed selection.")
         reviewed = local_path(reviewed, "saved review file")
+    if snapshot is not None:
+        snapshot = local_path(snapshot, "wiki snapshot")
+    drafts = tuple(local_path(path, "draft") for path in drafts)
+    mappings = tuple(local_path(path, "image mapping") for path in mappings)
+    Comparison(
+        game=game,
+        topics=(topic,),
+        snapshot=snapshot,
+        login_reader=login_reader,
+        discovery=discovery,
+        allow_download=allow_download,
+        seed_dump=seed_dump,
+        titles=titles,
+        drafts=drafts,
+        mappings=mappings,
+        create=create,
+        marks=reviewed,
+        marks_digest=reviewed_sha256,
+    ).targets()
     root = local_path(data_dir, "game directory")
     state = local_path(state_dir, "state directory")
-    mode = (
-        ("--live",)
-        if snapshot is None
-        else ("--offline", "--wiki-snapshot", str(local_path(snapshot, "wiki snapshot")))
-    )
+    mode = ("--live",) if live else ("--offline", "--wiki-snapshot", str(snapshot))
     name = new_run_name()
     return ReleasePreview(
         (
             "wiki",
             "compare",
             *mode,
-            *_release_scope(topic, patch, root, state, name),
+            "--topic",
+            topic,
+            "--patch",
+            patch,
+            "--data-dir",
+            str(root),
+            "--state-dir",
+            str(state),
+            "--run-id",
+            name,
             *_option("--cache-file", cache_file),
             *_option("--discovery", discovery),
             *_option("--seed-dump", seed_dump),
             *(("--allow-download",) if allow_download else ()),
             *(("--login-reader",) if login_reader else ()),
-            *(arg for title in titles for arg in ("--page", title)),
+            *(arg for title in titles for arg in _option("--page", title)),
             *(arg for path in drafts for arg in ("--draft", str(path))),
             *(arg for path in mappings for arg in ("--mapping", str(path))),
             *(("--check-existing",) if topic == "artwork" else ()),
@@ -402,8 +371,7 @@ def release_preview(
         root,
         live,
         create,
-        cache_file,
-        allow_download,
+        game,
     )
 
 

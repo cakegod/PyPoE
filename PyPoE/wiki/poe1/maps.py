@@ -508,7 +508,7 @@ class MapsParser(ItemsParser):
         map_series = self._get_map_series()
 
         # Path of Exile: Mirage significantly changed the Atlas system
-        mirage_series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]["Faridun"]
+        mirage_series = self.rr[self._MAPSERIES_FILE_NAME].one("Id", "Faridun")
         if map_series.rowid < mirage_series.rowid:  # Before Mirage
             return self._export_legacy_maps(map_series)
         else:  # After Mirage

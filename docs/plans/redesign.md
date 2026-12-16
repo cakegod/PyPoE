@@ -40,3 +40,50 @@ Repeat the benchmarks on the same host when investigating a change over 10%.
 Measure cold discovery, warm previews and export separately. The three-run
 browser check is a smoke test. Use the [browser performance procedure](browser-performance.md)
 for larger samples. No credentials or wiki writes are needed.
+
+## Changes through phase 4
+
+The public TUI shell owns previews and saves. Its CLI reference reads the
+command parser directly. Both games use the same object inheritance and
+passive graph readers. File readers accept local paths, bytes and binary
+buffers. Downloads go through the build commands.
+
+- Use `FileSystem.get_file(path)` for normal reads. A local GGPK follows the
+  directories on that path. An indexed file decodes only the needed chunks
+  from the bundle's own byte range. Use `build_directory()` for an explicit
+  walk. `GGPKFile.read()` retains physical header order for archive inspection.
+- Use `table.one(column, key)` for a required unique result. With deferred
+  cells, `row.raw(column)` reads the original field even after a foreign key
+  has resolved. `row[column]` follows the configured relations.
+- `get_translation()` returns one result. Read `.lines` for text,
+  `.formatted_values` for amounts, and `.missing` for unmatched inputs.
+  Each entry in `.matches` keeps its own inputs and selected branch.
+  An unmatched branch has no output and cannot inherit another line's markers.
+
+### Repairing a previously complete cache
+
+The old full-build check skipped DAT files outside the generated schema.
+That left `Data/mat_table.dat` unavailable to the Lua catalog in a 213-file
+PoE 2 cache. Discovery and verification now include the same physical tables
+as catalog generation. Run without a table filter to repair the full cache.
+The pinned English build used 214 verified files here.
+
+```sh
+python -m PyPoE build download --game 2 --patch 1.0.0.4.3 --cache-dir "$(dirname "$P2")"
+python -m PyPoE build verify --game 2 --patch 1.0.0.4.3 --cache-dir "$(dirname "$P2")"
+```
+
+### Size
+
+The first four phases reduce the package to 208 Python files and 48,028
+hand-written lines, down 4,274 lines (8.2%). Both generated base schemas are
+unchanged. To repeat the measurement on a clean checkout, run
+
+```sh
+git ls-files 'PyPoE/*.py' ':!PyPoE/game/schemas/poe1.py' ':!PyPoE/game/schemas/poe2.py' | xargs wc -l
+```
+
+Both game export digests matched the baseline. All 25 PoE 1 jobs retained
+their counts and warnings. The three-run PoE 2 batch median was 10.465 s CPU
+and 10.427 s wall, with a peak of 620.7 MiB. The repaired catalog had 1,107
+ready tables and 1,019,943 rows including the two inline layouts.

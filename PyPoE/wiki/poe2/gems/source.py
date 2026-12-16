@@ -201,10 +201,8 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
         reader = rr[table]
         fields = {}
         links = {}
-        for key, value, index in row.iter():
-            fields[key] = (
-                reader.raw_cell(row.rowid, index) if reader.specification.fields[key].key else value
-            )
+        for key, value, _ in row.iter():
+            fields[key] = row.raw(key) if reader.specification.fields[key].key else value
             resolved = _resolved(value)
             if fields[key] != resolved:
                 links[key] = resolved

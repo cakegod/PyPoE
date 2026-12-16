@@ -204,8 +204,8 @@ def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path):
         first_quantifier = TranslationQuantifier(id=name, handler=lambda value: "first")
         with parser.use_data_context(second):
             second_quantifier = TranslationQuantifier(id=name, handler=lambda value: "second")
-            assert handler._get_handler_func(name) is second_quantifier
-        assert handler._get_handler_func(name) is first_quantifier
+            assert handler._lookup_quantifier(name) is second_quantifier
+        assert handler._lookup_quantifier(name) is first_quantifier
     assert handler.handlers[name] is global_quantifier
 
 

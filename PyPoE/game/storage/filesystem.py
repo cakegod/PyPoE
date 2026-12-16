@@ -5,8 +5,8 @@ import os
 import brotli
 
 from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
+from PyPoE.game.storage import LocalSpan
 from PyPoE.game.storage.bundle import Index
-from PyPoE.game.storage.ggpk import FileRecord as GGPKFileRecord
 from PyPoE.game.storage.ggpk import GGPKFile
 
 __all__ = ["FileSystem", "MissingBundleError"]
@@ -50,66 +50,34 @@ class FileSystemNode(AbstractFileSystemNode):
         return self._name
 
 
-def _ggpk_file(archive: GGPKFile, path: str) -> GGPKFileRecord:
-    record = archive[path].record
-    if not isinstance(record, GGPKFileRecord):
-        raise FileNotFoundError(f"Not a file in Content.ggpk: {path}")
-    return record
-
-
 class FileSystem:
-    """
-    The FileSystem class is used to simplify accessing files from the game via
-    a single call rather then checking disk, ggpk or bundles separately.
-
-    Upon initialization of the class, the corresponding Index bundle and GGPK
-    will be automatically read if present.
-
-    Further decompression of bundles or reading of data will be only be done
-    when the get_file method is called.
-    """
+    """Resolve indexed bundles, archived files and loose files in that order."""
 
     def __init__(self, root_path: str, *, sparse_lookup: bool = False) -> None:
-        """
-        Parameters
-        ----------
-        root_path
-            The root game directory path (where PathOfExile.exe is located)
-        """
         self.directory: FileSystemNode | None = None
-
-        self.root_path: str = root_path
+        self.root_path = root_path
         self.ggpk: GGPKFile | None = None
-
         ggpk_path = os.path.join(root_path, "Content.ggpk")
         if os.path.exists(ggpk_path):
             self.ggpk = GGPKFile()
-            self.ggpk.read(ggpk_path)
-            self.ggpk.directory_build()
+            self.ggpk.read(ggpk_path, lazy=True)
 
         self.index: Index | None = Index(sparse_lookup=sparse_lookup)
         try:
-            if self.ggpk:
-                self.index.read(_ggpk_file(self.ggpk, self.index.PATH).extract())
-            else:
-                self.index.read_local(os.path.join(root_path, self.index.PATH))
+            self.index.read_local(self._bundle(self.index.PATH))
         except FileNotFoundError:
             self.index = None
 
+    def _local(self, path: str) -> str:
+        relative = path.replace("\\", "/")
+        if relative.startswith("/") or ":" in relative or ".." in relative.split("/"):
+            raise ValueError(f"Expected a relative game path: {path!r}")
+        return os.path.join(self.root_path, relative)
+
+    def _bundle(self, path: str) -> str | LocalSpan:
+        return self.ggpk.file(path).local() if self.ggpk else self._local(path)
+
     def get_file(self, path: str) -> bytes:
-        """
-        Retrieves a file contents as binary data via the given path (relative
-        to the root directory)
-
-        Parameters
-        ----------
-        path
-            The path relative to the root game directory (i.e. root_path)
-
-        Returns
-        -------
-            The unbuffered binary file data in bytes
-        """
         if self.index:
             try:
                 fr = self.index.get_file_record(path)
@@ -118,28 +86,21 @@ class FileSystem:
             else:
                 try:
                     if fr.bundle.contents is None:
-                        if self.ggpk:
-                            source = _ggpk_file(self.ggpk, fr.bundle.ggpk_path).extract()
-                        else:
-                            source = os.path.join(self.root_path, fr.bundle.ggpk_path)
-                        fr.bundle.read(source, decompress=False)
+                        fr.bundle.read(self._bundle(fr.bundle.ggpk_path), decompress=False)
                 except FileNotFoundError as exc:
                     raise MissingBundleError(
                         f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'
                     ) from exc
                 return fr.get_file()
 
-        # If the file is in the index, this section can't be reached
         if self.ggpk:
             try:
-                return _ggpk_file(self.ggpk, path).extract().read()
+                return self.ggpk.file(path).extract().read()
             except FileNotFoundError:
                 pass
 
-        # If no GGPK is loaded or the file isn't within the GGPK, lastly the
-        # root directory is tried
         try:
-            with open(os.path.join(self.root_path, path), "rb") as f:
+            with open(self._local(path), "rb") as f:
                 return f.read()
         except FileNotFoundError:
             raise FileNotFoundError(
@@ -171,17 +132,7 @@ class FileSystem:
         return dec
 
     def build_directory(self) -> FileSystemNode:
-        """
-        Builds a joint directory from the files available on disk, in ggpk and
-        in bundles.
-
-        The directory is not required to retrieve files from the file system
-        and serves more educational purposes.
-
-        Returns
-        -------
-            The directory.
-        """
+        """Merge the three sources for explicit directory walks."""
         directory_root = FileSystemNode(
             file_system=self,
             name="",
@@ -199,6 +150,9 @@ class FileSystem:
             *,
             is_file: bool = False,
         ) -> FileSystemNode:
+            existing = parent.children.get(name)
+            if not is_file and isinstance(existing, FileSystemNode) and existing.is_directory:
+                return existing
             node = FileSystemNode(
                 file_system=self, name=name, parent=parent, file_system_type=source, is_file=is_file
             )
@@ -213,24 +167,18 @@ class FileSystem:
             for name in files:
                 add(node, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
 
-        ggpk_directory = self.ggpk.directory if self.ggpk is not None else None
-        if ggpk_directory is not None:
-
-            def add_to_directory(node: AbstractFileSystemNode, depth: int) -> None:
-                parent = directory_root[node.parent.get_path()] if node.parent else directory_root
-                add(parent, node.name, FILE_SYSTEM_TYPES.GGPK, is_file=node.is_file)
-
-            ggpk_directory.walk(function=add_to_directory)
+        if self.ggpk:
+            for node, depth in self.ggpk.build_directory()._tree():
+                if depth and node.parent:
+                    parent = directory_root[node.parent.get_path()]
+                    add(parent, node.name, FILE_SYSTEM_TYPES.GGPK, is_file=node.is_file)
 
         if self.index is None:
             return directory_root
         for dir_record in self.index.directories.values():
             parent: AbstractFileSystemNode = directory_root
-            for directory in dir_record.path.split("/"):
-                try:
-                    parent = parent.children[directory]
-                except KeyError:
-                    parent = add(parent, directory, FILE_SYSTEM_TYPES.BUNDLE)
+            for directory in filter(None, dir_record.path.split("/")):
+                parent = add(parent, directory, FILE_SYSTEM_TYPES.BUNDLE)
 
             for file_name in dir_record.files:
                 add(parent, file_name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)

@@ -1,4 +1,3 @@
-from hashlib import sha256
 from io import BytesIO
 from struct import pack
 from types import SimpleNamespace
@@ -9,33 +8,7 @@ from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, ParserError
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.storage.ggpk import FileRecord, GGPKFile
 
-
-def _archive(tree, version=2):
-    """Build a small archive, preserving the on-disk order of directory entries."""
-    width = 4 if version == 4 else 2
-
-    def encode(name, value, offset):
-        text = (name + "\0").encode("utf-32-le" if width == 4 else "utf-16-le")
-        units = len(text) // width
-        if isinstance(value, bytes):
-            size = 44 + len(text) + len(value)
-            return pack("<I4si", size, b"FILE", units) + sha256(value).digest() + text + value
-
-        size = 48 + len(text) + 12 * len(value)
-        header = pack("<I4sii32x", size, b"PDIR", units, len(value)) + text
-        entries, contents = bytearray(), bytearray()
-        for index, (child, data) in enumerate(value.items()):
-            start = offset + size + len(contents)
-            entries.extend(pack("<Iq", index, start))
-            contents.extend(encode(child, data, start))
-        return header + entries + contents
-
-    root = encode("", tree, 28)
-    return (
-        pack("<I4siqq", 28, b"GGPK", version, 28, 28 + len(root))
-        + root
-        + pack("<I4sq", 16, b"FREE", 0)
-    )
+from .examples import _archive, _bundle, _raw_index
 
 
 def _read(tree, version=2):
@@ -117,6 +90,8 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path):
 def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):
     (tmp_path / "Content.ggpk").write_bytes(_archive({"Data": {"a": b"ggpk", "b": b""}}))
     (tmp_path / "loose").write_bytes(b"disk")
+    (tmp_path / "Data").mkdir()
+    (tmp_path / "Data" / "local").write_bytes(b"local")
     fs = FileSystem(str(tmp_path))
     directories = {
         1: SimpleNamespace(path="Data", files=["b"]),
@@ -124,7 +99,9 @@ def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):
     }
     monkeypatch.setattr(fs, "index", SimpleNamespace(directories=directories))
     root = fs.build_directory()
+    assert "" not in root.children
     assert root["loose"].file_system_type is FILE_SYSTEM_TYPES.DISK
+    assert root["Data/local"].file_system_type is FILE_SYSTEM_TYPES.DISK
     assert root["data/a"].file_system_type is FILE_SYSTEM_TYPES.GGPK
     assert root["Data/b"].file_system_type is FILE_SYSTEM_TYPES.BUNDLE
     assert root["Data/Other"].is_directory
@@ -190,3 +167,59 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback():
 
     source.extend(b"k")
     assert rejected.value.__traceback__ is not None
+
+
+@pytest.mark.parametrize("sparse", [True, False])
+def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
+    tmp_path, monkeypatch, sparse
+):
+    from PyPoE.game.storage.bundle import fnv1a_64
+
+    chunks = [b"a" * 256, b"b" * 256, b"c" * 6]
+    raw = _raw_index([(fnv1a_64(b"data/test++"), 510, 5)])
+    archive = _archive(
+        {
+            "Unused": {"do-not-scan": b"payload"},
+            "Bundles2": {"_.index.bin": _bundle([raw]), "test.bundle.bin": _bundle(chunks)},
+            "Data": {"test": b"unpacked", "other": b"plain"},
+        }
+    )
+    path = tmp_path / "Content.ggpk"
+    path.write_bytes(archive)
+    decoded = []
+
+    def decode(chunk, size):
+        assert len(chunk) == size
+        decoded.append(chunk)
+        return chunk
+
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
+
+    def no_whole_file(*args):
+        raise AssertionError("copied an entire packed file")
+
+    with monkeypatch.context() as context:
+        context.setattr(FileRecord, "extract", no_whole_file)
+        fs = FileSystem(str(tmp_path), sparse_lookup=sparse)
+        assert decoded == [raw]
+        for _ in range(2):
+            assert fs.get_file("Data/Test") == b"bbccc"
+        assert decoded == [raw, *chunks[1:]]
+    assert fs.ggpk and fs.ggpk.directory is None
+    assert "do-not-scan" not in {getattr(record, "name", "") for record in fs.ggpk.records.values()}
+    assert fs.get_file("Data/other") == b"plain"
+    assert fs.ggpk.file("Data/test").extract().read() == b"unpacked"
+
+
+def test_invalid_ggpk_spans_and_cycles_fail_before_extraction(tmp_path):
+    raw = bytearray(_archive({"file": b"payload"}))
+    for length in (0, 7, len(raw) + 1):
+        raw[28:32] = pack("<I", length)
+        with pytest.raises(ParserError, match="length"):
+            GGPKFile().read(bytes(raw))
+    raw = bytearray(_archive({"loop": {}}))
+    raw[28 + 50 + 4 : 28 + 50 + 12] = pack("<q", 28)
+    graph = GGPKFile()
+    graph.read(bytes(raw), lazy=True)
+    with pytest.raises(ParserError, match="Repeated"):
+        graph.build_directory()

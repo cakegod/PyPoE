@@ -10,7 +10,7 @@ from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from functools import partial
+from functools import lru_cache, partial
 from io import BytesIO
 from typing import (
     Generic,
@@ -50,54 +50,11 @@ __all__ = [
 
 DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
 
-# Domain aliases
-# -----------------------------------------------------------------------------
-# Row ids, column indexes, offsets and sizes are plain integers, because they
-# are used in byte arithmetic all over the reader. The aliases keep track of
-# what a given integer means without making that arithmetic unreadable.
-
 ColumnIndex = NewType("ColumnIndex", int)
-"""Position of a column within a row; not a lookup."""
-
 ColumnName: TypeAlias = FieldName
-"""Name of a column, as defined by the specification of the table."""
-
 RelationColumns: TypeAlias = Mapping[str, Collection[ColumnName]]
-"""Source columns to resolve per table, keyed by logical table name."""
-
-
-DataSize: TypeAlias = int
-"""Size in bytes."""
-
-DataOffset: TypeAlias = int
-"""Byte offset into a dat file."""
-
-DatSeparatorOffset = NewType("DatSeparatorOffset", int)
-"""Offset of the DAT magic separator that starts the variable data section."""
-
-# Cell types
-# -----------------------------------------------------------------------------
-
 CellValue: TypeAlias = int | float | str | bool | None
-"""A single value decoded from a table cell.
-
-``None`` is the sentinel the game writes for missing references; it is not a
-value that can be stored in a column.
-"""
-
-CellBytes: TypeAlias = bytes
-"""A cell that was not decoded; see DatValue.is_parsed."""
-
-DataPointer: TypeAlias = tuple[int, ...]
-"""Raw ``(count, offset)`` payload of a list value, as read from the table."""
-
-DatCell: TypeAlias = Union[CellValue, CellBytes, list["DatCell"], "DatRecord", "IndexResult", Enum]
-"""A cell as returned by DatValue.get_value and DatRecord.
-
-The union covers the values decoded from the file, the lists of
-``ref|list|...`` columns and the rows/enum members a RelationalReader
-substitutes for foreign keys and enum columns.
-"""
+DatCell: TypeAlias = Union[CellValue, bytes, list["DatCell"], "DatRecord", "IndexResult", Enum]
 
 
 class CastType(Enum):
@@ -133,6 +90,7 @@ _NULL_VALUES = frozenset(
 )
 
 
+@lru_cache(maxsize=256)
 def _column_cast(kind: str, pointer: str) -> Cast:
     """Compile the field once. Foreign row IDs have a second, unused word."""
     if kind in _SCALARS:
@@ -183,38 +141,20 @@ class DatValue:
     pointers. Retain the target tree only for readers requesting this metadata.
     """
 
-    value: DatCell | DataPointer = None
-    offset: DataOffset | None = None
-    size: DataSize | None = None
+    value: DatCell | tuple[int, ...] = None
+    offset: int | None = None
+    size: int | None = None
     parent: Union["DatValue", "Table", None] = None
     specification: SpecField | None = None
-    _target: Union["DatValue", list["DatValue"], None] = field(init=False, default=None)
+    target: Union["DatValue", list["DatValue"], None] = field(init=False, default=None)
 
     @property
     def child(self) -> "DatValue | None":
-        """Pointer target, or ``None`` if this value is not a pointer."""
-        target = self._target
-        return target if isinstance(target, DatValue) else None
-
-    @child.setter
-    def child(self, value: "DatValue | None") -> None:
-        target = self._target
-        if isinstance(target, list):
-            raise TypeError("A list value cannot also be a pointer")
-        self._target = value
+        return self.target if isinstance(self.target, DatValue) else None
 
     @property
     def children(self) -> list["DatValue"] | None:
-        """List elements, or ``None`` if this value is not a list."""
-        target = self._target
-        return target if isinstance(target, list) else None
-
-    @children.setter
-    def children(self, value: list["DatValue"] | None) -> None:
-        target = self._target
-        if isinstance(target, DatValue):
-            raise TypeError("A pointer value cannot also be a list")
-        self._target = value
+        return self.target if isinstance(self.target, list) else None
 
     def __repr__(self) -> str:
         return f"DatValue({self.get_value()!r})"
@@ -237,7 +177,7 @@ class DatValue:
     @property
     def data_size(self) -> int:
         """Byte length of the immediate target, excluding nested targets."""
-        target = self._target
+        target = self.target
         if isinstance(target, list):
             if not target or not isinstance(self.value, tuple):
                 return 0
@@ -262,11 +202,11 @@ class DatValue:
 
     @property
     def is_list(self) -> bool:
-        return isinstance(self._target, list)
+        return isinstance(self.target, list)
 
     @property
     def is_pointer(self) -> bool:
-        return isinstance(self._target, DatValue)
+        return isinstance(self.target, DatValue)
 
     @property
     def is_parsed(self) -> bool:
@@ -274,10 +214,10 @@ class DatValue:
 
     def get_value(self):
         """Recursively resolve pointers and lists, preserving empty lists."""
-        if isinstance(self._target, DatValue):
-            return self._target.get_value()
-        if isinstance(self._target, list):
-            return [child.get_value() for child in self._target]
+        if isinstance(self.target, DatValue):
+            return self.target.get_value()
+        if isinstance(self.target, list):
+            return [child.get_value() for child in self.target]
         return self.value
 
 
@@ -335,6 +275,15 @@ class DatRecord(list, Generic[_Parent]):
         if field.alias:
             return next((value for value in values if value is not None), None)
         return values
+
+    def raw(self, key: str):
+        """Read a physical field without following links. Binary sources require deferred cells."""
+        if isinstance(self.parent, Table) and self.parent.file_length:
+            return _unwrap(
+                self.parent.raw_cell(self.rowid, self.parent.table_columns[key]["index"])
+            )
+        # Hand-built rows have no backing bytes.
+        return self[key]
 
     def __repr__(self):
         return (
@@ -452,7 +401,7 @@ class IndexResult(list[DatRecord]):
         return super().__getitem__(item)
 
     def __getattr__(self, name):
-        if name in ("rowid", "parent", "iter", "keys"):
+        if name in ("rowid", "parent", "iter", "keys", "raw"):
             return getattr(self.only(), name)
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
@@ -461,7 +410,7 @@ CastResult: TypeAlias = DatValue | CellValue | list["CastResult"]
 """A raw value produced by a cast, before it is stored in a row."""
 
 
-IndexKey: TypeAlias = CellValue | CellBytes | Enum | DatRecord
+IndexKey: TypeAlias = CellValue | bytes | Enum | DatRecord
 """A value stored as a key in one column's lookup map."""
 
 IndexMap: TypeAlias = defaultdict[IndexKey, IndexResult]
@@ -490,7 +439,6 @@ class Table(ReprMixin):
         self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.x64 = x64
         self.index: dict[ColumnName, IndexMap] = {}
-        self.data_parsed: list[DatValue] = []
         self.data_offset = 0
         self.file_length = 0
         self._file_raw = b""
@@ -548,6 +496,14 @@ class Table(ReprMixin):
 
     def __getitem__(self, item):
         return self.table_data[item]
+
+    def one(self, column: str, key: "IndexKey") -> DatRecord:
+        """Require one match without adding missing keys to the index."""
+        self.ensure_index(column)
+        rows = self.index[column].get(key)
+        if not rows:
+            raise KeyError(f"No {column}={key!r} in {self.file_name}")
+        return rows.only()
 
     def _index_columns(self, column: str | Iterable[str] | None) -> Iterable[str]:
         if column is None:
@@ -679,19 +635,26 @@ class Table(ReprMixin):
 
         # The same mode applies to every descendant of the pointer.
         if cell.kind is CastType.LIST:
+            end = start + data[0] * target.layout.size
+            if data[0] and end > len(self._file_raw):
+                raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
+            if node is None and target.kind is CastType.VALUE:
+                return [
+                    None if value in _NULL_VALUES else value
+                    for (value,) in target.layout.iter_unpack(memoryview(self._file_raw)[start:end])
+                ]
             values = [
                 self._cast_from_spec(spec, target, start + i * target.layout.size, node)
                 for i in range(data[0])
             ]
             if node is None:
                 return values
-            node.children = cast(list[DatValue], values)
+            node.target = cast(list[DatValue], values)
         else:
             child = self._cast_from_spec(spec, target, start, node)
             if node is None:
                 return child
-            node.child = cast(DatValue, child)
-        self.data_parsed.append(node)
+            node.target = cast(DatValue, child)
         return node
 
     def raw_cell(self, rowid: int, column: int) -> CastResult:
@@ -738,19 +701,19 @@ class Table(ReprMixin):
                 row[column] = value
         return row
 
-    def _data_start(self) -> DatSeparatorOffset:
+    def _data_start(self) -> int:
         """Prefer the schema boundary; fall back to aligned separators for wider rows."""
         start = self._table_offset
         # A numeric cell can end in 0xbb, overlapping the eight-byte separator.
         expected = start + self.cast_size * self.table_rows
         if self._file_raw.startswith(DAT_FILE_MAGIC_NUMBER, expected):
-            return DatSeparatorOffset(expected)
+            return expected
         if not self.table_rows:
             raise ValueError(f'Did not find data magic number in empty table "{self.file_name}"')
         offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, start)
         while offset >= 0:
             if (offset - start) % self.table_rows == 0:
-                return DatSeparatorOffset(offset)
+                return offset
             offset = self._file_raw.find(DAT_FILE_MAGIC_NUMBER, offset + 1)
         raise ValueError(f'Did not find data magic number in "{self.file_name}"')
 
@@ -774,7 +737,6 @@ class Table(ReprMixin):
                     f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
                 )
             self.index.clear()
-            self.data_parsed.clear()
             if self._defer_cells:
                 self.table_data = [_DeferredDatRecord(self, i) for i in range(self.table_rows)]
             else:
@@ -790,52 +752,17 @@ class Table(ReprMixin):
 
 
 class DatFile(AbstractFileReadOnly[Table]):
-    """
-    Representation of a .dat file.
-
-    Attributes
-    ----------
-    reader : Table
-        reference to the Table instance once read has been called
-    """
-
-    reader: Table | None
+    """Bind the compiled schema to a physical file and expose its rows."""
 
     def __init__(self, file_name: str, specification: Specification | None) -> None:
-        """
-        Parameters
-        ----------
-        file_name : str
-            Name of the .dat file
-        """
         self._file_name = file_name
-        self.reader = None
+        self.reader: Table | None = None
         self.specification = specification
 
-    def __repr__(self):
-        return 'DatFile<%s>(file_name="%s")' % (hex(id(self)), self._file_name)
-
-    def _read(
-        self,
-        buffer: ReadBuffer,
-        *args: object,
-        use_dat_value: bool = True,
-        auto_build_index: bool = False,
-        x64: bool = False,
-        defer_relations: bool = False,
-        defer_cells: bool = False,
-    ) -> Table:
-        reader = Table(
-            self._file_name,
-            specification=self.specification,
-            use_dat_value=use_dat_value,
-            auto_build_index=auto_build_index,
-            x64=x64,
-            defer_relations=defer_relations,
-            defer_cells=defer_cells,
-        )
-        self.reader = reader
+    def _read(self, buffer: ReadBuffer, **options) -> Table:
+        reader = Table(self._file_name, specification=self.specification, **options)
         reader.read(buffer.read())
+        self.reader = reader
         return reader
 
 

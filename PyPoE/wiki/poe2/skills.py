@@ -742,12 +742,10 @@ class SkillParserShared(parser.BaseParser):
             # unless the child explicitly ignores them (filtered in section_values).
             if any(k.startswith("spell_minimum_base_") for k in inherited[0]):
                 tags.extend(k for k in values if k not in tags)
-            translated = tf.get_translation(tags, values, full_result=True, lang=self.lang)
+            translated = tf.get_translation(tags, values, lang=self.lang)
             lines = [
                 line
-                for _, line in sorted(
-                    zip(translated.tf_indices, translated.found_lines, strict=True)
-                )
+                for _, line in sorted((m.translation.tf_index, m.text) for m in translated.matches)
                 if line
             ]
             if (

@@ -33,7 +33,7 @@ STAT_FILE = "data/statdescriptions/specific_skill_stat_descriptions/example/stat
 RAW_DAT = struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
 
 
-def test_table_discovery_reconciles_new_tables_and_missing_schema_entries():
+def test_table_discovery_reconciles_new_tables_and_missing_schema_entries(monkeypatch):
     index = Mock()
     index.get_dir_record.return_value.files = ["new.datc64", "known.datc64", "skip.txt"]
 
@@ -48,6 +48,10 @@ def test_table_discovery_reconciles_new_tables_and_missing_schema_entries():
         TableFile("new.dat", "Data/Balance/new.datc64", False),
         TableFile("Old.dat", None, True),
     ]
+    monkeypatch.setattr(
+        "PyPoE.game.schemas.load_for_poe2_patch", lambda patch: ["Known.dat", "Old.dat"]
+    )
+    assert fetch.all_poe2_tables(index) == ["Data/Balance/new.datc64", "Data/Known.datc64"]
 
 
 def _bundle(data):

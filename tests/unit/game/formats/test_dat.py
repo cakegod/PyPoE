@@ -151,13 +151,13 @@ def test_shared_strings_are_decoded_once_per_read(monkeypatch, x64):
 
 def _pointer(value, size=4):
     cell = dat.DatValue(8, offset=0, size=4)
-    cell.child = dat.DatValue(value, offset=8, size=size, parent=cell)
+    cell.target = dat.DatValue(value, offset=8, size=size, parent=cell)
     return cell
 
 
 def _list(*values):
     cell = dat.DatValue((len(values), 8), offset=0, size=8)
-    cell.children = [
+    cell.target = [
         dat.DatValue(value, offset=8 + 4 * i, size=4, parent=cell) for i, value in enumerate(values)
     ]
     return cell
@@ -533,7 +533,12 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir):
     row = table.index["Target"][1].only()
     assert "Data/Other.dat" not in rr.open_files
     assert row["Target"] is row[0] is rr["Other.dat"][1]
-    assert table.raw_cell(row.rowid, 0) == 1
+    assert row.raw("ForeignKey") == 1
+    assert row.raw("ConstTest") == 2
+    assert table.one("Target", 1) is row
+    with pytest.raises(KeyError, match="No Target"):
+        table.one("Target", 999)
+    assert 999 not in table.index["Target"]
     assert row[-1] is constants.MOD_DOMAIN(2)
     assert row[1:4] == [row[0], 1, row[0]]
     assert list(row) == [row[key] for key in table.columns_data]

@@ -20,7 +20,7 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import Generic, Literal, NamedTuple, NewType, TypeAlias, TypeVar, overload
+from typing import Generic, NamedTuple, NewType, TypeAlias, TypeVar
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -385,45 +385,6 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
             return None
 
         return TranslationStringMatch(string=chosen, values=short_values, is_range=is_range)
-
-    def format_string(
-        self,
-        values: Sequence[StatInput],
-        use_placeholder: bool | Callable[[int], str] | None = False,
-        restriction: str | None = None,
-    ) -> TranslationStringFormatResult | None:
-        """
-        Formats the string according with the given values and
-        returns the string and any left over (unused) values.
-
-        If use_placeholder is specified, the values will be replaced with
-        a placeholder instead of the actual value.
-
-
-        Parameters
-        ----------
-        values
-            A list of values to be used for substitution
-        use_placeholder
-            If true, Instead of values in the translations a placeholder (i.e.
-            x, y, z) will be used. Values are still required however to find
-            the "correct" wording of the translation.
-            If a callable is specified, it will call the function with
-            the index as first parameter. The callable should return a
-            string to use as placeholder.
-        restriction
-            Restriction to look for in translation lines
-
-
-        Returns
-        -------
-            Returns a TranslationStringFormatResult dataclass.
-            See TranslationString.format_string for details.
-        """
-        match = self.get_string(values, restriction)
-        if match is None:
-            return None
-        return match.string.format_string(match.values, match.is_range, use_placeholder)
 
 
 def _show_plus(spec: str, value: QuantifiedScalar) -> bool:
@@ -807,8 +768,6 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
     handlers: dict[str, "TranslationQuantifier"] = {}
 
-    regex: re.Pattern[str] | None = None
-
     __slots__ = ["index_handlers", "string_handlers", "marker_handlers"]
 
     def __init__(self):
@@ -835,9 +794,6 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
             )
         )
 
-    def _warn_uncaptured(self, name: str):
-        raise TypeError(f"Uncaptured quantifier {name}, add in PyPoE/poe/translations.py")
-
     def _whole_float_to_int(self, value: QuantifiedScalar) -> QuantifiedScalar:
         if isinstance(value, float) and value.is_integer():
             return int(value)
@@ -845,101 +801,54 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
     @classmethod
     def install_quantifier(cls, quantifier: "TranslationQuantifier"):
-        """
-        Install the specified quantifier into the generic quantifier handling
-
-        Parameters
-        ----------
-        quantifier - TranslationQuantifier
-            TranslationQuantifier instance
-
-        Returns
-        -------
-        """
-
         overrides = _QUANTIFIER_OVERRIDES.get()
-        if overrides is not None:
-            overrides[quantifier.id] = quantifier
-        else:
-            cls.handlers[quantifier.id] = quantifier
-
-    @classmethod
-    def init(cls):
-        names = dict(cls.handlers)
-        overrides = _QUANTIFIER_OVERRIDES.get()
-        if overrides:
-            names.update(overrides)
-        cls.regex = re.compile(r"(%s)(?!\_)" % "|".join(names), re.UNICODE)
+        registry = cls.handlers if overrides is None else overrides
+        registry[quantifier.id] = quantifier
 
     def _lookup_quantifier(self, name: str) -> "TranslationQuantifier":
         overrides = _QUANTIFIER_OVERRIDES.get()
-        if overrides is not None and name in overrides:
+        if overrides and name in overrides:
             return overrides[name]
-        return self.handlers[name]
-
-    def _get_handler_func(self, handler_name: str) -> "TranslationQuantifier | None":
         try:
-            f = self._lookup_quantifier(handler_name)
+            return self.handlers[name]
         except KeyError:
-            self._warn_uncaptured(handler_name)
-            return None
-        if f.handler is None:
-            # TODO: Show a warning here, not an error.
-            # self._warn_uncaptured(handler_name)
-            return None
-        return f
+            raise TypeError(
+                f'Encountered unrecognized quantifier "{name}" while reading translation file.'
+            ) from None
 
-    def register_from_string(self, string: str):
-        """
-        Registers handlers from the quantifier string.
-
-        Parameters
-        ----------
-        string
-            quantifier string
-        """
-        if self.regex is None:
-            self.init()
-        if self.regex is None:
-            raise TypeError("Translation quantifier regex was not initialized")
-        values = iter(self.regex.split(string))
-        for partial in values:
-            partial = partial.strip()
-            if partial == "":
-                continue
-            try:
-                handler = self._lookup_quantifier(partial)
-            except KeyError:
-                handler = None
-            if handler:
-                # As of version 3.30, translation quantifiers sometimes take more than one stat index argument
-                args = values.__next__().split() if handler.arg_size > 0 else []
-                args_found = len(args)
-                if args_found != handler.arg_size:
-                    args = args[: handler.arg_size]
-                    warnings.warn(
-                        f"Quantifier {partial} expects {handler.arg_size} argument(s), but found {args_found}.",
-                        TranslationWarning,
-                    )
-                if handler.type == TranslationQuantifier.QuantifierTypes.INT:
-                    try:
-                        self.index_handlers[handler.id].extend([int(x) for x in args])
-                    except ValueError as e:
-                        warnings.warn(
-                            f'Broken quantifier "{string}" - Error: {e}', TranslationWarning
-                        )
-                elif handler.type == TranslationQuantifier.QuantifierTypes.STRING:
-                    self.string_handlers[handler.id] = args
-                elif handler.type == TranslationQuantifier.QuantifierTypes.MARKER:
-                    self.marker_handlers[MarkerKind(handler.id)] = args
-            else:
-                # TODO: Throwing an error here prevents anything from being done when an
-                # unrecognized quanitfier is read, whether or not we end up using that
-                # translation string. Is there a way to fail more gracefully?
-                raise TypeError(
-                    f'Encountered unrecognized quantifier "{partial}" while '
-                    "reading translation file. Add in PyPoE/game/formats/translations.py."
+    def register_from_string(self, string: str) -> None:
+        """Read client names and their arguments. A marker takes no argument."""
+        tokens = string.split()
+        overrides = _QUANTIFIER_OVERRIDES.get() or {}
+        position = 0
+        while position < len(tokens):
+            handler = self._lookup_quantifier(tokens[position])
+            position += 1
+            start = position
+            while (
+                position < len(tokens)
+                and tokens[position] not in self.handlers
+                and tokens[position] not in overrides
+            ):
+                position += 1
+            args = tokens[start:position]
+            if len(args) != handler.arg_size:
+                warnings.warn(
+                    f"Quantifier {handler.id} expects {handler.arg_size} argument(s), but found {len(args)}.",
+                    TranslationWarning,
                 )
+                args = args[: handler.arg_size]
+            if handler.type == TranslationQuantifier.QuantifierTypes.INT:
+                try:
+                    self.index_handlers[handler.id].extend([int(x) for x in args])
+                except ValueError as exc:
+                    warnings.warn(
+                        f'Broken quantifier "{string}" - Error: {exc}', TranslationWarning
+                    )
+            elif handler.type == TranslationQuantifier.QuantifierTypes.STRING:
+                self.string_handlers[handler.id] = args
+            else:
+                self.marker_handlers[MarkerKind(handler.id)] = args
 
     def handle(
         self, values: Sequence[StatInput], is_range: Sequence[bool]
@@ -971,8 +880,8 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
         quantified: list[QuantifiedValue] = list(values)
         formats = [noop_quantifier] * len(is_range)
         for handler_name, indices in self.index_handlers.items():
-            quantifier = self._get_handler_func(handler_name)
-            if quantifier is None or quantifier.handler is None:
+            quantifier = self._lookup_quantifier(handler_name)
+            if quantifier.handler is None:
                 continue
             for position in indices:
                 index = position - 1
@@ -994,8 +903,8 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
 
         strings: dict[str, str] = OrderedDict()
         for handler_name, args in self.string_handlers.items():
-            quantifier = self._get_handler_func(handler_name)
-            if quantifier is None or quantifier.handler is None:
+            quantifier = self._lookup_quantifier(handler_name)
+            if quantifier.handler is None:
                 continue
             value = quantifier.handler(*args)
             if not isinstance(value, str):
@@ -1249,122 +1158,51 @@ class TQClientString(TranslationQuantifier):
         return cs
 
 
-class TranslationResult(TranslationReprMixin[object]):
-    """
-    Translation result of TranslationFile.get_translation.
+@dataclass(slots=True)
+class TranslationMatch:
+    """One description and its inputs, even if no language branch rendered."""
 
-    Attributes
-    ----------
-    found
-        List of found Translation instances (in order)
-    found_lines
-        List of related translated strings (in order)
-    lines
-        List of translated strings (minus missing ones)
-    missing_ids
-        List of missing identifier tags
-    missing_values
-        List of missing identifier values
-    partial
-        List of partial matches of translation tags (in order)
-    values
-        List of values (in order)
-    values_unused
-        List of unused values
-    values_parsed
-        List of parsed values (i.e. with quantifier applied)
-    source_ids
-        List of the original tags passed before the translation occurred
-    source_values
-        List of the original values passed before the translation occurred
-    extra_strings
-        List of dictionaries containing extra strings returned.
-        The key is the quantifier id used and the value is the string returned.
-    markers
-        List of marker id sets returned for each translation.
-    string_instances
-        List of TranslationString instances corresponding to each of the found
-        translations in the working language
-    """
+    translation: Translation
+    inputs: list[StatInput]
+    omitted: tuple[TranslationId, ...]
+    string: TranslationString | None
+    output: TranslationStringFormatResult | None
 
-    __slots__ = [
-        "found",
-        "found_lines",
-        "lines",
-        "missing_ids",
-        "missing_values",
-        "partial",
-        "values",
-        "values_unused",
-        "values_parsed",
-        "source_ids",
-        "source_values",
-        "extra_strings",
-        "markers",
-        "string_instances",
-    ]
+    @property
+    def text(self) -> str:
+        return self.output.string if self.output else ""
 
-    def __init__(
-        self,
-        found,
-        found_lines,
-        lines,
-        missing_ids,
-        missing_values,
-        partial,
-        values: list[list[StatInput]],
-        values_unused,
-        values_parsed,
-        source_ids,
-        source_values,
-        extra_strings,
-        string_instances,
-        markers: list[frozenset[MarkerKind]] | None = None,
-    ):
-        self.found: list[Translation] = found
-        self.found_lines: list[str] = found_lines
-        self.lines: list[str] = lines
-        self.missing_ids: list[TranslationId] = missing_ids
-        self.missing_values: list[int] = missing_values
-        self.partial: list[Translation] = partial
-        self.values = values
-        self.values_unused: list[int] = values_unused
-        self.values_parsed: list[str] = values_parsed
-        self.source_ids: list[TranslationId] = source_ids
-        self.source_values: Mapping[str, StatInput] = source_values
-        self.extra_strings: list[dict[str, str]] = extra_strings
-        self.markers: list[frozenset[MarkerKind]] = markers if markers is not None else []
-        self.string_instances: list[TranslationString] = string_instances
+
+@dataclass(slots=True)
+class TranslationResult:
+    source_ids: list[TranslationId]
+    source_values: Mapping[str, StatInput]
+    matches: list[TranslationMatch]
+    missing: list[tuple[TranslationId, StatInput]]
+
+    @property
+    def lines(self) -> list[str]:
+        return [match.text for match in self.matches if match.output]
+
+    @property
+    def formatted_values(self) -> dict[str, tuple[str, str]]:
+        return {
+            stat: value
+            for match in self.matches
+            if match.output
+            for stat, value in zip(
+                match.translation.ids, match.output.formatted_values, strict=False
+            )
+            if value
+        }
+
+    @property
+    def string_instances(self) -> list[TranslationString]:
+        return [match.string for match in self.matches if match.string]
 
     @property
     def tf_indices(self) -> list[int]:
-        """
-        Get list of indices of translations that were used from the translation file
-        """
-        return [tr.tf_index for tr in self.found]
-
-    @property
-    def found_ids(self) -> list[list[TranslationId]]:
-        """
-        Generates a list of found ids and returns it.
-
-        Returns
-        -------
-        list[list[str]]
-            List of found ids
-        """
-        return [tr.ids for tr in self.found]
-
-    @property
-    def missing(self):
-        """
-        Zips missing_ids and missing_values.
-
-        Returns
-        -------
-        zip
-        """
-        return zip(self.missing_ids, self.missing_values, strict=False)
+        return [match.translation.tf_index for match in self.matches]
 
 
 # Keep the original order, with constant-time removal by object identity.
@@ -1762,64 +1600,23 @@ class TranslationFile(AbstractFileReadOnly[None]):
             self._add(entry, entries)
         self._next_index += other._next_index
 
-    @overload
-    def get_translation(
-        self,
-        tags: Sequence[str],
-        values: Mapping[str, StatInput] | list[StatInput],
-        *,
-        full_result: Literal[True],
-        lang: str | None = "English",
-        restriction: str | None = None,
-        use_placeholder: bool | Callable[[int], str] | None = False,
-        standalone: bool = False,
-    ) -> TranslationResult: ...
-
-    @overload
-    def get_translation(
-        self,
-        tags: Sequence[str],
-        values: Mapping[str, StatInput] | list[StatInput],
-        *,
-        only_values: Literal[True],
-        lang: str | None = "English",
-        restriction: str | None = None,
-        use_placeholder: bool | Callable[[int], str] | None = False,
-    ) -> dict[str, tuple[str, str] | None]: ...
-
-    @overload
     def get_translation(
         self,
         tags: Sequence[str],
         values: Mapping[str, StatInput] | list[StatInput],
         lang: str | None = "English",
         restriction: str | None = None,
-        *,
-        full_result: bool = False,
         use_placeholder: bool | Callable[[int], str] | None = False,
-        only_values: bool = False,
-    ) -> list[str]: ...
-
-    def get_translation(
-        self,
-        tags: Sequence[str],
-        values: Mapping[str, StatInput] | list[StatInput],
-        lang: str | None = "English",
-        restriction: str | None = None,
-        full_result: bool = False,
-        use_placeholder: bool | Callable[[int], str] | None = False,
-        only_values: bool = False,
         *,
         standalone: bool = False,
-    ) -> TranslationResult | dict[str, tuple[str, str] | None] | list[str]:
+    ) -> TranslationResult:
         """Format nonzero stats in the requested language.
 
         Supply values in tag order or by ID. A mapping can include companion
         values for a multi-stat description. Missing companions count as zero.
         On a complete standalone modifier, absent stats can select a branch
         (e.g. no damage override), but never supply a displayed number.
-        Use full_result for the matched descriptions and any missing tags,
-        only_values for formatted numbers, or use_placeholder to label slots.
+        Read result.lines for text or result.formatted_values for individual amounts.
         """
         if isinstance(tags, str):
             tags = [tags]
@@ -1832,11 +1629,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if key in values:
                 values = {**values, alias: values[key]}
 
-        trans_found: list[Translation] = []
-        trans_missing = []
-        trans_missing_values = []
-        trans_found_values: list[list[StatInput]] = []
-        partial = []
+        found: list[Translation] = []
+        missing = []
         for tag in tag_ids:
             if tag not in values:
                 warnings.warn(
@@ -1852,96 +1646,50 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
                 matches = [t for t in matches if t.quality_only == quality]
             if not matches:
-                trans_missing.append(tag)
-                trans_missing_values.append(value)
+                missing.append((tag, value))
                 continue
 
             for tr in matches:
-                if tr in trans_found:
-                    continue
-                trans_found.append(tr)
-                # Several tags can point to the same description. Fill its
-                # inputs once for both the formatter and the detailed result.
-                numbers = []
-                incomplete = False
-                for key in tr.ids:
-                    number = values.get(key)
-                    if number is None:
-                        if not standalone:
-                            if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
-                                missing_inputs.add(key)
-                            incomplete = True
-                        number = 0
-                    numbers.append(number)
-                if incomplete:
-                    partial.append(tr)
-                trans_found_values.append(numbers)
+                if tr not in found:
+                    found.append(tr)
+
+        results = []
+        partial = []
+        for tr in found:
+            omitted = tuple(key for key in tr.ids if values.get(key) is None)
+            if omitted and not standalone:
+                partial.append(", ".join(tr.ids))
+                if (missing_inputs := _PARTIAL_INPUTS.get()) is not None:
+                    missing_inputs.update(omitted)
+            numbers = [0 if (number := values.get(key)) is None else number for key in tr.ids]
+            language = tr.get_language(lang)
+            match = language.get_string(numbers, restriction) if language else None
+            if (
+                standalone
+                and omitted
+                and match
+                and any(tr.ids[i] in omitted for i in match.string.tags)
+            ):
+                match = None
+            output = None
+            if match:
+                output = match.string.format_string(match.values, match.is_range, use_placeholder)
+            results.append(
+                TranslationMatch(
+                    tr,
+                    numbers,
+                    () if standalone else omitted,
+                    match.string if match else None,
+                    output,
+                )
+            )
 
         if partial:
             warnings.warn(
-                "Partial tag match (omitted inputs treated as zero): "
-                + "; ".join(", ".join(tr.ids) for tr in partial),
+                "Partial tag match (omitted inputs treated as zero): " + "; ".join(partial),
                 PartialTagMatchWarning,
             )
-
-        trans_lines = []
-        trans_found_lines = []
-        unused = []
-        values_parsed = []
-        extra_strings = []
-        markers: list[frozenset[MarkerKind]] = []
-        string_instances = []
-        formatted_values = {}
-        for tr, numbers in zip(trans_found, trans_found_values, strict=True):
-            tl = tr.get_language(lang)
-            match = tl.get_string(numbers, restriction) if tl is not None else None
-            if (
-                standalone
-                and match
-                and any(values.get(tr.ids[i]) is None for i in match.string.tags)
-            ):
-                match = None
-            if match is not None:
-                ts = match.string
-                string_instances.append(ts)
-                result = ts.format_string(match.values, match.is_range, use_placeholder)
-                trans_lines.append(result.string)
-                trans_found_lines.append(result.string)
-                values_parsed.append(result.values)
-
-                if only_values:
-                    for stat, val in zip(tr.ids, result.formatted_values, strict=False):
-                        if val:
-                            formatted_values[stat] = val
-
-                if full_result:
-                    unused.append(result.unused)
-                    extra_strings.append(result.extra_strings)
-                    markers.append(result.markers)
-            else:
-                trans_found_lines.append("")
-                values_parsed.append([])
-
-        if full_result:
-            return TranslationResult(
-                found=trans_found,
-                found_lines=trans_found_lines,
-                lines=trans_lines,
-                missing_ids=trans_missing,
-                missing_values=trans_missing_values,
-                partial=partial,
-                values=trans_found_values,
-                values_unused=unused,
-                values_parsed=values_parsed,
-                source_ids=tag_ids,
-                source_values=values,
-                extra_strings=extra_strings,
-                markers=markers,
-                string_instances=string_instances,
-            )
-        if only_values:
-            return formatted_values
-        return trans_lines
+        return TranslationResult(tag_ids, values, results, missing)
 
 
 @doc(append=AbstractFileCache)

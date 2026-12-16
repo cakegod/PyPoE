@@ -379,7 +379,9 @@ class TestTranslationResults:
             test_data.append((tags, v, results[i]))
 
     def functionality(self, tf, tags, values, result, message, kwargs, rkwargs):
-        assert tf.get_translation(tags, values, **kwargs) == result, "%s: 'normal failed" % message
+        assert tf.get_translation(tags, values, **kwargs).lines == result, (
+            "%s: 'normal failed" % message
+        )
 
     #
     # Actual tests
@@ -393,7 +395,7 @@ class TestTranslationResults:
 
     @pytest.mark.parametrize(("tags", "values", "result"), test_data)
     def test_get_translation_simple(self, dbase, tags, values, result):
-        assert dbase.get_translation(tags, list(values))[0] == result
+        assert dbase.get_translation(tags, list(values)).lines[0] == result
 
     @pytest.mark.parametrize(
         ("tags", "values", "result", "message", "kwargs", "rkwargs"), functionality_tests
@@ -417,7 +419,9 @@ class TestTranslationResults:
             drop = mods.index["Id"]["DarkshrineDrop5RareBows"]
             index = drop["Stat2Min"]
             assert index == drop["Stat2Max"] != row.rowid
-        assert tf_data.get_translation(["test_quantifier_mod_value_to_item_class"], [index]) == [
+        assert tf_data.get_translation(
+            ["test_quantifier_mod_value_to_item_class"], [index]
+        ).lines == [
             "Item class: %s" % row["Name"],
         ]
 
@@ -434,7 +438,7 @@ class TestTranslationResults:
             "Mod: %s" % row["Name"],
         ]
 
-        assert tf_data.get_translation(tags, values) == result, "normal failed"
+        assert tf_data.get_translation(tags, values).lines == result, "normal failed"
 
     def test_reminderstring(self, tf_data, rr):
         table = rr["ClientStrings.dat"]
@@ -457,9 +461,9 @@ class TestTranslationResults:
         ]
         result = OrderedDict((("reminderstring", row["Text"]),))
 
-        tr = tf_data.get_translation(tags, values, full_result=True)
+        tr = tf_data.get_translation(tags, values)
 
-        assert tr.extra_strings[0] == result
+        assert tr.matches[0].output.extra_strings == result
 
 
 class TestTranslation:
@@ -549,7 +553,10 @@ def test_localized_cache_keeps_english_fallback_through_includes(
         path_or_file_system=str(tmp_path), sequel=2, language=language
     )
     tf = cache["specific.csd"]
-    assert tf.get_translation(["damage", "life"], [10, 5], lang=language) == [damage, "Life 5"]
+    assert tf.get_translation(["damage", "life"], [10, 5], lang=language).lines == [
+        damage,
+        "Life 5",
+    ]
     block = tf.translations_hash[translations.TranslationId("damage")][0]
     assert [entry.language for entry in block.languages] == parsed
 
@@ -572,7 +579,7 @@ def test_localized_override_keeps_the_same_stat_order(tmp_path, language, share_
         language=language,
         share_includes=share_includes,
     )
-    result = cache["skill.csd"].get_translation(["damage", "life"], [1, 2], full_result=True)
+    result = cache["skill.csd"].get_translation(["damage", "life"], [1, 2])
     # Keep the new position of the changed block and the old one for an exact copy.
     assert result.tf_indices == [2, 1]
 
@@ -588,10 +595,10 @@ def test_missing_companion_is_zero_in_the_text_and_result():
     tf = translations.TranslationFile()
     tf.read('description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'.encode("utf-16"))
     with pytest.warns(translations.PartialTagMatchWarning, match="low, high"):
-        result = tf.get_translation(["high"], [7], full_result=True)
+        result = tf.get_translation(["high"], [7])
     assert result.lines == ["Range 0 to 7"]
-    assert result.values == [[0, 7]]
-    assert result.partial == result.found
+    assert result.matches[0].inputs == [0, 7]
+    assert result.matches[0].omitted == (result.matches[0].translation.ids[0],)
 
     # A missing input is not the same as an explicit zero. Reusing the
     # translation cache across variants must not leak evidence between them.
@@ -609,7 +616,7 @@ def test_virtual_stat_alias_preserves_the_original_values():
     tf = translations.TranslationFile()
     tf.read(f'description\n 1 {alias}\n 1\n # "Damage {{0}}"\n'.encode("utf-16"))
     values = {key: 10}
-    result = tf.get_translation([key], values, full_result=True)
+    result = tf.get_translation([key], values)
     assert result.lines == ["Damage 10"]
     assert result.source_ids == [alias]
     assert result.source_values[alias] == 10
@@ -628,9 +635,7 @@ def test_merge_offsets_each_description_once_and_keeps_cached_order():
         target = translations.TranslationFile()
         target.read('description\n 1 life\n 1\n # "Life {0}"\n'.encode("utf-16"))
         target.merge(source)
-        result = target.get_translation(
-            ["life", "str", "dex", "int"], [1, 2, 3, 4], full_result=True
-        )
+        result = target.get_translation(["life", "str", "dex", "int"], [1, 2, 3, 4])
         assert result.lines == ["Life 1", "Both 2 3", "Int 4"]
         assert result.tf_indices == [0, 1, 2]
         assert [entry.tf_index for entry in source.translations] == [0, 1]
@@ -654,9 +659,9 @@ def test_merged_stat_order_accounts_for_removed_entries(tmp_path, share_includes
         path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
     )
     child = cache["child.csd"]
-    result = child.get_translation(["life", "mana"], [5, 6], full_result=True)
+    result = child.get_translation(["life", "mana"], [5, 6])
     assert result.tf_indices == [1, 2]
-    assert child.get_translation(["companion"], [1]) == []
+    assert child.get_translation(["companion"], [1]).lines == []
     assert child.suppresses("old") and not child.suppresses("companion")
     assert [entry.ids for entry in child.translations] == [["life"], ["mana"]]
 
@@ -671,11 +676,17 @@ def test_custom_hidden_is_a_marker_not_text(tmp_path):
     translation_file = translations.TranslationFile()
     translation_file.read(str(source))
 
-    result = translation_file.get_translation(["first", "second"], [1, 2], full_result=True)
+    result = translation_file.get_translation(["first", "second"], [1, 2])
 
     assert result.lines == ["First 1", "Second 2"]
-    assert result.markers == [frozenset({"custom_hidden"}), frozenset()]
-    assert result.extra_strings == [OrderedDict(), OrderedDict()]
+    assert [m.output.markers for m in result.matches if m.output] == [
+        frozenset({"custom_hidden"}),
+        frozenset(),
+    ]
+    assert [m.output.extra_strings for m in result.matches if m.output] == [
+        OrderedDict(),
+        OrderedDict(),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -694,15 +705,12 @@ def test_fixed_and_optional_quantifier_decimals(name, divisor):
     file = translations.TranslationFile()
     file.read(source.encode("utf-16"))
     values = [divisor * 3 // 2, divisor, divisor // 2, divisor // 2]
-    assert file.get_translation(["a", "b", "c", "d"], values) == ["1/1.0/0.50/0.5"]
+    assert file.get_translation(["a", "b", "c", "d"], values).lines == ["1/1.0/0.50/0.5"]
 
 
-def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables(
-    tmp_path, monkeypatch
-):
+def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables(tmp_path):
     registry = translations.TranslationQuantifierHandler
     defaults = dict(registry.handlers)
-    monkeypatch.setattr(registry, "regex", None)
 
     def install(game, patch=None):
         spec = Specification(game)
@@ -746,7 +754,7 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     assert registry.handlers == defaults
 
 
-def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(monkeypatch):
+def test_client_lookup_uses_unsigned_wager_hash_and_soul_index():
     class Reader(dict):
         specification = Specification(2)
 
@@ -765,7 +773,6 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(monkeypatch):
     )
     reader["UniqueSoulEntrapment.dat64"] = indexed("Unknown0", {1: [{"Id": "Steel"}]})
     reader["SkillGemsForUniqueStat.dat64"] = indexed("Index", {0: []})
-    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
     with translations.use_translation_quantifiers({}):
         translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
         file = translations.TranslationFile()
@@ -776,7 +783,7 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(monkeypatch):
                 'description\n 2 c d\n 1\n # # "+{0} to all {1} Skills" specific_skill 2\n'
             ).encode("utf-16")
         )
-        assert file.get_translation(["a", "b", "c", "d"], [-11040, 1, 2, 0]) == [
+        assert file.get_translation(["a", "b", "c", "d"], [-11040, 1, 2, 0]).lines == [
             "Sacrifice 20 Regal Orbs",
             "Soulflame of Steel",
             "+2 to all &lt;Skill Name&gt; Skills",
@@ -787,7 +794,7 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index(monkeypatch):
             file.get_translation(["a"], [234])
 
 
-def test_poe2_drop_choices_are_not_item_class_rows(monkeypatch):
+def test_poe2_drop_choices_are_not_item_class_rows():
     class Reader(dict):
         specification = Specification(2)
 
@@ -801,7 +808,6 @@ def test_poe2_drop_choices_are_not_item_class_rows(monkeypatch):
         {**row, "Id": "DarkshrineDrop5RareRings", "Stat2Max": 23},
         {**row, "Id": "DarkshrineDrop5RareWands", "Stat2": None},
     ]
-    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
     with translations.use_translation_quantifiers({}):
         translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
         file = translations.TranslationFile()
@@ -810,11 +816,11 @@ def test_poe2_drop_choices_are_not_item_class_rows(monkeypatch):
                 "utf-16"
             )
         )
-        assert file.get_translation(["a", "b"], [5, 0]) == ["5 Rare Amulets"]
-        assert file.get_translation(["a", "b"], [5, 1]) == ["5 Rare &lt;item class 1&gt;"]
+        assert file.get_translation(["a", "b"], [5, 0]).lines == ["5 Rare Amulets"]
+        assert file.get_translation(["a", "b"], [5, 1]).lines == ["5 Rare &lt;item class 1&gt;"]
 
 
-def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(monkeypatch):
+def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows():
     class Reader(dict):
         specification = Specification(2)
 
@@ -828,7 +834,6 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(monk
     reader["IndexableMonsterMods.dat64"] = [{"Index": 2, "ModsRow": 0}, {"Index": 1, "ModsRow": 1}]
     reader["Mods.dat64"] = SimpleNamespace(table_data=[{"Name": "Shrouded"}, {"Name": "Hungering"}])
 
-    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
     with translations.use_translation_quantifiers({}):
         translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
         file = translations.TranslationFile()
@@ -838,12 +843,12 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(monk
                 'description\n 1 b\n 1\n # "Steal {0}" headhunter_indexable_monster_mod_name 1\n'
             ).encode("utf-16")
         )
-        assert file.get_translation(["a", "b"], [1, 2]) == [
+        assert file.get_translation(["a", "b"], [1, 2]).lines == [
             "Grants Moderate Molten Affinity",
             "Steal Shrouded",
         ]
         ranges = dict.fromkeys(["a", "b"], translations.StatRange(1, 2))
-        assert file.get_translation(["a", "b"], ranges) == [
+        assert file.get_translation(["a", "b"], ranges).lines == [
             "Grants a Moderate Affinity",
             "Steal a specific Monster Modifier",
         ]
@@ -851,8 +856,7 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows(monk
             file.get_translation(["a"], [3])
 
 
-def test_reader_quantifier_resolves_a_real_item_class_only_when_used(monkeypatch):
-    monkeypatch.setattr(translations.TranslationQuantifierHandler, "regex", None)
+def test_reader_quantifier_resolves_a_real_item_class_only_when_used():
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
     with translations.use_translation_quantifiers({}):
@@ -864,7 +868,7 @@ def test_reader_quantifier_resolves_a_real_item_class_only_when_used(monkeypatch
             )
         )
         assert not reader.open_files
-        assert file.get_translation(["mystat"], [5]) == ["Class: Rings"]
+        assert file.get_translation(["mystat"], [5]).lines == ["Class: Rings"]
         assert list(reader.open_files) == ["Data/ItemClasses.datc64"]
 
 
@@ -931,17 +935,17 @@ def test_include_overrides_and_removes_translations_without_reordering(tmp_path,
         'include "Data/StatDescriptions/skill.csd"\n', encoding="utf-16"
     )
     nested = cache["nested.csd"]
-    assert nested.get_translation(["damage", "life", "obsolete"], [10, 5, 1]) == [
+    assert nested.get_translation(["damage", "life", "obsolete"], [10, 5, 1]).lines == [
         "New damage 10",
         "Life 5",
     ]
     tf = cache["skill.csd"]
     assert [entry.ids for entry in tf.translations] == [["life"], ["damage"]]
-    assert tf.get_translation(["damage", "life", "obsolete"], [10, 5, 1]) == [
+    assert tf.get_translation(["damage", "life", "obsolete"], [10, 5, 1]).lines == [
         "New damage 10",
         "Life 5",
     ]
-    assert cache["base.csd"].get_translation(["damage"], [10]) == ["Old damage 10"]
+    assert cache["base.csd"].get_translation(["damage"], [10]).lines == ["Old damage 10"]
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
@@ -963,14 +967,14 @@ def test_quality_only_description_preserves_shared_normal_text(tmp_path, share_i
     child = cache["child.csd"]
     for _ in range(2):
         tags = ["radius", "charge"]
-        assert child.get_translation(tags, [2, 3]) == ["Radius 2", "Charges 3"]
-        assert child.get_translation(tags, [2, 3], restriction="gem_quality") == [
+        assert child.get_translation(tags, [2, 3]).lines == ["Radius 2", "Charges 3"]
+        assert child.get_translation(tags, [2, 3], restriction="gem_quality").lines == [
             "Extra 2",
             "More 3",
         ]
-        assert cache["base.csd"].get_translation(["radius"], [2], restriction="gem_quality") == [
-            "Radius 2"
-        ]
+        assert cache["base.csd"].get_translation(
+            ["radius"], [2], restriction="gem_quality"
+        ).lines == ["Radius 2"]
         assert len(child.translations) == 3  # Materialize the include before looking up again.
 
 
@@ -991,7 +995,7 @@ def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path):
         merge_with_custom_file=custom,
     )
     child = cache["child.csd"]
-    assert child.get_translation(["life", "mana"], [1, 2]) == ["Life 1", "Custom 2"]
+    assert child.get_translation(["life", "mana"], [1, 2]).lines == ["Life 1", "Custom 2"]
     assert child._included is cache["base.csd"]
     assert [t.ids for t in child._translations] == [["mana"]]
     assert [t.ids for t in child.translations] == [["life"], ["mana"]]
@@ -1002,8 +1006,8 @@ def test_per_second_rounds_damage_at_half_tenths():
     source = 'description\n 1 damage\n 1\n # "{0}" per_minute_to_per_second 1\n'
     file = translations.TranslationFile()
     file.read(source.encode("utf-16"))
-    assert file.get_translation(["damage"], [117]) == ["2"]
-    assert file.get_translation(["damage"], [12087]) == ["201.5"]
+    assert file.get_translation(["damage"], [117]).lines == ["2"]
+    assert file.get_translation(["damage"], [12087]).lines == ["201.5"]
 
 
 def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes():
@@ -1013,8 +1017,8 @@ def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes():
     )
     file = translations.TranslationFile()
     file.read(source.encode("utf-16"))
-    assert file.get_translation(["delay", "interval"], [150, 725]) == ["0.2", "0.73"]
-    assert file.get_translation(["delay", "interval"], [1000, 10000]) == ["1.0", "10"]
+    assert file.get_translation(["delay", "interval"], [150, 725]).lines == ["0.2", "0.73"]
+    assert file.get_translation(["delay", "interval"], [1000, 10000]).lines == ["1.0", "10"]
 
 
 def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path):
@@ -1048,7 +1052,7 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
     eager, lazy = load(False), load(True)
     for tags in (["mana"], ["low", "high"], ["life", "mana"], ["life"]):
         values = list(range(1, len(tags) + 1))
-        a, b = (tf.get_translation(tags, values, full_result=True) for tf in (eager, lazy))
+        a, b = (tf.get_translation(tags, values) for tf in (eager, lazy))
         assert (a.lines, a.tf_indices) == (b.lines, b.tf_indices)
     assert not lazy.describes("gone")
     assert lazy.suppresses("gone") and not lazy.suppresses("missing")
@@ -1093,5 +1097,20 @@ def test_client_crlf_suppresses_inherited_stat_with_punctuation(tmp_path, defer)
     child = cache["child.csd"]
     assert child.suppresses("action_speed_-%")
     assert child.suppresses("map_summon_exploding_buff_storms")
-    assert child.get_translation(["action_speed_-%", "life"], [1, 2]) == ["Life 2"]
-    assert cache["base.csd"].get_translation(["action_speed_-%"], [1]) == ["Speed 1"]
+    assert child.get_translation(["action_speed_-%", "life"], [1, 2]).lines == ["Life 2"]
+    assert cache["base.csd"].get_translation(["action_speed_-%"], [1]).lines == ["Speed 1"]
+
+
+def test_no_matching_branch_keeps_input_and_does_not_shift_markers():
+    tf = translations.TranslationFile()
+    source = (
+        'description\n 1 first\n 1\n 1 "Only one"\n'
+        'description\n 1 second\n 1\n # "Other {0}" custom_hidden\n'
+    )
+    tf.read(source.encode("utf-16"))
+    result = tf.get_translation(["first", "second", "unknown"], [2, 4, 9])
+    skipped, shown = result.matches
+    assert skipped.inputs == [2] and skipped.output is None
+    assert shown.output and shown.output.markers == {"custom_hidden"}
+    assert result.lines == ["Other 4"]
+    assert result.missing == [("unknown", 9)]

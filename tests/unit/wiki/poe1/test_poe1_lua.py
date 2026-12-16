@@ -102,8 +102,8 @@ def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(monkeypatch):
 
 
 def test_heist_preserves_raw_stat_values_but_translates_every_integer(monkeypatch):
-    def translate(stats, values, *, full_result):
-        assert stats == ["a", "b"] and values == [2, -3, 5] and full_result
+    def translate(stats, values):
+        assert stats == ["a", "b"] and values == [2, -3, 5]
         return SimpleNamespace(lines=["example"])
 
     class Values(list):

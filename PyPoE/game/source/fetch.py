@@ -166,10 +166,10 @@ def all_poe1_tables(index: Index) -> list[str]:
 def all_poe2_tables(index: Index, patch: PatchVersion | None = None) -> list[str]:
     from PyPoE.game.schemas import load_for_poe2_patch
 
+    # The catalog also reads inline layouts and confirms empty, unknown tables.
+    # A complete download must cover the same physical files as a catalog build.
     return sorted(
-        entry.path
-        for entry in poe2_tables(index, load_for_poe2_patch(patch))
-        if entry.known and entry.path
+        entry.path for entry in poe2_tables(index, load_for_poe2_patch(patch)) if entry.path
     )
 
 

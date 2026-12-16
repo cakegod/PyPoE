@@ -14,13 +14,14 @@ from PyPoE.cli import release_inventory
 from PyPoE.cli.commands import wiki_assets, wiki_release, wiki_update
 from PyPoE.cli.contract import release_preview, release_publish
 from PyPoE.cli.frontend import main_cli
+from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.assets import Artwork
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, literal, read_manifest
 from PyPoE.wiki.poe2.publishing import update_api, wiki_snapshot
-from PyPoE.wiki.poe2.publishing.release.contracts import ItemKey, Projection
+from PyPoE.wiki.poe2.publishing.release.contracts import merge
 from PyPoE.wiki.poe2.publishing.release.review import Review
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot, WikiRefusal
 from PyPoE.wiki.poe2.publishing.wiki_snapshot import SnapshotWiki, import_wiki
@@ -33,13 +34,13 @@ GEM_CARD = (
     'data-gem-effect-id="SparkA" data-gem-level-count="1"></span>'
 )
 OLD = "{{Item|metadata_id=Metadata/Spark|class_id=Active Skill Gem|skill_id=SparkPlayer|level1=True|level1_cost_amounts=9|release_version=Early}}\nEditor text. {{Todo|verify boss}}\n"
-GEM = Projection(
+GEM = Draft(
     "gems",
     "Spark",
     "{{Item|metadata_id=Metadata/Spark|class_id=Active Skill Gem|skill_id=SparkPlayer|gem_effect_id=SparkA|gem_format=1|gem_level_count=1|gem_levels=level; field; value\n1; cost_amounts; 12}}",
     ItemKey("Metadata/Spark", "SparkPlayer", "SparkA"),
 )
-BOW = Projection(
+BOW = Draft(
     "items",
     "Bow",
     "{{Item|metadata_id=Metadata/Bow|class_id=Bow|attack_speed=1.2}}",
@@ -56,7 +57,7 @@ BOW = Projection(
 )
 def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection):
     with pytest.raises(ValueError, match=r"identity|single infobox"):
-        projection.merge(Snapshot("Old Spark", 1, 10, OLD, "now"))
+        merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now"))
 
 
 class Wiki:
@@ -511,20 +512,16 @@ def reviewed_articles(root):
     [
         ("gem", GEM, 0),
         ("item", BOW, 0),
-        ("mod", Projection("mods", "Modifier:Strong", "{{Mod|id=Strong|stat1_min=12}}"), 10004),
+        ("mod", Draft("mods", "Modifier:Strong", "{{Mod|id=Strong|stat1_min=12}}"), 10004),
         (
             "passive",
-            Projection(
-                "passives", "Passive Skill:Power", "{{Passive skill|id=Power|stat1_value=12}}"
-            ),
+            Draft("passives", "Passive Skill:Power", "{{Passive skill|id=Power|stat1_value=12}}"),
             10002,
         ),
-        ("area", Projection("areas", "Area:Lake", "{{Area|id=Lake|area_level=12}}"), 10012),
+        ("area", Draft("areas", "Area:Lake", "{{Area|id=Lake|area_level=12}}"), 10012),
         (
             "ascendancy",
-            Projection(
-                "ascendancies", "Deadeye", "{{Ascendancy class|name=Deadeye|flavour_text=12}}"
-            ),
+            Draft("ascendancies", "Deadeye", "{{Ascendancy class|name=Deadeye|flavour_text=12}}"),
             0,
         ),
     ],
@@ -813,7 +810,7 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
 def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_path):
     assert run(tmp_path, "publish", "--create") == 0
     wiki.inventory.pages["items"] = [
-        Projection(
+        Draft(
             "items",
             "New",
             "{{Item|metadata_id=Metadata/New|class_id=Bow}}",
@@ -838,7 +835,7 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(wiki, tmp_p
 
 @pytest.mark.parametrize("reason", ["empty", "held", "invalid title"])
 def test_empty_client_topic_does_not_infer_removal_or_current_state(wiki, tmp_path, reason):
-    other = Projection(
+    other = Draft(
         "items",
         "Spare",
         "{{Item|metadata_id=Metadata/Spare|class_id=Bow}}",
@@ -1044,7 +1041,7 @@ def test_unrecognized_reader_blocks_writes(wiki, tmp_path, bad):
 
 def test_base_item_review_reports_installed_classes_tags_and_cargo(wiki, tmp_path):
     def item(name, kind, extra):
-        return Projection(
+        return Draft(
             "items",
             name,
             "{{Item|metadata_id=Metadata/" + name + "|class_id=" + kind + extra + "}}",
@@ -1187,7 +1184,7 @@ def test_reader_failure_signals_setup_without_logging_credentials(wiki, tmp_path
 def test_reviewed_areas_only_fetch_and_report_marked_zones(wiki, tmp_path):
     zones = ["MapSwarm", "MapMezzanine", "Other"]
     wiki.inventory.pages["areas"] = [
-        Projection("areas", f"Area:{zone}", "{{Area|id=" + zone + "}}") for zone in zones
+        Draft("areas", f"Area:{zone}", "{{Area|id=" + zone + "}}") for zone in zones
     ]
     wiki.inventory.skipped.append(("areas", "G1_10", "Internal zone"))
     flags = ("--topic", "area", "--create")
@@ -1579,7 +1576,7 @@ def shared_keys(wiki, tmp_path, monkeypatch):
     keys = []
     for name in ("Lazarin", "Morukoa", "Rathmire"):
         text = f"{{{{Item|name={name}|class_id=InstanceLocalItem|rarity_id=normal|metadata_id=Metadata/{name}}}}}"
-        keys.append(Projection("items", name, text, ItemKey(f"Metadata/{name}")))
+        keys.append(Draft("items", name, text, ItemKey(f"Metadata/{name}")))
     wiki.inventory.pages["items"] = keys
     wiki.pages["Morukoa"] = Snapshot("Morukoa", 300, 5, keys[1].text, "now")
     preview = release_preview(
@@ -1788,8 +1785,7 @@ def test_large_mod_preview_refreshes_only_changed_revisions(wiki, tmp_path, monk
     monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
     monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)
     wiki.inventory.pages["mods"] = [
-        Projection("mods", f"Modifier:Strong{i}", "{{Mod|id=Strong" + str(i) + "}}")
-        for i in range(502)
+        Draft("mods", f"Modifier:Strong{i}", "{{Mod|id=Strong" + str(i) + "}}") for i in range(502)
     ]
     revision = 42
     reads = []

@@ -17,6 +17,7 @@ from PyPoE.cli.arguments import new_directory, require_new
 from PyPoE.cli.cdn_filesystem import CdnFileSystem
 from PyPoE.cli.commands.wiki_update import _credentials
 from PyPoE.cli.data_paths import gem_source
+from PyPoE.export.context import DataContext
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
@@ -26,7 +27,6 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.images import decode_dds, flask_icon
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.assets import Artwork, article_art, file_name
-from PyPoE.wiki.poe2.parser import DataContext
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, WikiAPI, sign_in_reader
 
 

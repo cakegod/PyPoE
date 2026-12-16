@@ -4,6 +4,7 @@ from argparse import Namespace
 
 import pytest
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
@@ -12,7 +13,7 @@ from PyPoE.wiki.wikitext import find_template
 @pytest.mark.parametrize("language", ["English", "French"])
 def test_opening_an_item_export_does_not_preload_game_files(tmp_path, monkeypatch, language):
     monkeypatch.setattr(parser, "get_language", lambda: language)
-    args = Namespace(data_root=tmp_path)
+    args = BuilderOptions(game=1, data_dir=str(tmp_path))
     source = ItemsParser(tmp_path, args)
     assert not source.rr.open_files
     assert not source.tc.open_files
@@ -23,7 +24,7 @@ def test_opening_an_item_export_does_not_preload_game_files(tmp_path, monkeypatc
 
 @pytest.fixture(scope="module")
 def item_parser(poe1_data):
-    args = Namespace(data_root=poe1_data, store_images=False)
+    args = BuilderOptions(game=1, data_dir=str(poe1_data), store_images=False)
     return ItemsParser(base_path=poe1_data, parsed_args=args)
 
 
@@ -78,7 +79,9 @@ def item_parser(poe1_data):
     ],
 )
 def test_local_item_templates(name, item_parser):
-    args = Namespace(name=[name], store_images=False, format="template", english_file_link=True)
+    args = BuilderOptions(
+        name=(name,), store_images=False, format="template", english_file_link=True
+    )
     pages = item_parser.by_name(args)
     assert pages
     for page in pages:

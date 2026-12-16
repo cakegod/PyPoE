@@ -2,14 +2,14 @@
 
 from collections.abc import Iterable
 
+from PyPoE.export.draft import Draft
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
-from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.update_api import WikiAPI
 
 
-def unrelated_items(api: WikiAPI, sources: Iterable[Projection], topics: set[str]) -> set[int]:
+def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) -> set[int]:
     """Keep unknowns and duplicates. An empty topic set checks individual game IDs."""
     identities = {s.key.metadata for s in sources if s.key}
     keep: set[int] = set()
@@ -61,7 +61,7 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Projection], topics: set[str
 
 
 def item_exclusions(
-    api: WikiAPI, sources: list[Projection], topics: set[str], metadata: dict
+    api: WikiAPI, sources: list[Draft], topics: set[str], metadata: dict
 ) -> set[int]:
     try:
         return unrelated_items(api, sources, topics)

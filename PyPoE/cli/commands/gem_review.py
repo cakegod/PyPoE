@@ -22,11 +22,6 @@ def add_arguments(command: argparse.ArgumentParser) -> None:
     command.set_defaults(
         func=review,
         needs_config=True,
-        store_images=False,
-        english_file_link=False,
-        include_gems=True,
-        gem_inventory=True,
-        format="template",
     )
 
 
@@ -46,11 +41,11 @@ def _file_digest(path: Path) -> str:
 
 
 def review(args: argparse.Namespace) -> int:
+    from PyPoE.export.context import DataContext
+    from PyPoE.export.jobs import BuilderCommand
     from PyPoE.game.source.manifest import pinned_index_sha256
-    from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
     from PyPoE.wiki.poe2.gems.source import read_gem_source
     from PyPoE.wiki.poe2.items import ItemsParser, ItemWikiCondition
-    from PyPoE.wiki.poe2.parser import DataContext
     from PyPoE.wiki.poe2.publishing.article_review import review_article
     from PyPoE.wiki.wikitext import content_digest
 
@@ -83,10 +78,14 @@ def review(args: argparse.Namespace) -> int:
     if not isinstance(reference, dict):
         raise ValueError("Missing base item reference")
     item_id = reference["Id"]
-    args.id = [item_id]
+    from PyPoE.export.options import BuilderOptions
+
+    options = BuilderOptions(
+        id=(item_id,), english_file_link=False, include_gems=True, gem_inventory=True
+    )
     builder = BuilderCommand(ItemsParser, ItemsParser.by_id)
-    source = builder.open(".", args, data_context=context)
-    candidates = builder.build(source, args)
+    source = builder.open(".", options, context)
+    candidates = builder.build(source, options)
     # Ambiguous variants must not be resolved by display name or by choosing the first row.
     if len(candidates) != 1 or not isinstance(candidates[0].text, ItemWikiCondition):
         raise ValueError(

@@ -98,7 +98,8 @@ def _parser(*, color: bool = True) -> CommandParser:
     add_tui(commands)
     add_config(commands)
     add_unique(commands)
-    for kind, (summary, _, _) in export.SELECTORS.items():
+    for kind, resource in export.SELECTORS.items():
+        summary = resource.help
         commands.add_parser(
             kind, help=summary, description=summary + ".", configure=partial(_local, kind)
         )

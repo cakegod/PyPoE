@@ -3,13 +3,14 @@
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from types import SimpleNamespace
 
 from PyPoE import __version__
+from PyPoE.export.context import DataContext
+from PyPoE.export.jobs import BuilderCommand
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.batch_jobs import BuilderCommand
 from PyPoE.wiki.poe2.gems.checks import internal_reason, missing_fields, variant_findings
 from PyPoE.wiki.poe2.gems.comparison import (
     AUDIT_VERSION,
@@ -26,7 +27,6 @@ from PyPoE.wiki.poe2.gems.infobox import (
 )
 from PyPoE.wiki.poe2.gems.source import renders_gem_style
 from PyPoE.wiki.poe2.page_results import PageResult
-from PyPoE.wiki.poe2.parser import DataContext
 
 
 @dataclass(slots=True)
@@ -131,16 +131,18 @@ def project_gems(
     context: DataContext,
     *,
     debug: bool = False,
-    quiet: bool = True,
     progress: Callable[[str], None] | None = None,
     on_export: Callable[[str, str, set[str], str | None], None] | None = None,
 ) -> GemBuild:
     """Pass optional observers for progress and the disposable command cache."""
     from PyPoE.wiki.poe2.items import ItemsParser
 
-    args = SimpleNamespace(
+    diagnostics: Counter[str] = Counter()
+    section_sources = {}
+    args = BuilderOptions(
         debug=debug,
-        quiet=quiet,
+        skill_diagnostics=diagnostics,
+        section_sources=section_sources,
         patch=context.patch,
         gem_inventory=True,
         include_gems=True,
@@ -151,7 +153,6 @@ def project_gems(
     text_by_variant: dict[tuple[str, str | None], str] = {}
     command = BuilderCommand(ItemsParser, ItemsParser.export)
     source = command.open(".", args, context)
-    args.skill_diagnostics = Counter()
     records: list[Record] = []
     next_progress = 250
     skipped = 0
@@ -174,7 +175,7 @@ def project_gems(
             variants = source_variants(gems)
             # Scope source evidence to this base. Different variants can have
             # the same granted effect or use different subsets of its stats.
-            args.section_sources = {}
+            section_sources.clear()
             pages = command.build(source, args, [base])
             rendered = []
             cacheable = True
@@ -183,7 +184,7 @@ def project_gems(
             seen = set()
             for page in pages:
                 record, rendered_text = check_gem_page(
-                    source, base, variants, page, args.section_sources
+                    source, base, variants, page, section_sources
                 )
                 variant_id = record["variant"]
                 if variant_id is not None:
@@ -235,4 +236,4 @@ def project_gems(
             status = "review" if statuses else "checked"
         item["status"] = status
         counts[status] += 1
-    return GemBuild(records, text_by_variant, counts, skipped, args.skill_diagnostics.total())
+    return GemBuild(records, text_by_variant, counts, skipped, diagnostics.total())

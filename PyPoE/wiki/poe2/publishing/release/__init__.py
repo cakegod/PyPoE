@@ -4,19 +4,7 @@ import re
 from datetime import UTC, datetime
 from uuid import uuid4
 
-TOPICS = {
-    "gem": "gems",
-    "item": "items",
-    "mod": "mods",
-    "implicit": "mods",
-    "passive": "passives",
-    "area": "areas",
-    "ascendancy": "ascendancies",
-    "unique": "uniques",
-    "module": "modules",
-    "todo": "todos",
-    "data": "data",
-}
+from PyPoE.export.catalog import TOPICS as TOPICS
 
 
 def run_name(name: str) -> str:

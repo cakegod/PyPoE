@@ -14,7 +14,7 @@ import traceback
 from collections.abc import Generator, Iterable, Sequence, Set
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 try:
@@ -22,14 +22,15 @@ try:
 except ImportError:  # Windows
     resource = None
 
+from PyPoE.export import context as export_context
+from PyPoE.export.jobs import BatchJob
+from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support import diagnostics
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
-from PyPoE.wiki.poe2 import parser as wiki_parser
-from PyPoE.wiki.poe2.batch_jobs import BatchJob
 from PyPoE.wiki.poe2.page_results import PageResult
 from PyPoE.wiki.poe2.titles import normalize_title
 
@@ -220,7 +221,7 @@ class AllCommandHandler:
     def _build(
         self,
         job: BatchJob,
-        data: wiki_parser.DataContext,
+        data: export_context.DataContext,
         counts: PageCounts,
         titles: Set[str] | None,
         fail_fast: bool,
@@ -236,9 +237,14 @@ class AllCommandHandler:
             if job.optional_table:
                 return f"optional table {job.table} missing"
             raise
-        for args.start, args.end in windows:
+        for start, end in windows:
             counts.add(
-                self._render_result(job.command.build(source, args), titles, fail_fast, files)
+                self._render_result(
+                    job.command.build(source, replace(args, start=start, end=end)),
+                    titles,
+                    fail_fast,
+                    files,
+                )
             )
             if counts.failures and fail_fast:
                 break
@@ -246,9 +252,15 @@ class AllCommandHandler:
 
     def run(self, args: argparse.Namespace) -> int:
         titles = self._existing_titles(args.wiki_titles)
-        base_path = wiki_parser._get_poe2_data_path(None, args)
+        base_path = str(
+            resolve_data_root(
+                poe2=True,
+                data_dir=getattr(args, "data_dir", None),
+                patch=getattr(args, "patch", None),
+            )
+        )
         console(f"PoE 2 data: {base_path}")
-        data = wiki_parser.DataContext(base_path, get_language(), getattr(args, "patch", None))
+        data = export_context.DataContext(base_path, get_language(), getattr(args, "patch", None))
         directory = getattr(args, "output_dir", None)
         if directory is not None and directory.exists() and any(directory.iterdir()):
             console(f"Output directory is not empty: {directory}", msg=Msg.error)

@@ -3,40 +3,25 @@
 import os
 import re
 from collections.abc import Callable, Mapping
-from contextlib import contextmanager
-from contextvars import ContextVar
-from functools import cached_property, lru_cache, partial
-from pathlib import Path
+from functools import cached_property, partial
 from types import NotImplementedType
 from typing import ClassVar
 
+from PyPoE.export import context as export_context
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
+from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.formats.it import ITFileCache
-from PyPoE.game.formats.ot import OTFileCache
-from PyPoE.game.formats.table_paths import find_table, table_is_64bit
-from PyPoE.game.formats.translation_quantifiers import install_data_dependant_quantifiers
 from PyPoE.game.formats.translations import (
-    TranslationFileCache,
     TranslationResult,
-    get_custom_translation_file,
-    use_translation_quantifiers,
 )
-from PyPoE.game.schemas import load_for_poe2_patch
-from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.game.source.manifest import poe2_build
-from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.text import parse_description_tags
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.arguments import BuilderOptions
 from PyPoE.wiki.description_tags import DescriptionTags
-from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language, wiki_reader
+from PyPoE.wiki.parser_base import ParserPrimitives, format_result_rows, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
-
-_ACTIVE_DATA_CONTEXT = ContextVar("poe2_export_data", default=None)
 
 __all__ = [
     "BaseParser",
@@ -66,122 +51,32 @@ def _get_poe2_data_path(
     )
 
 
-class DataContext:
-    """Game data owned by one export invocation, loaded only when needed."""
-
-    def __init__(
-        self, base_path: str, language: Language, patch: PatchVersion | str | None = None
-    ) -> None:
-        self.base_path = base_path
-        self.language = language
-        self.patch = PatchVersion(patch) if isinstance(patch, str) else patch
-        self._translations = {}
-
-    @cached_property
-    def specification(self):
-        return load_for_poe2_patch(poe2_build(Path(self.base_path), self.patch))
-
-    @cached_property
-    def file_system(self):
-        return FileSystem(root_path=self.base_path, sparse_lookup=True)
-
-    @cached_property
-    def rr(self):
-        return self.relational_reader()
-
-    def relational_reader(
-        self,
-        *,
-        relation_columns: RelationColumns | None = None,
-    ) -> RelationalReader:
-        return wiki_reader(self.file_system, self.specification, self.language, relation_columns)
-
-    @cached_property
-    def quantifiers(self):
-        overrides = {}
-        with use_translation_quantifiers(overrides):
-            install_data_dependant_quantifiers(self.rr)
-        return overrides
-
-    def translation_cache(
-        self, *, language: str | None = None, merge_with_custom_file: bool = False
-    ) -> TranslationFileCache:
-        language = language or self.language
-        key = (language, merge_with_custom_file)
-        if key not in self._translations:
-            self._translations[key] = TranslationFileCache(
-                path_or_file_system=self.file_system,
-                sequel=2,
-                language=language,
-                share_includes=True,
-                merge_with_custom_file=merge_with_custom_file,
-            )
-        return self._translations[key]
-
-    @cached_property
-    def ot(self):
-        return OTFileCache(path_or_file_system=self.file_system)
-
-    @cached_property
-    def it(self):
-        return ITFileCache(path_or_file_system=self.file_system)
-
-    @cached_property
-    def custom(self):
-        return get_custom_translation_file(sequel=2)
-
-    @cached_property
-    def keywords(self):
-        return _read_keywords(self.file_system, self.specification)
-
-
-@contextmanager
-def use_data_context(context):
-    token = _ACTIVE_DATA_CONTEXT.set(context)
-    try:
-        with use_translation_quantifiers(context.quantifiers if context else None):
-            yield
-    finally:
-        _ACTIVE_DATA_CONTEXT.reset(token)
-
-
 class BaseParser(ParserPrimitives):
     _constants = constants
-    _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
-    _index_on_demand: ClassVar[bool] = False
 
     def __init__(
         self,
         base_path: str | os.PathLike[str],
         parsed_args: BuilderOptions | None = None,
+        *,
+        context: export_context.DataContext | None = None,
     ) -> None:
         self.parsed_args = parsed_args
         self.base_path: str | os.PathLike[str] = base_path
-        shared = getattr(parsed_args, "data_context", None)
-        if shared is None:
+        if context is None:
             root = _get_poe2_data_path(base_path, parsed_args)
             if parsed_args is not None:
                 console(f"PoE 2 data: {root}")
             language = getattr(parsed_args, "language", None) or get_language()
-            shared = DataContext(root, language, getattr(parsed_args, "patch", None))
+            context = export_context.DataContext(
+                root, language, getattr(parsed_args, "patch", None)
+            )
             # Never change the indexing policy of a caller's shared batch reader.
             if self._index_on_demand:
-                shared.rr.read_options["auto_build_index"] = False
-        self.data_context: DataContext = shared
-        self.lang: LanguageKey = self.data_context.language
-        self.specification = self.data_context.specification
-        self.file_system: FileSystem = self.data_context.file_system
-        self.rr: RelationalReader = (
-            self.data_context.rr
-            if self._RELATION_COLUMNS is None
-            else self.data_context.relational_reader(relation_columns=self._RELATION_COLUMNS)
-        )
-        self.tc = self.data_context.translation_cache(
-            merge_with_custom_file=self._merge_custom_translations
-        )
-        self.ot: OTFileCache = self.data_context.ot
-        self.it: ITFileCache = self.data_context.it
-        self.custom = self.data_context.custom
+                context.rr.read_options["auto_build_index"] = False
+        elif context.game != 2:
+            raise ValueError("PoE 2 exporter requires a PoE 2 source")
+        self._bind(context)
 
     def _mod_skill_index(self, table: str):
         # Older and partial clients can lack these auxiliary tables.
@@ -275,28 +170,11 @@ class WikiCondition:
         )
 
 
-def _read_keywords(file_system: FileSystem, specification) -> Table:
-    # The keyword renderer only needs one table, not a full relational read.
-    path, raw = find_table("KeywordPopups.dat", file_system.get_file, sequel=2)
-    dat_file = DatFile("KeywordPopups.dat", specification)
-    dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path), use_dat_value=False)
-    reader = dat_file.reader
-    if reader is None:
-        raise ValueError("KeywordPopups.dat has no parsed reader")
-    reader.ensure_index("Id")
-    return reader
-
-
-@lru_cache(maxsize=1)
-def _keywords_for_root(root: str) -> Table:
-    return DataContext(root, Language("English")).keywords
-
-
 def get_keywords_rr() -> Table:
-    context = _ACTIVE_DATA_CONTEXT.get()
+    context = export_context.active_data()
     if context is not None:
         return context.keywords
-    return _keywords_for_root(_get_poe2_data_path(None))
+    return export_context.DataContext(_get_poe2_data_path(None), Language("English")).keywords
 
 
 def _link_suffix(display: str, prefix: str) -> str | None:

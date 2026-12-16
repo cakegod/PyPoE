@@ -20,7 +20,7 @@ class UniquesParser:
 
     DATA_FILE = DATA_FILE
 
-    def __init__(self, base_path, parsed_args=None):
+    def __init__(self, base_path, parsed_args=None, *, context=None):
         self.parsed_args = parsed_args
         path = getattr(parsed_args, "unique_file", None) or DATA_FILE
         self.path = Path(path).expanduser()

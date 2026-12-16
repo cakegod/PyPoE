@@ -1,10 +1,10 @@
 import posixpath
 import re
 import warnings
-from argparse import Namespace
 from functools import cached_property
 from typing import ClassVar
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
@@ -41,7 +41,7 @@ _STRUCTURAL = frozenset(
 class BasePassiveSkillParser(PassiveSelection[ExporterResult], parser.BaseParser):
     _POE1_PREFIXES: ClassVar[tuple[str, ...]] = ()
 
-    def export(self, parsed_args: Namespace, passives) -> ExporterResult:
+    def export(self, parsed_args: BuilderOptions, passives) -> ExporterResult:
         pages = ExporterResult()
         rows = []
         for row in self._apply_filter(parsed_args, passives):

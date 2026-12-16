@@ -7,14 +7,13 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from PyPoE.export.catalog import ARTICLE_TOPICS as ARTICLE_TOPICS
+from PyPoE.export.catalog import ARTWORK_TOPICS as ARTWORK_TOPICS
 from PyPoE.wiki.poe2.assets import file_name
 from PyPoE.wiki.poe2.publishing.release.shared_icons import icon_filename, is_shared_icon
 from PyPoE.wiki.poe2.publishing.update_api import Snapshot
 from PyPoE.wiki.poe2.titles import normalize_title
 from PyPoE.wiki.wikitext import content_digest
-
-ARTICLE_TOPICS = frozenset({"gems", "items", "mods", "passives", "areas", "ascendancies"})
-ARTWORK_TOPICS = frozenset({"gems", "items", "passives", "areas"})
 
 
 @dataclass(frozen=True, slots=True)

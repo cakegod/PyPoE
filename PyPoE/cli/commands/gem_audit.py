@@ -9,6 +9,7 @@ from pathlib import Path
 from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import add_destination, file_or_stdout, json_needs_ascii, write_output
 from PyPoE.cli.data_paths import gem_source
+from PyPoE.export.context import DataContext
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, summary_line
 from PyPoE.wiki.parser_base import get_language
@@ -18,7 +19,6 @@ from PyPoE.wiki.poe2.gems.comparison import (
     validate_baseline,
 )
 from PyPoE.wiki.poe2.gems.projection import project_gems
-from PyPoE.wiki.poe2.parser import DataContext
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -62,7 +62,6 @@ def audit(args: argparse.Namespace) -> int:
     build = project_gems(
         context,
         debug=args.debug,
-        quiet=args.quiet,
         progress=console if sys.stderr.isatty() else None,
         on_export=cache.collect if cache else None,
     )

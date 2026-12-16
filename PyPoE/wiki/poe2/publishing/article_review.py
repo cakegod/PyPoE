@@ -7,6 +7,7 @@ from difflib import unified_diff
 
 from mwparserfromhell.nodes.extras import Parameter
 
+from PyPoE.export.draft import item_identity
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields, replace_value
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.gems.infobox import (
@@ -26,7 +27,7 @@ HISTORICAL = re.compile(
     r"\{\{\s*(?:Template\s*:\s*)?(?:Historical[\s_]+content|Unreleased)\s*[|}]", re.I
 )
 _BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.I)
-_IDENTITIES = ("metadata_id", "base_item_id")
+
 _MECHANICS = re.compile(
     r"(?:gem_tags|gem_tier|(?:strength|dexterity|intelligence)_percent|"
     r"gem_description|active_skill_name|additional_skill_ids|is_support|support_gem_category|"
@@ -111,13 +112,6 @@ def _check_guided_fields(
         {key: before[key] for key in scope & before.keys()},
         {key: after[key] for key in scope & after.keys()},
     )
-
-
-def item_identity(fields: Mapping[str, str]) -> str:
-    identities = [fields[key] for key in _IDENTITIES if key in fields]
-    if len(identities) != 1 or not identities[0].startswith("Metadata/"):
-        raise ValueError("Item identity does not match an explicit game metadata ID")
-    return identities[0]
 
 
 _GEM_FIELDS = re.compile(

@@ -4,10 +4,10 @@ import os
 
 from PyPoE.game.formats.idl import IDLFile
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.support.settings import config
 from PyPoE.wiki.columns import Column, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
+from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.publisher import ExporterResult
 from PyPoE.wiki.selection import TableSelection
@@ -121,7 +121,7 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
                     os.path.join(self._img_path, f"{data['icon']} incursion room icon.png")
                 )
 
-            language = config.get("language")
+            language = get_language()
             appendix = self._NAME_APPENDIX_BY_ID[language].get(data["id"])
             page = incursion_room["Name"]
             if appendix is not None:

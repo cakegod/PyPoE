@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import TextIO
 
 from PyPoE import __version__
+from PyPoE.export.draft import Draft
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.release import new_run_name, run_name
-from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.release.selection import Upload
 from PyPoE.wiki.poe2.publishing.release.state import Baseline
 from PyPoE.wiki.poe2.publishing.update_api import API_URL, Snapshot, WikiAPI
@@ -25,7 +25,7 @@ class Change:
     topic: str
     base: Snapshot
     text: str
-    source: Projection | None = None
+    source: Draft | None = None
     uploads: tuple[Upload, ...] = ()
     artwork_notes: tuple[str, ...] = ()
     shared_icon: str = ""

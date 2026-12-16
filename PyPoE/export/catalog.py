@@ -1,0 +1,206 @@
+"""Resource definitions only. Discovering commands never imports a game parser."""
+
+from dataclasses import dataclass
+from importlib import import_module
+
+BOTH = (1, 2)
+TEXT = ("wikitext",)
+LUA = ("lua",)
+PAGES = TEXT + LUA
+
+
+@dataclass(frozen=True, slots=True)
+class Resource:
+    """A local export and the wiki topic it can supply, when supported."""
+
+    label: str
+    builder: str = ""
+    games: tuple[int, ...] = BOTH
+    formats: tuple[str, ...] = PAGES
+    topic: str = ""
+    article: bool = False
+    artwork: bool = False
+    images: bool = False
+    language: bool = False
+    chunk: int = 0
+    table: str = ""
+    browse: str = ""
+    example: str = ""
+
+    @property
+    def help(self) -> str:
+        suffix = "" if self.games == BOTH else f" (PoE {self.games[0]})"
+        return self.label[0].upper() + self.label[1:] + suffix
+
+    def command(self, game: int, action: str, *, alternate: bool = False):
+        if game not in self.games:
+            raise ValueError(f"{self.label} unavailable in PoE {game}")
+        module, name = self.builder.split(".")
+        if alternate:
+            name = "Alternate" + name
+        return _command(game, module, name, action)
+
+
+def _command(game: int, module: str, name: str, action: str):
+    from PyPoE.export.jobs import BuilderCommand
+
+    cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), name)
+    return BuilderCommand(cls, getattr(cls, action))
+
+
+RESOURCES = {
+    "gem": Resource(
+        "gems",
+        games=(2,),
+        formats=TEXT,
+        topic="gems",
+        article=True,
+        artwork=True,
+        language=True,
+        browse="Gem",
+        example="Ice Nova",
+    ),
+    "item": Resource(
+        "base items",
+        "items.ItemsParser",
+        topic="items",
+        article=True,
+        artwork=True,
+        images=True,
+        language=True,
+        chunk=25,
+        table="BaseItemTypes.dat",
+        browse="Base item",
+        example="Crude Bow",
+    ),
+    "mod": Resource(
+        "modifiers",
+        "mods.ModParser",
+        topic="mods",
+        article=True,
+        language=True,
+        chunk=250,
+        table="Mods.dat",
+    ),
+    "passive": Resource(
+        "passive skills",
+        "passives.PassiveSkillParser",
+        topic="passives",
+        article=True,
+        language=True,
+        images=True,
+        artwork=True,
+        chunk=100,
+        table="PassiveSkills.dat",
+    ),
+    "area": Resource(
+        "areas",
+        "areas.AreaParser",
+        topic="areas",
+        article=True,
+        language=True,
+        artwork=True,
+        chunk=50,
+        table="WorldAreas.dat",
+    ),
+    "ascendancy": Resource(
+        "ascendancies",
+        "ascendancies.AscendancyParser",
+        (2,),
+        topic="ascendancies",
+        article=True,
+        language=True,
+        images=True,
+        chunk=50,
+        table="Ascendancy.dat",
+    ),
+    "unique": Resource(
+        "unique items",
+        "uniques.UniquesParser",
+        (2,),
+        topic="uniques",
+        browse="Unique item",
+        example="Widowhail",
+    ),
+    "table": Resource("tables", formats=("json", "parquet"), browse="Table"),
+    "skill": Resource("skills and granted effects", "skills.SkillParser", images=True),
+    "monster": Resource("monsters", "monsters.MonsterParser"),
+    "mastery": Resource("passive masteries", "masteries.MasteryParser", (1,), images=True),
+    "incursion": Resource("incursion rooms", "incursion.IncursionRoomParser", (1,), images=True),
+    "map": Resource("maps, map series and atlas nodes", "maps.MapsParser", (1,), images=True),
+    "module": Resource("Lua modules", formats=LUA, topic="modules", language=True),
+    "data": Resource("game tables", games=(2,), formats=LUA, topic="data"),
+    "todo": Resource("maintenance tasks", games=(2,), formats=(), topic="todos"),
+}
+
+SELECTORS = {key: r for key, r in RESOURCES.items() if r.builder and key not in {"map", "unique"}}
+_COMMON_LUA = {
+    "ot": "OTStatsParser",
+    "minimap": "MinimapIconsParser",
+    "monster": "MonsterParser",
+    "packs": "MonsterPackParser",
+}
+MODULES = {
+    1: {
+        **_COMMON_LUA,
+        "bestiary": "BestiaryParser",
+        "blight": "BlightParser",
+        "crafting-bench": "CraftingBenchParser",
+        "delve": "DelveParser",
+        "harvest": "HarvestParser",
+        "heist": "HeistParser",
+        "pantheon": "PantheonParser",
+        "synthesis": "SynthesisParser",
+        "mercenaries": "MercenariesParser",
+    },
+    2: {
+        **_COMMON_LUA,
+        "keywords": "KeywordParser",
+        "tags": "TagsParser",
+        "gemtags": "GemTagsParser",
+    },
+}
+
+
+def module_command(game: int, name: str):
+    return _command(game, "lua", MODULES[game][name], "main")
+
+
+@dataclass(frozen=True, slots=True)
+class Scope:
+    """A comparison over a subset of a resource. It never expands a default run."""
+
+    resource: str
+    label: str
+    action: str
+    create_only: bool = False
+    note: str = ""
+
+    @property
+    def topic(self) -> str:
+        return RESOURCES[self.resource].topic
+
+
+SCOPES = {
+    "implicit": Scope(
+        "mod",
+        "missing item modifiers",
+        "by_item",
+        create_only=True,
+        note="Checks base item modifiers. Only missing pages can be created.",
+    ),
+}
+
+
+def comparisons() -> dict[str, str]:
+    result = {}
+    for key, resource in RESOURCES.items():
+        if resource.topic:
+            result[key] = resource.topic
+            result.update((k, s.topic) for k, s in SCOPES.items() if s.resource == key)
+    return result
+
+
+TOPICS = comparisons()
+ARTICLE_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.article)
+ARTWORK_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.artwork)

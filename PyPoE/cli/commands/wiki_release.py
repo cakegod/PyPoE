@@ -238,9 +238,9 @@ def _apply(
 def run(args: argparse.Namespace) -> int:
     from PyPoE.cli.commands.wiki_update import _cached_patch, _credentials
     from PyPoE.cli.release_inventory import build_inventory
+    from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256
-    from PyPoE.wiki.poe2.parser import DataContext
     from PyPoE.wiki.poe2.publishing.job_api import JobAPI
     from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
     from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, sign_in_reader

@@ -248,7 +248,7 @@ class MapsParser(ItemsParser):
         series_id = game_id(map_series)
         generation = self._get_map_generation(series_id)
         legacy = self._is_legacy_series(series_id)
-        names = set(parsed_args.name) if "name" in parsed_args else None
+        names = set(parsed_args.name) if getattr(parsed_args, "name", None) else None
         maps = []
         for map_data in self.rr["Maps.dat64"]:
             if map_data["MapGeneration"] != generation:
@@ -490,7 +490,7 @@ class MapsParser(ItemsParser):
 
     def _export_map_keys(self, map_series: Row) -> ExporterResult:
         parsed_args = self.parsed_args
-        names = set(parsed_args.name) if "name" in parsed_args else None
+        names = set(parsed_args.name) if getattr(parsed_args, "name", None) else None
         maps = []
         for map_data in self.rr["MapKeys.dat64"]:
             item = map_data["BaseItemType"]

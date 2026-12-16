@@ -1,10 +1,10 @@
 """PoE 1 stat rendering, description tags and wikitext."""
 
-from argparse import Namespace
 from collections import OrderedDict
 
 import pytest
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.text import parse_description_tags
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
@@ -26,7 +26,7 @@ def test_incursion_template_keeps_ordered_titles_and_one_renderer():
         "IncursionArchitectKey": None,
     }
     source = object.__new__(IncursionRoomParser)
-    [page] = source.export(Namespace(store_images=False, format="template"), [room])
+    [page] = source.export(BuilderOptions(store_images=False, format="template"), [room])
     assert page["out_file"] == "incursion_room_Queen's Chambers (tier 2).txt"
     assert [target["page"] for target in page["wiki_page"]] == [
         "Queen's Chambers (tier 2)",
@@ -56,7 +56,7 @@ def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
         "GenerationWeight_Values": [],
         "ModTypeKey": None,
     }
-    args = Namespace()
+    args = BuilderOptions()
     assert "sell_price1_name" not in parser.export(args, [mod])[0]["text"].data
     assert not lookups
 
@@ -73,7 +73,7 @@ def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
 
 @pytest.fixture(scope="module")
 def parserobj(poe1_data):
-    args = Namespace(data_root=poe1_data, store_images=False)
+    args = BuilderOptions(game=1, data_dir=str(poe1_data), store_images=False)
     return parser.BaseParser(base_path=poe1_data, parsed_args=args)
 
 

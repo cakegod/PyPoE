@@ -5,11 +5,11 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.numeric import validate_item, validate_range
 from PyPoE.wiki.poe2.publishing.article_review import (
-    item_identity,
     merge_gem,
     require_editable_article,
 )
@@ -96,139 +96,97 @@ FAMILIES = {
 }
 
 
-@dataclass(frozen=True, slots=True)
-class ItemKey:
-    metadata: str
-    skill: str = ""
-    variant: str = ""
-
-    @classmethod
-    def from_fields(cls, fields: dict[str, str]) -> "ItemKey":
-        return cls(
-            item_identity(fields), fields.get("skill_id", ""), fields.get("gem_effect_id", "")
-        )
-
-    @property
-    def legacy(self) -> tuple[str, str]:
-        return self.metadata, self.skill
-
-    @property
-    def lookup(self) -> "ItemKey":
-        # A patch can replace a variant's skill. Find the existing article so
-        # merge_gem can flag that change before anyone proposes a second page.
-        return ItemKey(self.metadata, variant=self.variant) if self.variant else self
-
-
-@dataclass(frozen=True, slots=True)
-class Projection:
-    topic: str
-    title: str
-    text: str
-    key: ItemKey | None = None
-    internal_name: str | None = None
-    hold: str = ""
-    match_only: bool = False
-    cleared: frozenset[str] = frozenset()
-    local_only: str = ""
-
-    @property
-    def identity(self) -> tuple[str, str]:
-        """Stable across display-name changes and DAT row reordering."""
-        if self.key:
-            return self.topic, self.key.metadata + (
-                "#" + self.key.variant if self.key.variant else ""
-            )
-        return self.topic, self.internal_name or self.title
-
-    def merge(self, base: Snapshot, *, tooltips: TooltipReview | None = None) -> str:
-        """Update only a positively identified template in its real namespace."""
-        family = FAMILIES[self.topic]
-        if self.hold or self.local_only:
-            raise ValueError(self.hold or self.local_only)
-        if base.namespace != family.namespace or base.model != "wikitext" or not family.template:
-            raise ValueError("Unexpected target namespace or content model")
-        if self.topic == "uniques":
-            raise ValueError("Reference snapshot has no verified client build")
-        require_editable_article(base.text)
-        source = ArticleTemplate.read(self.text, family.template)
-        after = source.fields
-        if str(source.template) != self.text.strip():
-            raise ValueError("Generated page is not a single infobox")
-        if family.template == "Item":
-            key = ItemKey.from_fields(after)
-            if (
-                (self.key and self.key != key)
-                or not after.get("class_id")
-                or (after["class_id"] in GEM_ITEM_CLASSES) != (self.topic == "gems")
-                or after.get("rarity_id", "normal") != "normal"
-            ):
-                raise ValueError("Generated Item identity, class or rarity mismatch")
-        elif self.topic == "ascendancies":
-            if not after.get("name") or (
-                self.internal_name and after["name"] not in (self.title, self.internal_name)
-            ):
-                raise ValueError("Generated ascendancy identity mismatch")
-        elif not after.get("id") or (self.internal_name and after["id"] != self.internal_name):
-            raise ValueError(f"Generated {family.template} game ID mismatch")
-        if self.topic == "passives":
-            validate_range(after, "random_stats")
-        if self.topic == "gems" and not base.missing:
-            return merge_gem(base.text, self.text)
-        if base.missing:
-            if self.topic == "items":
-                validate_item({}, after, self.cleared)
-            if self.match_only:
-                raise ValueError("A local draft name cannot be used to create an article")
-            return self.text.strip()
-        target = ArticleTemplate.read(base.text, family.template)
-        before = target.fields
-        if self.topic == "items":
-            if (
-                ItemKey.from_fields(before) != key
-                or before.get("class_id") != after.get("class_id")
-                or before.get("rarity_id", "normal") != "normal"
-            ):
-                raise ValueError("Item identity, class or rarity mismatch")
-            validate_item(before, after, self.cleared)
-        elif self.topic == "ascendancies":
-            if (
-                not before.get("name")
-                or before["name"] not in (self.internal_name, after["name"])
-                or (before.get("id") and before["id"] != self.internal_name)
-            ):
-                raise ValueError("Ascendancy identity mismatch")
-        elif before.get("id") != after["id"]:
-            raise ValueError(f"{family.template} game ID mismatch")
-        if self.topic == "passives":
-            validate_range(before, "random_stats")
-            if "random_stats_min" in before and "random_stats_min" not in after:
-                raise ValueError("No replacement for the existing random_stats range")
-        if self.topic == "areas":
-            for key in ("area_level", "tags", "loading_screen"):
-                if before.get(key) and not after.get(key):
-                    raise ValueError(f"No client evidence for {key}. Review the existing value.")
+def merge(draft: Draft, base: Snapshot, *, tooltips: TooltipReview | None = None) -> str:
+    """Update only a positively identified template in its real namespace."""
+    if draft.game != 2:
+        raise ValueError("Expected a PoE 2 draft")
+    family = FAMILIES[draft.topic]
+    if draft.hold or draft.local_only:
+        raise ValueError(draft.hold or draft.local_only)
+    if base.namespace != family.namespace or base.model != "wikitext" or not family.template:
+        raise ValueError("Unexpected target namespace or content model")
+    if draft.topic == "uniques":
+        raise ValueError("Reference snapshot has no verified client build")
+    require_editable_article(base.text)
+    source = ArticleTemplate.read(draft.text, family.template)
+    after = source.fields
+    if str(source.template) != draft.text.strip():
+        raise ValueError("Generated page is not a single infobox")
+    if family.template == "Item":
+        key = ItemKey.from_fields(after)
         if (
-            self.topic in {"mods", "passives"}
-            and before.get("stat_text")
-            and not after.get("stat_text")
+            (draft.key and draft.key != key)
+            or not after.get("class_id")
+            or (after["class_id"] in GEM_ITEM_CLASSES) != (draft.topic == "gems")
+            or after.get("rarity_id", "normal") != "normal"
         ):
-            raise ValueError("No replacement for the existing stat description")
-        if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
-            "false",
-            "no",
-            "0",
-        }:
-            raise ValueError("Article is marked as historical")
-        owned = family.owned(before, after)
-        if self.topic == "items":
-            owned.update(self.cleared)
-            owned.update((tooltips or TooltipReview()).updates(before, after))
-        return target.merge(source, owned)
+            raise ValueError("Generated Item identity, class or rarity mismatch")
+    elif draft.topic == "ascendancies":
+        if not after.get("name") or (
+            draft.internal_name and after["name"] not in (draft.title, draft.internal_name)
+        ):
+            raise ValueError("Generated ascendancy identity mismatch")
+    elif not after.get("id") or (draft.internal_name and after["id"] != draft.internal_name):
+        raise ValueError(f"Generated {family.template} game ID mismatch")
+    if draft.topic == "passives":
+        validate_range(after, "random_stats")
+    if draft.topic == "gems" and not base.missing:
+        return merge_gem(base.text, draft.text)
+    if base.missing:
+        if draft.topic == "items":
+            validate_item({}, after, draft.cleared)
+        if draft.match_only:
+            raise ValueError("A local draft name cannot be used to create an article")
+        return draft.text.strip()
+    target = ArticleTemplate.read(base.text, family.template)
+    before = target.fields
+    if draft.topic == "items":
+        if (
+            ItemKey.from_fields(before) != key
+            or before.get("class_id") != after.get("class_id")
+            or before.get("rarity_id", "normal") != "normal"
+        ):
+            raise ValueError("Item identity, class or rarity mismatch")
+        validate_item(before, after, draft.cleared)
+    elif draft.topic == "ascendancies":
+        if (
+            not before.get("name")
+            or before["name"] not in (draft.internal_name, after["name"])
+            or (before.get("id") and before["id"] != draft.internal_name)
+        ):
+            raise ValueError("Ascendancy identity mismatch")
+    elif before.get("id") != after["id"]:
+        raise ValueError(f"{family.template} game ID mismatch")
+    if draft.topic == "passives":
+        validate_range(before, "random_stats")
+        if "random_stats_min" in before and "random_stats_min" not in after:
+            raise ValueError("No replacement for the existing random_stats range")
+    if draft.topic == "areas":
+        for key in ("area_level", "tags", "loading_screen"):
+            if before.get(key) and not after.get(key):
+                raise ValueError(f"No client evidence for {key}. Review the existing value.")
+    if (
+        draft.topic in {"mods", "passives"}
+        and before.get("stat_text")
+        and not after.get("stat_text")
+    ):
+        raise ValueError("No replacement for the existing stat description")
+    if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
+        "false",
+        "no",
+        "0",
+    }:
+        raise ValueError("Article is marked as historical")
+    owned = family.owned(before, after)
+    if draft.topic == "items":
+        owned.update(draft.cleared)
+        owned.update((tooltips or TooltipReview()).updates(before, after))
+    return target.merge(source, owned)
 
 
 @dataclass(frozen=True, slots=True)
 class Match:
-    projection: Projection
+    projection: Draft
     page: Snapshot | None
     reason: str = ""
 
@@ -254,17 +212,17 @@ class ItemIndex:
 
     def resolve(
         self,
-        sources: list[Projection],
+        sources: list[Draft],
         pages: dict[str, Snapshot | None],
         *,
-        inventory: list[Projection] | None = None,
+        inventory: list[Draft] | None = None,
     ) -> Iterator[Match]:
         # A filtered batch cannot turn a duplicate game ID into a unique one.
         all_sources = inventory if inventory is not None else sources
         counts = Counter(src.key.legacy for src in all_sources if src.key)
         identities = Counter(src.identity for src in all_sources)
         matches = []
-        identified: dict[str, list[Projection]] = defaultdict(list)
+        identified: dict[str, list[Draft]] = defaultdict(list)
         for source in sources:
             if identities[source.identity] > 1:
                 matches.append(Match(source, None, "Duplicate game identity in export"))

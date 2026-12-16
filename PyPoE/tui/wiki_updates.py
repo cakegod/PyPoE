@@ -14,7 +14,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.cli.resources import RESOURCES
+from PyPoE.export.catalog import RESOURCES, SCOPES
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
@@ -42,15 +42,9 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 TOPICS = {
-    "gem": RESOURCES["gem"].lower(),
-    "item": RESOURCES["item"].lower(),
-    "mod": "modifiers",
-    "implicit": "missing item modifiers",
-    "passive": "passive skills",
-    "area": "areas",
-    "ascendancy": "ascendancies",
-    "module": "Lua modules",
-    "data": "game tables",
+    key: (SCOPES[key].label if key in SCOPES else RESOURCES[key].label)
+    for key in RELEASE_TOPICS
+    if key not in {"unique", "todo"}
 }
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
@@ -470,8 +464,8 @@ class WikiTask(AppearanceScreen[str | None]):
         return self.discovery[0] if self.live_items and not self.reviewed else None
 
     def matching_note(self) -> str:
-        if self.topic == "implicit":
-            return "Checks base item modifiers. Only missing pages can be created."
+        if self.topic in SCOPES:
+            return SCOPES[self.topic].note
         if self.topic == "data":
             return "Checks the catalog and matches data modules by content hash."
         if self.topic not in {"item", "gem"}:

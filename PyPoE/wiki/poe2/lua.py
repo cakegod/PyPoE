@@ -271,14 +271,3 @@ class GemTagsParser(BaseParser):
                 lookup[_unique(name, lookup, "gem tag label")] = tag_id
         text = LuaFormatter.format_module_group([tags, lookup], ["tags", "lookup"])
         return ExporterResult([_module("gem_tags", "Game/gem_tags", text)])
-
-
-MODULES = {
-    "ot": OTStatsParser,
-    "minimap": MinimapIconsParser,
-    "monster": MonsterParser,
-    "packs": MonsterPackParser,
-    "keywords": KeywordParser,
-    "tags": TagsParser,
-    "gemtags": GemTagsParser,
-}

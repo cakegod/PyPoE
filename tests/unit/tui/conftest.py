@@ -7,6 +7,9 @@ from PyPoE.support import bot_login
 
 @pytest.fixture(autouse=True)
 def isolated_keyring(monkeypatch):
+    # Exercise the app theme by default. Monochrome tests opt in explicitly.
+    monkeypatch.delenv("NO_COLOR", raising=False)
+
     def unavailable():
         raise ValueError("No test keyring configured")
 

@@ -3,7 +3,7 @@
 import asyncio
 import json
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -1197,6 +1197,29 @@ def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as
     outcomes = report.publication_results(selected)
     assert [row.status for row in outcomes] == ["Published", "Current"]
     assert "No edit" in outcomes[1].detail()
+
+
+def test_saved_with_errors_publication_shows_summary_and_stays_uncertain(editor, tmp_path):
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.poe2.publishing.release.review import Decision
+
+    app, _ = editor
+    row = Decision("Bow", "Update", tmp_path / "plan.jsonl", 0, "items", b"")
+    screen = ReviewScreen(Review(tmp_path, changes=[row]), 0, marked={row})
+    outcome = replace(row, status="Saved with errors", outcome="Saved revision 102.")
+
+    async def exercise():
+        async with app.run_test(size=(120, 36)) as pilot:
+            await app.push_screen(screen)
+            await pilot.pause()
+            screen.apply_publication([row], [outcome])
+            await pilot.pause()
+            assert "1 article saved with errors" in str(screen.status.content)
+            assert screen.status.has_class("error")
+            assert screen.uncertain == {("items", "Bow")}
+            assert screen.chosen == {row} and screen.remaining == [row]
+
+    asyncio.run(exercise())
 
 
 def test_up_to_date_is_a_success_not_an_empty_list(editor, tmp_path):

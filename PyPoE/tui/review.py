@@ -32,6 +32,7 @@ from PyPoE.wiki.poe2.publishing.release import TOPICS
 from PyPoE.wiki.poe2.publishing.release.review import (
     VERIFIED_STATUSES,
     Decision,
+    PublicationStatus,
     Review,
     SavedSelection,
 )
@@ -127,10 +128,10 @@ def publish_label(changes) -> str:
 
 
 def publication_summary(results: list[Decision]) -> tuple[str, str]:
-    saved = sum(row.status == "Published" for row in results)
-    current = sum(row.status == "Current" for row in results)
-    artwork = sum(row.status == "Artwork verified" for row in results)
-    errors = sum(row.status == "Saved with errors" for row in results)
+    saved = sum(row.status == PublicationStatus.PUBLISHED for row in results)
+    current = sum(row.status == PublicationStatus.CURRENT for row in results)
+    artwork = sum(row.status == PublicationStatus.ARTWORK_VERIFIED for row in results)
+    errors = sum(row.status == PublicationStatus.SAVED_WITH_ERRORS for row in results)
     outstanding = len(results) - saved - current - artwork - errors
     message = []
     if saved:
@@ -333,7 +334,7 @@ class ReviewScreen(Screen[None]):
         self.uncertain.update(
             (row.topic, row.title)
             for row in results
-            if row.status in {"Unverified", "Saved with errors"}
+            if row.status in {PublicationStatus.UNVERIFIED, PublicationStatus.SAVED_WITH_ERRORS}
         )
         # A partial run can contain both edited and failed pages in plan.jsonl.
         resolved = {(row.topic, row.title) for row in results if row.status in VERIFIED_STATUSES}

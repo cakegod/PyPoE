@@ -970,3 +970,31 @@ def test_description_can_replace_suppression_and_reread_resets_it():
     assert tf.suppresses("old") and not tf.suppresses("back")
     tf.read("no_description other\n".encode("utf-16"))
     assert not tf.suppresses("old") and tf.suppresses("other")
+
+
+@pytest.mark.parametrize("defer", [False, True])
+def test_client_crlf_suppresses_inherited_stat_with_punctuation(tmp_path, defer):
+    root = tmp_path / "Data" / "StatDescriptions"
+    root.mkdir(parents=True)
+    (root / "base.csd").write_bytes(
+        'description\r\n 1 action_speed_-%\r\n 1\r\n # "Speed {0}"\r\n'.encode("utf-16")
+    )
+    (root / "child.csd").write_bytes(
+        (
+            'include "Data/StatDescriptions/base.csd"\r\n'
+            "no_description action_speed_-%\r\n"
+            "no_description map_summon_exploding_buff_storms\r\n"
+            'description\r\n 1 life\r\n 1\r\n # "Life {0}"\r\n'
+        ).encode("utf-16")
+    )
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path),
+        sequel=2,
+        share_includes=True,
+        read_options={"defer_descriptions": defer},
+    )
+    child = cache["child.csd"]
+    assert child.suppresses("action_speed_-%")
+    assert child.suppresses("map_summon_exploding_buff_storms")
+    assert child.get_translation(["action_speed_-%", "life"], [1, 2]) == ["Life 2"]
+    assert cache["base.csd"].get_translation(["action_speed_-%"], [1]) == ["Speed 1"]

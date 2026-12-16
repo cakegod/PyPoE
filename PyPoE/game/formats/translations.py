@@ -67,7 +67,7 @@ regex_lang = re.compile(r'^\s*lang "(?P<language>[\w ]+)"\s*$', re.MULTILINE)
 regex_tokens = re.compile(
     r'^(?:"(?P<header>.*)"$'
     r'|include "(?P<include>.*)"'
-    r"|no_description[ \t]*(?P<no_description>[\w+%]*)[ \t]*$"
+    r"|no_description[ \t]+(?P<no_description>\S+)[ \t]*\r?$"
     r"|(?P<description>description\s*(?P<identifier>\S*)\s*$))",
     re.MULTILINE,
 )

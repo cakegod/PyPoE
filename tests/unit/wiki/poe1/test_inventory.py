@@ -1,5 +1,7 @@
 """PoE 1 wiki comparisons must use the same local builders as offline exports."""
 
+import pytest
+
 from PyPoE.cli.contract import bulk_export
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export.context import DataContext
@@ -199,6 +201,54 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
         assert main_cli(job.argv) == 0
         [draft] = job.directory.iterdir()
         assert draft.read_bytes() == page.text.encode()
+
+
+def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
+    tmp_path, dat_tables, monkeypatch, capsys
+):
+    data = DataContext(str(tmp_path), Language("English"), game=1)
+    data.quantifiers = {}
+    data.rr = rows = dat_tables(data.specification)
+    groups = rows.add(
+        "PassiveSkillMasteryGroups.datc64",
+        {"Id": "Missing", "Art": None, "MasteryEffects": []},
+        {"Id": "Empty", "Art": {"InactiveIcon": ""}, "MasteryEffects": []},
+        {"Id": "Orphan", "Art": None, "MasteryEffects": []},
+        {"Id": "Valid", "Art": {"InactiveIcon": "Art/Snow.dds"}, "MasteryEffects": []},
+    )
+    rows.add(
+        "PassiveSkills.datc64",
+        *(
+            {"Id": group["Id"], "Name": "Winter", "MasteryGroup": group}
+            for group in groups
+            if group["Id"] != "Orphan"
+        ),
+    )
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *args, **kw: data)
+    job = bulk_export(
+        "mastery",
+        game=1,
+        data_dir=tmp_path,
+        language="English",
+        patch=None,
+        output_dir=tmp_path / "masteries",
+    )
+    with pytest.warns(UserWarning, match="icon") as warnings:
+        assert main_cli(job.argv) == 0
+    assert {str(w.message) for w in warnings} == {
+        "Missing mastery icon for Missing (Winter)",
+        "Missing mastery icon for Empty (Winter)",
+    }
+    assert "Orphan · No linked passive skill" in capsys.readouterr().err
+    fields = {
+        path.name: ArticleTemplate.read(path.read_text(), "Mastery").fields
+        for path in job.directory.iterdir()
+    }
+    assert fields == {
+        "mastery_Missing.txt": {"id": "Missing", "name": "Winter"},
+        "mastery_Empty.txt": {"id": "Empty", "name": "Winter"},
+        "mastery_Valid.txt": {"id": "Valid", "name": "Winter", "icon": "Snow"},
+    }
 
 
 def test_partial_skill_is_held_even_if_an_id_was_already_rendered(

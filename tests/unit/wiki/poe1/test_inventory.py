@@ -6,7 +6,7 @@ from PyPoE.export.context import DataContext
 from PyPoE.export.inventory import build_inventory
 from PyPoE.game.constants.poe1 import GEM_STYLES
 from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 
 
 def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, monkeypatch):
@@ -129,6 +129,76 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, m
         assert sorted(path.read_bytes() for path in request.directory.iterdir()) == sorted(
             page.text.encode() for page in inventory.pages[topic + "s"]
         )
+
+
+def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
+    tmp_path, dat_tables, monkeypatch
+):
+    data = DataContext(str(tmp_path), Language("English"), game=1)
+    data.quantifiers = {}
+    data.rr = rows = dat_tables(data.specification)
+    folder = tmp_path / "Metadata" / "StatDescriptions"
+    folder.mkdir(parents=True)
+    (folder / "passive_skill_stat_descriptions.csd").write_text(
+        'description\n 1 cold\n 1\n # "{0} cold"\n', encoding="utf-16"
+    )
+    cold = [{"Id": "cold"}]
+    rows.add("PassiveSkillTrees.dat64")
+    rows.add(
+        "PassiveSkills.datc64",
+        {
+            "Id": "Main",
+            "Name": "Winter",
+            "Stats": cold,
+            "StatsHardmode": cold,
+            "Stat1Value": 10,
+            "Stat1ValueHardmode": 0,
+            "PassiveSkillGraphId": 1,
+            "HasHardmodeAlternate": True,
+            "SkillPointsGranted": 0,
+            "SkillPointsGrantedHardmode": 0,
+            "Icon_DDSFile": "Art/Snow.dds",
+            "PassiveSkillBuffs": [],
+            "BuffsHardmode": [],
+        },
+    )
+    rows.add(
+        "AlternatePassiveSkills.datc64",
+        {
+            "Id": "Alt",
+            "Name": "Frost",
+            "StatsKeys": cold,
+            "Stat1Min": 0,
+            "Stat1Max": 7,
+            "AlternateTreeVersionsKey": {"Id": "Old"},
+            "DDSIcon": "Art/Frost.dds",
+            "PassiveType": [],
+            "RandomMin": 0,
+            "RandomMax": 0,
+        },
+    )
+    inventory = build_inventory(data, {"passives"}, tmp_path, "", debug=True)
+    assert not inventory.failures
+    main, alternate = inventory.pages["passives"]
+    assert ArticleTemplate.read(main.text, "Passive skill").fields["ruthless_stat1_value"] == "0"
+    assert (
+        ArticleTemplate.read(alternate.text, "Passive skill").fields.items()
+        >= {"alternate_tree": "Old", "stat1_min": "0", "stat1_max": "7"}.items()
+    )
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *args, **kw: data)
+    for page in (main, alternate):
+        job = bulk_export(
+            "passive",
+            game=1,
+            data_dir=tmp_path,
+            language="English",
+            patch=None,
+            output_dir=tmp_path / page.title.split(":")[1],
+            alternate=page == alternate,
+        )
+        assert main_cli(job.argv) == 0
+        [draft] = job.directory.iterdir()
+        assert draft.read_bytes() == page.text.encode()
 
 
 def test_partial_skill_is_held_even_if_an_id_was_already_rendered(

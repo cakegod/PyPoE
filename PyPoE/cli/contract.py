@@ -131,10 +131,10 @@ def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     """The first format is the editor default. No choices means no export."""
     _game(game)
     resource = RESOURCES.get(topic)
-    if not resource or game not in resource.games or not resource.topic or topic == "unique":
+    if not resource or game not in resource.games:
         return ()
-    if game == 1 and topic != "module":
-        return ("wikitext",) if topic in {"item", "mod"} else ()
+    if not resource.builder and topic not in {"gem", "module", "data"}:
+        return ()
     return resource.formats
 
 
@@ -148,7 +148,7 @@ def bulk_export(
     *,
     game: int,
     patch: str | None,
-    data_dir: str | Path,
+    data_dir: str | Path | None,
     output_dir: str | Path,
     language: str,
     format: str = "wikitext",
@@ -163,39 +163,44 @@ def bulk_export(
         raise ValueError(f"No bulk export for {topic} in PoE {game}.")
     if format not in formats:
         raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
+    if topic == "module" and module not in module_names(game):
+        raise ValueError(f"Choose a Lua module available for PoE {game}.")
+    if topic != "module" and module is not None:
+        raise ValueError("Only a module export accepts a module name.")
+    resource = RESOURCES[topic]
+    folder = local_path(output_dir, "output directory")
+    destination = ("--output-dir", str(folder))
+    if topic == "unique":
+        return BulkExport(
+            ("unique", "export", "--offline", "--all", "--format", format, *destination), folder
+        )
     if game == 2:
         _exact_patch(patch)
     elif patch is not None:
         PatchVersion(patch)
+    if data_dir is None:
+        raise ValueError("Choose a local game directory.")
     root = local_path(data_dir, "game directory")
-    folder = local_path(output_dir, "output directory")
     source = (*_option("--patch", patch if game == 2 else None), "--data-dir", str(root))
-    destination = ("--output-dir", str(folder))
-    profile = _option("--config", local_path(config, "profile") if config else None)
     if topic == "data":
         return BulkExport(
             ("table", "catalog", "--offline", *source, *destination), folder, folder / "tables.json"
         )
-    lang = ("--language", validate("language", language)) if game == 2 else ()
-    io_args = (*source, *lang, *destination)
-    if topic == "module":
-        if module not in module_names(game):
-            raise ValueError(f"Choose a Lua module available for PoE {game}.")
-        return BulkExport(
-            ("module", "export", "--offline", "--game", str(game), *profile, *io_args, module),
-            folder,
-        )
+    lang = game == 2 and resource.language
     return BulkExport(
         (
             topic,
             "export",
             "--offline",
-            "--all",
-            *profile,
+            *(("--all",) if not module else ()),
+            *_option("--config", local_path(config, "profile") if config else None),
             *(("--exclude-gems",) if game == 1 and topic == "item" else ()),
-            *(("--game", str(game)) if topic not in {"gem", "ascendancy"} else ()),
-            *(("--format", format) if topic != "gem" else ()),
-            *io_args,
+            *_option("--game", str(game) if len(resource.games) > 1 else None),
+            *_option("--format", format if len(formats) > 1 else None),
+            *source,
+            *_option("--language", validate("language", language) if lang else None),
+            *destination,
+            *((module,) if module else ()),
         ),
         folder,
         folder / "gems.json" if topic == "gem" else None,

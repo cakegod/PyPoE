@@ -734,7 +734,7 @@ def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui):
 
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press("end", "up")
+            await pilot.press("end")
             app.post_message(events.Paste("draft passive"))
             await pilot.pause()
             assert app.home.highlighted_option.id == "draft:passive"
@@ -747,9 +747,10 @@ def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui):
             assert isinstance(form, WikiTask) and form.export and form.topic == "passive"
             await pilot.press("escape")
             wiki = app.screen
-            assert isinstance(wiki, WikiUpdates) and wiki.actions.highlighted_option.id == "draft"
+            assert isinstance(wiki, WikiUpdates) and wiki.heading == "Export"
+            assert wiki.actions.highlighted_option.id == "draft:passive"
             await pilot.press("escape")
-            assert app.home.highlighted_option.id == "wiki"
+            assert app.home.highlighted_option.id == "export"
             previous = app.session.preferences()
             await pilot.press(*"contrast", "enter")
             menu = app.screen
@@ -944,7 +945,7 @@ def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, 
 
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press("end", "enter")
+            await pilot.press(*"cli reference", "enter")
             reference = app.screen
             assert isinstance(reference, CLIReference)
             assert reference.actions.option_count == len(list(_parser().command_index())) + 1
@@ -960,7 +961,9 @@ def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, 
             await pilot.press("escape", "home", "enter")
             assert "--offline" in app.screen.data
             await pilot.press("escape", "escape")
-            assert app.home.highlighted_option.id == "reference"
+            assert app.home.highlighted_option.id == "settings"
+            await pilot.press("enter", "end", "enter")
+            assert isinstance(app.screen, CLIReference) and not calls
 
     asyncio.run(exercise())
 
@@ -1081,9 +1084,9 @@ def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_match(u
                 assert len(rows) == len(set(rows))
                 expected[query] = rows
             assert expected["artwork"][0] == "artwork"
-            assert expected["draft"][0] == "draft" and "draft:gem" in expected["draft"]
+            assert expected["draft"][0] == "export" and "draft:gem" in expected["draft"]
             assert expected["compare"][0] == "compare" and "compare:gem" in expected["compare"]
-            await pilot.press("escape", "down", "tab", "enter")
+            await pilot.press("escape", "down", "down", "tab", "enter")
             wiki = app.screen
             assert isinstance(wiki, WikiUpdates)
             await pilot.press("slash")

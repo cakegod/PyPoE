@@ -41,18 +41,14 @@ from PyPoE.tui.wiki_updates import open_wiki, task_verb, wiki_destinations
 
 HOME = {
     "browse": ("Browse", "Local game resources", "search resources"),
-    "wiki": (
-        "Wiki",
-        "Drafts and comparisons",
-        "tools",
-    ),
+    "export": ("Export", "Save local drafts", "draft save generate"),
+    "wiki": ("Wiki", "Compare and review", "tools"),
     "data": (
         "Game data",
         "Builds and installations",
         "version build download verify folder cache install",
     ),
     "settings": ("Settings", "Language, contrast, account", "preferences"),
-    "reference": ("CLI reference", "Commands and examples", "help guide commands manual"),
 }
 
 
@@ -291,6 +287,8 @@ class Shell(TerminalApp):
             self.session.positions[self.session.source, "all"] = (term, 0)
         if key in HOME:
             self.home.section = key
+        elif key and key.startswith(("draft:", "module:")):
+            self.home.section = "export"
         elif key and key.startswith("setting:"):
             self.home.section = "settings"
         else:
@@ -317,7 +315,8 @@ class Shell(TerminalApp):
                 "Open a result to see its actions beside the preview.\n\n"
                 "Choose Game data to use a local folder or download a build. "
                 "Bundled unique items and table names work without setup.\n\n"
-                "Wiki can create local drafts and compare pages. Publishing needs separate approval."
+                "Export saves local drafts. Wiki compares pages and opens reviews. Publishing needs separate approval. "
+                "Settings includes the CLI reference."
             )
         self.push_screen(Readout("Help", shortcut_help(self.screen, text), kind="help"))
 
@@ -348,7 +347,7 @@ class Shell(TerminalApp):
                 self.navigate,
             )
             return
-        if key == "reference":
+        if key == "setting:reference":
             self.push_screen(CLIReference())
             return
         if key in ("data", "settings") or key.startswith("setting:"):

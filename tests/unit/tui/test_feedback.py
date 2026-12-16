@@ -192,7 +192,7 @@ def test_topic_badges_match_home_in_wiki_tools():
             column = check(app, 0, "gem", "Gems")
             assert check(app, 1, "item", "Base items") == column
             await pilot.press("escape")
-            await pilot.press(*"wiki tools", "enter", "down", "enter")
+            await pilot.press(*"wiki tools", "enter", "enter")
 
             for i, (kind, label) in enumerate(
                 [
@@ -206,9 +206,9 @@ def test_topic_badges_match_home_in_wiki_tools():
                 ]
             ):
                 assert check(app, i, kind, label) == column
-            await pilot.press("escape", "up", "enter")
+            await pilot.press("escape", "escape", "up", "enter")
             assert check(app, 0, "gem", "Gems") == column
-            await pilot.press("escape", *"compare gem")
+            await pilot.press("escape", "down", "enter", *"compare gem")
             assert check(app, 0, "gem", "Compare gems") == column
 
     asyncio.run(exercise())
@@ -259,12 +259,12 @@ def test_home_sections_reclaim_space_before_scrolling():
         async with app.run_test(size=(140, 38)) as pilot:
             assert [o.id for o in app.home.options] == [
                 "browse",
+                "export",
                 "wiki",
                 "data",
                 "settings",
-                "reference",
             ]
-            await pilot.press("end", "up")
+            await pilot.press("end")
             for size in [(128, 40), (102, 30), (120, 36)]:
                 await pilot.resize_terminal(*size)
                 await pilot.pause()
@@ -272,7 +272,7 @@ def test_home_sections_reclaim_space_before_scrolling():
                 assert "Settings" in screen_text(app)
                 if size[1] >= 22:
                     assert app.home.virtual_size.height <= app.home.size.height
-                    assert "CLI reference" in screen_text(app)
+                    assert "Export" in screen_text(app)
             await pilot.press(*"offline wiki copies")
             assert app.home.highlighted_option and app.home.highlighted_option.id == "copies"
 
@@ -293,7 +293,7 @@ def test_navigation_keeps_absolute_label_columns(size):
             column = position("Browse")
             await pilot.press(*"wiki tools", "enter")
             assert position("Wiki") == title
-            assert position("Save local drafts") == column
+            assert position("Compare pages") == column
             await pilot.press("escape", *"compare gem", "enter")
             assert position("Compare gems") == title
             assert position("Article matching") == column
@@ -409,10 +409,10 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                 for i, (kind, label) in enumerate(
                     (
                         ("browse", "Browse"),
+                        ("export", "Export"),
                         ("wiki", "Wiki"),
                         ("data", "Game data"),
                         ("settings", "Settings"),
-                        ("reference", "CLI reference"),
                     )
                 ):
                     row = app.home.render_line(i).text

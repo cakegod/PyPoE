@@ -39,6 +39,7 @@ def settings_rows(offline: bool) -> list[tuple[str, str, str]]:
         ("account", "Wiki account", "settings bot login credentials sign in"),
         ("icons", "Icons", "settings unicode font symbols"),
         ("artwork_bundles", "Game bundles", "settings artwork downloads local cdn"),
+        ("reference", "CLI reference", "help guide commands manual"),
     ]
     return [row for row in rows if not offline or row[0] not in {"account", "artwork_bundles"}]
 
@@ -144,6 +145,7 @@ class Manage(ModalScreen[None]):
             else "Signed out",
             "icons": ICON_STYLES[self.session.icons],
             "artwork_bundles": self.session.artwork_bundle_label,
+            "reference": "Commands and examples",
         }[key]
         return navigation_label(key, self.labels[key].ljust(self.column), plain_text(value))
 
@@ -323,7 +325,11 @@ class Manage(ModalScreen[None]):
                 if action == "save":
                     self.action_save()
                     return
-                if action == "account":
+                if action == "reference":
+                    from PyPoE.tui.reference import CLIReference
+
+                    self.app.push_screen(CLIReference())
+                elif action == "account":
                     self.open_account()
                 elif action == "artwork_bundles":
                     self.session.artwork_download = not self.session.artwork_download

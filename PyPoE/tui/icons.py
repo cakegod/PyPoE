@@ -68,6 +68,7 @@ ICONS = {
 # Rails are line art in the list padding, not icons in the label gutter.
 RAILS = {"focus": "▌", "selected": "┆"}
 ALIASES = {
+    "export": "draft",
     "artwork": "icons",
     "artwork_bundles": "download",
     "preview": "retry",

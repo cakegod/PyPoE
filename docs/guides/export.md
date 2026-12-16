@@ -65,7 +65,7 @@ pypoe tui
 pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data --language English
 ```
 
-**Home.** Choose **Browse**, **Wiki**, **Game data**, **Settings** or **CLI reference**.
+**Home.** Choose **Browse**, **Export**, **Wiki**, **Game data** or **Settings**.
 Use **↑↓** to move and **Enter** to open. Start typing anywhere on Home.
 Try `Widowhail` to find an item, `draft passive` to prepare local drafts,
 or `language` to open the language picker. Search for `icons` to jump to
@@ -79,7 +79,7 @@ If a task and a resource share a name, choose **All resources** at the
 end of the list. Without a local PoE 2 build this searches bundled uniques
 and table schemas. Resize to at least 102 columns by 30 rows to interact.
 **Esc** clears a filter or goes back, **F1** shows help and **Ctrl+Q** quits.
-**CLI reference** shows commands without running them.
+Open **Settings → CLI reference** or type `cli reference` on Home to read command help without running anything.
 
 If you saved a Wiki account in the OS keyring, the TUI signs in automatically
 at startup unless you use `--offline`. Comparisons and downloads [reuse the
@@ -175,7 +175,7 @@ confirmed save or download. For scripts and pipes use the CLI directly.
 
 ### Export a whole topic
 
-Use **Game data** to choose a local build. Open **Wiki → Save local drafts**
+Choose a local build in **Game data** or use the bundled unique item snapshot. Open **Export**
 and choose a topic. Type `draft passive` or `export packs` on Home or in
 Wiki to go straight to an export. Check the build and
 language. **Details** shows full paths. Select **Format** and press **Enter**
@@ -189,8 +189,14 @@ to switch formats where available.
 | Passive skills | Wikitext or Lua | `passive` |
 | Areas | Wikitext or Lua | `area` |
 | Ascendancies | Wikitext or Lua | `ascendancy` |
+| Unique items | Wikitext or Lua from the bundled snapshot | `unique` |
+| Skills, monsters | Wikitext or Lua | Local only |
 | Lua modules | One or more Lua drafts per named exporter | `module` |
 | Game tables | Lua catalog, data pages and `tables.json` | `data` |
+
+The PoE 1 menu also offers masteries, Incursion rooms and map items. Select a
+named module to see the Lua exporters available for that game. The terminal
+uses your saved language for commands without a language option.
 
 Accept the suggested new folder or select **New folder** to change it, then select **Save drafts**.
 The browser shows where it saved the files and any errors. For gems and

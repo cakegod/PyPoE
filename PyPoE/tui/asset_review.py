@@ -23,6 +23,7 @@ from PyPoE.cli.commands.wiki_assets import apply_assets, load_plan, read_image
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel
 from PyPoE.tui.controls import Confirm, DiscardMarks, Document, MarkableMatches, ReviewActions
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
+from PyPoE.tui.icons import icon_style
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import count_text
 from PyPoE.tui.session import PublisherLogin
@@ -165,6 +166,8 @@ class AssetReview(Screen):
         yield self.keys
 
     def on_mount(self):
+        self.icons = icon_style()
+        self.theme = self.app.theme
         context = []
         if self.saved:
             context.append("Saved preview · Not refreshed")
@@ -181,6 +184,16 @@ class AssetReview(Screen):
         self.filter()
         if not self.rows and self.notes:
             self.actions.focus()
+
+    def on_screen_resume(self):
+        if not self.is_mounted:
+            return
+        if self.icons != icon_style() or self.theme != self.app.theme:
+            self.icons = icon_style()
+            self.theme = self.app.theme
+            self.header.refresh_icon()
+            self.status.refresh()
+            self.filter()
 
     def state(self, row):
         return "verified" if row["name"] in self.verified else row["status"]

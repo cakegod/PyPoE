@@ -15,6 +15,7 @@ from PyPoE.cli.arguments import single_value
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
+from PyPoE.tui.icons import icon_style
 from PyPoE.tui.readout import plain_text
 
 if TYPE_CHECKING:
@@ -141,6 +142,8 @@ class Choices(Screen):
     help_text = "A filter can match several words in any order. Clearing it restores the previous selection."
 
     def compose(self) -> ComposeResult:
+        self.icons = icon_style()
+        self.theme = self.app.theme
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
         self.actions = ChoiceList(id="actions", classes="inline-actions", markup=False)
@@ -226,6 +229,15 @@ class Choices(Screen):
         raise NotImplementedError
 
     def on_mount(self) -> None:
+        self.refresh_choices()
+
+    def on_screen_resume(self) -> None:
+        if self.icons == icon_style() and self.theme == self.app.theme:
+            return
+        self.icons = icon_style()
+        self.theme = self.app.theme
+        self.header.refresh_icon()
+        self.status.refresh()
         self.refresh_choices()
 
     def action_search(self) -> None:

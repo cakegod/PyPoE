@@ -25,7 +25,13 @@ from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.app import _literal, _names
 from PyPoE.tui.choices import ChoiceList, matches_query
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label, resource_label
+from PyPoE.tui.chrome import (
+    CommandLabel,
+    HeaderLine,
+    navigation_label,
+    resource_label,
+    semantic_color,
+)
 from PyPoE.tui.controls import Confirm, Document, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.gem_reader import coalesce
@@ -43,7 +49,7 @@ if TYPE_CHECKING:
 
 
 @lru_cache(maxsize=256)
-def _label(kind: str, label: str, width: int, _icons: str):
+def _label(kind: str, label: str, width: int, _icons: str, _color: str):
     row = navigation_label(kind, label)
     return Content.assemble(row.badge, " ", row.text).truncate(max(1, width), ellipsis=True)
 
@@ -69,7 +75,8 @@ class SearchRow(Visual):
         return container_width
 
     def render_strips(self, width, height, style, options):
-        return _label(self.kind, self.label, width, icon_style()).render_strips(
+        color = semantic_color(self.kind)
+        return _label(self.kind, self.label, width, icon_style(), color).render_strips(
             width, 1, style, options
         )[:1]
 
@@ -223,9 +230,11 @@ class Browser(Screen[None]):
             self.remember()
             self.reload(position=self.app.session.positions[self.key])
             return
-        if self.icons != icon_style():
+        if self.icons != icon_style() or self.theme != self.app.theme:
             self.icons = icon_style()
+            self.theme = self.app.theme
             self.header.refresh_icon()
+            self.status.refresh()
             selected = self.matches.highlighted
             self.matches.set_options(map(self.option_for, self.filtered))
             self.matches.highlighted = selected
@@ -241,6 +250,7 @@ class Browser(Screen[None]):
                 self.app.gems.invalidate()
         self.generation += 1
         self.icons = icon_style()
+        self.theme = self.app.theme
         self.show_results()
         self.rows.clear()
         self.loaded = False

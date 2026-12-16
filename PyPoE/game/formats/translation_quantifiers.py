@@ -1,7 +1,7 @@
 """Data-dependent translation quantifiers shared by both games."""
 
 from decimal import ROUND_HALF_UP, Decimal
-from functools import partial
+from functools import cached_property, partial
 
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.translations import (
@@ -151,6 +151,34 @@ _POE2 = {
 }
 
 
+class _IndexedChoice(TranslationQuantifier):
+    """Single rolls name an entry. A range selects one of several named effects."""
+
+    def __init__(self, name, label, rows):
+        self.label = label
+        self.rows = rows
+        super().__init__(id=name, handler=self.select)
+
+    @cached_property
+    def names(self):
+        names = {}
+        for index, name in self.rows():
+            if not name or index in names:
+                raise ValueError(f"{self.id}: missing or duplicate choice {index}")
+            names[index] = name
+        if sorted(names) != list(range(1, len(names) + 1)):
+            raise ValueError(f"{self.id}: incomplete choice index")
+        return names
+
+    def select(self, value):
+        if value not in self.names:
+            raise ValueError(f"{self.id}: unknown choice {value}")
+        return self.names[value]
+
+    def range_format(self, value, custom_formatter=None):
+        return self.label
+
+
 def install_data_dependant_quantifiers(relational_reader: RelationalReader):
     """Bind the applicable quantifiers without loading their tables."""
     constants = relational_reader.specification.constants
@@ -180,26 +208,33 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
                 placeholder="<Soul Core>",
             )
 
-            def indexable_monster_mod_name(row: int) -> str:
-                try:
-                    return relational_reader["Mods.dat64"].table_data[row]["Name"]
-                except (IndexError, KeyError, TypeError):
-                    return "<Monster Mod>"
+            def monster_mods():
+                mods = relational_reader["Mods.dat64"].table_data
+                for entry in relational_reader["IndexableMonsterMods.dat64"]:
+                    index = entry["ModsRow"]
+                    if not 0 <= index < len(mods):
+                        raise ValueError(f"Unknown monster modifier row {index}")
+                    mod = mods[index]
+                    yield entry["Index"], mod["Id"] if mod["Name"] == "TBD" else mod["Name"]
 
-            for quantifier_id in (
-                "headhunter_indexable_monster_mod_name",
-                "lesser_affinity",
-                "medium_affinity",
-                "greater_affinity",
+            _IndexedChoice(
+                "headhunter_indexable_monster_mod_name", "a specific Monster Modifier", monster_mods
+            )
+
+            def affinities(tier):
+                for entry in relational_reader["Affinities.dat64"]:
+                    if entry["AffinityTier"]["Id"] == tier:
+                        yield entry["Unknown0"], entry["Id"]
+
+            # Affinity indices restart at one in each tier. The middle tier's
+            # internal key is Medium, while all of its display names use Moderate.
+            for tier, label in (
+                ("Lesser", "Lesser"),
+                ("Medium", "Moderate"),
+                ("Greater", "Greater"),
             ):
-                TQRelationalData(
-                    id=quantifier_id,
-                    relational_reader=relational_reader,
-                    table="IndexableMonsterMods.dat64",
-                    index_column="Index",
-                    value_column="ModsRow",
-                    format_value=indexable_monster_mod_name,
-                    placeholder="<Monster Mod>",
+                _IndexedChoice(
+                    f"{tier.lower()}_affinity", f"a {label} Affinity", partial(affinities, tier)
                 )
 
             TQRelationalData(

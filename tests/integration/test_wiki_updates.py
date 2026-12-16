@@ -305,6 +305,11 @@ def test_pinned_mod_release(client, tmp_path):
     assert buff["granted_buff_id"] == "archnemesis_arcane_enchanted"
     assert buff["granted_buff_value"] == "0"
     assert "Hidden" in mods["ExpeditionMonsterModRuneFire"].text
+    for tier in ("Lesser", "Moderate", "Greater"):
+        jewel = mods[f"UniqueConquerorJewel{tier}Affinity1"]
+        assert not jewel.hold and f"Grants a {tier} Affinity" in jewel.text
+    steal = mods["HeadhunterCorruptionRandomAzmerianSpirit"]
+    assert not steal.hold and "When stealing a specific Monster Modifier" in steal.text
     assert not any("<rgb(" in page.text or "<<ExpedRune" in page.text for page in mods.values())
 
     expected = strength.text.replace("}}", "|tier_text = Editor's choice\n}}") + "\nHistory."

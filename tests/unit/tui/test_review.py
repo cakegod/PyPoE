@@ -316,6 +316,42 @@ def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
     asyncio.run(exercise())
 
 
+def test_history_rejects_symlinked_reports_root(shell, tmp_path):
+    from textual.widgets import Input
+
+    from PyPoE.tui.wiki_library import History
+
+    root = shell.session.reports
+    comparison(root, "original")
+    target = tmp_path / "target reports"
+    comparison(target, "target")
+    link = tmp_path / "linked reports"
+    link.symlink_to(target, target_is_directory=True)
+    history = History()
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(history)
+            await pilot.pause()
+            assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
+            await pilot.press("end", "enter")
+            shell.screen.query_one(Input).value = str(link)
+            await pilot.press("enter")
+            await pilot.pause()
+            assert shell.screen is history and history.root == root
+            assert history.status.has_class("error") and "not a link" in str(history.status.content)
+            assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
+            moved = tmp_path / "moved reports"
+            root.rename(moved)
+            root.symlink_to(target, target_is_directory=True)
+            history.scan()
+            await pilot.pause()
+            assert not history.files and not history.rows
+            assert history.actions.option_count == 1
+
+    asyncio.run(exercise())
+
+
 def test_theme_change_refreshes_history_cached_labels(shell):
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot

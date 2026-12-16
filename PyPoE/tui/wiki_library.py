@@ -324,6 +324,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     def collect_rows(self) -> None:
         self.kinds: dict[str, str] = {}
         self.labels.clear()
+        if self.root.is_symlink():
+            return
         runs = []
         for report in self.root.glob("*/*/report.json"):
             folder = report.parent
@@ -396,6 +398,9 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
 
     def set_root(self, path: Path | None) -> None:
         if path is not None:
+            if path.is_symlink():
+                self.problem("Choose a reports folder that is not a link.")
+                return
             if not path.is_dir():
                 self.problem("Choose the reports folder containing game versions.")
                 return

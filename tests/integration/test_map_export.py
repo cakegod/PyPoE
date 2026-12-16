@@ -319,6 +319,26 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
     refused = exporter_cli("wiki", "review", folder, "--approve-all")
     assert refused.returncode and not list(folder.glob("approval*.json"))
 
+    # A saved subset rechecks only the selected series and Lua, with no second proposal for maps.
+    selected = [row for row in review.changes if row.topic == "atlas-nodes"]
+    marks = review.save_selection(selected)
+    result = exporter_cli(
+        *args,
+        "--topic",
+        "atlas",
+        "--run-id",
+        "selected",
+        "--marks",
+        marks.path,
+        "--marks-sha256",
+        marks.digest,
+    )
+    assert result.returncode == 0, result.stderr
+    recheck = Review.read(folder.parent / "selected")
+    assert recheck.completed and recheck.report["generated"] == {"atlas-nodes": 1}
+    [row] = recheck.changes
+    assert row.digest == selected[0].digest
+
 
 def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     map_patch, poe1_tables, exporter_cli, tmp_path

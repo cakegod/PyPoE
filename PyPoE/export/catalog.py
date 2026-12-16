@@ -288,3 +288,4 @@ ARTWORK_TOPICS = {
     game: frozenset(r.topic for r in RESOURCES.values() if game in r.artwork) for game in BOTH
 }
 LUA_TOPICS = frozenset(r.topic for r in RESOURCES.values() if r.formats == LUA)
+RECHECK_TOPICS = ARTICLE_TOPICS | (LUA_TOPICS - {"data"})

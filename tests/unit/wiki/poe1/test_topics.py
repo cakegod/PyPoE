@@ -64,6 +64,9 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path):
     saved = review.save_selection(review.changes)
     with pytest.raises(ValueError, match="supported"):
         Selection.read(saved.path, topics, create=True, site=POE2)
+    lua = review.save_selection([row for row in review.changes if row.topic == "modules"])
+    with pytest.raises(ValueError, match="different wiki"):
+        Selection.read(lua.path, {"modules"}, create=True, site=POE2)
     approval = approve(review, review.changes)
     assert read_approval(approval.path, approval.digest).selection.site == POE1
     assert approval.limit == approval.creates == len(pages)

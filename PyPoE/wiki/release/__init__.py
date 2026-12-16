@@ -7,9 +7,9 @@ from pathlib import Path
 from uuid import uuid4
 
 from PyPoE.export.catalog import (
-    ARTICLE_TOPICS,
     ARTWORK_TOPICS,
     MODULES,
+    RECHECK_TOPICS,
     SCOPES,
     SERIES_TOPICS,
     comparisons,
@@ -119,9 +119,9 @@ class Comparison:
                 "Compare artwork with --live and at least one --page, --draft or --mapping."
             )
         if (self.marks is None) != (self.marks_digest is None) or (
-            self.marks and not topics <= ARTICLE_TOPICS
+            self.marks and not topics <= RECHECK_TOPICS
         ):
-            raise ValueError("Choose saved article marks and their SHA-256 together.")
+            raise ValueError("Choose saved page marks and their SHA-256 together.")
         if self.marks_digest is not None:
             review_digest(self.marks_digest)
         return topics, next(iter(scopes), None)

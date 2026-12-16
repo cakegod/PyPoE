@@ -279,6 +279,17 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
         "modules": ("minimap",),
     }
     review = wiki.compare(**options)
+    selected = [row for row in review.changes if row.topic == "modules"]
+    marks = review.save_selection(selected)
+    recheck = wiki.compare(
+        run_id="checked",
+        marks=marks.path,
+        marks_digest=marks.digest,
+        topics=("module",),
+        modules=("minimap",),
+    )
+    assert [row.title for row in recheck.changes] == [POE1.normalize(titles[-1])[0]]
+    assert recheck.report["modules"] == ["minimap"]
     approval = approve(review, review.changes)
     assert approval.creates == 3 and wiki.publish(approval) == 0
     assert wiki.build.call_args.kwargs["modules"] == ("minimap",)

@@ -202,6 +202,28 @@ def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, status):
     review_view(shell, tmp_path, check, status=status)
 
 
+def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.manage import Manage
+    from PyPoE.tui.review import row_glyph
+
+    async def check(pilot, screen):
+        nerd = icon_slot(row_glyph(PublicationStatus.PUBLISHED))
+        assert nerd in screen.results.render_line(0).text
+        await pilot.press("f2")
+        menu = shell.screen
+        assert isinstance(menu, Manage) and menu.settings
+        menu.actions.highlighted = menu.actions.get_option_index("icons")
+        await pilot.press("enter", "enter", "end", "enter")
+        await pilot.pause()
+        assert shell.screen is screen and shell.session.icons == "minimal"
+        minimal = icon_slot(row_glyph(PublicationStatus.PUBLISHED))
+        assert minimal != nerd
+        assert minimal in screen.results.render_line(0).text
+
+    review_view(shell, tmp_path, check, status=PublicationStatus.PUBLISHED)
+
+
 def test_bad_plan_does_not_hide_earlier_diffs(tmp_path):
     folder = comparison(tmp_path)
     plan = folder / "plan.jsonl"

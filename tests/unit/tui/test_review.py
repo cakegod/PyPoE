@@ -164,7 +164,7 @@ def test_publication_summary_names_saved_with_errors(statuses, expected, level):
 
 
 def test_every_publication_status_has_an_explicit_glyph():
-    from PyPoE.tui.review import row_glyph
+    from PyPoE.tui.review import _ROW_GLYPHS, row_glyph
 
     expected = {
         PublicationStatus.PUBLISHED: "success",
@@ -176,6 +176,9 @@ def test_every_publication_status_has_an_explicit_glyph():
         PublicationStatus.FAILED: "error",
     }
     assert {status: row_glyph(status) for status in PublicationStatus} == expected
+    assert {status.casefold() for status in PublicationStatus} <= _ROW_GLYPHS.keys()
+    assert row_glyph("published") == "success"
+    assert row_glyph("saved with errors") == "error"
     assert row_glyph("Update") == "changed"
     assert row_glyph("Needs art") == "warning"
     assert row_glyph("Unknown") == "error"

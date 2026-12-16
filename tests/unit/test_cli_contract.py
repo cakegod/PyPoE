@@ -203,6 +203,11 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path, game):
                 assert ("--language" in job.argv) == (game == 2 and resource.language)
                 assert ("--data-dir" in job.argv) != bundled
                 assert ("--patch" in job.argv) == (game == 2 and not bundled)
+                if topic == "gem" and game == 1:
+                    assert formats == RESOURCES["item"].formats and job.report is None
+                    assert job.argv[:2] == ("item", "export")
+                    assert args.item_class_id == ["Active Skill Gem", "Support Skill Gem"]
+                    assert not args.all and not args.exclude_gems
                 if module:
                     assert args.module == module
 
@@ -221,7 +226,7 @@ def test_bulk_export_uses_exact_local_files(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     "options",
     [
-        {"game": 1},
+        {"game": 1, "topic": "ascendancy"},
         {"format": "lua"},
         {"topic": "item", "format": "zip"},
         {"topic": "publish"},

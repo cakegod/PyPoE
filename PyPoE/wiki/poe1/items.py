@@ -23,11 +23,10 @@ from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, t
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, poe1_component
-from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1 import GEM_CLASSES, parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.selection import Row
 
-GEM_CLASSES = ("Active Skill Gem", "Support Skill Gem")
 GEM_OVERLAYS = {
     constants.GEM_STYLES.TRARTHAN: "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
     constants.GEM_STYLES.EXCEPTIONAL: "Art/2DItems/Gems/Overlays/ExceptionalSupportGemOverlay.dds",

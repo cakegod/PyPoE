@@ -54,8 +54,6 @@ def _command(game: int, module: str, name: str, action: str):
 RESOURCES = {
     "gem": Resource(
         "gems",
-        games=(2,),
-        wiki_games=BOTH,
         formats=TEXT,
         topic="gems",
         template="Item",

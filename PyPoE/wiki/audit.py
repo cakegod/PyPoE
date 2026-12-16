@@ -15,6 +15,7 @@ from PyPoE.game.source.manifest import sha256
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI, sign_in_reader
 from PyPoE.wiki.job_api import JobAPI
+from PyPoE.wiki.poe1 import GEM_CLASSES as POE1_GEMS
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_CLASSES, GEM_FORMAT, GEM_ITEM_CLASSES, flat_gem
 from PyPoE.wiki.poe2.publishing.article_review import HISTORICAL
@@ -105,8 +106,6 @@ def review(page: Snapshot, site: Site = POE2) -> Review:
             if not fields.get("base_item_id"):
                 required.append("metadata_id")
             if site.game == 1:
-                from PyPoE.wiki.poe1.items import GEM_CLASSES as POE1_GEMS
-
                 if fields.get("class_id") in POE1_GEMS:
                     topic = "gems"
                     required.append("skill_id")

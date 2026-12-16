@@ -1,5 +1,7 @@
 """PoE 1 wiki comparisons must use the same local builders as offline exports."""
 
+from PyPoE.cli.contract import bulk_export
+from PyPoE.cli.frontend import main_cli
 from PyPoE.export.context import DataContext
 from PyPoE.export.inventory import build_inventory
 from PyPoE.game.constants.poe1 import GEM_STYLES
@@ -7,7 +9,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.poe2.article import article_fields
 
 
-def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables):
+def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, monkeypatch):
     data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
     data.quantifiers = {}
     data.rr = rows = dat_tables(data.specification)
@@ -17,11 +19,16 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables):
     ordinary = "Metadata/Items/Gems/SkillGemPrism"
     vaal = "Metadata/Items/Gems/SkillGemVaalPrism"
 
+    classes = rows.add(
+        "ItemClasses.dat64",
+        *({"Id": name} for name in ("Active Skill Gem", "Support Skill Gem", "Other")),
+    )
+
     def item(name, key, kind="Active Skill Gem"):
         return {
             "Id": key,
             "Name": name,
-            "ItemClassesKey": {"Id": kind},
+            "ItemClassesKey": classes.index["Id"][kind][0],
             "Width": 1,
             "Height": 1,
             "InheritsFrom": "Base",
@@ -107,6 +114,21 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables):
     )
     assert not selected.failures
     assert selected.pages == {"gems": [gems[1]]}
+
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *args, **kw: data)
+    for topic in ("gem", "item"):
+        request = bulk_export(
+            topic,
+            game=1,
+            data_dir=tmp_path,
+            language="English",
+            patch=None,
+            output_dir=tmp_path / topic,
+        )
+        assert main_cli(request.argv) == 0
+        assert sorted(path.read_bytes() for path in request.directory.iterdir()) == sorted(
+            page.text.encode() for page in inventory.pages[topic + "s"]
+        )
 
 
 def test_partial_skill_is_held_even_if_an_id_was_already_rendered(

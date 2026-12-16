@@ -8,9 +8,9 @@ from PyPoE.game.constants.poe1 import GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
 from PyPoE.wiki.assets import Artwork, by_id, skill_art
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
+from PyPoE.wiki.poe1 import GEM_CLASSES
 from PyPoE.wiki.poe1.incursion import room_image
 from PyPoE.wiki.poe1.items import (
-    GEM_CLASSES,
     GemAttribute,
     ItemsParser,
     card_art,

@@ -15,7 +15,6 @@ from textual.widgets.option_list import Option
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.tui.app import Runner, save_result
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.choices import ActionMenu, matches_query, ranked_choices
 from PyPoE.tui.chrome import (
@@ -30,6 +29,7 @@ from PyPoE.tui.controls import Confirm, DiscardMarks, Matches, TerminalApp
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
 from PyPoE.tui.manage import Manage, settings_rows
+from PyPoE.tui.preview import Runner, save_result
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.reference import CLIReference

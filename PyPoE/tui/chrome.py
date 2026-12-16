@@ -240,7 +240,7 @@ HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; 
 SHELL_CSS = """
 $line: #485466;
 $bronze: #66758a;
-Screen, ModalScreen, TaskBrowser {
+Screen, ModalScreen {
     background: $background; color: $foreground; padding: 0 1;
     scrollbar-size: 1 1; scrollbar-background: $background; scrollbar-color: $line;
 }

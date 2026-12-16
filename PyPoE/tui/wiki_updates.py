@@ -15,7 +15,6 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.cli.resources import RESOURCES
-from PyPoE.tui.app import _literal
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
@@ -29,6 +28,7 @@ from PyPoE.tui.chrome import (
 from PyPoE.tui.controls import Confirm, Matches
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
+from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress

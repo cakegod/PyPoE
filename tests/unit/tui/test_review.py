@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from PyPoE.wiki.release.review import Decision, PublicationStatus, Review
+from PyPoE.wiki.sites import POE1, POE2
 
 from . import action_label, highlighted, rendered_color, toggle_setting
 
@@ -413,23 +414,55 @@ def test_theme_change_refreshes_history_cached_labels(shell):
     asyncio.run(exercise())
 
 
-def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell):
+def test_history_only_opens_reviews_from_the_selected_site(shell):
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.wiki_library import History
+
+    session = shell.session
+    session.source = replace(session.source, game=1)
+    root = POE1.state(session.reports)
+    expected = comparison(root, game=1, site=POE1.api)
+    comparison(root, "legacy")
+    comparison(root, "foreign", game=1, site=POE2.api)
+    comparison(session.reports, "other", game=2, site=POE2.api)
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            history = History()
+            await shell.push_screen(history)
+            assert history.root == root
+            assert list(history.files.values()) == [(expected, None)]
+            await pilot.press("enter")
+            await shell.workers.wait_for_complete()
+            assert isinstance(shell.screen, ReviewScreen)
+            assert shell.screen.selectable
+            assert shell.screen.review.directory == expected
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("site", [POE1, POE2])
+def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell, site):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin
 
     session = shell.session
+    session.source = replace(session.source, game=site.game)
     session.offline = False
-    session.reader = ReaderLogin("Test@Bot", "dummy", 500, frozenset({"edit"}))
+    session.reader = ReaderLogin("Test@Bot", "dummy", 500, frozenset({"edit"}), game=site.game)
     job = contract.release_preview(
         "mod",
         patch=BUILD,
+        game=site.game,
         data_dir=session.source.directory(),
         state_dir=session.reports,
         live=True,
     )
-    folder = comparison(session.reports, job.directory.name, count=40)
+    folder = comparison(
+        site.state(session.reports), job.directory.name, count=40, game=site.game, site=site.api
+    )
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, preview=job, marked=set(review.changes))
 
@@ -441,7 +474,7 @@ def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell):
             dialog = shell.screen
             assert isinstance(dialog, PublishBatch)
             visible = "\n".join(s.text for s in dialog._compositor.render_strips())
-            for expected in ("www.poe2wiki.net", "Test@Bot", BUILD, "40 articles", "Mod 000"):
+            for expected in (f"www.{site.domain}", "Test@Bot", BUILD, "40 articles", "Mod 000"):
                 assert expected in visible
             await pilot.press("pagedown")
             await pilot.pause()

@@ -48,6 +48,15 @@ class Site:
         return "PoE2Wiki" if self.game == 2 else "PoEWiki"
 
     @property
+    def live(self) -> str:
+        return "Live " + self.label
+
+    def owns_report(self, report: Mapping) -> bool:
+        """Only legacy PoE 2 previews can lack a game and an endpoint."""
+        game = report.get("game", 2)
+        return type(game) is int and game == self.game and report.get("site", POE2.api) == self.api
+
+    @property
     def origin(self) -> str:
         return "https://www." + self.domain
 

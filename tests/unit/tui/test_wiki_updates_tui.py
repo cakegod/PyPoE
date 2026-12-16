@@ -628,6 +628,37 @@ def test_wiki_search_help_and_validation(editor, tmp_path):
     asyncio.run(exercise())
 
 
+def test_import_poe1_copy_preserves_masteries_and_uses_its_own_folder(editor, tmp_path):
+    from PyPoE.tui.wiki_library import WikiCopies, metadata
+    from PyPoE.wiki.sites import POE1
+
+    app, calls = editor
+    previous = app.session.source
+    app.session.source = Source(1, tmp_path, "3.30.0.9.2")
+    path = tmp_path / "masteries.jsonl"
+    page = Snapshot("Mastery:Focus", 1, 2, "{{Mastery|id=Focus}}", "2025-01-01T10:00:00Z", 10000)
+    path.write_text(json.dumps(asdict(page)) + "\n")
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            copies = WikiCopies()
+            await app.push_screen(copies)
+            copies.start(path)
+            await app.write_task
+            await pilot.pause()
+            [argv] = calls
+            assert argv[argv.index("--game") + 1] == "1"
+            assert copies.root == tmp_path / "wiki-copies" / POE1.domain
+            [saved] = copies.files.values()
+            assert metadata(saved.parent)["wiki"] == POE1.api
+            await pilot.press("enter")
+            assert app.session.wiki_copy == saved
+            app.session.source = previous
+            assert app.session.wiki_copy is None
+
+    asyncio.run(exercise())
+
+
 def test_import_copy_and_compare_without_pasting_internal_paths(editor, tmp_path):
     from textual.widgets import Input
 

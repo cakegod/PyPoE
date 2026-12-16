@@ -49,7 +49,7 @@ class Artwork(AppearanceScreen):
     """
     help_text = (
         "Supply one or more wiki titles separated by |, a draft file or folder, or a JSON object mapping PNG filenames to Art/...dds paths. "
-        "Checking reads live wiki filenames and compares them with English client PNGs. Settings → Game bundles controls downloads from the PoE 2 CDN. "
+        "Checking reads live wiki filenames and compares them with English client PNGs. Settings → Game bundles controls downloads from the game CDN. "
         "Each check appears in Review history. Open saved to browse an older plan.json offline. No uploads happen here."
     )
 
@@ -64,8 +64,9 @@ class Artwork(AppearanceScreen):
 
     def compose(self) -> ComposeResult:
         offline = self.app.session.offline
+        self.site = self.app.session.source.site
         if self.proposed:
-            self.help_text = "Check artwork reads PoE2Wiki for the listed drafts. No uploads. If the check fails, retry here or return to change the selection. Settings → Game bundles controls downloads."
+            self.help_text = f"Check artwork reads {self.site.label} for the listed drafts. No uploads. If the check fails, retry here or return to change the selection. Settings → Game bundles controls downloads."
         elif offline:
             self.help_text = "Enter a saved artwork folder or its plan.json file to preview local PNGs. No wiki access or uploads offline."
         self.header = HeaderLine("Open saved artwork" if offline else "Check artwork", "wiki")
@@ -144,7 +145,7 @@ class Artwork(AppearanceScreen):
             self.status.show("Offline · Preview saved PNGs without wiki access.")
         else:
             self.titles.focus()
-            self.status.show("Read PoE2Wiki and save a local preview. No uploads.")
+            self.status.show(f"Read {self.site.label} and save a local preview. No uploads.")
         self.update_keys()
 
     def on_descendant_focus(self):
@@ -181,7 +182,7 @@ class Artwork(AppearanceScreen):
     def refresh_actions(self):
         session = self.app.session
         if self.proposed:
-            self.policy.update(f"PoE2Wiki · {session.artwork_bundle_label} · No uploads")
+            self.policy.update(f"{self.site.label} · {session.artwork_bundle_label} · No uploads")
             if self.controls.option_count:
                 self.controls.set_options([self._retry_option()])
                 self.controls.restore("check")
@@ -261,10 +262,12 @@ class Artwork(AppearanceScreen):
                     if self.proposed
                     else "Offline · Open a saved artwork folder instead."
                 )
-            if source.game != 2 or not source.build or not source.root:
-                raise ValueError("Select a local PoE 2 build in Game data first.")
+            if source.site != self.site or not source.build or not source.root:
+                raise ValueError(f"Select a local PoE {self.site.game} build in Game data first.")
             if self.build and source.build != self.build:
-                raise ValueError(f"Select the matching PoE 2 build {self.build} first.")
+                raise ValueError(
+                    f"Select the matching PoE {self.site.game} build {self.build} first."
+                )
             if any(field.rejected is not None for field in self.query(SingleInput)):
                 raise ValueError("Enter one line per field.")
             titles, drafts, maps = [], [], []
@@ -328,7 +331,7 @@ class Artwork(AppearanceScreen):
                     patch=build,
                     data_dir=root,
                     state_dir=session.reports,
-                    game=session.source.game,
+                    game=self.site.game,
                     live=True,
                     login_reader=session.reader is not None,
                     allow_download=session.artwork_download,

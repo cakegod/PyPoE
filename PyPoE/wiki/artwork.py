@@ -161,6 +161,7 @@ def _stage(
     links=None,
     supplied=(),
     attachments=None,
+    report_empty=True,
 ):
     shared_icons = shared_icons or {}
     shared_names = set(shared_icons.values())
@@ -206,7 +207,7 @@ def _stage(
                     replace(art, name=target) if art.role in {"inventory_icon", "flask"} else art
                     for art in found
                 ]
-            if not found:
+            if not found and report_empty:
                 issues.append(
                     [owner, "No automatic client artwork; use --mapping for missing files"]
                 )
@@ -301,6 +302,7 @@ def stage_assets(
     links=None,
     supplied=(),
     attachments=None,
+    report_empty=True,
     log=print,
 ):
     require_new(output)
@@ -326,6 +328,7 @@ def stage_assets(
             links,
             supplied,
             attachments,
+            report_empty=report_empty,
         )
         plan = {
             "format": 1,

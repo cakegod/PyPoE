@@ -233,17 +233,6 @@ def _check_dependencies(
     return ready
 
 
-def _recheck_script_errors(api: WikiAPI, log: ReleaseLog) -> None:
-    held = sorted(title for title, entry in log.last.items() if entry.get("script_error"))
-    if not held:
-        return
-    errors: set[str] = set()
-    api.snapshots(held, script_errors=errors)
-    for title in held:
-        if title not in errors:
-            del log.last[title]["script_error"]
-
-
 def compare_wiki(
     api: WikiAPI,
     log: ReleaseLog,
@@ -254,11 +243,11 @@ def compare_wiki(
     missing_implicit: bool = False,
     selection: Selection | None = None,
     item_pages: Iterable[Snapshot] | None = None,
-    dependency_api: WikiAPI | None = None,
+    live_api: WikiAPI | None = None,
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
-    if dependency_api is not None:
-        _recheck_script_errors(dependency_api, log)
+    if live_api is not None:
+        log.recheck_script_errors(live_api)
     ready = []
     for source in sources:
         if not source.title.strip() or re.search(
@@ -411,9 +400,9 @@ def compare_wiki(
                 continue
             candidates.append(change)
             proposed += change.edits_text
-    if dependency_api is not None and (missing_implicit or "items" in topics):
+    if live_api is not None and (missing_implicit or "items" in topics):
         candidates = _check_dependencies(
-            dependency_api,
+            live_api,
             candidates,
             log,
             missing_implicit=missing_implicit,

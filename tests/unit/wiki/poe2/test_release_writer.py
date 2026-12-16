@@ -4,7 +4,7 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from PyPoE.wiki.poe2.publishing.release.compare import _recheck_script_errors
+from PyPoE.wiki.poe2.publishing.release.compare import compare_wiki
 from PyPoE.wiki.poe2.publishing.release.contracts import Projection
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
 from PyPoE.wiki.poe2.publishing.release.review import Review
@@ -190,18 +190,39 @@ def test_script_error_hold_clears_only_after_live_category_check(tmp_path):
         return {"A": saved}
 
     api = Mock()
-    api.snapshots.side_effect = listed
+    api.snapshots.return_value = {"A": None}
     with ReleaseLog(tmp_path, BUILD, True) as log:
-        _recheck_script_errors(api, log)
+        log.recheck_script_errors(api)
         assert log.last["A"]["script_error"] is True
-        clear = Mock()
-        clear.snapshots.return_value = {"A": saved}
-        _recheck_script_errors(clear, log)
-        clear.snapshots.assert_called_once_with(["A"], script_errors=set())
+        api.snapshots.return_value = None
+        api.snapshots.side_effect = listed
+        log.recheck_script_errors(api)
+        assert log.last["A"]["script_error"] is True
+        api.snapshots.side_effect = None
+        api.snapshots.return_value = {"A": saved}
+        log.recheck_script_errors(api)
         assert "script_error" not in log.last["A"]
         assert not log.propose(Change("items", saved, ITEM_NEW, source))
         assert log.counts["items"]["current"] == 1
         assert log.counts["items"]["error"] == 0
+        assert log.finish(True) == 0
+    with ReleaseLog(tmp_path, BUILD, False) as preview:
+        assert "script_error" not in preview.last["A"]
+        live = Mock()
+        preview.recheck_script_errors(live)
+        live.snapshots.assert_not_called()
+
+
+def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path):
+    saved, source = script_error_retry(tmp_path)
+    live = Mock()
+    live.snapshots.side_effect = lambda titles, *, script_errors: {"A": saved}
+    with ReleaseLog(tmp_path, BUILD, True) as log:
+        compare_wiki(Mock(), log, [], set(), create=False, live_api=live)
+        live.snapshots.assert_called_once_with(["A"], script_errors=set())
+        assert "script_error" not in log.last["A"]
+        assert not log.propose(Change("items", saved, ITEM_NEW, source))
+        assert log.counts["items"]["current"] == 1
         assert log.finish(True) == 0
 
 

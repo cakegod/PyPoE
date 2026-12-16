@@ -1,0 +1,237 @@
+"""Check the readers, tags, modifiers and skills used by the proposed text."""
+
+import re
+from collections import Counter, defaultdict
+
+from PyPoE.wiki.api import WikiAPI, _batches
+from PyPoE.wiki.game_id import data_title
+from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
+from PyPoE.wiki.poe2.site.tags import tag_rows
+from PyPoE.wiki.release.contracts import family_for
+from PyPoE.wiki.release.log import Change
+
+GAME = "Module:Game"
+_HEADER = "game.constants.item.classes = {\n"
+_CLASS = re.compile(r"    \['([\w -]+)'\] = \{", re.ASCII)
+_STRING = r"'(?:[^'\\]|\\.)*'"
+_VALUE = re.compile(rf"        (\w+) = (true|false|\d+|{_STRING}|\{{(?:{_STRING})?\}}),")
+_MOD = re.compile(r"(?:implicit|explicit|map_fragment_bonus)[1-9]\d*(_random_list)?")
+_POE1_MOD = re.compile(r"enchantment\d+|modifier_ids|(?:(?:part[12]|endgame)_)?mod_ids")
+_GRANT = re.compile(
+    r"(?:(?:ruthless_)?(?:secondary_)?|graft_|tattoo_)skill_id|skill_ids|granted_skill|granted_effect\d+_id"
+)
+_ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_ %.-]*")
+
+
+def item_classes(text: str) -> set[str]:
+    """Read literal class records only. Never run Lua retrieved from the site."""
+    text = text.replace("\r\n", "\n")
+    invalid = "Check Module:Game manually. Cannot verify the installed item class table."
+    if text.count(_HEADER) != 1:
+        raise ValueError(invalid)
+    body, end, _ = text.split(_HEADER, 1)[1].partition("\n}")
+    if not end:
+        raise ValueError(invalid)
+    lines = iter(body.splitlines())
+    classes = set()
+    disabled = set()
+    for line in lines:
+        heading = _CLASS.fullmatch(line)
+        if not heading or heading[1] in classes:
+            raise ValueError(invalid)
+        classes.add(heading[1])
+        values = {}
+        for field in lines:
+            if field == "    },":
+                break
+            match = _VALUE.fullmatch(field)
+            if not match or match[1] in values:
+                raise ValueError(invalid)
+            values[match[1]] = match[2]
+        else:
+            raise ValueError(invalid)
+        if not values.get("id", "").isdigit() or values.get("disabled", "false") not in {
+            "true",
+            "false",
+        }:
+            raise ValueError(invalid)
+        if values.get("disabled") == "true":
+            disabled.add(heading[1])
+    if not classes:
+        raise ValueError(invalid)
+    return classes - disabled
+
+
+def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
+    """Ask the table Module:Item reads. A page may exist before Cargo indexes it."""
+    if any(not _ID.fullmatch(mid) for mid in ids):
+        raise ValueError("Check the modifier IDs before querying Cargo.")
+    counts: Counter[str] = Counter()
+    for batch in _batches(sorted(ids)):
+        names = batch.split("|")
+        query = 'mods.id IN ("' + '","'.join(names) + '")'
+        result = api._request(
+            "GET",
+            action="cargoquery",
+            tables="mods",
+            fields="mods.id=mid",
+            where=query,
+            limit=500,
+            order_by="mods._ID",
+        )
+        rows = result.get("cargoquery")
+        if (
+            not isinstance(rows, list)
+            or len(rows) >= 500
+            or result.get("warnings")
+            or "continue" in result
+        ):
+            raise ValueError("Incomplete Cargo modifier lookup. Compare again.")
+        for row in rows:
+            fields = row.get("title") if isinstance(row, dict) else None
+            if not isinstance(fields, dict) or fields.get("mid") not in names:
+                raise ValueError("Unexpected Cargo modifier result. Compare again.")
+            counts[fields["mid"]] += 1
+    return counts
+
+
+def _check_constants(api: WikiAPI, classes, tags, issues) -> None:
+    needed = {}
+    if classes:
+        needed[GAME] = classes, "Missing or disabled class in "
+    if tags or (classes and api.site.game == 2):
+        needed[TAGS] = tags, "Missing from "
+    if not needed:
+        return
+    modules = api.snapshots(needed)
+    for title, (references, label) in needed.items():
+        page = modules.get(title)
+        try:
+            if (
+                not page
+                or page.missing
+                or page.redirect
+                or page.title != title
+                or page.namespace != 828
+                or page.model != "Scribunto"
+            ):
+                raise ValueError(f"Cannot verify {title}. Check the installed item reader.")
+            known = item_classes(page.text) if title == GAME else tag_rows(page.text).keys()
+        except ValueError as exc:
+            if api.site.game == 2:
+                raise
+            for name in references:
+                issues[name].append(str(exc))
+            continue
+        for name, values in references.items():
+            if missing := sorted(values - known):
+                issues[name].append(f"{label}{title}: {', '.join(missing)}")
+
+
+def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
+    """A grant requires a real skill article with the exact ID and, if specified, level."""
+    titles = {key: data_title("Skill", key) for key in sorted(ids)}
+    pages = api.snapshots(titles.values())
+    found = {}
+    for key, title in titles.items():
+        page = pages.get(title)
+        if (
+            not page
+            or page.missing
+            or page.redirect
+            or page.namespace != 10010
+            or page.model != "wikitext"
+            or page.title != api.site.normalize(title)[0]
+        ):
+            continue
+        try:
+            fields = ArticleTemplate.read(page.text, "Skill").fields
+        except ValueError:
+            continue
+        if (
+            fields.get("skill_id") == key
+            and not fields.get("removal_version")
+            and fields.get("is_in_game", "").casefold() not in {"false", "no", "0"}
+        ):
+            found[key] = {v for k, v in fields.items() if re.fullmatch(r"level\d+", k)}
+    return found
+
+
+def _check_modifiers(api: WikiAPI, creating, mods, issues) -> None:
+    counts = stored_modifiers(api, set(creating.values()).union(*mods.values()))
+    for title, mid in creating.items():
+        if counts[mid]:
+            issues[title].append(
+                f"Cargo already stores {mid}. Check its page and redirects before creating it."
+            )
+    for title, ids in mods.items():
+        if missing := sorted(mid for mid in ids if not counts[mid]):
+            action = (
+                "Check modifier pages and indexing"
+                if api.site.game == 1
+                else "Check indexing and Missing item modifiers"
+            )
+            issues[title].append(f"Missing from Cargo. {action}: " + ", ".join(missing))
+        if duplicates := sorted(mid for mid in ids if counts[mid] > 1):
+            issues[title].append("Multiple modifier rows in Cargo: " + ", ".join(duplicates))
+
+
+def dependency_issues(api: WikiAPI, changes: list[Change]) -> dict[str, str]:
+    """Collect requests once per identity, after merging and filtering the selected pages."""
+    poe1 = api.site.game == 1
+    issues = defaultdict(list)
+    classes, creating = {}, {}
+    tags, mods, grants = defaultdict(set), defaultdict(set), defaultdict(set)
+    for change in changes:
+        title, topic = change.title, change.topic
+        if poe1:
+            if (
+                topic not in {"items", "gems", "maps", "areas", "monsters", "mods", "skills"}
+                or not change.edits_text
+            ):
+                continue
+        elif topic != "items" and not (topic == "mods" and change.base.missing):
+            continue
+        template = family_for(api.site.game, topic).template
+        fields = ArticleTemplate.read(change.text, template).fields
+        if topic == "mods" and change.base.missing:
+            creating[title] = fields["id"]
+        if template == "Item":
+            classes[title] = {fields["class_id"]}
+        if not poe1 and topic != "items":
+            continue
+        for key, value in fields.items():
+            if not value:
+                continue
+            if key == "tags" or (poe1 and re.fullmatch(r"(?:spawn|generation)_weight\d+_tag", key)):
+                tags[title].update(v.strip() for v in value.split(",") if v.strip())
+            elif poe1 and key == "item_class_id_restriction":
+                classes[title] = {v.strip() for v in value.split(",")}
+            elif poe1 and topic != "skills" and _GRANT.fullmatch(key):
+                level = (
+                    fields.get(key[:-3] + "_level", "") if key.startswith("granted_effect") else ""
+                )
+                for skill in map(str.strip, value.split(",")):
+                    if _ID.fullmatch(skill):
+                        grants[title].add((skill, level))
+                    else:
+                        issues[title].append(f"Check the skill ID in {key}")
+            elif (match := _MOD.fullmatch(key)) or (poe1 and _POE1_MOD.fullmatch(key)):
+                for mid in value.split(",") if not match or match[1] else [value]:
+                    if not _ID.fullmatch(mid.strip()):
+                        issues[title].append(f"Check the modifier ID in {key}")
+                    else:
+                        mods[title].add(mid.strip())
+
+    _check_constants(api, classes, tags, issues)
+    _check_modifiers(api, creating, mods, issues)
+    if grants:
+        skills = _skills(api, {key for refs in grants.values() for key, _ in refs})
+        for title, refs in grants.items():
+            for key, level in sorted(refs):
+                if key not in skills or (level and level not in skills[key]):
+                    issues[title].append(
+                        "Check granted skill: " + key + (f" level {level}" if level else "")
+                    )
+    return {title: "\n".join(notes) for title, notes in issues.items()}

@@ -3,7 +3,7 @@
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, project
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import MonsterSelection
 
@@ -54,7 +54,7 @@ class MonsterParser(MonsterSelection[ExporterResult], parser.BaseParser):
                 "monster",
                 data,
                 parsed_args,
-                title="Monster:" + self._format_wiki_title(metadata_id),
+                title=data_title("Monster", metadata_id),
                 out_file="monster_%s.txt" % metadata_id.replace("/", "_"),
             )
 

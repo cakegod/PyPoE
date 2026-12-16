@@ -113,9 +113,6 @@ class ParserPrimitives:
     def _format_lines(self, lines: Iterable[str]) -> str:
         return "<br>".join(lines).replace("\n", "<br>").replace("\r", "")
 
-    def _format_wiki_title(self, title: str) -> str:
-        return title.replace("_", "~").replace("~~~", "_~~_~~_")
-
     def _read_mod_stats(
         self,
         mod: Row,

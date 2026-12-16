@@ -12,7 +12,7 @@ from PyPoE.game.formats.translations import (
 )
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
@@ -1009,7 +1009,7 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                     "skill",
                     data,
                     parsed_args,
-                    title="Skill:" + self._format_wiki_title(key),
+                    title=data_title("Skill", key),
                     out_file=f"skill_{key}.txt",
                     hold=evidence.standalone_hold(),
                 )

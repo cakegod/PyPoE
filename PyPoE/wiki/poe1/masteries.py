@@ -7,7 +7,7 @@ import warnings
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, project
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import ColumnPattern, TableSelection, select_indexed_rows
 
@@ -110,7 +110,7 @@ class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
                 "mastery",
                 infobox,
                 parsed_args,
-                title="Mastery:" + self._format_wiki_title(game_id(mastery)),
+                title=data_title("Mastery", game_id(mastery)),
                 out_file=f"mastery_{infobox['id']}.txt",
             )
 

@@ -436,28 +436,45 @@ class LocalRequest:
     language: str
     patch: str | None
     argv: tuple[str, ...]
+    metadata_id: str | None = None
 
 
-def _local_request(
+def local_request(
     resource: Literal["item", "gem"],
     action: Literal["find", "inspect", "export"],
-    value: str,
+    name: str | None,
     data_dir: str | Path,
     language: str,
     patch: str | None,
     *,
-    by_id: bool = False,
+    metadata_id: str | None = None,
     effect: str | None = None,
     output: Path | None = None,
 ) -> LocalRequest:
     from PyPoE.support.settings import validate
 
-    if not isinstance(data_dir, (str, Path)) or not str(data_dir).strip() or "://" in str(data_dir):
-        raise ValueError("Choose a local data directory.")
-    root = _absolute(Path(data_dir), "data directory")
-    valid_operand = str.isprintable if by_id else is_local_literal
-    if not isinstance(value, str) or not valid_operand(value) or not is_local_literal(str(root)):
+    if resource not in ("item", "gem") or action not in ("find", "inspect", "export"):
+        raise ValueError("Choose a local base item or gem operation.")
+    if action == "inspect" and resource != "gem":
+        raise ValueError("Only gems support source inspection.")
+    if action == "find" and (metadata_id is not None or output is not None):
+        raise ValueError("A local search accepts a query and prints names to stdout.")
+    if effect is not None and (
+        (resource, action) != ("gem", "export")
+        or not isinstance(effect, str)
+        or not effect.strip()
+        or not effect.isprintable()
+    ):
+        raise ValueError("Give a non-blank granted-effect ID or omit the effect filter.")
+    value = name if action == "find" else selector(resource, name, metadata_id)
+    valid_operand = str.isprintable if metadata_id else is_local_literal
+    if (
+        not isinstance(value, str)
+        or not valid_operand(value)
+        or not is_local_literal(str(data_dir))
+    ):
         raise ValueError("Names and directories cannot contain control characters.")
+    root = local_path(data_dir, "data directory")
     language = validate("language", language)
     if patch is not None:
         _exact_patch(patch)
@@ -476,24 +493,24 @@ def _local_request(
         *item_options,
         *_option("--effect", effect),
         *_option("--output", output),
-        *(_option("--id", value) if by_id else _operand(value)),
+        *(_option("--id", metadata_id) if metadata_id else _operand(value)),
     )
-    return LocalRequest(root, language, patch, argv)
+    return LocalRequest(root, language, patch, argv, metadata_id)
 
 
 def item_find(
     query: str, *, data_dir: str | Path, language: str, patch: str | None = None
 ) -> LocalRequest:
-    return _local_request("item", "find", query, data_dir, language, patch)
+    return local_request("item", "find", query, data_dir, language, patch)
 
 
 def gem_find(
     query: str, *, data_dir: str | Path, language: str, patch: str | None = None
 ) -> LocalRequest:
-    return _local_request("gem", "find", query, data_dir, language, patch)
+    return local_request("gem", "find", query, data_dir, language, patch)
 
 
-def _selector(kind: str, name: str | None, metadata_id: str | None) -> str:
+def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
     """The local forms accept one exact name or an explicit metadata ID."""
     if name is None and metadata_id is not None:
         if (
@@ -513,10 +530,6 @@ def _selector(kind: str, name: str | None, metadata_id: str | None) -> str:
     return name
 
 
-def gem_selector(name: str | None, gem_id: str | None) -> str:
-    return _selector("gem", name, gem_id)
-
-
 def gem_inspect(
     name: str | None = None,
     *,
@@ -526,10 +539,7 @@ def gem_inspect(
     patch: str | None = None,
 ) -> LocalRequest:
     """Request source JSON on stdout; the CLI still requires a pinned local index."""
-    value = gem_selector(name, gem_id)
-    return _local_request(
-        "gem", "inspect", value, data_dir, language, patch, by_id=gem_id is not None
-    )
+    return local_request("gem", "inspect", name, data_dir, language, patch, metadata_id=gem_id)
 
 
 def item_export(
@@ -542,9 +552,8 @@ def item_export(
     patch: str | None = None,
 ) -> LocalRequest:
     """Print or save one PoE 2 base-item draft without exporting images."""
-    value = _selector("item", name, item_id)
-    return _local_request(
-        "item", "export", value, data_dir, language, patch, by_id=item_id is not None, output=output
+    return local_request(
+        "item", "export", name, data_dir, language, patch, metadata_id=item_id, output=output
     )
 
 
@@ -559,19 +568,14 @@ def gem_export(
     patch: str | None = None,
 ) -> LocalRequest:
     """Print or save matching PoE 2 variants, optionally narrowed to a granted-effect ID."""
-    value = gem_selector(name, gem_id)
-    if effect is not None and (
-        not isinstance(effect, str) or not effect.strip() or not effect.isprintable()
-    ):
-        raise ValueError("Give a non-blank granted-effect ID or omit the effect filter.")
-    return _local_request(
+    return local_request(
         "gem",
         "export",
-        value,
+        name,
         data_dir,
         language,
         patch,
-        by_id=gem_id is not None,
+        metadata_id=gem_id,
         effect=effect,
         output=output,
     )

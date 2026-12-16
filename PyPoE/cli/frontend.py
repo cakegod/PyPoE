@@ -235,10 +235,10 @@ def _validate_gem(task: CommandParser, args: argparse.Namespace) -> None:
             task.error("--base-revision requires --article")
         if args.base_revision <= 0:
             task.error("--base-revision must be positive")
-    from PyPoE.cli.contract import gem_selector
+    from PyPoE.cli.contract import selector
 
     try:
-        args.gem = gem_selector(args.gem, args.gem_id)
+        args.gem = selector("gem", args.gem, args.gem_id)
     except ValueError as exc:
         task.error(str(exc))
 

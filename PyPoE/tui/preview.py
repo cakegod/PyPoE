@@ -102,7 +102,7 @@ def _invalid_constant(value: str) -> None:
     raise ValueError(value)
 
 
-def _inspect(data: bytes, request: LocalRequest, gem_id: str | None, *, limit: int = LIMIT) -> str:
+def _inspect(data: bytes, request: LocalRequest, *, limit: int = LIMIT) -> str:
     """Validate a complete report, then return its original JSON."""
     from PyPoE.game.source.builds import PatchVersion
 
@@ -127,7 +127,7 @@ def _inspect(data: bytes, request: LocalRequest, gem_id: str | None, *, limit: i
             or not isinstance(item, str)
             or not item.isprintable()
             or not item.startswith("Metadata/")
-            or (gem_id is not None and item != gem_id)
+            or (request.metadata_id is not None and item != request.metadata_id)
             or not isinstance(tables, dict)
             or not tables
             or not all(

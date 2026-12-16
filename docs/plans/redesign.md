@@ -113,3 +113,71 @@ Hand-written package size was 47,854 lines. The PoE 1 batch, including
 alternative titles, reproduced the same digest as the original page gate.
 The PoE 2 batch reproduced its digest too. The two base schemas and the
 set of required dependencies are unchanged.
+
+## Review after phases 7–9
+
+`9f2b69fd` and `4cb0795b` use the same 12 required dependencies and four
+optional dependencies. Counting package files as above and AST definitions (including
+methods, nested functions and async functions) gives the following totals.
+
+| Revision | Files | Hand-written lines | Classes | Functions |
+|---|---:|---:|---:|---:|
+| Original | 217 | 52,302 | 429 | 2,210 |
+| Phase 7 | 211 | 48,202 | 362 | 2,016 |
+| Phase 9 | 210 | 48,188 | 361 | 2,021 |
+
+This saves 4,114 lines (7.9%). No package logic moved into non-Python files.
+Generated schemas still occupy 30,009 lines. Outside the package the release
+and benchmark tools shrank by 77 lines. Tests are counted separately.
+
+For an ordinary resource, implement its builder and declare its capabilities
+in `export/catalog.py`. The CLI parser and terminal export menu use that
+definition. A new scope with an existing selection method needs one entry in
+`SCOPES`. The missing implicit modifier comparison uses that entry to enforce
+creation only. An unfamiliar template or a different identity rule still
+needs an explicit site contract and tests.
+
+### Offline checks
+
+The pinned caches were unavailable for this review. The earlier full-build
+results above remain the reference. Rerun those checks with both caches
+when available. The following measurements use only committed inputs and
+simulated wiki reads.
+
+Linux, Python 3.12.14, one CPU, identical dependencies. Each measurement
+is the median of 13 fresh processes per revision with alternating order.
+Times are wall milliseconds. Memory is the median peak resident size of the
+worker in MiB. Cold runs include interpreter and CLI startup. Warm previews
+start after the first response. Decode and translation timings exclude
+imports. Comparison includes the report and a new, empty history.
+
+| Workload | Original ms | Phase 9 ms | Original MiB | Phase 9 MiB |
+|---|---:|---:|---:|---:|
+| Cold `python -m PyPoE --help` | 94.94 | 102.23 | 19.23 | 19.20 |
+| 500 warm Widowhail reader requests | 32.67 | 16.71 | 46.38 | 45.60 |
+| Decode ItemClasses and read 105 names, 200 times | 124.14 | 122.33 | 35.84 | 34.38 |
+| Load both custom description files 12 times | 61.04 | 61.84 | 36.39 | 34.82 |
+| Cold compact English ItemClasses JSON | 224.30 | 213.19 | 41.98 | 41.77 |
+| All bundled uniques to wikitext | 246.66 | 248.34 | 39.28 | 38.41 |
+| All bundled uniques to Lua | 252.63 | 241.78 | 39.35 | 38.46 |
+| Compare 800 simulated PoE 2 areas | 102.09 | 95.08 | 44.18 | 44.08 |
+
+An initial nine-run comparison found 10.8% slower warm previews. The reader
+rebuilt the name set and scanned every row for each selection. Indexing the
+snapshot once cut the original preview time by 49%. Multi-name queries
+retain file order and an alias cannot emit a second draft.
+
+- Both formats produced 514 files, including two review holds. SHA-256 over
+  each sorted relative filename, NUL and file bytes matched in all three
+  revisions. Stderr matched after substituting the output directory.
+- The separate Prism gem test produced identical checked and held files,
+  audit JSON and warnings. Equipment for both games, four PoE 1 map cases,
+  a sparse PoE 2 modifier and the real ItemClasses fixture matched too.
+- The area comparison used 200 each of current, changed, absent and
+  mismatched IDs. All revisions issued 16 simulated requests, recorded the
+  same 800 coverage rows and proposed the same 400 title and text pairs.
+- The offline tests also cover invalid archives and references, language and
+  game separation, Liquid Emotion outcomes, Aldur rune dependencies, granted
+  skills, creation-only modifiers and interrupted writes. In the Phase 8
+  run including slow tests, 2,413 passed and 1,528 skipped. Of the skips,
+  1,468 were slow cases requiring local game data.

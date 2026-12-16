@@ -3,14 +3,17 @@ from unittest.mock import Mock
 
 import pytest
 
+from PyPoE.export.context import DataContext
+from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.assets import Artwork, file_name
 from PyPoE.wiki.assets import article_art as resolve_art
 from PyPoE.wiki.poe2 import assets
 
 
 def article_art(rr, index, text):
-    context = Mock(rr=rr, game=2)
-    context.file_system.index = index
+    context = DataContext(".", Language("English"))
+    context.rr = rr
+    context.file_system = Mock(index=index)
     return resolve_art(context, text)
 
 
@@ -53,6 +56,8 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
         Artwork("Key inventory icon.png", "Art/A.dds", "inventory_icon")
     ]
     assert not list(article_art(rr, None, fields + "|inventory_icon=Item}}"))
+    with pytest.raises(ValueError, match="differs"):
+        list(article_art(rr, None, fields + "|name=Other}}"))
     with pytest.raises(ValueError, match="unique art"):
         list(article_art(rr, None, fields.replace("normal", "unique") + "}}"))
     variants = [
@@ -70,6 +75,39 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
         list(article_art(rr, None, fields + "}}"))
     result = list(article_art(rr, Mock(), fields + "|gem_effect_id=b|skill_id=b}}"))
     assert result[1] == Artwork("Fire skill icon.png", "Art/4k/b.dds", "skill_card_icon")
+
+
+@pytest.mark.parametrize("alias", ["snow_orb", "Sno:w orb"])
+def test_item_icon_checks_canonical_names_and_composition_without_blocking_shared_art(
+    monkeypatch, alias
+):
+    monkeypatch.setattr(assets, "gem_variants", lambda *args: ())
+    icon = {"Composition": 0, "DDSFile": "Art/Snow.dds"}
+    other = {"Name": alias, "ItemVisualIdentity": icon.copy()}
+    rr = {
+        "BaseItemTypes.dat64": table(
+            **{
+                "Metadata/Snow": {"Name": "Snow orb", "ItemVisualIdentity": icon},
+                "Metadata/Cold": other,
+                "Metadata/Empty": {"Name": "", "ItemVisualIdentity": None},
+                "Metadata/Items/Gems/SkillGemUncut1": {"Name": "Uncut", "ItemVisualIdentity": icon},
+                "Metadata/Items/Gems/SkillGemUncutQuest1": {
+                    "Name": "Uncut",
+                    "ItemVisualIdentity": {"Composition": 0, "DDSFile": "Art/Quest.dds"},
+                },
+            }
+        )
+    }
+    item = "{{Item|metadata_id=Metadata/Snow|rarity_id=normal"
+    assert list(article_art(rr, None, item + "}}")) == [
+        Artwork("Snow orb inventory icon.png", "Art/Snow.dds", "inventory_icon")
+    ]
+    uncut = "{{Item|metadata_id=Metadata/Items/Gems/SkillGemUncut1|name=Uncut Skill Gem|rarity_id=normal}}"
+    assert [a.name for a in article_art(rr, None, uncut)] == ["Uncut Skill Gem inventory icon.png"]
+    other["ItemVisualIdentity"]["Composition"] = 1
+    with pytest.raises(ValueError, match="Ambiguous"):
+        list(article_art(rr, None, item + "}}"))
+    assert not list(article_art(rr, None, item + "|inventory_icon=Shared}}"))
 
 
 def test_normalize_wiki_names_and_reject_non_client_paths():

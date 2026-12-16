@@ -14,9 +14,9 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.export.catalog import RESOURCES, SCOPES, comparisons
+from PyPoE.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
-from PyPoE.tui.choices import Choices, LocalPath, ranked_choices
+from PyPoE.tui.choices import ActionMenu, Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
     CommandLabel,
     HeaderLine,
@@ -32,11 +32,9 @@ from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text
 from PyPoE.tui.runner import stop_progress
-from PyPoE.tui.session import LIVE_WIKI, Session, Source
+from PyPoE.tui.session import Session, Source
 from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
-from PyPoE.wiki.release import TOPICS as RELEASE_TOPICS
 from PyPoE.wiki.release.review import Decision, Review, SavedSelection
-from PyPoE.wiki.release.selection import ARTICLE_TOPICS, ARTWORK_TOPICS
 
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
@@ -98,7 +96,7 @@ def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str
     for key in comparable if section == "compare" else TOPICS:
         label = TOPICS[key]
         title = label[0].upper() + label[1:]
-        if section != "draft" and game == 2 and key in comparable:
+        if section != "draft" and key in comparable:
             rows.append(
                 (
                     f"compare:{key}",
@@ -130,9 +128,7 @@ def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str
 
 def wiki_destinations(session: Session, query: str) -> list[tuple[str, str, str]]:
     """The full set of searchable wiki workflows and topics in this session."""
-    game = session.source.game
-    menu = workflows(session.offline) if game == 2 else []
-    return [*menu, *topic_tasks(game, query)]
+    return [*workflows(session.offline), *topic_tasks(session.source.game, query)]
 
 
 def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
@@ -150,7 +146,11 @@ def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
         def selected(choice: CopyChoice) -> None:
             if choice is None:
                 return
-            message = f"{LIVE_WIKI} selected." if choice == "live" else "Offline copy selected."
+            message = (
+                f"{app.session.source.site.live} selected."
+                if choice == "live"
+                else "Offline copy selected."
+            )
             if menu:
                 menu.status.show(message, "success")
             else:
@@ -176,7 +176,7 @@ class WikiUpdates(Choices):
     prompt = "Find a workflow or topic"
     help_text = (
         "Export saves local drafts. Choose a topic, check the format and folder, then save.\n\n"
-        "Compare pages checks game data against English PoE2Wiki pages and opens a review. "
+        "Compare pages checks game data against the selected English wiki and opens a review. "
         "Publishing always needs separate approval.\n\n"
         "Review history reopens comparisons. Offline copies store wiki pages for later comparisons.\n\n"
         "Artwork opens saved PNG previews. Online you can also check wiki files and review missing uploads.\n\n"
@@ -224,7 +224,7 @@ class WikiUpdates(Choices):
         source = session.source
         game = source.game
         self.header.context.update(source.build_label)
-        section = self.section or ("draft" if game == 1 else "")
+        section = self.section
         menu = workflows(session.offline)
         if section == "modules":
             rows = [
@@ -247,7 +247,11 @@ class WikiUpdates(Choices):
         context = ""
         if section == "compare":
             context = (
-                "Offline copy" if session.wiki_copy else "Offline" if session.offline else LIVE_WIKI
+                "Offline copy"
+                if session.wiki_copy
+                else "Offline"
+                if session.offline
+                else source.site.live
             )
             if not session.wiki_copy and not session.offline:
                 context += " · " + (
@@ -265,9 +269,7 @@ class WikiUpdates(Choices):
         self.render_choices(rows, "Choose a topic" if section and section != "modules" else "")
 
     def on_screen_resume(self) -> None:
-        if self.section == "compare" and self.app.session.source.game != 2:
-            self.dismiss()
-        elif hasattr(self, "actions"):
+        if hasattr(self, "actions"):
             if self.is_mounted and self.appearance_changed():
                 self.refresh_chrome()
             self.refresh_choices()
@@ -307,10 +309,10 @@ class WikiTask(AppearanceScreen[str | None]):
         "Source chooses live pages or an offline copy for this comparison. Wiki → Offline copies sets the session default. "
         "Live requests require approval and use the account in Settings → Wiki account. "
         "Public edits always require a separate confirmation.\n\n"
-        "Only live gem and base item comparisons offer Article matching. They share the Item "
+        "PoE 2 live gem and base item comparisons offer Article matching. They share the Item "
         "template and may have renamed or duplicate articles. Smart uses the wiki index to skip "
         "unrelated items and falls back to Exhaustive if the index is unavailable. Exhaustive "
-        "checks every item article. Rechecks always use the full item index. Other articles and "
+        "checks every item article. PoE 1 and rechecks use the full item index. Other articles and "
         "Lua modules use page titles. Game tables use a catalog and content hashes.\n\n"
         "Live comparisons check current revisions. Include new pages proposes creations. "
         "Drafts write new local files only."
@@ -354,8 +356,9 @@ class WikiTask(AppearanceScreen[str | None]):
         self.discovery = ("smart", "exhaustive")
         self.seed_dump: Path | None = None
         self.create = create
-        self.articles = not export and RELEASE_TOPICS.get(topic) in ARTICLE_TOPICS
-        self.check_artwork = not export and RELEASE_TOPICS.get(topic) in ARTWORK_TOPICS[source.game]
+        self.check_artwork = (
+            not export and comparisons(source.game).get(topic) in ARTWORK_TOPICS[source.game]
+        )
         self.reviewed = selection
         self.required_build = build
         self.busy = False
@@ -410,7 +413,9 @@ class WikiTask(AppearanceScreen[str | None]):
         if not self.is_mounted or self.busy:
             return
         source = self.app.session.source
-        changed_source = self.source.language != source.language and self.source.game == source.game
+        if source.game != self.source.game:
+            return
+        changed_source = self.source.language != source.language
         appearance = self.appearance_changed()
         if changed_source or appearance:
             self.source = source
@@ -434,7 +439,9 @@ class WikiTask(AppearanceScreen[str | None]):
         if not self.export:
             lines.extend(
                 [
-                    LIVE_WIKI if self.live else str(self.snapshot or "Choose an offline copy"),
+                    self.source.site.live
+                    if self.live
+                    else str(self.snapshot or "Choose an offline copy"),
                     count_text(len(self.reviewed.rows), "selected article")
                     if self.reviewed
                     else "Whole topic",
@@ -461,7 +468,11 @@ class WikiTask(AppearanceScreen[str | None]):
 
     @property
     def matching_mode(self) -> str | None:
-        return self.discovery[0] if self.live_items and not self.reviewed else None
+        return (
+            self.discovery[0]
+            if self.live_items and self.source.game == 2 and not self.reviewed
+            else None
+        )
 
     def matching_note(self) -> str:
         if self.topic in SCOPES:
@@ -504,7 +515,7 @@ class WikiTask(AppearanceScreen[str | None]):
         else:
             info = "English · No wiki edits"
             if self.live:
-                source = f"{LIVE_WIKI} · Requires approval"
+                source = f"{self.source.site.live} · Requires approval"
             elif self.snapshot and self.has_copy():
                 source = f"Offline copy · {copy_label(self.snapshot)}"
                 info += "\nPartial copies may show missing pages."
@@ -535,7 +546,7 @@ class WikiTask(AppearanceScreen[str | None]):
                         "Change matching",
                     )
                 )
-            if self.live_items:
+            if self.live_items and self.source.game == 2:
                 rows.append(
                     field(
                         "seed",
@@ -545,16 +556,25 @@ class WikiTask(AppearanceScreen[str | None]):
                         "Clear dump" if self.seed_dump else "Choose dump",
                     )
                 )
-            if self.articles or self.topic in {"data", "module"}:
+            if self.topic == "module" and not self.reviewed:
                 rows.append(
                     field(
-                        "create",
-                        "on" if self.create else "off",
-                        "Include new pages",
-                        "On" if self.create else "Off",
-                        "Toggle",
+                        "module",
+                        "module",
+                        "Lua group",
+                        module_label(self.module) if self.module else "All groups",
+                        "Choose group",
                     )
                 )
+            rows.append(
+                field(
+                    "create",
+                    "on" if self.create else "off",
+                    "Include new pages",
+                    "On" if self.create else "Off",
+                    "Toggle",
+                )
+            )
         self.info.update(plain_text(info))
         cwd = Path.cwd()
         path = (
@@ -601,12 +621,12 @@ class WikiTask(AppearanceScreen[str | None]):
         self.update_keys()
 
     def has_copy(self) -> bool:
-        return available_copy(self.snapshot, root=self.app.session.wiki_cache.parent)
+        return available_copy(self.snapshot, root=self.app.session.copies_root)
 
     def has_data(self) -> bool:
         if self.bundled:
             return True
-        if self.source.game == 2 and not self.source.build:
+        if not self.source.build and (not self.export or self.source.game == 2):
             return False
         if self.required_build and self.required_build != self.source.build:
             return False
@@ -667,6 +687,15 @@ class WikiTask(AppearanceScreen[str | None]):
                 ),
                 self.set_folder,
             )
+        elif key == "module":
+            groups = [("all", "All groups", "")]
+            groups.extend(
+                (name, module_label(name), name) for name in contract.module_names(self.source.game)
+            )
+            self.app.push_screen(
+                ActionMenu("Lua group", groups, kind="module", initial=self.module or "all"),
+                self.set_module,
+            )
         elif key == "format":
             self.formats = self.formats[1:] + self.formats[:1]
             self.refresh_mode("format")
@@ -688,6 +717,11 @@ class WikiTask(AppearanceScreen[str | None]):
         elif key == "create":
             self.create = not self.create
             self.refresh_mode("create")
+
+    def set_module(self, name: str | None) -> None:
+        if name:
+            self.module = None if name == "all" else name
+            self.refresh_mode("module")
 
     def set_dump(self, path: Path | None) -> None:
         if path:
@@ -745,6 +779,8 @@ class WikiTask(AppearanceScreen[str | None]):
                 self.actions.restore("folder")
                 raise ValueError("That folder already exists. Choose a new name.")
             return export
+        if source.game != self.app.session.source.game:
+            raise ValueError("The selected game changed. Choose a new comparison.")
         if self.output.exists() and not self.output.is_dir():
             self.actions.restore("folder")
             raise ValueError("Choose a folder for reports, not a file.")
@@ -768,6 +804,7 @@ class WikiTask(AppearanceScreen[str | None]):
             cache_file=self.app.session.wiki_cache if self.live_items else None,
             seed_dump=self.seed_dump if self.live_items else None,
             discovery=self.matching_mode,
+            modules=(self.module,) if self.module else (),
             create=self.create,
             reviewed=reviewed[0] if reviewed else None,
             reviewed_sha256=reviewed[1] if reviewed else None,
@@ -784,12 +821,14 @@ class WikiTask(AppearanceScreen[str | None]):
             scope = (
                 count_text(len(self.reviewed.rows), "selected article")
                 if self.reviewed
+                else module_label(self.module)
+                if self.module
                 else "Whole topic"
             )
             message = (
-                f"{scope}: {self.topic_label} · PoE 2 {self.source.build}\n"
-                f"Account: {reader.user if reader else 'Anonymous'}\n\n"
-                "Read pages from www.poe2wiki.net and save a local report. No wiki edits."
+                f"{scope} · {self.topic_label} · {self.source.build_label}\n"
+                f"Account · {reader.user if reader else 'Anonymous'}\n\n"
+                f"Read pages from www.{self.source.site.domain} and save a local report. No wiki edits."
             )
 
             if self.check_artwork:

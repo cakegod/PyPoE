@@ -181,7 +181,7 @@ RESOURCES = {
         images=True,
     ),
     "map": Resource(
-        "maps, map series and atlas nodes",
+        "maps",
         "maps.MapsParser",
         (1,),
         topic="maps",

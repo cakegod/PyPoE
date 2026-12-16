@@ -771,12 +771,18 @@ def test_home_search_only_offers_available_wiki_tasks(session):
     session.source = Source(game=1)
     session.offline = True
     targets = {key for key, _, _ in destinations(session)}
-    assert {"draft:mod", "draft:item"} <= targets
+    assert {"draft:mod", "draft:item", "copies", "history", "compare:gem", "compare:map"} <= targets
     assert (
-        not {"draft:gem", "setting:account", "setting:wiki", "setting:cards", "copies", "history"}
+        not {
+            "draft:gem",
+            "setting:account",
+            "setting:wiki",
+            "setting:cards",
+            "compare:implicit",
+            "compare:data",
+        }
         & targets
     )
-    assert not any(key.startswith("compare:") for key in targets)
 
 
 def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui):

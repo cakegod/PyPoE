@@ -500,7 +500,7 @@ _new(
 )
 _new(
     "CharacterSkillDisplayMods.dat",
-    Field("ref|out", name="Key0"),
+    Field("ref|out", name="Mod", key="Mods.dat"),
     Field("ref|out", name="SkillGem", key="SkillGems.dat"),
     Field("bool", name="Flag0"),
 )

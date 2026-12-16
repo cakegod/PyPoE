@@ -1,6 +1,7 @@
 """PoE 2 modifier infoboxes."""
 
 import re
+from functools import cached_property
 
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
 from PyPoE.game.formats.dat import DatValue, Table
@@ -65,6 +66,20 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
         Column("ImplicitTags", "tags", joined_ids, when=bool),
     )
 
+    @cached_property
+    def _granted_skills(self):
+        return self._mod_skill_index("ModGrantedSkills.dat64")
+
+    def _skills(self, mod):
+        for row in mod["GrantedEffectsPerLevel"]:
+            yield game_id(row["GrantedEffect"])
+        for index, key in ((self._character_skills, "SkillGem"), (self._granted_skills, "Skill")):
+            for row in index.get(mod, ()):
+                gem = row[key]
+                if not gem or len(gem["GemEffects"]) != 1:
+                    raise ValueError(f"{game_id(mod)}: expected one effect for {key}")
+                yield game_id(gem["GemEffects"][0]["GrantedEffect"])
+
     def _map_descriptions(self, mod, stats):
         domain = getattr(mod["Domain"], "name", None)
         if domain == "DESECRATED" and any(game_id(t) == "map" for t in mod["SpawnWeight_Tags"]):
@@ -122,8 +137,8 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             if buff and buff["BuffDefinition"]:
                 infobox["granted_buff_id"] = game_id(buff["BuffDefinition"])
                 infobox["granted_buff_value"] = buff["AuraRadius"]
-            if effects := mod["GrantedEffectsPerLevel"]:
-                infobox["granted_skill"] = joined_ids(effect["GrantedEffect"] for effect in effects)
+            if skills := dict.fromkeys(self._skills(mod)):
+                infobox["granted_skill"] = ", ".join(skills)
 
             buff_stats = buff["StatsKey"] if buff else []
             # The wiki stores numeric slots independently of tooltip lines.

@@ -183,6 +183,19 @@ class BaseParser(ParserPrimitives):
         self.it: ITFileCache = self.data_context.it
         self.custom = self.data_context.custom
 
+    def _mod_skill_index(self, table: str):
+        # Older and partial clients can lack these auxiliary tables.
+        try:
+            links = self.rr[table]
+        except (FileNotFoundError, KeyError):
+            return {}
+        links.ensure_index("Mod")
+        return links.index["Mod"]
+
+    @cached_property
+    def _character_skills(self):
+        return self._mod_skill_index("CharacterSkillDisplayMods.dat64")
+
     def _format_tr(self, tr: TranslationResult) -> str:
         return self._format_lines(tr.lines)
 

@@ -98,6 +98,22 @@ def modifier_client(tmp_path, dat_tables):
     return build
 
 
+@pytest.mark.parametrize(
+    ("table", "key"),
+    [("CharacterSkillDisplayMods", "SkillGem"), ("ModGrantedSkills", "Skill")],
+)
+def test_granted_skills_follow_the_linked_modifier(modifier_client, tmp_path, table, key):
+    context = modifier_client({"Stat1": None, "Stat1Min": 0, "Stat1Max": 0})
+    mod = context.rr["Mods.dat"].table_data[0]
+    skill = {"GemEffects": [{"GrantedEffect": {"Id": "ParryPlayer"}}]}
+    context.rr.add(f"{table}.dat64", {"Mod": mod, key: skill})
+    [page] = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
+    assert not page.hold
+    fields = ArticleTemplate.read(page.text, "Mod").fields
+    assert fields["granted_skill"] == "ParryPlayer"
+    assert not fields.get("stat_text") and "stat1_id" not in fields
+
+
 def test_bad_stat_link_leaves_the_other_modifiers_reviewable(modifier_client, tmp_path):
     context = modifier_client(
         {"Name": "<<ExpedRuneFire>><rgb(1,2,3)>{Fire Rune}\r\n<font:'fontin'>{<italic>{Effect}}"},

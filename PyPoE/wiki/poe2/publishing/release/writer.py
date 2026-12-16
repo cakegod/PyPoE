@@ -5,7 +5,7 @@ from collections.abc import Callable, Sequence
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.publishing.job_api import JobAPI
 from PyPoE.wiki.poe2.publishing.release.log import Change, ReleaseLog
-from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal
+from PyPoE.wiki.poe2.publishing.update_api import WikiAPI, WikiRefusal, recheck_pages
 
 _CONFLICTS = frozenset(
     {"editconflict", "articleexists", "pagedeleted", "nocreate-missing", "missingtitle"}
@@ -103,7 +103,7 @@ class ReleaseWriter:
 
     def _verify(self, saved: list[tuple[Change, int | None]]) -> None:
         report_progress("Rechecking saved revisions")
-        pages = self.api.snapshots([change.title for change, _ in saved])
+        pages = recheck_pages(self.api, [change.base for change, _ in saved])
         failed = []
         for number, (change, revision) in enumerate(saved):
             report_progress(

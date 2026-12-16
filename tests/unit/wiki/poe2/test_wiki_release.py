@@ -63,6 +63,7 @@ class Wiki:
     list_limit = 500
 
     def __init__(self):
+        self.request_stats = {}
         self.pages = {
             "Old Spark": Snapshot("Old Spark", 1, 10, OLD, "now"),
             "History": Snapshot("History", 2, 13, "<!-- TODO: link notes -->", "now"),
@@ -1632,7 +1633,6 @@ def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki):
     wiki.snapshots.assert_called_once_with([alias.title, "Modifier:É", "History"])
     assert result[alias.title].title == "History"
     assert result["Modifier:New"].missing
-
 
 
 def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path):

@@ -623,3 +623,36 @@ def test_combined_artwork_lookup_carries_images_across_revision_continuations(mo
     assert request.call_args.kwargs["prop"] == "revisions|images"
     assert request.call_args.kwargs["imlimit"] == 5000
     assert request.call_args.kwargs["imcontinue"] == "next"
+
+
+def test_verification_uses_compact_ids_and_checks_titles(monkeypatch):
+    api = WikiAPI()
+    bases = [Snapshot("長" * 45 + str(i), i, 1, "old", "now") for i in range(1, 21)]
+    rows = [page(base.title, base.page_id) for base in reversed(bases)]
+    request = Mock(return_value={"query": {"pages": rows}, "curtimestamp": "now"})
+    monkeypatch.setattr(api, "_request", request)
+    pages = update_api.recheck_pages(api, bases)
+    assert pages[bases[0].title].revision == 11
+    assert request.call_count == 1
+    assert request.call_args.kwargs["pageids"] == "|".join(str(i) for i in range(1, 21))
+    rows[0]["title"] = "Moved"
+    with pytest.raises(ValueError, match="moved"):
+        update_api.recheck_pages(api, bases)
+
+
+def test_request_stats_count_calls_including_failures_without_payloads(monkeypatch):
+    api = WikiAPI()
+    monkeypatch.setattr(api, "_send", Mock(side_effect=[{}, {}, {}, requests.Timeout]))
+    monkeypatch.setattr(update_api.time, "perf_counter", iter(range(8)).__next__)
+    api._request("GET", action="query", meta="tokens")
+    api._request("GET", action="query", titles="Private")
+    api._request("POST", action="upload", filename="Private")
+    with pytest.raises(requests.Timeout):
+        api._request("POST", action="edit", text="Private")
+    assert api.request_stats == {
+        "auth": 1,
+        "reads": 1,
+        "edits": 1,
+        "uploads": 1,
+        "elapsed_ms": 4000,
+    }

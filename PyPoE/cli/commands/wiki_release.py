@@ -336,6 +336,7 @@ def run(args: argparse.Namespace) -> int:
                     else None
                 )
                 reader = api = job or WikiAPI()
+                log.metadata["wiki_requests"] = api.request_stats
                 if login_reader:
                     try:
                         if job is None:

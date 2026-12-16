@@ -31,7 +31,7 @@ class JobAPI(WikiAPI):
         with sock:
             self._stream = sock.makefile("rwb")
         atexit.register(self._stream.close)
-        ready = self._request("session")
+        ready = self._send("session")
         self._reader = ready["account"]
         self.title_limit = ready["title_limit"]
         self.list_limit = self.title_limit * 10
@@ -51,7 +51,7 @@ class JobAPI(WikiAPI):
             png=base64.b64encode(data).decode("ascii"),
         )
 
-    def _request(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
+    def _send(self, method: str, *, upload: bytes | None = None, **values: str | int) -> dict:
         if upload is not None:
             raise ValueError("Use the reviewed PNG upload operation.")
         packet = json.dumps([method, values], ensure_ascii=False).encode() + b"\n"

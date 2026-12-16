@@ -302,8 +302,9 @@ def compare_wiki(
             )
         else:
             ready.append(source)
-    # A partial scan cannot establish removals in other Lua groups or map series.
-    complete = set() if create_only or selection or wanted else topics.copy()
+    # Partial selections cannot establish removals outside the requested records.
+    partial = create_only or selection or wanted or log.metadata.get("scope")
+    complete = set() if partial else topics.copy()
     if log.metadata.get("modules"):
         complete.discard("modules")
     if log.site.game == 1:

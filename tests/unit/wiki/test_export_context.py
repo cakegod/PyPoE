@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from PyPoE.export.catalog import RESOURCES, SCOPES
+from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, Scope, comparisons
 from PyPoE.export.context import DataContext, active_data, use_data_context
 from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
@@ -49,19 +49,38 @@ def test_comparison_scope_changes_selection_without_expanding_release():
     assert all(other.command != job.command for other in release_jobs())
 
 
-def test_poe1_wiki_jobs_select_only_the_requested_builders():
-    from PyPoE.export.catalog import MODULES
-    from PyPoE.export.jobs import poe1_jobs
+def test_new_scope_uses_the_same_catalogue_for_both_games(monkeypatch):
+    from PyPoE.wiki.release import Comparison
 
-    assert len(list(poe1_jobs())) == 25
-    assert [job.name for job in poe1_jobs({"gems", "items", "passives"})] == [
+    monkeypatch.setitem(SCOPES, "named", Scope("mod", "named modifiers", "by_name"))
+    for game in (1, 2):
+        assert comparisons(game)["named"] == "mods"
+        assert Comparison(game=game, topics=("named",)).targets() == ({"mods"}, "named")
+        [job] = release_jobs({"named"}, game=game)
+        assert job.command == RESOURCES["mod"].command(game, "by_name")
+        assert all(j.command != job.command for j in release_jobs(game=game))
+    assert not list(release_jobs({"implicit"}, game=1))
+
+
+def test_poe1_wiki_jobs_select_only_the_requested_builders():
+    jobs = list(release_jobs(game=1))
+    assert len(jobs) == 25 and not any(j.chunk for j in jobs)
+    assert {j.name for j in release_jobs(set(comparisons(1).values()), game=1) if j.chunk} == {
+        "items",
+        "skills",
+        "mods",
+        "monsters",
+    }
+    assert [job.name for job in release_jobs({"gems", "items", "passives"}, game=1)] == [
         "items",
         "passives",
         "alt-passives",
     ]
-    assert [job.name for job in poe1_jobs({"modules"})] == ["lua-" + k for k in MODULES[1]]
+    assert [job.name for job in release_jobs({"modules"}, game=1)] == [
+        "lua-" + k for k in MODULES[1]
+    ]
     assert len(MODULES[1]) == 13
-    assert not list(poe1_jobs({"implicit", "ascendancies", "data"}))
+    assert not list(release_jobs({"implicit", "ascendancies", "data"}, game=1))
 
 
 def test_independent_defence_bounds_need_evidence_for_both_sides():

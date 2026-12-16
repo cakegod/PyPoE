@@ -9,8 +9,7 @@ from PyPoE.export.catalog import (
     MODULES,
     RESOURCES,
     SCOPES,
-    SELECTORS,
-    TOPICS,
+    comparisons,
     map_command,
     module_command,
 )
@@ -139,60 +138,57 @@ def _module_jobs(game: int, names: tuple[str, ...]):
             yield BatchJob(prefix + name, module_command(game, name), topic="modules")
 
 
-def release_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = ()):
-    """Keep the original stream order, including alternate passives and Lua groups."""
-    if topics is not None and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
-        yield BatchJob(
-            scope.topic, RESOURCES[scope.resource].command(2, scope.action), topic=scope.topic
-        )
+# Preserve the order and names in existing batch reports and per-page digests.
+_ORDER = {
+    1: (
+        "item",
+        "skill",
+        "mod",
+        "passive",
+        "area",
+        "monster",
+        "mastery",
+        "incursion",
+        *MAP_KINDS,
+        "module",
+    ),
+    2: ("item", "unique", "mod", "passive", "area", "module", "ascendancy"),
+}
+
+
+def release_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = (), *, game: int = 2):
+    """Choose builders before loading any game tables. New topics follow the stable batch order."""
+    if topics and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
+        if game in scope.games:
+            command = RESOURCES[scope.resource].command(game, scope.action)
+            yield BatchJob(scope.topic, command, topic=scope.topic)
         return
-    order = ("item", "unique", "mod", "passive", "area", "module", "ascendancy")
-    for key in (*order, *(k for k in RESOURCES if k not in order)):
-        r = RESOURCES[key]
-        if key not in TOPICS or (topics is not None and r.topic not in topics):
+    if game == 1 and topics and "gems" in topics:
+        topics = topics | {"items"}  # One pass over BaseItemTypes includes all gem variants.
+    available = comparisons(game)
+    for key in dict.fromkeys((*_ORDER[game], *RESOURCES)):
+        resource = RESOURCES[key]
+        topic = resource.topic
+        if key not in available or (topics is not None and topic not in topics):
             continue
         if key == "module":
-            yield from _module_jobs(2, modules)
+            yield from _module_jobs(game, modules)
+        elif key in MAP_KINDS:
+            yield BatchJob(topic, map_command(MAP_KINDS[key]), topic=topic)
         elif key == "unique":
-            cmd = r.command(2, "all")
-            yield BatchJob(r.topic, cmd, optional_file=cmd.parser_class.DATA_FILE, topic=r.topic)
-        elif r.builder:
-            name = r.topic if key in {"item", "mod"} else key
-            yield BatchJob(name, r.command(2, "by_rowid"), r.chunk, r.table, topic=r.topic)
-            if key == "passive":
-                yield BatchJob(
-                    "alternate passive",
-                    r.command(2, "by_rowid", alternate=True),
-                    r.chunk,
-                    "AlternatePassiveSkills.dat",
-                    topic=r.topic,
-                )
-
-
-def poe1_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = ()):
-    """The same order as the local page digest. Gems share the item table."""
-    order = ("item", "skill", "mod", "passive", "area", "monster", "mastery", "incursion")
-    for key in (*order, *(k for k in SELECTORS if k not in order)):
-        resource = SELECTORS[key]
-        topic = resource.topic
-        if 1 not in resource.games or (
-            topics is not None and topic not in topics and not (key == "item" and "gems" in topics)
-        ):
-            continue
-        for alternate in (False, True) if key == "passive" else (False,):
-            cmd = resource.command(1, "by_rowid", alternate=alternate)
-            # Passive graph construction needs the complete tree. Keep local job boundaries too.
-            chunk = 250 if topics and key in {"item", "skill", "mod", "monster"} else 0
-            yield BatchJob(
-                "alt-passives" if alternate else topic,
-                cmd,
-                chunk,
-                cmd.parser_class.table_name,
-                topic=topic,
-            )
-    for key, kind in MAP_KINDS.items():
-        name = RESOURCES[key].topic
-        if topics is None or name in topics:
-            yield BatchJob(name, map_command(kind), topic=name)
-    if topics is None or "modules" in topics:
-        yield from _module_jobs(1, modules)
+            cmd = resource.command(game, "all")
+            yield BatchJob(topic, cmd, optional_file=cmd.parser_class.DATA_FILE, topic=topic)
+        elif resource.builder:
+            # PoE 1 local batches keep the entire job together, as in the original digest.
+            chunk = resource.chunk[game - 1] if topics or game == 2 else 0
+            for alternate in (False, True) if key == "passive" else (False,):
+                cmd = resource.command(game, "by_rowid", alternate=alternate)
+                if game == 1:
+                    name = "alt-passives" if alternate else topic
+                    table = cmd.parser_class.table_name
+                elif alternate:
+                    name, table = "alternate passive", "AlternatePassiveSkills.dat"
+                else:
+                    name = topic if key in {"item", "mod"} else key
+                    table = resource.table
+                yield BatchJob(name, cmd, chunk, table, topic=topic)

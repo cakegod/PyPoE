@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PyPoE.cli.data_paths import parse_patch
 from PyPoE.export.context import DataContext
-from PyPoE.export.jobs import poe1_jobs
+from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.discovery import resolve_data_root
@@ -22,7 +22,7 @@ from PyPoE.wiki.page_stream import PageDigest, encode_page, write_page_list
 
 
 def _builders():
-    return [(job.name, job.command) for job in poe1_jobs()]
+    return [(job.name, job.command) for job in release_jobs(game=1)]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

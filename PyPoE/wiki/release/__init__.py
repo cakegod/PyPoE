@@ -14,7 +14,6 @@ from PyPoE.export.catalog import (
     SERIES_TOPICS,
     comparisons,
 )
-from PyPoE.export.catalog import TOPICS as TOPICS
 from PyPoE.game.source.builds import DEFAULT_BUILDS, DEFAULT_CACHE_POE2, PatchVersion
 
 DISCOVERY = ("smart", "quick", "exhaustive")

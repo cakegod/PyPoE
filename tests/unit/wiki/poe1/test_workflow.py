@@ -200,6 +200,27 @@ def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
     assert not (wiki.directory.parent / "poe2wiki.sqlite3").exists()
 
 
+@pytest.mark.parametrize("key", ["game", "site", "build", "reviewed"])
+def test_verify_rejects_mismatched_publication_before_connecting(wiki, key, monkeypatch):
+    review = wiki.compare()
+    approval = approve(review, review.changes)
+    assert wiki.publish(approval) == 0
+    run = wiki.directory / "publish"
+    report = json.loads((run / "report.json").read_bytes())
+    report[key] = {
+        "game": 2,
+        "site": POE2.api,
+        "build": "3.30.0.6",
+        "reviewed": approval.reference | {"count": 1},
+    }[key]
+    (run / "report.json").write_text(json.dumps(report))
+    connect = Mock()
+    monkeypatch.setattr(workflow, "_connect", connect)
+    with pytest.raises(ValueError, match="does not match"):
+        workflow.verify(run)
+    connect.assert_not_called()
+
+
 @pytest.mark.parametrize("failure", ["before", "after"])
 def test_restart_checks_the_attempt_before_retrying(wiki, failure):
     review = wiki.compare()

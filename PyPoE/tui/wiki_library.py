@@ -363,7 +363,6 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             if (
                 not self.site.owns_report(record)
                 or mode not in ("preview", "publish", "verify")
-                or (mode != "preview" and record.get("site") != self.site.api)
                 or not isinstance(topics, list)
                 or record.get("run_id") != folder.name
             ):

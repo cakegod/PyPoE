@@ -18,6 +18,7 @@ from PyPoE.tui.session import ReaderLogin, Session, Source
 from PyPoE.wiki import api as update_api
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.gems.projection import GemBuild
+from PyPoE.wiki.release.approval import read_approval
 from PyPoE.wiki.release.review import Review
 
 from . import action_label, rendered_color, toggle_setting
@@ -319,8 +320,10 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path):
     assert report.changes[0].detail().endswith("-old\n+new\n")
 
 
-@pytest.mark.parametrize("live", [True, False])
-def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, live, monkeypatch):
+@pytest.mark.parametrize(("live", "swapped"), [(True, False), (False, False), (True, True)])
+def test_review_selection_requires_separate_live_confirmation(
+    editor, tmp_path, live, swapped, monkeypatch
+):
     from PyPoE.tui.publish import PublishBatch, SavedReview
     from PyPoE.tui.review import ReviewScreen
 
@@ -376,9 +379,18 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
         name = argv[argv.index("--run-id") + 1]
         folder = job.directory.parent / name
         folder.mkdir()
+        reference = read_approval(Path(argv[2]), argv[argv.index("--sha256") + 1]).reference
+        if swapped:
+            reference["sha256"] = "0" * 64
         (folder / "report.json").write_text(
             json.dumps(
-                report | {"run_id": name, "mode": "publish", "counts": {"mods": {"saved": 2}}}
+                report
+                | {
+                    "run_id": name,
+                    "mode": "publish",
+                    "counts": {"mods": {"saved": 2}},
+                    "reviewed": reference,
+                }
             )
         )
         (folder / "coverage.jsonl").write_text(
@@ -460,6 +472,11 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
             saved = Path(argv[2])
             assert argv[argv.index("--sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
             assert isinstance(app.screen, ReviewScreen) and not app.screen.selectable
+            if swapped:
+                assert not app.screen.can_verify
+                assert [e.status for e in app.screen.entries] == ["Unverified", "Unverified"]
+                assert not screen.can_publish
+                return
             assert app.screen.review.report["counts"]["mods"]["saved"] == 2
             await pilot.press("escape")
             assert app.screen is screen and not screen.chosen and not screen.entries
@@ -1219,6 +1236,10 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
                 "areas": {"saved": 1, "error": 1} if publishing else {"update": 2, "review": 1}
             },
         }
+        if publishing:
+            report["reviewed"] = read_approval(
+                Path(argv[2]), argv[argv.index("--sha256") + 1]
+            ).reference
         (folder / "report.json").write_text(json.dumps(report))
         (folder / "plan.jsonl").write_text(plan)
         (folder / "todos.jsonl").write_text(
@@ -1233,6 +1254,8 @@ def test_two_zones_in_seven_keys_and_partial_success(editor, tmp_path, monkeypat
         if publishing:
             (folder / "coverage.jsonl").write_text(
                 json.dumps({"title": titles[0], "topic": "areas", "status": "saved"})
+                + "\n"
+                + (folder / "todos.jsonl").read_text()
             )
         return Result(int(publishing), b"", b"")
 

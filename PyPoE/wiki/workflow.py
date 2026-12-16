@@ -188,11 +188,7 @@ def _compare(
         topics = {row.topic for row in selection.pending.values()}
         log.metadata["topics"] = sorted(topics)
     if approval:
-        log.metadata["reviewed"] = {
-            "path": str(approval.path),
-            "sha256": approval.digest,
-            "count": len(approval.selection.pending),
-        }
+        log.metadata["reviewed"] = approval.reference
         log.report(False)
     if opts.snapshot:
         log.metadata["snapshot"] = str(opts.snapshot)
@@ -438,12 +434,7 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
         raise ValueError("This publication has no recorded approval.")
     approval = read_approval(Path(reviewed["path"]), reviewed.get("sha256", ""))
     site = approval.selection.site
-    if (
-        report.get("game") != site.game
-        or report.get("site") != site.api
-        or report.get("build") != approval.report["build"]
-        or directory.parent != approval.path.parent.parent
-    ):
+    if not approval.matches(report) or directory.parent != approval.path.parent.parent:
         raise ValueError("This publication does not match the approval site or build.")
     with ReleaseLog(
         directory.parents[1],

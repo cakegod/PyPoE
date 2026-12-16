@@ -24,6 +24,17 @@ class Approval:
     selection: Selection
 
     @property
+    def reference(self) -> dict:
+        return {"path": str(self.path), "sha256": self.digest, "count": len(self.selection.pending)}
+
+    def matches(self, report: dict) -> bool:
+        return (
+            self.selection.site.owns_report(report)
+            and report.get("build") == self.report["build"]
+            and report.get("reviewed") == self.reference
+        )
+
+    @property
     def limit(self) -> int:
         return self.selection.edit_count + len(self.selection.uploads)
 

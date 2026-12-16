@@ -11,7 +11,7 @@ from typing import Literal
 
 from PyPoE.tui.app import _literal
 from PyPoE.tui.choices import Choices, LocalPath
-from PyPoE.tui.chrome import NavigationLabel, appearance_changed, topic_kind
+from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
@@ -376,13 +376,9 @@ class History(Choices):
         rows.append(("root", "Choose another reports folder…", "history releases"))
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
 
-    def on_screen_resume(self) -> None:
-        if not appearance_changed(self):
-            return
+    def refresh_appearance(self) -> None:
         self.labels.clear()
-        self.header.refresh_icon()
-        self.status.refresh()
-        self.refresh_choices()
+        super().refresh_appearance()
 
     def set_root(self, path: Path | None) -> None:
         if path is not None:

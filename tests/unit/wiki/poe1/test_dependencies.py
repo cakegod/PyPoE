@@ -102,8 +102,14 @@ def test_unknown_game_readers_and_missing_or_duplicate_modifiers_are_held():
         Snapshot("Area:Hall", 0, 0, "", "now", 10012),
         "{{Area|id=Hall|modifier_ids=Found|spawn_weight1_tag=default}}",
     )
-    issues = dependency_issues(api, [gem, monster, area])
-    assert issues.keys() == {GEM.title, monster.title}
+    room = Change(
+        "incursion",
+        Snapshot("Palace", 0, 0, "", "now"),
+        "{{Incursion room|id=Palace2|modifier_ids=Found, Miss}}",
+    )
+    issues = dependency_issues(api, [gem, monster, area, room])
+    assert "Miss" in issues[room.title]
+    assert issues.keys() == {GEM.title, monster.title, room.title}
     assert all(v in issues[GEM.title] for v in ("Module:Game", "unknown", "Miss"))
     assert "Multiple modifier rows in Cargo: Dup" in issues[monster.title]
     api._request.assert_called_once()

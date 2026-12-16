@@ -1,9 +1,6 @@
 """Parsers for incursion related things."""
 
-import os
-
 from PyPoE.export.render import ExporterResult
-from PyPoE.game.formats.idl import IDLFile
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
@@ -13,6 +10,14 @@ from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import TableSelection
 
 __all__ = []
+
+
+def room_icon(path):
+    return path.removeprefix("Art/2DArt/UIImages/InGame/Incursion/Rooms/")
+
+
+def room_image(image, record):
+    return crop_icon(image, record.x1, record.y1, record.w, record.h)
 
 
 class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
@@ -48,12 +53,7 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
             game_id,
             when=present,
         ),
-        Column(
-            "UIIcon",
-            "icon",
-            lambda value: value.replace("Art/2DArt/UIImages/InGame/Incursion/Rooms/", ""),
-            when=present,
-        ),
+        Column("UIIcon", "icon", room_icon, when=present),
         Column("MinLevel", "min_level", when=lambda value: value != 0),
         Column("ModsKey", "modifier_ids", joined_ids, when=present),
     )
@@ -76,10 +76,6 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
         console("Additional files may be loaded. Processing information - this may take a while...")
         self._image_init(parsed_args)
         atlases = {}
-        if parsed_args.store_images:
-            idl = IDLFile()
-            idl.read(file_path_or_raw=self.file_system.get_file("Art/UIImages1.txt"))
-            idl_lookup = idl.as_dict()
 
         console("Parsing data into templates...")
         for incursion_room in incursion_rooms:
@@ -100,17 +96,12 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
                 data["architect_name"] = mv["Name"]
 
             if parsed_args.store_images and incursion_room["UIIcon"]:
-                idl_record = idl_lookup[incursion_room["UIIcon"]]
-                source = idl_record.source
-                if source not in atlases:
-                    data_dds = self.file_system.extract_dds(self.file_system.get_file(source))
-                    atlases[source] = decode_dds(data_dds)
-                dst_img = crop_icon(
-                    atlases[source], idl_record.x1, idl_record.y1, idl_record.w, idl_record.h
-                )
-                dst_img.save(
-                    os.path.join(self._img_path, f"{data['icon']} incursion room icon.png")
-                )
+                record = self.data_context.ui_images[incursion_room["UIIcon"]]
+                if record.source not in atlases:
+                    raw = self.file_system.get_file(record.source)
+                    atlases[record.source] = decode_dds(self.file_system.extract_dds(raw))
+                icon = room_image(atlases[record.source], record)
+                icon.save(self._img_path / f"{data['icon']} incursion room icon.png")
 
             language = get_language()
             appendix = self._NAME_APPENDIX_BY_ID[language].get(data["id"])

@@ -8,6 +8,7 @@ from PyPoE.game.constants.poe1 import GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
 from PyPoE.wiki.assets import Artwork, by_id, skill_art
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
+from PyPoE.wiki.poe1.incursion import room_image
 from PyPoE.wiki.poe1.items import (
     GEM_CLASSES,
     GemAttribute,
@@ -78,6 +79,11 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
 
 
 def compose(context: DataContext, art: Artwork, image):
+    if art.role == "incursion_icon":
+        record = context.ui_images[art.identity]
+        if record.source != art.path:
+            raise ValueError("The Incursion atlas changed")
+        return room_image(image, record)
     if art.role == "card_art":
         return card_art(image)
     if art.role == "flask":

@@ -474,6 +474,7 @@ def test_review_selection_requires_separate_live_confirmation(editor, tmp_path, 
         (2, "export gemtags", "Save Lua module · Gem tags", ("module", "export"), "gemtags"),
         (2, "export game tables", "Save game tables", ("table", "catalog"), None),
         (1, "export base items", "Save base items", ("item", "export"), None),
+        (1, "export gems", "Save gems", ("item", "export"), None),
         (1, "export modifiers", "Save modifiers", ("mod", "export"), None),
     ],
 )
@@ -513,7 +514,8 @@ def test_local_wiki_actions_are_scoped_to_the_selected_game(
             [argv] = calls
             assert argv[:2] == action and "--offline" in argv
             assert ("--patch" in argv) == (game == 2)
-            assert ("--exclude-gems" in argv) == (game == 1 and action[0] == "item")
+            assert ("--exclude-gems" in argv) == (search == "export base items")
+            assert ("--class-id" in argv) == (search == "export gems")
             if operand:
                 assert argv[-1] == operand
             assert isinstance(app.screen, Readout) and "Drafts saved" in app.screen.data

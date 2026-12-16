@@ -127,10 +127,15 @@ class BulkExport:
     report: Path | None = None
 
 
+def _draft_command(topic: str, game: int) -> str:
+    # PoE 1 projects gems through the item exporter, including transfigured variants.
+    return "item" if game == 1 and topic == "gem" else topic
+
+
 def bulk_formats(topic: str, game: int) -> tuple[str, ...]:
     """The first format is the editor default. No choices means no export."""
     _game(game)
-    resource = RESOURCES.get(topic)
+    resource = RESOURCES.get(_draft_command(topic, game))
     if not resource or game not in resource.games:
         return ()
     if not resource.builder and topic not in {"gem", "module", "data", *MAP_KINDS}:
@@ -170,7 +175,8 @@ def bulk_export(
         raise ValueError("Only a module export accepts a module name.")
     if series_id is not None and (topic not in SERIES_TOPICS or not series_id.strip()):
         raise ValueError("Choose a map series ID with maps or atlas nodes.")
-    resource = RESOURCES[topic]
+    command = _draft_command(topic, game)
+    resource = RESOURCES[command]
     folder = local_path(output_dir, "output directory")
     destination = ("--output-dir", str(folder))
     if topic == "unique":
@@ -191,19 +197,23 @@ def bulk_export(
         )
     lang = game == 2 and resource.language
     selector = () if module else ("--all",)
-    if topic in MAP_KINDS and topic != "map":
+    if command == "item" and topic == "gem":
+        from PyPoE.wiki.poe1 import GEM_CLASSES
+
+        selector = tuple(word for name in GEM_CLASSES for word in ("--class-id", name))
+    elif topic in MAP_KINDS and topic != "map":
         selector = ("--kind", MAP_KINDS[topic])
-        topic = "map"
+        command = "map"
     return BulkExport(
         (
-            topic,
+            command,
             "export",
             "--offline",
             *selector,
             *_option("--series-id", series_id),
             *_option("--config", local_path(config, "profile") if config else None),
             *(("--exclude-gems",) if game == 1 and topic == "item" else ()),
-            *_option("--game", str(game) if len(resource.games) > 1 else None),
+            *_option("--game", str(game) if len(resource.games) > 1 and command != "gem" else None),
             *_option("--format", format if len(formats) > 1 else None),
             *source,
             *_option("--language", validate("language", language) if lang else None),
@@ -211,7 +221,7 @@ def bulk_export(
             *((module,) if module else ()),
         ),
         folder,
-        folder / "gems.json" if topic == "gem" else None,
+        folder / "gems.json" if command == "gem" else None,
     )
 
 

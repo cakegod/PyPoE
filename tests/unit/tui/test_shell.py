@@ -771,10 +771,17 @@ def test_home_search_only_offers_available_wiki_tasks(session):
     session.source = Source(game=1)
     session.offline = True
     targets = {key for key, _, _ in destinations(session)}
-    assert {"draft:mod", "draft:item", "copies", "history", "compare:gem", "compare:map"} <= targets
+    assert {
+        "draft:mod",
+        "draft:item",
+        "draft:gem",
+        "copies",
+        "history",
+        "compare:gem",
+        "compare:map",
+    } <= targets
     assert (
         not {
-            "draft:gem",
             "setting:account",
             "setting:wiki",
             "setting:cards",

@@ -9,6 +9,7 @@ from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.numeric import ITEM_RANGES, validate_item, validate_range
+from PyPoE.wiki.poe1 import GEM_CLASSES as POE1_GEMS
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.publishing.article_review import (
@@ -306,11 +307,7 @@ def merge(
         raise ValueError("Generated page is not a single infobox")
     if family.template == "Item":
         key = ItemKey.from_fields(after)
-        gem_classes = GEM_ITEM_CLASSES
-        if poe1:
-            from PyPoE.wiki.poe1.items import GEM_CLASSES
-
-            gem_classes = GEM_CLASSES
+        gem_classes = POE1_GEMS if poe1 else GEM_ITEM_CLASSES
         if (
             (draft.key and draft.key != key)
             or not after.get("class_id")

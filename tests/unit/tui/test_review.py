@@ -352,6 +352,27 @@ def test_history_rejects_symlinked_reports_root(shell, tmp_path):
     asyncio.run(exercise())
 
 
+def test_history_rejects_file_as_reports_root(shell, tmp_path):
+    from PyPoE.tui.wiki_library import History
+
+    comparison(shell.session.reports, "original")
+    path = tmp_path / "not a folder"
+    path.write_text("x")
+    history = History()
+
+    async def exercise():
+        async with shell.run_test(size=(102, 30)) as pilot:
+            await shell.push_screen(history)
+            await pilot.pause()
+            history.set_root(path)
+            assert history.root == shell.session.reports
+            assert history.status.has_class("error")
+            assert "game versions" in str(history.status.content)
+            assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
+
+    asyncio.run(exercise())
+
+
 def test_theme_change_refreshes_history_cached_labels(shell):
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot

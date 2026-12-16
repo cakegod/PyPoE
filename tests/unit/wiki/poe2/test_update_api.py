@@ -604,3 +604,22 @@ def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(monkeypa
     api._request("POST", action="edit")
     assert wait.call_args_list == [call(0.25), call(12), call(2.0)]
     assert request.call_count == 5
+
+
+def test_combined_artwork_lookup_carries_images_across_revision_continuations(monkeypatch):
+    api = WikiAPI()
+    api.list_limit = 5000
+    rows = [page("A", 1), {"title": "A", "ns": 0, "pageid": 1}]
+    responses = []
+    for row, name in zip(rows, ["First", "Second"], strict=True):
+        row["images"] = [{"title": f"File:{name}.png"}]
+        responses.append({"query": {"pages": [row]}, "curtimestamp": "now"})
+    responses[0]["continue"] = {"imcontinue": "next", "continue": "||revisions"}
+    request = Mock(side_effect=responses)
+    monkeypatch.setattr(api, "_request", request)
+    links = set()
+    assert api.snapshots(["A"], images=links)["A"].revision == 11
+    assert links == {("A", "First.png"), ("A", "Second.png")}
+    assert request.call_args.kwargs["prop"] == "revisions|images"
+    assert request.call_args.kwargs["imlimit"] == 5000
+    assert request.call_args.kwargs["imcontinue"] == "next"

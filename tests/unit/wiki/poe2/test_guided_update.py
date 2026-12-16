@@ -269,12 +269,12 @@ def test_cli_rejects_stale_second_page_before_any_login_or_write(
     another = replace(ITEM, title="Another Bow", page_id=99, revision=200)
     plan = tmp_path / "edits.json"
     Plan(PATCH, (prepare_item_edit(), prepare_item_edit(another))).write(plan)
-    api.snapshot.side_effect = [ITEM, replace(another, revision=201)]
+    api.snapshots.return_value = {ITEM.title: ITEM, another.title: replace(another, revision=201)}
 
     assert publish(plan) == 1
 
     assert "Another Bow: changed since preview" in capsys.readouterr().err
-    assert api.mock_calls == [call.snapshot(ITEM.title), call.snapshot(another.title)]
+    assert api.mock_calls == [call.snapshots([ITEM.title, another.title])]
 
 
 def test_cli_fails_when_wiki_acknowledges_edit_but_readback_is_unchanged(

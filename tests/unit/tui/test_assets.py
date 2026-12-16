@@ -121,12 +121,10 @@ def test_confirm_only_marked_files_and_verify(editor, folder):
     asyncio.run(exercise())
 
 
-def test_partial_failure_retains_only_unverified_marks(editor, folder, monkeypatch):
-    from PyPoE.cli.commands import wiki_assets
+def test_partial_failure_retains_only_unverified_marks(editor, folder):
     from PyPoE.tui.asset_review import AssetReview
 
     app, api = editor
-    monkeypatch.setattr(wiki_assets, "time", Mock())
     api.snapshots.return_value = {}
 
     async def exercise():
@@ -135,8 +133,7 @@ def test_partial_failure_retains_only_unverified_marks(editor, folder, monkeypat
             await app.push_screen(review)
             api.file_states.side_effect = [
                 {"Key.png": None, "Orb.png": None},
-                {"Key.png": review.rows[0]["sha1"]},
-                {"Orb.png": None},
+                {"Key.png": review.rows[0]["sha1"], "Orb.png": None},
             ]
             await pilot.press("tab", "enter", "up", "enter", "down", "enter")
             await pilot.pause()
@@ -203,7 +200,8 @@ def test_one_step_live_check_uses_active_login_and_no_upload(editor, folder, mon
                 await app.write_task
             await pilot.pause()
             assert isinstance(app.screen, AssetReview)
-            api.snapshots.assert_called_once_with(["Key"])
+            api.snapshots.assert_called_once_with(["Key"], images=set())
+            assert preview.call_args.kwargs["links"] == set()
             assert preview.call_args.args[0] is api
             assert not preview.call_args.kwargs["allow_download"]
             assert preview.call_args.kwargs["keep_identical"]

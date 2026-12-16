@@ -288,7 +288,7 @@ also stay in review.
 - **Preview game tables** builds the local catalog first, then compares data
   modules by content hash. The two counters measure different things: client
   tables and Wiki modules. A live check can take several minutes because modules
-  are read in paced batches of 20. **Include new pages** proposes the first
+  are read in paced groups of up to 50 small or 20 full-size modules. **Include new pages** proposes the first
   catalog when the wiki has none. For that preview, one complete, empty listing
   under `Module:PyPoE/data/` can replace individual lookups. Publication always
   checks the targets. Saved snapshots can omit the immutable data shards, so use a

@@ -11,6 +11,7 @@ from PyPoE.cli.contract import (
     UniqueInvocation,
     build_verify,
     bulk_export,
+    bulk_formats,
     gem_export,
     gem_find,
     gem_inspect,
@@ -26,6 +27,7 @@ from PyPoE.cli.contract import (
     unique_find,
 )
 from PyPoE.cli.frontend import _parser, main_cli
+from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS
 
 _SOURCE = "--data-dir --patch"
 _OUTPUT = "-o/--output --output-dir"
@@ -171,6 +173,38 @@ def test_both_help_entry_points_show_the_same_command(route, capsys):
         main_cli([*route.split(), "--help"])
     assert exc.value.code == 0
     assert capsys.readouterr() == direct
+
+
+@pytest.mark.parametrize("game", [1, 2])
+def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path, game):
+    parser = _parser()
+    for topic, resource in RESOURCES.items():
+        formats = bulk_formats(topic, game)
+        if topic in SELECTORS and game in resource.games:
+            assert formats == resource.formats
+        if topic in {"artwork", "todo"} or game not in resource.games:
+            assert not formats
+        for format in formats:
+            for module in MODULES[game] if topic == "module" else [None]:
+                bundled = topic == "unique"
+                job = bulk_export(
+                    topic,
+                    game=game,
+                    format=format,
+                    module=module,
+                    language="French",
+                    patch=None if bundled else "1.2",
+                    data_dir=None if bundled else tmp_path,
+                    output_dir=tmp_path / "drafts",
+                )
+                args = parser.parse_args(job.argv)
+                assert args.offline and args.output_dir == job.directory
+                assert getattr(args, "game", game) == game
+                assert ("--language" in job.argv) == (game == 2 and resource.language)
+                assert ("--data-dir" in job.argv) != bundled
+                assert ("--patch" in job.argv) == (game == 2 and not bundled)
+                if module:
+                    assert args.module == module
 
 
 def test_bulk_export_uses_exact_local_files(tmp_path, monkeypatch):

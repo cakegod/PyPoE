@@ -266,6 +266,8 @@ def test_topic_actions_keep_the_build_when_switching_format(editor, tmp_path, to
             actions = app.screen.query_one("#actions", OptionList)
             await pilot.press("slash", *("modifier" if topic == "mod" else topic))
             expected = [f"compare:{topic}", f"draft:{topic}"]
+            if topic == "item":
+                expected.append("draft:unique")
             if topic in ("item", "mod"):
                 expected.append("compare:implicit")
             assert [o.id for o in actions.options] == expected
@@ -596,14 +598,13 @@ def test_wiki_search_help_and_validation(editor, tmp_path):
             await pilot.press(*"wiki", "enter")
             menu = app.screen
             assert [o.id for o in menu.actions.options] == [
-                "draft",
                 "compare",
                 "history",
                 "copies",
                 "artwork",
             ]
             for term, key in [
-                ("draft", "draft"),
+                ("draft", "export"),
                 ("review", "history"),
                 ("snapshot", "copies"),
                 ("assets", "artwork"),
@@ -611,7 +612,7 @@ def test_wiki_search_help_and_validation(editor, tmp_path):
                 await pilot.press(*term)
                 assert menu.actions.highlighted_option.id == key
                 await pilot.press("escape")
-            await pilot.press("down", "enter", "enter")
+            await pilot.press("enter", "enter")
             form = app.screen
             assert form.status.region.bottom <= 30 and "local build" in str(form.status.content)
             assert form.actions.highlighted_option is form.actions.get_option("data")
@@ -1272,6 +1273,32 @@ def test_up_to_date_is_a_success_not_an_empty_list(editor, tmp_path):
     asyncio.run(exercise())
 
 
+def test_export_bundled_snapshot_offline_without_a_build(editor, tmp_path):
+    from PyPoE.tui.runner import run_cli
+    from PyPoE.wiki.poe2.uniques import UniquesParser
+
+    app, _ = editor
+    app.runner = run_cli
+    app.session.source = Source()
+    folder = tmp_path / "bundled"
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            await pilot.press("down", "enter", *"unique", "enter")
+            form = app.screen
+            assert form.has_data() and form.language == "English"
+            form.set_folder(folder)
+            await pilot.press("end", "enter")
+            if app.write_task:
+                await app.write_task
+            await pilot.pause()
+            assert "Drafts saved" in app.screen.data
+            assert len(list(folder.glob("*.txt"))) == len(UniquesParser(None).names)
+            assert "{{Item" in (folder / "unique_Widowhail.txt").read_text(encoding="utf-8")
+
+    asyncio.run(exercise())
+
+
 def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor):
     from PyPoE.tui.wiki_updates import TOPICS, WikiTask
 
@@ -1279,12 +1306,12 @@ def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor):
 
     async def exercise():
         async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press("down", "enter")
+            await pilot.press(*"wiki", "enter")
             wiki = app.screen
             visible = "\n".join(line.text for line in wiki._compositor.render_strips())
-            for label in ("Save local drafts", "Compare pages", "Review history", "Offline copies"):
+            for label in ("Compare pages", "Review history", "Offline copies"):
                 assert label in visible
-            await pilot.press("enter")
+            await pilot.press("escape", "up", "enter")
             topics = app.screen
             assert [o.id for o in topics.actions.options] == [
                 f"draft:{key}" for key in TOPICS if contract.bulk_formats(key, 2)
@@ -1293,7 +1320,7 @@ def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor):
             assert isinstance(app.screen, WikiTask) and app.screen.module == "packs"
             await pilot.press("escape", "escape", "escape")
             assert app.screen is topics and topics.actions.highlighted_option.id == "draft:module"
-            await pilot.press("escape", "escape", *"export packs", "enter")
+            await pilot.press("escape", *"export packs", "enter")
             assert isinstance(app.screen, WikiTask) and app.screen.module == "packs"
             assert not calls
 

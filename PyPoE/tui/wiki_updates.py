@@ -14,7 +14,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
-from PyPoE.export.catalog import RESOURCES, SCOPES
+from PyPoE.export.catalog import RESOURCES, SCOPES, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
@@ -41,17 +41,12 @@ from PyPoE.wiki.release.selection import ARTICLE_TOPICS, ARTWORK_TOPICS
 if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
-TOPICS = {
-    key: (SCOPES[key].label if key in SCOPES else RESOURCES[key].label)
-    for key in RELEASE_TOPICS
-    if key not in {"unique", "todo", "artwork"}
-}
+TOPICS = {key: entry.label for key, entry in (RESOURCES | SCOPES).items()}
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
 def workflows(offline: bool) -> list[tuple[str, str, str]]:
     return [
-        ("draft", "Save local drafts", "wiki export wikitext generate"),
         ("compare", "Compare pages", "wiki preview diff update outdated"),
         ("history", "Review history", "wiki saved reviews batches changes selection comparison"),
         ("copies", "Offline copies", "wiki download snapshot import audit"),
@@ -99,25 +94,29 @@ def task_screen(source: Source, key: str) -> Screen:
 def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str, str, str]]:
     """The same direct searches work on Home and in Wiki."""
     rows = []
-    for key, label in TOPICS.items():
-        if section:
-            if section == "compare" or contract.bulk_formats(key, game):
-                rows.append((f"{section}:{key}", label[0].upper() + label[1:], key))
-            continue
-        if game == 2:
+    comparable = [key for key in comparisons(game) if key not in {"unique", "todo", "artwork"}]
+    for key in comparable if section == "compare" else TOPICS:
+        label = TOPICS[key]
+        title = label[0].upper() + label[1:]
+        if section != "draft" and key in comparable:
             rows.append(
-                (f"compare:{key}", f"Compare {label}", f"{key} wiki preview diff update outdated")
+                (
+                    f"compare:{key}",
+                    title if section else f"Compare {label}",
+                    f"{key} wiki compare preview diff update outdated",
+                )
             )
-        if formats := contract.bulk_formats(key, game):
+        if section != "compare" and (formats := contract.bulk_formats(key, game)):
             rows.append(
                 (
                     f"draft:{key}",
-                    f"Save {label}",
-                    f"{key} wiki draft export generate {' '.join(formats)}",
+                    title if section else f"Save {label}",
+                    f"{key} wiki draft save export generate {' '.join(formats)}",
                 )
             )
-    # Avoid loading module exporters while typing unrelated resource names.
-    if {"module", "lua", "draft", "save", "export"}.intersection(query.lower().split()):
+    if section != "compare" and {"module", "lua", "draft", "save", "export"}.intersection(
+        query.lower().split()
+    ):
         rows.extend(
             (
                 f"module:{name}",
@@ -158,8 +157,8 @@ def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
                 app.update_home(message)
 
         app.push_screen(WikiCopies(), selected)
-    elif key in ("compare", "draft"):
-        app.push_screen(WikiUpdates(key))
+    elif key in ("compare", "export"):
+        app.push_screen(WikiUpdates("draft" if key == "export" else key))
     elif key.startswith(("compare:", "draft:", "module:")):
         source = app.session.source
         task = task_screen(source, key)
@@ -167,19 +166,16 @@ def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
             app.push_screen(task)
         else:
             group = key.partition(":")[0]
-            if source.game == 1:
-                initial = "draft:module" if group == "module" else key
-            else:
-                initial = "draft" if group == "module" else group
-            app.push_screen(task, lambda _: app.push_screen(WikiUpdates(initial=initial)))
+            section = "draft" if group != "compare" else "compare"
+            initial = "draft:module" if group == "module" else key
+            app.push_screen(task, lambda _: app.push_screen(WikiUpdates(section, initial=initial)))
 
 
 class WikiUpdates(Choices):
     heading = "Wiki"
     prompt = "Find a workflow or topic"
     help_text = (
-        "Save local drafts makes files from game data alone. Choose a topic, check the "
-        "format and folder, then save.\n\n"
+        "Export saves local drafts. Choose a topic, check the format and folder, then save.\n\n"
         "Compare pages checks game data against English PoE2Wiki pages and opens a review. "
         "Publishing always needs separate approval.\n\n"
         "Review history reopens comparisons. Offline copies store wiki pages for later comparisons.\n\n"
@@ -193,7 +189,7 @@ class WikiUpdates(Choices):
         self.initial = initial
         self.kind = {"modules": "module"}.get(section, section or "wiki")
         self.heading = {
-            "draft": "Save local drafts",
+            "draft": "Export",
             "compare": "Compare pages",
             "modules": "Save Lua module",
         }.get(section, self.heading)
@@ -210,7 +206,6 @@ class WikiUpdates(Choices):
         hint = ""
         if self.size.width >= 46:
             hint = {
-                "draft": "Wikitext or Lua",
                 "compare": "Offline copy" if self.app.session.offline else "Live or offline",
                 "history": "Resume a review",
                 "artwork": "Local preview" if self.app.session.offline else "Preview PNGs",
@@ -237,9 +232,15 @@ class WikiUpdates(Choices):
                 for name in contract.module_names(game)
             ]
         elif not self.section and self.search.value.strip():
-            rows = ranked_choices(wiki_destinations(session, self.search.value), self.search.value)
+            rows = ranked_choices(
+                [
+                    ("export", "Export", "draft save generate"),
+                    *wiki_destinations(session, self.search.value),
+                ],
+                self.search.value,
+            )
         elif section:
-            rows = topic_tasks(game, section=section)
+            rows = topic_tasks(game, self.search.value, section)
         else:
             rows = menu
 
@@ -347,7 +348,13 @@ class WikiTask(AppearanceScreen[str | None]):
                 "Check files marked for review before using them on the wiki."
             )
         self.topic_label = module_label(module) if module else TOPICS[topic]
+        self.bundled = export and topic == "unique"
         self.formats = contract.bulk_formats(topic, source.game) if export else ()
+        self.use_profile = (
+            export
+            and topic not in {"data", "unique"}
+            and (source.game == 1 or not RESOURCES[topic].language)
+        )
         self.discovery = ("smart", "exhaustive")
         self.seed_dump: Path | None = None
         self.create = create
@@ -380,10 +387,8 @@ class WikiTask(AppearanceScreen[str | None]):
         yield self.keys
 
     def new_folder(self) -> Path:
-        base = (
-            self.custom_folder
-            or Path(f"{self.module or self.topic_label} {self.source.build or 'drafts'}").absolute()
-        )
+        version = "snapshot" if self.bundled else self.source.build or "drafts"
+        base = self.custom_folder or Path(f"{self.module or self.topic_label} {version}").absolute()
         folder = base
         index = 1
         while folder.exists() or folder.is_symlink():
@@ -421,16 +426,15 @@ class WikiTask(AppearanceScreen[str | None]):
 
     @property
     def language(self) -> str:
-        if self.export and self.source.game == 1:
-            return "Profile language"
-        if self.export and self.topic != "data":
-            return self.source.language
-        return "English"
+        if not self.export or self.topic in {"data", "unique"}:
+            return "English"
+        return "Profile language" if self.use_profile else self.source.language
 
     def action_source_details(self) -> None:
         if self.busy:
             return
-        lines = [self.source.label, f"Task language: {self.language}"]
+        source = "Included PoE2DB snapshot" if self.bundled else self.source.label
+        lines = [source, f"Task language: {self.language}"]
         if not self.export:
             lines.extend(
                 [
@@ -444,7 +448,7 @@ class WikiTask(AppearanceScreen[str | None]):
         self.app.push_screen(Readout("Task details", "\n".join(lines)))
 
     def update_header(self) -> None:
-        context = self.source.build_label
+        context = "Included snapshot" if self.bundled else self.source.build_label
         self.header.context.update(context)
         # Preserve the title gutter and source; the options heading already
         # names the operation when a long title won't fit next to the build.
@@ -604,6 +608,8 @@ class WikiTask(AppearanceScreen[str | None]):
         return available_copy(self.snapshot, root=self.app.session.wiki_cache.parent)
 
     def has_data(self) -> bool:
+        if self.bundled:
+            return True
         if self.source.game == 2 and not self.source.build:
             return False
         if self.required_build and self.required_build != self.source.build:
@@ -722,22 +728,22 @@ class WikiTask(AppearanceScreen[str | None]):
         self, reviewed: tuple[Path, str] | None = None
     ) -> contract.BulkExport | contract.ReleasePreview:
         source = self.source
-        if not source.root or (source.game == 2 and not source.build):
+        if not self.has_data():
             self.actions.restore("data")
+            if self.required_build and self.required_build != source.build:
+                raise ValueError(f"This review needs game version {self.required_build}.")
             raise ValueError("Choose a game folder and version in Game data.")
-        if self.required_build and self.required_build != source.build:
-            raise ValueError(f"This review needs game version {self.required_build}.")
         if self.export:
             export = contract.bulk_export(
                 self.topic,
                 game=source.game,
                 patch=source.build,
                 language=self.language,
-                data_dir=source.directory(),
+                data_dir=None if self.bundled else source.directory(),
                 output_dir=self.output,
                 format=self.formats[0],
                 module=self.module,
-                config=self.app.session.path if source.game == 1 else None,
+                config=self.app.session.path if self.use_profile else None,
             )
             if export.directory.exists() or export.directory.is_symlink():
                 self.actions.restore("folder")

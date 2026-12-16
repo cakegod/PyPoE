@@ -140,11 +140,13 @@ def simulate(app, folder):
             (output / "report.json").write_text(
                 json.dumps(
                     {
+                        "site": API_URL,
+                        "game": 2,
                         "mode": "publish",
                         "topics": ["artwork"],
                         "run_id": output.name,
                         "build": DEFAULT_BUILD.value,
-                        "reviewed": {"path": str(approval.path), "sha256": approval.digest},
+                        "reviewed": approval.reference,
                         "completed": True,
                         "counts": {},
                     }

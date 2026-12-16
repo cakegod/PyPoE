@@ -342,8 +342,8 @@ class PublishBatch(ModalScreen[None]):
             except (OSError, RuntimeError) as exc:
                 code, error = 1, str(exc) or "Connection lost during publication."
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
-            if report.report and not self.site.owns_report(report.report):
-                error, code = "The publishing report belongs to another wiki.", 1
+            if report.report and not saved.matches(report.report):
+                error, code = "The publishing report does not match this approval.", 1
                 report = Review(request.directory, errors=[error])
             results = await asyncio.to_thread(report.publication_results, self.changes)
             self.owner.apply_publication(self.originals, results)

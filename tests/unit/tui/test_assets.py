@@ -715,6 +715,28 @@ def test_theme_and_icon_change_refresh_proposed_artwork_retry(editor):
     asyncio.run(exercise())
 
 
+def test_proposed_artwork_check_runs_after_returning_from_settings(editor):
+    from PyPoE.tui.artwork import Artwork
+
+    app, _ = editor
+
+    async def exercise():
+        async with app.run_test(size=(102, 30)) as pilot:
+            artwork = Artwork(title="New item", draft="{{Item}}", build="other")
+            await app.push_screen(artwork)
+            await pilot.press("f2")
+            assert app.screen is not artwork
+            await pilot.pause()
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is artwork
+            assert artwork.controls.display
+            assert action_label(artwork.controls) == "Retry artwork check online"
+            assert "matching PoE 2 build" in str(artwork.status.content)
+
+    asyncio.run(exercise())
+
+
 def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import Result

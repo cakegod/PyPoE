@@ -324,7 +324,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     help_text = (
         "Open a comparison to read differences or continue marking changes. Saved reviews restore "
         "your marks. Choose Compare online to confirm a live recheck before publishing.\n\n"
-        "Browse another reports folder here without changing where comparisons are saved."
+        "Open publication results to verify previous writes online. Opening history itself stays offline."
     )
 
     def __init__(self) -> None:
@@ -358,10 +358,12 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             if folder.is_symlink() or folder.parent.is_symlink():
                 continue
             record = metadata(folder)
-            topics = record.get("topics")
+            mode = record.get("mode")
+            topics = record.get("topics", [] if mode == "verify" else None)
             if (
                 not self.site.owns_report(record)
-                or record.get("mode") != "preview"
+                or mode not in ("preview", "publish", "verify")
+                or (mode != "preview" and record.get("site") != self.site.api)
                 or not isinstance(topics, list)
                 or record.get("run_id") != folder.name
             ):
@@ -375,20 +377,26 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
                 continue
             finished = local_time(record.get("finished"))
             when = finished.strftime("%Y-%m-%d %H:%M:%S") if finished else folder.name
-            source = "offline" if "snapshot" in record else "live"
-            label = f"{', '.join(topics)} · {build} · {when} · {source}"
+            source = {"publish": "Publication", "verify": "Verification"}.get(
+                mode, "offline" if "snapshot" in record else "live"
+            )
+            label = " · ".join(filter(None, (", ".join(topics), build, when, source)))
             if record.get("completed") is not True or not valid_counts(record.get("counts")):
                 label += " · incomplete"
             kind = next(
                 (topic_kind(k) for k, v in available.items() if topics == [v] and k != "todo"),
                 self.kind,
             )
-            runs.append((finished.timestamp() if finished else float("-inf"), folder, label, kind))
-        duplicates = Counter(label for _, _, label, _ in runs)
-        for _, folder, label, kind in sorted(runs, reverse=True):
+            runs.append(
+                (finished.timestamp() if finished else float("-inf"), folder, label, kind, mode)
+            )
+        duplicates = Counter(label for _, _, label, _, _ in runs)
+        for _, folder, label, kind, mode in sorted(runs, reverse=True):
             if duplicates[label] > 1:
                 label += f" · {folder.name}"
             self.add(folder, None, label, kind)
+            if mode != "preview":
+                continue
             saved = []
             for path in folder.glob("reviewed*.jsonl"):
                 suffix = "1" if path.stem == "reviewed" else path.stem.removeprefix("reviewed-")
@@ -414,7 +422,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.add_row(key, label, "comparison" if path is None else "selection")
 
     def refresh_choices(self) -> None:
-        self.info.update("Reopen a comparison or restore your saved marks. No network access.")
+        self.info.update("Browse comparisons, saved marks and publication results offline.")
         rows = list(self.rows)
         rows.append(("root", "Choose another reports folder…", "history releases"))
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
@@ -448,7 +456,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         else:
             folder, path = self.files[key]
             self.reader.open(
-                "Opening saved review…" if path else "Opening comparison…",
+                "Opening saved review…" if path else "Opening report…",
                 lambda: self.open_review(folder, path),
                 lambda opened: self.show_review(*opened),
                 lambda error: self.app.push_screen(Readout("Could not reopen review", error)),
@@ -458,7 +466,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     def open_review(
         folder: Path, path: Path | None
     ) -> tuple[Review, set[Decision], SavedSelection | None]:
-        review = Review.read(folder)
+        review = Review.read(folder, mode="preview" if path else None)
         if path is None:
             return review, set(), None
         marked, digest = review.restore(path)

@@ -1228,6 +1228,20 @@ def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as
     assert "No edit" in outcomes[1].detail()
 
 
+def test_missing_pending_note_preserves_status_and_other_publication_results(tmp_path):
+    from PyPoE.wiki.release.review import Decision, PublicationStatus
+
+    first = Decision("Area:Town", "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
+    other = replace(first, title="Area:Forest")
+    missing = replace(first, path=tmp_path / "todos.jsonl", status="pending")
+    review = Review(tmp_path, problems=[replace(missing, status="review"), missing])
+    review.verified.add(("areas", other.title))
+    pending, verified = review.publication_results([first, other])
+    assert pending.status == PublicationStatus.PENDING and "verify" in pending.detail()
+    assert verified.title == other.title and verified.status == PublicationStatus.PUBLISHED
+    assert not pending.selectable and not verified.selectable
+
+
 def test_saved_with_errors_publication_shows_summary_and_stays_uncertain(editor, tmp_path):
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.release.review import Decision

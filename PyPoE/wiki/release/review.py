@@ -127,6 +127,13 @@ class Decision:
             raise ValueError(f"{self.path.name} changed. Open the preview again.")
         return line
 
+    def issue_detail(self, fallback: str) -> str:
+        """A missing note must not erase the recorded result for any page."""
+        try:
+            return self.detail() or fallback
+        except (OSError, ValueError, KeyError, TypeError):
+            return fallback
+
     def detail(self, *, summarize: bool = False) -> str:
         if self.outcome:
             return self.outcome
@@ -178,6 +185,12 @@ class SavedSelection:
     @property
     def count(self) -> int:
         return self.updates + self.creates + self.artwork_only
+
+    def matches(self, review: "Review", chosen: Collection[Decision]) -> bool:
+        try:
+            return review.restore(self.path) == (set(chosen), self.digest)
+        except (OSError, ValueError):
+            return False
 
 
 @dataclass(slots=True)
@@ -281,29 +294,29 @@ class Review:
 
     def publication_results(self, selected: Collection[Decision]) -> list[Decision]:
         """Resolve only the requested titles. A proposal is not evidence of an edit."""
-        # An error for a page must not be hidden by a later review note,
-        # whatever order the problems arrived in.
+        priority = {"error": 2, "pending": 1}
         issues: dict[tuple[str, str], Decision] = {}
         for issue in self.problems:
             key = issue.topic, issue.title
             previous = issues.get(key)
-            if previous is None or (issue.status == "error" and previous.status != "error"):
+            if previous is None or priority.get(issue.status, 0) > priority.get(previous.status, 0):
                 issues[key] = issue
         results = []
         for original in selected:
             key = original.topic, original.title
-            if key in issues and issues[key].status == "pending":
-                status, detail = PublicationStatus.PENDING, issues[key].detail()
+            problem = issues.get(key)
+            if problem and problem.status == "pending":
+                status = PublicationStatus.PENDING
+                detail = problem.issue_detail("Waiting for wiki indexing. Run wiki verify again.")
             elif (
-                (key in self.verified or key in self.current)
-                and key in issues
-                and issues[key].status == "error"
+                problem
+                and problem.status == "error"
+                and (key in self.verified or key in self.current)
             ):
                 status = PublicationStatus.SAVED_WITH_ERRORS
-                try:
-                    detail = issues[key].detail()
-                except (OSError, ValueError, KeyError, TypeError):
-                    detail = "The edit was saved. Check the page and the wiki report."
+                detail = problem.issue_detail(
+                    "The edit was saved. Check the page and the wiki report."
+                )
             elif key in self.verified:
                 status, detail = (
                     PublicationStatus.PUBLISHED,
@@ -319,15 +332,11 @@ class Review:
                     PublicationStatus.BLOCKED,
                     "Sign-in failed. Check Settings → Wiki account. No edits attempted.",
                 )
-            elif key in issues:
-                issue = issues[key]
-                try:
-                    detail = issue.detail()
-                except (OSError, ValueError, KeyError, TypeError):
-                    detail = "Could not read the error details."
-                if issue.reason_code == "unverified":
+            elif problem:
+                detail = problem.issue_detail("Could not read the error details.")
+                if problem.reason_code == "unverified":
                     status = PublicationStatus.UNVERIFIED
-                elif issue.status in {"conflict", "review", "blocked"}:
+                elif problem.status in {"conflict", "review", "blocked"}:
                     status = PublicationStatus.BLOCKED
                 else:
                     status = PublicationStatus.FAILED

@@ -316,13 +316,17 @@ class ReviewScreen(Screen[None]):
         )
         self.status.display = bool(info)
         yield self.status
-        issue = self.review.errors or ([self.error] if self.exit_code and not self.problems else [])
+        issue = ""
         if self.outcomes and self.error and self.review.errors:
-            issue = [self.error]
-        if self.outcomes and self.outcomes[0].status not in VERIFIED_STATUSES and not issue:
-            issue = [self.outcomes[0].outcome.split("\n", 1)[0]]
+            issue = self.error
+        elif self.review.errors:
+            issue = self.review.errors[0]
+        elif self.error and self.exit_code and not self.problems:
+            issue = self.error
+        elif self.outcomes and self.outcomes[0].status not in VERIFIED_STATUSES:
+            issue = self.outcomes[0].outcome.split("\n", 1)[0]
         if issue:
-            yield Static(plain_text(issue[0]), id="warning", markup=False)
+            yield Static(plain_text(issue), id="warning", markup=False)
         self.results = MarkableMatches(
             id="results", classes="inline-actions article-list", markup=False
         )

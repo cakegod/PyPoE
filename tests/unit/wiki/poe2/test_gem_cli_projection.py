@@ -15,10 +15,12 @@ from PyPoE.cli.commands import gem_audit, gem_package
 from PyPoE.cli.contract import bulk_export, gem_export
 from PyPoE.export.context import DataContext
 from PyPoE.game.constants.poe2 import GEM_STYLES
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.artwork import _drafts
+from PyPoE.wiki.assets import article_art
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
@@ -531,6 +533,11 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     hot = _pages((out / "Prism.wiki").read_text(encoding="utf-8"))["PrismHot"]
     assert hot["skill_icon"] == "Prism"
     manifest = out / "manifest.json"
+    [(_, text)] = _drafts([out], DEFAULT_BUILD)
+    context = DataContext(str(client), Language("English"), DEFAULT_BUILD)
+    context.file_system = SimpleNamespace(index=Index())
+    [icon] = article_art(context, text)
+    assert (icon.name, icon.path) == ("Cold Prism skill icon.png", "Art/ColdPrism.dds")
     _check_artwork_drafts(manifest, out / "Prism.wiki")
     legacy = json.loads(manifest.read_bytes())
     for row in legacy["variants"]:

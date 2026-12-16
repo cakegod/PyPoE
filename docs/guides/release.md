@@ -160,6 +160,16 @@ and build. PyPoE checks nested `.wiki` drafts and exported `.txt` articles
 for items, areas, passives, skills, maps, masteries and Incursion rooms.
 It skips files marked ` - review`, Lua and unrelated text files. You can
 also pass unheld JSONL with inline draft text for the selected build.
+Don't use a `batch export` folder, its numbered files or its index:
+the files omit review flags and the index doesn't identify the build.
+
+For example, to check PoE 1 masteries from one build:
+
+```sh
+pypoe mastery export --all --patch BUILD --output-dir masteries
+pypoe wiki compare --game 1 --live --patch BUILD --topic artwork --draft masteries
+```
+
 A mapping is a JSON object such as
 `{"Example.png": "Art/2DItems/Example.dds"}`. Use a real indexed texture.
 `--allow-download` can fetch missing bundles from the matching game CDN.

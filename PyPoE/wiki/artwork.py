@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from dataclasses import replace
 from io import BytesIO
@@ -46,8 +47,7 @@ def _batch(file: Path, patch: PatchVersion):
                 not isinstance(row, dict)
                 or row.get("build") != patch.value
                 or row.get("status") != "unheld"
-                or row.get("hold")
-                or row.get("match_only")
+                or any(row.get(k) for k in ("hold", "review", "match_only", "local_only"))
                 or not all(
                     isinstance(row.get(k), str) and row[k].strip() for k in ("title", "text")
                 )
@@ -72,6 +72,8 @@ _SPLIT_ARTICLES = (
 
 
 def _draft_files(path: Path):
+    if path.is_symlink():
+        raise ValueError(f"{path}: select the original draft, not a symlink")
     if not path.is_dir():
         if path.stem.endswith(" - review"):
             raise ValueError(f"{path}: resolve the draft's review issues before checking artwork")
@@ -94,11 +96,21 @@ def _draft_files(path: Path):
 
 def _drafts(paths, patch):
     for path in paths:
-        if path.is_file() and path.suffix == ".jsonl":
-            yield from _batch(path, patch)
-            continue
-        for file in _draft_files(path):
-            yield str(file), file.read_text(encoding="utf-8")
+        files = _draft_files(path)
+        numbered = {f.parent for f in files if re.fullmatch(r"\d{5,}_.*\.wiki", f.name)}
+        for folder in sorted({file.parent for file in files}):
+            if (folder / "pages.stream").is_file() or (
+                folder in numbered and (folder / "pages.jsonl").is_file()
+            ):
+                raise ValueError(
+                    f"{folder}: batch export does not bind drafts to a build; "
+                    "use a resource's --output-dir for artwork"
+                )
+        for file in files:
+            if file.suffix == ".jsonl":
+                yield from _batch(file, patch)
+            else:
+                yield str(file), file.read_text(encoding="utf-8")
 
 
 def _render(context, art):

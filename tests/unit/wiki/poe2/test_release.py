@@ -406,3 +406,14 @@ def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype):
             merge(source, replace(page, text=old.replace("Metadata/Shield", wrong)))
     with pytest.raises(ValueError):
         merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|")))
+
+
+def test_unchanged_mod_preserves_manual_stat_text_without_claiming_new_values():
+    raw = "{{Mod|id=Cold|stat1_id=cold|stat1_min=10|stat1_max=20}}"
+    old = raw[:-2] + "|stat_text=Reflects (10-20) Cold Damage}}"
+    page = Snapshot("Modifier:Cold", 1, 2, old, "now", 10004)
+    source = Draft("mods", page.title, raw)
+    assert merge(source, page) == old
+    for other in (raw.replace("10", "11"), raw.replace("cold", "dummy_stat_display_nothing")):
+        with pytest.raises(ValueError, match="No replacement"):
+            merge(replace(source, text=other), page)

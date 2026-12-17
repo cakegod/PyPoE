@@ -354,7 +354,7 @@ class TranslationString:
             arguments = [
                 _ClientRange(fmt.range_format(value, custom_formatter), value[1])
                 if isinstance(value, tuple)
-                else value
+                else _ClientRange((custom_formatter or fmt.format)(value), value)
                 for value, fmt in zip(quantified, formats, strict=True)
             ]
             try:
@@ -517,6 +517,8 @@ class TranslationQuantifierHandler:
                     quantified[target] = quantifier.handler(*(values[i - 1] for i in slots))
                     formats[target] = quantifier
                 continue
+            if invalid := [position for position in indices if not 1 <= position <= len(values)]:
+                raise ValueError(f"Invalid stat positions for {handler_name}: {invalid}")
             for position in indices:
                 index = position - 1
                 value = quantified[index]
@@ -605,9 +607,9 @@ class TQNumberFormat(TranslationQuantifier):
 
     def _format_number(self, v):
         if self.dp is None:
-            return f"{v:n}"
+            return str(v) if isinstance(v, int) else f"{v:g}"
         elif self.dp == 0:
-            return f"{int(v):n}"
+            return str(int(v))
         else:
             formatted = "{0:.{dp}f}".format(v, dp=self.dp)
             if self.fixed:
@@ -1005,6 +1007,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if other.suppresses(key):
                 self._suppress(key)
         for entry in other.translations:
+            if any(key in self._suppressed for key in entry.ids):
+                continue
             if self._next_index:
                 entry = replace(entry, tf_index=entry.tf_index + self._next_index)
             self._add(entry)

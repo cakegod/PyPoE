@@ -2,9 +2,10 @@
 
 import codecs
 import re
+import warnings
 from dataclasses import dataclass
 
-from PyPoE.game.formats.common import AbstractFile, ReadBuffer, WriteBuffer
+from PyPoE.game.formats.common import AbstractFile, ParserWarning, ReadBuffer, WriteBuffer
 
 
 @dataclass(slots=True)
@@ -64,10 +65,17 @@ class IDLFile(AbstractFile, list[IDLRecord]):
 
     def _read(self, buffer: ReadBuffer) -> None:
         text = buffer.read().decode("utf-16")
-        self[:] = (
-            IDLRecord(destination, source, int(x1), int(y1), int(x2), int(y2))
-            for destination, source, x1, y1, x2, y2 in self._line.findall(text)
-        )
+        records = []
+        for line_number, line in enumerate(text.splitlines(), 1):
+            stripped = line.strip()
+            if not stripped or stripped.startswith("//"):
+                continue
+            if match := self._line.match(line):
+                destination, source, x1, y1, x2, y2 = match.groups()
+                records.append(IDLRecord(destination, source, int(x1), int(y1), int(x2), int(y2)))
+            else:
+                warnings.warn(f"Malformed IDL line {line_number}: {line!r}", ParserWarning)
+        self[:] = records
 
     def _write(self, buffer: WriteBuffer) -> None:
         text = "".join(f"{record}\n" for record in self)

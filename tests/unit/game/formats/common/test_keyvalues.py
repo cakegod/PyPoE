@@ -145,3 +145,35 @@ def test_cyclic_parent_is_rejected(tmp_path):
     (tmp_path / "self.kv").write_bytes(text)
     with pytest.raises(keyvalues.ParserError, match="Cyclic inheritance"):
         KeyValuesFile(FileSystem(root_path=str(tmp_path))).read(text)
+
+
+def test_effective_write_does_not_duplicate_inherited_appends(tmp_path):
+    file_system = FileSystem(root_path=data_dir)
+    source = KeyValuesFile(parent_or_file_system=file_system)
+    source.read(os.path.join(data_dir, _read_file_name))
+    assert source.extends == "keyvalues_base"
+    assert source["Append"]["key"] == [1, 2, 3]
+
+    output = tmp_path / "output.kv"
+    source.write(output)
+    text = output.read_bytes().decode("utf-16")
+    assert text.startswith('version 2\nextends "nothing"')
+    assert "keyvalues_base" not in text
+
+    result = KeyValuesFile(parent_or_file_system=file_system)
+    result.read(output)
+    assert result.extends is None
+    assert result == source
+
+
+def test_abstract_flag_round_trips(tmp_path):
+    source = KeyValuesFile(version=2, abstract=True)
+    source["Section"]["key"] = 42
+    output = tmp_path / "abstract.kv"
+    source.write(output)
+    assert output.read_bytes().decode("utf-16").startswith('version 2\nabstract\nextends "nothing"')
+    result = KeyValuesFile()
+    result.read(output)
+    assert result.abstract is True
+    assert result.extends is None
+    assert result == source

@@ -47,7 +47,7 @@ def poe2_tables(index: Index, schema: Iterable[str]) -> Iterator[TableFile]:
 
 def table_key(name: str) -> TableName:
     """Return the specification key for a bare name or a client path."""
-    basename = PurePosixPath(name).name
+    basename = PurePosixPath(name.replace("\\", "/")).name
     for suffix in _SUFFIXES:
         if basename.endswith(suffix):
             basename = basename.removesuffix(suffix)
@@ -67,8 +67,8 @@ def table_candidates(
     prefer_x64: bool | None = None,
 ) -> tuple[str, ...]:
     """Return paths in lookup order; a path specified by the caller is exact."""
-    if "/" in name:
-        return (name,)
+    if "/" in name or "\\" in name:
+        return (name.replace("\\", "/"),)
 
     stem = table_key(name).removesuffix(".dat")
     if prefer_x64 is None:

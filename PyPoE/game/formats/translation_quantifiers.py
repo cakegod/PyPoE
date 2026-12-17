@@ -257,7 +257,7 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
                 table="ConquerorsCurrencyTypes.dat64",
                 value_column="BaseItemType",
                 format_value=lambda row: row["Name"],
-                placeholder="<Reforge Currency>",
+                placeholder="&lt;Reforge Currency&gt;",
             )
 
         for name, factory in _POE2.items():
@@ -278,7 +278,11 @@ class _RoundedRate(TQNumberFormat):
 def _precision_variants(name: str, *, divisor: int) -> None:
     """Register the four client suffixes in parser order, keeping fixed trailing zeros."""
     TQNumberFormat(id=f"{name}_0dp", divisor=divisor, dp=0)
-    formatter = _RoundedRate if name == "milliseconds_to_seconds" else TQNumberFormat
+    formatter = (
+        _RoundedRate
+        if name in ("milliseconds_to_seconds", "per_minute_to_per_second")
+        else TQNumberFormat
+    )
     for dp in (1, 2):
         formatter(id=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True)
     formatter(id=f"{name}_2dp_if_required", divisor=divisor, dp=2)

@@ -2,6 +2,7 @@
 
 import importlib
 import os
+import re
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
 from types import CodeType
@@ -13,19 +14,30 @@ __all__ = ["load", "load_for_poe2_patch"]
 
 
 def load_for_poe2_patch(patch: object = None) -> Specification:
-    """Use the newest verified layout for this build, falling back to 0.5.5.10."""
+    """Use the newest verified layout for this build, falling back to 0.5.5.10.
+
+    Accepts a build tag with a string ``value``, a dotted version string, a
+    numeric version tuple, or None for the legacy layout.
+    """
     from .poe2 import for_patch, specification
 
     value = getattr(patch, "value", patch)
-    if isinstance(value, str):
-        try:
-            version = tuple(int(part) for part in value.split("."))
-        except ValueError:
-            version = ()
-        if version >= (1, 0, 0, 2, 6):
-            return specification
-        if version >= (1, 0, 0, 1):
-            return for_patch((1, 0, 0, 1))
+    if value is None:
+        return for_patch(None)
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value):
+        version = tuple(int(part) for part in value.split("."))
+    elif (
+        isinstance(value, tuple)
+        and len(value) >= 2
+        and all(type(part) is int and part >= 0 for part in value)
+    ):
+        version = value
+    else:
+        raise ValueError(f"Invalid patch version {patch!r}; expected dotted numbers")
+    if version >= (1, 0, 0, 2, 6):
+        return specification
+    if version >= (1, 0, 0, 1):
+        return for_patch((1, 0, 0, 1))
     return for_patch(None)
 
 

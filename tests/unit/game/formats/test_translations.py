@@ -1182,3 +1182,92 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value():
         rows.append(rows[0])
         with pytest.raises(ValueError, match="ambiguous"):
             render(1, 2, 0)
+
+
+def test_per_minute_precision_variants_use_decimal_ties():
+    source = 'description\n 1 damage\n 1\n # "{0}" per_minute_to_per_second_1dp 1\n'
+    file = translations.TranslationFile()
+    file.read(source.encode("utf-16"))
+    assert file.get_translation(["damage"], [9]).lines == ["0.2"]
+    assert file.get_translation(["damage"], [15]).lines == ["0.3"]
+
+
+def test_custom_client_string_formats_scalar_quantifier_values():
+    def client_text(name):
+        return "{0}" if name == "plain" else "Signed {0:+d}"
+
+    overrides = {}
+    with translations.use_translation_quantifiers(overrides):
+        translations.TranslationQuantifier(
+            "custom_client_string",
+            type=translations.TranslationQuantifier.QuantifierTypes.STRING,
+            handler=client_text,
+        )
+        file = translations.TranslationFile()
+        file.read(
+            (
+                'description\n 1 damage\n 1\n # "{0}" custom_client_string plain '
+                "per_minute_to_per_second_1dp 1\n"
+                'description\n 1 heal\n 1\n # "{0:+d}" custom_client_string signed '
+                "per_minute_to_per_second_1dp 1\n"
+            ).encode("utf-16")
+        )
+        assert file.get_translation(["damage"], [9]).lines == ["0.2"]
+        assert file.get_translation(["heal"], [9]).lines == ["Signed +0.2"]
+
+
+@pytest.mark.parametrize("position", [0, 2])
+def test_single_quantifier_rejects_out_of_range_stat_positions(position):
+    file = translations.TranslationFile()
+    file.read(f'description\n 1 damage\n 1\n # "{{0}}" negate {position}\n'.encode("utf-16"))
+    with pytest.raises(ValueError, match=rf"Invalid stat positions for negate: \[{position}\]"):
+        file.get_translation(["damage"], [5])
+
+
+def test_reforge_placeholder_is_escaped():
+    class Reader(dict):
+        specification = Specification(2)
+
+    reader = Reader()
+    reader.specification.poe2_patch = (1, 0, 0, 1)
+    reader["ConquerorsCurrencyTypes.dat64"] = SimpleNamespace(table_rows=0)
+    with translations.use_translation_quantifiers({}):
+        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        file = translations.TranslationFile()
+        file.read(
+            'description\n 1 reforge\n 1\n # "Using {0}" '
+            "conquerors_reforge_currency_hash_index 1\n".encode("utf-16")
+        )
+        assert file.get_translation(["reforge"], [1]).lines == ["Using &lt;Reforge Currency&gt;"]
+
+
+@pytest.mark.parametrize("defer", [False, True])
+@pytest.mark.parametrize("share_includes", [False, True])
+def test_no_description_before_include_suppresses_included_stat(tmp_path, share_includes, defer):
+    source = tmp_path / "Data" / "StatDescriptions"
+    source.mkdir(parents=True)
+    (source / "base.csd").write_text(
+        'description\n 1 hidden\n 1\n # "Hidden {0}"\n'
+        'description\n 1 visible\n 1\n # "Visible {0}"\n',
+        encoding="utf-16",
+    )
+    (source / "child.csd").write_text(
+        'no_description hidden\ninclude "Data/StatDescriptions/base.csd"\n', encoding="utf-16"
+    )
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path),
+        sequel=2,
+        share_includes=share_includes,
+        read_options={"defer_descriptions": defer},
+    )
+    tf = cache["child.csd"]
+    assert tf.suppresses("hidden") and not tf.describes("hidden")
+    assert tf.get_translation(["hidden", "visible"], [1, 2]).lines == ["Visible 2"]
+    assert [entry.ids for entry in tf.translations] == [["visible"]]
+
+
+def test_number_formatting_is_locale_independent():
+    handlers = translations.TranslationQuantifierHandler.handlers
+    assert handlers["divide_by_three"].format(1234567) == "1234567"
+    assert handlers["divide_by_three"].format(10 / 3) == "3.33333"
+    assert handlers["divide_by_two_0dp"].format(2.6) == "2"

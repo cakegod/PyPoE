@@ -183,10 +183,13 @@ class Specification(dict[FieldKey, "TableSpec"]):
                             errors.VIRTUAL_KEY_INVALID_KEY, f"{path}->fields: unknown field {key!r}"
                         )
                     source = table.fields.get(aliases.get(key, key))
-                    if virtual.zip and source and not is_list_field_type(source.type):
+                    invalid_zip_input = (
+                        source is not None and not is_list_field_type(source.type)
+                    ) or (source is None and not table.is_scalar_group(key))
+                    if virtual.zip and invalid_zip_input:
                         raise SpecificationError(
                             errors.VIRTUAL_KEY_INVALID_DATA_TYPE,
-                            f"{path}->zip: {key!r} must be a list",
+                            f"{path}->zip: {key!r} must be a list or a scalar group",
                         )
 
     def layout_digest(self) -> str:
@@ -299,6 +302,16 @@ class TableSpec:
     @cached_property
     def virtual_fields(self) -> Mapping[str, "VirtualField"]:
         return self._named(self._virtual)
+
+    def is_scalar_group(self, name: str) -> bool:
+        """Whether a virtual group names only fixed-width scalar columns."""
+        virtual = self.virtual_fields.get(name)
+        if virtual is None or virtual.mode != "group":
+            return False
+        return all(
+            (field := self.fields.get(column)) is not None and not is_list_field_type(field.type)
+            for column in virtual.fields
+        )
 
     def aliases(self, table_name: str) -> dict[str, str]:
         """Resolve single-column aliases in dependency order, independent of declaration order."""

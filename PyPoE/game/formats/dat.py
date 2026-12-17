@@ -140,8 +140,8 @@ class _RowPlan(NamedTuple):
     aliases: Mapping[str, str]
 
 
-# Keep both pointer widths for as long as their schema is in use. A bounded
-# global LRU evicts every plan between consecutive full catalogue scans.
+# Keep both pointer widths for as long as their schema is in use. Weak keys let
+# a schema's compiled plans be collected together with the schema.
 _PLANS: WeakKeyDictionary[TableSpec, dict[bool, _RowPlan]] = WeakKeyDictionary()
 
 
@@ -332,13 +332,30 @@ class DatRecord(list, Generic[_Parent]):
             return values
         # A caller may consume only the first pair. Validate even nested zips up front.
         columns = [tuple(v) if isinstance(v, zip) else v for v in values]
-        if len(set(map(len, columns))) > 1:
+        padded = [self.parent.specification.is_scalar_group(key) for key in field.fields]
+
+        def unequal() -> ValueError:
             sizes = ", ".join(
                 f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True)
             )
-            raise ValueError(
+            return ValueError(
                 f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
             )
+
+        if any(padded):
+            target = next((len(v) for v, pad in zip(columns, padded, strict=True) if not pad), None)
+            if target is None:
+                if len(set(map(len, columns))) > 1:
+                    raise unequal()
+            else:
+                if any(
+                    (len(v) < target) if pad else (len(v) != target)
+                    for v, pad in zip(columns, padded, strict=True)
+                ):
+                    raise unequal()
+                columns = [v[:target] if pad else v for v, pad in zip(columns, padded, strict=True)]
+        elif len(set(map(len, columns))) > 1:
+            raise unequal()
         return zip(*columns, strict=True)
 
     def _read_cell(self, table: "Table", column: int):

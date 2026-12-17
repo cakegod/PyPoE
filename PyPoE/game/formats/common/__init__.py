@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import IntEnum
 from io import BytesIO
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Generic, Literal, Protocol, TypeVar, overload
 
 from PyPoE.support.mixins import ReprMixin
@@ -178,11 +177,34 @@ class AbstractFileSystemNode:
         for node, depth in self._tree():
             function(node=node, depth=depth)
 
-    def extract_to(self, target_directory: str) -> None:
-        path = os.path.join(target_directory, self.name)
+    def _checked_extract_name(self) -> str:
+        name = self.name
+        if (
+            not name
+            or name in (".", "..")
+            or "/" in name
+            or "\\" in name
+            or Path(name).is_absolute()
+            or PureWindowsPath(name).is_absolute()
+            or PureWindowsPath(name).drive
+        ):
+            raise ValueError(f"Unsafe file system node name: {name!r}")
+        return name
+
+    def _validate_extract_names(self) -> None:
+        self._checked_extract_name()
+        for node in self.children.values():
+            node._validate_extract_names()
+
+    def _extract_to(self, directory: Path) -> None:
+        path = directory / self.name
         if self.is_directory:
-            os.makedirs(path, exist_ok=True)
+            path.mkdir(parents=True, exist_ok=True)
             for node in self.children.values():
-                node.extract_to(path)
+                node._extract_to(path)
         else:
-            Path(path).write_bytes(self.data)
+            path.write_bytes(self.data)
+
+    def extract_to(self, target_directory: str) -> None:
+        self._validate_extract_names()
+        self._extract_to(Path(target_directory))

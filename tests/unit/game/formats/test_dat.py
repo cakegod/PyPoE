@@ -3,6 +3,7 @@
 import operator
 import struct
 from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -334,7 +335,7 @@ Errors = SpecificationError.ERRORS
     ],
 )
 def test_invalid_field(field, error):
-    field.name = "Key"
+    field = replace(field, name="Key")
     with pytest.raises(SpecificationError) as exc:
         Specification(1, {"Main.dat": TableSpec([field])}).validate()
     assert exc.value.code == error
@@ -405,8 +406,9 @@ def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir):
 @pytest.mark.parametrize("deferred", [False, True])
 def test_missing_foreign_key(rr_temp_dir, row, column, key_id, offset, deferred):
     rr = _reader(rr_temp_dir, raise_error_on_missing_relation=True, defer_relations=deferred)
-    field = rr.specification["Main.dat"].fields[column]
-    field.key, field.key_id, field.key_offset = "Other.dat", key_id, offset
+    fields = dict(rr.specification["Main.dat"].fields)
+    fields[column] = replace(fields[column], key="Other.dat", key_id=key_id, key_offset=offset)
+    rr.specification["Main.dat"] = TableSpec(list(fields.values()))
     for name in ("Main.dat", "Main.dat", "Data/Main.dat"):
         with pytest.raises(SpecificationError) as exc:
             _ = rr[name][row][column]
@@ -443,7 +445,7 @@ def test_failed_cycle_does_not_cache_back_references(tmp_path):
     assert set(rr.open_files) == {"Data/Stable.dat"}
     assert rr["Stable.dat"] is rr.get_file("Data/Stable.dat").reader is stable
 
-    late.key_offset = 1
+    spec["A.dat"] = TableSpec([spec["A.dat"].fields["First"], replace(late, key_offset=1)])
     a, b = rr["A.dat"][0], rr["B.dat"][0]
     assert a["First"] is a["Late"] is b
     assert b["Back"] is a
@@ -498,7 +500,9 @@ def test_non_unique_key_index_is_built_when_needed(rr_temp_dir):
 
 def test_missing_foreign_key_warns_without_adding_empty_index_entries(rr_temp_dir):
     rr = _reader(rr_temp_dir)
-    rr.specification["Main.dat"].fields["ForeignKey"].key_id = "Value"
+    fields = dict(rr.specification["Main.dat"].fields)
+    fields["ForeignKey"] = replace(fields["ForeignKey"], key_id="Value")
+    rr.specification["Main.dat"] = TableSpec(list(fields.values()))
     with pytest.warns(SpecificationWarning, match="No row"):
         assert rr["Main.dat"][0]["ForeignKey"] is None
     assert set(rr["Other.dat"].index["Value"]) == {10, 20, 30}
@@ -684,7 +688,9 @@ def test_selecting_a_renamed_key_resolves_only_its_physical_source(rr_temp_dir, 
         relation_columns={"Main.dat": ("Old",)},
     )
     main = rr.specification["Main.dat"]
-    main.virtual_fields.update(Old=Alias("Old", "New"), New=Alias("New", "ForeignKey"))
+    rr.specification["Main.dat"] = TableSpec(
+        list(main.fields.values()), [Alias("Old", "New"), Alias("New", "ForeignKey")]
+    )
     rr.specification.validate()
     row = rr["Main.dat"][1]
     assert row["Old"] is rr["Other.dat"][1]
@@ -697,7 +703,9 @@ def test_selecting_a_renamed_key_resolves_only_its_physical_source(rr_temp_dir, 
 def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir, lazy):
     rr = _reader(rr_temp_dir, auto_index="lazy" if lazy else True, defer_cells=lazy)
     spec = rr.specification["Other.dat"]
-    spec.virtual_fields.update(Old=Alias("Old", "New"), New=Alias("New", "Value"))
+    rr.specification["Other.dat"] = TableSpec(
+        list(spec.fields.values()), [Alias("Old", "New"), Alias("New", "Value")]
+    )
     other = rr["Other.dat"]
     assert other.index["Old"][20].only() is other[1]
     assert other.index["Old"] is other.index["New"] is other.index["Value"]

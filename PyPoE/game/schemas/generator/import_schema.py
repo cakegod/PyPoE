@@ -462,7 +462,7 @@ def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict
     """Carry the selected game's aliases forward when their columns still exist."""
     spec = schema.get(f"{table}.dat")
     # Keep existing column order when replacing a definition or adding a new slot.
-    virtual = spec.virtual_fields.copy() if spec else {}
+    virtual = dict(spec.virtual_fields) if spec else {}
     virtual.update((field.name, field) for field in VIRTUAL_FIELDS[schema.sequel].get(table, ()))
     if spec:
         for name in spec.fields:

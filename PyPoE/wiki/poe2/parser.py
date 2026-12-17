@@ -9,14 +9,11 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.formats.translations import (
-    TranslationResult,
-)
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.text import parse_description_tags
 from PyPoE.support.diagnostics import console
-from PyPoE.wiki.description_tags import DescriptionTags
-from PyPoE.wiki.parser_base import ParserPrimitives, get_language
+from PyPoE.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
+from PyPoE.wiki.parser_base import WikiParser, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
 
@@ -46,29 +43,16 @@ def _get_poe2_data_path(
     )
 
 
-class BaseParser(ParserPrimitives):
+class BaseParser(WikiParser):
+    game = 2
     _constants = constants
 
-    def __init__(
-        self,
-        base_path: str | os.PathLike[str],
-        parsed_args: BuilderOptions | None = None,
-        *,
-        context: export_context.DataContext | None = None,
-    ) -> None:
-        self.parsed_args = parsed_args
-        self.base_path: str | os.PathLike[str] = base_path
-        if context is None:
-            root = _get_poe2_data_path(base_path, parsed_args)
-            if parsed_args is not None:
-                console(f"PoE 2 data: {root}")
-            language = getattr(parsed_args, "language", None) or get_language()
-            context = export_context.DataContext(
-                root, language, getattr(parsed_args, "patch", None)
-            )
-        elif context.game != 2:
-            raise ValueError("PoE 2 exporter requires a PoE 2 source")
-        self._bind(context)
+    def _source(self, options):
+        language = getattr(options, "language", None) or get_language()
+        root = _get_poe2_data_path(self.base_path, options)
+        if options is not None:
+            console(f"PoE 2 data: {root}")
+        return export_context.DataContext(root, language, getattr(options, "patch", None))
 
     def _mod_skill_index(self, table: str):
         # Older and partial clients can lack these auxiliary tables.
@@ -83,12 +67,9 @@ class BaseParser(ParserPrimitives):
     def _character_skills(self):
         return self._mod_skill_index("CharacterSkillDisplayMods.dat64")
 
-    def _format_tr(self, tr: TranslationResult) -> str:
-        return self._format_lines(tr.lines)
-
-    def _format_description_tags(self, text: str, tag_handler: "TagHandler | None" = None) -> str:
-
-        return (tag_handler or _tag_handler_for(self.rr)).render(text)
+    @property
+    def _tags(self):
+        return _tag_handler_for(self.rr)
 
 
 class TagHandler(DescriptionTags):
@@ -155,16 +136,12 @@ def process_keywords(text: str) -> str:
     if "[DNT" in text or "[UNUSED" in text:
         return text
     text = text.replace("\r", "").replace("\n", "<br>")
-    return re.sub(r"(?<!\[)\[([^\[\]]+)\](?!\])", _keyword_markup, text)
+    return KEYWORD.sub(_keyword_markup, text)
 
 
 def visible_name(name: str | None) -> bool:
     """Skip unnamed and disabled rows when selecting named wiki pages."""
     return bool(name and not name.startswith(("[DNT", "[UNUSED")))
-
-
-def strip_keywords(text: str) -> str:
-    return re.sub(r"\[(.+?)\]", lambda match: match[1].split("|", 1)[-1], text)
 
 
 def _tag_handler_for(rr):

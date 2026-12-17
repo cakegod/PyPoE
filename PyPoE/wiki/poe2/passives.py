@@ -24,8 +24,6 @@ from PyPoE.wiki.selection import add_tree_links, index_passive_graph, normalize
 
 
 class BasePassiveSkillParser(PassiveBuilder, parser.BaseParser):
-    game = 2
-
     def _stat_text(self, stats, values, translation_file: str) -> str:
         lines = self._get_stats(stats, values, translation_file=translation_file)
         return parser.process_keywords("<br>".join(lines))

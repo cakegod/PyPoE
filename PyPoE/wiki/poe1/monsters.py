@@ -7,7 +7,6 @@ from PyPoE.wiki.poe1 import parser
 
 
 class MonsterParser(MonsterPages, parser.BaseParser):
-    game = 1
     columns = (
         Column("Id", "metadata_id"),
         Column("MonsterTypesKey", "monster_type_id", game_id),

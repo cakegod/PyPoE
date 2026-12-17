@@ -570,8 +570,6 @@ def _pages(args: argparse.Namespace) -> int:
         if args.unique_file is not None:
             snapshots.add(args.unique_file.expanduser().resolve())
         _protect_snapshots(target, snapshots)
-    if target is not None:
-        require_new(target)
     image_dir = getattr(args, "images", None)
     options = _options(args, image_dir)
     lua_records = options.format == "module"
@@ -596,6 +594,10 @@ def _pages(args: argparse.Namespace) -> int:
                 pages.skipped.extend(extra.skipped)
                 pages.failures.extend(extra.failures)
         held = check_pages(pages, options)
+        # Rendering validates record links, translations and missing bundles;
+        # keep those semantic errors ahead of a destination conflict.
+        if target is not None:
+            require_new(target)
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
         files = _split_files(pages, lua_records) if split else {}

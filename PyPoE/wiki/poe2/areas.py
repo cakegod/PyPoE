@@ -3,7 +3,7 @@
 from collections import defaultdict
 from functools import cached_property
 
-from PyPoE.export.render import ExporterResult
+from PyPoE.wiki.areas import AreaBuilder
 from PyPoE.wiki.columns import (
     AREA_FLAGS,
     AREA_LEVEL,
@@ -11,12 +11,9 @@ from PyPoE.wiki.columns import (
     Column,
     ColumnMap,
     joined_ids,
-    project,
 )
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe2 import parser
-from PyPoE.wiki.selection import AreaSelection
 
 # Internal scenes and world-map screens are not playable areas.
 _SCENES = frozenset(
@@ -28,7 +25,7 @@ _SCENES = frozenset(
 _UNRELEASED = frozenset("G1_10 G2_3s G2_8a G2_11 G3_15 G4_6 G4_9_ G4_12 G4_14".split())
 
 
-def _available(area) -> bool:
+def _playable(area) -> bool:
     key = game_id(area)
     return (
         key not in _SCENES
@@ -42,7 +39,7 @@ def _distinct(rows):
     return ", ".join(dict.fromkeys(map(game_id, rows)))
 
 
-class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
+class AreaParser(AreaBuilder, parser.BaseParser):
     _COPY_KEYS: ColumnMap = (
         *AREA_LEVEL,
         Column("Tags", "tags", joined_ids, when=bool),
@@ -69,38 +66,32 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 texts[game_id(row["WorldArea"])].add(row["FlavourText"])
         return texts
 
-    def export(self, parsed_args, areas):
-        pages = ExporterResult()
-        for area in areas:
-            key = game_id(area)
-            if key in _SCENES:
-                continue
-            if not key or not area["Name"]:
-                pages.skipped.append((key or area["Name"] or "?", "Missing area ID or name"))
-                continue
-            if not _available(area):
-                if parser.visible_name(area["Name"]):
-                    pages.skipped.append((key, "Unverified or disabled area"))
-                continue
+    def _available(self, area, key, pages):
+        if key in _SCENES:
+            return False
+        if not key or not area["Name"]:
+            pages.skipped.append((key or area["Name"] or "?", "Missing area ID or name"))
+            return False
+        if _playable(area):
+            return True
+        if parser.visible_name(area["Name"]):
+            pages.skipped.append((key, "Unverified or disabled area"))
+        return False
 
-            infobox = project(area, self._COPY_KEYS)
-            visible, excluded = [], []
-            for row in area["Connections"]:
-                (visible if _available(row) else excluded).append(row)
-            links = _distinct(visible)
-            if links:
-                infobox["connection_ids"] = links
-            issues = []
-            if excluded:
-                issues.append("Omitted connections to excluded areas: " + _distinct(excluded))
-            texts = self._flavour.get(key)
-            if texts:
-                if len(texts) > 1:
-                    issues.append("Conflicting area flavour text in map pins or endgame maps")
-                elif not parser.visible_name(text := next(iter(texts))):
-                    issues.append("The client marks the area flavour text as unfinished")
-                else:
-                    infobox["flavour_text"] = self._format_lines([text])
-
-            Record("area", key, infobox, issues).emit(pages, self.schema, parsed_args)
-        return pages
+    def _annotate(self, area, record):
+        visible, excluded = [], []
+        for row in area["Connections"]:
+            (visible if _playable(row) else excluded).append(row)
+        links = _distinct(visible)
+        if links:
+            record.fields["connection_ids"] = links
+        if excluded:
+            record.issues.append("Omitted connections to excluded areas: " + _distinct(excluded))
+        texts = self._flavour.get(record.key)
+        if texts:
+            if len(texts) > 1:
+                record.issues.append("Conflicting area flavour text in map pins or endgame maps")
+            elif not parser.visible_name(text := next(iter(texts))):
+                record.issues.append("The client marks the area flavour text as unfinished")
+            else:
+                record.fields["flavour_text"] = self._format_lines([text])

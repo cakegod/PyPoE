@@ -1,6 +1,6 @@
 """PoE 1 areas with map pins, Atlas flavour text and spawn weights."""
 
-from PyPoE.export.render import ExporterResult
+from PyPoE.wiki.areas import AreaBuilder
 from PyPoE.wiki.columns import (
     AREA_FLAGS,
     AREA_LEVEL,
@@ -10,18 +10,15 @@ from PyPoE.wiki.columns import (
     add_weights,
     joined_ids,
     name_of,
-    project,
     text_of,
 )
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.selection import AreaSelection
 
 __all__ = []
 
 
-class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
+class AreaParser(AreaBuilder, parser.BaseParser):
     _SKIP_AREAS_BY_ID = frozenset(
         """NULL AncestralTrialTest AnyAfflictionEndgameArea
         AnyCorruptedSideArea AnyUberTabTrial BetrayalTest BlackTest CharacterSelect Delve_Empty
@@ -59,23 +56,21 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
         Column("HasWaypoint", "has_waypoint", when=bool),
     )
 
-    def export(self, parsed_args, areas):
-        pages = ExporterResult()
-        pins = self._index_for("MapPins.datc64", "WorldAreasKeys")
-        nodes = self._index_for("AtlasNode.datc64", "Area2")
-        for area in areas:
-            key, name = game_id(area), area["Name"]
-            if key in self._SKIP_AREAS_BY_ID or not name or name.startswith(("[DNT", "[UNUSED")):
-                continue
-            infobox = project(area, self._COPY_KEYS)
-            add_weights(infobox, "spawn", area["SpawnWeight_TagsKeys"], area["SpawnWeight_Values"])
-            flavour = None
-            if atlas := nodes.get(area):
-                flavour = atlas[0]["FlavourText"]["Text"]
-            elif pin := pins.get(area):
-                flavour = pin[0]["FlavourText"]
-            if flavour:
-                infobox["flavour_text"] = self._format_lines([flavour])
-            Record("area", key, infobox).emit(pages, self.schema, parsed_args)
+    def _available(self, area, key, pages):
+        name = area["Name"]
+        return (
+            key not in self._SKIP_AREAS_BY_ID and name and not name.startswith(("[DNT", "[UNUSED"))
+        )
 
-        return pages
+    def _annotate(self, area, record):
+        add_weights(
+            record.fields, "spawn", area[self.schema.spawn_tags], area["SpawnWeight_Values"]
+        )
+        if atlas := self._index_for("AtlasNode.datc64", "Area2").get(area):
+            flavour = atlas[0]["FlavourText"]["Text"]
+        elif pin := self._index_for("MapPins.datc64", "WorldAreasKeys").get(area):
+            flavour = pin[0]["FlavourText"]
+        else:
+            return
+        if flavour:
+            record.fields["flavour_text"] = self._format_lines([flavour])

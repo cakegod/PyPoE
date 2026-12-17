@@ -142,10 +142,19 @@ keep the old display.
 
 ## Check and upload artwork
 
-A live comparison includes missing files for supported articles. Review the
-files with the text. An **Artwork** row can upload a missing file even when
-the article text is current. PyPoE verifies uploads before editing dependent
-pages and never replaces an existing image.
+In **Compare pages**, search by article title to find matching text as well
+as changes. **Text OK** covers the article fields. On supported pages a live
+comparison also checks existing artwork whenever the client texture is
+available. Use `--check-existing` with the CLI to request the same check.
+
+* **Art differs** means the pixels or dimensions changed. Press Enter to
+  compare the client PNG and the verified wiki original side by side.
+* **Check art** means the file hashes differ and the original could not be
+  verified. Press Enter to see the client PNG. Check it against the original
+  before replacing a file. PNG compression alone can change a file hash.
+* **Artwork** can upload a missing file even when the text matches. PyPoE
+  verifies uploads before editing dependent pages. Replacing an existing
+  file requires a manual decision on its File page.
 
 To check files separately, choose **Wiki → Artwork**, or use
 

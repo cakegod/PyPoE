@@ -190,7 +190,9 @@ class Wiki:
     def listings(self, kind, **kwargs):
         return SnapshotWiki(self.pages.values()).listings(kind, **kwargs)
 
-    def snapshots(self, titles, *, script_errors=None):
+    def snapshots(self, titles, *, script_errors=None, images=None):
+        if images is not None:
+            images.update(self.linked_images(titles))
         return SnapshotWiki(self.pages.values(), complete=self.site.namespaces).snapshots(titles)
 
     def save(self, base, text, build, *, summary, bot):
@@ -2283,6 +2285,56 @@ def test_individual_fields_use_same_review_and_preserve_unselected_values(wiki, 
     assert proposal.title == "Long Bow"
     assert publish_approval(approve(review, [proposal])) == 0
     assert wiki.pages["Long Bow"].text == old.replace("min=6", "min=8")
+
+
+@pytest.mark.parametrize("outcome", ["different", "pixel_mismatch", "pixel_match"])
+def test_compare_pages_checks_existing_icon_even_when_text_is_current(wiki, tmp_path, outcome):
+    name = "Bow inventory icon.png"
+    wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
+    wiki.artwork = [Artwork(name, "Art/Bow.dds", "inventory_icon")]
+    wiki.linked_images.return_value = [("Unrelated recipe", name)]
+    buf = BytesIO()
+    Image.new("RGBA", (4, 4), "green" if outcome == "pixel_match" else "red").save(buf, "PNG")
+
+    def states(names, *, urls=None):
+        if urls is not None:
+            urls[name] = "https://www.poe2wiki.net/images/Bow.png"
+        return {
+            name: hashlib.sha1(buf.getvalue(), usedforsecurity=False).hexdigest()
+            if outcome == "pixel_mismatch"
+            else "b" * 40
+        }
+
+    wiki.file_states = states
+    wiki.image_bytes = Mock(return_value=buf.getvalue())
+    if outcome == "different":
+        wiki.image_bytes.side_effect = ValueError("Wiki image changed during comparison")
+    preview = release_preview(
+        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(preview.argv) == 0
+    review = Review.read(preview.directory)
+    assert review.completed and not review.changes and not wiki.upload_png.called
+    [currency] = review.matched
+    assert currency.title == "Bow" and not currency.selectable
+    assert "Article text matches" in review.detail(currency)
+    assert "Unrelated recipe" not in review.article_images
+    wiki.image_bytes.assert_called_once()
+    if outcome == "pixel_match":
+        assert not review.problems
+    else:
+        [issue] = review.problems
+        assert not issue.selectable and issue.title == "File:" + name
+        [(folder, row), *originals] = review.pictures(issue)
+        assert review.pictures(currency) == review.pictures(issue)
+        if outcome == "pixel_mismatch":
+            [original] = originals
+            assert wiki_assets.read_image(*original) == buf.getvalue()
+        else:
+            assert not originals
+        assert row["status"] == outcome and "Bow" in row["owners"]
+        assert wiki_assets.read_image(folder, row)
+        assert "pixel" in review.detail(issue).lower()
 
 
 def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(wiki, tmp_path):

@@ -7,7 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from PyPoE.export.catalog import MAP_KINDS, MODULES, RESOURCES, SERIES_TOPICS, comparisons
+from PyPoE.export.catalog import (
+    ARTWORK_TOPICS,
+    MAP_KINDS,
+    MODULES,
+    RESOURCES,
+    SERIES_TOPICS,
+    comparisons,
+)
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.names import is_local_label as is_local_label
 from PyPoE.support.names import is_local_literal as is_local_literal
@@ -366,7 +373,8 @@ def release_preview(
         fields=fields,
         drafts=tuple(local_path(path, "draft") for path in drafts),
         mappings=tuple(local_path(path, "image mapping") for path in mappings),
-        check_existing=topic == "artwork",
+        check_existing=live
+        and (topic == "artwork" or comparisons(game).get(topic) in ARTWORK_TOPICS[game]),
         create=create,
         marks=local_path(reviewed, "saved review file") if reviewed is not None else None,
         marks_digest=reviewed_sha256,

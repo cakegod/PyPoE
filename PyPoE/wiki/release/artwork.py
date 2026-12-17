@@ -11,21 +11,44 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.artwork import check_uploads, read_image, stage_assets
 from PyPoE.wiki.assets import Artwork
-from PyPoE.wiki.release.log import Change
+from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
 from PyPoE.wiki.release.shared_icons import icon_filename, link_icon
 from PyPoE.wiki.release.writer import ReleaseWriter
+
+
+def note_difference(log: ReleaseLog, row: dict, *, saved: bool = False) -> None:
+    if row["status"] == "pixel_mismatch":
+        reason = "The wiki and client artwork have different pixels or dimensions."
+    else:
+        reason = "The wiki and client files have different hashes. " + (
+            row.get("error") or "Pixels could not be verified."
+        )
+    log.note(
+        "artwork",
+        "review",
+        "File:" + row["name"],
+        ("Saved artwork check · " if saved else "") + reason,
+        reason_code=row["status"],
+    )
 
 
 class ReleaseArtwork:
     """Stage local pixels once per file, including for articles with no text diff."""
 
     def __init__(
-        self, writer: ReleaseWriter, root: Path, patch: PatchVersion, *, allow_download: bool
+        self,
+        writer: ReleaseWriter,
+        root: Path,
+        patch: PatchVersion,
+        *,
+        allow_download: bool,
+        check_existing: bool = False,
     ) -> None:
         self.writer = writer
         self.root, self.patch = root, patch
         self.allow_download = allow_download
+        self.check_existing = check_existing and not writer.log.publish
         self.folder = writer.log.directory / "artwork"
         self.digest = ""
         self.present: set[str] = set()
@@ -64,6 +87,7 @@ class ReleaseArtwork:
                 c.title: (c.topic, c.source.files) for c in articles if c.source and c.source.files
             },
             image_index=image_index,
+            check_existing=self.check_existing,
             allow_download=self.allow_download,
             report_empty=False,
             log=lambda _: None,
@@ -75,6 +99,17 @@ class ReleaseArtwork:
             "missing": sum(row["remote_sha1"] is None for row in files),
             "plan_sha256": self.digest,
         }
+        if self.check_existing:
+            log.metadata["artwork"].update(
+                checked=sum(bool(r.get("sha1") and r["remote_sha1"]) for r in files),
+                unavailable=sum(
+                    bool(r["remote_sha1"] and r["status"] in {"unavailable", "conflict"})
+                    for r in files
+                ),
+            )
+            for row in files:
+                if row["status"] in {"pixel_mismatch", "different"}:
+                    note_difference(log, row)
         by_article: dict[str, dict[str, dict]] = defaultdict(dict)
         issues: dict[str, list[str]] = defaultdict(list)
         for title, reason in plan["issues"]:

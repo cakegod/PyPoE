@@ -220,10 +220,11 @@ def _compare_png(api, url, remote, data):
     ):
         if getattr(wiki, "is_animated", False) or wiki.width * wiki.height > 8_388_608:
             raise ValueError("Cannot compare an animated or oversized image")
-        return (
+        matches = (
             wiki.size == client.size
             and wiki.convert("RGBA").tobytes() == client.convert("RGBA").tobytes()
         )
+        return matches, raw
 
 
 def _stage(
@@ -245,6 +246,7 @@ def _stage(
     shared_icons = shared_icons or {}
     shared_names = set(shared_icons.values())
     owners = defaultdict(set)
+    targets = defaultdict(set)
     sources = defaultdict(set)
     issues = []
     for owner, name in api.linked_images(pages) if links is None else links:
@@ -253,6 +255,7 @@ def _stage(
     def add(owner, art):
         name = file_name(art.name)
         owners[name].add(owner)
+        targets[name].add(owner)
         sources[name].add(art.source)
 
     for art in supplied:
@@ -318,6 +321,10 @@ def _stage(
             "sources": sorted(sources[name]),
         }
         files.append(row)
+        if targets[name] and targets[name] != owners[name]:
+            # Linked pictures also include other articles' icons, for example
+            # the full currency table transcluded on an item page.
+            row["targets"] = sorted(targets[name])
         shared = name in shared_names
         if len(sources[name]) > 1 and not shared:
             row["status"] = "conflict"
@@ -345,7 +352,7 @@ def _stage(
             status = "missing" if remote is None else "identical"
             if remote and remote != sha1:
                 try:
-                    matches = _compare_png(api, urls.get(name), remote, data)
+                    matches, original = _compare_png(api, urls.get(name), remote, data)
                 except (OSError, ValueError, Image.DecompressionBombError) as exc:
                     # The files differ. A failed pixel check proves neither a match
                     # nor a visual change and cannot authorize replacing the file.
@@ -353,6 +360,11 @@ def _stage(
                     row["error"] = f"Pixels not compared: {exc}"
                 else:
                     status = "pixel_match" if matches else "pixel_mismatch"
+                    if not matches:
+                        originals = folder / "wiki" / "images"
+                        originals.mkdir(parents=True, exist_ok=True)
+                        (originals / name).write_bytes(original)
+                        row["wiki_sha256"] = hashlib.sha256(original).hexdigest()
             row.update(
                 status=status,
                 dimensions=size,
@@ -420,8 +432,7 @@ def stage_assets(
             "issues": issues,
             "files": files,
         }
-        raw = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
-        (folder / "plan.json").write_bytes(raw)
+        plan_digest = write_plan(folder, plan)
     counts = Counter(r["status"] for r in files)
     log(
         f"Asset preview: {dict(counts)}, {len(issues)} source notes. See {output / 'plan.json'}. No uploads."
@@ -429,14 +440,21 @@ def stage_assets(
     for row in files:
         if row["status"] == "missing":
             log(f"  Missing: {row['name']}")
-    return plan, hashlib.sha256(raw).hexdigest()
+    return plan, plan_digest
+
+
+def write_plan(folder, plan):
+    raw = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
+    with (folder / "plan.json").open("xb") as stream:
+        stream.write(raw)
+    return hashlib.sha256(raw).hexdigest()
 
 
 def read_image(folder, row):
     if file_name(row["name"]) != row["name"]:
         raise ValueError("Invalid image name")
     path = folder / "images" / row["name"]
-    if path.is_symlink() or path.parent.is_symlink():
+    if path.is_symlink() or path.parent.is_symlink() or folder.is_symlink():
         raise ValueError(f"Refusing image symlink: {path}")
     data = path.read_bytes()
     if (

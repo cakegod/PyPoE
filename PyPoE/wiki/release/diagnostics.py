@@ -5,6 +5,13 @@ from collections.abc import Mapping
 
 def warning_summary(record: dict) -> str:
     """One searchable line per result. Keep long values in the on-demand detail."""
+    if record.get("status") == "current" and record.get("class_id"):
+        return str(record["class_id"])
+    if record.get("topic") == "artwork":
+        if record.get("reason_code") == "pixel_mismatch":
+            return "Pixels differ · Enter to compare images"
+        if record.get("reason_code") == "different":
+            return "File differs · Enter to preview the client image"
     if record.get("status") not in {"review", "conflict"}:
         return ""
     if isinstance(conflicts := record.get("conflicts"), dict) and conflicts:
@@ -36,6 +43,13 @@ def _next_step(row: dict) -> str:
     if "bot restrictions" in reason:
         return "Respect the page's editing restrictions. Leave this page for a human editor."
     if topic == "artwork" and ("pixel" in reason or "hash" in reason):
+        if row.get("reason_code") == "pixel_mismatch":
+            return (
+                "Check the article and the file's other uses. If the client image is correct "
+                "for all of them, upload it as a new version on the File page. For one article "
+                "only, give the image a separate filename and change its link. Existing files "
+                "are never overwritten automatically."
+            )
         return (
             "Compare the client preview with the original wiki PNG. Different file hashes "
             "can come from PNG compression. Verify the artwork and its owners before "
@@ -146,6 +160,7 @@ def warning_detail(row: dict) -> str:
         "availability",
         "wiki_excerpt",
         "client_excerpt",
+        "reason_code",
     }
     labels = {"game_id": "Game ID", "revision": "Wiki revision", "page_id": "Page ID"}
     lines.append("")

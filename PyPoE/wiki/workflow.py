@@ -323,7 +323,13 @@ def _compare(
         )
     )
     artwork = (
-        ReleaseArtwork(writer, root, opts.build, allow_download=opts.allow_download)
+        ReleaseArtwork(
+            writer,
+            root,
+            opts.build,
+            allow_download=opts.allow_download,
+            check_existing=opts.check_existing,
+        )
         if check_files
         else None
     )

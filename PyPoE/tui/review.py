@@ -150,6 +150,10 @@ _ROW_GLYPHS = {
     PublicationStatus.FAILED.casefold(): "error",
     "artwork": "changed",
     "needs art": "warning",
+    "check art": "warning",
+    "art differs": "changed",
+    "quest data": "warning",
+    "text ok": "success",
     "update": "changed",
     "create": "new",
     "missing": "warning",
@@ -212,6 +216,9 @@ class ReviewScreen(AppearanceScreen[None]):
             )
         text = (
             "Filter by title, status, field or warning. Enter opens the evidence and next step.\n\n"
+            "Search includes current articles. Text OK only covers the article fields. "
+            "Art differs means the pixels changed. Check art means the file differs and the "
+            "pixels need a visual check. Enter opens the preview.\n\n"
             "Review means PyPoE needs more evidence to verify an article or field. "
             "Conflict means a proposed edit would overwrite a change or use a different page "
             "or revision than expected. Both stay out of the marked changes."
@@ -303,6 +310,13 @@ class ReviewScreen(AppearanceScreen[None]):
         )
         self.problems = [
             r for r in review.problems if self.publication or r.status != "artwork_needed"
+        ]
+        self.art_changes = [
+            r
+            for r in self.problems
+            if not self.publication
+            and r.topic == "artwork"
+            and r.reason_code in {"pixel_mismatch", "different"}
         ]
         self.shared = shared_icons(self.remaining)
         self.legacy_artwork = (
@@ -399,6 +413,7 @@ class ReviewScreen(AppearanceScreen[None]):
             info, level = "Comparison incomplete · Check the errors", "error"
         elif any(r.status in {"conflict", "review"} for r in self.problems) and not self.artwork:
             counts = Counter(r.status for r in self.problems)
+            counts["review"] -= len(self.art_changes)
             info = "\n".join(
                 f"{count_text(counts[kind], kind)} · {description}"
                 for kind, description in (
@@ -430,6 +445,24 @@ class ReviewScreen(AppearanceScreen[None]):
             info += (
                 f"\n{retired:,} historical base items matched the client and their removal history."
             )
+        art = report.get("artwork")
+        if not self.artwork and not self.publication and isinstance(art, dict):
+            if self.art_changes:
+                info = (
+                    f"{count_text(len(self.art_changes), 'artwork difference')} · Enter to preview"
+                    + (f"\n{info}" if info else "")
+                )
+            elif "checked" in art:
+                if art.get("source") == "saved":
+                    info += "\n" + (
+                        count_text(art["checked"], "saved artwork check")
+                        if art["checked"]
+                        else "Artwork unchecked · No matching saved images in this copy"
+                    )
+                else:
+                    info += f"\n{art['checked']:,} existing images checked"
+            if n := art.get("unavailable"):
+                info += f" · {n:,} unavailable"
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif isinstance(index := report.get("item_index"), dict) and index:
@@ -792,6 +825,19 @@ class ReviewScreen(AppearanceScreen[None]):
     def display_status(self, entry: Decision) -> str:
         if entry.status == "artwork_needed":
             return "Needs art"
+        if entry.topic == "artwork" and entry.status == "review":
+            if entry.reason_code == "pixel_mismatch":
+                return "Art differs"
+            if entry.reason_code == "different":
+                return "Check art"
+        if (
+            entry.status == "current"
+            and entry.path.name == "coverage.jsonl"
+            and not self.publication
+        ):
+            return "Text OK"
+        if entry.topic == "items" and entry.summary.startswith("No matching QuestItems.dat64"):
+            return "Quest data"
         return (
             entry.status.replace("_", " ").capitalize()
             if not (self.artwork and entry.status == "Artwork")
@@ -806,6 +852,16 @@ class ReviewScreen(AppearanceScreen[None]):
             return ""
         if self.artwork:
             return " · Same PNG, choose one name" if self.duplicate(entry) else ""
+        if entry.status == "current" and not self.publication:
+            rows = self.review.artwork_for(entry)
+            states = {row["status"] for row in rows}
+            if "pixel_mismatch" in states:
+                return " · Artwork differs · Enter to compare"
+            if "different" in states:
+                return " · Check artwork · Enter to preview"
+            if states and states <= {"identical", "pixel_match"}:
+                return " · Artwork matches"
+            return " · Artwork unchecked"
         shared = sum(file.sha256 in self.shared for file in entry.uploads)
         other = len(entry.uploads) - shared
         label = " · Shared icon" if shared else ""
@@ -826,9 +882,18 @@ class ReviewScreen(AppearanceScreen[None]):
         elif self.mode == "warnings":
             self.entries = list(self.problems)
         elif self.mode == "changes":
-            self.entries = list(self.remaining)
+            self.entries = [*self.art_changes, *self.remaining]
+            if self.query_text.strip():
+                self.entries.extend(self.review.matched)
         else:
-            self.entries = [*self.problems, *self.remaining, *self.review.references]
+            self.entries = [
+                *self.problems,
+                *self.remaining,
+                *self.review.references,
+                *self.review.matched,
+            ]
+        if self.art_changes and self.mode != "changes" and self.outcomes is None:
+            self.entries.sort(key=lambda row: row not in self.art_changes)
         self.total = len(self.entries)
         position = 0
         if terms := self.query_text.casefold().split():
@@ -842,7 +907,11 @@ class ReviewScreen(AppearanceScreen[None]):
                         + " "
                         + e.summary
                         + " "
-                        + " ".join(self.review.images.get(e.title, {}).get("owners", []))
+                        + " ".join(
+                            self.review.images.get(e.title, {}).get(
+                                "targets", self.review.images.get(e.title, {}).get("owners", [])
+                            )
+                        )
                     ).casefold()
                     for term in terms
                 )
@@ -947,7 +1016,9 @@ class ReviewScreen(AppearanceScreen[None]):
             if self.remaining and self.mode == self.initial_mode:
                 if self.problems:
                     add("warnings", f"Warnings ({len(self.problems):,})")
-                if self.mode != "all" and (self.problems or self.review.references):
+                if self.mode != "all" and (
+                    self.problems or self.review.references or self.review.matched
+                ):
                     add("all", f"All {self.noun}s")
 
             if self.selectable:
@@ -1005,6 +1076,8 @@ class ReviewScreen(AppearanceScreen[None]):
         detail = "Details"
         if change:
             detail = "Review" if change.uploads else "View diff"
+        elif row and self.review.pictures(row):
+            detail = "Preview artwork"
         elif row and row.status in {"conflict", "review"} and not self.publication:
             detail = "How to resolve"
         self.results.show_controls(

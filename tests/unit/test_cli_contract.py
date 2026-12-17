@@ -788,6 +788,7 @@ def test_preview_dispatch_preserves_the_validated_comparison(monkeypatch, tmp_pa
             login_reader=True,
             discovery="smart",
             allow_download=True,
+            check_existing=True,
             seed_dump=tmp_path / "seed",
             titles=("--create", "Crude Bow"),
             fields=("name", "--field"),

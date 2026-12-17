@@ -174,7 +174,18 @@ class ReleaseLog(ExitStack):
             if change.tooltip_diff:
                 return False
             self.baseline.confirm(change.source, base)
-            self.note(change.topic, "current", change.title, revision=base.revision)
+            self.note(
+                change.topic,
+                "current",
+                change.title,
+                revision=base.revision,
+                game_id=change.source.identity[1],
+                **(
+                    {"class_id": str(item_class)}
+                    if (item_class := (change.source.fields or {}).get("class_id"))
+                    else {}
+                ),
+            )
             return False
         if change.source and change.source.identity in self.baseline.records:
             if conflicts := self.baseline.conflict(change.source, base, change.text):

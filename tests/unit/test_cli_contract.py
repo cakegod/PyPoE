@@ -414,7 +414,7 @@ def test_local_file_options_expand_home(tmp_path, monkeypatch):
 def test_existing_destinations_fail_before_export_work(tmp_path, exporter_cli, monkeypatch):
     from argparse import Namespace
 
-    from PyPoE.cli.commands import gem_audit, gem_review, tables
+    from PyPoE.cli.commands import gem_audit, gem_package, gem_review, tables
     from PyPoE.cli.frontend import _parser as parser
     from PyPoE.table_export.plan import DatExportError
 
@@ -430,6 +430,11 @@ def test_existing_destinations_fail_before_export_work(tmp_path, exporter_cli, m
     args = Namespace(output=existing, format="json", baseline=None, fail_on_change=False)
     with pytest.raises(ValueError, match="already exists"):
         gem_audit.audit(args)
+    existing_package = tmp_path / "existing package"
+    existing_package.mkdir()
+    monkeypatch.setattr(gem_package, "gem_source", no_data)
+    with pytest.raises(ValueError, match="Gem output already exists"):
+        gem_package.export_gem_package(Namespace(output=None, output_dir=existing_package))
     monkeypatch.setattr(gem_review, "gem_source", no_data)
     args = parser().parse_args(["gem", "inspect", "Ice Nova", "-o", str(existing)])
     with pytest.raises(ValueError, match="already exists"):
@@ -464,6 +469,37 @@ def test_existing_destinations_fail_before_export_work(tmp_path, exporter_cli, m
     assert result.returncode == 1
     assert "already exists" in result.stderr
     assert existing.read_text() == "old"
+    semantic = exporter_cli("unique", "export", "Definitely Not A Unique 999", "-o", existing)
+    assert semantic.returncode == 1
+    assert "No matching export" in semantic.stderr
+    assert "already exists" not in semantic.stderr
+    assert existing.read_text() == "old"
+
+
+def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path):
+    from PyPoE.cli.destinations import Destination
+    from PyPoE.table_export.plan import DatExportError
+
+    existing = tmp_path / "report.json"
+    existing.write_text("old", encoding="utf-8")
+    destination = Destination(existing, kind="file")
+    with pytest.raises(ValueError, match="semantic"):
+        with destination.after_validation():
+            raise ValueError("semantic")
+    with pytest.raises(ValueError, match="already exists"):
+        with destination.after_validation():
+            pass
+    with pytest.raises(DatExportError, match="already exists"):
+        Destination(existing, kind="file", error=DatExportError).before_work()
+    assert existing.read_text(encoding="utf-8") == "old"
+
+    fresh = tmp_path / "fresh.json"
+    Destination(fresh, kind="file").before_work()
+    stdout = Destination(None)
+    assert not stdout.exists()
+    stdout.before_work()
+    with stdout.after_validation():
+        pass
 
 
 def test_build_verification_freezes_the_callers_parent_and_filters(tmp_path, monkeypatch):

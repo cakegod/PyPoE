@@ -294,6 +294,69 @@ measurement used warmed modules and the expanded measurement started
 before loading the layouts. These results exclude downloading and decoding
 a game client.
 
+### Typed DAT decoding
+
+A table schema owns the lifetime of its decoding plans, one per pointer width.
+Readers share immutable offsets, native unpack formats and alias targets.
+Rows, file buffers and indexes belong to individual readers. Parquet takes
+its column types from the same casts, including pointer targets and padding.
+
+Compared with `959a630d`, the ordered names, row sizes, offsets, binary formats
+and Arrow types matched across 38,703 physical columns at both pointer widths.
+JSON and Parquet output for the bundled 105-row PoE 1 ItemClasses fixture
+matched byte for byte. All eleven benchmark result hashes matched.
+
+Run the offline wire-format checks with
+`pytest -m "slow or not slow" tests/unit/game/formats/test_dat_{layouts,properties}.py`.
+The first test encodes three rows per installed layout independently of the
+decoder, exercising both pointer widths and all four reader modes. That
+covers 928,872 field reads including nested lists, padding and integer nulls.
+Hypothesis varies list lengths, null markers and out-of-bounds counts. These
+tests establish agreement with the declared types. They cannot detect an
+incorrect interpretation shared by the schema and the reader.
+
+| Workload | 959a630d CPU ms | 25ca3c2a CPU ms |
+|---|---:|---:|
+| Construct 1,000 Mods readers with a warm plan | 120.52 | 12.46 |
+| Reopen all 1,398 current PoE 2 layouts | 12.79 | 6.65 |
+| Decode ItemClasses and read all names 100 times | 60.00 | 43.31 |
+| Read those names with deferred cells 100 times | 29.93 | 25.43 |
+| Float lists, 2 / 64 elements | 13.63 / 52.38 | 11.95 / 22.78 |
+| Signed 32-bit lists, 2 / 64 elements | 13.55 / 42.44 | 11.56 / 23.83 |
+| Unsigned 16-bit lists, 2 / 64 elements | 13.20 / 39.15 | 12.77 / 16.68 |
+| Decode synthetic mat_table | 323.80 | 238.63 |
+
+Linux, CPython 3.15.2, one CPU. Each entry averages two seven-run medians
+in baseline, candidate, candidate, baseline order. Each list workload
+decodes 2,048 synthetic rows three times. The synthetic material table uses
+the [audited record counts](wiki-data-audit.md). Imports, fixture preparation
+and hashing are outside the timed sections. Small differences varied between
+runs, particularly for deferred reads and short lists. The measurements
+cover individual operations, excluding a full game export.
+
+The cache trades initial work and memory for reuse. Opening every current
+PoE 2 layout for the first time on a freshly reloaded schema took 35.89 ms
+before and 45.12 ms after, averaging two nine-run medians. Retained Python
+allocations for that scan grew from 3.45 MB to 6.65 MB, measured separately
+with `tracemalloc` after garbage collection. Dropping the schema releases
+the plans. A 256-entry eviction limit performed poorly on repeated full scans.
+
+In a separate CPython 3.11.18 experiment, compiling the updated material
+decoder with mypyc 2.5.0 took 184.8 ms per decode versus 179.1 ms in Python
+(median of ten runs each). The package uses the standard library's native
+`struct` unpacking and needs no additional build tooling.
+
+Run from the repository root in the project environment. Each line prints
+the workload, iterations, median CPU milliseconds and result SHA-256.
+
+```sh
+baseline=$(mktemp -d)
+git archive 959a630d PyPoE | tar -x -C "$baseline"
+for src in "$baseline" "$PWD" "$PWD" "$baseline"; do
+    PYTHONHASHSEED=0 PYTHONPATH="$src" taskset -c 2 python tools/redesign/bench_dat.py
+done
+```
+
 ## Cross-game wiki exports
 
 `PyPoE/wiki/model.py` defines `POE1` and `POE2`. Each client's `BaseParser`

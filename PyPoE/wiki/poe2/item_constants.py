@@ -433,43 +433,33 @@ _IDS = frozenset(
         "Metadata/Items/Gems/UniqueSkillGemWitheringPresence",
         # New 0.3.0
         "Metadata/Items/Gem/SkillGemIceFragments",
-        "Metadata/Items/Gems/SkillGemGraveCommand",
-        "Metadata/Items/Gems/SkillGemDarkTempest",
-        "Metadata/Items/Gems/SkillGemCastCurseOnBlock",
-        "Metadata/Items/Gems/SkillGemSoulCrystal",
+        *named_items("Gems/SkillGem", "GraveCommand DarkTempest CastCurseOnBlock SoulCrystal"),
         # New 0.4.0
         "Metadata/Items/Gem/SkillGemPrimalAvatar",
         "Metadata/Items/Gems/SkillGemRunicTempering",
         # Unreleased weapon default attacks
         *(key for key, _, excluded in _DEFAULT_ATTACKS if excluded),
         # Support Gems
-        "Metadata/Items/Gems/SupportGemChanceToFreeze",
+        *named_items(
+            "Gems/SupportGem",
+            """
+            ChanceToFreeze Fusillade FrozenVortex Infusion Invocation SpreadingFrost ShockSiphon
+            """,
+        ),
         "Metadata/Items/Gems/SupportEnervation",
-        "Metadata/Items/Gems/SupportGemFusillade",
-        "Metadata/Items/Gems/SupportGemFrozenVortex",
-        "Metadata/Items/Gems/SupportGemInfusion",
-        "Metadata/Items/Gems/SupportGemInvocation",
-        "Metadata/Items/Gem/SupportGemNadir",
-        "Metadata/Items/Gem/SupportGemSoulbreaker",
-        "Metadata/Items/Gems/SupportGemSpreadingFrost",
-        "Metadata/Items/Gem/SupportGemUndermine",
-        "Metadata/Items/Gem/SupportGemHoarfrost",
-        "Metadata/Items/Gems/SupportGemShockSiphon",
+        *named_items("Gem/SupportGem", "Nadir Soulbreaker Undermine Hoarfrost"),
         # New 0.3.0
-        "Metadata/Items/Gem/SupportGemAdhereThree",
+        *named_items("Gem/SupportGem", "AdhereThree AncestralCallThree"),
         "Metadata/Items/Gems/SupportGemAftershockThree",
-        "Metadata/Items/Gem/SupportGemAncestralCallThree",
         "Metadata/Items/Gems/SupportGemDiscombobulate",  # EA only
         "Metadata/Items/Gem/SupportGemBloodintheEyes",  # EA only
-        "Metadata/Items/Gems/SupportGemOverabundanceThree",
-        "Metadata/Items/Gems/SupportGemPersistenceThree",
+        *named_items("Gems/SupportGem", "OverabundanceThree PersistenceThree"),
         "Metadata/Items/Gem/SupportGemGrudge",
         "Metadata/Items/Gem/SupportGemUnsteadyTempo",  # Removed
         # New 0.3.1
         "Metadata/Items/Gem/SupportGemFlamePillar",
         # New 0.4.0
-        "Metadata/Items/Gem/SupportGemHideOfHelbrym",
-        "Metadata/Items/Gem/SupportGemAtzirisCommunion",
+        *named_items("Gem/SupportGem", "HideOfHelbrym AtzirisCommunion"),
         "Metadata/Items/Gem/SupportGemRicochetThree",  # EA only
         "Metadata/Items/Gem/SupportGemGreatwoodTwo",  # Removed
         "Metadata/Items/Gems/SupportGemFontofRage",  # Removed
@@ -491,63 +481,39 @@ _IDS = frozenset(
         *numbered_items("Armours/BodyArmours/FourBodyStr", (11, 13, 15)),
         "Metadata/Items/Armours/BodyArmours/FourBodyInt11",
         *numbered_items("Armours/BodyArmours/FourBodyDex", range(12, 15)),
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex12a",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex12b",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex12c",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex13",
+        *named_items("Armours/BodyArmours/FourBody", "StrDex12a StrDex12b StrDex12c StrDex13"),
         # Helmets
-        "Metadata/Items/Armours/Helmets/HelmetWreath1",
-        "Metadata/Items/Armours/Helmets/HelmetDemigods1",
-        "Metadata/Items/Armours/Helmets/FourHelmetDexInt7",
-        "Metadata/Items/Armours/Helmets/FourHelmetStrInt7",
-        "Metadata/Items/Armours/Helmets/FourHelmetStrDex8",
-        "Metadata/Items/Armours/Helmets/FourHelmetStrInt8",
+        *named_items("Armours/Helmets/", "HelmetWreath1 HelmetDemigods1"),
+        *named_items("Armours/Helmets/FourHelmet", "DexInt7 StrInt7 StrDex8 StrInt8"),
         *numbered_items("Armours/Helmets/FourHelmetStr", range(9, 12)),
-        "Metadata/Items/Armours/Helmets/FourHelmetInt9",
-        "Metadata/Items/Armours/Helmets/FourHelmetInt10",
+        *named_items("Armours/Helmets/FourHelmet", "Int9 Int10"),
         # Gloves
         "Metadata/Items/Armours/Gloves/GlovesDemigods1",
-        "Metadata/Items/Armours/Gloves/FourGlovesDemigod",
-        "Metadata/Items/Armours/Gloves/FourGlovesStrInt5",
-        "Metadata/Items/Armours/Gloves/FourGlovesStrInt6",
-        "Metadata/Items/Armours/Gloves/FourGlovesDex7",
-        "Metadata/Items/Armours/Gloves/FourGlovesDex8",
-        "Metadata/Items/Armours/Gloves/FourGlovesStr8",
-        "Metadata/Items/Armours/Gloves/FourGlovesInt8",
+        *named_items("Armours/Gloves/FourGloves", "Demigod StrInt5 StrInt6 Dex7 Dex8 Str8 Int8"),
         # Boots
         "Metadata/Items/Armours/Boots/BootsDemigods1",
-        "Metadata/Items/Armours/Boots/FourBootsDemigod",
-        "Metadata/Items/Armours/Boots/FourBootsStrDex5",
-        "Metadata/Items/Armours/Boots/FourBootsStrInt5",
-        "Metadata/Items/Armours/Boots/FourBootsStrDex6",
-        "Metadata/Items/Armours/Boots/FourBootsDexInt6",
-        "Metadata/Items/Armours/Boots/FourBootsStrInt6",
-        "Metadata/Items/Armours/Boots/FourBootsDex7",
-        "Metadata/Items/Armours/Boots/FourBootsStr7",
-        "Metadata/Items/Armours/Boots/FourBootsInt7",
-        "Metadata/Items/Armours/Boots/FourBootsDex8",
-        "Metadata/Items/Armours/Boots/FourBootsStr8",
-        "Metadata/Items/Armours/Boots/FourBootsInt8",
+        *named_items(
+            "Armours/Boots/FourBoots",
+            """
+            Demigod StrDex5 StrInt5 StrDex6 DexInt6 StrInt6 Dex7 Str7 Int7 Dex8 Str8 Int8
+            """,
+        ),
         # Shields
         "Metadata/Items/Armours/Shields/ShieldDemigods",
         "Metadata/Items/Armours/Shields/FourShieldDemigod",
         *numbered_items("Armours/Shields/FourShieldStrDex", range(9, 12)),
         *numbered_items("Armours/Shields/FourShieldStrInt", range(9, 12)),
-        "Metadata/Items/Armours/Shields/FourShieldStr11",
-        "Metadata/Items/Armours/Shields/FourShieldStr12",
+        *named_items("Armours/Shields/FourShield", "Str11 Str12"),
         # Bucklers
         "Metadata/Items/Armours/Shields/FourShieldDex13",
         # Foci
         *numbered_items("Armours/Focii/FourFocus", range(11, 14)),
         # Bows
-        "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow9Endgame",
-        "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow11",
-        "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow12",
+        *named_items("Weapons/TwoHandWeapons/Bows/Four", "Bow9Endgame Bow11 Bow12"),
         # Crossbows
         *numbered_items("Weapons/TwoHandWeapons/Crossbows/FourCrossbow", range(11, 14)),
         # Quarterstaves
-        "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff11",
-        "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff12",
+        *named_items("Weapons/TwoHandWeapons/Staves/Four", "Quarterstaff11 Quarterstaff12"),
         # Staves
         *numbered_items("Weapons/TwoHandWeapons/Staves/FourStaff", (4, 7, 9, 13, 14)),
         # Wands
@@ -556,8 +522,7 @@ _IDS = frozenset(
         *numbered_items("Weapons/OneHandWeapons/Sceptres/FourSceptre", (3, 5, 7, 8, 9, 11, 12, 13)),
         # Maces
         "Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace11",
-        "Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace11",
-        "Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace12",
+        *named_items("Weapons/TwoHandWeapons/TwoHandMaces/Four", "TwoHandMace11 TwoHandMace12"),
         # Spears
         # EA only, mod have 50% while item 100%
         # "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear12",
@@ -600,9 +565,7 @@ _IDS = frozenset(
         "Metadata/Items/Currency/CurrencyIncursionExtractAllSocketablesBench",
         # SoulCores
         # Tempered runes
-        "Metadata/Items/SoulCores/RunePhysicalLesser",
-        "Metadata/Items/SoulCores/RunePhysical",
-        "Metadata/Items/SoulCores/RunePhysicalGreater",
+        *named_items("SoulCores/", "RunePhysicalLesser RunePhysical RunePhysicalGreater"),
         # Vault key items
         *named_items(
             "MapFragments/",
@@ -635,29 +598,25 @@ _IDS = frozenset(
         "Metadata/Items/QuestItems/Gallows/Act4/HalfDigestedSulphite",
         "Metadata/Items/QuestItems/Gallows/Act4/ScourgeOfTheSkiesTalons",
         # Old from PoE1
-        "Metadata/Items/QuestItems/SkillBooks/DelevelBook",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookElder",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookMaven",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookTangle",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookCleansingFire",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookInfiniteHunger",
-        "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBlackStar",
+        *named_items(
+            "QuestItems/SkillBooks/",
+            """
+            DelevelBook AtlasSkillBookElder AtlasSkillBookMaven AtlasSkillBookTangle
+            AtlasSkillBookCleansingFire AtlasSkillBookInfiniteHunger AtlasSkillBookBlackStar
+            """,
+        ),
         *numbered_items("QuestItems/SkillBooks/Descent2_", range(1, 5)),
         "Metadata/Items/QuestItems/Act11/MavenMapDeviceAlteration",
         "Metadata/Items/QuestItems/Act11/TangleMapDeviceAlteration",
         "Metadata/Items/QuestItems/Act11/CleansingFireMapDeviceAlteration",
         "Metadata/Items/QuestItems/Sentinel/Controller",
         # Instance items
-        "Metadata/Items/QuestItems/Gallows/Act4/PrisonKey",
-        "Metadata/Items/QuestItems/Gallows/Act4/Shovel",
+        *named_items("QuestItems/Gallows/Act4/", "PrisonKey Shovel"),
         # Misc
         # New in PoE2
         "Metadata/Items/Ultimatum/UltimatumKeySpecial",
-        "Metadata/Items/Sanctum/SanctumBronzeKeyDrop",
-        "Metadata/Items/Sanctum/SanctumSilverKeyDrop",
-        "Metadata/Items/Sanctum/SanctumGoldKeyDrop",
-        "Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium2",
-        "Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium3",
+        *named_items("Sanctum/", "SanctumBronzeKeyDrop SanctumSilverKeyDrop SanctumGoldKeyDrop"),
+        *named_items("QuestItems/Gallows/Act3/", "VaalKeyGemMedium2 VaalKeyGemMedium3"),
         *numbered_items("QuestItems/Gallows/Act3/VaalKeyGem", range(2, 6)),
         # Old from PoE1
         *heist_test_items(),
@@ -666,10 +625,8 @@ _IDS = frozenset(
         "Metadata/Items/Weapons/OneHandWeapons/Daggers/EtherealBlade1",
         "Metadata/items/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordDemigods1",
         "Metadata/Items/Classic/MysteryLeaguestone",
-        "Metadata/Items/MapFragments/CurrencyFragmentPantheonFlask",
+        *named_items("MapFragments/Currency", "FragmentPantheonFlask MavenKey MavenKeyFragment"),
         "Metadata/Items/MapFragments/RitualFragment",
-        "Metadata/Items/MapFragments/CurrencyMavenKey",
-        "Metadata/Items/MapFragments/CurrencyMavenKeyFragment",
         *LEGACY_MAP_FRAGMENTS,
     }
 )

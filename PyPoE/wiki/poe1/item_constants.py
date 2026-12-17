@@ -313,20 +313,15 @@ _IDS = frozenset(
             """,
         ),
         "Metadata/Items/Gem/SkillGemCallMercenary",
-        "Metadata/Items/Gems/SupportGemHarrowingThrong",
-        "Metadata/Items/Gems/SupportGemEdify",
-        "Metadata/Items/Gems/SupportGemMagnetism",
+        *named_items("Gems/SupportGem", "HarrowingThrong Edify Magnetism Ward"),
         "Metadata/Items/Gems/SkillGemVaalSplitArrow",
-        "Metadata/Items/Gems/SupportGemWard",
         # Royale Gear
         "Metadata/Items/Weapons/OneHandWeapons/Wands/Wand1Royale",
         "Metadata/Items/Weapons/TwoHandWeapons/Bows/Bow1Royale",
         *numbered_items("Rings/RingRoyale", range(1, 5)),
         "Metadata/Items/Amulets/AmuletRoyale1",
         *numbered_items("Belts/BeltRoyale", range(1, 4)),
-        "Metadata/Items/Flasks/FlaskLife1Royale",
-        "Metadata/Items/Flasks/FlaskLife2Royale",
-        "Metadata/Items/Flasks/FlaskLife3Royale",
+        *named_items("Flasks/", "FlaskLife1Royale FlaskLife2Royale FlaskLife3Royale"),
         # Support Gems
         *named_items(
             "Gems/SupportGem",
@@ -341,8 +336,7 @@ _IDS = frozenset(
         *_box_items("HiddenItem"),
         *_box_items("HiddenItem", "Ritual"),
         *_box_items("GiftBox"),
-        "Metadata/Items/MicrotransactionCurrency/MicrotransactionWrapper1x1",
-        "Metadata/Items/MicrotransactionCurrency/MicrotransactionWrapper1x2",
+        *named_items("MicrotransactionCurrency/Microtransaction", "Wrapper1x1 Wrapper1x2"),
         *numbered_items("MicrotransactionCurrency/MicrotransactionWrapper2x", range(1, 4)),
         "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRemoveCosmetic",
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionSpectralThrowEbony",
@@ -505,29 +499,24 @@ _IDS = frozenset(
             MossyGreatbow
             """,
         ),
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionOblivionGroundSlamEffect",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionOblivionRainofArrowsEffect",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOmniscienceScalingBodyArmour",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionOnyxOblivionFireballEffect",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionOnyxOblivionGroundSlamEffect",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionOnyxOblivionRainofArrowsEffect",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOphidianCovenant",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionOxidizedRustKingsWeapon",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionPhantomAuraEffect",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionPhantomWeaponEffect",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionRustKingsWeapon",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionSawbladeLightningStrikeEffect",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSharkFinBackAttachment",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSiegeGreatbow",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionSilverGreatbow",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionTreasureCollectorsSack",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionVineReapEffect",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionVulcanWeaponEffect",
+        *named_items(
+            "MicrotransactionSkillEffects/Microtransaction",
+            """
+            OblivionGroundSlamEffect OblivionRainofArrowsEffect OnyxOblivionFireballEffect
+            OnyxOblivionGroundSlamEffect OnyxOblivionRainofArrowsEffect PhantomAuraEffect
+            SawbladeLightningStrikeEffect VineReapEffect AlchemistPoisonousConcoctionEffect
+            AuspiciousCycloneEffect AuspiciousFlameDashEffect AuspiciousToxicRainEffect
+            """,
+        ),
+        *named_items(
+            "MicrotransactionItemEffects/Microtransaction",
+            """
+            OmniscienceScalingBodyArmour OphidianCovenant OxidizedRustKingsWeapon
+            PhantomWeaponEffect RustKingsWeapon SharkFinBackAttachment SiegeGreatbow
+            SilverGreatbow TreasureCollectorsSack VulcanWeaponEffect
+            """,
+        ),
         "Metadata/Items/Pets/GiantHornetPet",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionAlchemistPoisonousConcoctionEffect",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionAuspiciousCycloneEffect",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionAuspiciousFlameDashEffect",
-        "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionAuspiciousToxicRainEffect",
         *_tiered_effects(_SKILL_EFFECT, "CelestialNovaAuraEffect"),
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionDarkwoodHeraldEffect",
         "Metadata/Items/MicrotransactionSkillEffects/MicrotransactionGhastlyMarinersTotem",
@@ -559,10 +548,7 @@ _IDS = frozenset(
         # Hideout totem test variants, not needed
         "Metadata/Items/Hideout/HideoutTotemPoleTest",
         *(f"Metadata/Items/Hideout/HideoutTotemPole{n}Test" for n in range(2, 25)),
-        "Metadata/Items/Hideout/HideoutTeleport",
-        "Metadata/Items/Hideout/HideoutTelepad",
-        "Metadata/Items/Hideout/HideoutTeleportProxy",
-        "Metadata/Items/Hideout/HideoutTeleportOwnerOnly",
+        *named_items("Hideout/Hideout", "Teleport Telepad TeleportProxy TeleportOwnerOnly"),
         *numbered_items("Hideout/HideoutMiracleMapDevice", range(1, 4)),
         *numbered_items("Hideout/HideoutShengjingBuildingSupplies", range(1, 6)),
         "Metadata/Items/Hideout/HideoutSteampunkWalls",
@@ -572,19 +558,21 @@ _IDS = frozenset(
         "Metadata/Items/Hideout/HideoutSteampunkPipes",
         "Metadata/Items/Hideout/HideoutLionStatueKneeling2",
         # Currency items
-        "Metadata/Items/Currency/CurrencyItemisedProphecy",
-        "Metadata/Items/Currency/CurrencyLabyrinthEnchant",
-        "Metadata/Items/Currency/CurrencyIncursionCorrupt1",
-        "Metadata/Items/Currency/CurrencyIncursionCorrupt2",
-        "Metadata/Items/Currency/CurrencyIncursionCorruptGem",
-        "Metadata/Items/Currency/RunegraftMinionCannotAttack",
-        "Metadata/Items/Currency/RunegraftMatchedSpeed",
-        "Metadata/Items/Currency/RunegraftMinionCannotCast",
-        "Metadata/Items/Currency/RunegraftTest",
-        "Metadata/Items/Currency/AstrolabeSettlers",
-        "Metadata/Items/Currency/CurrencyAfflictionOrbGeneric",
-        "Metadata/Items/Currency/CurrencyAfflictionOrbProphecies",
-        "Metadata/Items/Currency/CurrencyAfflictionOrbHarbinger",
+        *named_items(
+            "Currency/Currency",
+            """
+            ItemisedProphecy LabyrinthEnchant IncursionCorrupt1 IncursionCorrupt2
+            IncursionCorruptGem AfflictionOrbGeneric AfflictionOrbProphecies
+            AfflictionOrbHarbinger
+            """,
+        ),
+        *named_items(
+            "Currency/",
+            """
+            RunegraftMinionCannotAttack RunegraftMatchedSpeed RunegraftMinionCannotCast
+            RunegraftTest AstrolabeSettlers
+            """,
+        ),
         "Metadata/Items/Deepwater/DeepwaterAtlasEncounterCurrency",
         # Non-stackable resonators from before 3.8.0
         *numbered_items("Delve/DelveSocketableCurrencyUpgrade", range(1, 5)),
@@ -633,10 +621,7 @@ _IDS = frozenset(
         ),
         # Old Sanctum relics, maybe?
         *numbered_items("Relics/Relic1x", range(2, 5)),
-        "Metadata/Items/Relics/Relic2x1",
-        "Metadata/Items/Relics/Relic2x2",
-        "Metadata/Items/Relics/Relic3x1",
-        "Metadata/Items/Relics/Relic4x1",
+        *named_items("Relics/", "Relic2x1 Relic2x2 Relic3x1 Relic4x1"),
         # Old scarabs (removed from the game in 3.24.0)
         *_scarabs(
             4,
@@ -691,13 +676,14 @@ _IDS = frozenset(
         *_scarabs(11, "Misc"),
         "Metadata/Items/Currency/CurrencyStackedScarab",
         # Map fragments
-        "Metadata/Items/MapFragments/CurrencyVaalFragments1Complete",
-        "Metadata/Items/MapFragments/CurrencyVaalFragments2Complete",
-        "Metadata/Items/MapFragments/CurrencyProphecyFragmentsComplete",
-        "Metadata/Items/MapFragments/CurrencyShaperFragmentsComplete",
-        "Metadata/Items/MapFragments/CurrencyElderFragmentsComplete",
-        "Metadata/Items/MapFragments/CurrencyUberElderFragmentsComplete",
-        "Metadata/Items/MapFragments/CurrencySirusFragmentsComplete",
+        *named_items(
+            "MapFragments/Currency",
+            """
+            VaalFragments1Complete VaalFragments2Complete ProphecyFragmentsComplete
+            ShaperFragmentsComplete ElderFragmentsComplete UberElderFragmentsComplete
+            SirusFragmentsComplete
+            """,
+        ),
         "Metadata/Items/MapFragments/RatsAllflamePack",
         *numbered_items("MapFragments/Maven/MavenMapAtlas", range(2, 6)),
         # Corpse items
@@ -716,15 +702,12 @@ _IDS = frozenset(
         "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestNenet2",
         "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestAdiyah3",
         *numbered_items("Heist/QuestItems/HeistFinalObjectiveQuestKurai", range(2, 5)),
-        "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestWhakano3",
-        "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestIsla3",
-        "Metadata/Items/Heist/QuestContracts/HeistContractQuestNenet1",
-        "Metadata/Items/Heist/QuestContracts/HeistContractQuestNenetRepeatable",
+        *named_items("Heist/QuestItems/HeistFinalObjectiveQuest", "Whakano3 Isla3"),
+        *named_items("Heist/QuestContracts/HeistContractQuest", "Nenet1 NenetRepeatable"),
         "Metadata/Items/Masters/PirateTreasureKey",
         "Metadata/Items/QuestItems/AllFlameLanternDeepwater",
         # Misc
-        "Metadata/Items/QuestItems/Labyrinth/Trinkets/VialOfPower",
-        "Metadata/Items/QuestItems/Labyrinth/Trinkets/BlackRoseOfAnarchy",
+        *named_items("QuestItems/Labyrinth/Trinkets/", "VialOfPower BlackRoseOfAnarchy"),
         *heist_test_items(),
         "Metadata/Items/Weapons/OneHandWeapons/Daggers/EtherealBlade1",
         "Metadata/Items/Weapons/TwoHandWeapons/Bows/EtherealBow1",

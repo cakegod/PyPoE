@@ -226,6 +226,74 @@ Both base specifications and both patch variants also matched the original
 `json.dumps(spec.as_dict())` byte for byte, including field order. These
 measurements do not cover a full client export.
 
+### Ordered schemas and release checks
+
+Compared with `764fc468`, all 38,703 physical fields in the four installed
+layouts retain their order, names, types and metadata. The derived views of
+`Mods.dat` now include slots seven and eight. The old view exposed six even
+though the client layout and the wiki exporter described eight.
+
+| Layout | Tables | Physical fields |
+|---|---:|---:|
+| PoE 1 | 999 | 7,843 |
+| PoE 2 legacy | 1,312 | 9,828 |
+| PoE 2 initial 1.0 | 1,398 | 10,515 |
+| PoE 2 current | 1,398 | 10,517 |
+
+Of the 104 tables with different physical definitions in both the legacy
+and current PoE 2 schemas, 75 only gained trailing fields, 20 grew and
+changed earlier fields, six shrank and three retained their width.
+`BaseItemTypes.dat` grew from 360 to 365 bytes by appending `Unknown1` and
+`Flag2`. In `Characters.dat`, the string pointer at offset 484 became a
+foreign key. In `BetrayalUpgrades.dat`, a list of integers became a list
+of references without changing row width. These are differences between
+schemas. They establish the risk of using the wrong layout for a build.
+
+The DAT reader requires exact widths unless a low-level caller explicitly
+sets `allow_trailing_columns=True`. A loose, unversioned name search can retry
+the complete search with the current schema after a legacy width mismatch.
+Pinned exports never retry with another generation. Integer null markers
+apply only to integers. Relational readers check the key type before resolving
+a link, so a boolean cannot select a row by number. Zipped columns must have
+equal lengths before the first result is read. Standard and alternate gem
+quality vectors are checked separately before any infobox fields are written.
+
+Historical edits now include their expected column groups. The generator
+refuses stale edits even when the new columns have the same size. This
+increases the three generated files from 14,713 to 15,049 lines, while
+their combined size falls from 608,873 to 601,534 bytes. Handwritten
+production code grew by 494 lines to enforce the contracts.
+
+For each new build, review the physical differences first. Create a candidate
+with the upstream JSON, run the schema import tests, and compare the candidate
+against a pinned client. Check relation targets and representative values
+against independent game evidence. Record the bundle index hash and coverage
+in the [data audit](wiki-data-audit.md). Only then add the reviewed
+`Specification.layout_digest()` and those observations to `_AUDITED` in
+`wiki/poe2/catalog.py`. The digest covers ordered physical fields including
+references. It detects changes to the reviewed schema. It cannot prove the
+original interpretation of the bytes.
+
+| Offline measurement | 764fc468 | 9b32f2c9 |
+|---|---:|---:|
+| Reload both base schemas | 6.23 ms | 4.36 ms |
+| Load all four layouts | 17.45 ms | 7.84 ms |
+| Load all four and expand all physical fields | 63.38 ms | 57.05 ms |
+| Regenerate the three modules from installed layouts | 215.78 ms | 132.00 ms |
+| Retained after reloading both bases | 2.22 MB | 1.00 MB |
+| Retained with all four layouts expanded | 11.92 MB | 6.03 MB |
+
+Linux, Python 3.15.2, one CPU, fixed hash seed. Each time is the mean of
+two batch medians in baseline, candidate, candidate, baseline order. After
+warmup each batch timed 17 loads, nine expansions or five regenerations
+using process CPU time, collecting garbage before each sample. Schema
+loads used `reload=True` for the two base modules and selected the two
+historical versions separately. Memory is retained Python allocation in
+decimal MB from separate `tracemalloc` runs after collection. The two-base
+measurement used warmed modules and the expanded measurement started
+before loading the layouts. These results exclude downloading and decoding
+a game client.
+
 ## Cross-game wiki exports
 
 `PyPoE/wiki/model.py` defines `POE1` and `POE2`. Each client's `BaseParser`

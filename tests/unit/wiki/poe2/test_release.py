@@ -304,13 +304,14 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values():
         "physical_damage_min=8|physical_damage_max=7",
         "physical_damage_min=3",
         "physical_damage_max=4",
+        "armour_min=3.5|armour_max=3.5",
         "armour_min=3|armour_max=4",
         "energy_shield_min=-1|energy_shield_max=-1",
     ],
 )
 def test_invalid_item_ranges_are_not_proposed_even_on_creation(after):
     source = Draft("items", "Test", _item(after))
-    with pytest.raises(ValueError, match=r"range|negative"):
+    with pytest.raises(ValueError, match=r"range|negative|fractional"):
         merge(source, Snapshot("Test", 0, 0, "", "now"))
 
 
@@ -332,6 +333,9 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(tmp
         merge(replace(new, cleared=frozenset()), old)
     with pytest.raises(ValueError, match="evidence"):
         merge(replace(new, cleared=frozenset({"tags"})), old)
+
+    with pytest.raises(ValueError, match="armour range"):
+        merge(replace(new, cleared=frozenset({"armour_min"})), Snapshot("Test", 0, 0, "", "now"))
 
     # A previous matching page may not stand in for changed source evidence.
     baseline = Baseline(tmp_path, "1.0", True)

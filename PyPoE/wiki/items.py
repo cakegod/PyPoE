@@ -166,7 +166,7 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _begin_item(self) -> None:
         self.page_issues = []
-        self._source_numbers: dict[str, int | float] = {}
+        self._source_numbers: dict[str, int] = {}
 
     def _cleared(self, fields: Mapping[str, object]) -> frozenset[str]:
         return frozenset(
@@ -179,9 +179,12 @@ class ItemBuilder(TableSelection, WikiParser):
         # Only a successfully read zero can clear an existing wiki field.
         if self.page_issues is None or (key not in OMITTED_ZERO and key != "spirit"):
             return True
-        if isinstance(value, bool) or not isinstance(value, int | float):
-            if key in {"spirit", "crafting_mod_level_min", "crafting_item_level_max"}:
-                self.page_issues.append(f"Missing client value for {key}")
+        # These DAT columns are integers, including durations before unit conversion.
+        if type(value) is not int:
+            self.page_issues.append(f"Missing client value for {key}")
+            return False
+        if value < 0 and key != "movement_speed":
+            self.page_issues.append(f"Invalid client value for {key}: {value}")
             return False
         if self._source_numbers.setdefault(key, value) != value:
             self.page_issues.append(f"Conflicting client values for {key}")
@@ -456,7 +459,7 @@ class ItemBuilder(TableSelection, WikiParser):
             "gem" if gem else "item",
             game_id(item),
             rendered,
-            [reason],
+            [reason] if reason else [],
             title=label,
             match_only=not page,
             cleared=self._cleared(rendered),

@@ -86,18 +86,21 @@ def test_poe1_wiki_jobs_select_only_the_requested_builders():
 
 
 def test_independent_defence_bounds_need_evidence_for_both_sides():
-    from PyPoE.wiki.numeric import validate_item
+    from PyPoE.wiki.numeric import item_update
 
     armour = {"armour_min": "3", "armour_max": "9"}
-    validate_item({}, armour, game=1)
+    item_update({}, armour, game=1)
     with pytest.raises(ValueError, match="armour range"):
-        validate_item({}, armour, game=2)
+        item_update({}, armour, game=2)
     partial = {"armour_max": "11"}
     with pytest.raises(ValueError, match="No client evidence"):
-        validate_item(armour, partial, game=1)
-    validate_item(armour, partial, frozenset({"armour_min"}), game=1)
+        item_update(armour, partial, game=1)
+    assert item_update(armour, partial, frozenset({"armour_min"}), game=1) == {
+        "armour_min": 0,
+        "armour_max": 11,
+    }
     with pytest.raises(ValueError, match="conflicting"):
-        validate_item({}, armour, frozenset({"armour_min"}), game=1)
+        item_update({}, armour, frozenset({"armour_min"}), game=1)
 
 
 def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
@@ -211,3 +214,24 @@ def test_verify_queries_the_identity_column_used_in_each_infobox(game):
     api._request.side_effect = request
     assert verify_articles(api, pages) == {}
     assert api._request.call_count == 4
+
+
+@pytest.mark.parametrize(
+    ("bad", "cause"),
+    [
+        ({"ward_min": 1}, "ward range"),
+        ({"stack_size": False}, "stack_size"),
+        ({"required_strength": 1.25}, "required_strength"),
+        ({"physical_damage_min": 9, "physical_damage_max": 3}, "physical_damage range"),
+    ],
+)
+def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(bad, cause):
+    from PyPoE.export.render import ExporterResult
+
+    pages = ExporterResult()
+    fields = {"metadata_id": "Metadata/Fixture", "class_id": "Helmet", **bad}
+    record = Record("item", "Metadata/Fixture", fields, title="Helm")
+    record.emit(pages, POE1, BuilderOptions(game=1))
+    [draft] = pages
+    assert cause in draft.hold
+    assert not record.issues

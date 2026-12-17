@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.numeric import ITEM_RANGES, validate_item, validate_range
+from PyPoE.wiki.numeric import ITEM_RANGES, item_update, random_stats
 from PyPoE.wiki.poe1 import GEM_CLASSES as POE1_GEMS
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
@@ -333,8 +333,6 @@ def merge(
         draft.internal_name and after[family.identity] != draft.internal_name
     ):
         raise ValueError(f"Generated {family.template} game ID mismatch")
-    if draft.topic == "passives":
-        validate_range(after, "random_stats")
     if fields and not poe1:
         from PyPoE.wiki.poe2.publishing.article_review import review_article, selected_fields
 
@@ -347,31 +345,30 @@ def merge(
     before = target.fields if target else {}
     if poe1:
         _check_poe1(draft, before, after)
-    if target is None:
-        if draft.topic == "items" or (poe1 and family.template == "Item"):
-            validate_item({}, after, draft.cleared, game=draft.game)
-        return draft.text.strip()
+    if draft.topic == "passives":
+        counts = random_stats(after)
+        if random_stats(before) is not None and counts is None:
+            raise ValueError("No replacement for the existing random_stats range")
+    numbers = {}
     if family.template == "Item":
-        if (
+        if target and (
             ItemKey.from_fields(before) != key
             or before.get("class_id") != after.get("class_id")
             or before.get("rarity_id", "normal") != "normal"
         ):
             raise ValueError("Item identity, class or rarity mismatch")
-        validate_item(before, after, draft.cleared, game=draft.game)
-    elif draft.topic == "ascendancies":
+        numbers = item_update(before, after, draft.cleared, game=draft.game)
+    if target is None:
+        return draft.text.strip()
+    if draft.topic == "ascendancies":
         if (
             not before.get("name")
             or before["name"] not in (draft.internal_name, after["name"])
             or (before.get("id") and before["id"] != draft.internal_name)
         ):
             raise ValueError("Ascendancy identity mismatch")
-    elif before.get(family.identity) != after[family.identity]:
+    elif family.template != "Item" and before.get(family.identity) != after[family.identity]:
         raise ValueError(f"{family.template} game ID mismatch")
-    if draft.topic == "passives":
-        validate_range(before, "random_stats")
-        if "random_stats_min" in before and "random_stats_min" not in after:
-            raise ValueError("No replacement for the existing random_stats range")
     if draft.topic == "areas":
         for key in ("area_level", "tags", "loading_screen"):
             if before.get(key) and not after.get(key):
@@ -389,7 +386,7 @@ def merge(
             before.keys() & {"name", "description", "gem_description", "flavour_text", "skill_icon"}
         )
     if draft.topic == "items":
-        owned.update(draft.cleared)
+        owned.update(numbers)
         if not poe1:
             owned.update((tooltips or TooltipReview()).updates(before, after))
     if fields:

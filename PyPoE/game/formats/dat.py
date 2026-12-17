@@ -273,6 +273,8 @@ class DatRecord(list, Generic[_Parent]):
             raise KeyError(
                 f"No column {item!r} in table {self.parent.file_name!r} row {self.rowid}"
             )
+        if field.alias and not field.zip and len(field.fields) == 1:
+            return self[field.fields[0]]
         values = [self[key] for key in field.fields]
         if field.zip:
             values = zip(*values, strict=False)
@@ -283,6 +285,7 @@ class DatRecord(list, Generic[_Parent]):
     def raw(self, key: str):
         """Read a physical field without following links. Binary sources require deferred cells."""
         if isinstance(self.parent, Table) and self.parent.file_length:
+            key = self.parent._aliases.get(key, key)
             return _unwrap(
                 self.parent.raw_cell(self.rowid, self.parent.table_columns[key]["index"])
             )
@@ -555,11 +558,7 @@ class Table(ReprMixin):
         self.columns_zip = self.specification.columns_zip
         self.columns_data = self.specification.columns_data
         self.columns_unique = self.specification.columns_unique
-        self._aliases = {
-            v.name: v.fields[0]
-            for v in self.specification.virtual_fields.values()
-            if v.alias and len(v.fields) == 1
-        }
+        self._aliases = self.specification.aliases(self.file_name)
 
     @cached_property
     def table_data(self) -> list[DatRecord]:
@@ -993,7 +992,13 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     f'No reader for "{file_name}"',
                 )
             selected = self._relation_columns
-            included = None if selected is None else selected.get(table_key(file_name), ())
+            included = (
+                None
+                if selected is None
+                else {
+                    reader._aliases.get(key, key) for key in selected.get(table_key(file_name), ())
+                }
+            )
             for name, spec in reader.specification.fields.items():
                 if not spec.key and not spec.enum:
                     continue

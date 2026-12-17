@@ -181,3 +181,48 @@ retain file order and an alias cannot emit a second draft.
   skills, creation-only modifiers and interrupted writes. In the Phase 8
   run including slow tests, 2,413 passed and 1,528 skipped. Of the skips,
   1,468 were slow cases requiring local game data.
+
+## Shared table layouts and translation records
+
+`pypoe schema generate` still produces a standalone candidate. For a bundled
+update, generate both games from the same upstream JSON into a fresh directory:
+
+```sh
+python - <<'PY'
+from pathlib import Path
+from PyPoE.game.schemas.generator.import_schema import bundled_modules
+
+out = Path('candidate')
+out.mkdir()
+for name, text in bundled_modules('schema.json').items():
+    (out / name).write_text(text, encoding='utf-8')
+PY
+ruff check --fix candidate && ruff format candidate
+```
+
+Review and install the three files together in `PyPoE/game/schemas`. The shared
+factory creates independent objects for each game. A group is `(type, name,
+..., optional_metadata)` in disk order. Only consecutive columns with identical
+metadata can be grouped. `poe2_1_0.py` remains hand-written: `_edit` appends by
+default or replaces columns starting at a named field. Check every patch with
+`tests/unit/game/test_schemas.py` and `tests/unit/game/formats/test_dat.py`.
+Exclude `shared.py` alongside `poe1.py` and `poe2.py` when counting hand-written
+lines in this directory.
+
+Offline comparison with `4d06ac99`, Linux, Python 3.15.2. Median CPU milliseconds
+of 13 runs after warmup, garbage collection before each run. Retained bytes are
+`tracemalloc` current allocations after a separate load and collection, not RSS.
+
+| Operation | Before ms | After ms | Before bytes | After bytes |
+|---|---:|---:|---:|---:|
+| Reload both base schemas without validation | 40.86 | 10.32 | 6,623,298 | 1,886,647 |
+| Reload both custom descriptions | 6.12 | 5.46 | 699,585 | 518,470 |
+| Render 1,195 cases from those descriptions | 12.40 | 10.60 | — | — |
+
+For each description in file order, supply every ID with the same value: 0,
+1, -1, 50 and `StatRange(1, 5)` in turn. The SHA-256 of the UTF-8 `repr` of the
+list of `(result.lines, result.formatted_values)` pairs was unchanged:
+`98788841ae340f662f19ee951feca82a330b191b0ec5f7f7c8e91802a6e1de57`.
+Both base specifications and both patch variants also matched the original
+`json.dumps(spec.as_dict())` byte for byte, including field order. These
+measurements do not cover a full client export.

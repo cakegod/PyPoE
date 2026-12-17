@@ -60,8 +60,10 @@ class TestTags:
         ("<<literal>>:<a:p>{body: value}", '<<literal>>:<a attr="p">body: value</a>'),
         ("<a:one:two>{x}", '<a attr="two">x</a>'),
         ("<a>{pre <b>{kid} tail", "<a>pre <b>kid</b> tail</a>"),
-        ("x<<bad:word>>tail", "x"),
-        ("x>>ignored <a>{ignored}", "x"),
+        ("x<<bad:word>>tail", "x<<bad:word>>tail"),
+        ("<a>{{Bonus {0:+d}}}", "<a>{Bonus {0:+d}}</a>"),
+        ("<a>{x {0} y}", "<a>x {0} y</a>"),
+        ("<a>{x > y: z}", "<a>x > y: z</a>"),
     ],
 )
 def test_literal_text_and_incomplete_descriptions(source, expected):
@@ -81,8 +83,20 @@ def test_nested_tag_returns_to_its_parents_parameter():
     assert inner.root() is root
 
 
-def test_unbalanced_tag_preserves_the_original_text_in_the_error():
-    source = "pre<>{123}"
-    with pytest.raises(ValueError, match="Unbalanced closing brace") as exc:
+@pytest.mark.parametrize(
+    ("source", "message"),
+    [
+        ("pre<>{123}", "Empty description tag"),
+        ("<missing", "Unclosed description tag"),
+        ("<:param>{x}", "Description tag is missing a name"),
+        ("x>>ignored <a>{ignored}", "Unmatched closing double angle"),
+        ("x<<unterminated", "Unclosed literal double-angle tag"),
+        ("<a>{x {0", "Unbalanced opening brace"),
+        ("<a:param}", "Unexpected closing brace in description tag"),
+        ("<a:{param}>", "Unexpected opening brace in description tag"),
+    ],
+)
+def test_malformed_markup_raises_with_original_text(source, message):
+    with pytest.raises(ValueError, match=message) as exc:
         text.parse_description_tags(source)
-    assert str(exc.value) == f"Unbalanced closing brace in description text: {source!r}"
+    assert str(exc.value) == f"{message} in description text: {source!r}"

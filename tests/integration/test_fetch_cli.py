@@ -4,6 +4,7 @@ import json
 import os
 import shlex
 import struct
+from contextlib import contextmanager
 from unittest.mock import Mock
 
 import pytest
@@ -76,7 +77,7 @@ def fetch_fixture(tmp_path, monkeypatch):
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(downloads[name])
 
-    monkeypatch.setattr(fetch, "download", download)
+    monkeypatch.setattr(fetch, "_download_to", download)
 
     def run(*extra, cache=tmp_path, verify=False):
         return main_cli(
@@ -1008,7 +1009,7 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(fetch_fixture, tmp_pat
 @pytest.mark.parametrize("interrupt", [False, True])
 def test_interrupted_download_resumes_only_verified_files(nested_cache, monkeypatch, interrupt):
     run, root, calls, _ = nested_cache
-    download = fetch.download
+    download = fetch._download_to
 
     def stop_after_first(url, destination):
         if url.endswith("/" + BUNDLE):
@@ -1018,7 +1019,7 @@ def test_interrupted_download_resumes_only_verified_files(nested_cache, monkeypa
         else:
             download(url, destination)
 
-    monkeypatch.setattr(fetch, "download", stop_after_first)
+    monkeypatch.setattr(fetch, "_download_to", stop_after_first)
     assert run() == (130 if interrupt else 1)
     manifest = json.loads((root / "manifest.json").read_text())
     assert set(manifest["files"]) == {Index.PATH, "Bundles2/" + STAT_BUNDLE}
@@ -1028,7 +1029,7 @@ def test_interrupted_download_resumes_only_verified_files(nested_cache, monkeypa
     assert not list(root.rglob("*.part"))
     assert run(verify=True) == 1
 
-    monkeypatch.setattr(fetch, "download", download)
+    monkeypatch.setattr(fetch, "_download_to", download)
     calls.clear()
     assert run() == 0
     assert calls == [BUNDLE]
@@ -1068,6 +1069,42 @@ def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path):
 def test_bundle_filenames_must_stay_inside_the_cache(name):
     with pytest.raises(ValueError, match="Invalid bundle path"):
         cache_manifest.bundle_path(name)
+
+
+def test_fetch_uses_one_atomic_layer_for_each_cache_file(tmp_path, monkeypatch):
+    index = _single_table_index(0xA6871C8FFA4A0449)
+    downloads = {"_.index.bin": index, BUNDLE: _bundle(RAW_DAT)}
+
+    def urlopen(url, timeout):
+        assert timeout == 120
+        return io.BytesIO(downloads[url.rsplit("/", 1)[-1]])
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", urlopen)
+    original = fetch.atomic_output
+    targets = []
+
+    @contextmanager
+    def counted(target):
+        targets.append(target)
+        with original(target) as temporary:
+            yield temporary
+
+    monkeypatch.setattr(fetch, "atomic_output", counted)
+    result = main_cli(
+        [
+            "build",
+            "download",
+            "--patch",
+            "0.0.0",
+            "--cache-dir",
+            str(tmp_path),
+            "--table",
+            "ItemClasses",
+        ]
+    )
+    assert result == 0
+    assert [path.name for path in targets] == ["_.index.bin", BUNDLE]
+    assert not list(tmp_path.rglob("*.part"))
 
 
 def test_download_failure_leaves_no_partial_file_and_wraps_errors(tmp_path, monkeypatch):
@@ -1182,7 +1219,7 @@ def test_preview_only_verifies_local_game_files(tmp_path, monkeypatch):
     from PyPoE.wiki.workflow import _cached_patch
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(fetch, "download", lambda *_: pytest.fail("unexpected download"))
+    monkeypatch.setattr(fetch, "_download_to", lambda *_: pytest.fail("unexpected download"))
     with pytest.raises(ValueError, match="could not be verified"):
         _cached_patch(DEFAULT_BUILD)
     assert not list(tmp_path.iterdir())

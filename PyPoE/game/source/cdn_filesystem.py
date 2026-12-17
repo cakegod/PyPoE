@@ -7,7 +7,6 @@ from PyPoE.game.source.fetch import download
 from PyPoE.game.source.manifest import bundle_path
 from PyPoE.game.storage.bundle import FileRecord
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.support.atomic import atomic_output
 
 
 class CdnFileSystem(FileSystem):
@@ -48,8 +47,7 @@ class CdnFileSystem(FileSystem):
                                 )
                             local.unlink(missing_ok=True)
                             local.parent.mkdir(parents=True, exist_ok=True)
-                            with atomic_output(local) as temporary:
-                                download(self.cdn + "/" + relative.as_posix(), temporary)
+                            download(self.cdn + "/" + relative.as_posix(), local)
                             try:
                                 record.bundle.read(str(local), decompress=False)
                             except (OSError, ValueError, struct.error):

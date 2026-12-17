@@ -5,1150 +5,927 @@ columns follow poe-tool-dev/dat-schema v7 (createdAt 1797032252), checked
 against build 1.0.0.2.8. Keep PyPoE names for unchanged fields and aliases.
 """
 
-from .fields import Field, Specification, TableSpec
+from .fields import ColumnLayout, Specification, TableSpec, table
 from .poe2 import specification as base
 
 specification = Specification(2, base)
 specification.poe2_patch = (1, 0, 0, 1)
 
 
-def _columns(kind: str, *names: str, key: str | None = None) -> list[Field]:
-    """Fields with the same physical layout, in on-disk order."""
-    return [Field(kind, name=name, key=key) for name in names]
-
-
-def _fields(name: str) -> list[Field]:
-    return list(base[name].fields.values())
-
-
-def _replace(name: str, *fields: Field, omit: tuple[str, ...] = ()) -> None:
-    virtual = [v for k, v in base[name].virtual_fields.items() if k not in omit]
-    specification[name] = TableSpec(fields, virtual)
-
-
-def _extend(name: str, *tail: Field) -> None:
-    _replace(name, *_fields(name), *tail)
-
-
-def _new(name: str, *fields: Field) -> None:
-    specification[name] = TableSpec(fields)
+def _edit(
+    name: str,
+    *columns: ColumnLayout,
+    at: str | None = None,
+    remove: int = 0,
+    omit: tuple[str, ...] = (),
+    schema: Specification = specification,
+) -> None:
+    """Append by default. For changes within a row, anchor on an existing field name."""
+    previous = schema[name]
+    fields = list(previous.fields.values())
+    start = list(previous.fields).index(at) if at is not None else len(fields)
+    if start + remove > len(fields):
+        raise ValueError(f"{name}: cannot remove {remove} columns at {at}")
+    fields[start : start + remove] = table(*columns).fields.values()
+    virtual = [v for k, v in previous.virtual_fields.items() if k not in omit]
+    schema[name] = TableSpec(fields, virtual)
 
 
 # Revised columns, in physical order.
-columns = _fields("AlternateSkillTargetingBehaviours.dat")
-_replace("AlternateSkillTargetingBehaviours.dat", *columns[:3], columns[6])
 
-columns = _fields("BetrayalUpgrades.dat")
-_replace(
-    "BetrayalUpgrades.dat", *columns[:6], Field("ref|list|ref|out", name="Keys0"), *columns[7:]
-)
-
-columns = _fields("BrequelItemResourceValues.dat")
-_replace(
+_edit("AlternateSkillTargetingBehaviours.dat", at="MaxMineTargetingDistance", remove=3)
+_edit("BetrayalUpgrades.dat", ("ref|list|ref|out", "Keys0"), at="Data0", remove=1)
+_edit(
     "BrequelItemResourceValues.dat",
-    columns[0],
-    Field("ref|out", name="Reward", key="BrequelFruitRewardTypes.dat"),
-    columns[1],
+    ("ref|out", "Reward", {"key": "BrequelFruitRewardTypes.dat"}),
+    at="GraftbloodStorage",
 )
-
-columns = _fields("CharacterMeleeSkills.dat")
-_replace("CharacterMeleeSkills.dat", *columns[:3])
-
-columns = _fields("Characters.dat")
-_replace(
+_edit("CharacterMeleeSkills.dat", at="Flag0", remove=1)
+_edit(
     "Characters.dat",
-    *columns[:50],
-    Field("ref|out", name="DeadRinger", key="MonsterVarieties.dat"),
-    Field("ref|out", name="Reflection", key="MonsterVarieties.dat"),
-    *columns[50:],
+    ("ref|out", "DeadRinger", "Reflection", {"key": "MonsterVarieties.dat"}),
+    at="Attr",
 )
-
-columns = _fields("DivinationCardArt.dat")
-_replace(
+_edit(
     "DivinationCardArt.dat",
-    columns[0],
-    columns[2],
-    Field("ref|out", name="Key0", key="MiscAnimated.dat"),
-    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4"),
+    ("ref|out", "Key0", {"key": "MiscAnimated.dat"}),
+    ("ref|string", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4"),
+    at="Key0",
+    remove=1,
 )
-
-columns = _fields("EndgameMapAtlas.dat")
-_replace(
+_edit("DivinationCardArt.dat", at="VirtualFile", remove=1)
+_edit(
     "EndgameMapAtlas.dat",
-    *columns[:19],
-    Field("int", name="Unknown6"),
-    Field("ref|generic", name="Unknown7", key="EndgameMapAtlas.dat"),
-    *columns[20:24],
-    columns[25],
-    Field("int", name="Unknown9"),
-    *columns[26:29],
-    Field("int", name="Unknown10"),
+    ("int", "Unknown6"),
+    ("ref|generic", "Unknown7", {"key": "EndgameMapAtlas.dat"}),
+    ("ref|out", "BiomeGroundType", {"key": "EndgameMapBiomeGroundTypes.dat"}),
+    ("ref|out", "MapDecoration1", "MapDecoration2", {"key": "EndgameMapDecorations.dat"}),
+    ("ref|out", "Quest", {"key": "Quest.dat"}),
+    ("int", "Unknown8", "Unknown9"),
+    ("bool", "Flag3", "Flag4"),
+    ("ref|out", "ClientString", {"key": "ClientStrings2.dat"}),
+    ("int", "Unknown10"),
+    at="Unknown6",
+    remove=11,
 )
-
-columns = _fields("GemEffects.dat")
-_replace(
-    "GemEffects.dat",
-    *columns[:12],
-    Field("ref|list|int", name="GrantedEffectDisplayOrder"),
-    *columns[13:],
-    Field("int", name="Unknown2"),
-)
-
-columns = _fields("GrantedEffectStatSets.dat")
-_replace(
+_edit("GemEffects.dat", ("ref|list|int", "GrantedEffectDisplayOrder"), at="Data0", remove=1)
+_edit(
     "GrantedEffectStatSets.dat",
-    *columns[:9],
-    Field("bool", name="UseSetAttackMulti"),
-    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
+    ("bool", "UseSetAttackMulti"),
+    ("ref|string", "Unknown0", "Unknown1", "Unknown2"),
+    at="Flag0",
+    remove=1,
 )
-
-columns = _fields("GrantedEffectStatSetsPerLevel.dat")
-_replace("GrantedEffectStatSetsPerLevel.dat", *columns[:7], *columns[9:])
-
-columns = _fields("GrantedEffects.dat")
-_replace("GrantedEffects.dat", *columns[:4], Field("bool", name="Unknown7"), *columns[4:])
-
-columns = _fields("GrantedEffectsPerLevel.dat")
-_replace(
+_edit("GrantedEffectStatSetsPerLevel.dat", at="Flag0", remove=2)
+_edit("GrantedEffects.dat", ("bool", "Unknown7"), at="AddedActiveSkillTypes")
+_edit(
     "GrantedEffectsPerLevel.dat",
-    *columns[:22],
-    Field("int", name="ReservationMultiplier"),
-    Field("int", name="Unknown6"),
+    ("int", "ReservationMultiplier", "Unknown6"),
+    at="EffectOnPlayer",
+    remove=1,
 )
-
-columns = _fields("HideoutDoodads.dat")
-_replace(
+_edit(
     "HideoutDoodads.dat",
-    *columns[:9],
-    Field("ref|list|ref|out", name="Hideout", key="Hideouts.dat"),
-    *columns[10:],
-    Field("bool", name="Flag7"),
+    ("ref|list|ref|out", "Hideout", {"key": "Hideouts.dat"}),
+    at="Hideout",
+    remove=1,
 )
-
-columns = _fields("HudVisualsFromStat.dat")
-_replace(
+_edit(
     "HudVisualsFromStat.dat",
-    *columns[:2],
-    Field("ref|out", name="HudManaVisual", key="HudManaVisuals.dat"),
-    columns[2],
-    Field("bool", name="Flag0"),
+    ("ref|out", "HudManaVisual", {"key": "HudManaVisuals.dat"}),
+    at="HudESVisual",
 )
-
-columns = _fields("Incubators.dat")
-_replace(
-    "Incubators.dat",
-    *columns[:5],
-    Field("int", name="Unknown1"),
-    *columns[6:],
-    Field("int", name="Unknown2"),
-    Field("int", name="Unknown3"),
-)
-
-columns = _fields("IndicatorConditions.dat")
-_replace(
+_edit("Incubators.dat", ("int", "Unknown1"), at="Flag0", remove=1)
+_edit(
     "IndicatorConditions.dat",
-    *columns[:9],
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Key1"),
-    columns[12],
+    ("ref|list|ref|out", "Keys0"),
+    ("ref|out", "Key0", "Key1"),
+    at="Data0",
+    remove=3,
 )
-
-columns = _fields("MapConnections.dat")
-_replace(
-    "MapConnections.dat",
-    *columns[:3],
-    *columns[4:],
-    Field("ref|out", name="Key2", key="QuestFlags.dat"),
-    Field("ref|out", name="Key3", key="QuestFlags.dat"),
-)
-
-columns = _fields("MicrotransactionPortalVariations.dat")
-_replace("MicrotransactionPortalVariations.dat", *columns[:13], Field("int", name="Unknown5"))
-
-columns = _fields("Mods.dat")
-_replace("Mods.dat", *columns[:8], Field("int", name="Domain", enum="MOD_DOMAIN"), *columns[9:])
-
-columns = _fields("MysteryBoxes.dat")
-_replace(
-    "MysteryBoxes.dat",
-    *columns[:4],
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    *columns[4:],
-)
-
-columns = _fields("NPCTalk.dat")
-_replace(
+_edit("MapConnections.dat", at="RestrictedAreaText", remove=1)
+_edit("MicrotransactionPortalVariations.dat", ("int", "Unknown5"), at="MiscObjectDummy", remove=1)
+_edit("Mods.dat", ("int", "Domain", {"enum": "MOD_DOMAIN"}), at="Domain", remove=1)
+_edit("MysteryBoxes.dat", ("ref|string", "Unknown0", "Unknown1"), at="Flag0")
+_edit(
     "NPCTalk.dat",
-    *columns[:26],
-    Field("ref|list|ref|out", name="WorldArea1", key="WorldAreas.dat"),
-    *columns[27:],
-    Field("ref|out", name="Key0"),
-    Field("int", name="Unknown7"),
-    Field("ref|out", name="Key1"),
-    Field("int", name="Unknown8"),
-    Field("int", name="Unknown9"),
-    Field("ref|list|ref|out", name="Keys3"),
+    ("ref|list|ref|out", "WorldArea1", {"key": "WorldAreas.dat"}),
+    at="WorldArea1",
+    remove=1,
 )
-
-columns = _fields("NPCTalkDialogueTextAudio.dat")
-_replace(
+_edit(
     "NPCTalkDialogueTextAudio.dat",
-    *columns[:9],
-    Field("ref|list|int", name="Data0"),
-    Field("ref|list|byte", name="Data1"),
-    *columns[10:],
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("ref|list|ref|out", name="Keys1", key="Ascendancy.dat"),
+    ("ref|list|int", "Data0"),
+    ("ref|list|byte", "Data1"),
+    at="Data0",
+    remove=1,
 )
-
-columns = _fields("PassiveSkillFilterOptions.dat")
-_replace(
+_edit(
     "PassiveSkillFilterOptions.dat",
-    columns[0],
-    Field("ref|out", name="FilterCatagory", key="PassiveSkillFilterCatagories.dat"),
-    columns[4],
-    Field("ref|string", name="Unknown0"),
+    ("ref|out", "FilterCatagory", {"key": "PassiveSkillFilterCatagories.dat"}),
+    ("ref|string", "Name", "Unknown0"),
+    at="Filters",
+    remove=9,
 )
-
-columns = _fields("PassiveSkills.dat")
-_replace(
-    "PassiveSkills.dat",
-    *columns[:18],
-    *columns[19:],
-    *_columns("bool", "Flag8", "Flag9", "Flag10"),
-    Field("ref|out", name="Key0"),
-    Field("bool", name="Flag11"),
-    Field("bool", name="Flag12"),
-    Field("ref|string", name="Unknown12"),
-    omit=("ReminderTextKeys",),
+_edit("PassiveSkills.dat", at="ReminderStrings", remove=1, omit=("ReminderTextKeys",))
+_edit("SkillMorphDisplay.dat", at="ActiveSkill", remove=2)
+_edit(
+    "SkillWeaponEffectsArtVariations.dat", ("int", "Unknown0", "Unknown1"), at="Unknown0", remove=1
 )
-
-columns = _fields("SkillMorphDisplay.dat")
-_replace("SkillMorphDisplay.dat", *columns[:9])
-
-columns = _fields("SkillWeaponEffectsArtVariations.dat")
-_replace(
-    "SkillWeaponEffectsArtVariations.dat",
-    *columns[:2],
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-)
-
-columns = _fields("TencentAutoLootPetCurrencies.dat")
-_replace(
+_edit(
     "TencentAutoLootPetCurrencies.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|list|ref|out", name="CurrencyItems", key="CurrencyItems.dat"),
-    Field("int", name="Unknown0"),
-    columns[2],
+    ("ref|string", "Id", {"unique": True}),
+    ("ref|list|ref|out", "CurrencyItems", {"key": "CurrencyItems.dat"}),
+    ("int", "Unknown0"),
+    at="BaseItemTypesKey",
+    remove=2,
 )
-
-_replace(
+_edit(
     "TencentAutoLootPetCurrenciesExcludable.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field(
+    ("ref|string", "Id", {"unique": True}),
+    (
         "ref|list|ref|out",
-        name="TencentAutoLootPetCurrencies",
-        key="TencentAutoLootPetCurrencies.dat",
+        "TencentAutoLootPetCurrencies",
+        {"key": "TencentAutoLootPetCurrencies.dat"},
     ),
-    Field("bool", name="Flag0"),
-    Field("ref|string", name="Icon", file_path=True, file_ext=".dds"),
-    Field("ref|string", name="Name"),
-    Field("int", name="Unknown0"),
+    ("bool", "Flag0"),
+    ("ref|string", "Icon", {"file_path": True, "file_ext": ".dds"}),
+    ("ref|string", "Name"),
+    ("int", "Unknown0"),
+    at="BaseItemTypesKey",
+    remove=1,
 )
+_edit("WorldAreaLeagueChances.dat", ("int", "Unknown18"), at="ExpeditionChance")
 
-columns = _fields("WorldAreaLeagueChances.dat")
-_replace("WorldAreaLeagueChances.dat", *columns[:23], Field("int", name="Unknown18"), *columns[23:])
-
-
-# Tables with additional trailing columns.
-_extend(
-    "Achievements.dat",
-    *_columns("ref|string", "Unknown4", "Unknown5", "Unknown6"),
-)
-_extend(
-    "ActiveSkills.dat",
-    Field("int", name="Unknown2"),
-    Field("bool", name="Flag7"),
-    Field("bool", name="Flag8"),
-    Field("int", name="Unknown3"),
-)
-_extend(
+# Additional trailing columns.
+_edit("Achievements.dat", ("ref|string", "Unknown4", "Unknown5", "Unknown6"))
+_edit("ActiveSkills.dat", ("int", "Unknown2"), ("bool", "Flag7", "Flag8"), ("int", "Unknown3"))
+_edit(
     "Acts.dat",
-    Field("ref|string", name="Unknown4"),
-    Field("ref|string", name="Unknown5"),
-    Field("int", name="Unknown6"),
-    Field("bool", name="Flag1"),
-    Field("uint", name="Unknown7"),
-    Field("bool", name="Flag2"),
+    ("ref|string", "Unknown4", "Unknown5"),
+    ("int", "Unknown6"),
+    ("bool", "Flag1"),
+    ("uint", "Unknown7"),
+    ("bool", "Flag2"),
 )
-_extend("AddBuffToTargetVarieties.dat", Field("bool", name="Flag1"))
-_extend("Animation.dat", Field("ref|generic", name="Unknown2", key="Animation.dat"))
-_extend("ArchnemesisMods.dat", Field("int", name="Unknown0"))
-_extend("AreaInfluenceDoodads.dat", Field("bool", name="Flag1"))
-_extend("AtlasPassiveSkillSubTrees.dat", Field("ref|string", name="Unknown3"))
-_extend("AudioCharacterClass.dat", Field("bool", name="Flag0"))
-_extend("AwardDisplay.dat", Field("float", name="Unknown6"))
-_extend("BaseItemTypes.dat", Field("int", name="Unknown1"), Field("bool", name="Flag2"))
-_extend(
-    "BeyondFactions.dat",
-    *_columns("ref|out", "Key0", "Key1", "Key2"),
-    Field("bool", name="Flag0"),
-)
-_extend("BuffDefinitions.dat", Field("ref|out", name="Key1"))
-_extend("BuffTemplates.dat", Field("ref|out", name="Key1", key="Stats.dat"))
-_extend("BuffVisuals.dat", Field("bool", name="Flag6"))
-_extend(
+_edit("AddBuffToTargetVarieties.dat", ("bool", "Flag1"))
+_edit("Animation.dat", ("ref|generic", "Unknown2", {"key": "Animation.dat"}))
+_edit("ArchnemesisMods.dat", ("int", "Unknown0"))
+_edit("AreaInfluenceDoodads.dat", ("bool", "Flag1"))
+_edit("AtlasPassiveSkillSubTrees.dat", ("ref|string", "Unknown3"))
+_edit("AudioCharacterClass.dat", ("bool", "Flag0"))
+_edit("AwardDisplay.dat", ("float", "Unknown6"))
+_edit("BaseItemTypes.dat", ("int", "Unknown1"), ("bool", "Flag2"))
+_edit("BeyondFactions.dat", ("ref|out", "Key0", "Key1", "Key2"), ("bool", "Flag0"))
+_edit("BuffDefinitions.dat", ("ref|out", "Key1"))
+_edit("BuffTemplates.dat", ("ref|out", "Key1", {"key": "Stats.dat"}))
+_edit("BuffVisuals.dat", ("bool", "Flag6"))
+_edit(
     "CharacterAudioEvents.dat",
-    Field("ref|list|ref|out", name="Keys0", key="QuestFlags.dat"),
-    Field("bool", name="Flag3"),
-    Field("ref|generic", name="Unknown7", key="CharacterAudioEvents.dat"),
-    Field("ref|list|ref|string", name="Data0"),
+    ("ref|list|ref|out", "Keys0", {"key": "QuestFlags.dat"}),
+    ("bool", "Flag3"),
+    ("ref|generic", "Unknown7", {"key": "CharacterAudioEvents.dat"}),
+    ("ref|list|ref|string", "Data0"),
 )
-_extend("CompletionNotifications.dat", Field("int", name="Unknown3"))
-_extend("CoreLeagues.dat", Field("ref|out", name="Key7", key="Stats.dat"))
-_extend("CurrencyItems.dat", Field("ref|out", name="Key0", key="QuestFlags.dat"))
-_extend(
+_edit("CompletionNotifications.dat", ("int", "Unknown3"))
+_edit("CoreLeagues.dat", ("ref|out", "Key7", {"key": "Stats.dat"}))
+_edit("CurrencyItems.dat", ("ref|out", "Key0", {"key": "QuestFlags.dat"}))
+_edit(
     "DamageCalculationTypes.dat",
-    Field("ref|out", name="Key0", key="Stats.dat"),
-    *_columns("ref|list|ref|out", "Keys0", "Keys1", "Keys2", "Keys3", "Keys4", key="Stats.dat"),
+    ("ref|out", "Key0", {"key": "Stats.dat"}),
+    ("ref|list|ref|out", "Keys0", "Keys1", "Keys2", "Keys3", "Keys4", {"key": "Stats.dat"}),
 )
-_extend(
+_edit(
     "DestructiveDamageEffects.dat",
-    Field("ref|list|ref|out", name="Keys0", key="BuffDefinitions.dat"),
-    Field("ref|out", name="Key0", key="Stats.dat"),
-    Field("ref|out", name="Key1", key="Stats.dat"),
-    Field("ref|out", name="Key2", key="MiscEffectPacks.dat"),
+    ("ref|list|ref|out", "Keys0", {"key": "BuffDefinitions.dat"}),
+    ("ref|out", "Key0", "Key1", {"key": "Stats.dat"}),
+    ("ref|out", "Key2", {"key": "MiscEffectPacks.dat"}),
 )
-_extend("EndgameMapBiomes.dat", Field("int", name="Unknown8"))
-_extend("EndgameMapContent.dat", Field("int", name="Unknown1"))
-_extend(
+_edit("EndgameMapBiomes.dat", ("int", "Unknown8"))
+_edit("EndgameMapContent.dat", ("int", "Unknown1"))
+_edit(
     "EndgameMapContentAddition.dat",
-    Field("ref|list|int", name="Data1"),
-    Field("ref|list|int", name="Data2"),
-    Field("bool", name="Flag6"),
-    Field("int", name="Unknown2"),
-    Field("bool", name="Flag7"),
+    ("ref|list|int", "Data1", "Data2"),
+    ("bool", "Flag6"),
+    ("int", "Unknown2"),
+    ("bool", "Flag7"),
 )
-# Each row has three additional bytes after ContentFamily. Their meaning is unknown.
-_extend(
-    "EndgameMapContentVisualIdentity.dat",
-    *_columns("ubyte", "Unknown0", "Unknown1", "Unknown2"),
-)
-_extend(
-    "EndgameMapPins.dat",
-    Field("ref|out", name="Key1", key="SoundEffects.dat"),
-    Field("ref|out", name="Key2", key="SoundEffects.dat"),
-)
-_extend("EndgameMaps.dat", Field("int", name="Unknown10"), Field("int", name="Unknown11"))
-_extend("EndgameQuickTravelHubs.dat", Field("bool", name="Flag0"))
-_extend("EssenceMods.dat", Field("bool", name="Flag0"))
-_extend("Expedition2OlrothsLegacyRuneClient.dat", Field("ref|list|ref|out", name="Keys0"))
-_extend("Expedition2Runes.dat", Field("ref|out", name="Key1"), Field("int", name="Unknown0"))
-_extend("FixedHideoutDoodadTypes.dat", Field("bool", name="Flag1"))
-_extend("GameObjectTasksFromStats.dat", Field("bool", name="Flag5"))
-_extend("GenericSkillIndicator.dat", Field("ref|out", name="Key0", key="MiscEffectPacks.dat"))
-_extend("GeometryAttack.dat", Field("int", name="Unknown28"))
-_extend(
+# Three unknown bytes follow ContentFamily.
+_edit("EndgameMapContentVisualIdentity.dat", ("ubyte", "Unknown0", "Unknown1", "Unknown2"))
+_edit("EndgameMapPins.dat", ("ref|out", "Key1", "Key2", {"key": "SoundEffects.dat"}))
+_edit("EndgameMaps.dat", ("int", "Unknown10", "Unknown11"))
+_edit("EndgameQuickTravelHubs.dat", ("bool", "Flag0"))
+_edit("EssenceMods.dat", ("bool", "Flag0"))
+_edit("Expedition2OlrothsLegacyRuneClient.dat", ("ref|list|ref|out", "Keys0"))
+_edit("Expedition2Runes.dat", ("ref|out", "Key1"), ("int", "Unknown0"))
+_edit("FixedHideoutDoodadTypes.dat", ("bool", "Flag1"))
+_edit("GameObjectTasksFromStats.dat", ("bool", "Flag5"))
+_edit("GemEffects.dat", ("int", "Unknown2"))
+_edit("GenericSkillIndicator.dat", ("ref|out", "Key0", {"key": "MiscEffectPacks.dat"}))
+_edit("GeometryAttack.dat", ("int", "Unknown28"))
+_edit(
     "GeometryProjectiles.dat",
-    Field("int", name="Unknown10"),
-    *_columns("ref|string", "Unknown11", "Unknown12", "Unknown13"),
+    ("int", "Unknown10"),
+    ("ref|string", "Unknown11", "Unknown12", "Unknown13"),
 )
-_extend("GraphicalItemReceptacle.dat", Field("bool", name="Flag3"))
-_extend("GroundEffects.dat", Field("bool", name="Flag7"), Field("bool", name="Flag8"))
-_extend(
-    "HideoutSalvageBenchInterfaceVisuals.dat",
-    Field("bool", name="Flag0"),
-    Field("bool", name="Flag1"),
-)
-_extend(
-    "HudManaVisuals.dat", Field("ref|string", name="Unknown1"), Field("ref|string", name="Unknown2")
-)
-_extend("ItemToggleable.dat", Field("bool", name="Flag0"))
-_extend(
-    "ItemVisualEffect.dat",
-    Field("ref|string", name="Unknown8"),
-    Field("ref|string", name="Unknown9"),
-)
-_extend(
+_edit("GraphicalItemReceptacle.dat", ("bool", "Flag3"))
+_edit("GroundEffects.dat", ("bool", "Flag7", "Flag8"))
+_edit("HideoutDoodads.dat", ("bool", "Flag7"))
+_edit("HideoutSalvageBenchInterfaceVisuals.dat", ("bool", "Flag0", "Flag1"))
+_edit("HudManaVisuals.dat", ("ref|string", "Unknown1", "Unknown2"))
+_edit("HudVisualsFromStat.dat", ("bool", "Flag0"))
+_edit("Incubators.dat", ("int", "Unknown2", "Unknown3"))
+_edit("ItemToggleable.dat", ("bool", "Flag0"))
+_edit("ItemVisualEffect.dat", ("ref|string", "Unknown8", "Unknown9"))
+_edit(
     "ItemVisualIdentity.dat",
-    Field("bool", name="Flag3"),
-    Field("ref|out", name="Key0", key="CharacterAudioEvents.dat"),
-    *_columns(
-        "ref|string", "Unknown29", "Unknown30", "Unknown31", "Unknown32", "Unknown33", "Unknown34"
-    ),
+    ("bool", "Flag3"),
+    ("ref|out", "Key0", {"key": "CharacterAudioEvents.dat"}),
+    ("ref|string", "Unknown29", "Unknown30", "Unknown31", "Unknown32", "Unknown33", "Unknown34"),
 )
-_extend(
-    "ItemVisualsReplacedWithStat.dat", Field("ref|out", name="Key0", key="ItemVisualIdentity.dat")
-)
-_extend(
+_edit("ItemVisualsReplacedWithStat.dat", ("ref|out", "Key0", {"key": "ItemVisualIdentity.dat"}))
+_edit(
     "KillstreakThresholds.dat",
-    Field("ref|list|ref|out", name="Stats", key="Stats.dat"),
-    Field("ref|list|int", name="StatValues"),
-    Field("ref|list|ref|out", name="Keys0", key="BuffTemplates.dat"),
+    ("ref|list|ref|out", "Stats", {"key": "Stats.dat"}),
+    ("ref|list|int", "StatValues"),
+    ("ref|list|ref|out", "Keys0", {"key": "BuffTemplates.dat"}),
 )
-_extend("MapDevices.dat", Field("ref|out", name="Key0", key="MicrotransactionPortalVariations.dat"))
-_extend("MapPins.dat", Field("ref|string", name="Unknown5"), Field("ref|out", name="Key0"))
-_extend(
+_edit("MapConnections.dat", ("ref|out", "Key2", "Key3", {"key": "QuestFlags.dat"}))
+_edit("MapDevices.dat", ("ref|out", "Key0", {"key": "MicrotransactionPortalVariations.dat"}))
+_edit("MapPins.dat", ("ref|string", "Unknown5"), ("ref|out", "Key0"))
+_edit(
     "MicrotransactionCategory.dat",
-    Field("ref|string", name="Unknown3"),
-    Field("ref|list|ref|out", name="Keys0", key="WieldableClasses.dat"),
-    Field("ref|list|ref|out", name="Keys1", key="WieldableClasses.dat"),
-    Field("ref|list|ref|out", name="Keys2"),
+    ("ref|string", "Unknown3"),
+    ("ref|list|ref|out", "Keys0", "Keys1", {"key": "WieldableClasses.dat"}),
+    ("ref|list|ref|out", "Keys2"),
 )
-_extend(
-    "MinionType.dat",
-    Field("ref|out", name="Key1", key="Stats.dat"),
-    Field("ref|out", name="Key2", key="Stats.dat"),
-)
-_extend("MiscBeams.dat", Field("uint", name="Unknown2"))
-_extend("MiscEffectPacks.dat", Field("uint", name="Unknown3"))
-_extend("MonsterVarieties.dat", Field("ref|list|ref|out", name="Keys3"))
-_extend(
+_edit("MinionType.dat", ("ref|out", "Key1", "Key2", {"key": "Stats.dat"}))
+_edit("MiscBeams.dat", ("uint", "Unknown2"))
+_edit("MiscEffectPacks.dat", ("uint", "Unknown3"))
+_edit("MonsterVarieties.dat", ("ref|list|ref|out", "Keys3"))
+_edit(
     "NPCAudio.dat",
-    *_columns("ref|list|ref|out", "Keys0", "Keys1", "Keys2", "Keys3"),
-    Field("ref|list|int", name="Data3"),
-    *_columns("ref|list|byte", "Data4", "Data5", "Data6"),
+    ("ref|list|ref|out", "Keys0", "Keys1", "Keys2", "Keys3"),
+    ("ref|list|int", "Data3"),
+    ("ref|list|byte", "Data4", "Data5", "Data6"),
 )
-_extend(
-    "NPCs.dat",
-    Field("ref|list|ref|out", name="Keys0", key="QuestFlags.dat"),
-    Field("ref|string", name="Unknown2"),
+_edit(
+    "NPCTalk.dat",
+    ("ref|out", "Key0"),
+    ("int", "Unknown7"),
+    ("ref|out", "Key1"),
+    ("int", "Unknown8", "Unknown9"),
+    ("ref|list|ref|out", "Keys3"),
 )
-_extend("OngoingBuffVariations.dat", Field("ref|list|ref|out", name="Keys0", key="Stats.dat"))
-_extend("PassiveJewelRadii.dat", Field("ref|out", name="Key0", key="ClientStrings.dat"))
-_extend(
+_edit(
+    "NPCTalkDialogueTextAudio.dat",
+    ("ref|list|ref|out", "Keys0"),
+    ("ref|list|ref|out", "Keys1", {"key": "Ascendancy.dat"}),
+)
+_edit(
+    "NPCs.dat", ("ref|list|ref|out", "Keys0", {"key": "QuestFlags.dat"}), ("ref|string", "Unknown2")
+)
+_edit("OngoingBuffVariations.dat", ("ref|list|ref|out", "Keys0", {"key": "Stats.dat"}))
+_edit("PassiveJewelRadii.dat", ("ref|out", "Key0", {"key": "ClientStrings.dat"}))
+_edit(
+    "PassiveSkills.dat",
+    ("bool", "Flag8", "Flag9", "Flag10"),
+    ("ref|out", "Key0"),
+    ("bool", "Flag11", "Flag12"),
+    ("ref|string", "Unknown12"),
+)
+_edit(
     "PreloadFromStats.dat",
-    Field("ref|list|ref|out", name="Keys0", key="SkillWeaponEffects.dat"),
-    Field("ref|list|ref|out", name="Keys1"),
+    ("ref|list|ref|out", "Keys0", {"key": "SkillWeaponEffects.dat"}),
+    ("ref|list|ref|out", "Keys1"),
 )
-_extend("QuestItems.dat", Field("int", name="Unknown2"))
-_extend("QuestRewardOffers.dat", Field("int", name="Unknown2"))
-_extend("QuestRewards.dat", Field("bool", name="Flag3"), Field("ref|out", name="Key1"))
-_extend(
-    "QuestStates.dat",
-    Field("bool", name="Flag4"),
-    Field("ref|out", name="Key0", key="EndgameMapAtlas.dat"),
-)
-_extend("Shrines.dat", Field("ref|string", name="Unknown3"))
-_extend(
-    "SkillArtVariations.dat",
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("ref|list|ref|out", name="Keys1"),
-)
-_extend("SkillSurgeEffects.dat", Field("bool", name="Flag11"))
-_extend("SkillWeaponEffects.dat", Field("bool", name="Flag1"))
-_extend("StatDescriptionFunctions.dat", Field("bool", name="Flag0"))
-_extend("Topologies.dat", Field("bool", name="Flag0"))
-_extend("TormentSpirits.dat", Field("int", name="Unknown4"))
-_extend("Tutorial.dat", Field("bool", name="Flag3"))
-_extend("UniqueChests.dat", Field("ref|list|ref|out", name="Keys0"))
-_extend(
+_edit("QuestItems.dat", ("int", "Unknown2"))
+_edit("QuestRewardOffers.dat", ("int", "Unknown2"))
+_edit("QuestRewards.dat", ("bool", "Flag3"), ("ref|out", "Key1"))
+_edit("QuestStates.dat", ("bool", "Flag4"), ("ref|out", "Key0", {"key": "EndgameMapAtlas.dat"}))
+_edit("Shrines.dat", ("ref|string", "Unknown3"))
+_edit("SkillArtVariations.dat", ("ref|list|ref|out", "Keys0", "Keys1"))
+_edit("SkillSurgeEffects.dat", ("bool", "Flag11"))
+_edit("SkillWeaponEffects.dat", ("bool", "Flag1"))
+_edit("StatDescriptionFunctions.dat", ("bool", "Flag0"))
+_edit("Topologies.dat", ("bool", "Flag0"))
+_edit("TormentSpirits.dat", ("int", "Unknown4"))
+_edit("Tutorial.dat", ("bool", "Flag3"))
+_edit("UniqueChests.dat", ("ref|list|ref|out", "Keys0"))
+_edit(
     "VirtualStatContextFlags.dat",
-    Field("ref|list|ref|generic", name="Data0", key="VirtualStatContextFlags.dat"),
+    ("ref|list|ref|generic", "Data0", {"key": "VirtualStatContextFlags.dat"}),
 )
-_extend(
-    "VisualPinProperties.dat",
-    *_columns("bool", "Flag3", "Flag4", "Flag5", "Flag6"),
-)
-_extend("WieldableClasses.dat", Field("int", name="Unknown1"))
-_extend("WorldDescriptionButton.dat", Field("bool", name="Flag1"))
-_extend("WorldScreenMapPinDialogue.dat", Field("bool", name="Flag0"))
+_edit("VisualPinProperties.dat", ("bool", "Flag3", "Flag4", "Flag5", "Flag6"))
+_edit("WieldableClasses.dat", ("int", "Unknown1"))
+_edit("WorldDescriptionButton.dat", ("bool", "Flag1"))
+_edit("WorldScreenMapPinDialogue.dat", ("bool", "Flag0"))
 
 # New tables.
-_new(
-    "Affinities.dat",
-    Field("ref|out", name="AffinityTier", key="AffinityTiers.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="Key0"),
-    *_columns(
-        "ref|out", "Stat1", "Stat2", "Stat3", "Stat4", "Stat5", "Stat6", "Stat7", key="Stats.dat"
-    ),
-    *_columns(
-        "int", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"
-    ),
-)
-_new("AffinityStats.dat", Field("ref|out", name="Key0"), Field("ref|out", name="Key1"))
-_new(
-    "AffinityTiers.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-)
-_new(
-    "AffinityTypes.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Stat1", key="Stats.dat"),
-    Field("ref|out", name="Stat2", key="Stats.dat"),
-)
-_new(
-    "AssassinCoinQuests.dat",
-    Field("ref|out", name="MonsterVariety", key="MonsterVarieties.dat"),
-    *_columns("ref|out", "Key0", "Key1", "Key2"),
-    Field("int", name="Unknown0"),
-    Field("ref|out", name="QuestFlag", key="QuestFlags.dat"),
-    Field("int", name="Unknown1"),
-)
-_new(
-    "BuffCustomConsumptions.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|list|int", name="Data0"),
-    *_columns("ref|out", "Stat1", "Stat2", "Stat3", "Stat4", key="Stats.dat"),
-)
-_new(
-    "CharacterSkillDisplayMods.dat",
-    Field("ref|out", name="Mod", key="Mods.dat"),
-    Field("ref|out", name="SkillGem", key="SkillGems.dat"),
-    Field("bool", name="Flag0"),
-)
-_new(
-    "CharmEmpowerments.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Word", key="Words.dat"),
-    Field("ref|out", name="BuffTemplate", key="BuffTemplates.dat"),
-)
-_new(
-    "ConquerorsAtlasRecruits.dat",
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Name"),
-    Field("ref|string", name="Description"),
-    Field("ref|out", name="ConquerorsTroopType", key="ConquerorsTroopTypes.dat"),
-    Field("int", name="Unknown1"),
-    Field("ref|list|int", name="Data0"),
-    Field("int", name="Unknown2"),
-    Field("bool", name="Flag0"),
-)
-_new(
-    "ConquerorsBalancePerLevel.dat",
-    *_columns(
-        "int",
-        "Unknown0",
-        "Unknown1",
-        "Unknown2",
-        "Unknown3",
-        "Unknown4",
-        "Unknown5",
-        "Unknown6",
-        "Unknown7",
-    ),
-)
-_new(
-    "ConquerorsBalancePerMapTier.dat",
-    *_columns("int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5"),
-)
-_new("ConquerorsBastionDialogueOnOpen.dat", Field("ref|out", name="NPCTalk", key="NPCTalk.dat"))
-_new(
-    "ConquerorsCastleEvents.dat",
-    Field("ref|string", name="Id", unique=True),
-    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
-)
-_new(
-    "ConquerorsCastleRecruits.dat",
-    Field("ref|out", name="ConquerorsFaction", key="ConquerorsFactions.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|out", name="ConquerorsTroopType", key="ConquerorsTroopTypes.dat"),
-    Field("ref|list|ref|out", name="Stats1", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Stats2", key="Stats.dat"),
-)
-_new(
-    "ConquerorsCastleUpgrades.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("int", name="Unknown0"),
-    Field("ref|string", name="Name"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("ref|out", name="ConquerorsFaction", key="ConquerorsFactions.dat"),
-    Field("ref|out", name="ConquerorsTroopType", key="ConquerorsTroopTypes.dat"),
-    Field("ref|string", name="Unknown3"),
-    Field("ref|string", name="Description"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("ref|list|ref|generic", name="Data0", key="ConquerorsCastleUpgrades.dat"),
-    Field("ref|out", name="ConquerorsTownResource", key="ConquerorsTownResources.dat"),
-    Field("ref|list|ref|out", name="Stats", key="Stats.dat"),
-    Field("ref|list|int", name="Data1"),
-)
-_new(
-    "ConquerorsCommanders.dat",
-    Field("ref|string", name="Id", unique=True),
-    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
-    Field("int", name="Unknown3"),
-    Field("ref|string", name="Unknown4"),
-    Field("ref|string", name="Unknown5"),
-    Field("ref|string", name="Name"),
-    Field("ref|string", name="Unknown6"),
-    Field("ref|string", name="Unknown7"),
-)
-_new(
-    "ConquerorsCurrencyTypes.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|list|ref|out", name="ItemClasses", key="ItemClasses.dat"),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("short", name="Unknown2"),
-    Field("ref|out", name="Key1"),
-    Field("short", name="Unknown3"),
-    Field("ref|string", name="Name"),
-    Field("bool", name="Flag0"),
-    Field("ref|string", name="Unknown4"),
-)
-_new(
-    "ConquerorsEndgameCastleBalance.dat",
-    *_columns("int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5"),
-)
-_new(
-    "ConquerorsEndgameContentDifficulty.dat",
-    Field("ref|out", name="Key0"),
-    Field("int", name="Unknown0"),
-)
-_new(
-    "ConquerorsEndgameModDifficulty.dat",
-    Field("ref|out", name="Key0"),
-    Field("int", name="Unknown0"),
-)
-_new(
-    "ConquerorsFactions.dat",
-    Field("ref|string", name="Id", unique=True),
-    *_columns("float", "Unknown0", "Unknown1", "Unknown2"),
-    *_columns("ref|string", "Unknown3", "Unknown4", "Unknown5"),
-    Field("ref|out", name="Colour", key="Colours.dat"),
-    Field("int", name="Unknown6"),
-    Field("ref|out", name="SoundEffect1", key="SoundEffects.dat"),
-    Field("ref|out", name="SoundEffect2", key="SoundEffects.dat"),
-    Field("ref|out", name="Key0"),
-    Field("ref|string", name="Description"),
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("ref|string", name="Unknown7"),
-    Field("ref|string", name="Unknown8"),
-    Field("ref|out", name="Stat", key="Stats.dat"),
-    Field("ref|out", name="Key1"),
-    Field("int", name="Unknown9"),
-)
-_new(
-    "ConquerorsHumanPacksPerArea.dat",
-    *_columns("ref|out", "Key0", "Key1", "Key2"),
-)
-_new(
-    "ConquerorsMissionEnemyTroops.dat",
-    Field("ref|out", name="ConquerorsMission", key="ConquerorsMissions.dat"),
-    Field("bool", name="Flag0"),
-    Field("bool", name="Flag1"),
-    Field("ref|out", name="ConquerorsTroopType", key="ConquerorsTroopTypes.dat"),
-    Field("int", name="Unknown0"),
-)
-_new(
-    "ConquerorsMissions.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="Key0"),
-    Field("ref|string", name="Name"),
-    Field("ref|string", name="Description"),
-    Field("bool", name="Flag0"),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("ref|out", name="WorldArea", key="WorldAreas.dat"),
-    *_columns("int", "Unknown2", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"),
-    Field("ref|out", name="QuestFlag1", key="QuestFlags.dat"),
-    Field("ref|out", name="QuestFlag2", key="QuestFlags.dat"),
-    Field("ref|out", name="Key1"),
-    Field("ref|out", name="Quest", key="Quest.dat"),
-    Field("ref|out", name="ConquerorsTroopType", key="ConquerorsTroopTypes.dat"),
-    Field("ref|list|ref|out", name="ConquerorsTroopTypes1", key="ConquerorsTroopTypes.dat"),
-    Field("ref|list|ref|out", name="ConquerorsTroopTypes2", key="ConquerorsTroopTypes.dat"),
-    Field("ref|list|int", name="Data0"),
-    Field("bool", name="Flag1"),
-    Field("ref|out", name="NPCTextAudio", key="NPCTextAudio.dat"),
-    Field("int", name="Unknown8"),
-)
-_new(
-    "ConquerorsNotifications.dat",
-    Field("ref|string", name="Id", unique=True),
-    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2", "Unknown3"),
-    Field("ref|out", name="SoundEffect", key="SoundEffects.dat"),
-)
-_new(
-    "ConquerorsPvPMissions.dat",
-    Field("ref|out", name="ConquerorsFaction", key="ConquerorsFactions.dat"),
-    Field("ref|out", name="ConquerorsMission", key="ConquerorsMissions.dat"),
-)
-_new(
-    "ConquerorsRangedEffects.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="Key0"),
-    Field("float", name="Unknown0"),
-    Field("float", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("float", name="Unknown3"),
-)
-_new(
-    "ConquerorsRecruits.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Name"),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|out", name="Key0"),
-    Field("ref|list|ref|out", name="ConquerorsTroopTypes", key="ConquerorsTroopTypes.dat"),
-    Field("ref|list|int", name="Data0"),
-    Field("int", name="Unknown1"),
-    Field("bool", name="Flag0"),
-    Field("ref|list|ref|out", name="Keys0"),
-)
-_new(
-    "ConquerorsTerrainFeatures.dat",
-    Field("ref|out", name="ExtraTerrainFeature", key="ExtraTerrainFeatures.dat"),
-    Field("ref|list|ref|out", name="ContentCultures", key="ContentCultures.dat"),
-)
-_new(
-    "ConquerorsTownResources.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-    Field("bool", name="Flag0"),
-    Field("ref|string", name="Name"),
-    Field("bool", name="Flag1"),
-    Field("ref|out", name="ConquerorsFaction", key="ConquerorsFactions.dat"),
-    Field("ref|string", name="Unknown1"),
-)
-_new(
-    "ConquerorsTownUpgradesLayout.dat",
-    Field("ref|out", name="ConquerorsCastleUpgrade", key="ConquerorsCastleUpgrades.dat"),
-    Field("ref|string", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("bool", name="Flag0"),
-    Field("ref|string", name="Unknown3"),
-    Field("ref|string", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("bool", name="Flag1"),
-)
-_new(
-    "ConquerorsTroopAdvantages.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Key1"),
-    Field("bool", name="Flag0"),
-)
-_new(
-    "ConquerorsTroopProperties.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Name"),
-    Field("ref|string", name="Description"),
-    Field("ref|string", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("ref|out", name="ConquerorsTroopTag1", key="ConquerorsTroopTags.dat"),
-    *_columns("int", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"),
-    Field("ref|out", name="ConquerorsTroopTag2", key="ConquerorsTroopTags.dat"),
-    Field("ref|out", name="ConquerorsTroopResistance1", key="ConquerorsTroopResistances.dat"),
-    Field("ref|out", name="ConquerorsTroopResistance2", key="ConquerorsTroopResistances.dat"),
-)
-_new(
-    "ConquerorsTroopResistances.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-)
-_new(
-    "ConquerorsTroopTags.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Name"),
-    Field("ref|string", name="Unknown0"),
-)
-_new(
-    "ConquerorsTroopTypes.dat",
-    Field("ref|string", name="Unknown0"),
-    Field("ref|out", name="Key0"),
-    Field("int", name="Unknown1"),
-    Field("bool", name="Flag0"),
-    Field("ref|string", name="Name"),
-    Field("ref|generic", name="Unknown2", key="ConquerorsTroopTypes.dat"),
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("ref|out", name="ConquerorsUnitType1", key="ConquerorsUnitTypes.dat"),
-    Field("int", name="Unknown3"),
-    Field("ref|list|ref|out", name="ConquerorsUnitTypes", key="ConquerorsUnitTypes.dat"),
-    Field("ref|list|byte", name="Data0"),
-    Field("ref|out", name="ConquerorsUnitType2", key="ConquerorsUnitTypes.dat"),
-    Field("ref|out", name="ConquerorsUnitType3", key="ConquerorsUnitTypes.dat"),
-    Field("int", name="Unknown4"),
-    Field("int", name="Unknown5"),
-    Field("float", name="Unknown6"),
-    *_columns("ref|string", "Unknown7", "Unknown8", "Unknown9"),
-    Field("ref|string", name="Description"),
-    Field("ref|out", name="NPCTextAudio1", key="NPCTextAudio.dat"),
-    Field("ref|out", name="NPCTextAudio2", key="NPCTextAudio.dat"),
-    Field("ref|list|ref|out", name="ConquerorsTroopTags", key="ConquerorsTroopTags.dat"),
-    Field("ref|out", name="Key1"),
-    Field("int", name="Unknown10"),
-    Field(
-        "ref|list|ref|out", name="ConquerorsTroopResistances", key="ConquerorsTroopResistances.dat"
-    ),
-    Field("int", name="Unknown11"),
-    Field("ref|list|ref|out", name="Stats1", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Stats2", key="Stats.dat"),
-    Field("bool", name="Flag1"),
-)
-_new(
-    "ConquerorsTroopVeterancy.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-)
-_new(
-    "ConquerorsUnitLocation.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("bool", name="Flag0"),
-    Field("bool", name="Flag1"),
-)
-_new(
-    "ConquerorsUnitTypes.dat",
-    Field("ref|string", name="Unknown0"),
-    Field("ref|out", name="MonsterVariety", key="MonsterVarieties.dat"),
-    *_columns("int", "Unknown1", "Unknown2", "Unknown3"),
-    Field("bool", name="Flag0"),
-    Field("ref|out", name="Key0"),
-    Field("bool", name="Flag1"),
-    Field("ref|string", name="Unknown4", file_path=True, file_ext=".ao"),
-    Field("int", name="Unknown5"),
-    Field("bool", name="Flag2"),
-)
-_new(
-    "ConquerorsVampireShrineEquivalencies.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Key1"),
-)
-_new(
-    "CreditsContent.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("int", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("ref|string", name="Unknown2"),
-    Field("ref|out", name="Key0"),
-    Field("float", name="Unknown3"),
-)
-_new(
-    "CreditsEntryFormats.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("int", name="Unknown2"),
-)
-_new("CreditsMusic.dat", Field("ref|out", name="Key0"))
-_new(
-    "CreditsProperties.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("short", name="Unknown0"),
-)
-_new(
-    "DeferredItemStats.dat",
-    Field("ref|out", name="Stat", key="Stats.dat"),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|out", name="ClientString", key="ClientStrings.dat"),
-    Field("ref|out", name="ClientStrings2", key="ClientStrings2.dat"),
-)
-_new(
-    "DuplicantSkillTypeRules.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|list|ref|out", name="ActiveSkillType1", key="ActiveSkillType.dat"),
-    Field("ref|list|ref|out", name="ActiveSkillType2", key="ActiveSkillType.dat"),
-    Field("ref|list|ref|out", name="ActiveSkills", key="ActiveSkills.dat"),
-)
-_new(
-    "DuplicantStats.dat",
-    Field("ref|out", name="Key0"),
-    Field("bool", name="Flag0"),
-    Field("ref|out", name="Key1"),
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("ref|list|ref|out", name="Keys1"),
-)
-_new(
-    "DuplicantType.dat",
-    Field("ref|string", name="Id", unique=True),
-    *_columns("bool", "Flag0", "Flag1", "Flag2", "Flag3"),
-    Field("ref|out", name="Stat1", key="Stats.dat"),
-    Field("bool", name="Flag4"),
-    Field("short", name="Unknown0"),
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="Stat2", key="Stats.dat"),
-    Field("ref|list|ref|out", name="Stats", key="Stats.dat"),
-    Field("ref|list|byte", name="Data0"),
-    Field("ref|out", name="Stat3", key="Stats.dat"),
-)
-_new(
-    "DuplicantVarieties.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="DuplicantType", key="DuplicantType.dat"),
-    Field("ref|out", name="MiscEffectPack1", key="MiscEffectPacks.dat"),
-    Field("ref|out", name="MiscEffectPack2", key="MiscEffectPacks.dat"),
-    *_columns("int", "Unknown0", "Unknown1", "Unknown2"),
-    Field("ref|out", name="MiscAnimated", key="MiscAnimated.dat"),
-)
-_new(
-    "DuplicantVarietiesArtVariations.dat",
-    Field("ref|out", name="DuplicantType", key="DuplicantType.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|list|ref|out", name="DuplicantVarieties", key="DuplicantVarieties.dat"),
-    Field("int", name="Unknown1"),
-    Field("ref|out", name="Stat", key="Stats.dat"),
-)
-_new(
-    "EndgameQuickActionButtons.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="QuickUseIcon"),
-    Field("ref|out", name="Description", key="ClientStrings2.dat"),
-    Field("ref|string", name="ButtonArt"),
-    Field("ref|out", name="SoundEffectImpact", key="SoundEffects.dat"),
-    Field("ref|out", name="SoundEffectStart", key="SoundEffects.dat"),
-    Field("bool", name="Flag0"),
-    Field("float", name="Unknown0"),
-    Field("int", name="Unknown1"),
-)
-_new(
-    "EndgameQuickActionButtonsRequiredQuestFlags.dat",
-    Field("ref|out", name="Button", key="EndgameQuickActionButtons.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|out", name="QuestFlag", key="QuestFlags.dat"),
-    Field("int", name="Unknown1"),
-    Field("ref|out", name="QuestItem", key="BaseItemTypes.dat"),
-    Field("ref|out", name="ErrorDescription", key="ClientStrings2.dat"),
-    Field("bool", name="Flag0"),
-    Field("ref|out", name="KeywordPopup", key="KeywordPopups.dat"),
-)
-_new(
-    "EndgameQuickActionCurrencyItems.dat",
-    Field("ref|out", name="Region", key="EndgameQuickActionButtons.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|out", name="BaseItemTypes", key="BaseItemTypes.dat"),
-    Field("ref|out", name="KeywordPopup", key="KeywordPopups.dat"),
-    Field("ref|out", name="ErrorDescription", key="ClientStrings2.dat"),
-    Field("bool", name="Flag0"),
-    Field("int", name="Unknown1"),
-    Field("int", name="Unknown2"),
-    Field("ref|out", name="Key0", key="ClientStrings2.dat"),
-)
-_new(
-    "ExtraTerrainFeatureAreaOverrides.dat",
-    Field("ref|out", name="WorldArea", key="WorldAreas.dat"),
-    Field("ref|out", name="ExtraTerrainFeature1", key="ExtraTerrainFeatures.dat"),
-    Field("ref|out", name="ExtraTerrainFeature2", key="ExtraTerrainFeatures.dat"),
-)
-_new(
-    "FilterSearchCategory.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Name"),
-)
-_new(
-    "FilterSearchMenuType.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("int", name="Unknown0"),
-    Field("ref|string", name="Unknown1"),
-    Field("bool", name="Flag0"),
-)
-_new(
-    "FilterSearchOptions.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|list|int", name="Data0"),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|out", name="FilterGroup", key="FilterSearchCategory.dat"),
-    *_columns("bool", "Flag0", "Flag1", "Flag2", "Flag3"),
-    Field("ref|out", name="KeywordPopup", key="KeywordPopups.dat"),
-    Field("ref|string", name="Name"),
-)
-_new(
-    "GenericItemContainer.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="QuestFlag1", key="QuestFlags.dat"),
-    Field("ref|string", name="Unknown0"),
-    Field("bool", name="Flag0"),
-    Field("ref|out", name="QuestFlag2", key="QuestFlags.dat"),
-    Field("ref|string", name="Name"),
-    Field("int", name="Unknown1"),
-    Field("ref|out", name="GenericItemContainerLayout", key="GenericItemContainerLayout.dat"),
-)
-_new(
-    "GenericItemContainerLayout.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("bool", name="Flag0"),
-    Field("bool", name="Flag1"),
-)
-_new(
-    "GenericItemContainerSlot.dat",
-    Field("ref|out", name="GenericItemContainerLayout", key="GenericItemContainerLayout.dat"),
-    *_columns("int", "Unknown0", "Unknown1", "Unknown2"),
-    Field("bool", name="Flag0"),
-    *_columns("int", "Unknown3", "Unknown4", "Unknown5", "Unknown6"),
-    Field("ref|out", name="GenericItemContainerSlotId", key="GenericItemContainerSlotId.dat"),
-)
-_new("GenericItemContainerSlotId.dat", Field("ref|string", name="Id", unique=True))
-_new(
-    "GrantedEffectStatSetsBooleanTemplates.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|list|ref|out", name="Keys0"),
-)
-_new(
-    "Incursion2LimbVisuals.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="ItemVisualIdentity1", key="ItemVisualIdentity.dat"),
-    Field("ref|out", name="ItemVisualIdentity2", key="ItemVisualIdentity.dat"),
-)
-# Keep the five-word layout. The second word is a zero-based Mods row.
-_new(
-    "IndexableMonsterMods.dat",
-    Field("int", name="Index"),
-    Field("int", name="ModsRow"),
-    *_columns("int", "Unknown0", "Unknown1", "Unknown2"),
-)
-_new(
-    "InsultingCryAudioEvents.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|list|ref|out", name="CharacterAudioEvents", key="CharacterAudioEvents.dat"),
-)
-_new(
-    "InsultingCryAudioEventsOverride.dat",
-    Field("ref|out", name="MonsterVariety", key="MonsterVarieties.dat"),
-    Field("ref|list|ref|out", name="CharacterAudioEvents", key="CharacterAudioEvents.dat"),
-    Field("ref|list|ref|out", name="NPCTextAudio", key="NPCTextAudio.dat"),
-)
-_new(
-    "ItemBoxPaperDollInventoryLayout.dat",
-    Field("ref|out", name="Inventory", key="Inventories.dat"),
-    *_columns(
-        "int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5", "Unknown6"
-    ),
-    Field("bool", name="Flag0"),
-)
-_new(
-    "MapPinLogicTypes.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("bool", name="Flag0"),
-    Field("bool", name="Flag1"),
-    *_columns("ref|out", "SoundEffect1", "SoundEffect2", "SoundEffect3", key="SoundEffects.dat"),
-)
-_new(
-    "MeleeTrailsAdditive.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="Stat", key="Stats.dat"),
-    Field("ref|out", name="MiscAnimated", key="MiscAnimated.dat"),
-    Field("int", name="Unknown0"),
-)
-_new(
-    "MercenaryCompanionVarieties.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="MonsterVariety", key="MonsterVarieties.dat"),
-    Field("int", name="Unknown0"),
-)
-_new(
-    "MicrotransactionMerchantStashVariations.dat",
-    Field("ref|out", name="Key0"),
-    Field("bool", name="Flag0"),
-    Field("int", name="Unknown0"),
-    Field("int", name="Unknown1"),
-    Field("bool", name="Flag1"),
-)
-_new(
-    "MiscTimelines.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0", file_path=True, file_ext=".atl"),
-)
-_new(
-    "MiscTimelinesArtVariations.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("int", name="Unknown0"),
-    Field("ref|list|ref|out", name="Keys0"),
-)
-_new(
-    "NPCPromptObjects.dat",
-    Field("ref|string", name="Id", unique=True),
-    *_columns("ref|out", "MiscAnimated1", "MiscAnimated2", "MiscAnimated3", key="MiscAnimated.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|out", name="MinimapIcon", key="MinimapIcons.dat"),
-)
-_new(
-    "PassiveSkillQuestStaticRewards.dat",
-    Field("ref|out", name="PassiveSkill1", key="PassiveSkills.dat"),
-    Field("ref|out", name="QuestFlag1", key="QuestFlags.dat"),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|out", name="QuestFlag2", key="QuestFlags.dat"),
-    Field("ref|string", name="Unknown1"),
-    Field("bool", name="Flag0"),
-    Field("ref|string", name="Unknown2"),
-)
-_new(
-    "PlacementLocationDialogue.dat",
-    Field("ref|out", name="ConquerorsTroopType", key="ConquerorsTroopTypes.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|out", name="Key0"),
-    Field("ref|list|ref|out", name="NPCTextAudio", key="NPCTextAudio.dat"),
-    Field("ref|out", name="SoundEffect", key="SoundEffects.dat"),
-    Field("int", name="Unknown1"),
-)
-_new(
-    "PoiseTypes.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|out", name="BuffCustomConsumption", key="BuffCustomConsumptions.dat"),
-)
-_new(
-    "SearchWordVariants.dat",
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|string", name="Unknown0"),
-    Field("ref|list|ref|string", name="Data0"),
-)
-_new(
-    "SkillGemCombinationSupports.dat",
-    Field("ref|out", name="SkillGem1", key="SkillGems.dat"),
-    Field("ref|out", name="SkillGem2", key="SkillGems.dat"),
-    Field("ref|list|ref|out", name="SkillGems", key="SkillGems.dat"),
-)
-_new(
-    "SkillMiscAnimatedAudioParameters.dat",
-    Field("ref|out", name="ActiveSkill", key="ActiveSkills.dat"),
-    Field("int", name="Unknown0"),
-    Field("ref|list|ref|string", name="Data0"),
-    Field("ref|list|int", name="Data1"),
-)
-_new(
-    "SkillMorphRebind.dat",
-    Field("ref|out", name="ActiveSkill1", key="ActiveSkills.dat"),
-    Field("ref|out", name="ActiveSkill2", key="ActiveSkills.dat"),
-    Field("ref|list|ref|out", name="BuffDefinitions", key="BuffDefinitions.dat"),
-)
-_new("SpecialRarePacksPerArea.dat", Field("ref|out", name="Key0"), Field("ref|out", name="Key1"))
-_new(
-    "UniqueSoulEntrapment.dat",
-    Field("int", name="Unknown0"),
-    Field("ref|list|ref|out", name="MonsterVarieties", key="MonsterVarieties.dat"),
-    Field("ref|list|ref|out", name="Keys0"),
-    Field("int", name="Unknown1"),
-    Field("ref|string", name="Id", unique=True),
-    Field("ref|list|ref|out", name="Keys1"),
-)
-_new(
-    "VeiledModArt.dat",
-    Field("ref|string", name="Id", unique=True),
-    *_columns("ref|list|ref|string", "Data0", "Data1", "Data2"),
-    *_columns("ref|string", "Unknown0", "Unknown1", "Unknown2"),
-    Field("ref|list|ref|string", name="Data3"),
-    Field("ref|string", name="Unknown3"),
-)
-_new("VisualQuestFlags.dat", Field("ref|out", name="QuestFlag", key="QuestFlags.dat"))
-_new(
-    "WorldMapOnTravelDialogue.dat",
-    Field("ref|out", name="Key0"),
-    Field("ref|out", name="NPCType", key="NPCType.dat"),
-    Field("ref|out", name="NPCTextAudio", key="NPCTextAudio.dat"),
+specification.update(
+    {
+        "Affinities.dat": table(
+            ("ref|out", "AffinityTier", {"key": "AffinityTiers.dat"}),
+            ("int", "Unknown0"),
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "Key0"),
+            (
+                "ref|out",
+                "Stat1",
+                "Stat2",
+                "Stat3",
+                "Stat4",
+                "Stat5",
+                "Stat6",
+                "Stat7",
+                {"key": "Stats.dat"},
+            ),
+            (
+                "int",
+                "Unknown1",
+                "Unknown2",
+                "Unknown3",
+                "Unknown4",
+                "Unknown5",
+                "Unknown6",
+                "Unknown7",
+            ),
+        ),
+        "AffinityStats.dat": table(("ref|out", "Key0", "Key1")),
+        "AffinityTiers.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("int", "Unknown0", "Unknown1")
+        ),
+        "AffinityTypes.dat": table(
+            ("ref|out", "Key0"), ("ref|out", "Stat1", "Stat2", {"key": "Stats.dat"})
+        ),
+        "AssassinCoinQuests.dat": table(
+            ("ref|out", "MonsterVariety", {"key": "MonsterVarieties.dat"}),
+            ("ref|out", "Key0", "Key1", "Key2"),
+            ("int", "Unknown0"),
+            ("ref|out", "QuestFlag", {"key": "QuestFlags.dat"}),
+            ("int", "Unknown1"),
+        ),
+        "BuffCustomConsumptions.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|list|int", "Data0"),
+            ("ref|out", "Stat1", "Stat2", "Stat3", "Stat4", {"key": "Stats.dat"}),
+        ),
+        "CharacterSkillDisplayMods.dat": table(
+            ("ref|out", "Mod", {"key": "Mods.dat"}),
+            ("ref|out", "SkillGem", {"key": "SkillGems.dat"}),
+            ("bool", "Flag0"),
+        ),
+        "CharmEmpowerments.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "Key0"),
+            ("ref|out", "Word", {"key": "Words.dat"}),
+            ("ref|out", "BuffTemplate", {"key": "BuffTemplates.dat"}),
+        ),
+        "ConquerorsAtlasRecruits.dat": table(
+            ("ref|string", "Unknown0", "Name", "Description"),
+            ("ref|out", "ConquerorsTroopType", {"key": "ConquerorsTroopTypes.dat"}),
+            ("int", "Unknown1"),
+            ("ref|list|int", "Data0"),
+            ("int", "Unknown2"),
+            ("bool", "Flag0"),
+        ),
+        "ConquerorsBalancePerLevel.dat": table(
+            (
+                "int",
+                "Unknown0",
+                "Unknown1",
+                "Unknown2",
+                "Unknown3",
+                "Unknown4",
+                "Unknown5",
+                "Unknown6",
+                "Unknown7",
+            )
+        ),
+        "ConquerorsBalancePerMapTier.dat": table(
+            ("int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5")
+        ),
+        "ConquerorsBastionDialogueOnOpen.dat": table(
+            ("ref|out", "NPCTalk", {"key": "NPCTalk.dat"})
+        ),
+        "ConquerorsCastleEvents.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Unknown0", "Unknown1", "Unknown2"),
+        ),
+        "ConquerorsCastleRecruits.dat": table(
+            ("ref|out", "ConquerorsFaction", {"key": "ConquerorsFactions.dat"}),
+            ("int", "Unknown0"),
+            ("ref|out", "ConquerorsTroopType", {"key": "ConquerorsTroopTypes.dat"}),
+            ("ref|list|ref|out", "Stats1", "Stats2", {"key": "Stats.dat"}),
+        ),
+        "ConquerorsCastleUpgrades.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("int", "Unknown0"),
+            ("ref|string", "Name"),
+            ("int", "Unknown1", "Unknown2"),
+            ("ref|out", "ConquerorsFaction", {"key": "ConquerorsFactions.dat"}),
+            ("ref|out", "ConquerorsTroopType", {"key": "ConquerorsTroopTypes.dat"}),
+            ("ref|string", "Unknown3", "Description"),
+            ("int", "Unknown4", "Unknown5"),
+            ("ref|list|ref|generic", "Data0", {"key": "ConquerorsCastleUpgrades.dat"}),
+            ("ref|out", "ConquerorsTownResource", {"key": "ConquerorsTownResources.dat"}),
+            ("ref|list|ref|out", "Stats", {"key": "Stats.dat"}),
+            ("ref|list|int", "Data1"),
+        ),
+        "ConquerorsCommanders.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Unknown0", "Unknown1", "Unknown2"),
+            ("int", "Unknown3"),
+            ("ref|string", "Unknown4", "Unknown5", "Name", "Unknown6", "Unknown7"),
+        ),
+        "ConquerorsCurrencyTypes.dat": table(
+            ("ref|out", "Key0"),
+            ("ref|list|ref|out", "ItemClasses", {"key": "ItemClasses.dat"}),
+            ("int", "Unknown0", "Unknown1"),
+            ("short", "Unknown2"),
+            ("ref|out", "Key1"),
+            ("short", "Unknown3"),
+            ("ref|string", "Name"),
+            ("bool", "Flag0"),
+            ("ref|string", "Unknown4"),
+        ),
+        "ConquerorsEndgameCastleBalance.dat": table(
+            ("int", "Unknown0", "Unknown1", "Unknown2", "Unknown3", "Unknown4", "Unknown5")
+        ),
+        "ConquerorsEndgameContentDifficulty.dat": table(("ref|out", "Key0"), ("int", "Unknown0")),
+        "ConquerorsEndgameModDifficulty.dat": table(("ref|out", "Key0"), ("int", "Unknown0")),
+        "ConquerorsFactions.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("float", "Unknown0", "Unknown1", "Unknown2"),
+            ("ref|string", "Unknown3", "Unknown4", "Unknown5"),
+            ("ref|out", "Colour", {"key": "Colours.dat"}),
+            ("int", "Unknown6"),
+            ("ref|out", "SoundEffect1", "SoundEffect2", {"key": "SoundEffects.dat"}),
+            ("ref|out", "Key0"),
+            ("ref|string", "Description"),
+            ("ref|list|ref|out", "Keys0"),
+            ("ref|string", "Unknown7", "Unknown8"),
+            ("ref|out", "Stat", {"key": "Stats.dat"}),
+            ("ref|out", "Key1"),
+            ("int", "Unknown9"),
+        ),
+        "ConquerorsHumanPacksPerArea.dat": table(("ref|out", "Key0", "Key1", "Key2")),
+        "ConquerorsMissionEnemyTroops.dat": table(
+            ("ref|out", "ConquerorsMission", {"key": "ConquerorsMissions.dat"}),
+            ("bool", "Flag0", "Flag1"),
+            ("ref|out", "ConquerorsTroopType", {"key": "ConquerorsTroopTypes.dat"}),
+            ("int", "Unknown0"),
+        ),
+        "ConquerorsMissions.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "Key0"),
+            ("ref|string", "Name", "Description"),
+            ("bool", "Flag0"),
+            ("int", "Unknown0", "Unknown1"),
+            ("ref|out", "WorldArea", {"key": "WorldAreas.dat"}),
+            ("int", "Unknown2", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"),
+            ("ref|out", "QuestFlag1", "QuestFlag2", {"key": "QuestFlags.dat"}),
+            ("ref|out", "Key1"),
+            ("ref|out", "Quest", {"key": "Quest.dat"}),
+            ("ref|out", "ConquerorsTroopType", {"key": "ConquerorsTroopTypes.dat"}),
+            (
+                "ref|list|ref|out",
+                "ConquerorsTroopTypes1",
+                "ConquerorsTroopTypes2",
+                {"key": "ConquerorsTroopTypes.dat"},
+            ),
+            ("ref|list|int", "Data0"),
+            ("bool", "Flag1"),
+            ("ref|out", "NPCTextAudio", {"key": "NPCTextAudio.dat"}),
+            ("int", "Unknown8"),
+        ),
+        "ConquerorsNotifications.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Unknown0", "Unknown1", "Unknown2", "Unknown3"),
+            ("ref|out", "SoundEffect", {"key": "SoundEffects.dat"}),
+        ),
+        "ConquerorsPvPMissions.dat": table(
+            ("ref|out", "ConquerorsFaction", {"key": "ConquerorsFactions.dat"}),
+            ("ref|out", "ConquerorsMission", {"key": "ConquerorsMissions.dat"}),
+        ),
+        "ConquerorsRangedEffects.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "Key0"),
+            ("float", "Unknown0", "Unknown1"),
+            ("int", "Unknown2"),
+            ("float", "Unknown3"),
+        ),
+        "ConquerorsRecruits.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Name", "Unknown0"),
+            ("ref|out", "Key0"),
+            ("ref|list|ref|out", "ConquerorsTroopTypes", {"key": "ConquerorsTroopTypes.dat"}),
+            ("ref|list|int", "Data0"),
+            ("int", "Unknown1"),
+            ("bool", "Flag0"),
+            ("ref|list|ref|out", "Keys0"),
+        ),
+        "ConquerorsTerrainFeatures.dat": table(
+            ("ref|out", "ExtraTerrainFeature", {"key": "ExtraTerrainFeatures.dat"}),
+            ("ref|list|ref|out", "ContentCultures", {"key": "ContentCultures.dat"}),
+        ),
+        "ConquerorsTownResources.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Unknown0"),
+            ("bool", "Flag0"),
+            ("ref|string", "Name"),
+            ("bool", "Flag1"),
+            ("ref|out", "ConquerorsFaction", {"key": "ConquerorsFactions.dat"}),
+            ("ref|string", "Unknown1"),
+        ),
+        "ConquerorsTownUpgradesLayout.dat": table(
+            ("ref|out", "ConquerorsCastleUpgrade", {"key": "ConquerorsCastleUpgrades.dat"}),
+            ("ref|string", "Unknown0"),
+            ("int", "Unknown1", "Unknown2"),
+            ("bool", "Flag0"),
+            ("ref|string", "Unknown3", "Unknown4"),
+            ("int", "Unknown5"),
+            ("bool", "Flag1"),
+        ),
+        "ConquerorsTroopAdvantages.dat": table(("ref|out", "Key0", "Key1"), ("bool", "Flag0")),
+        "ConquerorsTroopProperties.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Name", "Description", "Unknown0"),
+            ("int", "Unknown1", "Unknown2"),
+            ("ref|out", "ConquerorsTroopTag1", {"key": "ConquerorsTroopTags.dat"}),
+            ("int", "Unknown3", "Unknown4", "Unknown5", "Unknown6", "Unknown7"),
+            ("ref|out", "ConquerorsTroopTag2", {"key": "ConquerorsTroopTags.dat"}),
+            (
+                "ref|out",
+                "ConquerorsTroopResistance1",
+                "ConquerorsTroopResistance2",
+                {"key": "ConquerorsTroopResistances.dat"},
+            ),
+        ),
+        "ConquerorsTroopResistances.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("ref|string", "Unknown0", "Unknown1")
+        ),
+        "ConquerorsTroopTags.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("ref|string", "Name", "Unknown0")
+        ),
+        "ConquerorsTroopTypes.dat": table(
+            ("ref|string", "Unknown0"),
+            ("ref|out", "Key0"),
+            ("int", "Unknown1"),
+            ("bool", "Flag0"),
+            ("ref|string", "Name"),
+            ("ref|generic", "Unknown2", {"key": "ConquerorsTroopTypes.dat"}),
+            ("ref|list|ref|out", "Keys0"),
+            ("ref|out", "ConquerorsUnitType1", {"key": "ConquerorsUnitTypes.dat"}),
+            ("int", "Unknown3"),
+            ("ref|list|ref|out", "ConquerorsUnitTypes", {"key": "ConquerorsUnitTypes.dat"}),
+            ("ref|list|byte", "Data0"),
+            (
+                "ref|out",
+                "ConquerorsUnitType2",
+                "ConquerorsUnitType3",
+                {"key": "ConquerorsUnitTypes.dat"},
+            ),
+            ("int", "Unknown4", "Unknown5"),
+            ("float", "Unknown6"),
+            ("ref|string", "Unknown7", "Unknown8", "Unknown9", "Description"),
+            ("ref|out", "NPCTextAudio1", "NPCTextAudio2", {"key": "NPCTextAudio.dat"}),
+            ("ref|list|ref|out", "ConquerorsTroopTags", {"key": "ConquerorsTroopTags.dat"}),
+            ("ref|out", "Key1"),
+            ("int", "Unknown10"),
+            (
+                "ref|list|ref|out",
+                "ConquerorsTroopResistances",
+                {"key": "ConquerorsTroopResistances.dat"},
+            ),
+            ("int", "Unknown11"),
+            ("ref|list|ref|out", "Stats1", "Stats2", {"key": "Stats.dat"}),
+            ("bool", "Flag1"),
+        ),
+        "ConquerorsTroopVeterancy.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("ref|string", "Unknown0")
+        ),
+        "ConquerorsUnitLocation.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("bool", "Flag0", "Flag1")
+        ),
+        "ConquerorsUnitTypes.dat": table(
+            ("ref|string", "Unknown0"),
+            ("ref|out", "MonsterVariety", {"key": "MonsterVarieties.dat"}),
+            ("int", "Unknown1", "Unknown2", "Unknown3"),
+            ("bool", "Flag0"),
+            ("ref|out", "Key0"),
+            ("bool", "Flag1"),
+            ("ref|string", "Unknown4", {"file_path": True, "file_ext": ".ao"}),
+            ("int", "Unknown5"),
+            ("bool", "Flag2"),
+        ),
+        "ConquerorsVampireShrineEquivalencies.dat": table(("ref|out", "Key0", "Key1")),
+        "CreditsContent.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("int", "Unknown0"),
+            ("ref|string", "Unknown1", "Unknown2"),
+            ("ref|out", "Key0"),
+            ("float", "Unknown3"),
+        ),
+        "CreditsEntryFormats.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Unknown0", "Unknown1"),
+            ("int", "Unknown2"),
+        ),
+        "CreditsMusic.dat": table(("ref|out", "Key0")),
+        "CreditsProperties.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("short", "Unknown0")
+        ),
+        "DeferredItemStats.dat": table(
+            ("ref|out", "Stat", {"key": "Stats.dat"}),
+            ("ref|string", "Unknown0"),
+            ("ref|out", "ClientString", {"key": "ClientStrings.dat"}),
+            ("ref|out", "ClientStrings2", {"key": "ClientStrings2.dat"}),
+        ),
+        "DuplicantSkillTypeRules.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            (
+                "ref|list|ref|out",
+                "ActiveSkillType1",
+                "ActiveSkillType2",
+                {"key": "ActiveSkillType.dat"},
+            ),
+            ("ref|list|ref|out", "ActiveSkills", {"key": "ActiveSkills.dat"}),
+        ),
+        "DuplicantStats.dat": table(
+            ("ref|out", "Key0"),
+            ("bool", "Flag0"),
+            ("ref|out", "Key1"),
+            ("ref|list|ref|out", "Keys0", "Keys1"),
+        ),
+        "DuplicantType.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("bool", "Flag0", "Flag1", "Flag2", "Flag3"),
+            ("ref|out", "Stat1", {"key": "Stats.dat"}),
+            ("bool", "Flag4"),
+            ("short", "Unknown0"),
+            ("ref|out", "Key0"),
+            ("ref|out", "Stat2", {"key": "Stats.dat"}),
+            ("ref|list|ref|out", "Stats", {"key": "Stats.dat"}),
+            ("ref|list|byte", "Data0"),
+            ("ref|out", "Stat3", {"key": "Stats.dat"}),
+        ),
+        "DuplicantVarieties.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "DuplicantType", {"key": "DuplicantType.dat"}),
+            ("ref|out", "MiscEffectPack1", "MiscEffectPack2", {"key": "MiscEffectPacks.dat"}),
+            ("int", "Unknown0", "Unknown1", "Unknown2"),
+            ("ref|out", "MiscAnimated", {"key": "MiscAnimated.dat"}),
+        ),
+        "DuplicantVarietiesArtVariations.dat": table(
+            ("ref|out", "DuplicantType", {"key": "DuplicantType.dat"}),
+            ("int", "Unknown0"),
+            ("ref|list|ref|out", "DuplicantVarieties", {"key": "DuplicantVarieties.dat"}),
+            ("int", "Unknown1"),
+            ("ref|out", "Stat", {"key": "Stats.dat"}),
+        ),
+        "EndgameQuickActionButtons.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "QuickUseIcon"),
+            ("ref|out", "Description", {"key": "ClientStrings2.dat"}),
+            ("ref|string", "ButtonArt"),
+            ("ref|out", "SoundEffectImpact", "SoundEffectStart", {"key": "SoundEffects.dat"}),
+            ("bool", "Flag0"),
+            ("float", "Unknown0"),
+            ("int", "Unknown1"),
+        ),
+        "EndgameQuickActionButtonsRequiredQuestFlags.dat": table(
+            ("ref|out", "Button", {"key": "EndgameQuickActionButtons.dat"}),
+            ("int", "Unknown0"),
+            ("ref|out", "QuestFlag", {"key": "QuestFlags.dat"}),
+            ("int", "Unknown1"),
+            ("ref|out", "QuestItem", {"key": "BaseItemTypes.dat"}),
+            ("ref|out", "ErrorDescription", {"key": "ClientStrings2.dat"}),
+            ("bool", "Flag0"),
+            ("ref|out", "KeywordPopup", {"key": "KeywordPopups.dat"}),
+        ),
+        "EndgameQuickActionCurrencyItems.dat": table(
+            ("ref|out", "Region", {"key": "EndgameQuickActionButtons.dat"}),
+            ("int", "Unknown0"),
+            ("ref|out", "BaseItemTypes", {"key": "BaseItemTypes.dat"}),
+            ("ref|out", "KeywordPopup", {"key": "KeywordPopups.dat"}),
+            ("ref|out", "ErrorDescription", {"key": "ClientStrings2.dat"}),
+            ("bool", "Flag0"),
+            ("int", "Unknown1", "Unknown2"),
+            ("ref|out", "Key0", {"key": "ClientStrings2.dat"}),
+        ),
+        "ExtraTerrainFeatureAreaOverrides.dat": table(
+            ("ref|out", "WorldArea", {"key": "WorldAreas.dat"}),
+            (
+                "ref|out",
+                "ExtraTerrainFeature1",
+                "ExtraTerrainFeature2",
+                {"key": "ExtraTerrainFeatures.dat"},
+            ),
+        ),
+        "FilterSearchCategory.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("ref|string", "Name")
+        ),
+        "FilterSearchMenuType.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("int", "Unknown0"),
+            ("ref|string", "Unknown1"),
+            ("bool", "Flag0"),
+        ),
+        "FilterSearchOptions.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|list|int", "Data0"),
+            ("ref|string", "Unknown0"),
+            ("ref|out", "FilterGroup", {"key": "FilterSearchCategory.dat"}),
+            ("bool", "Flag0", "Flag1", "Flag2", "Flag3"),
+            ("ref|out", "KeywordPopup", {"key": "KeywordPopups.dat"}),
+            ("ref|string", "Name"),
+        ),
+        "GenericItemContainer.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "QuestFlag1", {"key": "QuestFlags.dat"}),
+            ("ref|string", "Unknown0"),
+            ("bool", "Flag0"),
+            ("ref|out", "QuestFlag2", {"key": "QuestFlags.dat"}),
+            ("ref|string", "Name"),
+            ("int", "Unknown1"),
+            ("ref|out", "GenericItemContainerLayout", {"key": "GenericItemContainerLayout.dat"}),
+        ),
+        "GenericItemContainerLayout.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("int", "Unknown0", "Unknown1"),
+            ("bool", "Flag0", "Flag1"),
+        ),
+        "GenericItemContainerSlot.dat": table(
+            ("ref|out", "GenericItemContainerLayout", {"key": "GenericItemContainerLayout.dat"}),
+            ("int", "Unknown0", "Unknown1", "Unknown2"),
+            ("bool", "Flag0"),
+            ("int", "Unknown3", "Unknown4", "Unknown5", "Unknown6"),
+            ("ref|out", "GenericItemContainerSlotId", {"key": "GenericItemContainerSlotId.dat"}),
+        ),
+        "GenericItemContainerSlotId.dat": table(("ref|string", "Id", {"unique": True})),
+        "GrantedEffectStatSetsBooleanTemplates.dat": table(
+            ("ref|string", "Id", {"unique": True}), ("ref|list|ref|out", "Keys0")
+        ),
+        "Incursion2LimbVisuals.dat": table(
+            ("ref|out", "Key0"),
+            (
+                "ref|out",
+                "ItemVisualIdentity1",
+                "ItemVisualIdentity2",
+                {"key": "ItemVisualIdentity.dat"},
+            ),
+        ),
+        # Keep the five-word layout. The second word is a zero-based Mods row.
+        "IndexableMonsterMods.dat": table(
+            ("int", "Index", "ModsRow", "Unknown0", "Unknown1", "Unknown2")
+        ),
+        "InsultingCryAudioEvents.dat": table(
+            ("ref|out", "Key0"),
+            ("ref|list|ref|out", "CharacterAudioEvents", {"key": "CharacterAudioEvents.dat"}),
+        ),
+        "InsultingCryAudioEventsOverride.dat": table(
+            ("ref|out", "MonsterVariety", {"key": "MonsterVarieties.dat"}),
+            ("ref|list|ref|out", "CharacterAudioEvents", {"key": "CharacterAudioEvents.dat"}),
+            ("ref|list|ref|out", "NPCTextAudio", {"key": "NPCTextAudio.dat"}),
+        ),
+        "ItemBoxPaperDollInventoryLayout.dat": table(
+            ("ref|out", "Inventory", {"key": "Inventories.dat"}),
+            (
+                "int",
+                "Unknown0",
+                "Unknown1",
+                "Unknown2",
+                "Unknown3",
+                "Unknown4",
+                "Unknown5",
+                "Unknown6",
+            ),
+            ("bool", "Flag0"),
+        ),
+        "MapPinLogicTypes.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("bool", "Flag0", "Flag1"),
+            (
+                "ref|out",
+                "SoundEffect1",
+                "SoundEffect2",
+                "SoundEffect3",
+                {"key": "SoundEffects.dat"},
+            ),
+        ),
+        "MeleeTrailsAdditive.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "Stat", {"key": "Stats.dat"}),
+            ("ref|out", "MiscAnimated", {"key": "MiscAnimated.dat"}),
+            ("int", "Unknown0"),
+        ),
+        "MercenaryCompanionVarieties.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "MonsterVariety", {"key": "MonsterVarieties.dat"}),
+            ("int", "Unknown0"),
+        ),
+        "MicrotransactionMerchantStashVariations.dat": table(
+            ("ref|out", "Key0"),
+            ("bool", "Flag0"),
+            ("int", "Unknown0", "Unknown1"),
+            ("bool", "Flag1"),
+        ),
+        "MiscTimelines.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Unknown0", {"file_path": True, "file_ext": ".atl"}),
+        ),
+        "MiscTimelinesArtVariations.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("int", "Unknown0"),
+            ("ref|list|ref|out", "Keys0"),
+        ),
+        "NPCPromptObjects.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            (
+                "ref|out",
+                "MiscAnimated1",
+                "MiscAnimated2",
+                "MiscAnimated3",
+                {"key": "MiscAnimated.dat"},
+            ),
+            ("int", "Unknown0"),
+            ("ref|out", "MinimapIcon", {"key": "MinimapIcons.dat"}),
+        ),
+        "PassiveSkillQuestStaticRewards.dat": table(
+            ("ref|out", "PassiveSkill1", {"key": "PassiveSkills.dat"}),
+            ("ref|out", "QuestFlag1", {"key": "QuestFlags.dat"}),
+            ("ref|string", "Unknown0"),
+            ("ref|out", "QuestFlag2", {"key": "QuestFlags.dat"}),
+            ("ref|string", "Unknown1"),
+            ("bool", "Flag0"),
+            ("ref|string", "Unknown2"),
+        ),
+        "PlacementLocationDialogue.dat": table(
+            ("ref|out", "ConquerorsTroopType", {"key": "ConquerorsTroopTypes.dat"}),
+            ("int", "Unknown0"),
+            ("ref|out", "Key0"),
+            ("ref|list|ref|out", "NPCTextAudio", {"key": "NPCTextAudio.dat"}),
+            ("ref|out", "SoundEffect", {"key": "SoundEffects.dat"}),
+            ("int", "Unknown1"),
+        ),
+        "PoiseTypes.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|out", "BuffCustomConsumption", {"key": "BuffCustomConsumptions.dat"}),
+        ),
+        "SearchWordVariants.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|string", "Unknown0"),
+            ("ref|list|ref|string", "Data0"),
+        ),
+        "SkillGemCombinationSupports.dat": table(
+            ("ref|out", "SkillGem1", "SkillGem2", {"key": "SkillGems.dat"}),
+            ("ref|list|ref|out", "SkillGems", {"key": "SkillGems.dat"}),
+        ),
+        "SkillMiscAnimatedAudioParameters.dat": table(
+            ("ref|out", "ActiveSkill", {"key": "ActiveSkills.dat"}),
+            ("int", "Unknown0"),
+            ("ref|list|ref|string", "Data0"),
+            ("ref|list|int", "Data1"),
+        ),
+        "SkillMorphRebind.dat": table(
+            ("ref|out", "ActiveSkill1", "ActiveSkill2", {"key": "ActiveSkills.dat"}),
+            ("ref|list|ref|out", "BuffDefinitions", {"key": "BuffDefinitions.dat"}),
+        ),
+        "SpecialRarePacksPerArea.dat": table(("ref|out", "Key0", "Key1")),
+        "UniqueSoulEntrapment.dat": table(
+            ("int", "Unknown0"),
+            ("ref|list|ref|out", "MonsterVarieties", {"key": "MonsterVarieties.dat"}),
+            ("ref|list|ref|out", "Keys0"),
+            ("int", "Unknown1"),
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|list|ref|out", "Keys1"),
+        ),
+        "VeiledModArt.dat": table(
+            ("ref|string", "Id", {"unique": True}),
+            ("ref|list|ref|string", "Data0", "Data1", "Data2"),
+            ("ref|string", "Unknown0", "Unknown1", "Unknown2"),
+            ("ref|list|ref|string", "Data3"),
+            ("ref|string", "Unknown3"),
+        ),
+        "VisualQuestFlags.dat": table(("ref|out", "QuestFlag", {"key": "QuestFlags.dat"})),
+        "WorldMapOnTravelDialogue.dat": table(
+            ("ref|out", "Key0"),
+            ("ref|out", "NPCType", {"key": "NPCType.dat"}),
+            ("ref|out", "NPCTextAudio", {"key": "NPCTextAudio.dat"}),
+        ),
+    }
 )
 
 # Builds 1.0.0.2.6 and 1.0.0.2.8 have one extra foreign key on each reward row.
 rewards_update = Specification(2, specification)
 rewards_update.poe2_patch = (1, 0, 0, 2, 6)
-for name, extra in (
-    ("QuestRewards.dat", Field("ref|out", name="QuestFlag", key="QuestFlags.dat")),
-    (
-        "PassiveSkillQuestStaticRewards.dat",
-        Field("ref|out", name="PassiveSkill2", key="PassiveSkills.dat"),
-    ),
-):
-    previous = specification[name]
-    rewards_update[name] = TableSpec(
-        [*previous.fields.values(), extra], list(previous.virtual_fields.values())
-    )
+
+_edit(
+    "QuestRewards.dat", ("ref|out", "QuestFlag", {"key": "QuestFlags.dat"}), schema=rewards_update
+)
+_edit(
+    "PassiveSkillQuestStaticRewards.dat",
+    ("ref|out", "PassiveSkill2", {"key": "PassiveSkills.dat"}),
+    schema=rewards_update,
+)

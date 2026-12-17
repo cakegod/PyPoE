@@ -818,6 +818,8 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                             sections.append((label, text, False))
 
                 active = action["ActiveSkill"]
+                if active is None:
+                    continue
                 path = active["StatDescription"]
                 tf = self.tc[path]
                 parent = action["StatSet"]

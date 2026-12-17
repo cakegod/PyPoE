@@ -72,6 +72,45 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(monkeyp
     ]
 
 
+def test_command_action_without_active_skill_is_skipped(monkeypatch):
+    owner = stat_set("Owner", "Owner", [("radius", 1)])
+    effect = Row(
+        StatSet=owner,
+        AdditionalStatSets=[],
+        ActiveSkill=Row(StatDescription="parent.csd"),
+        IsSupport=False,
+    )
+    command = Row(Id="Command", StatSet=owner, ActiveSkill=Row(Id="command_minion"))
+    action = Row(ActiveSkill=None, StatSet=owner, AdditionalStatSets=[])
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(
+        source,
+        "tc",
+        {"parent.csd": translations('description\n 1 radius\n 1\n # "Radius {0}"\n')},
+        raising=False,
+    )
+    monkeypatch.setattr(source, "_index_for", lambda *_: {})
+    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    monkeypatch.setattr(skills, "effect_properties", lambda *args, **kwargs: [])
+    row = Row(
+        GemLevel=1,
+        FloatStats=[],
+        BaseResolvedValues=[],
+        AdditionalStats=[],
+        AdditionalStatsValues=[],
+    )
+    result = source._stat_sections(
+        effect,
+        {"AdditionalGrantedEffects": []},
+        translations('description\n 1 radius\n 1\n # "Radius {0}"\n'),
+        [row],
+        "Radius 1",
+        commands={command: action},
+    )
+    assert result == [("", "Radius 1", False)]
+
+
 def test_section_stats_keep_companion_values_and_respect_ignored_stats():
     statset = stat_set("variant", "Variant", [("min", 7)], ignored=["min"])
     tags, values = section_values(

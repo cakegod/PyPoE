@@ -4,16 +4,17 @@ import math
 import re
 from collections import Counter, defaultdict
 from functools import cached_property
+from typing import cast
 
 from PIL.Image import Image
 
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import DatRecord, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.translations import collect_partial_inputs
 from PyPoE.support.names import checked_local_name, exact_names, id_words
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, positive, present
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import GameIdSource, game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, equipment, poe2_component
@@ -38,6 +39,22 @@ from PyPoE.wiki.poe2.item_constants import (
     WEAPON_CLASSES,
 )
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
+
+
+def _soulcore_type_id(value: object) -> object:
+    return (
+        game_id(cast(GameIdSource, value))
+        if isinstance(value, (dict, DatRecord, IndexResult))
+        else value
+    )
+
+
+def _soulcore_type_name(value: object) -> object:
+    return (
+        parser.strip_keywords(cast(str, value["Name"]))
+        if isinstance(value, (dict, DatRecord, IndexResult))
+        else value
+    )
 
 
 def _excluded_base(item):
@@ -480,13 +497,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     )
 
     def _type_soulcore_extra(self, infobox, base_item_type, soulcore):
-        # The 1.0 SoulCores Type field is a record, not a plain id. The shared
-        # 0.5 output keeps the old value, so clean it only for 1.0.
-        if getattr(self.specification, "poe2_patch", None):
-            soulcore_type = soulcore["Type"]
-            infobox["augment_type_id"] = game_id(soulcore_type)
-            infobox["augment_type"] = parser.strip_keywords(soulcore_type["Name"])
-
         # Some have extra desc that is not in game
         if infobox.get("description"):
             infobox.pop("description")
@@ -523,18 +533,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             ),
             when=bool,
         ),
-        Column(
-            "Type",
-            "augment_type_id",
-            lambda v: game_id(v) if isinstance(v, dict) else v,
-            when=bool,
-        ),
-        Column(
-            "Type",
-            "augment_type",
-            lambda v: parser.strip_keywords(v["Name"]) if isinstance(v, dict) else v,
-            when=bool,
-        ),
+        Column("Type", "augment_type_id", _soulcore_type_id, when=bool),
+        Column("Type", "augment_type", _soulcore_type_name, when=bool),
         extra=_type_soulcore_extra,
     )
 
@@ -552,6 +552,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         elif class_id == "UncutReservationGemStackable":
             desc_text = "PersistentBuffSkillGemBlueText"
             help_text = "ItemDescriptionUncutBuffGem"
+        else:
+            raise ValueError(f"Unknown uncut gem class: {class_id}")
 
         infobox["help_text"] = self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"]
         infobox["description"] = (

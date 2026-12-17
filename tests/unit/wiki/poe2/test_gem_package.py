@@ -47,6 +47,7 @@ def test_selects_distinct_gem_ids_and_named_variants():
     assert gem_names(rr) == {"Gem (Gem 1)", "Gem (Gem 2)", "Named Variant"}
     assert select_gem(rr, "gem (Gem 1)", None) == (first, True)
     assert select_gem(rr, "Metadata/Gem2", None) == (second, True)
+    assert select_gem(rr, "METADATA/gem2", None) == (second, True)
     assert select_gem(rr, "named variant", None) == (first, False)
     assert select_gem(rr, "Gem", "VariantPlayer") == (first, True)
     with pytest.raises(ValueError, match="No matching"):
@@ -57,6 +58,59 @@ def test_selects_distinct_gem_ids_and_named_variants():
     match["Name"] = "Named Variant\r\n"
     with pytest.raises(ValueError, match="unsafe characters"):
         gem_names(rr)
+
+
+def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch):
+    from PyPoE.game.schemas.fields import Field, TableSpec
+    from PyPoE.wiki.poe2.items import ItemsParser
+
+    type_parent = SimpleNamespace(
+        file_name="SoulCoreTypes.dat",
+        table_columns={"Id": 0, "Name": 1},
+        specification=TableSpec([Field("ref|string", name="Id"), Field("ref|string", name="Name")]),
+    )
+    soul_parent = SimpleNamespace(
+        file_name="SoulCores.dat",
+        table_columns={"RequiredLevel": 0, "Limit": 1, "Type": 2, "Description": 3},
+        specification=TableSpec(
+            [
+                Field("int", name="RequiredLevel"),
+                Field("ref|out", name="Limit"),
+                Field("ref|out", name="Type"),
+                Field("ref|string", name="Description"),
+            ]
+        ),
+    )
+    type_row = DatRecord(type_parent, 0)
+    type_row.extend(["SoulCoreStrength", "Strength"])
+    soul = DatRecord(soul_parent, 0)
+    soul.extend([0, None, type_row, "Extra description"])
+    base = SimpleNamespace(rowid=7)
+    source = object.__new__(ItemsParser)
+    source.page_issues = None
+    monkeypatch.setattr(
+        source,
+        "_index_for",
+        lambda table, column: (
+            {soul: []}
+            if table == "SoulCoreStats.dat64"
+            else {7: soul}
+            if table == "SoulCores.dat64"
+            else {}
+        ),
+    )
+    fields = {}
+    assert source._type_soulcore(fields, base)
+    assert fields == {"augment_type_id": "SoulCoreStrength", "augment_type": "Strength"}
+
+
+def test_uncut_gem_rejects_unknown_class_with_clear_error():
+    from PyPoE.wiki.poe2.items import ItemsParser
+
+    source = object.__new__(ItemsParser)
+    item = {"Id": "Metadata/Gem", "ItemClass": {"Id": "Other"}}
+    with pytest.raises(ValueError, match="Unknown uncut gem class: Other"):
+        source._type_uncutgem({}, item)
 
 
 def test_gem_item_condition_renders_compact_wikitext():

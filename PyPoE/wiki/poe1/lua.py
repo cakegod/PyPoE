@@ -440,7 +440,7 @@ class Lua(LuaTables, parser.BaseParser):
     def _members(self, pack, entries, data, result):
         data["areas"] = [
             {"area_id": game_id(area), "name": area["Name"], "weight": weight}
-            for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
+            for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=True)
         ]
         data["monsters"] = [
             monster(entry["MonsterVarietiesKey"])

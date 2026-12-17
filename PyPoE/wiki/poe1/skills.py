@@ -144,24 +144,33 @@ class SkillParser(SkillBuilder, parser.BaseParser):
 
     def _write_quality(self, infobox, gra_eff, tf):
         rows = self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey")
+        prefix = "quality_type1_"
+        lines: list[str] = []
+        breakpoints: set[float] = set()
+        stats: list[tuple[str, int | float]] = []
+        seen: dict[str, int | float] = {}
         for row in rows.get(gra_eff, ()):
-            prefix = "quality_type1_"
-
-            # Quality stat data
             quality_stat_ids: list[str] = [game_id(r) for r in row["StatsKeys"]]
+            raw_values = row["StatsValuesPermille"]
+            if len(quality_stat_ids) != len(raw_values):
+                raise ValueError(
+                    f"{game_id(gra_eff)}: quality StatsKeys and StatsValuesPermille length mismatch"
+                )
+            if not quality_stat_ids:
+                continue
 
-            abs_stats = [abs(v) for v in row["StatsValuesPermille"]]
+            abs_stats = [abs(v) for v in raw_values]
             lowest = max(50, min(1000, min(abs_stats)))
-            breakpoints = [str(v) for v in sorted({1000 / v for v in abs_stats if v and v < 1000})]
+            breakpoints.update(1000 / v for v in abs_stats if v and v < 1000)
 
             bp_tr = tf.get_translation(
                 tags=quality_stat_ids,
-                values=[v / lowest for v in row["StatsValuesPermille"]],
+                values=[v / lowest for v in raw_values],
                 lang=self.lang,
             )
             q40_tr = tf.get_translation(
                 tags=quality_stat_ids,
-                values=[v / 25 for v in row["StatsValuesPermille"]],
+                values=[v / 25 for v in raw_values],
                 lang=self.lang,
             )
 
@@ -174,12 +183,11 @@ class SkillParser(SkillBuilder, parser.BaseParser):
                 else bp_tr
             )
 
-            lines = []
             for ts in qtr.string_instances:
                 values: list[StatInput] = []
                 for stat_id in ts.ids:
                     try:
-                        raw_value = row["StatsValuesPermille"][quality_stat_ids.index(stat_id)]
+                        raw_value = raw_values[quality_stat_ids.index(stat_id)]
                         if not isinstance(raw_value, (int, float)):
                             raise TypeError("Expected a numeric permille stat value")
                         values.append(StatRange(raw_value / 1000, raw_value / 50))
@@ -192,15 +200,21 @@ class SkillParser(SkillBuilder, parser.BaseParser):
                     ).string.split("\n")
                 )
 
-            infobox[prefix + "stat_text"] = parser.process_keywords(self._format_lines(lines))
-            if breakpoints:
-                infobox[prefix + "breakpoints"] = ",".join(breakpoints)
+            for stat_id, value in zip(quality_stat_ids, raw_values, strict=True):
+                if stat_id in seen:
+                    if seen[stat_id] != value:
+                        raise ValueError(
+                            f"{game_id(gra_eff)}: conflicting quality Stats for {stat_id}"
+                        )
+                    continue
+                seen[stat_id] = value
+                stats.append((stat_id, value))
 
-            self._write_stats(
-                infobox,
-                zip(quality_stat_ids, row["StatsValuesPermille"], strict=False),
-                prefix,
-            )
+        if lines:
+            infobox[prefix + "stat_text"] = parser.process_keywords(self._format_lines(lines))
+        if breakpoints:
+            infobox[prefix + "breakpoints"] = ",".join(str(v) for v in sorted(breakpoints))
+        self._write_stats(infobox, stats, prefix)
 
     def by_gem(self, parsed_args):
         table = self.rr["GemEffects.dat64"]

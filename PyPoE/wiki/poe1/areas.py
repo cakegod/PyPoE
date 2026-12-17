@@ -66,7 +66,8 @@ class AreaParser(AreaBuilder, parser.BaseParser):
             record.fields, "spawn", area[self.schema.spawn_tags], area["SpawnWeight_Values"]
         )
         if atlas := self._index_for("AtlasNode.datc64", "Area2").get(area):
-            flavour = atlas[0]["FlavourText"]["Text"]
+            text = atlas[0]["FlavourText"]
+            flavour = text["Text"] if text else None
         elif pin := self._index_for("MapPins.datc64", "WorldAreasKeys").get(area):
             flavour = pin[0]["FlavourText"]
         else:

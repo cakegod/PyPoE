@@ -201,7 +201,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 infobox=primary,
                 parsed_args=self._parsed_args,
                 msg_name=base_item_type["Name"],
-                max_level=1 if ge["IsSupport"] else 20,
                 skill_gem=skill_gem,
                 gem_effect=gem_type,
                 evidence=evidence,

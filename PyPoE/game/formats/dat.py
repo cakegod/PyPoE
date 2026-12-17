@@ -73,6 +73,7 @@ class Cast(NamedTuple):
     kind: CastType
     layout: struct.Struct
     target: "Cast | None" = None
+    array_code: str | None = None
 
 
 _SCALARS = {
@@ -88,6 +89,7 @@ _SCALARS = {
     "float": "f",
     "double": "d",
 }
+_NULL_CODES = "iIqQ"
 _NULL_VALUES = frozenset(
     {-0x1010102, 0xFEFEFEFE, -0x101010101010102, 0xFEFEFEFEFEFEFEFE, 0xFFFFFFFF}
 )
@@ -114,7 +116,10 @@ def _column_cast(kind: str, pointer: str) -> Cast:
         target = _column_cast(kind.removeprefix("ref|list|"), pointer)
         if not target.layout.size:
             raise ValueError("A list of strings requires ref|list|ref|string")
-        return Cast(CastType.LIST, struct.Struct("<" + pointer * 2), target)
+        # A foreign row ID has padding, so it cannot use a packed array.
+        fmt = target.layout.format[1:]
+        code = fmt if target.kind is CastType.VALUE and len(fmt) == 1 else None
+        return Cast(CastType.LIST, struct.Struct("<" + pointer * 2), target, code)
     if kind.startswith("ref|"):
         target = _column_cast(kind.removeprefix("ref|"), pointer)
         return Cast(CastType.POINTER, struct.Struct("<" + pointer), target)
@@ -157,7 +162,7 @@ def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
         fmt = cell.layout.format[1:]
         formats.append(fmt)
         # Only 32/64-bit integers can encode the reserved integer markers.
-        if cell.kind is CastType.VALUE and fmt[0] in "iIqQ":
+        if cell.kind is CastType.VALUE and fmt[0] in _NULL_CODES:
             nullable.append(position)
         end = position + (2 if cell.kind is CastType.LIST else 1)
         columns.append(_ColumnCast(index, spec, cell, offset, slice(position, end)))
@@ -780,8 +785,13 @@ class Table(ReprMixin):
             if data[0] and end > len(self._file_raw):
                 raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
             if node is None and target.kind is CastType.VALUE:
+                if code := cell.array_code:
+                    values = struct.unpack_from(f"<{data[0]}{code}", self._file_raw, start)
+                    if code not in _NULL_CODES:
+                        return list(values)
+                    return [None if value in _NULL_VALUES else value for value in values]
                 return [
-                    _scalar(value)
+                    None if value in _NULL_VALUES else value
                     for (value,) in target.layout.iter_unpack(memoryview(self._file_raw)[start:end])
                 ]
             values = [

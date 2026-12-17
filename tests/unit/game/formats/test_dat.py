@@ -898,3 +898,29 @@ def test_row_plan_maps_null_positions_before_collapsing_list_pointers(x64):
                 [],
                 None,
             ]
+
+
+@pytest.mark.parametrize("x64", [False, True])
+@pytest.mark.parametrize(
+    ("kind", "code", "value"),
+    [*test_data, ("float", "f", -16843010.0), ("double", "d", 4294967295.0)],
+)
+def test_packed_array_matches_wrapped_decoder(x64, kind, code, value):
+    table = TableSpec([Field("ref|list|" + kind, name="Numbers")])
+    spec = Specification(2, {"Main.dat": table})
+    header = struct.pack("<IQQ" if x64 else "<III", 1, 3, 8)
+    raw = header + dat.DAT_FILE_MAGIC_NUMBER + struct.pack("<3" + code, value, 0, value)
+    for wrapped in (True, False):
+        for deferred in (True, False):
+            reader = dat.Table(
+                "Main.dat", specification=spec, x64=x64, use_dat_value=wrapped, defer_cells=deferred
+            )
+            values = reader.read(raw)[0]["Numbers"]
+            assert values == [value, 0, value]
+            expected_type = bool if kind == "bool" else type(value)
+            assert all(type(v) is expected_type for v in values)
+            with (
+                nullcontext() if deferred else pytest.warns(UserWarning, match="Failed to cast"),
+                pytest.raises(struct.error, match="Truncated list Numbers in Main"),
+            ):
+                reader.read(raw[:-1])[0]["Numbers"]

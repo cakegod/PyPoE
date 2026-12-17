@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
+from PyPoE.game.formats.common import ParserWarning
 from PyPoE.game.formats.idl import IDLFile, IDLRecord
 
 cur_dir = os.path.split(os.path.realpath(__file__))[0]
@@ -108,10 +109,10 @@ class TestIDLFile:
         assert idl_file == [first]
 
     def test_read(self, idl_file, idl_records):
-        idl_file.read(idl_path)
+        with pytest.warns(ParserWarning, match="Malformed IDL line"):
+            idl_file.read(idl_path)
 
-        for i, record in enumerate(idl_file):
-            assert record == idl_records[i], "The records read should match the testing records."
+        assert idl_file == idl_records, "The records read should match the testing records."
 
     def test_write(self, idl_file, idl_records):
         for record in idl_records:
@@ -145,3 +146,11 @@ def test_local_binary_stream_lifetime_and_invalid_mutation(tmp_path, idl_records
     with pytest.raises(TypeError):
         data[:] = [idl_records[0], None]
     assert data == idl_records
+
+
+def test_malformed_lines_warn_and_keep_valid_records():
+    source = ('// comment\n"Art/A" "Tex/B.dds" 1 2 3 4\ngarbage\n').encode("utf-16")
+    file = IDLFile()
+    with pytest.warns(ParserWarning, match="Malformed IDL line 3"):
+        file.read(source)
+    assert file == [IDLRecord("Art/A", "Tex/B.dds", 1, 2, 3, 4)]

@@ -91,17 +91,17 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
             group: GraphGroup[Ref] = GraphGroup(x, y, group_id, flag)
             for _ in range(size):
                 key, radius, position, count = take(_NODE)
+                node = GraphGroupNode(group, resolve(key), radius, position, [], [])
                 if count > 1000:
                     if offset + _EDGE.size * count > len(data):
                         raise error(f"Truncated connections for passive {key}")
                     warnings.warn(f"Skipping {count} connections for passive {key}")
                     offset += _EDGE.size * count
-                    continue
-                node = GraphGroupNode(group, resolve(key), radius, position, [], [])
-                for _ in range(count):
-                    target, curve = take(_EDGE)
-                    node.connections.append(resolve(target))
-                    node.splines.append(curve)
+                else:
+                    for _ in range(count):
+                        target, curve = take(_EDGE)
+                        node.connections.append(resolve(target))
+                        node.splines.append(curve)
                 group.nodes.append(node)
             groups.append(group)
         self.unk = major, minor

@@ -1,0 +1,36 @@
+"""Tests for shared game file helpers."""
+
+import pytest
+
+from PyPoE.game.formats import common
+
+
+class MemoryNode(common.AbstractFileSystemNode):
+    @property
+    def data(self) -> bytes:
+        return b"payload"
+
+
+@pytest.mark.parametrize("name", ["../escape", "dir/file", "dir\\file", ".", "..", ""])
+def test_extract_to_rejects_unsafe_node_names(tmp_path, name):
+    node = MemoryNode(None, common.FILE_SYSTEM_TYPES.DISK, True, name)
+    with pytest.raises(ValueError, match="Unsafe file system node name"):
+        node.extract_to(str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()
+    assert not (tmp_path / "escape").exists()
+
+
+def test_extract_to_rejects_absolute_node_name(tmp_path):
+    node = MemoryNode(None, common.FILE_SYSTEM_TYPES.DISK, True, str(tmp_path / "escape"))
+    with pytest.raises(ValueError, match="Unsafe file system node name"):
+        node.extract_to(str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()
+    assert not (tmp_path / "escape").exists()
+
+
+def test_extract_to_writes_a_safe_tree(tmp_path):
+    root = MemoryNode(None, common.FILE_SYSTEM_TYPES.DISK, False, "root")
+    child = MemoryNode(root, common.FILE_SYSTEM_TYPES.DISK, True, "file.txt")
+    root.children["file.txt"] = child
+    root.extract_to(str(tmp_path / "out"))
+    assert (tmp_path / "out" / "root" / "file.txt").read_bytes() == b"payload"

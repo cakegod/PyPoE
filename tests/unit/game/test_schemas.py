@@ -184,3 +184,13 @@ def test_shared_field_identity_includes_its_reference_and_uniqueness():
     assert column("unique_ref", "Mods").unique
     assert column("ref", "Stats").key == "Stats.dat"
     assert column("refs", "Mods").type == "ref|list|ref|out"
+
+
+def test_patch_loader_accepts_tuples_and_rejects_malformed_builds():
+    current = load(version=VERSION.POE2)
+    assert load_for_poe2_patch((1, 0, 0, 4, 3)) is current
+    assert load_for_poe2_patch((1, 0, 0, 2, 6)) is current
+    assert load_for_poe2_patch((1, 0, 0, 1)) is load_for_poe2_patch("1.0.0.1")
+    for invalid in ((), (1,), (1, "0"), "nonsense", "1..0", 123):
+        with pytest.raises(ValueError, match="patch"):
+            load_for_poe2_patch(invalid)

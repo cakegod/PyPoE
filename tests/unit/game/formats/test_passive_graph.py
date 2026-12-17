@@ -73,3 +73,19 @@ def test_truncated_records_do_not_replace_the_last_tree():
         with pytest.raises(struct.error):
             graph.read(data[:end])
         assert graph.groups is groups
+
+
+def test_oversized_connection_count_keeps_the_node_but_skips_edges():
+    header = bytes((7, 8, 0)) + struct.pack("<I", 0)
+    group = struct.pack("<I", 1) + struct.pack("<ffIIbI", 2.5, -4.0, 1, 0, 0, 1)
+    node = struct.pack("<IIII", 12, 2, 3, 1001)
+    edges = struct.pack("<Ii", 34, -1) * 1001
+    graph = psg.PSGFile()
+    with pytest.warns(UserWarning, match="Skipping 1001 connections for passive 12"):
+        graph.read(header + group + node + edges)
+    assert graph.is_read
+    (decoded_group,) = graph.groups
+    (decoded_node,) = decoded_group.nodes
+    assert (decoded_node.passive_skill, decoded_node.radius, decoded_node.position) == (12, 2, 3)
+    assert decoded_node.connections == []
+    assert decoded_node.splines == []

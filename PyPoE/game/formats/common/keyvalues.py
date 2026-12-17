@@ -11,7 +11,9 @@ from PyPoE.game.formats.common import AbstractFile, ParserError, ParserWarning
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.storage.filesystem import FileSystem
 
-_HEADER = re.compile(r'^version (\d+)[\r\n]+(?:abstract[\r\n]+)?extends "([\w./]+)"')
+_HEADER = re.compile(
+    r'^version (?P<version>\d+)[\r\n]+(?:(?P<abstract>abstract)[\r\n]+)?extends "(?P<extends>[\w./]+)"'
+)
 _SECTION = re.compile(r"^(\w+)[\r\n]+^{([^}]*)^}", re.MULTILINE)
 _PAIR = re.compile(r'^\s*([^\s=]+)\s*=\s*("[^"]*"|\S+)\s*$', re.MULTILINE)
 
@@ -64,10 +66,12 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         parent_or_file_system: KeyValueFile | FileSystem | None = None,
         version: int | None = None,
         extends: str | None = None,
+        abstract: bool = False,
     ):
         super().__init__()
         self.version = version
         self.extends = extends
+        self.abstract = abstract
         self.parent = parent_or_file_system
 
     def __missing__(self, key: str) -> Section:
@@ -79,8 +83,9 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         if not (header := _HEADER.match(text)):
             raise ParserError(f"File is not a valid {type(self).__name__} file.")
         self.clear()
-        self.version = int(header[1])
-        self.extends = None if header[2] == "nothing" else header[2]
+        self.version = int(header["version"])
+        self.abstract = header["abstract"] is not None
+        self.extends = None if header["extends"] == "nothing" else header["extends"]
         for match in _SECTION.finditer(text, header.end()):
             section = self[match[1]]
             for key, value in _PAIR.findall(match[2]):
@@ -109,8 +114,11 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
             self[key].inherit(values)
 
     def _write(self, buffer):
-        """Write the effective settings, including inherited values."""
-        lines = [f"version {self.version}", f'extends "{self.extends or "nothing"}"']
+        """Write effective settings as a standalone file, including inherited values."""
+        lines = [f"version {self.version}"]
+        if self.abstract:
+            lines.append("abstract")
+        lines.append('extends "nothing"')
         for name, section in self.items():
             lines.extend(("", name, "{"))
             for key, value in section.items():

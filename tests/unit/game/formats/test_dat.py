@@ -802,6 +802,32 @@ def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(sizes):
         row["Pairs"]
 
 
+def test_fixed_width_scalar_group_zips_only_the_present_stats():
+    fields = [
+        Field("ref|list|int", name="Stats"),
+        Field("int", name="Stat1Value"),
+        Field("int", name="Stat2Value"),
+        Field("int", name="Stat3Value"),
+    ]
+    virtual = [
+        VirtualField("StatValues", ("Stat1Value", "Stat2Value", "Stat3Value")),
+        Zip("StatsZip", ("Stats", "StatValues")),
+    ]
+    spec = Specification(1, {"Main.dat": TableSpec(fields, virtual)})
+    spec.validate()
+    table = dat.Table("Main.dat", specification=spec)
+    row = dat.DatRecord(table, 0)
+    row.extend([[11, 22], 5, 7, 9])
+    assert list(row["StatsZip"]) == [(11, 5), (22, 7)]
+    empty = dat.DatRecord(table, 1)
+    empty.extend([[], 1, 2, 3])
+    assert list(empty["StatsZip"]) == []
+    overflow = dat.DatRecord(table, 2)
+    overflow.extend([[1, 2, 3, 4], 1, 2, 3])
+    with pytest.raises(ValueError, match=r"Main.dat.*row 2.*StatsZip.*unequal lengths"):
+        overflow["StatsZip"]
+
+
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
 def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(wrapped, deferred):

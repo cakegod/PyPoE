@@ -98,13 +98,21 @@ class AbstractFileSystemNode:
 
     def __getitem__(self, item: str) -> AbstractFileSystemNode:
         node = self
-        for part in filter(None, item.replace("\\", "/").lower().split("/")):
-            for child in node.children.values():
-                if child.name.lower() == part:
-                    node = child
-                    break
-            else:
+        for part in filter(None, item.replace("\\", "/").split("/")):
+            child = node.children.get(part)
+            if child is None:
+                folded = part.casefold()
+                child = next(
+                    (
+                        candidate
+                        for candidate in node.children.values()
+                        if candidate.name.casefold() == folded
+                    ),
+                    None,
+                )
+            if child is None:
                 raise FileNotFoundError(f"{self.get_path()}/{item} not found")
+            node = child
         return node
 
     @property

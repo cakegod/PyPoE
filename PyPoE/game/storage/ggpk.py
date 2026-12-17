@@ -253,7 +253,8 @@ class GGPKFile:
     def _entries(
         self, stream: ReadBuffer, directory: DirectoryRecord
     ) -> Iterator[tuple[int, Content]]:
-        # The last case-insensitive match wins. Traversal preserves disk order.
+        # Yield the last disk entry first so lookups (setdefault) keep the last
+        # match; directory walks reverse the stack again to follow disk order.
         for entry in reversed(directory.entries):
             if not self.lazy and entry.offset not in self.records:
                 continue
@@ -307,6 +308,8 @@ class GGPKFile:
                     raise ParserError("Repeated GGPK directory")
                 seen.add(directory.offset)
                 for entry_hash, record in self._entries(stream, directory):
+                    if record.name in node.children:
+                        continue
                     child = DirectoryNode(node, record, entry_hash)
                     node.children[record.name] = child
                     if child.is_directory:
@@ -330,7 +333,7 @@ class GGPKFile:
         removed = sorted(second.keys() - first.keys())
         changed = [key for key in sorted(first) if key in second and first[key] != second[key]]
         if out_file:
-            with open(out_file, "w") as stream:
+            with open(out_file, "w", encoding="utf-8") as stream:
                 stream.write("Diff between two ggpk files\n\n")
                 for header, paths in (
                     ("New files", new),

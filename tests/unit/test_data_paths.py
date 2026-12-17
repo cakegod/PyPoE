@@ -86,6 +86,23 @@ def test_explicit_build_ignores_local_overrides_and_never_uses_another_patch(
         )
 
 
+def test_poe1_discovery_rejects_a_poe2_ggpk_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
+    settings = discovery.Settings()
+    poe2 = tmp_path / "poe2"
+    (poe2 / "Data" / "Balance").mkdir(parents=True)
+    settings.option["ggpk_path"] = str(poe2)
+    monkeypatch.setattr(discovery, "poe1_installation", lambda *_: None)
+    with pytest.raises(FileNotFoundError, match="No local PoE 1 data found"):
+        discovery.resolve_data_root(poe2=False, settings=settings)
+
+    poe1 = tmp_path / "poe1"
+    poe1.mkdir()
+    settings.option["ggpk_path"] = str(poe1)
+    assert discovery.resolve_data_root(poe2=False, settings=settings) == poe1
+
+
 def test_poe1_only_checks_the_manifest_for_an_explicit_patch(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))

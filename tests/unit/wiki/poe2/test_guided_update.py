@@ -223,6 +223,25 @@ def test_publish_command_uses_windows_quoting(monkeypatch):
     )
 
 
+def test_keyring_context_does_not_misreport_with_body_errors(monkeypatch):
+    from contextlib import nullcontext
+
+    from PyPoE.support import bot_login
+    from PyPoE.support.bot_login import BotLogin
+
+    vault = Mock()
+    vault.get_password.return_value = "{}"
+    monkeypatch.setattr(bot_login, "_vault", lambda: nullcontext(vault))
+    with pytest.raises(ValueError, match="Saved login is invalid") as error:
+        BotLogin.READER.load()
+    assert "OS keyring" not in str(error.value)
+
+    vault.set_password.side_effect = RuntimeError("secret backend detail")
+    with pytest.raises(ValueError, match="OS keyring") as error:
+        BotLogin.READER.save("Reader@Preview", "test")
+    assert "secret backend detail" not in str(error.value)
+
+
 def test_unavailable_keyring_does_not_save(monkeypatch):
     import keyring
 

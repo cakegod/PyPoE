@@ -118,10 +118,32 @@ class FileSystem:
         """Merge the three sources for explicit directory walks."""
         root = FileSystemNode(None, FILE_SYSTEM_TYPES.ROOT, False, "", self)
 
-        def add(parent: FileSystemNode, name: str, source: FILE_SYSTEM_TYPES, is_file=False):
+        def add(
+            parent: FileSystemNode,
+            name: str,
+            source: FILE_SYSTEM_TYPES,
+            is_file=False,
+            *,
+            merge_case=False,
+        ):
             existing = parent.children.get(name)
-            if not is_file and isinstance(existing, FileSystemNode) and existing.is_directory:
-                return existing
+            if not is_file:
+                if (
+                    not (isinstance(existing, FileSystemNode) and existing.is_directory)
+                    and merge_case
+                ):
+                    existing = next(
+                        (
+                            child
+                            for child in parent.children.values()
+                            if isinstance(child, FileSystemNode)
+                            and child.is_directory
+                            and child.name.casefold() == name.casefold()
+                        ),
+                        None,
+                    )
+                if isinstance(existing, FileSystemNode) and existing.is_directory:
+                    return existing
             node = FileSystemNode(parent, source, is_file, name, self)
             parent.children[name] = node
             return node
@@ -143,7 +165,13 @@ class FileSystem:
             while pending:
                 directory, parent = pending.pop()
                 for child in reversed(directory.children.values()):
-                    node = add(parent, child.name, FILE_SYSTEM_TYPES.GGPK, child.is_file)
+                    node = add(
+                        parent,
+                        child.name,
+                        FILE_SYSTEM_TYPES.GGPK,
+                        child.is_file,
+                        merge_case=True,
+                    )
                     if child.is_directory:
                         pending.append((child, node))
 
@@ -151,7 +179,7 @@ class FileSystem:
             for record in self.index.directories.values():
                 parent = root
                 for name in filter(None, record.path.split("/")):
-                    parent = add(parent, name, FILE_SYSTEM_TYPES.BUNDLE)
+                    parent = add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, merge_case=True)
                 for name in record.files:
                     add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
 

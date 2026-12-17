@@ -66,6 +66,26 @@ def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path):
     assert report.read_text().endswith("Changed files\n\ndata/a\ndata/z\n")
 
 
+def test_archive_diff_writes_utf8_report(tmp_path):
+    new = _read({"é": b"1"})
+    old = _read({"a": b"1"})
+    report = tmp_path / "diff.txt"
+    new.diff(old, str(report))
+    assert "é\n" in report.read_bytes().decode("utf-8")
+
+
+def test_exact_duplicate_names_resolve_to_the_last_disk_entry(tmp_path):
+    raw = bytearray(_archive({"a": b"first", "b": b"second"}))
+    position = raw.find(b"b\x00\x00\x00")
+    assert position >= 0
+    raw[position : position + 4] = b"a\x00\x00\x00"
+    archive = GGPKFile()
+    archive.read(bytes(raw))
+    assert archive.file("a").extract().read() == b"second"
+    archive.build_directory()
+    assert archive["a"].data == b"second"
+
+
 def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path):
     compared = []
 
@@ -100,6 +120,20 @@ def test_joint_directory_keeps_case_distinct_parents(tmp_path):
         (file,) = root.children[name].files
         assert file.get_path() == f"{name}/{name}.txt"
         assert file.data == name.encode()
+    assert root["Data/Data.txt"].data == b"Data"
+    assert root["data/data.txt"].data == b"data"
+
+
+def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(tmp_path, monkeypatch):
+    (tmp_path / "Data").mkdir()
+    (tmp_path / "Data" / "local.txt").write_bytes(b"disk")
+    fs = FileSystem(str(tmp_path))
+    directories = {1: SimpleNamespace(path="data", files=["remote.txt"])}
+    monkeypatch.setattr(fs, "index", SimpleNamespace(directories=directories))
+    root = fs.build_directory()
+    assert root["Data/local.txt"].file_system_type is FILE_SYSTEM_TYPES.DISK
+    assert root["Data/remote.txt"].file_system_type is FILE_SYSTEM_TYPES.BUNDLE
+    assert "data" not in root.children
 
 
 def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):

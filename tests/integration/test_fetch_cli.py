@@ -1070,6 +1070,90 @@ def test_bundle_filenames_must_stay_inside_the_cache(name):
         cache_manifest.bundle_path(name)
 
 
+def test_download_failure_leaves_no_partial_file_and_wraps_errors(tmp_path, monkeypatch):
+    class ShortResponse:
+        length = 10
+
+        def __init__(self):
+            self.sent = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, size):
+            if self.sent:
+                return b""
+            self.sent = True
+            return b"short"
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", lambda *args, **kwargs: ShortResponse())
+    destination = tmp_path / "short.bundle.bin"
+    with pytest.raises(RuntimeError, match="Incomplete download"):
+        fetch.download("https://example.org/Bundles2/short.bundle.bin", destination)
+    assert not destination.exists()
+    assert not list(tmp_path.glob("*.part"))
+
+    class ResetResponse(ShortResponse):
+        length = None
+
+        def read(self, size):
+            raise ConnectionResetError("connection reset")
+
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", lambda *args, **kwargs: ResetResponse())
+    destination.write_bytes(b"old complete file")
+    with pytest.raises(RuntimeError, match=r"Could not download .*connection reset"):
+        fetch.download("https://example.org/Bundles2/short.bundle.bin", destination)
+    assert destination.read_bytes() == b"old complete file"
+    assert not list(tmp_path.glob("*.part"))
+
+
+def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_entries(tmp_path):
+    cache = tmp_path / "0.0.0"
+    index = cache / Index.PATH
+    index.parent.mkdir(parents=True)
+    index.write_bytes(b"index")
+    other = cache / "Bundles2" / "other.bundle.bin"
+    other.write_bytes(b"other")
+    files = {
+        Index.PATH: cache_manifest.FileDigest.from_file(index),
+        "Bundles2/other.bundle.bin": cache_manifest.FileDigest.from_file(other),
+    }
+    manifest_path = cache / "manifest.json"
+
+    cache_manifest.save_manifest(
+        manifest_path,
+        cache_manifest.CacheManifest(
+            fetch.PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "missing.bundle.bin"}
+        ),
+    )
+    assert cache_manifest.download_needed(cache)
+
+    save = cache_manifest.save_manifest(
+        manifest_path,
+        cache_manifest.CacheManifest(
+            fetch.PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "other.bundle.bin"}
+        ),
+    )
+    assert not cache_manifest.download_needed(cache)
+
+    malformed = cache_manifest.CacheManifest(
+        fetch.PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "../bad.bundle.bin"}
+    )
+    assert not cache_manifest.cache_is_valid(malformed, cache, ["Data/ItemClasses.datc64"])
+    cache_manifest.save_manifest(
+        manifest_path,
+        cache_manifest.CacheManifest(
+            fetch.PatchVersion("0.0.0"),
+            {**save.files, "../escape": files[Index.PATH]},
+            save.tables,
+        ),
+    )
+    assert cache_manifest.download_needed(cache)
+
+
 def test_download_supports_indexed_names_with_spaces(tmp_path, monkeypatch):
     from io import BytesIO
 

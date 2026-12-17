@@ -130,38 +130,12 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             return False
         return True
 
-    def _type_gem(self, infobox: dict, base_item_type):
-        try:
-            skill_gem = self.rr["SkillGems.dat64"].index["BaseItemTypesKey"][base_item_type.rowid]
-        except KeyError:
-            return False
-
-        result = []
-        for gem_effect in skill_gem["GemEffects"]:
-            copy = infobox.copy()
-            if self._gem_effect(copy, base_item_type, skill_gem, gem_effect):
-                result.append(copy)
-
-        return result
-
     def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_effect):
         parsed_args = self.parsed_args
         ge_name = gem_effect["Name"]
-        if "[DNT" in ge_name:
-            return False
-        if skill_gem["IsVaalVariant"]:
-            infobox["is_vaal_skill_gem"] = True
-            # Do not export transfigured Vaal skill gems
-            if gem_effect["ItemColor"] != constants.GEM_STYLES.DEFAULT:
-                return False
-        if skill_gem["VaalVariant_BaseItemTypesKey"]:
-            infobox["vaal_variant_id"] = game_id(skill_gem["VaalVariant_BaseItemTypesKey"])
-        if skill_gem["AwakenedVariant"]:
-            infobox["awakened_variant_id"] = game_id(
-                skill_gem["AwakenedVariant"]["BaseItemTypesKey"]
-            )
-        if skill_gem["RegularVariant"]:
-            infobox["regular_variant_id"] = game_id(skill_gem["RegularVariant"]["BaseItemTypesKey"])
+        for kind in ("Awakened", "Regular"):
+            if variant := skill_gem[kind + "Variant"]:
+                infobox[kind.lower() + "_variant_id"] = game_id(variant["BaseItemTypesKey"])
         if ge_name:
             # A gem effect with a given name indicates that this gem is a variant
             # derived from the base gem. These include transfigured skill gems.
@@ -175,80 +149,63 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         # Skill IDs
         primary_ge = gem_effect["GrantedEffect"]
         infobox["skill_id"] = game_id(primary_ge)
-        if gem_effect["GrantedEffectHardmode"]:
-            infobox["ruthless_skill_id"] = game_id(gem_effect["GrantedEffectHardmode"])
-        if gem_effect["GrantedEffect2"]:
-            infobox["secondary_skill_id"] = game_id(gem_effect["GrantedEffect2"])
-        if gem_effect["GrantedEffect2Hardmode"]:
-            infobox["ruthless_secondary_skill_id"] = game_id(gem_effect["GrantedEffect2Hardmode"])
+        for source, target in (
+            ("GrantedEffectHardmode", "ruthless_skill_id"),
+            ("GrantedEffect2", "secondary_skill_id"),
+            ("GrantedEffect2Hardmode", "ruthless_secondary_skill_id"),
+        ):
+            if skill := gem_effect[source]:
+                infobox[target] = game_id(skill)
 
-        # Level requirements
-        ge_per_lvl = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")[primary_ge]
-        # The level requirement is a float, so we need to cast it to int
-        infobox["required_level"] = int(ge_per_lvl[0]["PlayerLevelReq"])
-        for i, row in enumerate(ge_per_lvl):
-            # Issue warning if level requirement is not a whole number
-            if row["PlayerLevelReq"] % 1 != 0:
+        levels = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")[primary_ge]
+        requirements = [row["PlayerLevelReq"] for row in levels]
+        infobox["required_level"] = int(requirements[0])
+        for level, required in enumerate(requirements, 1):
+            if required % 1:
                 console(
-                    f"{game_id(primary_ge)} level requirement for level {i} is {row['PlayerLevelReq']}",
+                    f"{game_id(primary_ge)} level requirement for level {level} is {required}",
                     msg=Msg.warning,
                 )
-            req_lvl = int(row["PlayerLevelReq"])
-            infobox["level%s_level_requirement" % (i + 1)] = req_lvl
+            infobox[f"level{level}_level_requirement"] = int(required)
 
-        # Experience
-        exp_type = skill_gem["ItemExperienceType"]
-        exp_per_lvl = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")[
-            exp_type
-        ]
-        max_level = 1
-        if len(exp_per_lvl) > 0:
-            for i, row in enumerate(exp_per_lvl):
-                infobox["level%s_experience" % (i + 1)] = row["Experience"]
-                max_level = row["ItemCurrentLevel"]
-        else:
+        experience = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")
+        rows = experience.get(skill_gem["ItemExperienceType"], ())
+        name = ge_name or base_item_type["Name"]
+        if not rows:
             console(
-                'No experience progression found for "%s" - assuming max level 1'
-                % (ge_name or base_item_type["Name"]),
+                f'No experience progression found for "{name}" - assuming max level 1',
                 msg=Msg.warning,
             )
+        for level, row in enumerate(rows, 1):
+            infobox[f"level{level}_experience"] = row["Experience"]
 
-        # Attribute requirements
-        if game_id(base_item_type["ItemClassesKey"]) == "Active Skill Gem":
-            gtype = GemTypes.active
-        elif game_id(base_item_type["ItemClassesKey"]) == "Support Skill Gem":
-            gtype = GemTypes.support
-        attr_weights = {
-            "strength": skill_gem["StrengthRequirementPercent"],
-            "dexterity": skill_gem["DexterityRequirementPercent"],
-            "intelligence": skill_gem["IntelligenceRequirementPercent"],
-        }
-        # max_level+1 for being able to corrupt gems to +1 level
-        for i in range(0, max_level + 1):
-            prefix = "level%s_" % (i + 1)
-            for k, v in attr_weights.items():
+        # Corruption can raise the gem one level past the experience cap.
+        cap = rows[-1]["ItemCurrentLevel"] if rows else 1
+        if len(requirements) <= cap:
+            console(
+                f'Missing level requirements for skill gem "{name}" - Item will be skipped',
+                msg=Msg.warning,
+            )
+            return False
+        gtype = GemTypes.active if infobox["class_id"] == "Active Skill Gem" else GemTypes.support
+        weights = item_fields.gem_weights(skill_gem)
+        for level, required in enumerate(requirements[: cap + 1], 1):
+            for attr, weight in weights.items():
+                if not weight:
+                    continue
                 try:
-                    infobox[f"{prefix}{k}_requirement"] = gem_stat_requirement(
-                        level=infobox[prefix + "level_requirement"],
-                        gtype=gtype,
-                        multi=v,
-                    )
-                except ValueError as e:
-                    warnings.warn(str(e))
-                except KeyError:
-                    console(
-                        'Missing level requirements for skill gem "%s" - Item will be skipped'
-                        % (ge_name or base_item_type["Name"]),
-                        msg=Msg.warning,
-                    )
-                    return False
+                    value = gem_stat_requirement(int(required), gtype, weight)
+                except ValueError as exc:
+                    warnings.warn(str(exc))
+                else:
+                    infobox[f"level{level}_{attr}_requirement"] = value
 
         if active := primary_ge["ActiveSkill"]:
             self._export_skill_icon(active, parsed_args, fallback=lambda: base_item_type["Name"])
 
         # Used later for shading the gem icon
         if parsed_args.store_images:
-            infobox["primary_attribute"] = gem_effect["GrantedEffect"]["Attribute"]
+            infobox["primary_attribute"] = primary_ge["Attribute"]
             infobox["gem_style"] = gem_effect["ItemColor"]
 
         return True
@@ -582,8 +539,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                 "Staff",
             ),
         ),
-        "Active Skill Gem": (_type_gem,),
-        "Support Skill Gem": (_type_gem,),
+        **dict.fromkeys(GEM_CLASSES, (ItemBuilder._type_gem,)),
         **dict.fromkeys(
             (
                 "Currency",

@@ -7,6 +7,7 @@ from PyPoE.export.draft import item_identity
 from PyPoE.game.constants.poe1 import GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import Artwork, by_id, decode_dds
+from PyPoE.wiki.item_fields import gem_effects
 from PyPoE.wiki.poe1 import GEM_CLASSES
 from PyPoE.wiki.poe1.incursion import room_image
 from PyPoE.wiki.poe1.items import (
@@ -34,15 +35,11 @@ def skill_art(effect, fields, fallback: str) -> Iterator[Artwork]:
 def _gem(rr, item, skill):
     gems = rr["SkillGems.dat64"]
     gems.ensure_index("BaseItemTypesKey")
+    rows = gems.index["BaseItemTypesKey"].get(item.rowid, ())
     matches = [
         effect
-        for gem in gems.index["BaseItemTypesKey"].get(item.rowid, ())
-        for effect in gem["GemEffects"]
-        if effect
-        and effect["GrantedEffect"]
-        and game_id(effect["GrantedEffect"]) == skill
-        and (not gem["IsVaalVariant"] or effect["ItemColor"] == GEM_STYLES.DEFAULT)
-        and "[DNT" not in (effect["Name"] or "")
+        for _, effect in gem_effects(rows, GEM_STYLES.DEFAULT, strict=False)
+        if game_id(effect["GrantedEffect"]) == skill
     ]
     if len(matches) != 1:
         raise ValueError(f"No unique client gem variant for {skill!r}")

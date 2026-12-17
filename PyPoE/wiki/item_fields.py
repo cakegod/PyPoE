@@ -1,7 +1,8 @@
 """Ordered item component fields, independent of each game's DAT joins."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 
+from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.columns import Column, ColumnMap, positive
 from PyPoE.wiki.game_id import game_id
 
@@ -62,3 +63,30 @@ def currency(directions: Callable[[str], str] | None = None) -> ColumnMap:
         Column("Directions", "help_text", directions, when=bool),
         Column("CurrencyTab_StackSize", "stack_size_currency_tab", when=positive),
     )
+
+
+def gem_effects(
+    gems: Iterable[DatRecord], default_style: int | None, *, strict: bool = True
+) -> Iterator[tuple[DatRecord, DatRecord]]:
+    """Only the default Vaal colour has a draft. Source inspection can include all colours."""
+    for gem in gems:
+        for effect in gem["GemEffects"]:
+            if effect is None or effect["GrantedEffect"] is None:
+                if strict:
+                    raise ValueError("Unresolved gem variant or granted effect")
+                continue
+            if "[DNT" in (effect["Name"] or ""):
+                continue
+            if (
+                default_style is None
+                or not gem["IsVaalVariant"]
+                or effect["ItemColor"] == default_style
+            ):
+                yield gem, effect
+
+
+def gem_weights(gem) -> dict[str, int]:
+    return {
+        name.lower(): gem[name + "RequirementPercent"]
+        for name in ("Strength", "Dexterity", "Intelligence")
+    }

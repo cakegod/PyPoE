@@ -1,5 +1,6 @@
 """Only matching names require resolving item classes and exclusion rules."""
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe2.item_constants import EXCLUSIONS
 from PyPoE.wiki.poe2.items import ItemsParser
 
@@ -43,3 +44,12 @@ def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(monkeypa
     monkeypatch.setattr(parser, "rr", {"BaseItemTypes.dat64": french})
     assert parser._items_named(parser.rr, "Alpha") == [second]
     assert french.builds == 1
+
+
+def test_gem_visibility_belongs_to_the_current_export():
+    builder = object.__new__(ItemsParser)
+    gem = {"Id": "Example", "Name": "Gem", "ItemClass": {"Id": "Active Skill Gem"}}
+    for include in (False, True, False):
+        options = BuilderOptions(game=2, include_gems=include)
+        expected = [gem] if include else []
+        assert list(builder._visible([gem], options)) == expected

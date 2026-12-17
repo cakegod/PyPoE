@@ -8,6 +8,7 @@ from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.support.names import checked_local_name, id_words, suggestion
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.item_fields import gem_effects
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
@@ -72,24 +73,12 @@ def _indexed(rr: RelationalReader, table: str, column: str, value: object) -> tu
     return tuple(reader.index[column].get(value, ()))
 
 
-def renders_gem_style(gem: DatRecord, variant: DatRecord) -> bool:
-    """Vaal gems have a draft only for their default item colour."""
-    return not gem["IsVaalVariant"] or variant["ItemColor"] == GEM_STYLES.DEFAULT
-
-
 def gem_variants(
     rr: RelationalReader, base: DatRecord, *, include_unrendered: bool = False
 ) -> tuple[DatRecord, ...]:
     found = rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ())
-    return tuple(
-        v
-        for entry in found
-        for v in entry["GemEffects"]
-        if v is not None
-        and v["GrantedEffect"] is not None
-        and "[DNT" not in v["Name"]
-        and (include_unrendered or renders_gem_style(entry, v))
-    )
+    style = None if include_unrendered else GEM_STYLES.DEFAULT
+    return tuple(effect for _, effect in gem_effects(found, style, strict=False))
 
 
 def _gem_choices(

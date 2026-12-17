@@ -24,7 +24,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     compact_gem,
     gem_name,
 )
-from PyPoE.wiki.poe2.gems.source import gem_names, renders_gem_style
+from PyPoE.wiki.poe2.gems.source import gem_names
 from PyPoE.wiki.poe2.item_constants import (
     DRAFT_SUFFIXES,
     DROP_LEVEL_BY_ID,
@@ -139,58 +139,20 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     _description = _keywords = staticmethod(parser.process_keywords)
     _titles = TITLES
     _exclusions = EXCLUSIONS
+    _with_gems = EXCLUSIONS.allowing(GEM_CLASSES)
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._parsed_args = None
-        # Keep gems out of bulk runs, but allow an explicitly requested gem's Item template.
-        if getattr(kwargs.get("parsed_args"), "include_gems", False):
-            self._exclusions = self._exclusions.allowing(GEM_CLASSES)
-
-    def _skill_gem(self, infobox: dict, base_item_type):
-        gems = self.rr["SkillGems.dat64"].index["BaseItemType"].get(base_item_type.rowid)
-        if not gems:
-            return False
-
-        result = []
-        for skill_gem in gems:
-            for gem_type in skill_gem["GemEffects"]:
-                if gem_type is None or gem_type["GrantedEffect"] is None:
-                    continue
-                copy = infobox.copy()
-                if self._skill_gem_type(copy, base_item_type, skill_gem, gem_type):
-                    result.append(copy)
-
-        return result
-
-    def _skill_gem_type(self, infobox: dict, base_item_type, skill_gem, gem_type):
+    def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_type):
         name = gem_type["Name"]
-        if "[DNT" in name or not renders_gem_style(skill_gem, gem_type):
-            return False
-        if skill_gem["IsVaalVariant"]:
-            infobox["is_vaal_skill_gem"] = True
-        if skill_gem["VaalVariant_BaseItemType"]:
-            infobox["vaal_variant_id"] = game_id(skill_gem["VaalVariant_BaseItemType"])
         infobox["name"] = gem_name(name or base_item_type["Name"])
         if name:
             infobox["base_item_id"] = infobox.pop("metadata_id")
 
-        # SkillGems.dat
-        attr_map = {
-            "strength": skill_gem["StrengthRequirementPercent"],
-            "dexterity": skill_gem["DexterityRequirementPercent"],
-            "intelligence": skill_gem["IntelligenceRequirementPercent"],
-        }
-        try:
-            attr_weight = 100 / (
-                attr_map["strength"] + attr_map["dexterity"] + attr_map["intelligence"]
-            )
-        except ZeroDivisionError:
-            attr_weight = 1
-        for k, v in attr_map.items():
-            percent = math.floor(v * attr_weight)
-            if percent > 0:
-                infobox[k + "_percent"] = percent
+        weights = item_fields.gem_weights(skill_gem)
+        total = sum(weights.values())
+        scale = 100 / total if total else 1
+        for attr, weight in weights.items():
+            if (percent := math.floor(weight * scale)) > 0:
+                infobox[attr + "_percent"] = percent
 
         infobox["gem_tags"] = parser.strip_keywords(
             ", ".join([gt["Name"] for gt in gem_type["GemTags"] if gt["Name"]])
@@ -206,15 +168,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         if additional:
             infobox["additional_skill_ids"] = ", ".join(game_id(a) for a in additional)
 
-        max_level = 20
-
-        # Active skills descriptions come from ActiveSkill.dat
         if ge["IsSupport"]:
-            max_level = 1
-
-            self.rr["SupportGems.dat64"].ensure_index("SkillGem")
-
-            support = self.rr["SupportGems.dat64"].index["SkillGem"].get(skill_gem.rowid, ())
+            support = self._index_for("SupportGems.dat64", "SkillGem").get(skill_gem.rowid)
             if support:
                 support_gem = support.only()
                 infobox["support_gem_category"] = ", ".join(
@@ -246,7 +201,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 infobox=primary,
                 parsed_args=self._parsed_args,
                 msg_name=base_item_type["Name"],
-                max_level=max_level,
+                max_level=1 if ge["IsSupport"] else 20,
                 skill_gem=skill_gem,
                 gem_effect=gem_type,
                 evidence=evidence,
@@ -256,8 +211,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         if sources is not None:
             sources[game_id(gem_type)] = evidence
 
-        for k, v in primary.items():
-            infobox[k] = v
+        infobox.update(primary)
 
         return True
 
@@ -631,9 +585,9 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             (_type_inherent_skill, _type_level),
         ),
         "Sceptre": (_type_inherent_skill, _type_level, _type_spirit),
-        "Active Skill Gem": (_skill_gem,),
-        "Meta Skill Gem": (_skill_gem,),
-        "Support Skill Gem": (_type_level, _skill_gem),
+        "Active Skill Gem": (ItemBuilder._type_gem,),
+        "Meta Skill Gem": (ItemBuilder._type_gem,),
+        "Support Skill Gem": (_type_level, ItemBuilder._type_gem),
         **dict.fromkeys(UNCUT_GEM_CLASSES, (_type_uncutgem,)),
         **dict.fromkeys(
             (
@@ -741,6 +695,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return compact_gem(fields)
 
     def _visible(self, items, options):
+        # A builder may serve multiple requests with different gem filters.
+        self._exclusions = self._with_gems if options.include_gems else EXCLUSIONS
         return _visible_items(
             items,
             self._exclusions,

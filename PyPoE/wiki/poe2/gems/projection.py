@@ -9,8 +9,10 @@ from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.export.options import BuilderOptions
+from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.item_fields import gem_effects
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.checks import (
     finding_label,
@@ -31,7 +33,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     decode_gem,
     gem_name,
 )
-from PyPoE.wiki.poe2.gems.source import gem_name_matches, renders_gem_style, select_gem
+from PyPoE.wiki.poe2.gems.source import gem_name_matches, select_gem
 
 
 @dataclass(slots=True)
@@ -58,16 +60,11 @@ class GemBuild:
 def source_variants(gems: Iterable[DatRecord]) -> dict[str, tuple[DatRecord, DatRecord]]:
     """Key selectable source rows by variant, never by display name or granted effect."""
     variants: dict[str, tuple[DatRecord, DatRecord]] = {}
-    for gem in gems:
-        for variant in gem["GemEffects"]:
-            if variant is None or variant["GrantedEffect"] is None:
-                raise ValueError("Unresolved gem variant or granted effect")
-            if "[DNT" in variant["Name"] or not renders_gem_style(gem, variant):
-                continue
-            key = game_id(variant)
-            if key in variants:
-                raise ValueError(f"Ambiguous source variant {key}")
-            variants[key] = (gem, variant)
+    for gem, variant in gem_effects(gems, GEM_STYLES.DEFAULT):
+        key = game_id(variant)
+        if key in variants:
+            raise ValueError(f"Ambiguous source variant {key}")
+        variants[key] = (gem, variant)
     return variants
 
 

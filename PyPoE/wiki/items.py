@@ -19,7 +19,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, project
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.model import Record
+from PyPoE.wiki.model import POE1, POE2, Record
 from PyPoE.wiki.numeric import OMITTED_ZERO
 from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import ItemExclusions, Row, TableSelection, filter_ids
@@ -97,8 +97,8 @@ def _component(
     return apply
 
 
-poe1_component = partial(_component, key="BaseItemTypesKey", single=False)
-poe2_component = partial(_component, key="BaseItemType", single=True)
+poe1_component = partial(_component, key=POE1.base_item, single=False)
+poe2_component = partial(_component, key=POE2.base_item, single=True)
 
 
 def equipment(
@@ -395,6 +395,29 @@ class ItemBuilder(TableSelection, WikiParser):
         for i, mod in enumerate(item[schema.implicits], 1):
             fields[f"implicit{i}"] = game_id(mod)
         return definition
+
+    def _type_gem(self, fields, item):
+        key = self.schema.base_item
+        gems = self._index_for("SkillGems.dat64", key).get(item.rowid)
+        if not gems:
+            return False
+        if self.game == 1 and len(gems) != 1:
+            raise ValueError(f"Multiple SkillGems rows for {game_id(item)}")
+
+        variants = []
+        style = self._constants.GEM_STYLES.DEFAULT
+        for gem, effect in item_fields.gem_effects(gems, style, strict=self._strict_items):
+            variant = fields.copy()
+            if gem["IsVaalVariant"]:
+                variant["is_vaal_skill_gem"] = True
+            if vaal := gem["VaalVariant_" + key]:
+                variant["vaal_variant_id"] = game_id(vaal)
+            if self._gem_effect(variant, item, gem, effect):
+                variants.append(variant)
+        return variants
+
+    def _gem_effect(self, fields, item, gem, effect, /):
+        raise NotImplementedError
 
     def _visible(self, items, options):
         raise NotImplementedError

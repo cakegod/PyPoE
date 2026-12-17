@@ -19,10 +19,8 @@ from typing import (
     Generic,
     Literal,
     NamedTuple,
-    NewType,
     Protocol,
     TypeAlias,
-    TypedDict,
     TypeVar,
     Union,
     cast,
@@ -54,7 +52,6 @@ __all__ = [
 
 DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
 
-ColumnIndex = NewType("ColumnIndex", int)
 ColumnName: TypeAlias = FieldName
 RelationColumns: TypeAlias = Mapping[str, Collection[ColumnName]]
 CellValue: TypeAlias = int | float | str | bool | None
@@ -139,6 +136,7 @@ class _RowPlan(NamedTuple):
     columns: tuple[_ColumnCast, ...]
     pointers: tuple[_ColumnCast, ...]
     nullable: tuple[int, ...]
+    positions: MappingProxyType[str, int]
     aliases: Mapping[str, str]
 
 
@@ -177,18 +175,10 @@ def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
         tuple(columns),
         tuple(slot for slot in columns if slot.cast.kind is not CastType.VALUE),
         tuple(nullable),
+        MappingProxyType({name: i for i, name in enumerate(table.fields)}),
         MappingProxyType(table.aliases(file_name)),
     )
     return plans[x64]
-
-
-class ColumnInfo(TypedDict):
-    """Layout information of a single column of a table."""
-
-    index: ColumnIndex
-    """Position of the column within a row."""
-    section: SpecField
-    """Specification field the column was read with."""
 
 
 @dataclass(slots=True, eq=False, repr=False)
@@ -284,12 +274,6 @@ def _unwrap(value):
     return value.get_value() if isinstance(value, DatValue) else value
 
 
-class ColumnInfoAccessor(Protocol):
-    """The part of a column layout a record reads."""
-
-    def __getitem__(self, key: Literal["index"], /) -> ColumnIndex: ...
-
-
 class DatRecordParent(Protocol):
     """The reader surface a DatRecord depends on."""
 
@@ -297,7 +281,7 @@ class DatRecordParent(Protocol):
     def file_name(self) -> str: ...
 
     @property
-    def table_columns(self) -> Mapping[str, ColumnInfoAccessor]: ...
+    def table_columns(self) -> Mapping[str, int]: ...
 
     @property
     def specification(self) -> TableSpec: ...
@@ -323,7 +307,7 @@ class DatRecord(list, Generic[_Parent]):
             return self._cell(item)
         column = self.parent.table_columns.get(item)
         if column is not None:
-            value = self._cell(column["index"])
+            value = self._cell(column)
             return value.get_value() if isinstance(value, DatValue) else value
         return self._virtual(item)
 
@@ -360,7 +344,7 @@ class DatRecord(list, Generic[_Parent]):
         """Read a physical field without following links. Binary sources require deferred cells."""
         if isinstance(self.parent, Table) and self.parent.file_length:
             key = self.parent._aliases.get(key, key)
-            return _unwrap(self._read_cell(self.parent, self.parent.table_columns[key]["index"]))
+            return _unwrap(self._read_cell(self.parent, self.parent.table_columns[key]))
         # Hand-built rows have no backing bytes.
         return self[key]
 
@@ -498,7 +482,7 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
         self.table = table
         self.name = name
         self.entries: dict[IndexKey, int | IndexResult] = {}
-        slot = table._plan.columns[table.table_columns[name]["index"]]
+        slot = table._plan.columns[table.table_columns[name]]
         multiple = is_list_field_type(slot.field.type)
         for i in range(table.table_rows):
             value = _unwrap(table.raw_cell(i, slot.column))
@@ -539,7 +523,7 @@ class _LazyIndexes(dict[ColumnName, IndexMap]):
         self.table = table
 
     def __missing__(self, name: str) -> IndexMap:
-        if self.table._aliases.get(name, name) not in self.table.columns_unique:
+        if self.table._aliases.get(name, name) not in self.table.specification.columns_unique:
             raise KeyError(name)
         self.table.build_index(name)
         return self[name]
@@ -591,27 +575,18 @@ class Table(ReprMixin):
                 SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
                 'No specification for "%s"' % file_name,
             )
-        self.constants = specification.constants
         self.specification: TableSpec = specification[table_key(file_name)]
 
         plan = self._plan = _row_plan(self.specification, file_name, x64)
-        self.table_columns: dict[ColumnName, ColumnInfo] = {
-            name: {"index": ColumnIndex(i), "section": field}
-            for i, (name, field) in enumerate(self.specification.fields.items())
-        }
+        self.table_columns = plan.positions.copy()
         self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.cast_size = plan.row.size
         self._blank_row = [_UNREAD] * len(plan.columns) if defer_cells else []
-        self.columns = self.specification.columns
-        self.columns_all = self.specification.columns_all
-        self.columns_zip = self.specification.columns_zip
-        self.columns_data = self.specification.columns_data
-        self.columns_unique = self.specification.columns_unique
         self._aliases = plan.aliases
 
     def column_cast(self, name: str) -> Cast:
         """Return the physical decoder, including the selected pointer width."""
-        return self._plan.columns[self.table_columns[name]["index"]].cast
+        return self._plan.columns[self.table_columns[name]].cast
 
     @cached_property
     def table_data(self) -> list[DatRecord]:
@@ -652,7 +627,7 @@ class Table(ReprMixin):
 
     def _index_columns(self, column: str | Iterable[str] | None) -> Iterable[str]:
         if column is None:
-            return self.columns_unique
+            return self.specification.columns_unique
         if isinstance(column, str):
             return (column,)
         if not isinstance(column, Iterable):
@@ -664,7 +639,7 @@ class Table(ReprMixin):
         columns = {self._aliases.get(name, name) for name in self._index_columns(column)}
         for name in columns:
             # Unique keys are original IDs, even after following a relation.
-            if self.auto_build_index == "lazy" and name in self.columns_unique:
+            if self.auto_build_index == "lazy" and name in self.specification.columns_unique:
                 self.index[name] = _RowIndex(self, name)
                 continue
             lookup = defaultdict(partial(IndexResult, self, name))
@@ -691,10 +666,15 @@ class Table(ReprMixin):
             return
         column = self.table_columns.get(name)
         # Unique indexes are keyed by the original client IDs, not resolved rows.
-        if not column or name in self.columns_unique or not self._defer_cells or self.use_dat_value:
+        if (
+            column is None
+            or name in self.specification.columns_unique
+            or not self._defer_cells
+            or self.use_dat_value
+        ):
             self.ensure_index(name)
             return
-        slot = self._plan.columns[column["index"]]
+        slot = self._plan.columns[column]
         if (
             slot.column not in self.deferred_relations
             or slot.cast.kind is not CastType.VALUE
@@ -1077,7 +1057,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                 if spec.key and included is not None and name not in included:
                     continue
                 self.specification.validate_relation(file_name, spec)
-                index = reader.table_columns[name]["index"]
+                index = reader.table_columns[name]
                 if self._defer_relations:
                     reader.deferred_relations[index] = partial(
                         self._deferred_value, file_name, spec

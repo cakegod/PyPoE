@@ -2,7 +2,7 @@
 
 from collections import OrderedDict
 
-from PyPoE.game.formats.dat import ColumnIndex, DatRecord
+from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.poe2.items import ItemsParser
 
@@ -29,7 +29,7 @@ class _Record(dict):
 
 class _SpiritParent:
     file_name = "ItemSpirit.dat64"
-    table_columns = {"SpiritGranted": {"index": ColumnIndex(0)}}
+    table_columns = {"SpiritGranted": 0}
     specification = TableSpec()
 
 

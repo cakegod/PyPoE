@@ -144,7 +144,7 @@ def test_mod_row_export_only_reads_selected_ids(
     raw_cell = Table.raw_cell
 
     def track(reader, rowid, column):
-        if reader.file_name in ids and column == reader.table_columns["Id"]["index"]:
+        if reader.file_name in ids and column == reader.table_columns["Id"]:
             ids[reader.file_name].add(rowid)
         return raw_cell(reader, rowid, column)
 

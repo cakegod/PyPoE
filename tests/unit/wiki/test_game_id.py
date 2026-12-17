@@ -1,6 +1,6 @@
 import pytest
 
-from PyPoE.game.formats.dat import ColumnIndex, DatRecord
+from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.game_id import game_id
@@ -9,7 +9,7 @@ from PyPoE.wiki.selection import filter_ids
 
 class _Parent:
     file_name = "Test.dat64"
-    table_columns = {"Id": {"index": ColumnIndex(0)}}
+    table_columns = {"Id": 0}
     specification = TableSpec()
 
 

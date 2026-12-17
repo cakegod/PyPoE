@@ -42,6 +42,18 @@ from PyPoE.wiki.poe2.item_constants import (
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 
+def _item_conditions(ids, values):
+    # An individual augment or a complete essence mod is neither a gem nor
+    # the weapon it can be applied to. Only its own damage override applies.
+    for stat, flag in (
+        ("local_physical_damage_+%", "local_weapon_no_physical_damage"),
+        ("base_number_of_crossbow_bolts", "quality_display_base_number_of_crossbow_bolts_is_gem"),
+    ):
+        if stat in ids and flag not in ids:
+            ids.append(flag)
+            values.append(0)
+
+
 def _soulcore_type_id(value: object) -> object:
     return (
         game_id(cast(GameIdSource, value))
@@ -530,7 +542,12 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             if not desc:
                 for mod_key in ("Mod", "DisplayMod"):
                     if mod[mod_key]:
-                        stats = self._get_stats(mod=mod[mod_key])
+                        effect = mod[mod_key]
+                        ids, values = self._read_mod_stats(effect)
+                        kind = effect.get("ModType")
+                        if kind and ids == [game_id(s) for s in kind.get("Stat", ())]:
+                            _item_conditions(ids, values)
+                        stats = self._get_stats(ids, values, mod=effect)
                         desc = "<br>".join(stats)
                         break
 
@@ -563,6 +580,46 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         missing="ignore",
     )
 
+    def _augment_lines(self, links, amounts):
+        ids = [game_id(stat) for stat in links]
+        values = list(amounts)
+        if len(ids) != len(values) or len(set(ids)) != len(ids):
+            self._item_issue("Augment stat IDs and values have different lengths or duplicate IDs")
+            return []
+        dictionary = self.tc["stat_descriptions.csd"]
+        # A suffix increases both the suffix cap and the overall cap by one.
+        # The Fox Idol grants the effect and enables its display. Each paired
+        # effect is fully described by the first line only for equal unit flags.
+        if (
+            values == [1, 1]
+            and tuple(ids)
+            in {
+                ("local_maximum_suffixes_allowed_+", "local_maximum_mods_allowed_+"),
+                (
+                    "local_non_fox_idols_gain_additional_socketable_mods",
+                    "display_additional_socketable_mods_for_idols",
+                ),
+            }
+            and dictionary.describes(ids[0])
+            and not dictionary.describes(ids[1])
+        ):
+            lines = self._get_stats(ids[:1], values[:1], translation_file="stat_descriptions.csd")
+            if lines:
+                return lines
+        # This private Buckler effect has no client prose. Distinguish an
+        # editorial description from a visible, localized tooltip.
+        if (
+            self.lang == "English"
+            and ids == ["companions_gain_onslaught_when_you_parry"]
+            and values == [1]
+            and links[0].get("IsPublic") is False
+            and not dictionary.describes(ids[0])
+            and not dictionary.suppresses(ids[0])
+        ):
+            return ["[Companion|Companions] gain [Onslaught] when you [Parry] (Hidden)"]
+        _item_conditions(ids, values)
+        return self._get_stats(ids, values, translation_file="stat_descriptions.csd")
+
     def _type_soulcore_extra(self, infobox, base_item_type, soulcore):
         # Some have extra desc that is not in game
         if infobox.get("description"):
@@ -576,10 +633,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             for field, lines in (("Stats", ordinary), ("BondedStats", bonded)):
                 if not row[field]:
                     continue
-                stats = [game_id(stat) for stat in row[field]]
-                text = self._get_stats(
-                    stats, row[field + "Values"], translation_file="stat_descriptions.csd"
-                )
+                text = self._augment_lines(row[field], row[field + "Values"])
                 if text:
                     lines.append(f"{target}: {'<br>'.join(text)}")
 

@@ -1,8 +1,7 @@
 """Generated from poe-tool-dev/dat-schema."""
 
 from PyPoE.game.schemas.fields import Specification, VirtualField, table
-
-from .shared import shared_tables
+from PyPoE.game.schemas.shared import shared_tables
 
 _tables = shared_tables() | {
     "AchievementItemRewards.dat": table(

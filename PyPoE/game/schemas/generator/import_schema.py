@@ -202,7 +202,7 @@ def _module(game: int | None, tables: dict[str, str], *, shared: bool = False) -
         )
     header += imports + "Specification, VirtualField, table\n"
     if shared:
-        header += "from .shared import shared_tables\n\n"
+        header += "from PyPoE.game.schemas.shared import shared_tables\n\n"
         header += f"_tables = shared_tables() | {body}\n"
         body = "sorted(_tables.items())"
     return (

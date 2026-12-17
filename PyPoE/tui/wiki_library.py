@@ -49,14 +49,36 @@ def timestamp(folder: Path, field: str | None) -> str:
 CopyChoice = Path | Literal["live"] | None
 
 
+def _linked(path: Path) -> bool:
+    """Reject a selected folder and its direct parent, not higher ancestors.
+
+    Normal home paths can contain symlinks higher in the tree. The direct root
+    and parent are the local trust boundary used for copies and history.
+    """
+    return path.is_symlink() or path.parent.is_symlink()
+
+
+def _root_problem(
+    path: Path,
+    *,
+    allow_missing: bool,
+    link_message: str,
+    folder_message: str,
+) -> str | None:
+    if _linked(path):
+        return link_message
+    if (path.exists() and not path.is_dir()) if allow_missing else not path.is_dir():
+        return folder_message
+    return None
+
+
 def available_copy(path: Path | None, *, root: Path | None = None) -> bool:
     """A selected copy must still be a regular file in its own folder."""
     try:
         return bool(
             path
-            and not path.is_symlink()
-            and not path.parent.is_symlink()
-            and not (root and path.is_relative_to(root) and root.is_symlink())
+            and not _linked(path)
+            and not (root and path.is_relative_to(root) and _linked(root))
             and path.is_file()
         )
     except OSError:
@@ -134,13 +156,13 @@ class WikiCopies(_LibraryChoices[Path]):
             self.current = self.app.session.wiki_copy
         self.scan()
 
-    @staticmethod
-    def _root_problem(path: Path) -> str | None:
-        if path.is_symlink() or path.parent.is_symlink():
-            return "The copies folder cannot be a link. Choose a local folder."
-        if path.exists() and not path.is_dir():
-            return "The copies path is not a folder."
-        return None
+    def _root_problem(self, path: Path) -> str | None:
+        return _root_problem(
+            path,
+            allow_missing=True,
+            link_message="The copies folder cannot be a link. Choose a local folder.",
+            folder_message="The copies path is not a folder.",
+        )
 
     def collect_rows(self) -> None:
         self.root_problem = self._root_problem(self.root)
@@ -281,7 +303,7 @@ class WikiCopies(_LibraryChoices[Path]):
         try:
             if path is not None and not available_copy(path):
                 raise ValueError(f"{path} is missing or is a link.")
-            if self.root.is_symlink() or self.app.session.wiki_cache.parent.is_symlink():
+            if _linked(self.root):
                 raise ValueError(f"Choose a copy directory that is not a link: {self.root}")
             with self.status.activity(
                 "Checking imported pages" if path else "Downloading English pages", keys=self.keys
@@ -354,13 +376,13 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.reader = SelectionReader(self.actions, self.status)
         self.scan()
 
-    @staticmethod
-    def _root_problem(path: Path) -> str | None:
-        if path.is_symlink():
-            return "Choose a reports folder that is not a link."
-        if not path.is_dir():
-            return "Choose the reports folder containing game versions."
-        return None
+    def _root_problem(self, path: Path) -> str | None:
+        return _root_problem(
+            path,
+            allow_missing=False,
+            link_message="Choose a reports folder that is not a link.",
+            folder_message="Choose the reports folder containing game versions.",
+        )
 
     def collect_rows(self) -> None:
         self.kinds: dict[str, str] = {}
@@ -372,7 +394,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         available = comparisons(self.site.game)
         for report in self.root.glob("*/*/report.json"):
             folder = report.parent
-            if folder.is_symlink() or folder.parent.is_symlink():
+            if _linked(folder):
                 continue
             record = metadata(folder)
             mode = record.get("mode")

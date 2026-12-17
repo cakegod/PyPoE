@@ -353,6 +353,26 @@ async def test_history_rejects_symlinked_reports_root(shell, tmp_path):
         assert history.status.has_class("error") and "not a link" in str(history.status.content)
 
 
+async def test_history_rejects_symlinked_reports_parent(shell, tmp_path):
+    from PyPoE.tui.wiki_library import History
+
+    root = shell.session.reports
+    comparison(root, "original")
+    target = tmp_path / "target" / "reports"
+    comparison(target, "target")
+    linked = tmp_path / "linked parent"
+    linked.symlink_to(target.parent, target_is_directory=True)
+    history = History()
+
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(history)
+        await pilot.pause()
+        history.set_root(linked / target.name)
+        assert history.root == root
+        assert history.status.has_class("error") and "not a link" in str(history.status.content)
+        assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
+
+
 async def test_history_rejects_file_as_reports_root(shell, tmp_path):
     from PyPoE.tui.wiki_library import History
 
@@ -695,6 +715,20 @@ async def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
         await shell.workers.wait_for_complete()
         await pilot.pause()
         assert shell.screen is screen and not screen.status.display
+
+
+def test_wiki_cache_follows_selected_game_and_preserves_explicit_override(tmp_path, monkeypatch):
+    from PyPoE.tui.session import Session, Source
+
+    monkeypatch.chdir(tmp_path)
+    session = Session(offline=True)
+    assert session.wiki_cache.parent == tmp_path / "wiki-copies"
+    session.source = Source(game=1)
+    assert session.wiki_cache.parent == tmp_path / "wiki-copies" / "poewiki.net"
+    assert session.copies_root == session.wiki_cache.parent
+    explicit = tmp_path / "revisions.sqlite"
+    session.wiki_cache = explicit
+    assert session.wiki_cache == explicit and session.copies_root == tmp_path
 
 
 def wiki_copy(session, name="saved"):

@@ -145,7 +145,6 @@ class ModParser(ModBuilder, parser.BaseParser):
         if isinstance(domain, MOD_DOMAIN) and domain >= MOD_DOMAIN.REFORGED:
             infobox["domain_name"] = domain.name.replace("_", " ").title()
 
-        columns = mod.keys()
         buff_stats = self._grants(mod, infobox, dict.fromkeys(self._skills(mod)))
         # The wiki stores numeric slots independently of tooltip lines.
         # Keep zero and buff-owned ranges in source order; never present
@@ -163,7 +162,7 @@ class ModParser(ModBuilder, parser.BaseParser):
                     inactive[i] = low, high
                 continue
             stat = game_id(link)
-            if "IsPublic" not in link.keys() or link["IsPublic"] is not False:  # noqa: SIM118
+            if link.get("IsPublic") is not False:
                 public.add(stat)
             # Module:Util stops at the first missing ordinal.
             last_link = i
@@ -217,7 +216,8 @@ class ModParser(ModBuilder, parser.BaseParser):
             record.issues.append("Client marks the modifier as unfinished or unused")
         if "<Monster Mod>" in text:
             record.issues.append("Client description has an unresolved monster modifier")
-        if mod["Level"] < 0 or ("MaxLevel" in columns and mod["MaxLevel"] < mod["Level"]):
+        level = mod["Level"]
+        if level < 0 or mod.get("MaxLevel", level) < level:
             record.issues.append("Invalid modifier level range")
         if (
             not complete

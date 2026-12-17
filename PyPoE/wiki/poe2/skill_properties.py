@@ -33,7 +33,7 @@ def section_critical_chance(
 ) -> str:
     """Child crit fields are offsets from the corresponding parent level."""
     for key in ("SpellCritChance", "AttackCritChance"):
-        if key not in rows[0].keys() or not (rows[0][key] or rows[-1][key]):  # noqa: SIM118 - DatRecord iterates values
+        if not (rows[0].get(key) or rows[-1].get(key)):
             continue
         label = _text(strings, "ItemDisplaySkillGemCriticalStrikeChance")
         if not label or not parents[0] or not parents[-1]:
@@ -84,10 +84,9 @@ def effect_properties(
                 add("ManaCost", cost["FormatText"].replace("{0}", amount))
         if command:
             return lines
-        if "CostMultiplier" in low.keys():  # noqa: SIM118 - DatRecord iterates values
-            start, end = low["CostMultiplier"], high["CostMultiplier"]
-            if start != 100 or end != 100:
-                add("CostMultiplier", _span(start, end) + "%")
+        start, end = low.get("CostMultiplier", 100), high.get("CostMultiplier", 100)
+        if start != 100 or end != 100:
+            add("CostMultiplier", _span(start, end) + "%")
         if low["Cooldown"] or high["Cooldown"]:
             seconds = _span(low["Cooldown"] / 1000, high["Cooldown"] / 1000)
             uses = _span(low["StoredUses"], high["StoredUses"])
@@ -103,12 +102,7 @@ def effect_properties(
     if active is not None:
         kinds = {game_id(k) for k in active["ActiveSkillTypes"] if k is not None}
         if "Attack" in kinds:
-            if (
-                low
-                and high
-                and "AttackTime" in low.keys()  # noqa: SIM118
-                and (low["AttackTime"] or high["AttackTime"])
-            ):
+            if low and high and (low.get("AttackTime") or high.get("AttackTime")):
                 seconds = _span(low["AttackTime"] / 1000, high["AttackTime"] / 1000)
                 add(
                     "AttackTimeOverride",

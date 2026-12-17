@@ -311,6 +311,12 @@ class DatRecord(list, Generic[_Parent]):
             return value.get_value() if isinstance(value, DatValue) else value
         return self._virtual(item)
 
+    def get(self, key: str, default=None):
+        """Use a default for absent schema fields only. Link errors still propagate."""
+        if key in self.parent.table_columns or key in self.parent.specification.virtual_fields:
+            return self[key]
+        return default
+
     def _virtual(self, item: str):
         field = self.parent.specification.virtual_fields.get(item)
         if field is None:
@@ -459,7 +465,7 @@ class IndexResult(list[DatRecord]):
         return super().__getitem__(item)
 
     def __getattr__(self, name):
-        if name in ("rowid", "parent", "iter", "keys", "raw"):
+        if name in ("rowid", "parent", "iter", "keys", "raw", "get"):
             return getattr(self.only(), name)
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 

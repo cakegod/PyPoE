@@ -32,7 +32,7 @@ class ModBuilder(TableSelection, WikiParser):
         return self.export(parsed_args, mods)
 
     def _grants(self, mod, fields, skills):
-        extra = mod["BuffTemplate2"] if "BuffTemplate2" in mod.keys() else ()  # noqa: SIM118
+        extra = mod.get("BuffTemplate2", ())
         buffs = [buff for buff in (mod["BuffTemplate"], *extra) if buff is not None]
         if len(buffs) > 1 and self.page_issues is not None:
             self.page_issues.append("Multiple granted buffs cannot share one wiki field")

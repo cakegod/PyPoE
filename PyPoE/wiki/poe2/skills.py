@@ -316,13 +316,8 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
 
         if gra_eff["IsSupport"]:
             infobox["is_support"] = True
-            # Only recent schemas expose this support-only property.
-            if (
-                gem_item
-                and (level := source.timing.get(1))
-                and "ReservationMultiplier" in level.keys()  # noqa: SIM118 - DatRecord iterates values
-            ):
-                multiplier = level["ReservationMultiplier"]
+            if gem_item and (level := source.timing.get(1)):
+                multiplier = level.get("ReservationMultiplier")
                 if multiplier and multiplier != 100:
                     infobox["reservation_multiplier"] = multiplier
         else:
@@ -638,10 +633,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
 
         def section(stat_set, rows, inherited, tf, default_label, lead=(), parent_rows=()):
             tags, values = section_values(stat_set, rows, inherited)
-            try:
-                attack = stat_set["UseSetAttackMulti"]
-            except KeyError:  # Older schemas do not have this flag.
-                attack = False
+            attack = stat_set.get("UseSetAttackMulti", False)
             if attack:
                 # Unlike companion stats, inherited weapon damage and projectile
                 # counts are visible properties of an independent attack hit.
@@ -685,10 +677,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 # UseSetAttackMulti governs inheritance. Independent hits can
                 # also carry an explicit BaseMultiplier without setting it.
                 if strings is not None:
-                    if attack or any(
-                        "BaseMultiplier" in row.keys() and row["BaseMultiplier"]  # noqa: SIM118
-                        for row in (rows[0], rows[-1])
-                    ):
+                    if attack or rows[0].get("BaseMultiplier") or rows[-1].get("BaseMultiplier"):
                         if damage := section_attack_damage(rows[0], rows[-1], strings):
                             lines.insert(0, damage)
                     if parent_rows and (
@@ -793,10 +782,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 ):
                     sections.append((*result, is_support))
 
-        try:
-            order = gem_effect["GrantedEffectDisplayOrder"] if gem_title and gem_effect else ()
-        except KeyError:  # Older schemas have no display order.
-            order = ()
+        order = gem_effect.get("GrantedEffectDisplayOrder", ()) if gem_title and gem_effect else ()
         sections = _display_sections(groups, order)
 
         # Skeletal Cleric acts autonomously. Its two skills belong to the

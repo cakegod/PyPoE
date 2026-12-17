@@ -106,8 +106,8 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if not any(row["PassiveSkillGraphId"] in nodes for nodes in self._skill_trees.values()):
                 continue
             anchors.add(game_id(row))
-            if "VariantType" in row.keys() and row["VariantType"]:  # noqa: SIM118
-                types.add(game_id(row["VariantType"]))
+            if variant := row.get("VariantType"):
+                types.add(game_id(variant))
 
         replacements = set()
         for table, owner in (

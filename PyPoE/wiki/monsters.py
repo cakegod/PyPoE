@@ -9,7 +9,7 @@ from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import TableSelection
 
 
-class MonsterPages(TableSelection[ExporterResult], WikiParser):
+class MonsterPages(TableSelection, WikiParser):
     table_name = "MonsterVarieties.dat64"
     columns: ColumnMap
     omit_converted_zero = False

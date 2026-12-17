@@ -6,7 +6,7 @@ from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.selection import TableSelection
 
 
-class AscendancyParser(TableSelection[ExporterResult], parser.BaseParser):
+class AscendancyParser(TableSelection, parser.BaseParser):
     table_name = "Ascendancy.dat"
 
     def export(self, parsed_args, ascendancies):

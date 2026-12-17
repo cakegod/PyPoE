@@ -44,7 +44,7 @@ class SkillProjection(WikiParser):
         self._write_stats(fields, block.values, prefix or "static_")
 
 
-class SkillBuilder(TableSelection[ExporterResult], SkillProjection):
+class SkillBuilder(TableSelection, SkillProjection):
     table_name = "GrantedEffects.dat64"
     standalone_only = False
 

@@ -12,7 +12,7 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
-from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.identity import GameId, Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
@@ -21,8 +21,8 @@ from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.numeric import OMITTED_ZERO
-from PyPoE.wiki.parser_base import ParserPrimitives
-from PyPoE.wiki.selection import ItemSelection, Row
+from PyPoE.wiki.parser_base import WikiParser
+from PyPoE.wiki.selection import ColumnPattern, ItemExclusions, Row, TableSelection
 
 
 def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
@@ -154,7 +154,7 @@ class ItemTitles:
     empty_suffix_sets_icon: bool = False
 
 
-class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
+class ItemBuilder(TableSelection, WikiParser):
     """One path from native rows to item and gem drafts for both games."""
 
     _strict_items = True
@@ -169,6 +169,60 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
     _get_icon_process: Callable
     _titles: ItemTitles
     _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
+
+    num_processed: int
+    table_name = "BaseItemTypes.dat64"
+    _exclusions: ItemExclusions
+
+    def _in_skip_list(self, item: Row) -> bool:
+        return bool(item) and self._exclusions.matches(
+            game_id(item), game_id(item[self.schema.item_class])
+        )
+
+    def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
+        table = reader[self.table_name]
+        table.ensure_index("Name")
+        return [item for item in table.index["Name"].get(name, ()) if not self._in_skip_list(item)]
+
+    def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
+        name = ColumnPattern.compile("Name", parsed_args.re_name)
+        id_pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        class_ids = self._parse_class_filter(parsed_args)
+        items = [
+            row
+            for row in self.rr[self.table_name].table_data
+            if (name is None or name.matches(row))
+            and (id_pattern is None or id_pattern.matches(row))
+            and (
+                not class_ids
+                or (
+                    isinstance(cls := row[self.schema.item_class], (DatRecord, IndexResult))
+                    and game_id(cls) in class_ids
+                )
+            )
+        ]
+        return self.export(parsed_args, items)
+
+    def _parse_class_filter(self, parsed_args: BuilderOptions) -> set[GameId]:
+        terms = parsed_args.item_class_id or parsed_args.item_class
+        if not terms:
+            return set()
+        column, flag = ("Id", "--class-id") if parsed_args.item_class_id else ("Name", "--class")
+        index = self._index_for("ItemClasses.dat64", column)
+        ids: set[GameId] = set()
+        for term in terms:
+            matches = index.get(term)
+            if not matches:
+                raise ValueError(f"No matching item class for {flag} {term!r}.")
+            # A display name can cover several IDs, e.g. PoE 2's Map Fragments.
+            ids.update(game_id(row) for row in matches)
+        return ids
+
+    def _print_item_rowid(self, export_row_count: int, base_item_type: Row) -> None:
+        print_granularity = 1 if export_row_count <= 100 else 500
+        if self.num_processed % print_granularity == 0:
+            console(f"Processing item with rowid {base_item_type.rowid}: {base_item_type['Name']}")
+        self.num_processed += 1
 
     def _begin_item(self) -> None:
         self.page_issues = []

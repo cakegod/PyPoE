@@ -5,19 +5,19 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Generic, NewType, TypeVar
+from typing import NewType
 
 from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader, Table
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.formats.passive_graph import GraphGroupNode, PSGFile
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id, game_id_matches
-from PyPoE.wiki.model import GameAdapter
 
 Row = DatRecord | IndexResult
-_Result = TypeVar("_Result", covariant=True)
+
 PassiveNodeId = NewType("PassiveNodeId", int)
 
 
@@ -61,35 +61,28 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
     return rows
 
 
-def _text(row: Row, column: str) -> str:
-    value: object = row[column]
-    if not isinstance(value, str):
-        raise TypeError(f"Expected a string in DAT column {column!r}")
-    return value
-
-
-class TableSelection(Generic[_Result]):
+class TableSelection:
     """Select rows from one DAT table, preserving the caller's order."""
 
     rr: RelationalReader
     table_name: str
 
-    def export(self, parsed_args: BuilderOptions, rows: Sequence[Row], /) -> _Result:
+    def export(self, parsed_args: BuilderOptions, rows: Sequence[Row], /) -> ExporterResult:
         raise NotImplementedError
 
-    def by_rowid(self, parsed_args: BuilderOptions) -> _Result:
+    def by_rowid(self, parsed_args: BuilderOptions) -> ExporterResult:
         rows = self.rr[self.table_name][parsed_args.start : parsed_args.end]
         return self.export(parsed_args, rows)
 
-    def by_id(self, parsed_args: BuilderOptions) -> _Result:
+    def by_id(self, parsed_args: BuilderOptions) -> ExporterResult:
         rows = select_indexed_rows(self.rr[self.table_name], "Id", parsed_args.id)
         return self.export(parsed_args, rows)
 
-    def by_name(self, parsed_args: BuilderOptions) -> _Result:
+    def by_name(self, parsed_args: BuilderOptions) -> ExporterResult:
         rows = select_indexed_rows(self.rr[self.table_name], "Name", parsed_args.name)
         return self.export(parsed_args, rows)
 
-    def by_filter(self, parsed_args: BuilderOptions) -> _Result:
+    def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
         pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         rows = self.rr[self.table_name].table_data
         if pattern:
@@ -144,12 +137,6 @@ def add_tree_links(
         fields["connections"] = fields["tree1_connections"]
 
 
-class PassiveSelection(TableSelection[_Result]):
-    def _apply_filter(self, parsed_args: BuilderOptions, passives: Sequence[Row]) -> Sequence[Row]:
-        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
-        return passives if pattern is None else [row for row in passives if pattern.matches(row)]
-
-
 @dataclass(frozen=True, slots=True)
 class ItemExclusions:
     """Match exact IDs and class-specific patterns without loading unrelated rows."""
@@ -181,85 +168,3 @@ class ItemExclusions:
             or class_id in self.classes
             or (pattern is not None and pattern.search(metadata_id) is not None)
         )
-
-
-class ItemSelection(TableSelection[_Result]):
-    num_processed: int
-    table_name = "BaseItemTypes.dat64"
-    schema: GameAdapter
-    _exclusions: ItemExclusions
-
-    def _in_skip_list(self, item: Row) -> bool:
-        return bool(item) and self._exclusions.matches(
-            game_id(item), game_id(item[self.schema.item_class])
-        )
-
-    def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
-        table = reader[self.table_name]
-        table.ensure_index("Name")
-        return [item for item in table.index["Name"].get(name, ()) if not self._in_skip_list(item)]
-
-    def by_filter(self, parsed_args: BuilderOptions) -> _Result:
-        name = ColumnPattern.compile("Name", parsed_args.re_name)
-        id_pattern = ColumnPattern.compile("Id", parsed_args.re_id)
-        items = [
-            row
-            for row in self.rr[self.table_name].table_data
-            if (name is None or name.matches(row))
-            and (id_pattern is None or id_pattern.matches(row))
-        ]
-        class_ids = self._parse_class_filter(parsed_args)
-        if class_ids:
-            selected: list[DatRecord] = []
-            for item in items:
-                item_class: object = item[self.schema.item_class]
-                if (
-                    isinstance(item_class, (DatRecord, IndexResult))
-                    and game_id(item_class) in class_ids
-                ):
-                    selected.append(item)
-            items = selected
-        return self.export(parsed_args, items)
-
-    def _parse_class_filter(self, parsed_args: BuilderOptions) -> set[GameId]:
-        terms = parsed_args.item_class_id or parsed_args.item_class
-        if not terms:
-            return set()
-        column, flag = ("Id", "--class-id") if parsed_args.item_class_id else ("Name", "--class")
-        table = self.rr["ItemClasses.dat64"]
-        table.ensure_index(column)
-        ids: set[GameId] = set()
-        for term in terms:
-            matches = table.index[column].get(term)
-            if not matches:
-                raise ValueError(f"No matching item class for {flag} {term!r}.")
-            # A display name can cover several IDs, e.g. PoE 2's Map Fragments.
-            ids.update(game_id(row) for row in matches)
-        return ids
-
-    def _print_item_rowid(self, export_row_count: int, base_item_type: Row) -> None:
-        print_granularity = 1 if export_row_count <= 100 else 500
-        if self.num_processed % print_granularity == 0:
-            console(f"Processing item with rowid {base_item_type.rowid}: {base_item_type['Name']}")
-        self.num_processed += 1
-
-
-class ModSelection(TableSelection[_Result]):
-    table_name = "Mods.datc64"
-
-    def by_filter(self, parsed_args: BuilderOptions) -> _Result:
-        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
-        domain, generation, mode = (
-            parsed_args.domain,
-            parsed_args.generation_type,
-            parsed_args.game_mode,
-        )
-        mods = [
-            mod
-            for mod in self.rr[self.table_name]
-            if (pattern is None or pattern.matches(mod))
-            and (not domain or getattr(mod["Domain"], "name", None) == domain)
-            and (not generation or getattr(mod["GenerationType"], "name", None) == generation)
-            and (mode in (None, "ALL") or getattr(mod["GameMode"], "name", None) in ("ALL", mode))
-        ]
-        return self.export(parsed_args, mods)

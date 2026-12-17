@@ -2,7 +2,7 @@ import pytest
 
 from PyPoE.cli.commands.export import _command
 from PyPoE.cli.frontend import _parser
-from PyPoE.wiki.selection import ItemSelection
+from PyPoE.wiki.items import ItemBuilder
 
 
 @pytest.mark.parametrize("game", ["1", "2"])
@@ -33,7 +33,7 @@ def test_item_filter_flags_and_help(game, capsys):
     assert args.re_name == "Bow$"
     assert args.re_id == "Metadata/Items"
     assert args.item_class == ["Bow", "Staff"]
-    assert _command(args).action is ItemSelection.by_filter
+    assert _command(args).action is ItemBuilder.by_filter
     assert parser.parse_args([*command, "--class-id", "BowId"]).item_class_id == ["BowId"]
     with pytest.raises(SystemExit) as exc:
         parser.parse_args([*command, "--class", "Bow", "--class-id", "BowId"])

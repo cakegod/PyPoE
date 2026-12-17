@@ -8,7 +8,7 @@ from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import TableSelection
 
 
-class AreaBuilder(TableSelection[ExporterResult], WikiParser):
+class AreaBuilder(TableSelection, WikiParser):
     table_name = "WorldAreas.datc64"
     _COPY_KEYS: ColumnMap
 

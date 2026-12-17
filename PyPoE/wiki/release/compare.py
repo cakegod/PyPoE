@@ -18,7 +18,7 @@ from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.publishing.article_review import UnavailableItem, article_diff
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
 from PyPoE.wiki.poe2.site.tags import merge_tags
-from PyPoE.wiki.release.contracts import DATA_NAMESPACES, ItemIndex, Match, merge
+from PyPoE.wiki.release.contracts import DATA_NAMESPACES, ItemIndex, Match, family_for, merge
 from PyPoE.wiki.release.dependencies import dependency_issues
 from PyPoE.wiki.release.history import check_retired_item
 from PyPoE.wiki.release.log import Change, ReleaseLog
@@ -126,6 +126,47 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
     )
 
 
+def _review_inputs(match: Match) -> dict:
+    """Report source differences without treating an incomplete draft as an edit."""
+    source, page = match.projection, match.page
+    inputs: dict = {"game_id": source.identity[1]}
+    if match.candidates:
+        inputs["candidates"] = match.candidates
+    if not page or page.missing:
+        return inputs
+    inputs["revision"] = page.revision
+    try:
+        family = family_for(source.game, source.topic)
+        if not family.template:
+            return inputs
+        current = ArticleTemplate.read(page.text, family.template).fields
+        draft = ArticleTemplate.generated(source.text, family.template).fields
+    except (ValueError, RecursionError):
+        # A commented-out, duplicate or absent template is itself useful evidence.
+        inputs["wiki_excerpt"] = page.text[:900]
+        inputs["client_excerpt"] = source.text[:900]
+        return inputs
+    availability = {
+        k: current[k]
+        for k in ("release_version", "removal_version", "is_in_game", "drop_enabled")
+        if k in current
+    }
+    if availability:
+        inputs["availability"] = availability
+    keys = set(draft) | source.cleared | family.owned(current, draft)
+    if source.topic == "items":
+        keys.update(k for k in current if re.fullmatch(r"required_\w+|implicit\d+_text", k))
+    # Keep identity ahead of the other differences on a mismatched article.
+    priority = ("metadata_id", "id", "class_id", "name", "skill_id", "gem_effect_id", "stat_text")
+    changes = {}
+    for key in (*priority, *sorted(keys.difference(priority))):
+        if key in keys and current.get(key) != draft.get(key):
+            changes[key] = {"wiki": current.get(key), "client": draft.get(key)}
+    if changes:
+        inputs["differences"] = changes
+    return inputs
+
+
 def _compare(
     match: Match,
     log: ReleaseLog,
@@ -149,7 +190,7 @@ def _compare(
             match.reason
             or source.hold
             or "Unknown wiki target, invalid redirect or incomplete snapshot",
-            game_id=source.identity[1],
+            **_review_inputs(match),
         )
         return None
     if topic == "uniques":
@@ -231,8 +272,7 @@ def _compare(
             "review",
             page.title,
             str(exc),
-            revision=page.revision,
-            game_id=source.identity[1],
+            **_review_inputs(match),
         )
         return None
     if selection is not None:

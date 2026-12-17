@@ -412,6 +412,7 @@ class Match:
     projection: Draft
     page: Snapshot | None
     reason: str = ""
+    candidates: tuple[str, ...] = ()
 
 
 def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
@@ -445,7 +446,9 @@ def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
                 matches.append(page)
     if len(matches) == 1:
         return Match(source, matches[0])
-    return Match(source, None, "Ambiguous wiki destinations")
+    return Match(
+        source, None, "Ambiguous wiki destinations", tuple(p.title for p in existing.values())
+    )
 
 
 class ItemIndex:
@@ -489,7 +492,14 @@ class ItemIndex:
                 named = self.exact.get(key.lookup, [])
                 legacy = self.exact.get(key.legacy, []) if key.variant else []
                 if len(named) + len(legacy) > 1 or (legacy and counts[key.legacy] > 1):
-                    matches.append(Match(source, None, "Ambiguous wiki identity"))
+                    matches.append(
+                        Match(
+                            source,
+                            None,
+                            "Ambiguous wiki identity",
+                            tuple(p.title for p in (*named, *legacy)),
+                        )
+                    )
                     continue
                 if named or legacy:
                     page = (named or legacy)[0]

@@ -1,0 +1,189 @@
+"""Explain saved warnings without rerunning the export or reading a different revision."""
+
+from collections.abc import Mapping
+
+
+def warning_summary(record: dict) -> str:
+    """One searchable line per result. Keep long values in the on-demand detail."""
+    if record.get("status") not in {"review", "conflict"}:
+        return ""
+    if isinstance(conflicts := record.get("conflicts"), dict) and conflicts:
+        return ", ".join(conflicts)[:120]
+    reason = str(record.get("reason", ""))
+    if reason.startswith("Edited since "):
+        return reason.partition(": ")[2] or reason
+    return " ".join(reason.split())[:120]
+
+
+def _next_step(row: dict) -> str:
+    reason = str(row.get("reason", "")).lower()
+    topic = row.get("topic")
+    if row["status"] == "conflict":
+        if "previously matched" in reason:
+            return (
+                "Check the article's page ID and move history. Match the game ID to the original "
+                "page before comparing again. A matching title alone cannot prove a move."
+            )
+        if reason.startswith("edited since "):
+            return (
+                "This older report lacks field values. Run Compare pages again with the same "
+                "build, wiki copy and confirmed edits to see all three versions."
+            )
+        return (
+            "Compare the page again. Check the latest text against the earlier attempt "
+            "before choosing a new change."
+        )
+    if "bot restrictions" in reason:
+        return "Respect the page's editing restrictions. Leave this page for a human editor."
+    if "historical" in reason or "unavailable" in reason:
+        return (
+            "Check the release and removal dates against Version history. For a retired item, "
+            "compare with the last playable build. Keep its original stats and availability."
+        )
+    if "shared name" in reason or "ambiguous wiki" in reason or "target this title" in reason:
+        return (
+            "Find the article with this exact game ID. Compare the candidate pages and correct "
+            "duplicate IDs or the title mapping. Keep distinct variants on separate pages."
+        )
+    if "identity" in reason or "variant" in reason or "matches this article by id" in reason:
+        return (
+            "Compare metadata_id, class_id and any skill or variant IDs. Check for a rename or "
+            "a different base. Correct the article mapping before updating stats."
+        )
+    if "template" in reason or "ambiguous" in reason:
+        return (
+            "Check for a commented or repeated template and duplicate parameters. Confirm which "
+            "values belong in the active infobox before merging anything."
+        )
+    if "charm-slot" in reason:
+        return (
+            "Check the belt's implicit list and the charm range for this build. Verify the "
+            "modifier ID and range before restoring the link."
+        )
+    if "level" in reason and "manual" in reason:
+        return (
+            "Verify drop level and required level separately. Check the item's history against "
+            "the manual level exceptions in item_constants.py before changing either value."
+        )
+    if "no matching" in reason and ".dat" in reason:
+        return (
+            "Look up the game ID in BaseItemTypes and check its link in the named table. "
+            "Verify the build and item class. Missing data cannot prove a zero or an empty field."
+        )
+    if "item text differs" in reason:
+        return (
+            "Check the changed lines below. Keep editor notes and links when updating the "
+            "tooltip. If the generated wording is wrong, correct the translation first."
+        )
+    if "translation" in reason or "stat description" in reason:
+        return (
+            "Check the stat IDs, values and conditions in this build's stat descriptions. "
+            "Supply the missing translation or inputs, then regenerate and verify the wording."
+        )
+    if "graph" in reason or "connections" in reason:
+        return (
+            "Find this ID in the matching tree or area and verify its neighbours. "
+            "Preserve existing links until the export accounts for them."
+        )
+    if "module" in reason or topic == "modules":
+        return (
+            "Check the generated entries against the existing Lua module. Preserve local "
+            "functions and validate changed IDs and counts before merging the data."
+        )
+    if topic == "data":
+        return "Check the recorded row numbers and keys. Read duplicate keys by row number."
+    if topic == "areas":
+        return "Check WorldAreas, map pins and connections for this build before changing the area."
+    if topic == "site":
+        return "Verify this dependency in the wiki copy before relying on pages that use it."
+    return (
+        "Check the reported source data and the article for this build. Correct the source "
+        "or article, then run Compare pages again to verify the result."
+    )
+
+
+def _value(value: str | None) -> str:
+    return "(absent)" if value is None else value or "(blank)"
+
+
+def warning_detail(row: dict) -> str:
+    if row["status"] == "conflict" and row.get("conflicts"):
+        return _conflict_detail(row)
+    lines = [str(row.get("reason") or row["status"]), "", "How to resolve", _next_step(row)]
+    if candidates := row.get("candidates"):
+        lines.extend(("", "Possible articles", *candidates))
+    if availability := row.get("availability"):
+        lines.extend(("", "Availability on the wiki"))
+        lines.extend(f"  {k}  {_value(v)}" for k, v in availability.items())
+    if changes := row.get("differences"):
+        lines.extend(("", "Field differences · for comparison only"))
+        for key, values in changes.items():
+            if not isinstance(values, Mapping):
+                raise ValueError("Invalid field comparison. Reopen or regenerate the report.")
+            client = values["client"]
+            lines.extend(
+                (
+                    key,
+                    f"  Wiki    {_value(values['wiki'])}",
+                    f"  Client  {_value(client) if client is not None else '(not generated)'}",
+                )
+            )
+    if excerpt := row.get("wiki_excerpt"):
+        lines.extend(("", "Wiki excerpt", excerpt, "", "Client excerpt", row["client_excerpt"]))
+    skip = {
+        "title",
+        "reason",
+        "status",
+        "diff",
+        "differences",
+        "candidates",
+        "availability",
+        "wiki_excerpt",
+        "client_excerpt",
+    }
+    labels = {"game_id": "Game ID", "revision": "Wiki revision", "page_id": "Page ID"}
+    lines.append("")
+    for key, value in row.items():
+        if key not in skip:
+            lines.append(f"{labels.get(key, key.replace('_', ' ').capitalize())}  {value}")
+    if diff := row.get("diff"):
+        lines.extend(("", diff))
+    return "\n".join(lines).rstrip()
+
+
+def _conflict_detail(row: dict) -> str:
+    """Keep the original three versions available even after the next comparison."""
+    lines = ["A wiki edit changed fields this update would overwrite. The update is blocked."]
+    for key, values in row["conflicts"].items():
+        lines.extend(
+            (
+                "",
+                key,
+                f"  Confirmed  {_value(values['confirmed'])}",
+                f"  Wiki       {_value(values['wiki'])}",
+                f"  Proposed   {_value(values['proposed'])}",
+            )
+        )
+    lines.extend(("", "How to resolve"))
+    if any(k.startswith("implicit") for k in row["conflicts"]) and row["topic"] == "items":
+        lines.append(
+            "Check Missing item modifiers first. A missing modifier page can break the "
+            "infobox if you restore its link."
+        )
+    lines.extend(
+        (
+            (
+                "Check each value against the game and the editor's notes. If the wiki is right, "
+                "correct the export. Otherwise merge the verified fields into the article, "
+                "keeping editor text. Compare again to verify the result."
+            ),
+            "",
+            f"Confirmed revision  {row['confirmed_revision']} · build {row['confirmed_build']}",
+            f"Wiki revision       {row['revision']}",
+            f"Game ID             {row['game_id']}",
+            "",
+            "Full diff of the blocked update",
+            row["diff"],
+        )
+    )
+    return "\n".join(lines).rstrip()

@@ -165,3 +165,28 @@ remaining warnings** across the original topics. No wiki pages were edited.
 * The 68 item conflicts are unchanged. Reclassifying unplaced passives and
   accepting unverified manual modifier text were both reverted. Passive and
   modifier warning files and edit plans match the baseline byte for byte.
+
+## Offline repair rehearsal (0af23bf3 and 613cc70f)
+
+**Unmodified download:** 4,428 remaining warnings (525 gems including site
+checks, 438 items, other counts as above). The child stat dictionary now
+renders inherited durations: Molten Crash fissure 8 s, Vine Arrow plant 12 s,
+Storm Lance lodged spear 6 s (charged variant retains 1.5 s), Fangs of Agnar
+ice crystal 5 s. These four still require review for other reasons. Ice Nova's
+Cold-Infused section already renders the exact inherited 8 s; checking the
+actual rendered numeric slot now verifies it and yields an update proposal.
+The standalone modifier range fix also corrects the Alloy Crossbow draft
+from 15–10% to 10–15%. No proposal was published.
+
+**Simulation only:** `releases/offline-audit-20261217/rehearsal/` contains
+`changes.jsonl` (before/after text, not an upload plan), `validation.csv`,
+`pending.jsonl`, `ice-nova.jsonl`, `modifier-drafts.jsonl` and the separate
+`original-snapshot-warnings.csv`. Never use the simulation's synthetic page
+IDs or revisions for publishing. All 46 new modifiers compared current and
+all 217 dependencies were found. Of 115 staged item edits, 84 compared
+current, 29 still need other changes (tags or inherent skills), and two
+conflicted. Item warnings in this rehearsal: 363 reviews and two conflicts.
+The two robe metadata IDs now map to each other's previously confirmed pages;
+verify the move history for Arcane Raiment and Enlightened Robe before any
+change. The synthetic snapshot is not a complete namespace audit, so its
+missing-page checks cannot replace those on the original download.

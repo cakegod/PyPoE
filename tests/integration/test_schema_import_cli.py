@@ -297,3 +297,12 @@ def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias():
     old = Specification(1, {"Sample.dat": TableSpec([Field("int", name="ItemsKey")])})
     assert not _virtual_fields("Sample", {"Items", "Item"}, old)
     assert _virtual_fields("Sample", {"Items"}, old)["ItemsKey"].target == "Items"
+
+
+@pytest.mark.parametrize("mask", [True, 1.0, "2", 0, 4])
+def test_invalid_game_mask_cannot_select_or_hide_a_layout(tmp_path, exporter_cli, mask):
+    source, output = tmp_path / "schema.json", tmp_path / "candidate.py"
+    source.write_text(json.dumps({"tables": [{"name": "Sample", "validFor": mask, "columns": []}]}))
+    result = exporter_cli("schema", "generate", source, "--game", "2", "-o", output)
+    assert result.returncode == 1 and "validFor" in result.stderr
+    assert not output.exists()

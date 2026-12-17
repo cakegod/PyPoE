@@ -50,6 +50,18 @@ def get_translation_file(passive_id: str) -> str:
     )
 
 
+def add_stat_slots(row, fields, links, prefix="", suffix=""):
+    """Match fixed value columns to their stat links, including linked zeroes."""
+    stats, values = [], []
+    for slot, link in enumerate(links, 1):
+        value = row[f"Stat{slot}Value{suffix}"]
+        fields[f"{prefix}stat{slot}_id"] = stat = game_id(link)
+        fields[f"{prefix}stat{slot}_value"] = value
+        stats.append(stat)
+        values.append(value)
+    return stats, values
+
+
 class PassiveBuilder(TableSelection, WikiParser):
     table_name = "PassiveSkills.datc64"
     _COPY_KEYS: ColumnMap
@@ -160,14 +172,7 @@ class PassiveBuilder(TableSelection, WikiParser):
         if self._stat_limit is not None:
             links = links[: self._stat_limit]
         self._check_stat_slots(passive, len(links))
-        stats, values = [], []
-        for slot, link in enumerate(links, 1):
-            value = passive[f"Stat{slot}Value{suffix}"]
-            fields[f"{prefix}stat{slot}_id"] = stat = game_id(link)
-            fields[f"{prefix}stat{slot}_value"] = value
-            stats.append(stat)
-            values.append(value)
-        return stats, values
+        return add_stat_slots(passive, fields, links, prefix, suffix)
 
     def _buffs(self, passive, fields, slot, prefix="", text=""):
         for buff in passive["BuffsHardmode" if prefix else "PassiveSkillBuffs"]:

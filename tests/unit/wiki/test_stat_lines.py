@@ -6,6 +6,7 @@ from typing import cast
 
 import pytest
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.game.schemas import load, load_for_poe2_patch
@@ -134,6 +135,29 @@ def test_harvest_tags_are_bound_and_regular_tags_still_work(monkeypatch, tmp_pat
 def test_mastery_id_filter_runs_before_loading_related_tables():
     parser = object.__new__(MasteryParser)
     assert parser.export(Namespace(re_id="^Other"), [{"Id": "Test"}]) == []
+
+
+def test_mastery_effects_only_render_linked_slots(monkeypatch):
+    class Group(dict):
+        __hash__ = object.__hash__
+
+    effect = {
+        "Id": "First",
+        "Stats": [{"Id": "x"}],
+        "Stat1Value": 7,
+        "Stat2Value": 0,
+        "Stat3Value": 0,
+    }
+    mastery = Group(Id="Test", Art={"InactiveIcon": "Icon.dds"}, MasteryEffects=[effect])
+    parser = object.__new__(MasteryParser)
+    parser.lang = "English"
+    monkeypatch.setattr(parser, "_index_for", lambda *_: {mastery: [{"Name": "Test"}]})
+    translations = {"passive_skill_stat_descriptions.csd": _translations(x="Bonus {0}")}
+    monkeypatch.setattr(parser, "tc", translations, raising=False)
+
+    (page,) = parser.export(BuilderOptions(game=1), [mastery])
+    assert "effect1_stat1_value" in page.text and "Bonus 7" in page.text
+    assert "effect1_stat2" not in page.text
 
 
 def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless(monkeypatch):

@@ -1,6 +1,5 @@
 """Parses out masteries into formats that are useful for the wiki"""
 
-import os.path
 import posixpath
 import warnings
 
@@ -8,6 +7,7 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
+from PyPoE.wiki.passives import add_stat_slots
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import TableSelection, filter_ids, select_indexed_rows
 
@@ -24,29 +24,19 @@ class MasteryParser(TableSelection, parser.BaseParser):
             warnings.warn(f"Missing mastery icon for {infobox['id']} ({infobox['name']})")
             return
 
-        infobox["icon"] = posixpath.basename(file_path).replace(".dds", "")
-
-        # Extract icons if specified
+        infobox["icon"] = icon = posixpath.basename(file_path).removesuffix(".dds")
         if self.parsed_args.store_images:
-            icon = self.file_system.get_file(file_path)
             self._write_dds(
-                data=icon,
-                out_path=os.path.join(self._img_path, "%s mastery icon.dds" % infobox["icon"]),
-                parsed_args=self.parsed_args,
+                self.file_system.get_file(file_path),
+                self._img_path / f"{icon} mastery icon.dds",
+                self.parsed_args,
             )
 
     def by_name(self, parsed_args):
         table = self.rr[self._PASSIVES_FILE_NAME]
         passives = select_indexed_rows(table, "Name", parsed_args.name)
-        return self.export(parsed_args, self._masteries_from_named_passives(passives))
-
-    def _masteries_from_named_passives(self, passives):
-        masteries = {}
-        for passive in passives:
-            mastery = passive["MasteryGroup"]
-            if mastery:
-                masteries[game_id(mastery)] = mastery
-        return masteries.values()
+        groups = {game_id(group): group for row in passives if (group := row["MasteryGroup"])}
+        return self.export(parsed_args, groups.values())
 
     def export(self, parsed_args, masteries):
         r = ExporterResult()
@@ -60,10 +50,10 @@ class MasteryParser(TableSelection, parser.BaseParser):
             )
             return r
 
-        console("Accessing additional data...")
         by_group = self._index_for(self._PASSIVES_FILE_NAME, "MasteryGroup")
         console("Found %s masteries, processing..." % len(masteries))
 
+        self.parsed_args = parsed_args
         self._image_init(parsed_args)
 
         for mastery in masteries:
@@ -74,29 +64,15 @@ class MasteryParser(TableSelection, parser.BaseParser):
             infobox = {"id": key, "name": passives[0]["Name"]}
             self._handle_icon(infobox, mastery)
 
-            # Parse effects
-            effects = list(mastery["MasteryEffects"])
-            effect_index = 1
-            for effect in effects:
-                infobox[f"effect{effect_index}_id"] = game_id(effect)
-
-                stat_ids = []
-                values = []
-                stat_index = 1
-                for stat, value in effect["StatsZip"]:
-                    stat_ids.append(game_id(stat))
-                    infobox[f"effect{effect_index}_stat{stat_index}_id"] = game_id(stat)
-                    values.append(value)
-                    infobox[f"effect{effect_index}_stat{stat_index}_value"] = value
-                    stat_index = stat_index + 1
-
-                infobox[f"effect{effect_index}_stat_text"] = "<br>".join(
+            for index, effect in enumerate(mastery["MasteryEffects"], 1):
+                prefix = f"effect{index}_"
+                infobox[prefix + "id"] = game_id(effect)
+                stats, values = add_stat_slots(effect, infobox, effect["Stats"], prefix)
+                infobox[prefix + "stat_text"] = "<br>".join(
                     self._get_stats(
-                        stat_ids, values, translation_file="passive_skill_stat_descriptions.csd"
+                        stats, values, translation_file="passive_skill_stat_descriptions.csd"
                     )
                 )
-
-                effect_index = effect_index + 1
 
             Record("mastery", key, infobox).emit(r, self.schema, parsed_args)
 

@@ -32,6 +32,32 @@ def test_minimap_modules_keep_file_and_result_order(monkeypatch):
     assert lookup.game == 1 and not lookup.related
 
 
+def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch):
+    row = Row(
+        DelveUpgradeTypeKey=SimpleNamespace(name="DYNAMITE_RADIUS"),
+        UpgradeLevel=1,
+        Cost=110,
+        StatsKeys=[Row(Id="delve_dynamite_radius_+%")],
+        StatValues=[25, 1],
+    )
+    parser = object.__new__(Lua)
+    tables = {
+        "DelveLevelScaling.dat64": [],
+        "DelveResourcePerLevel.dat64": [],
+        "DelveUpgrades.dat64": [row],
+        "DelveCraftingModifiers.dat64": [],
+    }
+    monkeypatch.setattr(parser, "rr", tables, raising=False)
+    modules = {draft.out_file: draft.text for draft in parser.delve(Namespace())}
+    stats = modules["delve_upgrade_stats.lua"]
+    assert stats.count("delve_dynamite_radius_+%") == 1 and "value = 25" in stats
+    assert "cost" not in stats and "cost = 110" in modules["delve_upgrades.lua"]
+
+    row["StatsKeys"] = [Row(Id="other")]
+    with pytest.raises(ValueError, match="longer"):
+        parser.delve(Namespace())
+
+
 def test_harvest_extra_page_is_nested_under_module_target(monkeypatch):
     indexable = SimpleNamespace(ensure_index=lambda name: None)
     parser = object.__new__(Lua)

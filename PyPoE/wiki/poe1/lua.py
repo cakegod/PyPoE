@@ -208,14 +208,15 @@ class Lua(LuaTables, parser.BaseParser):
         }
 
         for row in self.rr["DelveUpgrades.dat64"]:
-            row_data = project(row, self._DELVE_UPGRADES)
-            data["delve_upgrades"].append(row_data)
-            row_data["cost"] = row["Cost"]
-            for stat, value in row["Stats"]:
-                row_data = project(row, self._DELVE_UPGRADES)
-                data["delve_upgrade_stats"].append(row_data)
-                row_data["id"] = game_id(stat)
-                row_data["value"] = value
+            upgrade = project(row, self._DELVE_UPGRADES)
+            data["delve_upgrades"].append(upgrade | {"cost": row["Cost"]})
+            stats = _ids(row["StatsKeys"])
+            values = row["StatValues"]
+            # Dynamite radius has a second amount with no corresponding stat.
+            if stats == ["delve_dynamite_radius_+%"] and len(values) == 2:
+                values = values[:1]
+            for stat, value in zip(stats, values, strict=True):
+                data["delve_upgrade_stats"].append(upgrade | {"id": stat, "value": value})
 
         for row in self.rr["DelveCraftingModifiers.dat64"]:
             # Ignore all the weird RandomFossileOutcome items.

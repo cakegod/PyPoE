@@ -1,20 +1,46 @@
 """Constrain a fresh comparison to reviewed rows from plan.jsonl."""
 
-import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+from typing import Annotated
+
+import msgspec
 
 from PyPoE.export.catalog import ARTICLE_TOPICS as ARTICLE_TOPICS
 from PyPoE.export.catalog import ARTWORK_TOPICS as ARTWORK_TOPICS
 from PyPoE.export.catalog import LUA_TOPICS, comparisons
+from PyPoE.support import strict_json
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.release.shared_icons import Upload, icon_filename, is_shared_icon, unique_uploads
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 
 WRITE_TOPICS = ARTICLE_TOPICS | LUA_TOPICS | {"artwork"}
+
+
+_Title = Annotated[str, msgspec.Meta(pattern=r"\S")]
+_Id = Annotated[int, msgspec.Meta(ge=0)]
+
+
+class PlanRow(msgspec.Struct, frozen=True):
+    topic: str
+    title: _Title
+    page_id: _Id
+    revision: _Id
+    before: str
+    after: str
+    site: str = POE2.api
+    identity: str = ""
+    source_title: _Title | msgspec.UnsetType = msgspec.UNSET
+    artwork_notes: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if bool(self.page_id) != bool(self.revision) or (not self.page_id and self.before):
+            raise ValueError("Inconsistent page ID, revision or original text")
+        if self.topic != "artwork" and not self.after.strip():
+            raise ValueError("Missing proposed article text")
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,13 +129,14 @@ class Selection:
         for number, line in enumerate(lines, 1):
             digest.update(line)
             try:
-                row = json.loads(line)
-                topic, title = row["topic"], row["title"]
+                row = strict_json.loads(line)
+                plan = msgspec.convert(row, type=PlanRow)
+                topic, title = plan.topic, plan.title
                 # Preserve the exact bytes of PoE 2 plans made before multi-site support.
-                if row.get("site", POE2.api) != site.api:
+                if plan.site != site.api:
                     raise ValueError("This selection belongs to a different wiki.")
-                page, revision = row["page_id"], row["revision"]
-                before, after = row["before"], row["after"]
+                page, revision = plan.page_id, plan.revision
+                before, after = plan.before, plan.after
                 uploads = Upload.for_article(row, site.game)
                 shared_icon = row.get("shared_icon", "")
                 if "shared_icon" in row and (
@@ -120,18 +147,6 @@ class Selection:
                     raise ValueError("Expected a reviewed upload for the shared inventory icon")
                 if (
                     topic not in topics
-                    or not isinstance(row.get("identity", ""), str)
-                    or not isinstance(title, str)
-                    or not title.strip()
-                    or type(page) is not int
-                    or page < 0
-                    or type(revision) is not int
-                    or revision < 0
-                    or bool(page) != bool(revision)
-                    or not isinstance(before, str)
-                    or (not page and before)
-                    or not isinstance(after, str)
-                    or (not after.strip() and topic != "artwork")
                     or (
                         topic == "artwork"
                         and (
@@ -145,9 +160,7 @@ class Selection:
                     or (before == after and not uploads)
                 ):
                     raise ValueError("Expected a complete change for a selected article topic")
-                source = row.get("source_title", title)
-                if not isinstance(source, str) or not source.strip():
-                    raise ValueError("Invalid source title")
+                source = title if plan.source_title is msgspec.UNSET else plan.source_title
                 source_titles.add((topic, site.normalize(source)[0]))
                 name = site.normalize(title)[0]
                 if name in titles or (page and page in pages):
@@ -165,7 +178,7 @@ class Selection:
                     uploads,
                     shared_icon,
                     Upload.reused_icon(row),
-                    row.get("identity", ""),
+                    plan.identity,
                     source,
                 )
             except (ValueError, KeyError, TypeError) as exc:

@@ -1,6 +1,5 @@
 """Read the CLI's release reports without retaining whole articles in memory."""
 
-import json
 from collections import Counter
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass, field, replace
@@ -9,13 +8,16 @@ from hashlib import sha256
 from pathlib import Path
 from typing import BinaryIO
 
+import msgspec
 from mwparserfromhell import parse
 
+from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release.selection import (
     ARTICLE_TOPICS,
     WRITE_TOPICS,
+    PlanRow,
     Selection,
     Upload,
     unique_uploads,
@@ -139,7 +141,7 @@ class Decision:
         if self.outcome:
             return self.outcome
         with self.path.open("rb") as stream:
-            row = json.loads(self.line(stream))
+            row = strict_json.loads(self.line(stream))
         if self.path.name == "plan.jsonl":
             artwork = []
             if self.reuse_icon:
@@ -409,7 +411,7 @@ class Review:
                     f.sha256 in icons and is_shared_icon(decision.topic, f.name)
                     for f in decision.uploads
                 ):
-                    row = apply_choice(json.loads(decision.line(source)), icons)
+                    row = apply_choice(strict_json.loads(decision.line(source)), icons)
                     status = (
                         "Update"
                         if row["page_id"] and row["before"] != row["after"]
@@ -466,9 +468,7 @@ class Review:
             with path.open("rb") as stream:
                 offset = 0
                 for line in stream:
-                    row = json.loads(line)
-                    if not isinstance(row, dict):
-                        raise ValueError("Expected an article record")
+                    row = strict_json.loads(line)
                     status = "" if name == "plan.jsonl" else row["status"]
                     if not isinstance(row["title"], str) or not isinstance(status, str):
                         raise ValueError("Expected a page title and a decision.")
@@ -490,22 +490,18 @@ class Review:
             self.errors.append(f"Could not finish {name}. {exc}")
 
     def _proposal(self, entry: Decision, row: dict) -> Decision:
-        if not isinstance(row["before"], str) or not isinstance(row["after"], str):
-            raise ValueError("Expected article text for both sides of the diff.")
+        plan = msgspec.convert(row, type=PlanRow)
         uploads = Upload.for_article(row, self.report.get("game", 2))
         if "shared_icon" in row and not any(f.name == row["shared_icon"] for f in uploads):
             raise ValueError("Invalid shared inventory icon")
-        notes = row.get("artwork_notes", [])
-        if not isinstance(notes, list) or not all(isinstance(n, str) for n in notes):
-            raise ValueError("Invalid artwork notes")
-        status = "Update" if row["page_id"] else "Create"
-        if uploads and row["before"] == row["after"]:
+        status = "Update" if plan.page_id else "Create"
+        if uploads and plan.before == plan.after:
             status = "Artwork"
         return replace(
             entry,
             status=status,
             uploads=uploads,
-            artwork_notes=tuple(notes),
+            artwork_notes=plan.artwork_notes,
             shared_icon=row.get("shared_icon", ""),
             reuse_icon=Upload.reused_icon(row),
         )
@@ -551,8 +547,8 @@ class Review:
         """An interrupted run may still have usable rows before a truncated line."""
         review = cls(directory)
         try:
-            report = json.loads((directory / "report.json").read_bytes())
-            if not isinstance(report, dict) or report.get("run_id") != directory.name:
+            report = strict_json.loads((directory / "report.json").read_bytes())
+            if report.get("run_id") != directory.name:
                 raise ValueError("The report belongs to a different run.")
             if mode is None:
                 mode = report.get("mode")

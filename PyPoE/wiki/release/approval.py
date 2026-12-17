@@ -6,14 +6,55 @@ from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
+from typing import Annotated, Literal
+
+import msgspec
 
 from PyPoE.export.catalog import SCOPES, comparisons
 from PyPoE.game.source.builds import PatchVersion
+from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.release.review import Decision, Review
 from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.shared_icons import apply_choice, shared_icons
 from PyPoE.wiki.sites import SITES
+
+_Count = Annotated[int, msgspec.Meta(ge=0)]
+_Digest = Annotated[str, msgspec.Meta(pattern=r"^[a-f0-9]{64}$")]
+
+
+class _Mark(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
+    offset: _Count
+    topic: str
+    title: str
+    sha256: _Digest
+
+
+class _Operation(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
+    title: str
+    action: str
+    page_id: _Count
+    revision: _Count
+    model: str
+    identity: str
+    before: _Digest
+    after: _Digest
+    uploads: dict[str, _Digest]
+
+
+class _Record(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
+    format: Literal[1]
+    game: Literal[1, 2]
+    site: str
+    build: str
+    scope: str | None
+    bundle_index_sha256: _Digest
+    run_id: str
+    report_sha256: _Digest
+    plan_bytes: _Count
+    rows: tuple[_Mark, ...]
+    icons: dict[str, str]
+    operations: tuple[_Operation, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,27 +116,27 @@ def _context(directory: Path, report: dict) -> dict:
     }
 
 
-def _selection(directory: Path, report: dict, rows: list, icons: dict) -> Selection:
+def _selection(
+    directory: Path, report: dict, rows: tuple[_Mark, ...], icons: dict[str, str]
+) -> Selection:
     """Read only marked offsets. The hash pins the exact titles, revisions, text and files."""
 
     def lines() -> Iterator[bytes]:
         with (directory / "plan.jsonl").open("rb") as stream:
             for record in rows:
-                offset = record["offset"]
-                if type(offset) is not int or offset < 0:
-                    raise ValueError("Invalid reviewed offset.")
-                stream.seek(offset)
+                stream.seek(record.offset)
                 line = stream.readline()
-                if sha256(line).hexdigest() != record["sha256"]:
+                if sha256(line).hexdigest() != record.sha256:
                     raise ValueError("A reviewed change no longer matches the comparison.")
                 if icons:
                     line = (
-                        json.dumps(apply_choice(json.loads(line), icons), ensure_ascii=False) + "\n"
+                        json.dumps(apply_choice(strict_json.loads(line), icons), ensure_ascii=False)
+                        + "\n"
                     ).encode()
                 yield line
 
     scope = SCOPES.get(report.get("scope"))
-    topics = {r["topic"] for r in rows}
+    topics = {r.topic for r in rows}
     if not topics <= set(report["topics"]) or (scope and topics != {scope.topic}):
         raise ValueError("Changes outside the reviewed scope.")
     selection = Selection.parse(
@@ -103,8 +144,8 @@ def _selection(directory: Path, report: dict, rows: list, icons: dict) -> Select
     )
     for (title, edit), row in zip(selection.pending.items(), rows, strict=True):
         if (
-            row["title"] != title
-            or row["topic"] != edit.topic
+            row.title != title
+            or row.topic != edit.topic
             or (scope and scope.create_only and edit.page_id)
         ):
             raise ValueError(f"{title} is outside the approved scope.")
@@ -116,21 +157,21 @@ def _selection(directory: Path, report: dict, rows: list, icons: dict) -> Select
     return selection
 
 
-def _operations(selection: Selection) -> list[dict]:
-    return [
-        {
-            "title": title,
-            "action": edit.operation(title),
-            "page_id": edit.page_id,
-            "revision": edit.revision,
-            "model": edit.model,
-            "identity": edit.identity,
-            "before": edit.before,
-            "after": edit.after,
-            "uploads": {f.name: f.sha256 for f in edit.uploads},
-        }
+def _operations(selection: Selection) -> tuple[_Operation, ...]:
+    return tuple(
+        _Operation(
+            title,
+            edit.operation(title),
+            edit.page_id,
+            edit.revision,
+            edit.model,
+            edit.identity,
+            edit.before,
+            edit.after,
+            {f.name: f.sha256 for f in edit.uploads},
+        )
         for title, edit in selection.pending.items()
-    ]
+    )
 
 
 def approve(
@@ -150,27 +191,25 @@ def approve(
     icons = icons or {}
     if set(icons) != shared_icons(wanted).keys():
         raise ValueError("Choose one name per shared inventory icon before approval.")
-    rows = [
-        {"offset": d.offset, "topic": d.topic, "title": d.title, "sha256": d.digest.hex()}
-        for d in review.changes
-        if d in wanted
-    ]
+    rows = tuple(
+        _Mark(d.offset, d.topic, d.title, d.digest.hex()) for d in review.changes if d in wanted
+    )
     selection = _selection(root, review.report, rows, icons)
     report = (root / "report.json").read_bytes()
-    if json.loads(report) != review.report:
+    if msgspec.json.encode(strict_json.loads(report), order="sorted") != msgspec.json.encode(
+        review.report, order="sorted"
+    ):
         raise ValueError("The report changed. Open the comparison again.")
-    record = {
-        "format": 1,
+    record = _Record(
+        format=1,
         **context,
-        "report_sha256": sha256(report).hexdigest(),
-        "plan_bytes": (root / "plan.jsonl").stat().st_size,
-        "rows": rows,
-        "icons": icons,
-        "operations": _operations(selection),
-    }
-    raw = (
-        json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
-    ).encode()
+        report_sha256=sha256(report).hexdigest(),
+        plan_bytes=(root / "plan.jsonl").stat().st_size,
+        rows=rows,
+        icons=icons,
+        operations=_operations(selection),
+    )
+    raw = msgspec.json.encode(record, order="sorted") + b"\n"
     digest = sha256(raw).hexdigest()
     path = root / ("approval-" + digest[:16] + ".json")
     if path.is_symlink() or path.exists():
@@ -188,20 +227,17 @@ def read_approval(path: Path, digest: str) -> Approval:
         raise ValueError("The approval SHA-256 does not match. Review the changes again.")
     root = path.resolve().parent
     try:
-        record = json.loads(raw)
+        record = msgspec.convert(strict_json.loads(raw), type=_Record)
         report_bytes = (root / "report.json").read_bytes()
-        report = json.loads(report_bytes)
+        report = strict_json.loads(report_bytes)
         if (
-            not isinstance(record, dict)
-            or not isinstance(report, dict)
-            or record.get("format") != 1
-            or record["report_sha256"] != sha256(report_bytes).hexdigest()
-            or record["plan_bytes"] != (root / "plan.jsonl").stat().st_size
-            or any(record[key] != value for key, value in _context(root, report).items())
+            record.report_sha256 != sha256(report_bytes).hexdigest()
+            or record.plan_bytes != (root / "plan.jsonl").stat().st_size
+            or any(getattr(record, key) != value for key, value in _context(root, report).items())
         ):
             raise ValueError("The approval does not match its comparison or wiki.")
-        selection = _selection(root, report, record["rows"], record["icons"])
-        if record["operations"] != _operations(selection):
+        selection = _selection(root, report, record.rows, record.icons)
+        if record.operations != _operations(selection):
             raise ValueError("The approved operations do not match the reviewed changes.")
     except (
         AttributeError,

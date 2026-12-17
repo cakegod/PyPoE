@@ -225,12 +225,15 @@ def _table(layout) -> str:
 
 def _installed(schema):
     """Normalize bundled definitions exactly like upstream columns, including field order."""
+    defaults = {}
     layouts = {}
     for key, spec in schema.items():
         columns = []
         for name, field in spec.fields.items():
-            defaults = Field(field.type).as_dict()
-            options = {k: v for k, v in field.as_dict().items() if v != defaults[k]}
+            if field.type not in defaults:
+                defaults[field.type] = Field(field.type).as_dict()
+            default = defaults[field.type]
+            options = {k: v for k, v in field.as_dict().items() if v != default[k]}
             columns.append((name, field.type, options))
         layouts[key] = columns, tuple(map(_virtual, spec.virtual_fields.values()))
     return layouts
@@ -286,19 +289,21 @@ def _changes(current, earlier):
 
 
 def _poe2(current, shared, legacy, initial):
-    # Base tables precede tables added with 1.0, even when names sort earlier.
-    base = {n: t for n, t in current.items() if n in legacy and n not in shared}
-    additions = {n: t for n, t in current.items() if n not in legacy and n not in shared}
-    old = list(_changes(current, legacy))
-    old.extend(f"del tables[{n!r}]" for n in shared if n not in legacy)
+    local = {n: t for n, t in current.items() if n not in shared}
+    additions = sorted((initial.keys() | current.keys()) - legacy.keys())
+
     early = list(_changes(current, initial))
     early.extend(f"del tables[{n!r}]" for n in current if n not in initial)
+
+    def edits(lines):
+        return indent("\n".join(lines) or "pass", "        ")
+
     return _module(f"""from functools import cache
 from PyPoE.game.schemas.shared import shared_tables
 
 @cache
 def for_patch(patch):
-    tables = shared_tables() | {_literal(base)}
+    tables = shared_tables() | {_literal(local)}
 
     def edit(name, *edits):
         previous = tables[name]
@@ -308,13 +313,17 @@ def for_patch(patch):
         tables[name] = TableSpec(fields, tuple(previous.virtual_fields.values()))
 
     if patch is None:
-{indent(chr(10).join(old) or "pass", "        ")}
-    tables = dict(sorted(tables.items()))
-    if patch is not None:
-        tables.update({_literal(additions)})
-    if patch == (1, 0, 0, 1):
-{indent(chr(10).join(early) or "pass", "        ")}
-    schema = Specification(2, tables)
+{edits(_changes(current, legacy))}
+    elif patch == (1, 0, 0, 1):
+{edits(early)}
+
+    # Original tables precede 1.0 additions, including restored and shared tables.
+    schema = Specification(2, sorted(tables.items()))
+    for name in {tuple(additions)!r}:
+        if name in schema:
+            added = schema.pop(name)
+            if patch is not None:
+                schema[name] = added
     schema.poe2_patch = patch
     return schema
 

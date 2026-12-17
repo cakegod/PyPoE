@@ -1,15 +1,17 @@
 import json
 import os
 import py_compile
+import runpy
 import struct
 import subprocess
 import sys
 from argparse import Namespace
+from types import ModuleType
 
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, RelationalReader
-from PyPoE.game.schemas import load
+from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.schemas.generator.import_schema import generate
 
 
@@ -209,7 +211,7 @@ def test_schema_rejects_ambiguous_names_before_output(tmp_path, exporter_cli, la
         assert output.read_bytes() == b"previous candidate"
 
 
-def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path):
+def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path, monkeypatch):
     from PyPoE.game.schemas.generator.import_schema import bundled_modules
 
     source = tmp_path / "schema.json"
@@ -224,4 +226,16 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path):
         assert "Local.dat" in modules[name] and "'Both.dat': table(" not in modules[name]
     assert "def for_patch(" in modules["poe2.py"]
     assert "def for_patch(" not in modules["poe1.py"]
-    compile(modules["poe2.py"], "poe2.py", "exec")
+    # Replacing almost the entire upstream schema must still recover both builds.
+    shared = ModuleType("PyPoE.game.schemas.shared")
+    monkeypatch.setitem(sys.modules, shared.__name__, shared)
+    for name, source_text in modules.items():
+        (tmp_path / name).write_text(source_text, encoding="utf-8")
+    vars(shared).update(runpy.run_path(str(tmp_path / "shared.py")))
+    candidate = runpy.run_path(str(tmp_path / "poe2.py"))
+    assert list(candidate["specification"]) == ["Both.dat", "Local.dat"]
+    for patch in (None, (1, 0, 0, 1)):
+        expected = load_for_poe2_patch("1.0.0.1" if patch else None)
+        actual = candidate["for_patch"](patch)
+        assert list(actual) == list(expected)
+        assert actual.as_dict() == expected.as_dict()

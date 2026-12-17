@@ -10,7 +10,6 @@ from PIL import Image
 from PIL.Image import Image as PILImage
 
 from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.dat import DatRecord
@@ -22,7 +21,6 @@ from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.items import poe1_component
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1.items import ItemsParser
-from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.selection import ItemExclusions, Row
 
 
@@ -558,28 +556,13 @@ class MapsParser(ItemsParser):
             return self._export_map_keys(map_series)
 
     def export_map_series(self, parsed_args):
-        r = ExporterResult()
-
-        r.append(
-            Draft(
-                "map-series",
-                "Module:Atlas/map series",
-                LuaFormatter.format_module(
-                    [
-                        {
-                            "ordinal": i,
-                            "id": game_id(tier),
-                            "name": tier["Name"],
-                        }
-                        for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
-                    ]
-                ),
-                game=1,
-                out_file="map_series.lua",
-            )
+        tiers = [
+            {"ordinal": i, "id": game_id(tier), "name": tier["Name"]}
+            for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
+        ]
+        return ExporterResult(
+            [self.schema.lua.module("map_series", "Atlas/map series", tiers, topic="map-series")]
         )
-
-        return r
 
     def _process_atlas_nodes_old(self, map_series: Row) -> list[dict[str, object]]:
         console(
@@ -671,15 +654,14 @@ class MapsParser(ItemsParser):
             atlas_data = self._process_atlas_nodes_old(map_series)
         console(f"Finished processing {len(atlas_data)} nodes.")
 
+        key = game_id(map_series)
         r.append(
-            Draft(
-                "atlas-nodes",
-                "Module:Atlas/nodes_%s" % game_id(map_series),
-                LuaFormatter.format_module(atlas_data),
-                game=1,
-                out_file="atlas_nodes_%s.lua" % game_id(map_series),
-                files=tuple(files),
+            self.schema.lua.module(
+                f"atlas_nodes_{key}",
+                f"Atlas/nodes_{key}",
+                atlas_data,
+                topic="atlas-nodes",
+                files=files,
             )
         )
-
         return r

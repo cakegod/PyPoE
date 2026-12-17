@@ -6,6 +6,7 @@ from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.game_id import data_title
+from PyPoE.wiki.lua_modules import LuaModules
 from PyPoE.wiki.skill_fields import POE1_FIELDS, POE2_FIELDS, SkillColumns
 
 
@@ -20,10 +21,12 @@ class GameAdapter:
     spawn_tags: str
     granted_effects: str
     skills: SkillColumns
+    lua: LuaModules
 
 
 POE1 = GameAdapter(
     game=1,
+    lua=LuaModules(1, '"', multiline_lists=False),
     item_class="ItemClassesKey",
     flavour="FlavourTextKey",
     implicits="Implicit_ModsKeys",
@@ -35,6 +38,7 @@ POE1 = GameAdapter(
 )
 POE2 = GameAdapter(
     game=2,
+    lua=LuaModules(2, "'", multiline_lists=True, file_prefix="lua_module_"),
     item_class="ItemClass",
     flavour="FlavourText",
     implicits="Implicit_Mods",

@@ -76,7 +76,6 @@ class ParserPrimitives:
     }
 
     _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
-    _index_on_demand: ClassVar[bool] = False
 
     def _bind(self, context: DataContext) -> None:
         self.data_context = context

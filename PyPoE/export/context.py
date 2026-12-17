@@ -45,7 +45,7 @@ def wiki_reader(
         defer_relations=True,
         read_options={
             "use_dat_value": False,
-            "auto_build_index": True,
+            "auto_build_index": "lazy",
             "x64": True,
             "defer_cells": True,
         },

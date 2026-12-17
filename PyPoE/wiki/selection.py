@@ -77,7 +77,7 @@ class TableSelection(Generic[_Result]):
         raise NotImplementedError
 
     def by_rowid(self, parsed_args: BuilderOptions) -> _Result:
-        rows = self.rr[self.table_name].table_data[parsed_args.start : parsed_args.end]
+        rows = self.rr[self.table_name][parsed_args.start : parsed_args.end]
         return self.export(parsed_args, rows)
 
     def by_id(self, parsed_args: BuilderOptions) -> _Result:

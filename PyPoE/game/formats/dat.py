@@ -10,7 +10,7 @@ from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from functools import lru_cache, partial
+from functools import cached_property, lru_cache, partial
 from io import BytesIO
 from typing import (
     Generic,
@@ -417,6 +417,20 @@ IndexMap: TypeAlias = defaultdict[IndexKey, IndexResult]
 """One column's lookup map from a cell value to its rows."""
 
 
+class _LazyIndexes(dict[ColumnName, IndexMap]):
+    """Keep direct index[column] lookups working without scanning unrelated columns."""
+
+    def __init__(self, table: "Table") -> None:
+        super().__init__()
+        self.table = table
+
+    def __missing__(self, name: str) -> IndexMap:
+        if self.table._aliases.get(name, name) not in self.table.columns_unique:
+            raise KeyError(name)
+        self.table.build_index(name)
+        return self[name]
+
+
 class Table(ReprMixin):
     """Decode rows with a compiled binary layout and index them by column."""
 
@@ -428,7 +442,7 @@ class Table(ReprMixin):
         *,
         use_dat_value: bool = True,
         specification: Specification | None,
-        auto_build_index: bool = False,
+        auto_build_index: bool | Literal["lazy"] = False,
         x64: bool = False,
         defer_relations: bool = False,
         defer_cells: bool = False,
@@ -438,11 +452,15 @@ class Table(ReprMixin):
         self._defer_cells = defer_cells
         self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.x64 = x64
-        self.index: dict[ColumnName, IndexMap] = {}
+        if auto_build_index == "lazy" and not defer_cells:
+            raise ValueError("Lazy indexes require deferred cells")
+        self.index: dict[ColumnName, IndexMap] = (
+            _LazyIndexes(self) if auto_build_index == "lazy" else {}
+        )
         self.data_offset = 0
         self.file_length = 0
         self._file_raw = b""
-        self.table_data: list[DatRecord] = []
+        self._rows: list[DatRecord | None] = []
 
         self.table_length = 0
         self.table_record_length = 0
@@ -490,12 +508,31 @@ class Table(ReprMixin):
         self.columns_zip = self.specification.columns_zip
         self.columns_data = self.specification.columns_data
         self.columns_unique = self.specification.columns_unique
+        self._aliases = {
+            v.name: v.fields[0]
+            for v in self.specification.virtual_fields.values()
+            if v.alias and len(v.fields) == 1
+        }
+
+    @cached_property
+    def table_data(self) -> list[DatRecord]:
+        """Fill empty slots once for callers that need a mutable list."""
+        if self._defer_cells:
+            for i, row in enumerate(self._rows):
+                if row is None:
+                    self._rows[i] = _DeferredDatRecord(self, i)
+        return cast(list[DatRecord], self._rows)
 
     def __iter__(self):
         return iter(self.table_data)
 
     def __getitem__(self, item):
-        return self.table_data[item]
+        if isinstance(item, slice):
+            return [self[i] for i in range(*item.indices(len(self._rows)))]
+        row = self._rows[item]
+        if row is None:
+            row = self._rows[item] = _DeferredDatRecord(self, range(len(self._rows))[item])
+        return row
 
     def one(self, column: str, key: "IndexKey") -> DatRecord:
         """Require one match without adding missing keys to the index."""
@@ -516,28 +553,30 @@ class Table(ReprMixin):
 
     def build_index(self, column: str | Iterable[str] | None = None) -> None:
         """Rebuild the specified indexes or all unique indexes, including aliases."""
-        aliases = {
-            v.name: v.fields[0]
-            for v in self.specification.virtual_fields.values()
-            if v.alias and len(v.fields) == 1
-        }
-        columns = {aliases.get(name, name) for name in self._index_columns(column)}
+        columns = {self._aliases.get(name, name) for name in self._index_columns(column)}
         for name in columns:
             lookup: IndexMap = defaultdict(partial(IndexResult, self, name))
-            if is_list_field_type(self.specification.fields[name].type):
+            # Eager unique indexes precede relation registration. Lazy indexes must
+            # use the same raw IDs even if a caller already followed a link.
+            field = self.specification.fields[name]
+            raw = self.auto_build_index == "lazy" and field.unique and (field.key or field.enum)
+            if is_list_field_type(field.type):
                 for row in self:
-                    values = row[name]
+                    values = row.raw(name) if raw else row[name]
                     if not values:
                         continue
                     # Preserve first occurrence order without changing the source list.
                     keys = values if len(values) == 1 else dict.fromkeys(values)
                     for key in keys:
                         lookup[key].append(row)
+            elif raw:
+                for row in self:
+                    lookup[row.raw(name)].append(row)
             else:
                 for row in self:
                     lookup[row[name]].append(row)
             self.index[name] = lookup
-        for alias, target in aliases.items():
+        for alias, target in self._aliases.items():
             if target in columns:
                 self.index[alias] = self.index[target]
 
@@ -718,6 +757,10 @@ class Table(ReprMixin):
         raise ValueError(f'Did not find data magic number in "{self.file_name}"')
 
     def read(self, raw: bytes | BytesIO) -> list[DatRecord]:
+        self._load(raw)
+        return self.table_data
+
+    def _load(self, raw: bytes | BytesIO) -> None:
         if isinstance(raw, BytesIO):
             raw = raw.read()
         if not isinstance(raw, bytes):
@@ -737,18 +780,18 @@ class Table(ReprMixin):
                     f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
                 )
             self.index.clear()
+            self.__dict__.pop("table_data", None)
             if self._defer_cells:
-                self.table_data = [_DeferredDatRecord(self, i) for i in range(self.table_rows)]
+                self._rows = [None] * self.table_rows
             else:
                 strings: dict[int, str] = {}
-                self.table_data = [self._process_row(i, strings) for i in range(self.table_rows)]
+                self._rows = [self._process_row(i, strings) for i in range(self.table_rows)]
         finally:
             self._file_raw = b""
         if self._defer_cells:
             self._file_raw = raw
-        if self.auto_build_index:
+        if self.auto_build_index is True:
             self.build_index()
-        return self.table_data
 
 
 class DatFile(AbstractFileReadOnly[Table]):
@@ -761,7 +804,7 @@ class DatFile(AbstractFileReadOnly[Table]):
 
     def _read(self, buffer: ReadBuffer, **options) -> Table:
         reader = Table(self._file_name, specification=self.specification, **options)
-        reader.read(buffer.read())
+        reader._load(buffer.read())
         self.reader = reader
         return reader
 

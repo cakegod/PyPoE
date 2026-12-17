@@ -2,10 +2,9 @@
 
 import re
 import warnings
-from collections import OrderedDict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import cached_property
+from functools import cached_property, partial
 from typing import Literal
 
 from PyPoE.export.context import wiki_reader
@@ -18,7 +17,7 @@ from PyPoE.game.formats.it import ITFile
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
-from PyPoE.wiki.columns import ColumnMap, project
+from PyPoE.wiki.columns import Column, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.numeric import OMITTED_ZERO
@@ -56,58 +55,50 @@ LEGACY_MAP_FRAGMENTS = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class ItemTables:
-    """The game's default foreign key and expected cardinality of an item join."""
+def _component(
+    table: str,
+    *columns: Column,
+    key: str,
+    single: bool,
+    source: str | None = None,
+    extra: Callable[..., object] | None = None,
+    missing: Literal["skip", "warn", "ignore"] = "skip",
+):
+    """Join from the item (or the previous component) and project in declaration order."""
+    table += ".dat64"
 
-    foreign_key: str
-    single: bool
+    def apply(parser, fields, item, linked=None):
+        origin = item if linked is None else linked
+        lookup = origin[source] if source else origin.rowid
+        try:
+            matches = parser._index_for(table, key).get(lookup)
+        except (FileNotFoundError, KeyError):
+            if not single or missing != "warn":
+                raise
+            matches = None
+        if not matches:
+            if missing != "ignore":
+                if parser.page_issues is not None:
+                    parser.page_issues.append(f"No matching {table} record")
+                if parser.page_issues is None or not single:
+                    warnings.warn(f'Missing {table} info for "{item["Name"]}"')
+            return missing != "skip"
 
-    def component(
-        self,
-        table: str,
-        columns: ColumnMap = (),
-        *,
-        key: str | None = None,
-        source: str | None = None,
-        extra: Callable[..., object] | None = None,
-        missing: Literal["skip", "warn", "ignore"] = "skip",
-    ):
-        index = key or self.foreign_key
-
-        def apply(parser, fields, item, linked=None):
-            origin = linked if linked is not None else item
-            lookup = origin[source] if source else origin.rowid
-            try:
-                matches = parser._index_for(table, index).get(lookup)
-            except (FileNotFoundError, KeyError):
-                if not self.single or missing != "warn":
-                    raise
-                matches = None
-            if not matches:
-                if missing != "ignore":
-                    if (issues := getattr(parser, "page_issues", None)) is not None:
-                        issues.append(f"No matching {table} record")
-                    if issues is None or not self.single:
-                        warnings.warn(f'Missing {table} info for "{item["Name"]}"')
-                return missing != "skip"
-
-            if self.single and not isinstance(matches, DatRecord):
-                if len(matches) != 1:
-                    raise ValueError(f"Multiple {table} matches found for {game_id(item)}")
-                matches = matches[0]
-            # PoE 1 callbacks may need the complete group of related records.
+        if single and not isinstance(matches, DatRecord):
+            if len(matches) != 1:
+                raise ValueError(f"Multiple {table} matches found for {game_id(item)}")
+            matches = matches[0]
+        if columns:
             row = matches if isinstance(matches, (DatRecord, IndexResult)) else matches[0]
-            fields.update(parser._item_columns(row, columns))
-            if extra:
-                extra(parser, fields, item, matches)
-            return True
+            accept = parser._accept_item_value if parser.page_issues is not None else None
+            fields.update(project(row, columns, accept=accept))
+        return extra is None or extra(parser, fields, item, matches) is not False
 
-        return apply
+    return apply
 
 
-poe1_component = ItemTables("BaseItemTypesKey", single=False).component
-poe2_component = ItemTables("BaseItemType", single=True).component
+poe1_component = partial(_component, key="BaseItemTypesKey", single=False)
+poe2_component = partial(_component, key="BaseItemType", single=True)
 
 
 def equipment(
@@ -131,15 +122,13 @@ def equipment(
         requirements = (inherent_skill, *requirements)
     shields = ("Shield", *extra_shields)
     flasks = ("LifeFlask", "ManaFlask", "UtilityFlask", *extra_flasks)
-    armour = (*requirements, join("ArmourTypes.dat64", defence))
-    flask = join("Flasks.dat64", item_fields.flask(buff_key), extra=buffs)
-    charges = join(
-        "ComponentCharges.dat64", item_fields.CHARGES, key="BaseItemTypesKey", source="Id"
-    )
+    armour = (*requirements, join("ArmourTypes", *defence))
+    flask = join("Flasks", *item_fields.flask(buff_key), extra=buffs)
+    charges = join("ComponentCharges", *item_fields.CHARGES, key="BaseItemTypesKey", source="Id")
     return {
         **dict.fromkeys(("Gloves", "Boots", "Body Armour", "Helmet", armour_class), armour),
-        **dict.fromkeys(shields, (*armour, join("ShieldTypes.dat64", item_fields.SHIELD))),
-        **dict.fromkeys(weapons, (*requirements, join("WeaponTypes.dat64", damage))),
+        **dict.fromkeys(shields, (*armour, join("ShieldTypes", *item_fields.SHIELD))),
+        **dict.fromkeys(weapons, (*requirements, join("WeaponTypes", *damage))),
         **dict.fromkeys(flasks, (level, flask, charges)),
     }
 
@@ -233,30 +222,17 @@ class ItemBuilder(TableSelection, WikiParser):
             if value == 0 and key in OMITTED_ZERO and key not in fields
         )
 
-    def _item_columns(self, row, columns: ColumnMap) -> dict[str, object]:
-        if self.page_issues is None:
-            return project(row, columns)
-        # The template deliberately omits zeros. Keep their source evidence
-        # separate so an absent column or an unmatched join can never clear data.
-        usable = []
-        for column in columns:
-            key = column.target
-            if key in OMITTED_ZERO or key == "spirit":
-                try:
-                    value = row[column.source]
-                except KeyError:
-                    names = row.keys()
-                    if column.source in names:
-                        raise
-                    value = None
-                if isinstance(value, bool) or not isinstance(value, int | float):
-                    if key in {"spirit", "crafting_mod_level_min", "crafting_item_level_max"}:
-                        self.page_issues.append(f"Missing client value for {key}")
-                    continue
-                if self._source_numbers.setdefault(key, value) != value:
-                    self.page_issues.append(f"Conflicting client values for {key}")
-            usable.append(column)
-        return project(row, tuple(usable))
+    def _accept_item_value(self, key: str, value: object) -> bool:
+        # Only a successfully read zero can clear an existing wiki field.
+        if self.page_issues is None or (key not in OMITTED_ZERO and key != "spirit"):
+            return True
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            if key in {"spirit", "crafting_mod_level_min", "crafting_item_level_max"}:
+                self.page_issues.append(f"Missing client value for {key}")
+            return False
+        if self._source_numbers.setdefault(key, value) != value:
+            self.page_issues.append(f"Conflicting client values for {key}")
+        return True
 
     @cached_property
     def english_reader(self) -> RelationalReader:
@@ -454,7 +430,7 @@ class ItemBuilder(TableSelection, WikiParser):
                 self._print_item_rowid(len(rows), item)
 
             self._begin_item()
-            fields = OrderedDict()
+            fields = {}
             try:
                 definition = self._process_base_item_type(item, fields)
             except MissingBundleError as exc:

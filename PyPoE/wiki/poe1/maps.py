@@ -117,28 +117,19 @@ class MapsParser(ItemsParser):
         },
     }
 
-    # TODO: Is this needed?
-    def _maps_extra(self, infobox, base_item_type, map_data):
-        if map_data["Shaped_AreaLevel"] > 0:
-            infobox["map_area_level"] = map_data["Shaped_AreaLevel"]
-        else:
-            infobox["map_area_level"] = map_data["Regular_WorldAreasKey"]["AreaLevel"]
-
     _type_map = poe1_component(
-        "Maps.dat64",
-        columns=(
-            Column("Tier", "map_tier"),
-            Column("Regular_WorldAreasKey", "map_area_id", game_id),
-            Column("Regular_WorldAreasKey", "map_area_level", lambda v: v["AreaLevel"]),
-            Column("Unique_WorldAreasKey", "unique_map_area_id", game_id, when=present),
-            Column(
-                "Unique_WorldAreasKey",
-                "unique_map_area_level",
-                lambda v: v["AreaLevel"],
-                when=present,
-            ),
+        "Maps",
+        Column("Tier", "map_tier"),
+        Column("Regular_WorldAreasKey", "map_area_id", game_id),
+        Column("Regular_WorldAreasKey", "map_area_level", lambda v: v["AreaLevel"]),
+        Column("Unique_WorldAreasKey", "unique_map_area_id", game_id, when=present),
+        Column(
+            "Unique_WorldAreasKey",
+            "unique_map_area_level",
+            lambda v: v["AreaLevel"],
+            when=present,
         ),
-        extra=_maps_extra,
+        Column("Shaped_AreaLevel", "map_area_level", when=positive),
     )
 
     def _conflict_maps(self, infobox, base_item_type, rr, language):
@@ -161,10 +152,7 @@ class MapsParser(ItemsParser):
         infobox["map_area_level"] = self._index_for("MapTiers.dat64", "Tier")[tier][0]["Level"]
 
     _type_map_key = poe1_component(
-        "MapKeys.dat64",
-        key="BaseItemType",
-        columns=(Column("MapTier", "map_tier"),),
-        extra=_map_key_extra,
+        "MapKeys", Column("MapTier", "map_tier"), key="BaseItemType", extra=_map_key_extra
     )
 
     def _format_map_name(self, base_item_type, map_series=None, language=None):

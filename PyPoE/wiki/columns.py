@@ -78,8 +78,9 @@ def project(
     columns: Iterable[Column],
     *,
     required: bool = False,
+    accept: Callable[[str, object], bool] | None = None,
 ) -> dict[str, object]:
-    """Preserve declaration order, including multiple uses of one source column."""
+    """Offer raw values (None for missing columns) to the caller before formatting."""
     result = {}
     for column in columns:
         try:
@@ -89,6 +90,10 @@ def project(
             names = row.keys()
             if required or column.source in names:
                 raise
+            if accept:
+                accept(column.target, None)
+            continue
+        if accept and not accept(column.target, value):
             continue
         if column.when is None or column.when(value):
             result[column.target] = column.format(value) if column.format else value

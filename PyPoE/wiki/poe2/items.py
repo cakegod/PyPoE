@@ -1,7 +1,7 @@
 """Build PoE2Wiki item infoboxes from PoE 2 records."""
 
 import math
-from collections import Counter, OrderedDict, defaultdict
+from collections import Counter, defaultdict
 from functools import cached_property
 
 from PIL.Image import Image
@@ -147,7 +147,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         if getattr(kwargs.get("parsed_args"), "include_gems", False):
             self._exclusions = self._exclusions.allowing(GEM_CLASSES)
 
-    def _skill_gem(self, infobox: OrderedDict, base_item_type):
+    def _skill_gem(self, infobox: dict, base_item_type):
         gems = self.rr["SkillGems.dat64"].index["BaseItemType"].get(base_item_type.rowid)
         if not gems:
             return False
@@ -163,7 +163,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return result
 
-    def _skill_gem_type(self, infobox: OrderedDict, base_item_type, skill_gem, gem_type):
+    def _skill_gem_type(self, infobox: dict, base_item_type, skill_gem, gem_type):
         name = gem_type["Name"]
         if "[DNT" in name or not renders_gem_style(skill_gem, gem_type):
             return False
@@ -238,7 +238,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             if gem_type["SupportText"]:
                 infobox["gem_description"] = parser.process_keywords(gem_type["SupportText"])
 
-        primary = OrderedDict()
+        primary = {}
         evidence = SectionEvidence()
         with collect_partial_inputs() as missing:
             self._skill(
@@ -312,9 +312,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return True
 
     _type_attribute = poe2_component(
-        "AttributeRequirements.dat64",
-        columns=item_fields.ATTRIBUTES,
-        missing="warn",
+        "AttributeRequirements", *item_fields.ATTRIBUTES, missing="warn"
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -337,23 +335,17 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         infobox["buff_stat_text"] = "<br>".join(parts)
 
     _type_spirit = poe2_component(
-        "ItemSpirit.dat64",
-        columns=(Column("SpiritGranted", "spirit", when=present),),
-        missing="warn",
+        "ItemSpirit", Column("SpiritGranted", "spirit", when=present), missing="warn"
     )
 
     _type_quest_item = poe2_component(
-        "QuestItems.dat64",
-        columns=(
-            Column(
-                "HelpText", "help_text", lambda v: parser.process_keywords(v["Text"]), when=bool
-            ),
-            Column(
-                "Description",
-                "description",
-                lambda v: parser.process_keywords(v["Text"]),
-                when=bool,
-            ),
+        "QuestItems",
+        Column("HelpText", "help_text", lambda v: parser.process_keywords(v["Text"]), when=bool),
+        Column(
+            "Description",
+            "description",
+            lambda v: parser.process_keywords(v["Text"]),
+            when=bool,
         ),
     )
 
@@ -440,25 +432,19 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return lines
 
     _type_currency = poe2_component(
-        "CurrencyItems.dat64",
-        columns=item_fields.currency(),
-        extra=_currency_extra,
-        missing="warn",
+        "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="warn"
     )
 
     # Some classes contain both Stack components and unrelated items. Keep
     # any explicit CurrencyItems row, but do not require one for a definition
     # with a known alternative component and no Stack.
     _optional_currency = poe2_component(
-        "CurrencyItems.dat64",
-        columns=item_fields.currency(),
-        extra=_currency_extra,
-        missing="ignore",
+        "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="ignore"
     )
 
     _type_tiered_currency = poe2_component(
-        "TieredCurrency.dat64",
-        columns=(Column("MinimumModLevel", "crafting_mod_level_min", when=bool),),
+        "TieredCurrency",
+        Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
         missing="ignore",
     )
 
@@ -480,10 +466,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return True
 
     _type_map = poe2_component(
-        "Maps.dat64",
-        columns=(Column("Tier", "map_tier"),),
-        extra=_type_map_extra,
-        missing="warn",
+        "Maps", Column("Tier", "map_tier"), extra=_type_map_extra, missing="warn"
     )
 
     def _type_essence_extra(self, infobox, base_item_type, essence):
@@ -517,27 +500,23 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return True
 
     _type_essence = poe2_component(
-        "Essences.dat64",
-        columns=(Column("MonsterMod", "essence_monster_modifier_ids", game_id, when=bool),),
+        "Essences",
+        Column("MonsterMod", "essence_monster_modifier_ids", game_id, when=bool),
         extra=_type_essence_extra,
         missing="ignore",
     )
 
     _type_liquid_emotion = poe2_component(
-        "BlightCraftingItems.dat64",
-        columns=(
-            Column("Tier", "liquid_emotion_tier"),
-            Column("EnchantedMod", "liquid_emotion_mod", game_id, when=bool),
-        ),
+        "BlightCraftingItems",
+        Column("Tier", "liquid_emotion_tier"),
+        Column("EnchantedMod", "liquid_emotion_mod", game_id, when=bool),
         missing="ignore",
     )
 
     _type_abyss_bones = poe2_component(
-        "AbyssBenchTicketTypes.dat64",
-        columns=(
-            Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
-            Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
-        ),
+        "AbyssBenchTicketTypes",
+        Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
+        Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
         missing="ignore",
     )
 
@@ -575,31 +554,27 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return True
 
     _type_soulcore = poe2_component(
-        "SoulCores.dat64",
-        columns=(
-            Column("RequiredLevel", "required_level", when=positive),
-            Column(
-                "Limit",
-                "augment_limit",
-                lambda v: (
-                    parser.process_keywords(v["Text"].format(v["Limit"]))
-                    if v["Text"]
-                    else v["Limit"]
-                ),
-                when=bool,
+        "SoulCores",
+        Column("RequiredLevel", "required_level", when=positive),
+        Column(
+            "Limit",
+            "augment_limit",
+            lambda v: (
+                parser.process_keywords(v["Text"].format(v["Limit"])) if v["Text"] else v["Limit"]
             ),
-            Column(
-                "Type",
-                "augment_type_id",
-                lambda v: game_id(v) if isinstance(v, dict) else v,
-                when=bool,
-            ),
-            Column(
-                "Type",
-                "augment_type",
-                lambda v: parser.strip_keywords(v["Name"]) if isinstance(v, dict) else v,
-                when=bool,
-            ),
+            when=bool,
+        ),
+        Column(
+            "Type",
+            "augment_type_id",
+            lambda v: game_id(v) if isinstance(v, dict) else v,
+            when=bool,
+        ),
+        Column(
+            "Type",
+            "augment_type",
+            lambda v: parser.strip_keywords(v["Name"]) if isinstance(v, dict) else v,
+            when=bool,
         ),
         extra=_type_soulcore_extra,
     )

@@ -1,9 +1,13 @@
 """The two native schemas produce the same base fields without sharing child tags."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from PyPoE.export.context import DataContext
+from PyPoE.game.formats.dat import DatRecord, IndexResult, Table
 from PyPoE.game.formats.identity import Language
+from PyPoE.wiki.columns import Column, positive, project
 from PyPoE.wiki.poe1.items import ItemsParser as Poe1
 from PyPoE.wiki.poe2.items import ItemsParser as Poe2
 
@@ -81,3 +85,44 @@ def test_rejected_variant_does_not_discard_later_siblings(parser):
         return fields["level"] != 2
 
     assert parser._item_variants({}, item, [expand, keep]) == [{"level": 1}, {"level": 3}]
+
+
+def test_plant_booster_joins_from_harvest_object_not_seed(monkeypatch):
+    builder = object.__new__(Poe1)
+    item = SimpleNamespace(rowid=2)
+    table = object.__new__(Table)
+    objects = IndexResult(table, "BaseItemTypesKey")
+    objects.append(DatRecord(table, 17))
+    indexes = {
+        ("HarvestObjects.dat64", "BaseItemTypesKey"): {2: objects},
+        ("HarvestPlantBoosters.dat64", "HarvestObjectsKey"): {17: [{"Radius": 3, "Lifeforce": 0}]},
+    }
+    monkeypatch.setattr(builder, "_index_for", lambda table, key: indexes[table, key])
+    fields = {}
+    assert builder._type_harvest_plant_booster(fields, item)
+    assert fields == {"plant_booster_radius": 3}
+
+
+def test_only_read_zero_can_remove_a_suppressed_field(parser):
+    class Source(dict):
+        reads = 0
+
+        def __getitem__(self, key):
+            self.reads += 1
+            return super().__getitem__(key)
+
+    parser._begin_item()
+    row = Source(ReqStr=0, ReqDex=False)
+    fields = project(
+        row,
+        (
+            Column("ReqStr", "required_strength", when=positive),
+            Column("ReqDex", "required_dexterity", when=positive),
+            Column("SpiritGranted", "spirit", when=positive),
+        ),
+        accept=parser._accept_item_value,
+    )
+    assert row.reads == 3
+    assert not fields
+    assert parser._cleared(fields) == {"required_strength"}
+    assert parser.page_issues == ["Missing client value for spirit"]

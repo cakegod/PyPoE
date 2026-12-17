@@ -2285,6 +2285,21 @@ def test_individual_fields_use_same_review_and_preserve_unselected_values(wiki, 
     assert wiki.pages["Long Bow"].text == old.replace("min=6", "min=8")
 
 
+def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(wiki, tmp_path):
+    mapping = tmp_path / "textures.json"
+    mapping.write_text(json.dumps({"Resin.png": "Art/Resin.dds"}))
+    wiki.files["Resin.png"] = "b" * 40
+    assert run(tmp_path, "preview", "--mapping", str(mapping), "--check-existing") == 0
+    review = Review.read(next(tmp_path.glob("*/*/report.json")).parent)
+    assert review.report["counts"]["artwork"] == {"review": 1}
+    [issue] = review.problems
+    assert "Pixels not compared" in issue.detail()
+    [(folder, row)] = review.pictures(issue)
+    assert row["status"] == "different"
+    assert (folder / "images" / row["name"]).is_file()
+    assert not issue.selectable and not review.changes and not wiki.upload_png.called
+
+
 def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(wiki, tmp_path):
     mapping = tmp_path / "textures.json"
     mapping.write_text(json.dumps({"File one.png": "Art/Icons/FileOne.dds"}))

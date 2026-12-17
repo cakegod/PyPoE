@@ -35,6 +35,12 @@ def _next_step(row: dict) -> str:
         )
     if "bot restrictions" in reason:
         return "Respect the page's editing restrictions. Leave this page for a human editor."
+    if topic == "artwork" and ("pixel" in reason or "hash" in reason):
+        return (
+            "Compare the client preview with the original wiki PNG. Different file hashes "
+            "can come from PNG compression. Verify the artwork and its owners before "
+            "replacing a shared image. This check cannot overwrite an existing file."
+        )
     if "historical" in reason or "unavailable" in reason:
         return (
             "Check the release and removal dates against Version history. For a retired item, "

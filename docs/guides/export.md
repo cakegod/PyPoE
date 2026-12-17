@@ -326,6 +326,14 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   zero-based `Offset` and the corresponding `Words` (unsigned 16-bit values).
   Keys are ordered within each section. These are structural labels only;
   the client does not supply their gameplay meaning.
+
+  Publication requires one outcome per discovered table and verifies every
+  local shard against the table directories and its SHA-256. An unreadable
+  or unknown table blocks publication unless a verified previous copy can
+  be retained under its original build. Missing tables stay distinct from
+  confirmed empty tables. For 1.0.0.4.3 the index, ordered physical schema,
+  table and row counts, absent tables, shard count and ambiguous or blank
+  lookup totals must also match the [reviewed build](../plans/redesign.md#ordered-schemas-and-release-checks).
 - Under **Wiki → Save local drafts**, choose **Lua modules** or **Game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.

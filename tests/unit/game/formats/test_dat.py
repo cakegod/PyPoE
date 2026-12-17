@@ -330,6 +330,8 @@ Errors = SpecificationError.ERRORS
             Field("int", key="Main.dat", key_id="Key", key_offset=1),
             Errors.INVALID_ARGUMENT_COMBINATION,
         ),
+        (Field("bool", enum="MOD_DOMAIN"), Errors.INVALID_ARGUMENT_COMBINATION),
+        (Field("int", key="Main.dat", key_offset=True), Errors.INVALID_ARGUMENT_COMBINATION),
         (Field("int", enum="BAD_ENUM"), Errors.INVALID_ENUM_NAME),
         (Field("int", enum="MOD_MAX_STATS"), Errors.INVALID_ENUM_NAME),
     ],
@@ -801,3 +803,35 @@ def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(wrap
     assert row["Amount"] == float(number)
     assert row["Missing"] is None
     assert row["Amounts"] == [float(number), 4294967295.0]
+
+
+@pytest.mark.parametrize(
+    ("kind", "target", "column"),
+    [
+        ("bool", "int", None),
+        ("ref|list|bool", "int", "Id"),
+        ("double", "int", "Id"),
+        ("int", "bool", "Id"),
+        ("ref|string", "int", "Id"),
+        ("ref|list|int", "ref|string", "Id"),
+    ],
+)
+def test_foreign_keys_cannot_coerce_unrelated_value_types(tmp_path, kind, target, column):
+    source = Field(kind, name="Lookup", key="Target.dat", key_id=column)
+    spec = Specification(
+        2,
+        {
+            "Source.dat": TableSpec([source]),
+            "Target.dat": TableSpec([Field(target, name="Id", unique=True)]),
+        },
+    )
+    with pytest.raises(SpecificationError, match=r"Source.dat.*Lookup"):
+        spec.validate()
+    data = tmp_path / "Data"
+    data.mkdir()
+    (data / "Source.dat").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+    reader = dat.RelationalReader(
+        path_or_file_system=str(tmp_path), specification=spec, defer_relations=True
+    )
+    with pytest.raises(SpecificationError, match=r"Source.dat.*Lookup"):
+        reader["Source.dat"]

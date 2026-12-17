@@ -84,6 +84,10 @@ def is_list_field_type(field_type: FieldType) -> bool:
     return field_type.startswith(LIST_TYPE_PREFIX)
 
 
+_INTEGER_KEYS = frozenset(
+    "byte ubyte short ushort int uint long ulong ref|generic ref|out ref|self".split()
+)
+
 Game: TypeAlias = Literal[1, 2]
 _Column = TypeVar("_Column", "Field", "VirtualField")
 
@@ -107,45 +111,66 @@ class Specification(dict[FieldKey, "TableSpec"]):
         self.constants = constants.sequel(sequel)
         super().__init__(*args, **kwargs)
 
+    def validate_relation(self, table_name: str, field: "Field") -> None:
+        """A reference must address a row number or a compatible named key."""
+        path = f"{table_name}->{field.name}"
+        errors = SpecificationError.ERRORS
+        if type(field.key_offset) is not int:
+            raise SpecificationError(
+                errors.INVALID_ARGUMENT_COMBINATION, f"{path}: key_offset must be an integer"
+            )
+        if (field.key_id is not None or field.key_offset) and not field.key:
+            raise SpecificationError(
+                errors.INVALID_ARGUMENT_COMBINATION,
+                f"{path}: key_id and key_offset require a target table",
+            )
+        if field.key_id is not None and field.key_offset:
+            raise SpecificationError(
+                errors.INVALID_ARGUMENT_COMBINATION,
+                f"{path}: choose either key_id or key_offset",
+            )
+        target_type = "int"
+        if field.key is not None:
+            if field.enum is not None:
+                raise SpecificationError(
+                    errors.INVALID_ARGUMENT_COMBINATION, f"{path}: choose either key or enum"
+                )
+            target = self.get(field.key)
+            if target is None:
+                raise SpecificationError(
+                    errors.INVALID_FOREIGN_KEY_FILE,
+                    f"{path}->key: {field.key} is not in specification",
+                )
+            if field.key_id is not None:
+                column = target.fields.get(field.key_id)
+                if column is None:
+                    raise SpecificationError(
+                        errors.INVALID_FOREIGN_KEY_ID,
+                        f"{path}->key_id: {field.key}->{field.key_id} not in specification",
+                    )
+                target_type = column.type
+        elif field.enum is None:
+            return
+        elif not isinstance(getattr(self.constants, field.enum, None), NumericEnumMeta):
+            raise SpecificationError(
+                errors.INVALID_ENUM_NAME, f"{path}->enum: unknown enum {field.enum!r}"
+            )
+
+        source = field.type.removeprefix("ref|list|")
+        if source == target_type == "ref|string":
+            return
+        if source not in _INTEGER_KEYS or target_type not in _INTEGER_KEYS:
+            raise SpecificationError(
+                errors.INVALID_ARGUMENT_COMBINATION,
+                f"{path}: incompatible key types {source} and {target_type}",
+            )
+
     def validate(self) -> None:
         """Check all references once every table is available."""
         errors = SpecificationError.ERRORS
         for table_name, table in self.items():
-            for name, field in table.fields.items():
-                path = f"{table_name}->{name}"
-                if (field.key_id is not None or field.key_offset) and not field.key:
-                    raise SpecificationError(
-                        errors.INVALID_ARGUMENT_COMBINATION,
-                        f"{path}: key_id and key_offset require a target table",
-                    )
-                if field.key_id is not None and field.key_offset:
-                    raise SpecificationError(
-                        errors.INVALID_ARGUMENT_COMBINATION,
-                        f"{path}: choose either key_id or key_offset",
-                    )
-                if field.key is not None:
-                    target = self.get(field.key)
-                    if target is None:
-                        raise SpecificationError(
-                            errors.INVALID_FOREIGN_KEY_FILE,
-                            f"{path}->key: {field.key} is not in specification",
-                        )
-                    if field.key_id is not None and field.key_id not in target.fields:
-                        raise SpecificationError(
-                            errors.INVALID_FOREIGN_KEY_ID,
-                            f"{path}->key_id: {field.key}->{field.key_id} not in specification",
-                        )
-                if field.key and field.enum:
-                    raise SpecificationError(
-                        errors.INVALID_ARGUMENT_COMBINATION,
-                        f"{path}->enum: choose either key or enum",
-                    )
-                if field.enum is not None and not isinstance(
-                    getattr(self.constants, field.enum, None), NumericEnumMeta
-                ):
-                    raise SpecificationError(
-                        errors.INVALID_ENUM_NAME, f"{path}->enum: unknown enum {field.enum!r}"
-                    )
+            for field in table.fields.values():
+                self.validate_relation(table_name, field)
 
             aliases = table.aliases(table_name)
             for name, virtual in table.virtual_fields.items():

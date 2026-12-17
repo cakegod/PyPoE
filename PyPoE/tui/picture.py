@@ -43,7 +43,12 @@ def _picture(folder, row, native, height_limit):
 
 class Picture(Static):
     app: Shell
-    DEFAULT_CSS = "Picture { height: auto; } Picture > * { width: auto; height: auto; }"
+    # Native graphics can clear cells in the last partial Sixel band below
+    # the bitmap. Reserve a full row inside each column, also when paired.
+    DEFAULT_CSS = """
+    Picture { height: auto; padding-bottom: 1; }
+    Picture > * { width: auto; height: auto; }
+    """
 
     def __init__(self, folder, row):
         super().__init__("Loading image…", markup=False)
@@ -79,6 +84,6 @@ class Picture(Static):
                 )
                 await self.mount(Static(label, markup=False), picture)
             else:
-                self.update(Text.assemble(label, "\n", image, "\n"))
+                self.update(Text.assemble(label, "\n", image))
         except (OSError, ValueError, KeyError, TypeError, Image.DecompressionBombError) as exc:
             self.update(plain_text(f"Preview unavailable · {exc}"))

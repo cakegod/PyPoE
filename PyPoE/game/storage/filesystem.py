@@ -107,6 +107,9 @@ class FileSystem:
                 f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
             ) from None
 
+    def dds(self, path: str) -> bytes:
+        return self.extract_dds(self._dds_target(path))
+
     def _dds_target(self, path: str) -> bytes:
         """Follow aliases until a raw or Brotli-compressed texture is reached."""
         seen = set()

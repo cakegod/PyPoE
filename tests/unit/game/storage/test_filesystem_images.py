@@ -29,6 +29,8 @@ class TestDDSExtract:
         target.write_bytes(DDS_STUB)
         file_system = FileSystem(str(tmp_path))
         assert file_system.extract_dds(b"*reference.dds") == DDS_STUB
+        (tmp_path / "alias.dds").write_bytes(b"*reference.dds")
+        assert file_system.dds("alias.dds") == DDS_STUB
 
     def test_reference_chain_can_change_only_case(self, tmp_path, monkeypatch):
         file_system = FileSystem(str(tmp_path))

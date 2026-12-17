@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PyPoE.export.draft import Draft
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.release.contracts import family_for
 from PyPoE.wiki.release.tooltips import TOOLTIPS
@@ -29,7 +29,7 @@ def _fields(source: Draft, text: str) -> dict[str, str]:
     family = family_for(source.game, source.topic)
     if not family.template:
         return {"body": content_digest(text)}
-    fields = ArticleTemplate.read(text, family.template).fields
+    fields = comparison_fields(text, family.template)
     return projection_fields(fields) if source.game == 2 and source.topic == "gems" else fields
 
 

@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from PyPoE.export.context import DataContext
 from PyPoE.wiki.images import Artwork, by_id, passive_icon
 from PyPoE.wiki.images import file_name as file_name
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
 
 
@@ -18,7 +18,7 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
         templates += ("Skill", "Mastery", "Incursion room")
     for template in templates:
         try:
-            fields = ArticleTemplate.read(text, template).fields
+            fields = comparison_fields(text, template)
         except ValueError:
             continue
         if template == "Item":

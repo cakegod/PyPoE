@@ -14,7 +14,7 @@ from PyPoE.export.draft import Draft
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.audit import discover, tasks
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import UnavailableItem, article_diff
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
 from PyPoE.wiki.poe2.site.tags import merge_tags
@@ -52,8 +52,8 @@ def _reference(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
         )
         return
     try:
-        current = ArticleTemplate.read(page.text).fields
-        generated = ArticleTemplate.read(source.text).fields
+        current = comparison_fields(page.text)
+        generated = comparison_fields(source.text)
         keys = set(generated) | {
             k for k in current if re.fullmatch(r"(?:implicit|explicit)\d+_text", k)
         }
@@ -139,8 +139,8 @@ def _review_inputs(match: Match) -> dict:
         family = family_for(source.game, source.topic)
         if not family.template:
             return inputs
-        current = ArticleTemplate.read(page.text, family.template).fields
-        draft = ArticleTemplate.generated(source.text, family.template).fields
+        current = comparison_fields(page.text, family.template)
+        draft = comparison_fields(source.text, family.template, generated=True)
     except (ValueError, RecursionError):
         # A commented-out, duplicate or absent template is itself useful evidence.
         inputs["wiki_excerpt"] = page.text[:900]

@@ -10,7 +10,7 @@ from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.numeric import ITEM_RANGES, item_update, random_stats
 from PyPoE.wiki.poe1 import GEM_CLASSES as POE1_GEMS
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import ArticleTemplate, comparison_fields
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.publishing.article_review import (
     merge_gem,
@@ -310,8 +310,7 @@ def merge(
             raise ValueError("Unexpected target namespace")
         return merge_gem(None if base.missing else base.text, draft.text, expected_key=draft.key)
     require_editable_article(base.text)
-    source = ArticleTemplate.generated(draft.text, family.template)
-    after = source.fields
+    after = comparison_fields(draft.text, family.template, generated=True)
     namespace = (
         0 if draft.topic == "maps" and after.get("class_id") == "MapKey" else family.namespace
     )
@@ -339,13 +338,12 @@ def merge(
     if fields and not poe1:
         from PyPoE.wiki.poe2.publishing.article_review import review_article, selected_fields
 
-        before = ArticleTemplate.read(base.text).fields
+        before = comparison_fields(base.text)
         selected = selected_fields(before, after, fields)
         return review_article(
             base.text, after, ItemKey.from_fields(after).metadata, selected, gem_only=False
         ).proposed
-    target = None if base.missing else ArticleTemplate.read(base.text, family.template)
-    before = target.fields if target else {}
+    before = {} if base.missing else comparison_fields(base.text, family.template)
     if poe1:
         _check_poe1(draft, before, after)
     if draft.topic == "passives":
@@ -362,14 +360,14 @@ def merge(
             and before.get("class_id") == "Shield"
             and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
         )
-        if target and (
+        if not base.missing and (
             ItemKey.from_fields(before) != key
             or (before.get("class_id") != after.get("class_id") and not shield_subtype)
             or before.get("rarity_id", "normal") != "normal"
         ):
             raise ValueError("Item identity, class or rarity mismatch")
         numbers = item_update(before, after, draft.cleared, game=draft.game)
-    if target is None:
+    if base.missing:
         return draft.text.strip()
     if draft.topic == "ascendancies":
         if (
@@ -404,6 +402,12 @@ def merge(
             )
     if fields:
         owned = _poe1_selection(fields, owned, after, draft.cleared)
+    if all(before.get(key) == after.get(key) for key in owned):
+        return base.text
+    target = ArticleTemplate.read(base.text, family.template)
+    source = ArticleTemplate.generated(draft.text, family.template)
+    if target.fields != before or source.fields != after:
+        raise ValueError("Field comparison disagrees with the editable template")
     return target.merge(source, owned)
 
 
@@ -433,13 +437,13 @@ def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
         expected = {rule.identity: source.internal_name}
         if source.topic == "maps":
             try:
-                fields = ArticleTemplate.read(source.text).fields
+                fields = comparison_fields(source.text)
                 expected = {k: fields[k] for k in ("metadata_id", "map_series")}
             except (KeyError, ValueError):
                 return Match(source, None, "Missing map identity or series")
         for page in existing.values():
             try:
-                fields = ArticleTemplate.read(page.text, rule.template).fields
+                fields = comparison_fields(page.text, rule.template)
             except ValueError:
                 continue
             if expected.items() <= fields.items():
@@ -461,7 +465,7 @@ class ItemIndex:
         if page.namespace != 0 or page.model != "wikitext" or page.missing:
             return None
         try:
-            fields = ArticleTemplate.read(page.text).fields
+            fields = comparison_fields(page.text)
             if fields.get("rarity_id", "normal") != "normal":
                 return None
             key = ItemKey.from_fields(fields)

@@ -2,6 +2,7 @@
 
 from argparse import Namespace
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -103,6 +104,12 @@ def test_description_tags_use_each_games_item_links(game, column, orb, spectrum,
         ),
         "ItemClassCategories.dat64": [],
     }
+    if game is poe1:
+        harvest = HarvestTagHandler(cast(RelationalReader, reader))
+        assert (
+            harvest.render("<white>{Orb} <whiteitem>{Orb}")
+            == "{{c|white|Orb}} {{c|white|{{iil|Orb}}}}"
+        )
     tags = game.TagHandler(reader).tag_handlers
     text = parse_description_tags(
         "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} "

@@ -2,21 +2,19 @@
 
 import os
 import re
-from collections.abc import Callable
-from functools import cached_property, partial
-from typing import ClassVar
+from functools import cached_property
 
 from PyPoE.export import context as export_context
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import RelationalReader, Table
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
     TranslationResult,
 )
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.text import parse_description_tags
-from PyPoE.support.diagnostics import Msg, console
+from PyPoE.support.diagnostics import console
 from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.parser_base import ParserPrimitives, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
@@ -93,38 +91,14 @@ class BaseParser(ParserPrimitives):
 
     def _format_description_tags(self, text: str, tag_handler: "TagHandler | None" = None) -> str:
 
-        tag_handler = tag_handler or _tag_handler_for(self.rr)
-        try:
-            text = parse_description_tags(text).handle_tags(tag_handler.tag_handlers)
-        except KeyError as e:
-            console("An undefined tag was encountered when parsing tags: %s" % e, msg=Msg.error)
-            raise
-        return text
+        return (tag_handler or _tag_handler_for(self.rr)).render(text)
 
 
 class TagHandler(DescriptionTags):
     _ITEM_LINK = "{{il|html=|%s}}"
     _WORDLIST_COLUMN = "Wordlist"
-    UNIQ_FORMATS: ClassVar[dict[str, str]] = {}
-
-    CUSTOM_LINKS: ClassVar[dict[str, str]] = {}
-
-    def __init__(self, rr: RelationalReader) -> None:
-        super().__init__(rr, self.TAG_HANDLERS)
-
-    def _link_handler(self, hstr, parameter, tid):
-        return self._C_FORMAT % (tid, "[[%s]]" % hstr)
-
-    def _italic_handler(self, hstr, parameter):
-        return "''%s''" % hstr
-
-    TAG_HANDLERS: ClassVar[dict[str, Callable[..., str]]] = {
-        **DescriptionTags.common_handlers(),
-        "corrupted": partial(_link_handler, tid="corrupted"),
-        "fractured": partial(_link_handler, tid="fractured"),
-        "i": _italic_handler,
-        "italic": _italic_handler,
-    }
+    links = ("corrupted", "fractured")
+    italics = ("i", "italic")
 
 
 def get_keywords_rr() -> Table:
@@ -206,21 +180,6 @@ def _tag_handler_for(rr):
 
 
 def parse_and_handle_description_tags(rr, text):
-    """
-    Parses and handles description texts
-
-    Parameters
-    ----------
-    rr : RelationalReader
-        RelationalReader instance to pass to TagHandler when parsing
-    text : str
-        Text which to parse
-
-    Returns
-    -------
-    str
-        Parsed texts with wiki templates/links
-    """
     return (
         parse_description_tags(text)
         .handle_tags(_tag_handler_for(rr).tag_handlers)

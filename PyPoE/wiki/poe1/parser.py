@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable, Mapping
-from functools import partial
+from collections.abc import Callable
+from functools import cached_property
 from pathlib import Path
 from typing import ClassVar
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.translations import (
@@ -21,8 +20,6 @@ from PyPoE.game.formats.translations import (
 )
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.game.text import parse_description_tags
-from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.parser_base import (
@@ -94,14 +91,12 @@ class BaseParser(ParserPrimitives):
     def _format_tr(self, tr: TranslationResult) -> str:
         return make_inter_wiki_links(self._format_lines(tr.lines))
 
+    @cached_property
+    def _tags(self) -> TagHandler:
+        return TagHandler(self.rr)
+
     def _format_description_tags(self, text: str, tag_handler: TagHandler | None = None) -> str:
-        tag_handler = tag_handler or TagHandler(self.rr)
-        try:
-            text = parse_description_tags(text).handle_tags(tag_handler.tag_handlers)
-        except KeyError as e:
-            console("An undefined tag was encountered when parsing tags: %s" % e, msg=Msg.error)
-            raise
-        return text
+        return (tag_handler or self._tags).render(text)
 
     def _stat_markup(self, text: str, *, hidden: bool = False, veiled: str | None = None) -> str:
         if veiled is not None:
@@ -156,15 +151,11 @@ class TagHandler(DescriptionTags):
         "Replica Item": "[[Replica Item]]",
     }
 
-    def __init__(self, rr: RelationalReader) -> None:
-        super().__init__(rr, self._HANDLERS)
-
-    _HANDLERS: ClassVar[Mapping[str, Callable[..., str]]] = {
-        **DescriptionTags.common_handlers(),
-        "corrupted": partial(DescriptionTags._default_handler, tid="corrupted"),
-        "fractured": partial(DescriptionTags._default_handler, tid="fractured"),
-        "brequelmutated": partial(DescriptionTags._default_handler, tid="foulborn"),
-        "legiondivergent": partial(DescriptionTags._default_handler, tid="vestigial"),
+    colours = DescriptionTags.colours | {
+        "corrupted": "corrupted",
+        "fractured": "fractured",
+        "brequelmutated": "foulborn",
+        "legiondivergent": "vestigial",
     }
 
 

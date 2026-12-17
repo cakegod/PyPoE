@@ -111,6 +111,15 @@ def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(monkeypatch):
     )
 
 
+@pytest.mark.parametrize("costs", [[], [3, 5]])
+def test_bench_recipe_rejects_unpaired_costs(monkeypatch, costs):
+    row = Row(Cost_BaseItemTypes=[Row(Name="Orb")], Cost_Values=costs)
+    parser = object.__new__(Lua)
+    monkeypatch.setattr(parser, "rr", {"CraftingBenchOptions.dat64": [row]}, raising=False)
+    with pytest.raises(ValueError, match="zip"):
+        parser.crafting_bench(Namespace())
+
+
 def test_heist_preserves_raw_stat_values_but_translates_every_integer(monkeypatch):
     def translate(stats, values):
         assert stats == ["a", "b"] and values == [2, -3, 5]

@@ -1,5 +1,6 @@
 """Ordered projections from client tables to wiki fields and Lua rows."""
 
+import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from operator import itemgetter
@@ -52,6 +53,15 @@ class Column:
 
 ColumnMap = tuple[Column, ...]
 
+
+def copied(*names: str, when: Callable[..., object] | None = None) -> ColumnMap:
+    """Copy client fields in order, e.g. MonsterLevel to monster_level."""
+    return tuple(
+        Column(name, re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower(), when=when)
+        for name in names
+    )
+
+
 AREA_LEVEL = (
     Column("Id", "id"),
     Column("Name", "name", when=bool),
@@ -66,8 +76,7 @@ LOADING_SCREEN = Column(
     when=bool,
 )
 AREA_FLAGS = (
-    Column("IsMapArea", "is_map_area", when=bool),
-    Column("IsUniqueMapArea", "is_unique_map_area", when=bool),
+    *copied("IsMapArea", "IsUniqueMapArea", when=bool),
     Column("IsTown", "is_town_area", when=bool),
     Column("IsHideout", "is_hideout_area", when=bool),
 )

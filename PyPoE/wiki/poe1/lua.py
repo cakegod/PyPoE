@@ -2,9 +2,9 @@
 
 import os
 import posixpath
-from collections import defaultdict
+from collections import Counter, defaultdict
 
-from PyPoE.wiki.columns import Column, lua_column, name_of, positive, project, text_of
+from PyPoE.wiki.columns import Column, copied, lua_column, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tables import (
     LuaTables,
@@ -21,11 +21,24 @@ def _ids(rows):
     return [game_id(row) for row in rows]
 
 
-def _stat_text(builder, row, stats, source="stat_descriptions.csd"):
-    """Translate the complete value list, including any values beyond the indexed stats."""
-    return builder._format_tr(
-        builder.tc[source].get_translation(stats, [int(v) for v in row["StatValues"]])
+def _stat_rows(row, stats, **owner):
+    """Only indexed values belong in Lua. The translation can use extra amounts."""
+    for i, stat in enumerate(stats):
+        yield {**owner, "stat_id": stat, "value": row["StatValues"][i]}
+
+
+def _icon(path):
+    return posixpath.basename(path.replace(".dds", ""))
+
+
+def _blight_result(key, target):
+    return Column(
+        "BlightCraftingResultsKey", target, lambda row: game_id(row[key]), when=lambda row: row[key]
     )
+
+
+def _tags(rows):
+    return [game_id(r["TagsKey"]) for r in rows]
 
 
 class HarvestTagHandler(parser.TagHandler):
@@ -38,18 +51,22 @@ class HarvestTagHandler(parser.TagHandler):
 
 class Lua(LuaTables, parser.BaseParser):
     source_ids = True
+
+    def _stat_text(self, stats, values, source="stat_descriptions.csd"):
+        translations = self.tc[source].get_translation(stats, [int(v) for v in values])
+        return self._format_tr(translations)
+
     _BESTIARY_RECIPES = (
         Column("Id", "id"),
         Column("Category", "header", text_of),
-        Column("Description", "subheader", lambda v: parser.process_keywords(v), when=bool),
+        Column("Description", "subheader", parser.process_keywords, when=bool),
         Column("Notes", "notes", when=bool),
         # 0 for all modes, 1 for normal, 2 for Ruthless.
         Column("GameMode", "game_mode"),
     )
 
     _BESTIARY_COMPONENTS = (
-        Column("Id", "id"),
-        Column("MinLevel", "min_level"),
+        *copied("Id", "MinLevel"),
         Column("BestiaryFamiliesKey", "family", name_of, when=bool),
         Column("BestiaryGroupsKey", "beast_group", name_of, when=bool),
         Column("BestiaryGenusKey", "genus", name_of, when=bool),
@@ -64,55 +81,34 @@ class Lua(LuaTables, parser.BaseParser):
     )
 
     def bestiary(self, parsed_args):
-        data = {
-            "recipes": [],
-            "components": [],
-            "recipe_components": [],
-        }
-
-        recipe_components_temp = defaultdict(lambda: defaultdict(int))
-
+        recipes = []
+        counts = defaultdict(Counter)
         for row in self.rr["BestiaryRecipes.dat64"]:
-            data["recipes"].append(project(row, self._BESTIARY_RECIPES))
-            for component in row["BestiaryRecipeComponentKeys"]:
-                recipe_components_temp[game_id(row)][game_id(component)] += 1
+            recipes.append(project(row, self._BESTIARY_RECIPES))
+            counts[game_id(row)].update(map(game_id, row["BestiaryRecipeComponentKeys"]))
 
-        for row in self.rr["BestiaryRecipeComponent.dat64"]:
-            data["components"].append(project(row, self._BESTIARY_COMPONENTS))
-
-        for recipe_id, component in recipe_components_temp.items():
-            for component_id, amount in component.items():
-                data["recipe_components"].append(
-                    {
-                        "recipe_id": recipe_id,
-                        "component_id": component_id,
-                        "amount": amount,
-                    }
-                )
-
+        data = {
+            "recipes": recipes,
+            "components": project_table(
+                self.rr, "BestiaryRecipeComponent.dat64", self._BESTIARY_COMPONENTS
+            ),
+            "recipe_components": [
+                {"recipe_id": recipe, "component_id": component, "amount": amount}
+                for recipe, components in counts.items()
+                for component, amount in components.items()
+            ],
+        }
         return LuaFormatter.modules(data, "Bestiary", file_prefix="bestiary_")
 
     _BLIGHT_CRAFTING_RECIPES = (
         Column("Id", "id"),
-        Column(
-            "BlightCraftingResultsKey",
-            "modifier_id",
-            lambda v: game_id(v["Mod"]),
-            when=lambda v: v["Mod"],
-        ),
-        Column(
-            "BlightCraftingResultsKey",
-            "passive_id",
-            lambda v: game_id(v["PassiveSkill"]),
-            when=lambda v: v["PassiveSkill"],
-        ),
+        _blight_result("Mod", "modifier_id"),
+        _blight_result("PassiveSkill", "passive_id"),
         Column("BlightCraftingTypesKey", "type", game_id),
     )
 
     _BLIGHT_TOWERS = (
-        Column("Id", "id"),
-        Column("Name", "name"),
-        Column("Description", "description"),
+        *copied("Id", "Name", "Description"),
         Column("Tier", "tier", when=bool),
         Column("Radius", "radius"),
         Column(
@@ -132,39 +128,32 @@ class Lua(LuaTables, parser.BaseParser):
             "blight_crafting_recipes_items": [],
             "blight_towers": [],
         }
-
         for row in self.rr["BlightCraftingRecipes.dat64"]:
-            data["blight_crafting_recipes"].append(project(row, self._BLIGHT_CRAFTING_RECIPES))
-            for i, oil in enumerate(row["BlightCraftingItemsKeys"], start=1):
-                recipe_items_data = {
-                    "ordinal": i,
-                    "recipe_id": game_id(row),
-                    "item_id": game_id(oil["BaseItemTypesKey"]),
-                }
-                data["blight_crafting_recipes_items"].append(recipe_items_data)
+            recipe = project(row, self._BLIGHT_CRAFTING_RECIPES)
+            data["blight_crafting_recipes"].append(recipe)
+            for i, oil in enumerate(row["BlightCraftingItemsKeys"], 1):
+                data["blight_crafting_recipes_items"].append(
+                    {
+                        "ordinal": i,
+                        "recipe_id": recipe["id"],
+                        "item_id": game_id(oil["BaseItemTypesKey"]),
+                    }
+                )
 
         for row in self.rr["BlightTowers.dat64"]:
-            row_data = project(row, self._BLIGHT_TOWERS)
-            data["blight_towers"].append(row_data)
-            per_level = self._index_for("BlightTowersPerLevel.dat64", "BlightTowersKey")[row]
-            row_data["cost"] = per_level[0]["Cost"]
-
+            tower = project(row, self._BLIGHT_TOWERS)
+            costs = self._index_for("BlightTowersPerLevel.dat64", "BlightTowersKey")
+            tower["cost"] = costs[row][0]["Cost"]
+            data["blight_towers"].append(tower)
         return LuaFormatter.modules(data, "Blight")
 
     _DELVE_LEVEL_SCALING = (
-        Column("Depth", "depth"),
-        Column("MonsterLevel", "monster_level"),
-        Column("SulphiteCost", "sulphite_cost"),
-        Column("DarknessResistance", "darkness_resistance"),
-        Column("LightRadius", "light_radius"),
+        *copied("Depth", "MonsterLevel", "SulphiteCost", "DarknessResistance", "LightRadius"),
         Column("MoreMonsterLife", "monster_life"),
         Column("MoreMonsterDamage", "monster_damage"),
     )
 
-    _DELVE_RESOURCE_PER_LEVEL = (
-        Column("AreaLevel", "area_level"),
-        Column("Sulphite", "sulphite"),
-    )
+    _DELVE_RESOURCE_PER_LEVEL = copied("AreaLevel", "Sulphite")
 
     _DELVE_UPGRADES = (
         Column("DelveUpgradeTypeKey", "type", lambda v: v.name.lower()),
@@ -176,16 +165,8 @@ class Lua(LuaTables, parser.BaseParser):
         Column("AddedModsKeys", "added_modifier_ids", _ids),
         Column("ForcedAddModsKeys", "forced_modifier_ids", _ids),
         Column("SellPrice_ModsKeys", "sell_price_modifier_ids", _ids),
-        Column(
-            "ForbiddenDelveCraftingTagsKeys",
-            "forbidden_tags",
-            lambda v: [game_id(r["TagsKey"]) for r in v],
-        ),
-        Column(
-            "AllowedDelveCraftingTagsKeys",
-            "allowed_tags",
-            lambda v: [game_id(r["TagsKey"]) for r in v],
-        ),
+        Column("ForbiddenDelveCraftingTagsKeys", "forbidden_tags", _tags),
+        Column("AllowedDelveCraftingTagsKeys", "allowed_tags", _tags),
         Column("CorruptedEssenceChance", "corrupted_essence_chance"),
         Column("CanMirrorItem", "can_mirror"),
         Column("CanImproveQuality", "can_quality"),
@@ -219,23 +200,22 @@ class Lua(LuaTables, parser.BaseParser):
                 data["delve_upgrade_stats"].append(upgrade | {"id": stat, "value": value})
 
         for row in self.rr["DelveCraftingModifiers.dat64"]:
-            # Ignore all the weird RandomFossileOutcome items.
-            if "RandomFossilOutcome" in game_id(row["BaseItemTypesKey"]):
+            item_id = game_id(row["BaseItemTypesKey"])
+            if "RandomFossilOutcome" in item_id:
                 continue
             data["fossils"].append(project(row, self._DELVE_CRAFTING_MODIFIERS))
-            for data_prefix, data_type in (
-                ("NegativeWeight", "override"),
-                ("Weight", "added"),
-            ):
-                for i, tag in enumerate(row["%s_TagsKeys" % data_prefix]):
-                    weight_data = {
-                        "base_item_id": game_id(row["BaseItemTypesKey"]),
-                        "type": data_type,
-                        "ordinal": i,
-                        "tag": game_id(tag),
-                        "weight": row["%s_Values" % data_prefix][i],
-                    }
-                    data["fossil_weights"].append(weight_data)
+            for prefix, kind in (("NegativeWeight", "override"), ("Weight", "added")):
+                weights = zip(row[f"{prefix}_TagsKeys"], row[f"{prefix}_Values"], strict=True)
+                for i, (tag, weight) in enumerate(weights):
+                    data["fossil_weights"].append(
+                        {
+                            "base_item_id": item_id,
+                            "type": kind,
+                            "ordinal": i,
+                            "tag": game_id(tag),
+                            "weight": weight,
+                        }
+                    )
 
         return LuaFormatter.modules(data, "Delve")
 
@@ -244,28 +224,24 @@ class Lua(LuaTables, parser.BaseParser):
         Column("Text", "effect_html"),
         Column("Tier", "tier", lambda v: v.rowid),
         Column("Description", "effect"),
-        Column("IsEnchant", "is_enchant"),
-        Column("IsProportionalToStackSize", "is_proportional_to_stack_size"),
+        *copied("IsEnchant", "IsProportionalToStackSize"),
         # 0 for all modes, 1 for normal, 2 for Ruthless.
         Column("GameMode", "game_mode"),
     )
 
     def harvest(self, parsed_args):
-        data = {
-            "harvest_crafting_options": [],
-        }
-
         tags = HarvestTagHandler(self.rr)
+        options = []
         for row in self.rr["HarvestCraftOptions.dat64"]:
-            row_data = project(row, self._HARVEST_CRAFT_OPTIONS)
-            data["harvest_crafting_options"].append(row_data)
-            row_data["ordinal"] = row.rowid
-            row_data["effect_html"] = self._format_description_tags(row["Text"], tags)
-            for lf_type, lf_cost in row["Lifeforce"]:
-                row_data["cost_%s" % lf_type.name_lower] = lf_cost
+            option = project(row, self._HARVEST_CRAFT_OPTIONS)
+            option["ordinal"] = row.rowid
+            option["effect_html"] = self._format_description_tags(row["Text"], tags)
+            for kind, cost in row["Lifeforce"]:
+                option[f"cost_{kind.name_lower}"] = cost
+            options.append(option)
 
         return LuaFormatter.modules(
-            data,
+            {"harvest_crafting_options": options},
             "Harvest",
             extra_pages=("Template:Harvest/cargo/%s/store_data_1",),
         )
@@ -279,16 +255,13 @@ class Lua(LuaTables, parser.BaseParser):
         Column("ClientStringsKey", "reward_text", text_of),
     )
 
-    _HEIST_JOBS = (
-        Column("Id", "id"),
-        Column("Name", "name"),
-    )
+    _HEIST_JOBS = copied("Id", "Name")
 
     _HEIST_NPCS = (
         Column("MonsterVarietiesKey", "id", game_id),
         Column("Name", "name"),
         Column("HeistJobsKey", "job_id", game_id, when=bool),
-        Column("Inventory", "can_equip", lambda v: bool(v), when=bool),
+        Column("Inventory", "can_equip", bool, when=bool),
     )
 
     def heist(self, parsed_args):
@@ -301,34 +274,21 @@ class Lua(LuaTables, parser.BaseParser):
         }
 
         for row in self.rr["HeistNPCs.dat64"]:
-            row_data = project(row, self._HEIST_NPCS)
-            data["heist_npcs"].append(row_data)
-            mid = game_id(row["MonsterVarietiesKey"])
-
-            skills = _ids(row["SkillLevel_HeistJobsKeys"])
-            for i, job_id in enumerate(skills):
-                skill_data = {
-                    "npc_id": mid,
-                    "job_id": job_id,
-                    "level": row["SkillLevel_Values"][i],
-                }
-                data["heist_npc_skills"].append(skill_data)
-
-            # StatValues2 might be for Ruthless; export the ordinary values here.
+            npc = project(row, self._HEIST_NPCS)
+            data["heist_npcs"].append(npc)
+            npc_id = npc["id"]
+            data["heist_npc_skills"].extend(
+                {"npc_id": npc_id, "job_id": game_id(job), "level": row["SkillLevel_Values"][i]}
+                for i, job in enumerate(row["SkillLevel_HeistJobsKeys"])
+            )
             stats = [game_id(r["StatsKey"]) for r in row["HeistNPCStatsKeys"]]
-            for i, stat_id in enumerate(stats):
-                data["heist_npc_stats"].append(
-                    {"npc_id": mid, "stat_id": stat_id, "value": row["StatValues"][i]}
-                )
             if stats:
-                row_data["stat_text"] = _stat_text(self, row, stats)
+                data["heist_npc_stats"].extend(_stat_rows(row, stats, npc_id=npc_id))
+                npc["stat_text"] = self._stat_text(stats, row["StatValues"])
 
         return LuaFormatter.modules(data, "Heist")
 
-    _PANTHEON = (
-        Column("Id", "id"),
-        Column("IsMajorGod", "is_major_god"),
-    )
+    _PANTHEON = copied("Id", "IsMajorGod")
 
     _PANTHEON_SOULS = (
         Column("WorldArea", "target_area_id", game_id),
@@ -337,62 +297,45 @@ class Lua(LuaTables, parser.BaseParser):
     )
 
     def pantheon(self, parsed_args):
-        data = {
-            "pantheon": [],
-            "pantheon_souls": [],
-            "pantheon_stats": [],
-        }
-
+        data = {"pantheon": [], "pantheon_souls": [], "pantheon_stats": []}
         for row in self.rr["PantheonPanelLayout.dat64"]:
             if row["IsDisabled"]:
                 continue
+            god = game_id(row)
             data["pantheon"].append(project(row, self._PANTHEON))
             for i in range(1, 5):
-                stats = _ids(row["Effect%s_StatsKeys" % i])
+                stats = _ids(row[f"Effect{i}_StatsKeys"])
                 if not stats:
                     continue
-                values = row["Effect%s_Values" % i]
-                row_data = {}
-                # The first entry is the god itself
+                values = row[f"Effect{i}_Values"]
+                # Slot one is the god. Later slots index the associated souls.
+                soul = {}
                 if i > 1:
-                    souls = self._index_for("PantheonSouls.dat64", "PanelLayout")[row][i - 2]
-                    row_data = project(souls, self._PANTHEON_SOULS)
-                row_data["id"] = game_id(row)
-                row_data["ordinal"] = i
-                row_data["name"] = row["GodName%s" % i]
-                row_data["stat_text"] = self._format_tr(
-                    self.tc["stat_descriptions.csd"].get_translation(
-                        stats, [int(v) for v in values]
-                    )
+                    souls = self._index_for("PantheonSouls.dat64", "PanelLayout")[row]
+                    soul = project(souls[i - 2], self._PANTHEON_SOULS)
+                soul.update(
+                    id=god,
+                    ordinal=i,
+                    name=row[f"GodName{i}"],
+                    stat_text=self._stat_text(stats, values),
                 )
-                data["pantheon_souls"].append(row_data)
-
-                for j, (stat, value) in enumerate(zip(stats, values, strict=False), start=1):
-                    stat_data = {
-                        "pantheon_id": game_id(row),
-                        "pantheon_ordinal": i,
-                        "ordinal": j,
-                        "stat": stat,
-                        "value": value,
-                    }
-                    data["pantheon_stats"].append(stat_data)
+                data["pantheon_souls"].append(soul)
+                owner = {"pantheon_id": god, "pantheon_ordinal": i}
+                data["pantheon_stats"].extend(
+                    owner | {"ordinal": j, "stat": stat, "value": value}
+                    for j, (stat, value) in enumerate(zip(stats, values, strict=True), 1)
+                )
 
         return LuaFormatter.modules(data, "Pantheon")
 
     _SYNTHESIS_AREAS = (
-        Column("Id", "id"),
-        Column("MinLevel", "min_level"),
-        Column("MaxLevel", "max_level"),
-        Column("Weight", "weight"),
-        Column("Name", "name"),
+        *copied("Id", "MinLevel", "MaxLevel", "Weight", "Name"),
         Column("SynthesisAreaSizeKey", "size", lambda v: v.rowid),
     )
 
     _SYNTHESIS_GLOBAL_MODS = (
         Column("ModsKey", "mod_id", game_id),
-        Column("MinLevel", "min_level"),
-        Column("MaxLevel", "max_level"),
-        Column("Weight", "weight"),
+        *copied("MinLevel", "MaxLevel", "Weight"),
     )
 
     def synthesis(self, parsed_args):
@@ -459,7 +402,7 @@ class Lua(LuaTables, parser.BaseParser):
         Column(
             "RecipeIds",
             "recipe_unlock_location",
-            lambda v: ", ".join([r["UnlockDescription"] or r["UnlockArea"]["Name"] for r in v]),
+            lambda v: ", ".join(r["UnlockDescription"] or r["UnlockArea"]["Name"] for r in v),
             when=bool,
         ),
         Column("Tier", "rank"),
@@ -473,22 +416,15 @@ class Lua(LuaTables, parser.BaseParser):
     )
 
     def crafting_bench(self, parsed_args):
-        data = {
-            "crafting_bench_options": [],
-            "crafting_bench_options_costs": [],
-        }
-
+        data = {"crafting_bench_options": [], "crafting_bench_options_costs": []}
         for row in self.rr["CraftingBenchOptions.dat64"]:
-            row_data = project(row, self._CRAFTING_BENCH_OPTIONS)
-            data["crafting_bench_options"].append(row_data)
-            row_data["id"] = row.rowid
-            for i, base_item in enumerate(row["Cost_BaseItemTypes"]):
-                costs_data = {
-                    "option_id": row.rowid,
-                    "name": base_item["Name"],
-                    "amount": row["Cost_Values"][i],
-                }
-                data["crafting_bench_options_costs"].append(costs_data)
+            fields = project(row, self._CRAFTING_BENCH_OPTIONS)
+            fields["id"] = row.rowid
+            data["crafting_bench_options"].append(fields)
+            data["crafting_bench_options_costs"].extend(
+                {"option_id": row.rowid, "name": item["Name"], "amount": amount}
+                for item, amount in zip(row["Cost_BaseItemTypes"], row["Cost_Values"], strict=True)
+            )
 
         return LuaFormatter.modules(data, "Crafting bench")
 
@@ -547,12 +483,10 @@ class Lua(LuaTables, parser.BaseParser):
 
             necro_data[game_id(pack)] = data
 
-        ember_data = {}
-        for ember in self.rr["ItemisedNecropolisPacks.dat64"]:
-            ember_data[ember["Item"]["Name"]] = {
-                "item_id": game_id(ember["Item"]),
-                "pack_id": game_id(ember["Pack"]),
-            }
+        ember_data = {
+            row["Item"]["Name"]: {"item_id": game_id(row["Item"]), "pack_id": game_id(row["Pack"])}
+            for row in self.rr["ItemisedNecropolisPacks.dat64"]
+        }
 
         for key, data in [
             ("Necropolis_packs", necro_data),
@@ -576,7 +510,7 @@ class Lua(LuaTables, parser.BaseParser):
         Column("Skills3", "tertiary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
         Column("Tags", "tags", _ids, when=bool),
         Column("Name", "name"),
-        Column("IsInfamous", "is_infamous", lambda v: v, when=bool),
+        Column("IsInfamous", "is_infamous", when=bool),
         Column(
             "WieldableTypes",
             "weapon_class_ids",
@@ -589,9 +523,7 @@ class Lua(LuaTables, parser.BaseParser):
     _MERCENARY_BUILD_EXTRA_STATS = (
         Column("Id", "id"),
         Column("Stat", "stat_id", game_id),
-        Column("Value1", "value1"),
-        Column("Value2", "value2"),
-        Column("Value3", "value3"),
+        *copied("Value1", "Value2", "Value3"),
         Column("Category", "category", game_id),
     )
 
@@ -599,17 +531,15 @@ class Lua(LuaTables, parser.BaseParser):
         Column("GrantedEffect", "skill_id", game_id),
         Column("SupportCount", "support_count", game_id),
         Column("PossibleSupports", "support_ids", _ids, when=bool),
-        Column("Name", "name"),
-        Column("Description", "description"),
+        *copied("Name", "Description"),
         Column("SkillFamily", "family", game_id, when=bool),
-        Column("HouseIcon", "icon", lambda v: posixpath.basename(v.replace(".dds", "")), when=bool),
+        Column("HouseIcon", "icon", _icon, when=bool),
     )
 
     _MERCENARY_SUPPORTS = (
-        Column("Id", "id"),
-        Column("Name", "name"),
+        *copied("Id", "Name"),
         Column("SupportFamily", "family", game_id, when=bool),
-        Column("GemIcon", "icon", lambda v: posixpath.basename(v.replace(".dds", "")), when=bool),
+        Column("GemIcon", "icon", _icon, when=bool),
         Column("Tier", "tier"),
     )
 
@@ -645,27 +575,20 @@ class Lua(LuaTables, parser.BaseParser):
         }
 
         for row in self.rr["MercenarySkills.dat64"]:
-            row_data = project(row, self._MERCENARY_SKILLS)
-            data["skills"].append(row_data)
-            row_data["id"] = row.rowid
-
-            icon("skill", row, row_data, "HouseIcon")
+            skill = project(row, self._MERCENARY_SKILLS)
+            skill["id"] = row.rowid
+            data["skills"].append(skill)
+            icon("skill", row, skill, "HouseIcon")
 
         for row in self.rr["MercenarySupports.dat64"]:
-            row_data = project(row, self._MERCENARY_SUPPORTS)
-            data["supports"].append(row_data)
-
-            stats = _ids(row["Stats"])
-            for i, stat_id in enumerate(stats):
-                data["support_stats"].append(
-                    {"support_id": game_id(row), "stat_id": stat_id, "value": row["StatValues"][i]}
+            support = project(row, self._MERCENARY_SUPPORTS)
+            data["supports"].append(support)
+            if stats := _ids(row["Stats"]):
+                data["support_stats"].extend(_stat_rows(row, stats, support_id=game_id(row)))
+                support["stat_text"] = self._stat_text(
+                    stats, row["StatValues"], "mercenary_support_stat_descriptions.csd"
                 )
-            if stats:
-                row_data["stat_text"] = _stat_text(
-                    self, row, stats, "mercenary_support_stat_descriptions.csd"
-                )
-
-            icon("support", row, row_data, "GemIcon")
+            icon("support", row, support, "GemIcon")
 
         return LuaFormatter.modules(
             data,

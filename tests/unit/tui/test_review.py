@@ -614,6 +614,64 @@ async def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(sh
         assert screen.results.has_focus and screen.chosen == {screen.entries[0]}
 
 
+@pytest.mark.parametrize("size", [(102, 30), (120, 35)])
+async def test_completed_comparison_explains_blocked_fields_without_allowing_marks(shell, size):
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
+
+    folder = comparison(
+        shell.session.reports,
+        count=0,
+        snapshot="copy",
+        topics=["items"],
+        counts={"items": {"conflict": 1, "review": 1}},
+    )
+    conflict = {
+        "topic": "items",
+        "title": "Spiked Club",
+        "status": "conflict",
+        "reason": "Edited since 1.0: implicit1",
+        "game_id": "Metadata/Club",
+        "confirmed_revision": 23,
+        "confirmed_build": "1.0",
+        "revision": 24,
+        "conflicts": {"implicit1": {"confirmed": "Range", "wiki": None, "proposed": "Range"}},
+        "diff": "+|implicit1 = Range",
+    }
+    check = {
+        "topic": "items",
+        "title": "Ring",
+        "status": "review",
+        "reason": "Ambiguous wiki identity",
+        "candidates": ["One", "Two"],
+    }
+    (folder / "todos.jsonl").write_text(json.dumps(check) + "\n" + json.dumps(conflict) + "\n")
+    screen = ReviewScreen(Review.read(folder), 1, history=True)
+    async with shell.run_test(size=size) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        assert screen.status.has_class("warning") and "incomplete" not in str(screen.status.content)
+        assert "1 conflict" in str(screen.status.content) and "1 review" in str(
+            screen.status.content
+        )
+        assert "implicit1" in str(screen.results.options[0].prompt)
+        assert "Ambiguous" in str(screen.results.options[1].prompt)
+        assert "How to resolve" in str(screen.row_actions.content)
+        await pilot.press("space", "enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(shell.screen, Readout) and shell.screen.diff
+        assert "Wiki       (absent)" in shell.screen.data
+        assert "Missing item modifiers" in shell.screen.data
+        await pilot.press("escape", *"ambiguous")
+        assert [d.title for d in screen.entries] == ["Ring"]
+        await pilot.press("enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert "Possible articles" in shell.screen.data and "How to resolve" in shell.screen.data
+        assert not screen.chosen and not screen.selectable
+
+
 async def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
     from PyPoE.tui.readout import Readout
 

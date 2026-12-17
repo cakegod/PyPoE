@@ -210,7 +210,12 @@ class ReviewScreen(AppearanceScreen[None]):
                     else "This saved preview is read-only. Compare online before uploading."
                 )
             )
-        text = "Filter by title or status. Warnings include missing pages."
+        text = (
+            "Filter by title, status, field or warning. Enter opens the evidence and next step.\n\n"
+            "Review means PyPoE needs more evidence to verify an article or field. "
+            "Conflict means a proposed edit would overwrite a change or use a different page "
+            "or revision than expected. Both stay out of the marked changes."
+        )
         if not self.selectable:
             return text + " This report is read-only."
         text += " Mark all applies to matching changes across pages. Save review keeps your marks locally."
@@ -383,8 +388,26 @@ class ReviewScreen(AppearanceScreen[None]):
                 info, level = f"Verified {count_text(count, 'write')}", "success"
             else:
                 info = count_text(count, "recorded result")
-        elif not self.review.completed or self.exit_code:
+        elif not self.review.completed or (
+            self.exit_code
+            and (
+                self.exit_code != 1
+                or not any(r.status == "conflict" for r in self.problems)
+                or any(r.status in {"blocked", "error", "pending"} for r in self.problems)
+            )
+        ):
             info, level = "Comparison incomplete · Check the errors", "error"
+        elif any(r.status in {"conflict", "review"} for r in self.problems) and not self.artwork:
+            counts = Counter(r.status for r in self.problems)
+            info = "\n".join(
+                f"{count_text(counts[kind], kind)} · {description}"
+                for kind, description in (
+                    ("conflict", "Blocked by a change to the article or its target"),
+                    ("review", "Check the article or game data"),
+                )
+                if counts[kind]
+            )
+            level = "warning"
         elif self.artwork and self.review.references and not self.remaining and not self.problems:
             info = (
                 "Local files · Enter to view a PNG."
@@ -403,7 +426,7 @@ class ReviewScreen(AppearanceScreen[None]):
             level = "success"
         else:
             info = ""
-        if retired := report.get("counts", {}).get("items", {}).get("historical"):
+        if (retired := report.get("counts", {}).get("items", {}).get("historical")) and not info:
             info += (
                 f"\n{retired:,} historical base items matched the client and their removal history."
             )
@@ -442,7 +465,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.search = Input(
             placeholder="Filter by filename, article or status"
             if self.artwork
-            else "Filter by title or status",
+            else "Filter by title, status, field or warning",
             id="query",
             select_on_focus=False,
         )
@@ -817,6 +840,8 @@ class ReviewScreen(AppearanceScreen[None]):
                     in (
                         self.label(e)
                         + " "
+                        + e.summary
+                        + " "
                         + " ".join(self.review.images.get(e.title, {}).get("owners", []))
                     ).casefold()
                     for term in terms
@@ -852,7 +877,17 @@ class ReviewScreen(AppearanceScreen[None]):
                         (icon_slot(glyph), f"not bold {color}"),
                         (f" {plain_text(status):<10}", color),
                     ),
-                    Content(plain_text(row.title) + self.artwork_label(row)),
+                    Content.assemble(
+                        plain_text(row.title) + self.artwork_label(row),
+                        (
+                            " · "
+                            + plain_text(row.summary[:65])
+                            + ("…" if len(row.summary) > 65 else "")
+                            if row.summary
+                            else "",
+                            semantic_color("secondary"),
+                        ),
+                    ),
                 )
             )
         self.results.set_options(options)
@@ -932,13 +967,15 @@ class ReviewScreen(AppearanceScreen[None]):
         self.batch_actions.offer(actions)
         self.update_keys()
 
-    def highlighted_change(self):
+    def highlighted_entry(self) -> Decision | None:
         index = self.results.highlighted
         if index is not None and self.start + index < len(self.entries):
-            row = self.entries[self.start + index]
-            if row.selectable:
-                return row
+            return self.entries[self.start + index]
         return None
+
+    def highlighted_change(self):
+        row = self.highlighted_entry()
+        return row if row and row.selectable else None
 
     def on_descendant_focus(self) -> None:
         self.update_keys()
@@ -961,12 +998,18 @@ class ReviewScreen(AppearanceScreen[None]):
 
     def update_keys(self) -> None:
         change = self.highlighted_change()
+        row = self.highlighted_entry()
         mark = ""
         if self.selectable and change:
             mark = "Unmark" if change in self.chosen else "Mark"
+        detail = "Details"
+        if change:
+            detail = "Review" if change.uploads else "View diff"
+        elif row and row.status in {"conflict", "review"} and not self.publication:
+            detail = "How to resolve"
         self.results.show_controls(
             self.batch_actions,
-            detail="Review" if change and change.uploads else "View diff" if change else "Details",
+            detail=detail,
             mark=mark,
             paged=len(self.entries) > self.SIZE,
         )
@@ -1015,7 +1058,7 @@ class ReviewScreen(AppearanceScreen[None]):
                     self.label(entry),
                     detail,
                     outcome=outcome,
-                    diff=entry.selectable,
+                    diff=entry.selectable or entry.has_diff,
                     pictures=self.review.pictures(entry),
                 )
             ),

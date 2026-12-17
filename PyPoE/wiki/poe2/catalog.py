@@ -215,6 +215,23 @@ class Catalog:
         return {name: data for name, data in previous.items() if name.casefold() in unavailable}
 
 
+@dataclass(frozen=True, slots=True)
+class CatalogCoverage:
+    tables: int
+    absent: int
+    rows: int
+    shards: int
+
+
+# Independent observations from docs/plans/wiki-data-audit.md.
+_AUDITED = {
+    "1.0.0.4.3": (
+        "5d467c0d5931f7c1703657437953725f7f6ec0f40a424e2b371f60562202c7a4",
+        CatalogCoverage(tables=1107, absent=302, rows=1_019_943, shards=2130),
+    ),
+}
+
+
 @dataclass(frozen=True, slots=True, init=False)
 class CatalogRelease:
     """A complete decision for every discovered table, bound to one build."""
@@ -223,9 +240,13 @@ class CatalogRelease:
     retained: Mapping[str, Dataset]
     shards: Mapping[str, Path]
 
-    def __init__(self, draft: Catalog, previous: Mapping[str, Dataset], build: str):
+    def __init__(
+        self, draft: Catalog, previous: Mapping[str, Dataset], build: str, index_digest: str
+    ) -> None:
         if build != draft.build:
             raise ValueError("Catalog and release builds differ")
+        if not re.fullmatch(r"[a-f0-9]{64}", index_digest):
+            raise ValueError("Missing or invalid bundle index digest")
         outcomes = draft._outcomes
         if not draft.expected or draft.expected != outcomes.keys():
             raise ValueError("Catalog does not account for every discovered table")
@@ -239,6 +260,20 @@ class CatalogRelease:
         tables = draft.tables
         if not tables or any(t.digest not in draft.shards for t in tables.values()):
             raise ValueError("Missing catalog table directories")
+        if audit := _AUDITED.get(build):
+            digest, expected = audit
+            if index_digest != digest:
+                raise ValueError(f"Bundle index differs from the audited {build} client")
+            actual = CatalogCoverage(
+                tables=len(tables),
+                absent=sum(v is TableIssue.ABSENT for v in outcomes.values()),
+                rows=sum(t.count for t in tables.values()),
+                shards=len(draft.shards),
+            )
+            if actual != expected:
+                raise ValueError(
+                    f"Incomplete catalog for {build}: expected {expected}, found {actual}"
+                )
         text = draft.manifest(previous)
         if read_manifest(text) != {**retained, **tables}:
             raise ValueError("Catalog manifest failed its round trip")

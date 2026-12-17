@@ -16,6 +16,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
+from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.numeric import OMITTED_ZERO
@@ -105,6 +106,40 @@ class ItemTables:
 
 poe1_component = ItemTables("BaseItemTypesKey", single=False).component
 poe2_component = ItemTables("BaseItemType", single=True).component
+
+
+def equipment(
+    join,
+    *,
+    weapons,
+    level,
+    attributes,
+    buffs,
+    buff_key,
+    defence,
+    armour_class,
+    damage=item_fields.WEAPON,
+    inherent_skill=None,
+    extra_shields=(),
+    extra_flasks=(),
+):
+    """Shields extend armour. Flasks require a level but not attributes or skills."""
+    requirements = (level, attributes)
+    if inherent_skill:
+        requirements = (inherent_skill, *requirements)
+    shields = ("Shield", *extra_shields)
+    flasks = ("LifeFlask", "ManaFlask", "UtilityFlask", *extra_flasks)
+    armour = (*requirements, join("ArmourTypes.dat64", defence))
+    flask = join("Flasks.dat64", item_fields.flask(buff_key), extra=buffs)
+    charges = join(
+        "ComponentCharges.dat64", item_fields.CHARGES, key="BaseItemTypesKey", source="Id"
+    )
+    return {
+        **dict.fromkeys(("Gloves", "Boots", "Body Armour", "Helmet", armour_class), armour),
+        **dict.fromkeys(shields, (*armour, join("ShieldTypes.dat64", item_fields.SHIELD))),
+        **dict.fromkeys(weapons, (*requirements, join("WeaponTypes.dat64", damage))),
+        **dict.fromkeys(flasks, (level, flask, charges)),
+    }
 
 
 @dataclass(frozen=True, slots=True)

@@ -15,7 +15,7 @@ from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import flask_icon, resize_icon
-from PyPoE.wiki.items import ItemBuilder, poe2_component
+from PyPoE.wiki.items import ItemBuilder, equipment, poe2_component
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import (
     GEM_CLASSES,
@@ -305,21 +305,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         missing="warn",
     )
 
-    _type_armour = poe2_component(
-        "ArmourTypes.dat64",
-        columns=(
-            *item_fields.defences(split_bounds=False),
-            Column(
-                "IncreasedMovementSpeed",
-                "movement_speed",
-                lambda v: f"{v / 100:n}",
-                when=lambda v: v != 0,
-            ),
-        ),
-    )
-
-    _type_shield = poe2_component("ShieldTypes.dat64", columns=item_fields.SHIELD)
-
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
         buffs = flasks["UtilityBuff"]
         if not buffs:
@@ -338,27 +323,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             if text := parser.process_keywords(self._format_lines(lines)):
                 parts.append(text)
         infobox["buff_stat_text"] = "<br>".join(parts)
-
-    _type_flask = poe2_component(
-        "Flasks.dat64",
-        columns=item_fields.flask("BuffDefinition"),
-        extra=_apply_flask_buffs,
-    )
-
-    _type_flask_charges = poe2_component(
-        "ComponentCharges.dat64",
-        key="BaseItemTypesKey",
-        source="Id",
-        columns=item_fields.CHARGES,
-    )
-
-    _type_weapon = poe2_component(
-        "WeaponTypes.dat64",
-        columns=(
-            *item_fields.WEAPON,
-            Column("ReloadTime", "reload_time", lambda v: f"{v / 1000:n}", when=positive),
-        ),
-    )
 
     _type_spirit = poe2_component(
         "ItemSpirit.dat64",
@@ -650,31 +614,36 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
-    """
-    This defines the expected data elements for an item class.
-    """
     _cls_map = {
+        **equipment(
+            poe2_component,
+            armour_class="Focus",
+            extra_shields=("Buckler", "TowerShield", "Targe", "CrestShield"),
+            buff_key="BuffDefinition",
+            defence=(
+                *item_fields.defences(split_bounds=False),
+                Column(
+                    "IncreasedMovementSpeed",
+                    "movement_speed",
+                    lambda v: f"{v / 100:n}",
+                    when=lambda v: v != 0,
+                ),
+            ),
+            damage=(
+                *item_fields.WEAPON,
+                Column("ReloadTime", "reload_time", lambda v: f"{v / 1000:n}", when=positive),
+            ),
+            level=_type_level,
+            attributes=_type_attribute,
+            buffs=_apply_flask_buffs,
+            inherent_skill=_type_inherent_skill,
+            weapons=WEAPON_CLASSES,
+        ),
         **dict.fromkeys(
             ("Amulet", "Ring", "Belt", "Quiver", "Wand", "Staff", "TrapTool"),
             (_type_inherent_skill, _type_level),
         ),
-        **dict.fromkeys(
-            ("Gloves", "Boots", "Body Armour", "Helmet", "Focus"),
-            (_type_inherent_skill, _type_level, _type_attribute, _type_armour),
-        ),
-        **dict.fromkeys(
-            ("Shield", "Buckler", "TowerShield", "Targe", "CrestShield"),
-            (_type_inherent_skill, _type_level, _type_attribute, _type_armour, _type_shield),
-        ),
-        **dict.fromkeys(
-            WEAPON_CLASSES,
-            (_type_inherent_skill, _type_level, _type_attribute, _type_weapon),
-        ),
         "Sceptre": (_type_inherent_skill, _type_level, _type_spirit),
-        **dict.fromkeys(
-            ("LifeFlask", "ManaFlask", "UtilityFlask"),
-            (_type_level, _type_flask, _type_flask_charges),
-        ),
         "Active Skill Gem": (_skill_gem,),
         "Meta Skill Gem": (_skill_gem,),
         "Support Skill Gem": (_type_level, _skill_gem),
@@ -704,17 +673,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         ),
         "SoulCore": (_type_currency, _type_soulcore),
         "Map": (_type_map,),
-        **dict.fromkeys(
-            (
-                "TowerAugmentation",
-                "ExpeditionLogbook",
-                "PinnacleKey",
-                "UltimatumKey",
-                "ItemisedSanctum",
-                "Relic",
-            ),
-            (),
-        ),
         "QuestItem": (_type_quest_item,),
     }
 

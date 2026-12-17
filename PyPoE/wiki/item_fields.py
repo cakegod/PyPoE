@@ -5,6 +5,15 @@ from collections.abc import Callable
 from PyPoE.wiki.columns import Column, ColumnMap, positive
 from PyPoE.wiki.game_id import game_id
 
+COMMON_WEAPONS = (
+    "Claw",
+    "Dagger",
+    "Bow",
+    "Warstaff",
+    "FishingRod",
+    *(f"{hand} Hand {kind}" for hand in ("One", "Two") for kind in ("Sword", "Axe", "Mace")),
+)
+
 ATTRIBUTES = (
     Column("ReqStr", "required_strength", when=positive),
     Column("ReqDex", "required_dexterity", when=positive),

@@ -395,7 +395,7 @@ def test_limited_batch_resumes_only_the_remaining_creation(wiki):
 def images(wiki, monkeypatch):
     fs = Mock(spec=CdnFileSystem)
     fs.index = Mock()
-    monkeypatch.setattr("PyPoE.wiki.artwork.CdnFileSystem", lambda root, temp, cdn: fs)
+    monkeypatch.setattr("PyPoE.wiki.artwork.CdnFileSystem", lambda root, temp, cdn, *, fallback=None: fs)
     files = {}
     wiki.linked_images = Mock(return_value=[])
     wiki.file_states = lambda names, **kwargs: {n: files.get(n) for n in names}

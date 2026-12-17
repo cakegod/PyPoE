@@ -379,6 +379,15 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     )
 
     def _currency_extra(self, infobox, base_item_type, currency):
+        # The client displays this separately from CurrencyItems.Directions.
+        # Keep the wiki's choice of whether to include it in the tooltip.
+        if infobox.get("help_text") and (currency["StackSize"] or 0) > 1:
+            try:
+                hint = self._index_for("ClientStrings.dat64", "Id")["ItemDisplayStackDescription"]
+            except (FileNotFoundError, KeyError):
+                pass
+            else:
+                self._stack_hint = hint["Text"] or ""
         for key in ("description", "help_text"):
             if infobox.get(key):
                 infobox[key] = parser.process_keywords(

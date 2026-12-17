@@ -93,6 +93,7 @@ class Draft:
     related: tuple[str, ...] = ()
     files: tuple[tuple[str, str], ...] = ()
     fields: Mapping[str, object] | None = field(default=None, compare=False, repr=False)
+    stack_hint: str = ""
 
     @property
     def titles(self) -> tuple[str, ...]:

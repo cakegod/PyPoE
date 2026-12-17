@@ -79,6 +79,7 @@ class Record:
     alternatives: tuple[str, ...] = ()
     match_only: bool = False
     cleared: frozenset[str] = frozenset()
+    stack_hint: str = ""
 
     def emit(self, pages: ExporterResult, adapter: GameAdapter, options: BuilderOptions) -> None:
         resource = RESOURCES[self.kind]
@@ -122,6 +123,7 @@ class Record:
                 alternatives=tuple(self.alternatives),
                 match_only=self.match_only,
                 cleared=self.cleared,
+                stack_hint=self.stack_hint,
                 local_only=self.local_only,
                 hold=". ".join(issues),
                 fields=MappingProxyType(dict(fields))

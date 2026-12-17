@@ -6,6 +6,7 @@ import pytest
 
 from PyPoE.export.catalog import MODULES, RESOURCES, SCOPES, Scope, comparisons
 from PyPoE.export.context import DataContext, active_data, use_data_context
+from PyPoE.export.draft import ItemKey
 from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
@@ -133,3 +134,80 @@ def test_ambiguous_item_identity_cannot_become_a_draft(fields):
     Record("item", "A", fields, title="Fire").emit(pages, POE1, BuilderOptions(game=1))
     assert not pages
     assert pages.failures == [("Fire", "ValueError: Item fields do not identify 'A'")]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"metadata_id": None},
+        {"metadata_id": "Metadata/"},
+        {"metadata_id": "Metadata//A"},
+        {"metadata_id": "Metadata/A#B"},
+        {"base_item_id": "Metadata/A"},
+        {"skill_id": 1},
+        {"skill_id": ""},
+        {"skill_id": "Fire", "gem_effect_id": None},
+        {"skill_id": "Fire", "gem_effect_id": "B#A"},
+    ],
+)
+def test_malformed_identity_cannot_be_coerced_or_truncated(change):
+    with pytest.raises(ValueError, match=r"identity|skill_id"):
+        ItemKey.from_fields({"metadata_id": "Metadata/A", **change})
+
+
+def test_exported_variant_requires_a_skill_even_if_an_artwork_lookup_does_not():
+    fields = {"metadata_id": "Metadata/A", "gem_effect_id": "Variant"}
+    assert ItemKey.from_fields(fields).variant == "Variant"
+    with pytest.raises(ValueError, match="skill_id"):
+        ItemKey.from_export(fields, "Metadata/A")
+
+
+def test_item_keys_preserve_the_storage_column_and_distinguish_legacy_from_current_ids():
+    direct = ItemKey.from_fields({"metadata_id": "Metadata/A", "skill_id": "Shared"})
+    named = ItemKey.from_fields({"base_item_id": "Metadata/A", "skill_id": "Shared"})
+    assert direct == named and direct.column == "metadata_id" and named.column == "base_item_id"
+    current = ItemKey.from_fields(
+        {"base_item_id": "Metadata/A", "skill_id": "Other", "gem_effect_id": "Shared"}
+    )
+    assert current.lookup != direct.lookup
+    assert replace(current, skill="Reworked").lookup == current.lookup
+
+
+@pytest.mark.parametrize("game", [1, 2])
+def test_verify_queries_the_identity_column_used_in_each_infobox(game):
+    from unittest.mock import Mock
+
+    from PyPoE.wiki.api import Snapshot
+    from PyPoE.wiki.release.verify import verify_articles
+
+    api = Mock()
+    api.site.game = game
+    pages = [
+        ("gems", Snapshot("Alpha", 11, 12, "{{Item|metadata_id=Metadata/A|skill_id=X}}", "now")),
+        ("gems", Snapshot("Beta", 13, 14, "{{Item|base_item_id=Metadata/B|skill_id=Y}}", "now")),
+    ]
+
+    def request(method, action, **args):
+        if action == "parse":
+            return {
+                "parse": {
+                    "pageid": args["oldid"] - 1,
+                    "revid": args["oldid"],
+                    "title": "Alpha" if args["oldid"] == 12 else "Beta",
+                    "text": "rendered",
+                    "categories": [],
+                    "parsewarnings": [],
+                }
+            }
+        assert action == "cargoquery"
+        if args["fields"].endswith("items.base_item_id=value"):
+            pid, metadata = "13", "Metadata/B"
+        else:
+            assert args["fields"].endswith("items.metadata_id=value")
+            pid, metadata = "11", "Metadata/A"
+        assert args["where"] == f"items._pageID IN ({pid})"
+        return {"cargoquery": [{"title": {"pid": pid, "value": metadata}}]}
+
+    api._request.side_effect = request
+    assert verify_articles(api, pages) == {}
+    assert api._request.call_count == 4

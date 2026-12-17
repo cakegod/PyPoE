@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 
 from PyPoE.export.context import DataContext
-from PyPoE.export.draft import item_identity
+from PyPoE.export.draft import ItemKey
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import Artwork, by_id, file_name
 from PyPoE.wiki.item_rules import DEFAULT
@@ -54,10 +54,11 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
     rr = context.rr
     if fields.get("rarity_id", "").lower() != "normal":
         raise ValueError("Cannot infer variant or unique art from the base item")
-    identity = item_identity(fields)
+    key = ItemKey.from_fields(fields)
+    identity = key.metadata
     base = by_id(rr, "BaseItemTypes", identity)
     variants = gem_variants(rr, base)
-    gem_id, skill_id = fields.get("gem_effect_id"), fields.get("skill_id")
+    gem_id, skill_id = key.variant, key.skill
     matches = [
         v
         for v in variants

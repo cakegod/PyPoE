@@ -7,7 +7,7 @@ from difflib import unified_diff
 
 from mwparserfromhell.nodes.extras import Parameter
 
-from PyPoE.export.draft import item_identity
+from PyPoE.export.draft import ItemKey
 from PyPoE.wiki.numeric import ITEM_RANGES, validate_item
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields, replace_value
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
@@ -134,7 +134,7 @@ def merge_gem(article: str, generated: str) -> str:
         or not flat_gem(after)
     ):
         raise ValueError(f"Expected a format {GEM_FORMAT} gem")
-    _check_identity(before, item_identity(after), gem_only=False)
+    _check_identity(before, ItemKey.from_fields(after).metadata, gem_only=False)
     if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
         "false",
         "no",
@@ -194,7 +194,11 @@ def merge_gem(article: str, generated: str) -> str:
 
 def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) -> None:
     cls = fields.get("class_id")
-    if item_identity(fields) != item_id or not cls or (gem_only and cls not in GEM_ITEM_CLASSES):
+    if (
+        ItemKey.from_fields(fields).metadata != item_id
+        or not cls
+        or (gem_only and cls not in GEM_ITEM_CLASSES)
+    ):
         raise ValueError("Item identity or class does not match the requested source record")
     if cls in GEM_CLASSES and not fields.get("skill_id"):
         raise ValueError("Gem Item must have an explicit skill_id")

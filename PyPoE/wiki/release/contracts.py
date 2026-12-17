@@ -446,7 +446,7 @@ class ItemIndex:
     """Find renamed articles by game ID, including old pages without GemEffects.Id."""
 
     def __init__(self) -> None:
-        self.exact: dict[ItemKey, list[Snapshot]] = defaultdict(list)
+        self.exact: dict[tuple[str, str, str], list[Snapshot]] = defaultdict(list)
 
     def add(self, page: Snapshot) -> ItemKey | None:
         if page.namespace != 0 or page.model != "wikitext" or page.missing:
@@ -481,7 +481,7 @@ class ItemIndex:
             if source.key:
                 key = source.key
                 named = self.exact.get(key.lookup, [])
-                legacy = self.exact.get(ItemKey(*key.legacy), []) if key.variant else []
+                legacy = self.exact.get(key.legacy, []) if key.variant else []
                 if len(named) + len(legacy) > 1 or (legacy and counts[key.legacy] > 1):
                     matches.append(Match(source, None, "Ambiguous wiki identity"))
                     continue

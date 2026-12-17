@@ -1,5 +1,6 @@
 """Help is a read-only way to explore even commands that publish edits."""
 
+import argparse
 import os
 import shlex
 import subprocess
@@ -238,6 +239,14 @@ def test_duplicate_options_stop_before_dispatch(words, monkeypatch, capsys):
     assert exc.value.code == 2
     output = capsys.readouterr()
     assert not output.out and "only be supplied once" in output.err
+
+
+def test_argparse_compatibility_guard_fails_clearly(monkeypatch):
+    from PyPoE.cli.arguments import CommandParser
+
+    monkeypatch.delattr(argparse._SubParsersAction, "_get_subactions")
+    with pytest.raises(RuntimeError, match=r"CPython 3\.11-3\.15"):
+        CommandParser()
 
 
 def test_repeated_selectors_still_accumulate_and_parser_state_resets():

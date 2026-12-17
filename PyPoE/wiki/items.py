@@ -199,11 +199,13 @@ class ItemBuilder(TableSelection, WikiParser):
     def _disambiguate(self, kind, fields, item, reader) -> str | None:
         raise NotImplementedError
 
+    def _item_rule(self, item, language) -> ItemRule:
+        return self._rules.get(game_id(item), DEFAULT)
+
     def _process_name_conflicts(self, infobox, base_item_type, language):
         reader = self.rr if language == self.lang else self.english_reader
         item = reader[self.table_name][base_item_type.rowid]
-        metadata_id = game_id(item)
-        rule = self._rules.get(metadata_id, DEFAULT)
+        rule = self._item_rule(item, language)
         title = rule if language == "English" else DEFAULT
         name = infobox.get("name", item["Name"])
         if title.page:
@@ -217,14 +219,14 @@ class ItemBuilder(TableSelection, WikiParser):
                 infobox["inventory_icon"] = name
         elif len(self._items_named(reader, name)) > 1:
             class_id = game_id(item[self.schema.item_class])
-            title = self._disambiguate(class_id, infobox, item, reader)
-            if title is None:
+            resolved = self._disambiguate(class_id, infobox, item, reader)
+            if resolved is None:
                 console(
-                    f'Unresolved ambiguous {class_id} item "{metadata_id}" with name "{name}".',
+                    f'Unresolved ambiguous {class_id} item "{game_id(item)}" with name "{name}".',
                     msg=Msg.warning,
                 )
                 return None
-            name = title
+            name = resolved
         if rule.icon:
             infobox["inventory_icon"] = rule.icon
         return name

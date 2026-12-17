@@ -6,13 +6,52 @@ from PyPoE.wiki.poe1 import item_constants as poe1
 from PyPoE.wiki.poe2 import item_constants as poe2
 
 
-def test_fragment_titles_use_the_number_of_pieces_in_each_family():
-    rules = poe1.RULES
+def test_fragment_titles_use_client_ordinals_and_the_length_of_each_family(monkeypatch):
+    from PyPoE.wiki.poe1.items import ItemsParser
+
+    builder = object.__new__(ItemsParser)
+    monkeypatch.setattr(ItemsParser, "english_reader", None)
     prefix = "Metadata/Items/UniqueFragments/FragmentUnique"
-    assert rules[prefix + "Belt1_1"].suffix == " (1 of 2)"
-    assert rules[prefix + "Staff1_3"].suffix == " (3 of 3)"
-    assert rules[prefix + "Map26_4"].suffix == " (4 of 4)"
-    assert prefix + "Belt1_3" not in rules
+    for family, count in (("Belt1", 2), ("Staff1", 3), ("Map26", 4), ("NewItem", 5)):
+        rows = [
+            {
+                "Id": f"{prefix}{family}_{i}",
+                "ItemClassesKey": {"Id": "UniqueFragment"},
+                "Name": family,
+            }
+            for i in range(count, 0, -1)
+        ]
+        monkeypatch.setattr(builder, "_items_named", lambda *_, siblings=rows: siblings)
+        assert builder._item_rule(rows[-1], "English").suffix == f" (1 of {count})"
+        assert builder._item_rule(rows[0], "English").suffix == f" ({count} of {count})"
+        assert builder._item_rule(rows[0], "French").suffix is None
+        rows.pop(1)
+        with pytest.raises(ValueError, match="Incomplete"):
+            builder._item_rule(rows[0], "English")
+
+
+def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(monkeypatch):
+    from PyPoE.wiki.poe1.items import ItemsParser
+
+    class Panel(dict):
+        __hash__ = object.__hash__
+
+    def soul(key):
+        return {"CapturedVessel": {"Id": key}}
+
+    builder = object.__new__(ItemsParser)
+    index = {
+        Panel(Id="TheBrineKing", IsMajorGod=True): [
+            soul(f"BrineKingUpgrade{i}") for i in (3, 1, 2)
+        ],
+        Panel(Id="Abberath", IsMajorGod=False): [soul("AbberathUpgrade1")],
+    }
+    monkeypatch.setattr(builder, "_index_for", lambda *_: index)
+    assert (
+        builder._soul_titles["BrineKingUpgrade2"].page
+        == "Captured Soul (The Brine King upgrade 2 of 3)"
+    )
+    assert builder._soul_titles["AbberathUpgrade1"].page == "Captured Soul (Abberath upgrade)"
 
 
 @pytest.mark.parametrize(

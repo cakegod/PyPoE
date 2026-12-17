@@ -15,33 +15,6 @@ _BASE_NAMES = (
     "Heist/HeistEquipmentCloak3",
 )
 
-_MAJOR_GODS = {
-    "BrineKing": "The Brine King",
-    "Arakaali": "Arakaali",
-    "Solaris": "Solaris",
-    "Lunaris": "Lunaris",
-}
-_MINOR_GODS = (
-    "Abberath",
-    "Gruthkul",
-    "Yugul",
-    "Shakari",
-    "Tukohama",
-    "Ralakesh",
-    "Garukhan",
-    "Ryslatha",
-)
-_FRAGMENTS = {
-    "Shield1": 4,
-    "Sword1": 3,
-    "Staff1": 3,
-    "Belt1": 2,
-    "Quiver1": 3,
-    "Helmet1": 3,
-    "Map26": 4,
-    "Amulet1": 4,
-}
-
 _TITLES = {
     **dict.fromkeys(_BASE_NAMES, ItemRule("")),
     **dict.fromkeys(family("Quivers/Quiver", range(6, 14)), ItemRule("legacy")),
@@ -79,11 +52,6 @@ _TITLES = {
     "Relics/SanctumSpecialRelic3": ItemRule("intelligence"),
     "ItemisedCorpses/HydraMid": ItemRule("corpse item"),
     "ItemisedCorpses/OakMid": ItemRule("corpse item"),
-    **{
-        f"UniqueFragments/FragmentUnique{kind}_{part}": ItemRule(f"{part} of {total}")
-        for kind, total in _FRAGMENTS.items()
-        for part in range(1, total + 1)
-    },
     **{f"QuestItems/GoldenPages/Page{i}": ItemRule(f"{i} of 4") for i in range(1, 5)},
     **dict.fromkeys(
         (
@@ -96,17 +64,6 @@ _TITLES = {
         ),
         ItemRule("quest item"),
     ),
-    **{
-        f"PantheonSouls/PantheonSoul{god}Upgrade{tier}": ItemRule(
-            page=f"Captured Soul ({name} upgrade {tier} of 3)"
-        )
-        for god, name in _MAJOR_GODS.items()
-        for tier in range(1, 4)
-    },
-    **{
-        f"PantheonSouls/PantheonSoul{god}Upgrade1": ItemRule(page=f"Captured Soul ({god} upgrade)")
-        for god in _MINOR_GODS
-    },
 }
 
 

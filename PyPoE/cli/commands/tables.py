@@ -105,8 +105,6 @@ def export_json(args: Namespace) -> int:
     from PyPoE.table_export.json import JsonOptions, can_stream_directly, write_tables
 
     target: Path | None = args.target.expanduser() if args.target is not None else None
-    if target is not None and (target.exists() or target.is_symlink()):
-        raise DatExportError(f"{target} already exists. Choose a new file.")
     plan, root = _plan(args)
     options = JsonOptions(
         compact=args.compact,
@@ -154,8 +152,6 @@ def export_parquet(args: Namespace) -> int:
     from PyPoE.table_export.parquet import write_table
 
     target_dir: Path = args.target.expanduser()
-    if target_dir.exists() or target_dir.is_symlink():
-        raise DatExportError(f"{target_dir} already exists. Choose a new directory.")
     plan, root = _plan(args)
     # Stream to the destination filesystem, but don't publish early tables if a later
     # table is missing, malformed or fails to write.

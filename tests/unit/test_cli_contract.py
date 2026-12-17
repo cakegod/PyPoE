@@ -410,7 +410,7 @@ def test_local_file_options_expand_home(tmp_path, monkeypatch):
     assert output.output == tmp_path / "report.json"
 
 
-def test_existing_destinations_fail_before_game_data_reads(tmp_path, exporter_cli, monkeypatch):
+def test_existing_destinations_fail_before_export_work(tmp_path, exporter_cli, monkeypatch):
     from argparse import Namespace
 
     from PyPoE.cli.commands import gem_audit, gem_review, tables
@@ -433,7 +433,20 @@ def test_existing_destinations_fail_before_game_data_reads(tmp_path, exporter_cl
     args = parser().parse_args(["gem", "inspect", "Ice Nova", "-o", str(existing)])
     with pytest.raises(ValueError, match="already exists"):
         gem_review.review(args)
-    table = parser().parse_args(["table", "export", "--all", "-o", str(existing)])
+    fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
+    table = parser().parse_args(
+        [
+            "table",
+            "export",
+            "ItemClasses",
+            "--game",
+            "1",
+            "--data-dir",
+            str(fixture),
+            "-o",
+            str(existing),
+        ]
+    )
     table.target = table.output
     with pytest.raises(DatExportError, match="already exists"):
         tables.export_json(table)

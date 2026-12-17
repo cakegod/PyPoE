@@ -596,10 +596,10 @@ def _pages(args: argparse.Namespace) -> int:
         held = check_pages(pages, options)
         # Rendering validates record links, translations and missing bundles;
         # keep those semantic errors ahead of a destination conflict.
-        if target is not None:
-            require_new(target)
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
+        if target is not None:
+            require_new(target)
         files = _split_files(pages, lua_records) if split else {}
     if not split:
         write_output(page_text(pages), target, overwrite=False)

@@ -1,6 +1,5 @@
 """Build PoE Wiki item infoboxes from PoE 1 records."""
 
-import math
 import re
 import warnings
 from collections import OrderedDict
@@ -79,11 +78,7 @@ class GemAttribute(Protocol):
 
 
 class ItemsParser(ItemBuilder, parser.BaseParser):
-    _IGNORE_DROP_LEVEL_CLASSES = (
-        "HideoutDoodad",
-        "Microtransaction",
-        "InstanceLocalItem",
-    )
+    _IGNORE_DROP_LEVEL_CLASSES = ("InstanceLocalItem",)
 
     _keywords = staticmethod(parser.process_keywords)
     _titles = TITLES
@@ -91,8 +86,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
 
     _LANG = {
         "English": {
-            "decoration": "%s (%s %s decoration)",
-            "decoration_wounded": "%s (%s %s decoration, Wounded)",
             "of": "%s of %s",
             "descent": "Descent",
         },
@@ -137,37 +130,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                 parser.make_inter_wiki_links(parser.process_keywords(line)) for line in lines
             )
             infobox["description"] = stat_text
-        except KeyError:
-            return False
-        return True
-
-    def _allflame_ember(self, infobox: OrderedDict, base_item_type):
-        data = self._index_for("ItemisedNecropolisPacks.dat64", "Item")[base_item_type.rowid]
-        monster_packs = self._index_for("MonsterPacks.dat64", "NecropolisPack")[data["Pack"]]
-        if not data:
-            return True
-        try:
-            min_packsize = math.inf
-            max_packsize = -math.inf
-            boss_chance = 0
-            total_weight = 0
-            for pack in monster_packs:
-                weight = pack["Data0"][0]
-                max_boss = pack["BossMonsterCount"]
-                min_boss = max_boss if pack["BossMonsterSpawnChance"] == 100 else 0
-                min_packsize = min(min_packsize, pack["Unknown0"] + pack["Unknown1"] + min_boss)
-                max_packsize = max(max_packsize, pack["Unknown0"] + pack["Unknown2"] + max_boss)
-                total_weight = total_weight + weight
-                boss_chance = boss_chance + weight * pack["BossMonsterSpawnChance"]
-
-            infobox["description"] = "<br>".join(data["Description"].splitlines())
-            infobox["pack_id"] = game_id(data["Pack"])
-            if not math.isinf(min_packsize):
-                infobox["pack_min_size"] = min_packsize
-            if not math.isinf(max_packsize):
-                infobox["pack_max_size"] = max_packsize
-            infobox["pack_leader_chance"] = boss_chance = boss_chance / total_weight
-
         except KeyError:
             return False
         return True
@@ -354,197 +316,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         ),
         extra=_currency_extra,
         missing="warn",
-    )
-
-    _COSMETIC_NAME_MAP = {
-        "English": {
-            "Skin Transfer": {"cosmetic_type": "Consumable"},
-            "Vanishing Dye": {"cosmetic_type": "Miscellaneous"},
-            "Invisible Buff Effect": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Buff",
-            },
-        }
-    }
-
-    _COSMETIC_TYPE_MAP = {
-        "English": {
-            "Blink and Mirror Arrow Skin": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Blink Arrow,Mirror Arrow",
-            },
-            "Blink Mirror Arrow Skin": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Blink Arrow,Mirror Arrow",
-            },
-            "Orb Void Sphere Skin": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Void Sphere",
-            },
-            "Oblivion Fireball Skin": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Fireball",
-            },
-            "Arctic Glacial Cascade": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Glacial Cascade",
-            },
-            "Summon Raging Spirits Skin": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Summon Raging Spirit",
-            },
-            "Artillery Ballis Skin": {
-                "cosmetic_type": "Skill Gem Effect",
-                "cosmetic_target": "Artillery Ballista",
-            },
-            "Banner Skin": {"cosmetic_type": "Skill Gem Effect", "cosmetic_target": "Banner"},
-            "Offering Skin": {"cosmetic_type": "Skill Gem Effect", "cosmetic_target": "Offering"},
-            "Quiver Skin": {"cosmetic_type": "Weapon Skin", "cosmetic_target": "Quiver"},
-            "Apparition Effect": {"cosmetic_type": "Apparition"},
-            "Amulet Effect": {"cosmetic_type": "Apparition"},
-            "Consumable Effect": {"cosmetic_type": "Consumable"},
-            "Charge Skin": {"cosmetic_type": "Alternate Charge Skin"},
-            "Cursor Skin": {"cosmetic_type": "Cursor"},
-            "Footprints Effect": {"cosmetic_type": "Footprints"},
-            "Boots Modifier": {"cosmetic_type": "Footprints"},
-            "Flask Effect": {"cosmetic_type": "Flask Skin"},
-            "Life Flask Skin": {"cosmetic_type": "Flask Skin", "cosmetic_target": "Life Flask"},
-            "Mana Flask Skin": {"cosmetic_type": "Flask Skin", "cosmetic_target": "Mana Flask"},
-            "Utility Flask Skin": {
-                "cosmetic_type": "Flask Skin",
-                "cosmetic_target": "Utility Flask",
-            },
-            "Quicksilver Flask Effect": {
-                "cosmetic_type": "Flask Skin",
-                "cosmetic_target": "Quicksilver Flask",
-            },
-            "Weapon Modifier": {"cosmetic_type": "Weapon Added Effect"},
-            "Finisher Effect": {"cosmetic_type": "Weapon Added Effect"},
-            "Body Armour Skin": {"cosmetic_type": "Armour Skin"},
-            "Body Armour Attachment": {"cosmetic_type": "Armour Attachment"},
-            "Helmet Skin and Attachment": {"cosmetic_type": "Helmet Skin / Attachment"},
-            "Portal Modification": {"cosmetic_type": "Portal"},
-            "Portrait Frame Modification": {"cosmetic_type": "Social Frame"},
-        }
-    }
-
-    _COSMETIC_ITEM_CLASS_MAP = {
-        "English": {
-            "Body Armour": "Armour Skin",
-            "Jewel": "Passive Jewel Skin",
-            "Active Skill Gem": "Skill Gem Effect",
-            "Support Skill Gem": "Skill Gem Effect",
-            "Claw": "Weapon Skin",
-            "Dagger": "Weapon Skin",
-            "Rune Dagger": "Weapon Skin",
-            "Wand": "Weapon Skin",
-            "Axe": "Weapon Skin",
-            "Mace": "Weapon Skin",
-            "Sword": "Weapon Skin",
-            "One Hand Sword": "Weapon Skin",
-            "Thrusting One Hand Sword": "Weapon Skin",
-            "One Hand Axe": "Weapon Skin",
-            "One Hand Mace": "Weapon Skin",
-            "Sceptre": "Weapon Skin",
-            "Bow": "Weapon Skin",
-            "Staff": "Weapon Skin",
-            "Two Hand Sword": "Weapon Skin",
-            "Two Hand Axe": "Weapon Skin",
-            "Two Hand Mace": "Weapon Skin",
-            "Warstaff": "Weapon Skin",
-            "FishingRod": "Weapon Skin",
-        }
-    }
-
-    def _cosmetics_extra(self, infobox: dict[str, str], *_):
-        if "cosmetic_type" not in infobox:
-            return
-
-        if infobox["name"] in self._COSMETIC_NAME_MAP[self.lang]:
-            infobox.update(self._COSMETIC_NAME_MAP[self.lang][infobox["name"]])
-            return
-
-        cosmetic_type = infobox["cosmetic_type"].replace(" Of ", " of ").replace("  ", " ")
-
-        if cosmetic_type in self._COSMETIC_TYPE_MAP[self.lang]:
-            infobox.update(self._COSMETIC_TYPE_MAP[self.lang][cosmetic_type])
-            return
-
-        categories = self._index_for("MicrotransactionCategory.dat64", "Name")
-
-        if cosmetic_type not in categories:
-            for unique in self.rr["UniqueStashLayout.dat64"]:
-                unique_name = unique["WordsKey"]["Text"]
-                if unique_name in cosmetic_type or unique_name.replace("The ", "") in cosmetic_type:
-                    item_class = unique["UniqueStashTypesKey"]["Name"]
-                    unique_type = self._COSMETIC_ITEM_CLASS_MAP[self.lang].get(
-                        item_class,
-                        item_class + " Skin",
-                    )
-
-                    if unique_type not in categories:
-                        console(
-                            f'invalid unique type "{unique_type}" for {infobox["name"]}',
-                            msg=Msg.warning,
-                        )
-                    else:
-                        infobox["cosmetic_type"] = unique_type
-                        infobox["cosmetic_target"] = unique_name
-                        return
-
-            target = cosmetic_type.replace(" Skin", "").replace(" Effect", "")
-            suffix = cosmetic_type.replace(target, "")
-            item_index = self._index_for("BaseItemTypes.dat64", "Name")
-            item_type = next(
-                (
-                    self._COSMETIC_ITEM_CLASS_MAP[self.lang].get(
-                        game_id(i["ItemClassesKey"]),
-                        i["ItemClassesKey"]["ItemClassCategory"]["Text"] + suffix,
-                    )
-                    for i in (
-                        item_index[target]
-                        or item_index[target + " Support"]
-                        or item_index[target + " Trap"]
-                        or item_index["Summon " + target]
-                    )
-                    if i["ItemClassesKey"] and game_id(i["ItemClassesKey"]) != "Microtransaction"
-                ),
-                None,
-            )
-            if item_type:
-                if item_type not in categories:
-                    console(
-                        f'invalid item type "{item_type}" for {infobox["name"]}', msg=Msg.warning
-                    )
-                else:
-                    infobox["cosmetic_type"] = item_type
-                    infobox["cosmetic_target"] = target
-                    return
-
-            for tag in self.rr["GemTags.dat64"]:
-                if tag["Tag"] and tag["Tag"] + " Skin" in cosmetic_type:
-                    infobox["cosmetic_type"] = "Skill Gem Effect"
-                    infobox["cosmetic_target"] = tag["Tag"]
-                    return
-
-            console(
-                f'unknown cosmetic category "{infobox["cosmetic_type"]}" for {infobox["name"]}',
-                msg=Msg.warning,
-            )
-            del infobox["cosmetic_type"]
-
-    _type_microtransaction = poe1_component(
-        "CurrencyItems.dat64",
-        columns=(),
-        extra=_cosmetics_extra,
-    )
-
-    _type_hideout_doodad = poe1_component(
-        "HideoutDoodads.dat64",
-        columns=(
-            Column("IsNonMasterDoodad", "is_master_doodad", lambda v: not v),
-            Column("Variation_AOFiles", "variation_count", lambda v: len(v)),
-        ),
     )
 
     def _map_fragment_extra(self, infobox, base_item_type, map_fragment):
@@ -902,8 +673,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             (_type_currency,),
         ),
         "StackableCurrency": (_type_currency, _type_essence, _type_blight_item, _tattoo),
-        "HideoutDoodad": (_type_currency, _type_hideout_doodad),
-        "Microtransaction": (_type_currency, _type_microtransaction),
         "DivinationCard": (_type_currency, _type_divination_card),
         "HarvestSeed": (_type_currency, _type_harvest_seed),
         "HarvestPlantBooster": (_type_currency, _type_harvest_plant_booster),
@@ -922,7 +691,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         ),
         "HeistObjective": (_type_heist_objective,),
         "ItemisedCorpse": (_type_corpse,),
-        "NecropolisPack": (_allflame_ember,),
         "Tincture": (_type_level, _type_tincture),
         "SentinelDrone": (_type_sentinel,),
         "BrequelGraft": (_type_graft,),

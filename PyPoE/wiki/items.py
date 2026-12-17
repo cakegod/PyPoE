@@ -493,9 +493,6 @@ class ItemBuilder(TableSelection, WikiParser):
             if dds in self._PLACEHOLDER_IMAGES:
                 warnings.warn(f'Item "{item["Name"]}" has placeholder icon art. Skipping.')
                 return
-        alternatives = ()
-        if fields.get("cosmetic_type") == "Armour Skin" and "Armour" not in label:
-            alternatives = (label + " Armour",)
         rendered = self._compact_gem(fields) if gem else fields
         Record(
             "gem" if gem else "item",
@@ -503,7 +500,6 @@ class ItemBuilder(TableSelection, WikiParser):
             rendered,
             [reason],
             title=label,
-            alternatives=alternatives,
             match_only=not page,
             cleared=self._cleared(rendered),
         ).emit(pages, self.schema, options)

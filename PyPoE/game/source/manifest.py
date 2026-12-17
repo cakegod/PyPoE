@@ -230,7 +230,7 @@ def download_needed(cache: Path) -> bool:
         except ValueError:
             return True
         entry = manifest.files.get(path)
-        if entry is None or _cache_file_name(path) is None or not _size_matches(cache, path, entry):
+        if entry is None or not _size_matches(cache, path, entry):
             return True
     return False
 
@@ -252,8 +252,6 @@ def cache_is_valid(
         try:
             path = f"Bundles2/{bundle_path(bundle)}"
         except ValueError:
-            return False
-        if _cache_file_name(path) is None:
             return False
         files.add(path)
     for done, path in enumerate(files):

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from PyPoE import DIR, __version__
-from PyPoE.cli.gem_cache import exporter_stamp, fingerprint
+from PyPoE.cli.gem_cache import _stamp, fingerprint
 from PyPoE.tui import preview_cache
 from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result
 from PyPoE.tui.session import Source
@@ -268,7 +268,7 @@ class GemReader:
             if request.kind == "unique" or (request.kind == "table" and not request.selector):
                 if self.bundled is None:
                     try:
-                        stamp = await asyncio.to_thread(exporter_stamp, Path(DIR))
+                        stamp = await asyncio.to_thread(_stamp, Path(DIR))
                     except OSError:
                         return None
                     if generation != self.generation:

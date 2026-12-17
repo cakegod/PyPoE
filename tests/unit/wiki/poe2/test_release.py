@@ -391,3 +391,18 @@ def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key):
     for empty in ("", "|" + key + "="):
         with pytest.raises(ValueError, match=key):
             merge(replace(source, text="{{Area|id=T1" + empty + "}}"), base)
+
+
+@pytest.mark.parametrize("subtype", ["TowerShield", "CrestShield", "Targe"])
+def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype):
+    old = "{{Item|metadata_id=Metadata/Shield|class_id=Shield|block=20}}"
+    page = Snapshot("Shield", 1, 2, old, "now")
+    source = Draft(
+        "items", "Shield", old.replace("=Shield|", "=" + subtype + "|").replace("20", "21")
+    )
+    assert merge(source, page) == old.replace("20", "21")
+    for wrong in ("Metadata/Other", "Metadata/Shield|rarity_id=unique"):
+        with pytest.raises(ValueError):
+            merge(source, replace(page, text=old.replace("Metadata/Shield", wrong)))
+    with pytest.raises(ValueError):
+        merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|")))

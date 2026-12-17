@@ -35,7 +35,7 @@ from PyPoE.wiki.poe2.item_constants import (
     INHERENT_SKILL_LEVEL_CLASSES,
     INHERENT_SKILL_MAX_LEVEL,
     REQUIRED_LEVEL_BY_ID,
-    TITLES,
+    RULES,
     WEAPON_CLASSES,
 )
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
@@ -107,7 +107,6 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
         groups[name].append(item)
 
     choices = {}
-    suffixes = {**DRAFT_SUFFIXES, **TITLES.suffixes.get(language, {})}
     for name, items in groups.items():
         if len(items) == 1:
             choices[name] = items[0]
@@ -116,7 +115,9 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
         levels = Counter(item["DropLevel"] for item in items)
         for item in items:
             key, kind, level = game_id(item), game_id(item["ItemClass"]), item["DropLevel"]
-            suffix = suffixes.get(key)
+            suffix = DRAFT_SUFFIXES.get(key)
+            if language == "English" and key in RULES:
+                suffix = RULES[key].suffix
             if suffix is not None:
                 label = name + (suffix or " (Normal)")
             elif kind == "QuestItem" and kinds[kind] == 1:
@@ -137,7 +138,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     _strict_items = False
     _compact_inventory = True
     _description = _keywords = staticmethod(parser.process_keywords)
-    _titles = TITLES
+    _rules = RULES
     _exclusions = EXCLUSIONS
     _with_gems = EXCLUSIONS.allowing(GEM_CLASSES)
 

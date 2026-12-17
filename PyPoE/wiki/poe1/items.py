@@ -17,7 +17,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, decode_dds, flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, equipment, poe1_component
 from PyPoE.wiki.poe1 import GEM_CLASSES, parser
-from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
+from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, RULES
 from PyPoE.wiki.selection import Row
 
 GEM_OVERLAYS = {
@@ -80,7 +80,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
     _IGNORE_DROP_LEVEL_CLASSES = ("InstanceLocalItem",)
 
     _keywords = staticmethod(parser.process_keywords)
-    _titles = TITLES
+    _rules = RULES
     _exclusions = EXCLUSIONS
 
     _PLACEHOLDER_IMAGES = {"Art/2DItems/Hideout/HideoutPlaceholder.dds"}

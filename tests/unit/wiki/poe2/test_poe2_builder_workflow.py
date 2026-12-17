@@ -16,7 +16,7 @@ from PyPoE.game.source import manifest
 from PyPoE.support.settings import config
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.assets import article_art
-from PyPoE.wiki.items import ItemTitles
+from PyPoE.wiki.item_rules import ItemRule
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.release.contracts import merge
@@ -176,7 +176,7 @@ def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, engl
     art = {"DDSFile": "icon.dds", "Composition": None}
     item.update(Name="Sceptre:Étoilé", ItemVisualIdentity=art)
     source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
-    source._titles = ItemTitles(suffixes={}, pages={"English": {item["Id"]: "Star:Staff"}})
+    source._rules = {item["Id"]: ItemRule(page="Star:Staff")}
     (tmp_path / "icon.dds").write_bytes(b"fixture")
     args = replace(args, store_images=True, convert_images="md5sum")
 
@@ -196,11 +196,7 @@ def test_english_art_never_renames_localized_items(item_data, override, expected
     item = item_data.rr[source.table_name][0]
     item["Name"] = "Bâton"
     source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
-    source._titles = ItemTitles(
-        suffixes={},
-        names={"English": {item["Id"]: override["name"]}} if "name" in override else {},
-        icons={item["Id"]: override["icon"]} if "icon" in override else {},
-    )
+    source._rules = {item["Id"]: ItemRule(**override)}
     [page] = source.export(args, [item])
     assert page.fields and page.fields["name"] == page.title == "Bâton"
     assert page.fields["inventory_icon"] == expected

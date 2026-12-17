@@ -2,8 +2,7 @@
 
 import re
 import warnings
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import cached_property, partial
 from typing import Literal
 
@@ -19,38 +18,11 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, project
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.item_rules import DEFAULT, ItemRule
 from PyPoE.wiki.model import POE1, POE2, Record
 from PyPoE.wiki.numeric import OMITTED_ZERO
 from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import ItemExclusions, Row, TableSelection, filter_ids
-
-
-def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
-    """Expand only the listed members of a numbered client item family."""
-    return (f"Metadata/Items/{prefix}{number}" for number in numbers)
-
-
-def named_items(prefix: str, members: str, *, tiers: Sequence[int | str] = ("",)) -> Iterable[str]:
-    """Build the exact IDs for each named member and its optional numbered tiers."""
-    return (
-        f"Metadata/Items/{prefix}{member}{tier}" for member in members.split() for tier in tiers
-    )
-
-
-# Both games exclude these legacy fragments and unfinished Heist equipment.
-HEIST_TEST_ITEMS = tuple(
-    named_items("Heist/HeistEquipment", "ToolTest WeaponTest UtilityTest RewardTest")
-)
-LEGACY_MAP_FRAGMENTS = (
-    *named_items(
-        "MapFragments/",
-        "VaalFragment1_ VaalFragment2_ ProphecyFragment ShaperFragment",
-        tiers=range(1, 5),
-    ),
-    "Metadata/Items/MapFragments/FragmentPantheonFlask",
-    *named_items("MapFragments/BreachFragment", "Fire Cold Lightning Physical Chaos"),
-    "Metadata/Items/Labyrinth/OfferingToTheGoddess",
-)
 
 
 def _component(
@@ -131,17 +103,6 @@ def equipment(
     }
 
 
-@dataclass(frozen=True, slots=True)
-class ItemTitles:
-    """Explicit page, display name and icon choices are independent."""
-
-    suffixes: Mapping[str, Mapping[str, str]]
-    pages: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
-    names: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
-    icons: Mapping[str, str] = field(default_factory=dict)
-    empty_suffix_sets_icon: bool = False
-
-
 class ItemBuilder(TableSelection, WikiParser):
     """One path from native rows to item and gem drafts for both games."""
 
@@ -155,7 +116,7 @@ class ItemBuilder(TableSelection, WikiParser):
     _draft_names: Mapping[str, str] = {}
     _compact_gem: Callable = staticmethod(lambda fields: fields)
     _get_icon_process: Callable
-    _titles: ItemTitles
+    _rules: Mapping[str, ItemRule]
 
     num_processed: int
     table_name = "BaseItemTypes.dat64"
@@ -244,18 +205,17 @@ class ItemBuilder(TableSelection, WikiParser):
         reader = self.rr if language == self.lang else self.english_reader
         item = reader[self.table_name][base_item_type.rowid]
         metadata_id = game_id(item)
-        titles = self._titles
+        rule = self._rules.get(metadata_id, DEFAULT)
+        title = rule if language == "English" else DEFAULT
         name = infobox.get("name", item["Name"])
-        page = titles.pages.get(language, {}).get(metadata_id)
-        display = titles.names.get(language, {}).get(metadata_id)
-        suffix = titles.suffixes.get(language, {}).get(metadata_id)
-        if page is not None:
-            name = infobox["inventory_icon"] = page
-        if display is not None:
-            name = infobox["name"] = display
+        if title.page:
+            name = infobox["inventory_icon"] = title.page
+        if title.name:
+            name = infobox["name"] = title.name
+        suffix = title.suffix
         if suffix is not None:
             name += suffix
-            if suffix or titles.empty_suffix_sets_icon:
+            if suffix or self.game == 1:
                 infobox["inventory_icon"] = name
         elif len(self._items_named(reader, name)) > 1:
             class_id = game_id(item[self.schema.item_class])
@@ -267,8 +227,8 @@ class ItemBuilder(TableSelection, WikiParser):
                 )
                 return None
             name = title
-        if metadata_id in titles.icons:
-            infobox["inventory_icon"] = titles.icons[metadata_id]
+        if rule.icon:
+            infobox["inventory_icon"] = rule.icon
         return name
 
     def _inventory_icon_name(self, infobox, item, class_id, page, parsed_args):

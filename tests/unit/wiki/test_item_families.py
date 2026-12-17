@@ -7,12 +7,12 @@ from PyPoE.wiki.poe2 import item_constants as poe2
 
 
 def test_fragment_titles_use_the_number_of_pieces_in_each_family():
-    suffixes = poe1.TITLES.suffixes["English"]
+    rules = poe1.RULES
     prefix = "Metadata/Items/UniqueFragments/FragmentUnique"
-    assert suffixes[prefix + "Belt1_1"] == " (1 of 2)"
-    assert suffixes[prefix + "Staff1_3"] == " (3 of 3)"
-    assert suffixes[prefix + "Map26_4"] == " (4 of 4)"
-    assert prefix + "Belt1_3" not in suffixes
+    assert rules[prefix + "Belt1_1"].suffix == " (1 of 2)"
+    assert rules[prefix + "Staff1_3"].suffix == " (3 of 3)"
+    assert rules[prefix + "Map26_4"].suffix == " (4 of 4)"
+    assert prefix + "Belt1_3" not in rules
 
 
 @pytest.mark.parametrize(
@@ -54,11 +54,10 @@ def test_poe1_cosmetics_are_filtered_by_class_not_folder(path, kind, excluded):
 
 def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions():
     prefix = "Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric"
-    pages = poe2.TITLES.pages["English"]
-    assert prefix + "1" not in poe2.TITLES.names["English"]
-    icons = poe2.TITLES.icons
-    assert pages[prefix + "1"] == icons[prefix + "15"] == "Crystalline Core of Knowledge"
-    assert prefix + "15" not in pages and prefix + "2" not in icons
+    rules = poe2.RULES
+    assert rules[prefix + "1"].name is None
+    assert rules[prefix + "1"].page == rules[prefix + "15"].icon == "Crystalline Core of Knowledge"
+    assert rules[prefix + "15"].page is None and rules[prefix + "2"].icon is None
     assert [i for i in range(1, 17) if prefix + str(i) in poe2.EXCLUSIONS.ids] == list(range(2, 16))
 
 
@@ -99,25 +98,24 @@ def test_poe2_exclusions_do_not_cover_neighbouring_ids(excluded, visible):
 
 def test_default_attack_icons_do_not_decide_title_or_visibility():
     prefix = "Metadata/Items/Gem/SkillGemPlayerDefault"
-    suffixes = poe2.TITLES.suffixes["English"]
+    rules = poe2.RULES
     visible_gems = poe2.EXCLUSIONS.allowing({"Active Skill Gem"})
-    assert suffixes[prefix + "Spear"] == "" and prefix + "SpearThrow" not in suffixes
-    assert prefix + "Flail" not in suffixes
-    assert suffixes[prefix + "MaceMace"] == suffixes[prefix + "AxeAxe"] == " (dual wield)"
-    assert poe2.TITLES.icons[prefix + "Flail"] == poe2.TITLES.icons[prefix + "Bow"] == "Item"
+    assert rules[prefix + "Spear"].suffix == "" and rules[prefix + "SpearThrow"].suffix is None
+    assert rules[prefix + "Flail"].suffix is None
+    assert rules[prefix + "MaceMace"].suffix == rules[prefix + "AxeAxe"].suffix == " (dual wield)"
+    assert rules[prefix + "Flail"].icon == rules[prefix + "Bow"].icon == "Item"
     assert visible_gems.matches(prefix + "AxeAxe", "Active Skill Gem")
     assert not visible_gems.matches(prefix + "MaceMace", "Active Skill Gem")
-    assert prefix + "SpearOffHand" not in poe2.TITLES.icons
+    assert prefix + "SpearOffHand" not in rules
 
 
 def test_specialisation_books_and_case_sensitive_skill_exceptions():
-    icons = poe2.TITLES.icons
-    titles = poe2.TITLES.suffixes["English"]
+    rules = poe2.RULES
     prefix = "Metadata/Items/QuestItems/Gallows/"
     hidden, normal = prefix + "Act1/UnaSkillBook", prefix + "Act4/BlindBeastSkillBook"
-    assert icons[hidden] == icons[normal] == "Book of Specialisation"
-    assert titles[hidden] == " (The Lost Lute)" and normal not in titles
+    assert rules[hidden].icon == rules[normal].icon == "Book of Specialisation"
+    assert rules[hidden].suffix == " (The Lost Lute)" and rules[normal].suffix is None
     assert hidden in poe2.EXCLUSIONS.ids and normal not in poe2.EXCLUSIONS.ids
-    assert icons["Metadata/Items/Gem/SkillGemAscendanyMetaDeadeyeMarks"] == "Ascendancy"
-    assert icons["Metadata/items/Gems/SkillGemStaffUnleash"] == "Item"
-    assert "Metadata/Items/Gems/SkillGemStaffUnleash" not in icons
+    assert rules["Metadata/Items/Gem/SkillGemAscendanyMetaDeadeyeMarks"].icon == "Ascendancy"
+    assert rules["Metadata/items/Gems/SkillGemStaffUnleash"].icon == "Item"
+    assert "Metadata/Items/Gems/SkillGemStaffUnleash" not in rules

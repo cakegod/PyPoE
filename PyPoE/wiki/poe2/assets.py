@@ -7,10 +7,11 @@ from PyPoE.export.context import DataContext
 from PyPoE.export.draft import item_identity
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import Artwork, by_id, file_name
+from PyPoE.wiki.item_rules import DEFAULT
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.gems.source import gem_variants
-from PyPoE.wiki.poe2.item_constants import TITLES
+from PyPoE.wiki.poe2.item_constants import RULES
 
 
 def inventory_icons(rr):
@@ -19,13 +20,12 @@ def inventory_icons(rr):
     items.ensure_index("Id")
     owners = defaultdict(list)
     for key, rows in items.index["Id"].items():
+        rule = RULES.get(key, DEFAULT)
         for row in rows:
-            name = (
-                TITLES.names["English"].get(key) or TITLES.pages["English"].get(key) or row["Name"]
-            )
+            name = rule.name or rule.page or row["Name"]
             if not isinstance(name, str) or not name:
                 continue
-            stem = TITLES.icons.get(key) or name + TITLES.suffixes["English"].get(key, "")
+            stem = rule.icon or name + (rule.suffix or "")
             try:
                 # ItemBuilder strips colons before writing inventory_icon.
                 filename = file_name(asset_stem(stem.replace(":", "")) + " inventory icon.png")
@@ -66,7 +66,7 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
     ]
     if (gem_id or skill_id or variants) and len(matches) != 1:
         raise ValueError("Missing or ambiguous gem variant; specify both effect IDs in the draft")
-    name = asset_stem(fields.get("name") or TITLES.names["English"].get(identity) or base["Name"])
+    name = asset_stem(fields.get("name") or RULES.get(identity, DEFAULT).name or base["Name"])
     visual = base["ItemVisualIdentity"]
     # Never populate an editor's shared alias (e.g. "Item") with an individual icon.
     if not fields.get("inventory_icon") or fields["inventory_icon"] == name:

@@ -441,6 +441,33 @@ async def test_source_and_menu_titles_fit_across_resizes(tmp_path):
         assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
 
 
+async def test_confirm_rejects_a_queued_selection_after_the_control_changes():
+    from PyPoE.tui.controls import Confirm
+
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        prompt = Confirm("Review", "Compare selected pages?", "Compare")
+        await app.push_screen(prompt)
+        actions = prompt.actions
+        actions.highlighted = 1
+        pending = OptionList.OptionSelected(actions, actions.get_option_at_index(1), 1)
+        assert actions.accepts(pending)
+
+        actions.display = False
+        assert not actions.accepts(pending)
+        actions.display = True
+        actions.disabled = True
+        assert not actions.accepts(pending)
+        actions.disabled = False
+        actions.offer("Another action")
+        actions.highlighted = 1
+        prompt.post_message(pending)
+        await pilot.pause()
+        assert app.screen is prompt
+        await pilot.press("enter")
+        assert app.screen is not prompt
+
+
 async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
     from textual.events import Paste
 

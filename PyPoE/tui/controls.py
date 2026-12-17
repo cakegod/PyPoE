@@ -21,6 +21,10 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, MINIMUM, KeyBar, RowActions, StatusL
 from PyPoE.tui.icons import icon
 
 
+def command_option(key: str, label: str, icon: str | None = None) -> Option:
+    return Option(CommandLabel(icon or key, label), id=key)
+
+
 class SingleInput(Input):
     """Reject multi-line pastes instead of submitting their first or previous value."""
 
@@ -179,6 +183,19 @@ class Matches(OptionList):
         self.scroll_to_highlight()
         return self.scroll_offset == previous
 
+    def accepts(self, event: OptionList.OptionSelected) -> bool:
+        """A queued selection is valid only while that same row is active."""
+        return (
+            event.option_list is self
+            and self.is_attached
+            and self.screen.is_active
+            and self.display
+            and self.visible
+            and not self.is_disabled
+            and not event.option.disabled
+            and event.option is self.highlighted_option
+        )
+
     def action_select(self) -> None:
         if self.reveal_highlight():
             super().action_select()
@@ -230,7 +247,7 @@ class MarkableMatches(Matches):
             label += " matches"
         if skip_shared:
             label += " except shared"
-        return Option(CommandLabel("toggle", label), id="toggle")
+        return command_option("toggle", label)
 
     def show_controls(
         self, actions: Matches, *, detail: str = "Details", mark: str = "", paged: bool = False
@@ -430,8 +447,8 @@ class Confirmation(Matches):
     def offer(self, action: str, kind: str = "live", *, cancel: str = "Cancel") -> None:
         self.set_options(
             [
-                Option(CommandLabel("back", cancel), id="cancel"),
-                Option(CommandLabel(kind, action), id="confirm"),
+                command_option("cancel", cancel, "back"),
+                command_option("confirm", action, kind),
             ]
         )
         self.highlighted = 0
@@ -462,7 +479,7 @@ class Confirm(ModalScreen[bool]):
         self.actions.offer(self.label, self.kind)
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.is_active and event.option is self.actions.highlighted_option:
+        if self.actions.accepts(event):
             self.dismiss(event.option_id == "confirm")
 
 

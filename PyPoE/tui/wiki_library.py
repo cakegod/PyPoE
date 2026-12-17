@@ -426,9 +426,10 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         rows.append(("root", "Choose another reports folder…", "history releases"))
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
 
-    def refresh_appearance(self) -> None:
-        self.labels.clear()
-        super().refresh_appearance()
+    def resumed(self, appearance_changed: bool) -> None:
+        if appearance_changed:
+            self.labels.clear()
+            self.refresh_choices()
 
     def set_root(self, path: Path | None) -> None:
         if path is not None:

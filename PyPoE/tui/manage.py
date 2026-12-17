@@ -19,8 +19,8 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
-from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput
+from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, command_option
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.preview import _literal
 from PyPoE.tui.reader_login import ReaderSetup
@@ -175,7 +175,7 @@ class Manage(ModalScreen[None]):
             options = [Option(self.setting_label(key), id=key) for key in self.labels]
             if dirty:
                 options.append(None)
-                options.append(Option(CommandLabel("save", "Save changes"), id="save"))
+                options.append(command_option("save", "Save changes"))
             back = "Esc Discard changes" if dirty else "Esc Back"
             self.keys.update(f"↑↓ Move  {back}  F1 Help")
         else:
@@ -206,30 +206,23 @@ class Manage(ModalScreen[None]):
                 )
             if options:
                 options.append(None)
-            options.append(Option(CommandLabel("edit", "Add game or build folder…"), id="folder"))
+            options.append(command_option("folder", "Add game or build folder…", "edit"))
             if source.root and not source.build:
-                options.append(
-                    Option(CommandLabel("edit", "Identify unknown build…"), id="identify")
-                )
+                options.append(command_option("identify", "Identify unknown build…", "edit"))
             if source.root and source.build == source.root.name:
                 options.extend(
                     [
-                        Option(CommandLabel("run", "Verify active build"), id="verify"),
-                        Option(CommandLabel("table", "Verify selected tables…"), id="tables"),
+                        command_option("verify", "Verify active build", "run"),
+                        command_option("tables", "Verify selected tables…", "table"),
                     ]
                 )
-            options.append(
-                Option(
-                    CommandLabel("switch", f"Switch to PoE {3 - source.game}"),
-                    id="switch",
-                )
-            )
+            options.append(command_option("switch", f"Switch to PoE {3 - source.game}"))
             if not self.session.offline:
                 options.append(None)
                 options.extend(
                     [
-                        Option(CommandLabel("live", "Check latest build online…"), id="latest"),
-                        Option(CommandLabel("download", "Download specific build…"), id="specific"),
+                        command_option("latest", "Check latest build online…", "live"),
+                        command_option("specific", "Download specific build…", "download"),
                     ]
                 )
             self.call_after_refresh(self.update_source_keys)
@@ -302,21 +295,13 @@ class Manage(ModalScreen[None]):
             self.update_row_actions()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if (
-            self.mode == "confirm"
-            and self.is_active
-            and event.option is self.confirmation.highlighted_option
-        ):
+        if self.mode == "confirm" and self.confirmation.accepts(event):
             if event.option_id == "confirm":
                 self.action_download()
             else:
                 self.action_back()
             return
-        if (
-            self.mode != "menu"
-            or not self.is_active
-            or event.option is not self.actions.highlighted_option
-        ):
+        if self.mode != "menu" or not self.actions.accepts(event):
             return
         action = event.option.id or ""
         source = self.session.source

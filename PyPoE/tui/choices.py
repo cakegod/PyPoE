@@ -142,7 +142,6 @@ class Choices(AppearanceScreen):
     help_text = "A filter can match several words in any order. Clearing it restores the previous selection."
 
     def compose(self) -> ComposeResult:
-        self.remember_appearance()
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
         self.actions = ChoiceList(id="actions", classes="inline-actions", markup=False)
@@ -230,8 +229,9 @@ class Choices(AppearanceScreen):
     def on_mount(self) -> None:
         self.refresh_choices()
 
-    def refresh_appearance(self) -> None:
-        self.refresh_choices()
+    def resumed(self, appearance_changed: bool) -> None:
+        if appearance_changed:
+            self.refresh_choices()
 
     def action_search(self) -> None:
         if not self.actions.disabled:
@@ -266,13 +266,8 @@ class Choices(AppearanceScreen):
         self.status.show(plain_text(message), "error")
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if (
-            self.is_active
-            and not self.app.write_task
-            and event.option is self.actions.highlighted_option
-            and event.option.id
-        ):
-            self.choose(event.option.id)
+        if not self.app.write_task and self.actions.accepts(event) and event.option_id:
+            self.choose(event.option_id)
 
     def choose(self, key: str) -> None:
         raise NotImplementedError

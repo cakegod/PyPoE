@@ -1,6 +1,5 @@
 """Builder execution and row windows for local exports."""
 
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -9,27 +8,14 @@ from PyPoE.export.catalog import (
     MODULES,
     RESOURCES,
     SCOPES,
+    BuilderCommand,
     comparisons,
     map_command,
     module_command,
 )
-from PyPoE.export.context import use_data_context
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console, review, single_line
-
-
-@dataclass(frozen=True, slots=True)
-class BuilderCommand:
-    parser_class: type
-    action: Callable
-
-    def open(self, base_path, args, data_context=None):
-        return self.parser_class(base_path=base_path, parsed_args=args, context=data_context)
-
-    def build(self, source, args, *extra, **kwargs):
-        with use_data_context(getattr(source, "data_context", None)):
-            return self.action(source, args, *extra, **kwargs)
 
 
 def select_pages(

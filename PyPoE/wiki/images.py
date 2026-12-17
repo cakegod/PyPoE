@@ -1,12 +1,58 @@
 """Image operations shared by wiki item icons and map sigils."""
 
 import posixpath
+import re
 from dataclasses import dataclass
 from io import BytesIO
 from struct import pack, unpack_from
 
 import numpy as np
 from PIL import Image
+
+
+def file_name(name: str) -> str:
+    """Normalize common MediaWiki aliases before grouping potential collisions."""
+    if not isinstance(name, str) or re.search(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]', name):
+        raise ValueError(f"Invalid asset filename: {name!r}")
+    name = " ".join(name.replace("_", " ").split())
+    if not name or name.startswith(".") or len(name.encode()) > 240:
+        raise ValueError(f"Invalid asset filename: {name!r}")
+    return name[0].upper() + name[1:]
+
+
+@dataclass(frozen=True)
+class Artwork:
+    name: str
+    path: str
+    role: str
+    identity: str = ""
+
+    @property
+    def source(self) -> tuple[str, ...]:
+        """Only composed artwork needs a game identity as well as a texture."""
+        return (self.path, self.role, self.identity) if self.identity else (self.path, self.role)
+
+    def __post_init__(self):
+        if not file_name(self.name).endswith(".png"):
+            raise ValueError("Client textures require a .png filename")
+        if (
+            not isinstance(self.path, str)
+            or not re.fullmatch(r"(?i)art/[^\\:\x00-\x1f]+\.dds", self.path)
+            or set(self.path.split("/")) & {"", ".", ".."}
+        ):
+            raise ValueError(f"Expected an indexed Art/...dds path, got {self.path!r}")
+
+
+def by_id(rr, table, identity):
+    if not identity:
+        raise ValueError(f"Missing {table} ID")
+    rows = rr[table + ".dat64"]
+    rows.ensure_index("Id")
+    matches = rows.index["Id"].get(identity, ())
+    if len(matches) != 1:
+        raise ValueError(f"No unique {table} row for {identity!r}")
+    return next(iter(matches))
+
 
 RgbColor = tuple[int, int, int]
 

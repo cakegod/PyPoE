@@ -9,7 +9,7 @@ from PIL.Image import Image
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.translations import collect_partial_inputs
-from PyPoE.support.names import exact_names, id_words
+from PyPoE.support.names import checked_local_name, exact_names, id_words
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, positive, present
 from PyPoE.wiki.game_id import game_id
@@ -24,7 +24,7 @@ from PyPoE.wiki.poe2.gems.infobox import (
     compact_gem,
     gem_name,
 )
-from PyPoE.wiki.poe2.gems.source import renders_gem_style
+from PyPoE.wiki.poe2.gems.source import gem_names, renders_gem_style
 from PyPoE.wiki.poe2.item_constants import (
     DRAFT_SUFFIXES,
     DROP_LEVEL_BY_ID,
@@ -71,6 +71,18 @@ def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
                 raise ValueError(f"{game_id(item)}: unresolved implicit modifier")
             rows[mod.rowid] = mod
     return [rows[key] for key in sorted(rows)]
+
+
+def context_names(kind: str, data) -> set[str]:
+    """List the same labels for a CLI search or a live browser context."""
+    if kind == "gems":
+        return gem_names(data.rr)
+
+    choices = item_choices(data.rr, data.language)
+    # A generated suffix such as "(drop level 8)" can disguise an otherwise blank name.
+    for row in choices.values():
+        checked_local_name(row["Name"])
+    return set(choices)
 
 
 def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:

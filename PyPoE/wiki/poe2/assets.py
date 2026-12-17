@@ -5,8 +5,8 @@ from collections.abc import Iterator
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import item_identity
-from PyPoE.wiki.assets import Artwork, by_id, file_name
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.images import Artwork, by_id, file_name
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.gems.source import gem_variants
@@ -36,7 +36,9 @@ def inventory_icons(rr):
 
 
 def _check_inventory_icon(context, base, filename, visual):
-    owners = context.poe2_inventory_icons.get(file_name(filename), ())
+    if context.inventory_icons is None:
+        context.inventory_icons = inventory_icons(context.rr)
+    owners = context.inventory_icons.get(file_name(filename), ())
     if not any(row is base for row in owners):
         raise ValueError(f"Inventory icon name differs from the client: {filename}")
     source = visual["DDSFile"], visual["Composition"]

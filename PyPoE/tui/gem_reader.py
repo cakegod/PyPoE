@@ -67,7 +67,7 @@ def _table_preview(context, name: str, game: int = 2) -> str:
 
 
 def _serve() -> None:
-    from PyPoE.export.context import DataContext, context_names
+    from PyPoE.export.context import DataContext
     from PyPoE.export.jobs import BuilderCommand, check_pages, page_text, select_pages
     from PyPoE.export.options import BuilderOptions
     from PyPoE.game.formats.identity import Language
@@ -78,7 +78,7 @@ def _serve() -> None:
     from PyPoE.wiki.game_id import game_id
     from PyPoE.wiki.poe2.gems.projection import build_gem_drafts
     from PyPoE.wiki.poe2.gems.source import gem_variants
-    from PyPoE.wiki.poe2.items import ItemsParser
+    from PyPoE.wiki.poe2.items import ItemsParser, context_names
 
     class PreviewItems(ItemsParser):
         def _index_for(self, table_name, column):

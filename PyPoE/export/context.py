@@ -20,7 +20,6 @@ from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import PatchVersion, Sequel
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.support.names import checked_local_name
 
 _ACTIVE_DATA_CONTEXT: ContextVar["DataContext | None"] = ContextVar("export_data", default=None)
 
@@ -67,6 +66,7 @@ class DataContext:
         self.language = language
         self.patch = PatchVersion(patch) if isinstance(patch, str) else patch
         self._translations = {}
+        self.inventory_icons: dict | None = None
 
     @cached_property
     def specification(self):
@@ -100,12 +100,6 @@ class DataContext:
         icons = IDLFile()
         icons.read(file_path_or_raw=self.file_system.get_file("Art/UIImages1.txt"))
         return icons.as_dict()
-
-    @cached_property
-    def poe2_inventory_icons(self):
-        from PyPoE.wiki.poe2.assets import inventory_icons
-
-        return inventory_icons(self.rr)
 
     @cached_property
     def quantifiers(self):
@@ -142,22 +136,6 @@ class DataContext:
         if self.game != 2:
             raise ValueError("Keyword popups require PoE 2")
         return _read_keywords(self.file_system, self.specification)
-
-
-def context_names(kind: str, data: DataContext) -> set[str]:
-    """List the same labels for a CLI search or a live browser context."""
-    if kind == "gems":
-        from PyPoE.wiki.poe2.gems.source import gem_names
-
-        return gem_names(data.rr)
-
-    from PyPoE.wiki.poe2.items import item_choices
-
-    choices = item_choices(data.rr, data.language)
-    # A generated suffix such as "(drop level 8)" can disguise an otherwise blank name.
-    for row in choices.values():
-        checked_local_name(row["Name"])
-    return set(choices)
 
 
 @contextmanager

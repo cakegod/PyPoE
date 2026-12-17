@@ -143,3 +143,25 @@ creations are separate from these warnings.
 * **Artwork:** standalone comparison requires live access and a selection.
   Not run live. The downloaded audit lists 907 Wantedfiles entries, not a
   verified list of missing game PNGs.
+
+## Follow-up verification (70ecca23 and fa3ce075)
+
+The counts above are the original baseline. Repeating the item comparison on
+that same download with the same confirmed-edit history yielded **438 item
+warnings** (370 reviews, 68 conflicts), down from 497. This gives **4,429
+remaining warnings** across the original topics. No wiki pages were edited.
+
+* The wiki's `Module:Game` defines `Shield`, not the three client subclasses.
+  Matching those subclasses still requires identical metadata ID and rarity.
+  All 40 proposed updates preserve `Shield` and match the client implicit.
+  They depend on missing `ShieldImplicitDisplayRaiseShield1` (28 pages) and
+  `BucklerImplicitDisplayParry1` (12). They are not finished wiki repairs.
+  Of the other 19, 18 are historical and Stratified Targe needs evasion review.
+* Every populated `LiquidEmotionOutcomes` slot agrees with the linked mod's
+  generation type. The renderer now uses localized affix labels. Twenty old
+  differences match exactly; Potent Liquid Ferocity now correctly flags the
+  absence of those labels. Six emotion descriptions still need review, e.g.
+  Ancient Liquid Despair has all three affix types reversed on the wiki.
+* The 68 item conflicts are unchanged. Reclassifying unplaced passives and
+  accepting unverified manual modifier text were both reverted. Passive and
+  modifier warning files and edit plans match the baseline byte for byte.

@@ -17,138 +17,81 @@ from PyPoE.game.formats.translations import (
 __all__ = ["install_data_dependant_quantifiers"]
 
 
-# Registration order is parser order. Bind a fresh handler per reader; the
-# same names are recognized even before a reader is installed.
+def _lookup(table: str, label: str | None = None, **options):
+    """Bind a fresh reader later. Client range labels are escaped wiki text."""
+    placeholder = f"&lt;{label}&gt;" if label else None
+    return partial(TQRelationalData, table=f"{table}.dat64", placeholder=placeholder, **options)
+
+
+# Registration order is parser order, even before a reader is installed.
 _COMMON = {
-    "mod_value_to_item_class": partial(
-        TQRelationalData, table="ItemClasses.dat64", placeholder="&lt;random item class&gt;"
-    ),
-    "tempest_mod_text": partial(
-        TQRelationalData, table="Mods.dat64", placeholder="&lt;random Tempest modifier&gt;"
-    ),
-    "tree_expansion_jewel_passive": partial(
-        TQRelationalData, table="PassiveTreeExpansionJewelSizes.dat64"
-    ),
-    "passive_hash": partial(
-        TQRelationalData,
-        table="PassiveSkills.dat64",
+    "mod_value_to_item_class": _lookup("ItemClasses", "random item class"),
+    "tempest_mod_text": _lookup("Mods", "random Tempest modifier"),
+    "tree_expansion_jewel_passive": _lookup("PassiveTreeExpansionJewelSizes"),
+    "passive_hash": _lookup(
+        "PassiveSkills",
+        "random Passive Skill",
         index_column="PassiveSkillGraphId",
         convert_type="short",
-        placeholder="&lt;random Passive Skill&gt;",
     ),
 }
 
 # TODO: display_indexable_* and alternate_tree_version_keystone take two
 # and three stat indexes respectively. Keep the current single index.
 _POE1 = {
-    "display_indexable_support": partial(
-        TQRelationalData,
-        table="IndexableSupportGems.dat64",
-        index_column="Index",
-        placeholder="&lt;random Support Gem&gt;",
+    "display_indexable_support": _lookup(
+        "IndexableSupportGems", "random Support Gem", index_column="Index"
     ),
-    "affliction_reward_type": partial(
-        TQRelationalData,
-        table="AfflictionRewardTypeVisuals.dat64",
-        index_column="AfflictionRewardTypes",
-        placeholder="&lt;Delirium reward&gt;",
+    "affliction_reward_type": _lookup(
+        "AfflictionRewardTypeVisuals", "Delirium reward", index_column="AfflictionRewardTypes"
     ),
-    "display_indexable_skill": partial(
-        TQRelationalData,
-        table="IndexableSkillGems.dat64",
-        index_column="Index",
-        placeholder="&lt;random Skill&gt;",
+    "display_indexable_skill": _lookup("IndexableSkillGems", "random Skill", index_column="Index"),
+    "alternate_tree_version_name": _lookup("AlternateTreeVersions"),
+    "alternate_tree_version_keystone": _lookup(
+        "AlternateTreeVersionKeystones", "random Historical Figure", index_column="StatValue"
     ),
-    "alternate_tree_version_name": partial(TQRelationalData, table="AlternateTreeVersions.dat64"),
-    "alternate_tree_version_keystone": partial(
-        TQRelationalData,
-        table="AlternateTreeVersionKeystones.dat64",
-        index_column="StatValue",
-        placeholder="&lt;random Historical Figure&gt;",
-    ),
-    "passive_jewel_radius": partial(
-        TQRelationalData,
-        table="PassiveJewelRadii.dat64",
+    "passive_jewel_radius": _lookup(
+        "PassiveJewelRadii",
         index_start=1,
         value_column="ClientString",
         format_value=lambda v: v["Text"],
     ),
-    "shaper_apparition_ability": partial(
-        TQRelationalData,
-        table="ShaperApparitionAbility.dat64",
-        index_start=1,
-        index_column="Index",
-        placeholder="&lt;random Shaper Memory Skill&gt;",
+    "shaper_apparition_ability": _lookup(
+        "ShaperApparitionAbility", "random Shaper Memory Skill", index_start=1, index_column="Index"
     ),
-    "minion_doubling_type": partial(
-        TQRelationalData,
-        table="MinionDoublingStatTypes.dat64",
-        index_start=1,
-        index_column="Index",
-        placeholder="&lt;random Minion Type&gt;",
+    "minion_doubling_type": _lookup(
+        "MinionDoublingStatTypes", "random Minion Type", index_start=1, index_column="Index"
     ),
-    "display_indexable_non_active_support": partial(
-        TQRelationalData,
-        table="IndexableNonActiveSupportGems.dat64",
-        index_column="Index",
-        placeholder="&lt;random Support Gem&gt;",
+    "display_indexable_non_active_support": _lookup(
+        "IndexableNonActiveSupportGems", "random Support Gem", index_column="Index"
     ),
-    "fishing_lure_type": partial(
-        TQRelationalData,
-        table="FishingLureTypes.dat64",
-        index_column="Index",
-        placeholder="&lt;random Fishing Lure&gt;",
-    ),
-    "fishing_hook_type": partial(
-        TQRelationalData,
-        table="FishingHookTypes.dat64",
-        index_column="Index",
-        placeholder="&lt;random Fishing Hook&gt;",
-    ),
-    "elder_guardian_index": partial(
-        TQRelationalData,
-        table="ElderGuardians.dat64",
-        index_start=1,
-        placeholder="&lt;random Elder Guardian&gt;",
-    ),
-    "atlas_exile_citadel_index": partial(
-        TQRelationalData,
-        table="AtlasExiles.dat64",
-        index_start=1,
-        value_column="CitadelName",
-        placeholder="&lt;random Conqueror's Citadel&gt;",
+    "fishing_lure_type": _lookup("FishingLureTypes", "random Fishing Lure", index_column="Index"),
+    "fishing_hook_type": _lookup("FishingHookTypes", "random Fishing Hook", index_column="Index"),
+    "elder_guardian_index": _lookup("ElderGuardians", "random Elder Guardian", index_start=1),
+    "atlas_exile_citadel_index": _lookup(
+        "AtlasExiles", "random Conqueror's Citadel", index_start=1, value_column="CitadelName"
     ),
 }
 
 _POE2 = {
-    "ultimatum_wager_type_hash": partial(
-        TQRelationalData,
-        table="UltimatumWagerTypes.dat64",
+    "ultimatum_wager_type_hash": _lookup(
+        "UltimatumWagerTypes",
         index_column="HASH16",
         convert_type="short",
         value_column="DisplayText",
     ),
-    "specific_skill": partial(
-        TQRelationalData,
-        table="SkillGemsForUniqueStat.dat64",
+    "specific_skill": _lookup(
+        "SkillGemsForUniqueStat",
+        "Skill Name",
         index_column="Index",
         value_column="SkillGems",
-        placeholder="&lt;Skill Name&gt;",
         format_value=lambda r: " and ".join(skill["BaseItemType"]["Name"] for skill in r),
     ),
-    "passive_keystone_index": partial(
-        TQRelationalData,
-        table="PassiveKeystoneList.dat64",
-        index_start=1,
-        value_column="DisplayText",
-        placeholder="&lt;Keystone Passive Skill&gt;",
+    "passive_keystone_index": _lookup(
+        "PassiveKeystoneList", "Keystone Passive Skill", index_start=1, value_column="DisplayText"
     ),
-    "mages_legacy_index": partial(
-        TQRelationalData,
-        table="UniqueMagesLegacy.dat64",
-        index_start=1,
-        value_column="DisplayText",
-        placeholder="&lt;Utility Flask&gt;",
+    "mages_legacy_index": _lookup(
+        "UniqueMagesLegacy", "Utility Flask", index_start=1, value_column="DisplayText"
     ),
 }
 

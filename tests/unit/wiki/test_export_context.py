@@ -102,13 +102,14 @@ def test_independent_defence_bounds_need_evidence_for_both_sides():
 def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
     from PyPoE.export.render import ExporterResult
 
-    original = {"base_item_id": "Metadata/Items/Fire", "skill_id": "Fire1", "name": "Fire"}
+    base = "Metadata/Items/Fire"
+    original: dict[str, object] = {"base_item_id": base, "skill_id": "Fire1", "name": "Fire"}
     pages = ExporterResult()
     for skill in ("Fire1", "Fire2"):
         original["skill_id"] = skill
         Record(
             "gem",
-            original["base_item_id"],
+            base,
             original,
             title="Fire",
             alternatives=("Fire (gem)",),

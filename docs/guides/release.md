@@ -206,6 +206,13 @@ matching checksum and namespace coverage can establish that an omitted page
 was missing. An incomplete snapshot leaves the target unknown. An offline
 comparison never contacts the wiki or checks Cargo.
 
+The page archive holds File descriptions. To show artwork offline, PyPoE
+also checks saved artwork comparisons in the same build's reports folder.
+It matches the article revision, game index and client texture and verifies
+the stored PNGs before copying them into the new report. A saved check
+describes the file at that time. A newer file lookup with a different hash
+invalidates the earlier check. Unchecked artwork is labelled separately.
+
 Live gem and item comparisons use smart discovery by default. Use
 `--discovery exhaustive` to check every item page. Quick mode looks up titles
 and can miss moved or duplicate articles. Publication also checks live revision
@@ -295,7 +302,7 @@ only new or changed pages. The first run populates the cache. Check
 Redirects and unusual titles still use direct wiki lookups. Reviewed selections
 and publishing do not use this shortcut.
 
-For live comparisons checking more than 500 artwork filenames, a high-limit
+For live presence checks covering more than 500 artwork filenames, a high-limit
 session reads the wiki's current image names and SHA-1 hashes in bulk. It uses
 that list for shared-icon suggestions, checks unlisted names directly for
 reserved pages. `artwork.indexed_images`

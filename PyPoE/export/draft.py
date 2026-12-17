@@ -102,6 +102,7 @@ class Draft:
     files: tuple[tuple[str, str], ...] = ()
     fields: Mapping[str, object] | None = field(default=None, compare=False, repr=False)
     item_help: ItemHelp = field(default_factory=ItemHelp)
+    item_class: str = ""
 
     @property
     def titles(self) -> tuple[str, ...]:

@@ -893,7 +893,8 @@ class ReviewScreen(AppearanceScreen[None]):
                 *self.review.matched,
             ]
         if self.art_changes and self.mode != "changes" and self.outcomes is None:
-            self.entries.sort(key=lambda row: row not in self.art_changes)
+            artwork = set(self.art_changes)
+            self.entries.sort(key=lambda row: row not in artwork)
         self.total = len(self.entries)
         position = 0
         if terms := self.query_text.casefold().split():

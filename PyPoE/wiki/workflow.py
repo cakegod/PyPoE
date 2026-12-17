@@ -3,6 +3,7 @@
 import json
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from itertools import chain
 from pathlib import Path
 
@@ -259,6 +260,11 @@ def _compare(
         series_id=opts.series_id,
         modules=opts.modules,
     )
+    saved_artwork = None
+    if isinstance(api, SnapshotWiki) and topics & ARTWORK_TOPICS[site.game]:
+        from PyPoE.wiki.release.snapshot_artwork import check_saved_artwork
+
+        saved_artwork = partial(check_saved_artwork, log, api, context)
     del context
     topic = next(iter(topics)) if len(topics) == 1 else None
     if (
@@ -345,7 +351,7 @@ def _compare(
         fields=opts.fields,
         item_pages=item_pages,
         live_api=api if live else None,
-        check_artwork=artwork.check if artwork else None,
+        check_artwork=artwork.check if artwork else saved_artwork,
     )
     data = []
     if inventory.catalog:

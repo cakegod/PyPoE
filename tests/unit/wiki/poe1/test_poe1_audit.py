@@ -90,3 +90,46 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(tmp_path, mon
     source.write_bytes(source.read_bytes() + b" ")
     assert main_cli([*args, *flags, str(tmp_path / "changed")]) == 1
     assert not (tmp_path / "changed" / source.name).exists()
+
+
+def test_poe1_cache_path_keeps_explicit_and_namespaces_default(tmp_path, monkeypatch):
+    from PyPoE.wiki.sites import DEFAULT_WIKI_CACHE
+
+    monkeypatch.chdir(tmp_path)
+    explicit = tmp_path / "explicit.sqlite3"
+    assert POE1.cache_path(explicit) == explicit
+    assert POE2.cache_path(explicit) == explicit
+    assert (
+        POE1.cache_path(DEFAULT_WIKI_CACHE)
+        == POE1.state(DEFAULT_WIKI_CACHE.parent) / DEFAULT_WIKI_CACHE.name
+    )
+    assert POE2.cache_path(DEFAULT_WIKI_CACHE) == DEFAULT_WIKI_CACHE
+
+
+def test_poe1_audit_preserves_explicit_cache_path(tmp_path, monkeypatch):
+    api = Mock(site=POE1, title_limit=50, list_limit=500)
+    api.listings.return_value = []
+    master = Snapshot("Mastery:Focus", 1, 2, "{{Mastery|id=Focus}}", "now", 10000)
+    capture = Mock(return_value=iter([master]))
+    monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
+    monkeypatch.setattr(audit, "import_wiki", capture)
+    cache = tmp_path / "custom-cache.sqlite3"
+    folder = tmp_path / "audit"
+    assert (
+        main_cli(
+            [
+                "wiki",
+                "audit",
+                "--game",
+                "1",
+                "--live",
+                "--cache-file",
+                str(cache),
+                "--output-dir",
+                str(folder),
+            ]
+        )
+        == 0
+    )
+    assert capture.call_args.args[1] == cache
+    assert not (tmp_path / "poewiki.net").exists()

@@ -193,6 +193,12 @@ def test_direct_comparison_resolves_an_explicit_client_before_game_defaults(wiki
     assert preview.report["build"] == BUILD.value and preview.completed
 
 
+def test_explicit_wiki_cache_path_is_not_relocated(wiki, tmp_path):
+    cache = tmp_path / "custom" / "revisions.sqlite3"
+    preview = wiki.compare(cache=cache, run_id="cache-path")
+    assert preview.report["cache_file"] == str(cache.absolute())
+
+
 def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
     review = wiki.compare()
     assert len(review.changes) == 2 and not wiki.login_reader.called

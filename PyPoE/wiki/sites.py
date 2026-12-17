@@ -5,6 +5,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
+from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
+
+DEFAULT_WIKI_CACHE = DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3"
+
 _COMMON = {
     0: "",
     10: "Template",
@@ -73,6 +77,13 @@ class Site:
     def state(self, root: Path) -> Path:
         # Keep existing PoE 2 history and caches in place.
         return root if self.game == 2 else root / self.domain
+
+    def cache_path(self, cache: Path) -> Path:
+        """Keep an explicit cache path; namespace only the shared default cache for PoE 1."""
+        cache = cache.expanduser()
+        if self.game == 1 and cache.absolute() == DEFAULT_WIKI_CACHE.expanduser().absolute():
+            return self.state(cache.parent) / cache.name
+        return cache
 
     def normalize(self, name: str) -> tuple[str, int]:
         """Match namespaces and first letters without folding the whole article name."""

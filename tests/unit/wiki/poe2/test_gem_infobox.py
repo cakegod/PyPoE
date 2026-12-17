@@ -233,6 +233,7 @@ def test_group_order_and_explicit_fields():
         "skill_section2_text": "Two",
         "skill_section2_name": "Heading",
         "gem_tier": "0",
+        "support_item_level": "11",
         "cast_time": "0",
         "class_id": "Active Skill Gem",
         "name": "Example",
@@ -246,6 +247,7 @@ def test_group_order_and_explicit_fields():
     text = format_item_infobox(fields)
     assert text == format_item_infobox(dict(reversed(fields.items())))
     assert "|active_skill_name = Example" in text and "|rarity_id = normal" in text
+    assert text.index("gem_tier") < text.index("support_item_level") < text.index("cast_time")
     assert (
         text.index("skill_section2_name")
         < text.index("skill_section2_text")

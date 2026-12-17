@@ -6,7 +6,7 @@ from mwparserfromhell import parse
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.gems.infobox import compact_gem
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
-from PyPoE.wiki.poe2.publishing.article_review import merge_gem, review_article
+from PyPoE.wiki.poe2.publishing.article_review import editable_field, merge_gem, review_article
 
 FALLING_THUNDER = "Metadata/Items/Gems/SkillGemFallingThunder"
 FIXTURE = Path(__file__).parent / "fixtures" / "falling_thunder_legacy.wiki"
@@ -176,10 +176,36 @@ def test_migration_will_not_delete_an_entire_progression_on_missing_data():
         merge_gem(original, format_item_infobox(compact_gem(fields)))
 
 
+def test_support_item_level_is_reviewable_and_updated():
+    assert editable_field("support_item_level", gem=True)
+    assert not editable_field("support_item_level", gem=False)
+    article = (
+        "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=Support Skill Gem"
+        "|skill_id=SupportEssenceHarvestPlayer|gem_effect_id=Fixture|name=Essence Harvest"
+        "|support_item_level=45|skill_icon=Custom}}\nHistory."
+    )
+    generated = (
+        "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=Support Skill Gem"
+        "|skill_id=SupportEssenceHarvestPlayer|gem_effect_id=Fixture|name=Essence Harvest"
+        "|support_item_level=33}}"
+    )
+    expected = article.replace("|support_item_level=45", "|support_item_level=33")
+    assert merge_gem(article, generated) == expected
+    assert merge_gem(expected, generated) == expected
+
+
 @pytest.mark.parametrize(
     ("name", "cls", "effect", "field", "old", "new"),
     [
         ("Lightning Arrow", "Active", "LightningArrowPlayer", "projectile_speed", "47", "54"),
+        (
+            "Essence Harvest",
+            "Support",
+            "SupportEssenceHarvestPlayer",
+            "support_item_level",
+            "45",
+            "33",
+        ),
         (
             "Essence Harvest",
             "Support",

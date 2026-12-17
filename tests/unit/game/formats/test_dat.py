@@ -616,7 +616,7 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir, p
     assert 999 not in table.index["Target"]
     assert row[-1] is constants.MOD_DOMAIN(2)
     assert row[1:4] == [row[0], 1, row[0]]
-    assert list(row) == [row[key] for key in table.columns_data]
+    assert list(row) == [row[key] for key in table.specification.columns_data]
     assert table.index["ForeignKey"][1].only() is row
 
 
@@ -636,7 +636,7 @@ def test_relational_reader_defers_foreign_keys_and_enums(rr_temp_dir, use_dat_va
     rr = _reader(rr_temp_dir, wrapped=use_dat_value, auto_index=True, defer_relations=True)
     rows = rr["Main.dat"]
     assert rows[-1]["ForeignKeyNone"] is None
-    enum_index = rows.table_columns["ConstTest"]["index"]
+    enum_index = rows.table_columns["ConstTest"]
     raw_enum = list.__getitem__(rows[0], enum_index)
     assert type(raw_enum.get_value() if use_dat_value else raw_enum) is int
     assert rows[0]["ConstTest"] is constants.MOD_DOMAIN(1)

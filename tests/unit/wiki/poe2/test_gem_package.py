@@ -89,7 +89,7 @@ def test_only_uncut_gems_can_have_no_skill_row():
 
     base = SimpleNamespace(
         file_name="BaseItemTypes.dat",
-        table_columns={"Id": {"index": 0}, "ItemClass": {"index": 1}},
+        table_columns={"Id": 0, "ItemClass": 1},
         specification=TableSpec(
             [Field("ref|string", name="Id"), Field("ref|out", name="ItemClass")]
         ),

@@ -27,7 +27,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
 
 
 def _record(fixture):
-    columns = {name: {"index": index} for index, name in enumerate(fixture["columns"])}
+    columns = {name: index for index, name in enumerate(fixture["columns"])}
     parent = SimpleNamespace(
         file_name="Mods.datc64",
         table_columns=columns,

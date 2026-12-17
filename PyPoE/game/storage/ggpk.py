@@ -141,13 +141,11 @@ class DirectoryNode(AbstractFileSystemNode):
     __slots__ = ("record", "hash")
 
     def __init__(self, parent: DirectoryNode | None, record: Content, entry_hash: int | None):
-        super().__init__(parent, FILE_SYSTEM_TYPES.GGPK, isinstance(record, FileRecord))
+        super().__init__(
+            parent, FILE_SYSTEM_TYPES.GGPK, isinstance(record, FileRecord), record.name
+        )
         self.record = record
         self.hash = entry_hash
-
-    @property
-    def name(self) -> str:
-        return self.record.name
 
     @property
     def data(self) -> bytes:

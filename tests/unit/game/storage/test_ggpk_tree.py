@@ -87,6 +87,21 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path):
     assert not report.exists()
 
 
+def test_joint_directory_keeps_case_distinct_parents(tmp_path):
+    for name in ("Data", "data"):
+        directory = tmp_path / name
+        if directory.exists():
+            pytest.skip("Case-insensitive filesystem")
+        directory.mkdir()
+        (directory / f"{name}.txt").write_text(name)
+
+    root = FileSystem(str(tmp_path)).build_directory()
+    for name in ("Data", "data"):
+        (file,) = root.children[name].files
+        assert file.get_path() == f"{name}/{name}.txt"
+        assert file.data == name.encode()
+
+
 def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):
     (tmp_path / "Content.ggpk").write_bytes(_archive({"Data": {"a": b"ggpk", "b": b""}}))
     (tmp_path / "loose").write_bytes(b"disk")

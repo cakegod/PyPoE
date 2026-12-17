@@ -1,6 +1,9 @@
 """Read game files by virtual path from bundles, a GGPK archive or loose files."""
 
+from __future__ import annotations
+
 import os
+from dataclasses import dataclass
 
 import brotli
 
@@ -16,38 +19,15 @@ class MissingBundleError(OSError):
     """The index lists a file but its bundle is unavailable, not a lookup miss."""
 
 
+@dataclass(slots=True, eq=False, repr=False)
 class FileSystemNode(AbstractFileSystemNode):
-    _REPR_ARGUMENTS_IGNORE = {"parent"}
-
-    __slots__ = ("file_system", "_name")
-
-    def __init__(
-        self,
-        *args,
-        parent: AbstractFileSystemNode | None,
-        file_system_type: FILE_SYSTEM_TYPES,
-        is_file: bool,
-        file_system: "FileSystem",
-        name: str,
-        **kwargs,
-    ) -> None:
-        super().__init__(
-            *args, parent=parent, file_system_type=file_system_type, is_file=is_file, **kwargs
-        )
-
-        self.file_system: FileSystem = file_system
-        self._name: str = name
+    file_system: FileSystem
 
     @property
     def data(self) -> bytes:
-        if self.is_file:
-            return self.file_system.get_file(self.get_path())
-        else:
-            raise ValueError
-
-    @property
-    def name(self) -> str:
-        return self._name
+        if not self.is_file:
+            raise ValueError("Only files can have their data extracted")
+        return self.file_system.get_file(self.get_path())
 
 
 class FileSystem:
@@ -55,7 +35,7 @@ class FileSystem:
 
     def __init__(self, root_path: str, *, sparse_lookup: bool = False) -> None:
         self.directory: FileSystemNode | None = None
-        self.root_path = root_path
+        self.root_path = os.fspath(root_path)
         self.ggpk: GGPKFile | None = None
         ggpk_path = os.path.join(root_path, "Content.ggpk")
         if os.path.exists(ggpk_path):
@@ -136,54 +116,44 @@ class FileSystem:
 
     def build_directory(self) -> FileSystemNode:
         """Merge the three sources for explicit directory walks."""
-        directory_root = FileSystemNode(
-            file_system=self,
-            name="",
-            parent=None,
-            file_system_type=FILE_SYSTEM_TYPES.ROOT,
-            is_file=False,
-        )
+        root = FileSystemNode(None, FILE_SYSTEM_TYPES.ROOT, False, "", self)
 
-        self.directory = directory_root
-
-        def add(
-            parent: AbstractFileSystemNode,
-            name: str,
-            source: FILE_SYSTEM_TYPES,
-            *,
-            is_file: bool = False,
-        ) -> FileSystemNode:
+        def add(parent: FileSystemNode, name: str, source: FILE_SYSTEM_TYPES, is_file=False):
             existing = parent.children.get(name)
             if not is_file and isinstance(existing, FileSystemNode) and existing.is_directory:
                 return existing
-            node = FileSystemNode(
-                file_system=self, name=name, parent=parent, file_system_type=source, is_file=is_file
-            )
+            node = FileSystemNode(parent, source, is_file, name, self)
             parent.children[name] = node
             return node
 
+        # Keep the actual parent for each walk. Resolving a path again can
+        # attach children to the wrong sibling when names differ only by case.
+        disk = {self.root_path: root}
         for path, directories, files in os.walk(self.root_path):
-            relative = os.path.relpath(path, self.root_path)
-            node = directory_root if relative == os.curdir else directory_root[relative]
+            parent = disk.pop(path)
             for name in directories:
-                add(node, name, FILE_SYSTEM_TYPES.DISK)
+                disk[os.path.join(path, name)] = add(parent, name, FILE_SYSTEM_TYPES.DISK)
             for name in files:
-                add(node, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
+                add(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
 
         if self.ggpk:
-            for node, depth in self.ggpk.build_directory()._tree():
-                if depth and node.parent:
-                    parent = directory_root[node.parent.get_path()]
-                    add(parent, node.name, FILE_SYSTEM_TYPES.GGPK, is_file=node.is_file)
+            pending: list[tuple[AbstractFileSystemNode, FileSystemNode]] = [
+                (self.ggpk.build_directory(), root)
+            ]
+            while pending:
+                directory, parent = pending.pop()
+                for child in reversed(directory.children.values()):
+                    node = add(parent, child.name, FILE_SYSTEM_TYPES.GGPK, child.is_file)
+                    if child.is_directory:
+                        pending.append((child, node))
 
-        if self.index is None:
-            return directory_root
-        for dir_record in self.index.directories.values():
-            parent: AbstractFileSystemNode = directory_root
-            for directory in filter(None, dir_record.path.split("/")):
-                parent = add(parent, directory, FILE_SYSTEM_TYPES.BUNDLE)
+        if self.index:
+            for record in self.index.directories.values():
+                parent = root
+                for name in filter(None, record.path.split("/")):
+                    parent = add(parent, name, FILE_SYSTEM_TYPES.BUNDLE)
+                for name in record.files:
+                    add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
 
-            for file_name in dir_record.files:
-                add(parent, file_name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
-
-        return directory_root
+        self.directory = root
+        return root

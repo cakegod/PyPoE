@@ -7,7 +7,14 @@ import pytest
 
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas.fields import Field, TableSpec
-from PyPoE.wiki.poe2.catalog import Catalog, literal, read_manifest, referenced_shards
+from PyPoE.wiki.poe2.catalog import (
+    Catalog,
+    CatalogRelease,
+    TableIssue,
+    literal,
+    read_manifest,
+    referenced_shards,
+)
 from PyPoE.wiki.wikitext import content_digest
 
 
@@ -87,7 +94,7 @@ def test_catalog_retains_failed_table_with_actual_build(tmp_path):
     old = read_manifest(first.manifest())
     assert old == first.tables
     second = Catalog(tmp_path, "1.1")
-    second.failures.add("records")
+    second.record("records", TableIssue.ERROR)
     assert read_manifest(second.manifest(old))["Records"].build == "1.0"
     with pytest.raises(ValueError, match="edited"):
         read_manifest(first.manifest() + " -- changed")
@@ -132,3 +139,34 @@ def test_generated_directory_lists_every_physical_dependency(tmp_path):
         referenced_shards(data, root.count + 1)
     with pytest.raises(ValueError, match="directory"):
         referenced_shards(data.replace('["keyParts"]', '["other"]'), root.count)
+
+
+def test_only_exhaustive_single_build_results_can_be_released(tmp_path):
+    draft = Catalog(tmp_path, "1.2", expected=frozenset({"Known", "Absent"}))
+    empty = draft.add_rows("Known", TableSpec(), [])
+    assert empty.count == 0
+    with pytest.raises(ValueError, match="every discovered table"):
+        CatalogRelease(draft, {}, "1.2")
+    with pytest.raises(ValueError, match="Duplicate"):
+        draft.record("Known", TableIssue.ERROR)
+    draft.record("Absent", TableIssue.ABSENT)
+    with pytest.raises(ValueError, match="builds differ"):
+        CatalogRelease(draft, {}, "1.3")
+    result = CatalogRelease(draft, {}, "1.2")
+    assert read_manifest(result.text) == {"Known": empty}
+    draft.shards.clear()
+    assert empty.digest in result.shards
+    with pytest.raises(ValueError, match="directories"):
+        CatalogRelease(draft, {}, "1.2")
+
+
+def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path):
+    old = Catalog(tmp_path / "old", "1.0")
+    previous = old.add("Old", records())
+    new = Catalog(tmp_path / "new", "1.1", expected=frozenset({"old", "Empty"}))
+    new.record("old", TableIssue.ABSENT)
+    new.add_rows("Empty", TableSpec(), [])
+    release = CatalogRelease(new, old.tables, "1.1")
+    assert release.retained == {"Old": previous}
+    assert read_manifest(release.text)["Old"].count == 120
+    assert read_manifest(release.text)["Empty"].count == 0

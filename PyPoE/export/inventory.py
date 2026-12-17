@@ -164,9 +164,10 @@ def build_inventory(
                 print("Indexing client tables…", file=sys.stderr, flush=True)
             catalog, tables = build_catalog(context, output)
             inventory.catalog = catalog
+            available = catalog.tables
             inventory.sources["data"] = {
-                "tables": len(catalog.tables),
-                "rows": sum(t.count for t in catalog.tables.values()),
+                "tables": len(available),
+                "rows": sum(t.count for t in available.values()),
                 "shards": len(catalog.shards),
                 "unreadable": len(catalog.failures),
                 "report": "tables.json",
@@ -176,7 +177,7 @@ def build_inventory(
             for name, issues in catalog.unindexed.items():
                 count = sum(map(len, issues.values()))
                 reason = (
-                    f"Missing or ambiguous {catalog.tables[name].key} in {count} rows. "
+                    f"Missing or ambiguous {available[name].key} in {count} rows. "
                     "Use the zero-based row numbers under unindexed in tables.json."
                 )
                 inventory.skipped.append(("data", name, reason))

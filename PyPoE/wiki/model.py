@@ -16,6 +16,7 @@ from PyPoE.wiki.skill_fields import POE1_FIELDS, POE2_FIELDS, SkillColumns
 @dataclass(frozen=True, slots=True)
 class GameAdapter:
     game: int
+    base_item: str
     item_class: str
     flavour: str
     implicits: str
@@ -32,6 +33,7 @@ class GameAdapter:
 POE1 = GameAdapter(
     game=1,
     lua=LuaModules(1, '"', multiline_lists=False),
+    base_item="BaseItemTypesKey",
     item_class="ItemClassesKey",
     flavour="FlavourTextKey",
     implicits="Implicit_ModsKeys",
@@ -46,6 +48,7 @@ POE1 = GameAdapter(
 POE2 = GameAdapter(
     game=2,
     lua=LuaModules(2, "'", multiline_lists=True, file_prefix="lua_module_"),
+    base_item="BaseItemType",
     item_class="ItemClass",
     flavour="FlavourText",
     implicits="Implicit_Mods",

@@ -9,6 +9,7 @@ from shutil import copyfileobj
 from tempfile import SpooledTemporaryFile, TemporaryDirectory
 
 from PyPoE.cli.arguments import UsageError, json_needs_ascii
+from PyPoE.cli.destinations import Destination
 from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import table_candidates
@@ -71,11 +72,9 @@ def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
     return ExportPlan.select(spec, names, Language(language)), root
 
 
-def _check_destination(target: Path, plan: ExportPlan, root: Path, *, directory: bool) -> None:
-    if target.exists() or target.is_symlink():
-        kind = "directory" if directory else "file"
-        raise DatExportError(f"{target} already exists. Choose a new {kind}.")
-
+def _check_shadow_destination(
+    target: Path, plan: ExportPlan, root: Path, *, directory: bool
+) -> None:
     from PyPoE.game.storage.bundle import Index
 
     # A fresh JSON file can still change what the next lookup reads: for
@@ -105,7 +104,9 @@ def export_json(args: Namespace) -> int:
     from PyPoE.table_export.json import JsonOptions, can_stream_directly, write_tables
 
     target: Path | None = args.target.expanduser() if args.target is not None else None
-    plan, root = _plan(args)
+    destination = Destination(target, kind="file", error=DatExportError)
+    with destination.after_validation():
+        plan, root = _plan(args)
     options = JsonOptions(
         compact=args.compact,
         ascii=args.ascii or json_needs_ascii(args.target),
@@ -124,7 +125,7 @@ def export_json(args: Namespace) -> int:
                 copyfileobj(buffer, sys.stdout)
         print()
     else:
-        _check_destination(target, plan, root, directory=False)
+        _check_shadow_destination(target, plan, root, directory=False)
         target.parent.mkdir(parents=True, exist_ok=True)
         with (
             atomic_output(target, overwrite=False) as temporary,
@@ -152,10 +153,12 @@ def export_parquet(args: Namespace) -> int:
     from PyPoE.table_export.parquet import write_table
 
     target_dir: Path = args.target.expanduser()
-    plan, root = _plan(args)
+    destination = Destination(target_dir, kind="directory", error=DatExportError)
+    with destination.after_validation():
+        plan, root = _plan(args)
     # Stream to the destination filesystem, but don't publish early tables if a later
     # table is missing, malformed or fails to write.
-    _check_destination(target_dir, plan, root, directory=True)
+    _check_shadow_destination(target_dir, plan, root, directory=True)
     parent = target_dir.parent
     parent.mkdir(parents=True, exist_ok=True)
     targets = []

@@ -21,11 +21,11 @@ from PyPoE.cli.arguments import (
     new_directory,
     nonblank_path,
     page_filename,
-    require_new,
     write_output,
 )
 from PyPoE.cli.commands.data import add_game, add_snapshot
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language
+from PyPoE.cli.destinations import Destination
 from PyPoE.export.catalog import (
     MAP_KINDS,
     MODULES,
@@ -346,8 +346,7 @@ def _catalog(args: argparse.Namespace) -> int:
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256
 
-    if args.output_dir.exists() or args.output_dir.is_symlink():
-        raise ValueError(f"{args.output_dir} already exists. Choose a new destination.")
+    Destination(args.output_dir).before_work()
     root, patch = gem_source(args)
     pinned_index_sha256(root, patch)
     with new_directory(args.output_dir) as folder:
@@ -504,14 +503,15 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
         images, pages = directory.resolve(), target.resolve()
         if images.is_relative_to(pages) or pages.is_relative_to(images):
             raise UsageError("Choose a separate --images-dir for artwork.")
-        require_new(target)
-    require_new(directory, "--images-dir")
+    images = Destination(directory, kind="--images-dir")
+    # Artwork affects rendering and needs its workspace before semantic checks.
+    images.before_work()
     directory.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as temp:
         yield temp
         staged = Path(temp, "img")
         if staged.is_dir():
-            require_new(directory, "--images-dir")
+            images.check()
             staged.rename(directory)
             console(f"Saved artwork in {directory}")
 
@@ -573,34 +573,32 @@ def _pages(args: argparse.Namespace) -> int:
     image_dir = getattr(args, "images", None)
     options = _options(args, image_dir)
     lua_records = options.format == "module"
+    destination = Destination(target)
     with _image_workspace(image_dir, target) as workspace:
-        source = command.open(workspace, options)
-        summarize = (
-            split
-            and args.game == 2
-            and args.kind in {"item", "mod", "passive"}
-            and args.all
-            and not args.debug
-        )
-        with quiet_mode() if summarize else nullcontext():
-            pages = select_pages(command, source, options, args.kind)
-            if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
-                # The release topic covers both tables. Reuse its data and translation caches.
-                alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
-                extra = alternate.build(
-                    alternate.open(workspace, options, source.data_context), options
-                )
-                pages.extend(extra)
-                pages.skipped.extend(extra.skipped)
-                pages.failures.extend(extra.failures)
-        held = check_pages(pages, options)
-        # Rendering validates record links, translations and missing bundles;
-        # keep those semantic errors ahead of a destination conflict.
-        if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
-            raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
-        if target is not None:
-            require_new(target)
-        files = _split_files(pages, lua_records) if split else {}
+        with destination.after_validation():
+            source = command.open(workspace, options)
+            summarize = (
+                split
+                and args.game == 2
+                and args.kind in {"item", "mod", "passive"}
+                and args.all
+                and not args.debug
+            )
+            with quiet_mode() if summarize else nullcontext():
+                pages = select_pages(command, source, options, args.kind)
+                if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
+                    # The release topic covers both tables. Reuse its data and translation caches.
+                    alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
+                    extra = alternate.build(
+                        alternate.open(workspace, options, source.data_context), options
+                    )
+                    pages.extend(extra)
+                    pages.skipped.extend(extra.skipped)
+                    pages.failures.extend(extra.failures)
+            held = check_pages(pages, options)
+            if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
+                raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
+            files = _split_files(pages, lua_records) if split else {}
     if not split:
         write_output(page_text(pages), target, overwrite=False)
     else:

@@ -12,10 +12,10 @@ from PyPoE.cli.arguments import (
     file_or_stdout,
     json_needs_ascii,
     nonblank_path,
-    require_new,
     write_output,
 )
 from PyPoE.cli.data_paths import gem_source
+from PyPoE.cli.destinations import Destination
 from PyPoE.export.context import DataContext
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, summary_line
@@ -51,14 +51,14 @@ def audit(args: argparse.Namespace) -> int:
     previous = args.baseline.expanduser() if args.baseline is not None else None
     if previous is not None and path and previous.resolve() == path.resolve():
         raise ValueError("The audit output must be separate from --baseline")
-    language = get_language()
-    baseline = (
-        Baseline.parse(json.loads(previous.read_bytes()), language)
-        if previous is not None
-        else None
-    )
-    if path:
-        require_new(path)
+    destination = Destination(path)
+    with destination.after_validation():
+        language = get_language()
+        baseline = (
+            Baseline.parse(json.loads(previous.read_bytes()), language)
+            if previous is not None
+            else None
+        )
     root, args.patch = gem_source(args)
     console(f"Checking PoE 2 gems · {args.patch.value} · {language}")
     digest = pinned_index_sha256(root, args.patch)

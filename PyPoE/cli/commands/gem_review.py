@@ -12,10 +12,10 @@ from PyPoE.cli.arguments import (
     add_file,
     file_or_stdout,
     json_needs_ascii,
-    require_new,
     write_output,
 )
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
+from PyPoE.cli.destinations import Destination
 
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
@@ -79,8 +79,7 @@ def review(args: argparse.Namespace) -> int:
         args.article = args.article.expanduser()
         if args.output and args.article.resolve() == args.output.resolve():
             raise ValueError("The report output must be separate from the article")
-    if args.output:
-        require_new(args.output)
+    Destination(args.output).before_work()
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
     data_root, args.patch = gem_source(args)

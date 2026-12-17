@@ -15,10 +15,10 @@ from PyPoE.cli.arguments import (
     file_or_stdout,
     new_directory,
     page_filename,
-    require_new,
     write_output,
 )
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
+from PyPoE.cli.destinations import Destination
 from PyPoE.export.context import DataContext
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.export.options import BuilderOptions
@@ -84,10 +84,13 @@ def _export_all(context: DataContext, output: Path, digest: str, debug: bool) ->
 def export_gem_package(args: argparse.Namespace) -> int:
     target = file_or_stdout(args.output)
     output = args.output_dir
-    if output and (output.exists() or output.is_symlink()):
-        raise ValueError(f"Gem output already exists: {output}")
+    package_destination = Destination(
+        output, kind="directory", message="Gem output already exists: {path}"
+    )
+    package_destination.before_work()
+    destination = Destination(target)
     if target and getattr(args, "all", False):
-        require_new(target)
+        destination.before_work()
     root, args.patch = gem_source(args)
     language = read_language(args)
     version = query = None
@@ -95,8 +98,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
         query = gem_cache.query_key(args.gem, args.effect)
         version = gem_cache.fingerprint(root, args.patch.value, language)
         if cached := gem_cache.read(root, version, query):
-            if target:
-                require_new(target)
+            destination.check()
             write_output(cached, target, overwrite=False)
             return 0
     from PyPoE.wiki.poe2.items import ItemsParser
@@ -132,7 +134,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
             source,
             options,
             on_review=reviews.append,
-            before_render=(lambda: require_new(target)) if target else None,
+            before_render=destination.check,
         )
         for message in reviews:
             review(message)
@@ -252,6 +254,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
             + "\n",
             encoding="utf-8",
         )
+        package_destination.check()
         package.rename(output)
     console(f"Gem package: {output}")
     return 0

@@ -3,6 +3,7 @@ import pytest
 from PyPoE.game.constants import VERSION
 from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.schemas import load, load_for_poe2_patch
+from PyPoE.game.schemas.fields import Alias, Field, TableSpec, Zip
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 
 
@@ -60,3 +61,15 @@ def test_poe1_legacy_stat_groups_keep_distinct_widths():
     assert values.fields == tuple(f"Stat{i}Value" for i in range(1, 10))
     assert floats.fields == tuple(f"Stat{i}Float" for i in range(1, 9))
     assert stats.zip and stats.fields == ("StatsKeys", values.name)
+
+
+def test_virtual_column_views_are_independent_and_keep_disk_order():
+    spec = TableSpec(
+        [Field("int", name="Id", unique=True), Field("ref|list|int", name="Values")],
+        [Alias("Key", "Id"), Zip("Pairs", ["Values"])],
+    )
+    assert list(spec.columns) == ["Key", "Pairs"]
+    assert list(spec.columns_zip) == ["Id", "Key", "Pairs"]
+    assert list(spec.columns_all) == ["Id", "Values", "Key", "Pairs"]
+    assert list(spec.columns_data) == ["Id", "Values"]
+    assert list(spec.columns_unique) == ["Id"]

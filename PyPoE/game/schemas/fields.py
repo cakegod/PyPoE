@@ -13,6 +13,7 @@ For unknown columns, use a numbered Flag, Key, Keys, Data or Unknown.
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from enum import StrEnum
+from functools import cached_property
 from types import ModuleType
 from typing import TypeAlias
 
@@ -170,18 +171,35 @@ class TableSpec:
             self.fields[field.name] = field
         self.virtual_fields = {field.name: field for field in virtual_fields or ()}
 
-        self.columns_data = dict.fromkeys(self.fields)
-        self.columns_unique = dict.fromkeys(
-            name for name, field in self.fields.items() if field.unique
-        )
-        self.columns_all = dict.fromkeys((*self.fields, *self.virtual_fields))
-        self.columns = self.columns_all.copy()
-        self.columns_zip = self.columns_all.copy()
+    # Most tables in a loaded schema are never opened. Derive their ordered
+    # column sets only on demand, keeping each view independent of edits to others.
+    @cached_property
+    def columns_data(self) -> dict[str, None]:
+        return dict.fromkeys(self.fields)
+
+    @cached_property
+    def columns_unique(self) -> dict[str, None]:
+        return dict.fromkeys(name for name, field in self.fields.items() if field.unique)
+
+    @cached_property
+    def columns_all(self) -> dict[str, None]:
+        return dict.fromkeys((*self.fields, *self.virtual_fields))
+
+    def _visible(self, *, zip_only: bool) -> dict[str, None]:
+        columns = dict.fromkeys((*self.fields, *self.virtual_fields))
         for virtual in self.virtual_fields.values():
-            for key in virtual.fields:
-                self.columns.pop(key, None)
-                if virtual.zip:
-                    self.columns_zip.pop(key, None)
+            if virtual.zip or not zip_only:
+                for key in virtual.fields:
+                    columns.pop(key, None)
+        return columns
+
+    @cached_property
+    def columns(self) -> dict[str, None]:
+        return self._visible(zip_only=False)
+
+    @cached_property
+    def columns_zip(self) -> dict[str, None]:
+        return self._visible(zip_only=True)
 
     def as_dict(self) -> dict[str, object]:
         return {

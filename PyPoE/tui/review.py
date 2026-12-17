@@ -215,7 +215,22 @@ class ReviewScreen(AppearanceScreen[None]):
                     else "This saved preview is read-only. Compare online before uploading."
                 )
             )
-        text = (
+        report = self.review.report
+        art = report.get("artwork", {})
+        network = ""
+        if "snapshot" in report:
+            network = "Downloaded copy · No wiki requests.\n\n"
+        elif isinstance(stats := report.get("wiki_requests"), dict):
+            network = (
+                f"Comparison · {stats.get('reads', 0):,} API reads"
+                + (
+                    f" · {art['cached']:,} image checks reused · {art['image_requests']:,} image requests"
+                    if isinstance(art, dict) and "cached" in art and "image_requests" in art
+                    else ""
+                )
+                + ". Reopening this report makes no requests.\n\n"
+            )
+        text = network + (
             "Filter by title, status, field or warning. Enter opens the evidence and next step.\n\n"
             "Search includes current articles. Text OK only covers the article fields. "
             "Art differs means the pixels changed. Check art means the file differs and the "
@@ -483,6 +498,8 @@ class ReviewScreen(AppearanceScreen[None]):
                     info += f"\n{art['checked']:,} existing images checked"
             if n := art.get("unavailable"):
                 info += f" · {n:,} unavailable"
+            if "image_requests" in art and "cached" in art:
+                info += f"\nImages · {art['cached']:,} checks reused · {art['image_requests']:,} requested"
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif isinstance(index := report.get("item_index"), dict) and index:

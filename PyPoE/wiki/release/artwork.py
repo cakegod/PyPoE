@@ -11,6 +11,7 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.artwork import check_uploads, read_image, stage_assets
 from PyPoE.wiki.assets import Artwork
+from PyPoE.wiki.release.artwork_cache import PreviewPixels
 from PyPoE.wiki.release.diagnostics import IMAGE_CHANGES
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
@@ -78,6 +79,7 @@ class ReleaseArtwork:
         # High-limit readers can list thousands of files per request. Never
         # reuse this preview index for publication or across comparisons.
         image_index = {} if not log.publish and self.writer.api.list_limit == 5000 else None
+        pixels = PreviewPixels(log, bulk=len(articles) > 1) if self.check_existing else None
         plan, self.digest = stage_assets(
             self.writer.api,
             self.root,
@@ -95,6 +97,7 @@ class ReleaseArtwork:
             },
             image_index=image_index,
             check_existing=self.check_existing,
+            previous=pixels,
             allow_download=self.allow_download,
             report_empty=False,
             log=lambda _: None,
@@ -106,9 +109,12 @@ class ReleaseArtwork:
             "missing": sum(row["remote_sha1"] is None for row in files),
             "plan_sha256": self.digest,
         }
-        if self.check_existing:
+        if pixels:
             log.metadata["artwork"].update(
                 checked=sum(bool(r.get("sha1") and r["remote_sha1"]) for r in files),
+                cached=pixels.cached,
+                image_requests=pixels.requests,
+                deferred=pixels.deferred,
                 unavailable=sum(
                     bool(r["remote_sha1"] and r["status"] in {"unavailable", "conflict"})
                     for r in files
@@ -244,6 +250,11 @@ class ReleaseArtwork:
                 if not page or page.missing or page.redirect:
                     raise ValueError(f"Unknown article {title}. Use a local draft instead.")
                 existing.append(page)
+        pixels = (
+            PreviewPixels(log, bulk=len(existing) > 1)
+            if check_existing and not log.publish
+            else None
+        )
         plan, self.digest = stage_assets(
             writer.api,
             self.root,
@@ -253,6 +264,7 @@ class ReleaseArtwork:
             drafts=drafts,
             mappings=mappings,
             check_existing=check_existing,
+            previous=pixels,
             keep_identical=check_existing,
             links=links,
             supplied=supplied,
@@ -260,6 +272,10 @@ class ReleaseArtwork:
             log=lambda _: None,
         )
         log.metadata["artwork"] = {"plan_sha256": self.digest, "files": len(plan["files"])}
+        if pixels:
+            log.metadata["artwork"].update(
+                cached=pixels.cached, image_requests=pixels.requests, deferred=pixels.deferred
+            )
         existing = {}
         for file in plan["files"]:
             if remote := file["remote_sha1"]:

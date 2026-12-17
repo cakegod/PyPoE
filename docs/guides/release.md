@@ -147,6 +147,14 @@ as changes. **Text OK** covers the article fields. On supported pages a live
 comparison also checks existing artwork whenever the client texture is
 available. Use `--check-existing` with the CLI to request the same check.
 
+Multi-article comparisons check the file hashes in batches. They reuse
+verified wiki PNGs and previous comparisons of the same files from the
+build's reports folder. An uncached difference gets a **Check art** row and
+a client preview. This keeps a page comparison from requesting hundreds of
+individual PNGs. Open saved results to inspect them without another wiki
+read. The report separates API reads from original image requests and
+counts the image checks reused from disk.
+
 * **Art differs** means the pixels or dimensions changed. Press Enter to
   compare the client PNG and the verified wiki original side by side.
 * **Check art** means the file hashes differ and the original could not be

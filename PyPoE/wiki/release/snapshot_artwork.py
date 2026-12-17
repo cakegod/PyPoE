@@ -1,9 +1,6 @@
 """Join a text-only wiki copy to matching, previously captured artwork evidence."""
 
-import json
 import re
-from collections.abc import Iterator
-from pathlib import Path
 
 from PIL import Image
 
@@ -12,52 +9,9 @@ from PyPoE.game.formats.common import ParserError
 from PyPoE.support.atomic import new_directory
 from PyPoE.wiki import artwork
 from PyPoE.wiki.release.artwork import note_difference
+from PyPoE.wiki.release.artwork_cache import INVALID_PREVIEW, saved_plans
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.snapshot import SnapshotWiki
-
-_INVALID = (KeyError, TypeError, ValueError, OSError, RecursionError)
-
-
-def _plans(log: ReleaseLog) -> Iterator[tuple[str, Path, dict]]:
-    """Only original, finished comparisons can supply evidence. Never chain copies."""
-    reports = []
-    for path in log.directory.parent.glob("*/report.json"):
-        run = path.parent
-        if run == log.directory or run.is_symlink() or path.is_symlink():
-            continue
-        try:
-            report = json.loads(path.read_bytes())
-            if (
-                not isinstance(report, dict)
-                or report.get("mode") != "preview"
-                or report.get("completed") is not True
-                or "snapshot" in report
-                or report.get("game") != log.site.game
-                or report.get("site") != log.site.api
-                or report.get("run_id") != run.name
-                or report.get("build") != log.build
-                or report.get("bundle_index_sha256") != log.metadata["bundle_index_sha256"]
-                or not isinstance(report.get("finished"), str)
-            ):
-                continue
-            reports.append((report["finished"], run / "artwork", report["artwork"]["plan_sha256"]))
-        except _INVALID:
-            continue
-    for finished, folder, digest in sorted(reports, reverse=True):
-        if folder.is_symlink() or (folder / "plan.json").is_symlink():
-            continue
-        try:
-            plan, actual = artwork.load_plan(folder, log.site)
-            if (
-                actual == digest
-                and plan["build"] == log.build
-                and plan["index_sha256"] == log.metadata["bundle_index_sha256"]
-                and isinstance(plan["files"], list)
-                and isinstance(plan["revisions"], dict)
-            ):
-                yield finished, folder, plan
-        except _INVALID:
-            continue
 
 
 def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
@@ -65,7 +19,7 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
     # lookup only checked presence. Article revision IDs do not pin file bytes.
     latest = {}
     seen = set()
-    for finished, folder, plan in _plans(log):
+    for finished, folder, plan in saved_plans(log):
         for row in plan["files"]:
             try:
                 name = artwork.file_name(row["name"])
@@ -101,7 +55,7 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
                 if owners:
                     seen.add(name)
                     yield finished, folder, row | {"status": state}, owners
-            except _INVALID:
+            except INVALID_PREVIEW:
                 continue
 
 
@@ -158,7 +112,7 @@ def check_saved_artwork(
                     "status": "pixel_mismatch" if change else "pixel_match",
                     "pixel_change": change,
                 }
-        except (*_INVALID, Image.DecompressionBombError) as exc:
+        except (*INVALID_PREVIEW, Image.DecompressionBombError) as exc:
             log.note("artwork", "review", "File:" + name, f"Saved PNG verification failed. {exc}")
             continue
         row = row | {

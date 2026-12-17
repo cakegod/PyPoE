@@ -45,6 +45,7 @@ class JobAPI(WikiAPI):
         return cls(endpoint) if endpoint is not None else None
 
     def image_bytes(self, url: str, expected: str) -> bytes:
+        self.request_stats["images"] = self.request_stats.get("images", 0) + 1
         result = self._send("image", url=url, expected=expected)
         return base64.b64decode(result["png"], validate=True)
 

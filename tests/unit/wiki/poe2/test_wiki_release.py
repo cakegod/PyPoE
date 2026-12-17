@@ -2335,6 +2335,29 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(wiki, tmp_
         assert row["status"] == outcome and "Bow" in row["owners"]
         assert wiki_assets.read_image(folder, row)
         assert "pixel" in review.detail(issue).lower()
+    repeat = release_preview(
+        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(repeat.argv) == 0
+    again = Review.read(repeat.directory)
+    assert again.completed and len(again.problems) == len(review.problems)
+    assert again.report["artwork"]["cached"] == 1
+    assert again.report["artwork"]["image_requests"] == 0
+    assert len(again.pictures(again.matched[0])) == len(review.pictures(currency))
+    wiki.image_bytes.assert_called_once()
+
+    def new_file(names, *, urls=None):
+        if urls is not None:
+            urls[name] = "https://www.poe2wiki.net/images/Bow.png"
+        return {name: "d" * 40}
+
+    wiki.file_states = new_file
+    changed = release_preview(
+        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
+    )
+    assert main_cli(changed.argv) == 0
+    assert wiki.image_bytes.call_count == 2
+    assert Review.read(changed.directory).report["artwork"]["cached"] == 0
 
 
 @pytest.mark.parametrize(

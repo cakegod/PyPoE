@@ -74,6 +74,22 @@ def test_archive_diff_writes_utf8_report(tmp_path):
     assert "é\n" in report.read_bytes().decode("utf-8")
 
 
+def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path):
+    archive = _archive(
+        {
+            "Data": {"a": b"data-a", "Épée": b"first", "épée": b"second"},
+            "data": {"b": b"data-b"},
+        }
+    )
+    (tmp_path / "Content.ggpk").write_bytes(archive)
+    fs = FileSystem(str(tmp_path))
+    root = fs.build_directory()
+    assert root["Data/a"].data == b"data-a"
+    assert root["data/b"].data == b"data-b"
+    assert root["Data/Épée"].data == b"first"
+    assert root["Data/épée"].data == b"second"
+
+
 def test_exact_duplicate_names_resolve_to_the_last_disk_entry(tmp_path):
     raw = bytearray(_archive({"a": b"first", "b": b"second"}))
     position = raw.find(b"b\x00\x00\x00")

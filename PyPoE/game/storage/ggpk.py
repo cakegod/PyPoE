@@ -162,7 +162,7 @@ class GGPKFile:
         self.size = 0
         self.version = 2
         self.lazy = False
-        self._children: dict[int, dict[str, Content]] = {}
+        self._children: dict[int, tuple[dict[str, Content], dict[str, Content]]] = {}
 
     @property
     def width(self) -> int:
@@ -268,21 +268,27 @@ class GGPKFile:
         with read_buffer(self.source) as stream:
             record: Content = self._root(stream)
             seen = set()
-            for part in filter(None, path.replace("\\", "/").lower().split("/")):
+            for part in filter(None, path.replace("\\", "/").split("/")):
                 if not isinstance(record, DirectoryRecord):
                     raise FileNotFoundError(path)
                 if record.offset in seen:
                     raise ParserError("Cyclic GGPK directory")
                 seen.add(record.offset)
-                children = self._children.get(record.offset)
-                if children is None:
-                    by_name: dict[str, Content] = {}
+                cached = self._children.get(record.offset)
+                if cached is None:
+                    exact: dict[str, Content] = {}
+                    folded: dict[str, Content] = {}
                     for _, child in self._entries(stream, record):
-                        by_name.setdefault(child.name.lower(), child)
-                    self._children[record.offset] = children = by_name
-                if part not in children:
+                        exact.setdefault(child.name, child)
+                        folded.setdefault(child.name.casefold(), child)
+                    self._children[record.offset] = cached = (exact, folded)
+                exact, folded = cached
+                child = exact.get(part)
+                if child is None:
+                    child = folded.get(part.casefold())
+                if child is None:
                     raise FileNotFoundError(path)
-                record = children[part]
+                record = child
             if not isinstance(record, FileRecord):
                 raise FileNotFoundError(path)
             return record

@@ -765,3 +765,14 @@ def test_nonempty_table_requires_a_positive_row_width():
     df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": TableSpec()}))
     with pytest.raises(SpecificationError, match="row size"):
         df.read(struct.pack("<I", 1) + dat.DAT_FILE_MAGIC_NUMBER)
+
+
+@pytest.mark.parametrize("sizes", [(1, 2), (2, 1), (0, 1)])
+def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(sizes):
+    fields = [Field("ref|list|int", name=name) for name in ("Keys", "Values")]
+    spec = TableSpec(fields, [Zip("Pairs", ["Keys", "Values"])])
+    table = dat.Table("Main.dat", specification=Specification(1, {"Main.dat": spec}))
+    row = dat.DatRecord(table, 0)
+    row.extend([list(range(size)) for size in sizes])
+    with pytest.raises(ValueError, match=r"Main.dat.*row 0.*Pairs.*Keys.*Values"):
+        row["Pairs"]

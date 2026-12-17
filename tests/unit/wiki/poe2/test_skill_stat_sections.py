@@ -525,3 +525,52 @@ def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon():
             "Explosion",
             "Charge",
         ]
+
+
+@pytest.mark.parametrize(
+    ("stats", "amounts"),
+    [
+        ([Row(Id="bonus")], [1, 2]),
+        ([Row(Id="bonus"), Row(Id="lost")], [-1]),
+        ([None], [100]),
+        ([Row(Id="bonus")], [None]),
+        ([Row(Id="bonus"), Row(Id="bonus")], [100, 200]),
+    ],
+)
+@pytest.mark.parametrize("alternate", [False, True])
+def test_bad_quality_vector_cannot_produce_a_partial_infobox(
+    monkeypatch, stats, amounts, alternate
+):
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    skill = Row(Id="ShieldWallPlayer", AdditionalStatSets=[])
+    quality = Row(Stats=[], StatsValuesPermille=[], AltStats=[], AltStatValuesPermille=[])
+    if alternate:
+        quality.update(AltStats=stats, AltStatValuesPermille=amounts)
+    else:
+        quality.update(Stats=stats, StatsValuesPermille=amounts)
+    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: [quality]})
+    fields = {}
+    with pytest.raises(ValueError, match=r"ShieldWallPlayer.*Stats"):
+        source._write_quality(fields, skill, translations(""), None)
+    assert not fields
+
+
+def test_standard_quality_cannot_be_overwritten_by_a_second_row(monkeypatch):
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    skill = Row(Id="ShieldWallPlayer", AdditionalStatSets=[])
+    rows = [
+        Row(
+            Stats=[Row(Id="bonus")],
+            StatsValuesPermille=[value],
+            AltStats=[],
+            AltStatValuesPermille=[],
+        )
+        for value in (100, -200)
+    ]
+    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: rows})
+    fields = {}
+    with pytest.raises(ValueError, match="ambiguous quality Stats"):
+        source._write_quality(fields, skill, translations(""), None)
+    assert not fields

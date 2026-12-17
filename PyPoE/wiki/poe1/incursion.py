@@ -5,6 +5,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import TableSelection
@@ -109,16 +110,14 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
             if appendix is not None:
                 page += appendix
 
-            r.add_template(
-                1,
+            Record(
                 "incursion",
+                data["id"],
                 data,
-                parsed_args,
                 title=page,
                 alternatives=(
                     incursion_room["Name"] + " (%s)" % self._incursion_room_page_name[language],
                 ),
-                out_file="incursion_room_%s.txt" % page,
-            )
+            ).emit(r, self.schema, parsed_args)
 
         return r

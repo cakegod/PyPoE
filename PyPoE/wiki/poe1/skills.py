@@ -10,7 +10,8 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.translations import StatInput, StatRange
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.game_id import data_title, game_id
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import SkillSelection, select_indexed_rows
 from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
@@ -299,14 +300,6 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
             if "skill_id" not in data:
                 r.skipped.append((game_id(skill), hold or "Missing skill level data"))
                 continue
-            r.add_template(
-                1,
-                "skill",
-                data,
-                parsed_args,
-                hold=hold,
-                title=data_title("Skill", data["skill_id"]),
-                out_file="skill_%s.txt" % data["skill_id"],
-            )
+            Record("skill", data["skill_id"], data, [hold]).emit(r, self.schema, parsed_args)
 
         return r

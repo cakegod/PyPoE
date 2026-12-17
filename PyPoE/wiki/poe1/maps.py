@@ -20,6 +20,7 @@ from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.items import poe1_component
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1.items import ItemsParser
 from PyPoE.wiki.poe1.lua import LuaFormatter
 from PyPoE.wiki.selection import ItemExclusions, Row
@@ -491,16 +492,14 @@ class MapsParser(ItemsParser):
                     alternatives = (f"Map:{page}",)
 
             icon_name = self._map_icon_name(infobox, base_item_type, map_series, name, name_series)
-            r.add_template(
-                1,
+            Record(
                 "map",
+                f"{game_id(base_item_type)}#{game_id(map_series)}",
                 infobox,
-                parsed_args,
                 title=title,
+                file_label=name,
                 alternatives=alternatives,
-                internal_name=f"{game_id(base_item_type)}#{game_id(map_series)}",
-                out_file=f"map_{name}.txt",
-            )
+            ).emit(r, self.schema, parsed_args)
 
             if parsed_args.store_images:
                 dds_file_path = base_item_type["ItemVisualIdentity"]["DDSFile"]

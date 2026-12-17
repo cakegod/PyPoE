@@ -6,7 +6,8 @@ import warnings
 
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.game_id import data_title, game_id
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import ColumnPattern, TableSelection, select_indexed_rows
 
@@ -97,13 +98,6 @@ class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
 
                 effect_index = effect_index + 1
 
-            r.add_template(
-                1,
-                "mastery",
-                infobox,
-                parsed_args,
-                title=data_title("Mastery", key),
-                out_file=f"mastery_{key}.txt",
-            )
+            Record("mastery", key, infobox).emit(r, self.schema, parsed_args)
 
         return r

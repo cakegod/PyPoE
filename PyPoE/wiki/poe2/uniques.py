@@ -11,6 +11,7 @@ from pathlib import Path
 from PyPoE import DATA_DIR
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names, matching_names
+from PyPoE.wiki.model import POE2, Record
 
 DATA_FILE = Path(DATA_DIR) / "poe2" / "poe2db_uniques.json"
 
@@ -128,13 +129,11 @@ class UniquesParser:
             console("No unique items found in %s" % self.path, msg=Msg.warning)
             return result
         for row in rows:
-            result.add_template(
-                2,
+            Record(
                 "unique",
+                row["name"],
                 self._infobox(row),
-                parsed_args,
+                [row.get("review_note", "").strip()],
                 title=row["name"],
-                out_file=f"unique_{row['name'].replace('/', '_')}.txt",
-                hold=row.get("review_note", "").strip(),
-            )
+            ).emit(result, POE2, parsed_args)
         return result

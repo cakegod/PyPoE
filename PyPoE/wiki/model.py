@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.game_id import data_title
@@ -45,16 +46,6 @@ POE2 = GameAdapter(
 )
 
 
-# Template names are not always the namespaces or the local file stems.
-_NAMES = {
-    "mod": ("Modifier", "mod"),
-    "passive": ("Passive Skill", "passive_skill"),
-    "skill": ("Skill", "skill"),
-    "monster": ("Monster", "monster"),
-    "area": ("Area", "area"),
-}
-
-
 @dataclass(slots=True)
 class Record:
     """One projection, before serialization. Never use a translated label as its data ID."""
@@ -65,17 +56,33 @@ class Record:
     issues: list[str] = field(default_factory=list)
     local_only: str = ""
 
+    # Article titles may be localized or disambiguated independently of the client ID.
+    title: str = ""
+    file_label: str = ""
+    alternatives: tuple[str, ...] = ()
+    match_only: bool = False
+    cleared: frozenset[str] = frozenset()
+
     def emit(self, pages: ExporterResult, adapter: GameAdapter, options: BuilderOptions) -> None:
-        namespace, stem = _NAMES[self.kind]
-        filename = self.key.replace("/", "_") if self.kind == "monster" else self.key
+        resource = RESOURCES[self.kind]
+        namespace = resource.namespace
+        stem = resource.file_stem or self.kind
+        title = data_title(namespace, self.key) if namespace else self.title
+        filename = self.file_label or (self.key if namespace else title)
+        if self.kind in {"monster", "unique"}:
+            filename = filename.replace("/", "_")
         suffix = " - unused" if self.local_only else ""
         pages.add_template(
             adapter.game,
             self.kind,
             self.fields,
             options,
-            title=data_title(namespace, self.key),
+            title=title,
             out_file=f"{stem}_{filename}{suffix}.txt",
+            internal_name=self.key if self.kind in {"ascendancy", "map"} else None,
+            alternatives=self.alternatives,
+            match_only=self.match_only,
+            cleared=self.cleared,
             local_only=self.local_only,
             hold=". ".join(self.issues),
         )

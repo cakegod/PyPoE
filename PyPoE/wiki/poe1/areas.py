@@ -13,7 +13,8 @@ from PyPoE.wiki.columns import (
     project,
     text_of,
 )
-from PyPoE.wiki.game_id import data_title, game_id
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.selection import AreaSelection
 
@@ -75,13 +76,6 @@ class AreaParser(AreaSelection[ExporterResult], parser.BaseParser):
                 flavour = pin[0]["FlavourText"]
             if flavour:
                 infobox["flavour_text"] = self._format_lines([flavour])
-            pages.add_template(
-                1,
-                "area",
-                infobox,
-                parsed_args,
-                title=data_title("Area", key),
-                out_file=f"area_{key}.txt",
-            )
+            Record("area", key, infobox).emit(pages, self.schema, parsed_args)
 
         return pages

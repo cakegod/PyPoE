@@ -173,9 +173,29 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path):
 
 
 def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path):
-    catalog = Catalog(tmp_path, "1.0.0.4.3", expected=frozenset({"Stats"}))
+    from PyPoE.game.schemas import load_for_poe2_patch
+
+    build = "1.0.0.4.3"
+    catalog = Catalog(
+        tmp_path,
+        build,
+        expected=frozenset({"Stats"}),
+        layout_digest=load_for_poe2_patch(build).layout_digest(),
+    )
     catalog.add_rows("Stats", TableSpec(), [])
     with pytest.raises(ValueError, match="Incomplete catalog"):
+        CatalogRelease(
+            catalog,
+            {},
+            catalog.build,
+            "5d467c0d5931f7c1703657437953725f7f6ec0f40a424e2b371f60562202c7a4",
+        )
+
+
+def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path):
+    catalog = Catalog(tmp_path, "1.0.0.4.3", expected=frozenset({"Stats"}), layout_digest="0" * 64)
+    catalog.add_rows("Stats", TableSpec(), [])
+    with pytest.raises(ValueError, match="Physical schema"):
         CatalogRelease(
             catalog,
             {},

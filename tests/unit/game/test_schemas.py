@@ -162,3 +162,13 @@ def test_historical_edit_checks_name_type_target_and_order_before_decoding():
     assert list(table.fields) == ["Min", "Max", "Key"]
     with pytest.raises(ValueError, match="Stale schema"):
         table.replace_groups(0, original, ())
+
+
+def test_layout_digest_distinguishes_same_width_swaps_and_retargeted_keys():
+    def layout(*fields):
+        return Specification(2, {"Pair.dat": TableSpec(fields)}).layout_digest()
+
+    first = Field("int", name="First", key="A.dat")
+    second = Field("int", name="Second")
+    assert layout(first, second) != layout(second, first)
+    assert layout(first, second) != layout(Field("int", name="First", key="B.dat"), second)

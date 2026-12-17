@@ -74,6 +74,7 @@ class Catalog:
     build: str
     page_bytes: int = PAGE_BYTES
     expected: frozenset[str] = frozenset()
+    layout_digest: str | None = None
     shards: dict[str, Path] = field(default_factory=dict, init=False)
     unindexed: dict[str, dict[str, list[int]]] = field(default_factory=dict, init=False)
     _outcomes: dict[str, Dataset | TableIssue] = field(default_factory=dict, init=False)
@@ -223,10 +224,11 @@ class CatalogCoverage:
     shards: int
 
 
-# Independent observations from docs/plans/wiki-data-audit.md.
+# Index and coverage from docs/plans/wiki-data-audit.md. Layout from 764fc468.
 _AUDITED = {
     "1.0.0.4.3": (
         "5d467c0d5931f7c1703657437953725f7f6ec0f40a424e2b371f60562202c7a4",
+        "a25e84d616406cb4d0f52c897b090c58c663d80b78d2a57718d7f1eeb080c1b9",
         CatalogCoverage(tables=1107, absent=302, rows=1_019_943, shards=2130),
     ),
 }
@@ -261,9 +263,11 @@ class CatalogRelease:
         if not tables or any(t.digest not in draft.shards for t in tables.values()):
             raise ValueError("Missing catalog table directories")
         if audit := _AUDITED.get(build):
-            digest, expected = audit
+            digest, layout, expected = audit
             if index_digest != digest:
                 raise ValueError(f"Bundle index differs from the audited {build} client")
+            if draft.layout_digest != layout:
+                raise ValueError(f"Physical schema differs from the reviewed {build} layout")
             actual = CatalogCoverage(
                 tables=len(tables),
                 absent=sum(v is TableIssue.ABSENT for v in outcomes.values()),

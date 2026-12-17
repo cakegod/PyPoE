@@ -130,6 +130,28 @@ class PassiveSkillParser(BasePassiveSkillParser):
                     replacements.add(game_id(row["Variant"]))
         return replacements
 
+    @cached_property
+    def _complete_trees(self) -> bool:
+        rows = self.rr["PassiveSkillTrees.dat64"]
+        return (
+            bool(self._skill_trees)
+            and len(rows) == len(self._skill_trees)
+            and all(self._skill_trees.values())
+        )
+
+    def _unplaced(self, passive) -> bool:
+        graph_id = normalize(passive["PassiveSkillGraphId"])
+        return not any(graph_id in nodes for nodes in self._skill_trees.values()) and (
+            not passive["Id"] or game_id(passive) not in self._graph_replacements
+        )
+
+    def _local_only(self, passive) -> str:
+        # Never sync a retired position: an update would erase historical
+        # edges. If any graph failed to load we cannot infer non-membership.
+        if self._complete_trees and self._unplaced(passive):
+            return "Passive is absent from all client graphs and replacement sets"
+        return ""
+
     def _connections(self, passive, fields) -> None:
         graph_id = normalize(passive["PassiveSkillGraphId"])
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
@@ -137,9 +159,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         if self.page_issues is not None:
             # A DAT record can outlive its tree. An isolated node with no
             # edges is different from one missing from every client graph.
-            if not any(graph_id in nodes for nodes in self._skill_trees.values()) and (
-                not passive["Id"] or game_id(passive) not in self._graph_replacements
-            ):
+            if self._unplaced(passive) and not self._complete_trees:
                 self.page_issues.append("Passive is absent from all available client graphs")
             hidden = self._hidden_nodes.intersection(
                 target

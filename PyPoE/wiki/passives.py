@@ -106,10 +106,13 @@ class PassiveBuilder(TableSelection, WikiParser):
             fields = self._infobox(row)
             if self.page_issues is not None:
                 self._validate(fields, self.page_issues)
-            Record("passive", passive_id, fields, self.page_issues or []).emit(
-                pages, self.schema, parsed_args
-            )
+            record = Record("passive", passive_id, fields, self.page_issues or [])
+            record.local_only = self._local_only(row)
+            record.emit(pages, self.schema, parsed_args)
         return pages
+
+    def _local_only(self, passive) -> str:
+        return ""
 
     def _infobox(self, passive) -> dict[str, object]:
         raise NotImplementedError

@@ -472,7 +472,7 @@ def test_pinned_passive_release(client, tmp_path):
     assert "disabled ascendancy" in nodes["AscendancyMarauder1Start"].hold
     assert "hidden passive" in nodes["duelist47"].hold
     assert "No passive icon" in nodes["oracle_solo_commander_mastery_"].hold
-    assert "absent from all" in nodes["dexterity101_"].hold
+    assert "absent from all" in nodes["dexterity101_"].local_only
     for replacement in (
         "generic_attribute_strength",
         "spell_and_minion_damage1",

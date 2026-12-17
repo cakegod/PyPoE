@@ -88,7 +88,7 @@ class Record:
         filename = self.file_label or (self.key if namespace else title)
         if self.kind in {"monster", "unique"}:
             filename = filename.replace("/", "_")
-        suffix = " - unused" if self.local_only else ""
+        suffix = " - unused" if self.local_only and self.kind != "passive" else ""
         fields = self.fields
         item_key = None
         issues = self.issues

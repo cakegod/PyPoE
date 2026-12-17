@@ -1,3 +1,4 @@
+import posixpath
 import warnings
 from functools import cached_property
 
@@ -12,18 +13,27 @@ from PyPoE.wiki.columns import (
 )
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.passives import (
-    BUFFS,
     FLAVOUR,
     IDENTITY,
     REMINDERS,
     AlternatePassives,
     PassiveBuilder,
+    buff_ids,
 )
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.selection import add_tree_links, index_passive_graph, normalize
 
 
 class BasePassiveSkillParser(PassiveBuilder, parser.BaseParser):
+    _review = True
+
+    def _icon_data(self, path):
+        directory, filename = posixpath.split(path)
+        try:
+            return super()._icon_data(posixpath.join(directory, "4k", filename))
+        except FileNotFoundError:
+            return super()._icon_data(path)
+
     def _stat_text(self, stats, values, translation_file: str) -> str:
         lines = self._get_stats(stats, values, translation_file=translation_file)
         return parser.process_keywords("<br>".join(lines))
@@ -41,7 +51,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         REMINDERS,
         Column("AtlasSubTree", "atlas_sub_tree", game_id, when=bool),
         Column("Ascendancy", "ascendancy_class", name_of, when=bool),
-        BUFFS,
+        buff_ids(parser.BaseParser.schema),
         Column("SkillPointsGranted", "skill_points", when=positive),
         Column("WeaponPointsGranted", "weapon_points_granted", when=positive),
         Column(

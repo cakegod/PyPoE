@@ -2,11 +2,11 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.passives import (
-    BUFFS,
     IDENTITY,
     REMINDERS,
     AlternatePassives,
     PassiveBuilder,
+    buff_ids,
     get_translation_file,
 )
 from PyPoE.wiki.poe1 import parser
@@ -16,10 +16,12 @@ from PyPoE.wiki.selection import normalize as normalize
 
 class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
     _exclude_prefixes = ("royale",)
+    _proxy_column = "IsProxyPassive"
+    _stat_limit = 5
     _COPY_KEYS: ColumnMap = (
         *IDENTITY,
         REMINDERS,
-        BUFFS,
+        buff_ids(parser.BaseParser.schema),
         Column("SkillPointsGranted", "skill_points", when=positive),
         Column("AscendancyKey", "ascendancy_class", name_of, when=bool),
         Column("IsKeystone", "is_keystone", when=bool),
@@ -68,6 +70,12 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
 
 
 class AlternatePassiveSkillParser(AlternatePassives, parser.BaseParser):
+    _allow_unnamed = True
+    _stat_limit = 2
+
+    def _translation_file(self, key):
+        return get_translation_file(key)
+
     _COPY_KEYS: ColumnMap = (
         *IDENTITY,
         Column("AlternateTreeVersionsKey", "alternate_tree", game_id, when=bool),

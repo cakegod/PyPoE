@@ -1,6 +1,5 @@
 """Passive and alternate-passive projection shared by both games."""
 
-import posixpath
 import re
 import warnings
 from functools import cached_property
@@ -32,12 +31,15 @@ IDENTITY = (Column("Id", "id"), Column("Name", "name", when=bool), FLAVOUR)
 REMINDERS = Column(
     "ReminderStrings", "reminder_text", lambda rows: "<br>".join(x["Text"] for x in rows), when=bool
 )
-BUFFS = Column(
-    "PassiveSkillBuffs",
-    "buff_id",
-    lambda rows: ",".join(game_id(x["BuffDefinitionsKey"]) for x in rows),
-    when=bool,
-)
+
+
+def buff_ids(schema):
+    return Column(
+        "PassiveSkillBuffs",
+        "buff_id",
+        lambda rows: ",".join(game_id(x[schema.buff_definition]) for x in rows),
+        when=bool,
+    )
 
 
 def get_translation_file(passive_id: str) -> str:
@@ -52,13 +54,17 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
     table_name = "PassiveSkills.datc64"
     _COPY_KEYS: ColumnMap
     _exclude_prefixes: tuple[str, ...] = ()
+    _review = False
+    _allow_unnamed = False
+    _stat_limit: int | None = None
+    _proxy_column: str | None = None
 
     def export(self, parsed_args: BuilderOptions, passives) -> ExporterResult:
         self.parsed_args = parsed_args
         pages = ExporterResult()
         rows = []
         for row in self._apply_filter(parsed_args, passives):
-            if self.game == 1 and self.table_name == "AlternatePassiveSkills.datc64":
+            if self._allow_unnamed:
                 rows.append(row)
                 continue
             if not row["Id"] or not row["Name"]:
@@ -70,7 +76,7 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
                 self._exclude_prefixes
             ):
                 continue
-            if self.game == 1 and row["IsProxyPassive"]:
+            if self._proxy_column and row[self._proxy_column]:
                 continue
             rows.append(row)
         if not rows:
@@ -84,7 +90,7 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
             passive_id = game_id(row)
             if number % increment == 0:
                 console(f"Processing passive {passive_id} at {number}")
-            self.page_issues = [] if self.game == 2 else None
+            self.page_issues = [] if self._review else None
             fields = self._infobox(row)
             if self.page_issues is not None:
                 self._validate(fields, self.page_issues)
@@ -129,17 +135,14 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
         infobox["icon"] = icon
 
         if self.parsed_args.store_images:
-            if self.game == 2:
-                directory, filename = posixpath.split(file_path)
-                try:
-                    data = self.file_system.get_file(posixpath.join(directory, "4k", filename))
-                except FileNotFoundError:
-                    data = self.file_system.get_file(file_path)
-            else:
-                data = self.file_system.get_file(file_path)
             self._write_dds(
-                data, self._img_path / f"{icon} passive skill icon.dds", self.parsed_args
+                self._icon_data(file_path),
+                self._img_path / f"{icon} passive skill icon.dds",
+                self.parsed_args,
             )
+
+    def _icon_data(self, path):
+        return self.file_system.get_file(path)
 
     def _build_psg(self, filename: str):
         return index_passive_graph(self.file_system, filename)
@@ -154,8 +157,8 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
     def _stat_slots(self, passive, fields, prefix="", suffix=""):
         # Linked zeroes consume a slot too; aura stats follow the last link.
         links = passive["Stats" + suffix]
-        if self.game == 1:
-            links = links[:5]
+        if self._stat_limit is not None:
+            links = links[: self._stat_limit]
         self._check_stat_slots(passive, len(links))
         stats, values = [], []
         for slot, link in enumerate(links, 1):
@@ -168,15 +171,11 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
 
     def _buffs(self, passive, fields, slot, prefix="", text=""):
         for buff in passive["BuffsHardmode" if prefix else "PassiveSkillBuffs"]:
-            if self.game == 1:
-                definition = buff["BuffDefinitionsKey"]
-                binary = definition["Binary_StatsKeys"]
-                stats = [game_id(stat) for stat in binary or definition["StatsKeys"]]
-                values = [1] * len(stats) if binary else buff["Buff_StatValues"]
-            else:
-                stats = [game_id(stat) for stat in buff["BuffDefinition"]["Stats"]]
-                values = buff["Buff_StatValues"]
-            for stat, value in zip(stats, values, strict=self.game == 2):
+            definition = buff[self.schema.buff_definition]
+            binary = definition[self.schema.binary_stats] if self.schema.binary_stats else None
+            stats = [game_id(stat) for stat in binary or definition[self.schema.buff_stats]]
+            values = [1] * len(stats) if binary else buff["Buff_StatValues"]
+            for stat, value in zip(stats, values, strict=self._review):
                 fields[f"{prefix}stat{slot}_id"] = stat
                 fields[f"{prefix}stat{slot}_value"] = value
                 slot += 1
@@ -190,6 +189,9 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
 
 class AlternatePassives(PassiveBuilder):
     table_name = "AlternatePassiveSkills.datc64"
+
+    def _translation_file(self, key):
+        return "passive_skill_stat_descriptions.csd"
 
     def _infobox(self, passive) -> dict[str, object]:
         fields = project(passive, self._COPY_KEYS)
@@ -208,18 +210,13 @@ class AlternatePassives(PassiveBuilder):
         self._handle_icon(fields, passive)
 
         links = passive["StatsKeys"]
-        stats = [game_id(stat) for stat in (links[:2] if self.game == 1 else links)]
+        stats = [game_id(stat) for stat in links[: self._stat_limit]]
         self._check_stat_slots(passive, len(stats))
         values = [
             (passive[f"Stat{i}Min"], passive[f"Stat{i}Max"]) for i in range(1, len(stats) + 1)
         ]
         add_stat_ranges(fields, stats, values)
-        file = (
-            get_translation_file(game_id(passive))
-            if self.game == 1
-            else "passive_skill_stat_descriptions.csd"
-        )
-        text = self._stat_text(stats, values, file)
+        text = self._stat_text(stats, values, self._translation_file(game_id(passive)))
         if text:
             fields["stat_text"] = text
         return fields

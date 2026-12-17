@@ -7,6 +7,7 @@ from PyPoE.wiki.poe1 import parser
 
 
 class MonsterParser(MonsterPages, parser.BaseParser):
+    omit_converted_zero = True
     columns = (
         Column("Id", "metadata_id"),
         Column("MonsterTypesKey", "monster_type_id", game_id),

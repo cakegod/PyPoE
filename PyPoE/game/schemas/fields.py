@@ -14,7 +14,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import cached_property
-from types import ModuleType
+from types import MappingProxyType, ModuleType
 from typing import TypeAlias
 
 from PyPoE.game import constants
@@ -152,7 +152,26 @@ class Specification(dict[FieldKey, "TableSpec"]):
         return {name: table.as_dict() for name, table in self.items()}
 
 
-ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], dict]
+ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping]
+
+
+UNIQUE_ID = ("ref|string", "Id", MappingProxyType({"unique": True}))
+
+
+def ref(target: str, *names: str) -> ColumnLayout:
+    return ("ref|out", *names, {"key": target})
+
+
+def refs(target: str, *names: str) -> ColumnLayout:
+    return ("ref|list|ref|out", *names, {"key": target})
+
+
+def file(extensions: str, *names: str) -> ColumnLayout:
+    return ("ref|string", *names, {"file_path": True, "file_ext": extensions})
+
+
+def numbered(kind: str, prefix: str, *, start: int, count: int) -> ColumnLayout:
+    return (kind, *(f"{prefix}{n}" for n in range(start, start + count)))
 
 
 def table(*layout: ColumnLayout, virtual_fields: Sequence["VirtualField"] = ()) -> "TableSpec":
@@ -200,7 +219,7 @@ class TableSpec:
     def _expand(self) -> Iterable["Field"]:
         for kind, *names in self._layout:
             options = {}
-            if names and isinstance(metadata := names[-1], dict):
+            if names and isinstance(metadata := names[-1], Mapping):
                 options = metadata
                 names.pop()
             if not names or not isinstance(kind, str):

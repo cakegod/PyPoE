@@ -221,7 +221,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path):
     modules = bundled_modules(str(source))
     assert "Both.dat" in modules["shared.py"] and "Local.dat" not in modules["shared.py"]
     for name in ("poe1.py", "poe2.py"):
-        assert "Local.dat" in modules[name] and "Both.dat" not in modules[name]
-    assert "layout_1_0 = Specification(" in modules["poe2.py"]
-    assert "layout_1_0 = Specification(" not in modules["poe1.py"]
+        assert "Local.dat" in modules[name] and "'Both.dat': table(" not in modules[name]
+    assert "def for_patch(" in modules["poe2.py"]
+    assert "def for_patch(" not in modules["poe1.py"]
     compile(modules["poe2.py"], "poe2.py", "exec")

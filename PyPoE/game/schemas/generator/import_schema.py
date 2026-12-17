@@ -1,18 +1,21 @@
 """Generate a PyPoE schema module from poe-tool-dev/dat-schema JSON."""
 
 import json
+import re
 import urllib.request
 from argparse import ArgumentParser, Namespace
 from collections import Counter
 from collections.abc import Iterator
+from difflib import SequenceMatcher
 from itertools import groupby
 from pathlib import Path
+from textwrap import indent
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
-from PyPoE.game.schemas.fields import Alias, Specification, VirtualField
+from PyPoE.game.schemas.fields import Alias, Field, Specification, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 from PyPoE.support.atomic import atomic_output
 
@@ -96,7 +99,9 @@ def generate(args: Namespace) -> None:
     data = _read_schema(origin)
     if not isinstance(getattr(data, "tables", None), list):
         raise ValueError(f"{origin}: expected a JSON object with a tables list.")
-    text = _module(args.game, _tables(data, args.game))
+    text = _module(
+        f"specification = Specification({args.game}, {_literal(_tables(data, args.game))})"
+    )
     if target == Path("-"):
         print(text, end="")
         return
@@ -156,7 +161,7 @@ def _column_names(
             return fields
 
 
-def _tables(data: SimpleNamespace, game: int) -> dict[str, str]:
+def _tables(data: SimpleNamespace, game: int):
     tables = sorted((t for t in data.tables if t.validFor & game), key=lambda t: t.name)
     version = VERSION.POE2 if game == 2 else VERSION.GENERATED
     schema = schemas.load(version=version)
@@ -172,62 +177,170 @@ def _tables(data: SimpleNamespace, game: int) -> dict[str, str]:
             for field in _column_names(column, counts, source):
                 source.add(field)
                 columns.append(_field(name, field, column))
-        layouts[name] = _table(columns, _virtual_fields(table.name, source, schema))
+        virtual = _virtual_fields(table.name, source, schema)
+        layouts[name] = columns, tuple(map(_virtual, virtual.values()))
     return layouts
 
 
-def _table(columns: list[tuple], virtual: dict[str, VirtualField]) -> str:
-    """Group only consecutive fields; order determines the on-disk offsets."""
-    args = []
-    for (kind, *metadata), group in groupby(columns, key=lambda column: column[1:]):
-        names = (column[0] for column in group)
-        args.append(repr((kind, *names, *metadata)))
+def _group(kind, names, options):
+    if kind == "ref|string" and names == ["Id"] and options == {"unique": True}:
+        return "UNIQUE_ID"
+    if kind in ("ref|out", "ref|list|ref|out") and options.keys() == {"key"}:
+        fn = "ref" if kind == "ref|out" else "refs"
+        return f"{fn}({options['key']!r}, {', '.join(map(repr, names))})"
+    if (
+        kind == "ref|string"
+        and options.keys() == {"file_path", "file_ext"}
+        and options["file_path"]
+    ):
+        return f"file({options['file_ext']!r}, {', '.join(map(repr, names))})"
+    if not options and len(names) >= 4 and (match := re.fullmatch(r"(.*?)([0-9]+)", names[0])):
+        prefix, start = match[1], int(match[2])
+        if names == [f"{prefix}{i}" for i in range(start, start + len(names))]:
+            return f"numbered({kind!r}, {prefix!r}, start={start}, count={len(names)})"
+    return repr((kind, *names, options) if options else (kind, *names))
+
+
+def _groups(columns):
+    for (kind, options), group in groupby(columns, key=lambda column: column[1:]):
+        yield _group(kind, [column[0] for column in group], options)
+
+
+def _virtual(field: VirtualField) -> str:
+    if field.alias and not field.zip and len(field.fields) == 1:
+        return f"Alias({field.name!r}, {field.fields[0]!r})"
+    if field.zip and not field.alias:
+        return f"Zip({field.name!r}, {field.fields!r})"
+    flags = ", ".join(f"{k}={v!r}" for k, v in field.as_dict().items() if v is not False)
+    return f"VirtualField({flags})"
+
+
+def _table(layout) -> str:
+    columns, virtual = layout
+    args = list(_groups(columns))
     if virtual:
-        fields = []
-        for field in virtual.values():
-            flags = ", ".join(f"{k}={v!r}" for k, v in field.as_dict().items() if v is not False)
-            fields.append(f"VirtualField({flags}),")
-        args.append(f"virtual_fields=({''.join(fields)})")
+        args.append(f"virtual_fields=({', '.join(virtual)},)")
     return f"table({', '.join(args)})"
 
 
-def _module(game: int | None, tables: dict[str, str], *, shared: bool = False) -> str:
-    """Standalone candidates contain every table. The bundled pair shares a factory."""
-    body = "{\n" + "".join(f"    {name!r}: {table},\n" for name, table in tables.items()) + "}"
-    header = '"""Generated from poe-tool-dev/dat-schema."""\n\n'
-    imports = "from PyPoE.game.schemas.fields import "
-    if game is None:
-        return (
-            header + imports + f"VirtualField, table\n\ndef shared_tables():\n    return {body}\n"
-        )
-    if shared and game == 2:
-        header += imports + "ColumnLayout, Specification, TableSpec, VirtualField, table\n"
-    else:
-        header += imports + "Specification, VirtualField, table\n"
-    if shared:
-        header += "from PyPoE.game.schemas.shared import shared_tables\n\n"
-        header += f"_tables = shared_tables() | {body}\n"
-        body = "sorted(_tables.items())"
+def _installed(schema):
+    """Normalize bundled definitions exactly like upstream columns, including field order."""
+    layouts = {}
+    for key, spec in schema.items():
+        columns = []
+        for name, field in spec.fields.items():
+            defaults = Field(field.type).as_dict()
+            options = {k: v for k, v in field.as_dict().items() if v != defaults[k]}
+            columns.append((name, field.type, options))
+        layouts[key] = columns, tuple(map(_virtual, spec.virtual_fields.values()))
+    return layouts
+
+
+def _literal(tables):
     return (
-        header + f'\n__all__ = ["specification"]\n\nspecification = Specification({game}, {body})\n'
+        "{\n"
+        + "".join(f"    {name!r}: {_table(layout)},\n" for name, layout in tables.items())
+        + "}"
     )
 
 
-def bundled_modules(source: str) -> dict[str, str]:
-    """Generate both games together from one upstream file without sharing mutable fields."""
-    data = _read_schema(source)
-    first, second = _tables(data, 1), _tables(data, 2)
+def _module(body: str) -> str:
+    names = (
+        "Alias",
+        "Specification",
+        "TableSpec",
+        "UNIQUE_ID",
+        "VirtualField",
+        "Zip",
+        "file",
+        "numbered",
+        "ref",
+        "refs",
+        "table",
+    )
+    used = ", ".join(name for name in names if re.search(rf"\b{name}\b", body))
+    return (
+        '"""Generated from poe-tool-dev/dat-schema."""\n\n'
+        f"from PyPoE.game.schemas.fields import {used}\n\n{body}\n"
+    )
+
+
+def _changes(current, earlier):
+    """Reverse physical edits from right to left so later offsets cannot shift."""
+    for name, old in earlier.items():
+        if name not in current or current[name][1] != old[1]:
+            yield f"tables[{name!r}] = {_table(old)}"
+            continue
+        columns = current[name][0]
+        if columns == old[0]:
+            continue
+        changes = SequenceMatcher(
+            None, list(map(repr, columns)), list(map(repr, old[0])), autojunk=False
+        )
+        edits = []
+        for op, start, end, a, b in reversed(changes.get_opcodes()):
+            if op != "equal":
+                args = ", ".join([str(start), str(end), *_groups(old[0][a:b])])
+                edits.append(f"({args})")
+        yield f"edit({name!r}, {', '.join(edits)})"
+
+
+def _poe2(current, shared, legacy, initial):
+    # Base tables precede tables added with 1.0, even when names sort earlier.
+    base = {n: t for n, t in current.items() if n in legacy and n not in shared}
+    additions = {n: t for n, t in current.items() if n not in legacy and n not in shared}
+    old = list(_changes(current, legacy))
+    old.extend(f"del tables[{n!r}]" for n in shared if n not in legacy)
+    early = list(_changes(current, initial))
+    early.extend(f"del tables[{n!r}]" for n in current if n not in initial)
+    return _module(f"""from functools import cache
+from PyPoE.game.schemas.shared import shared_tables
+
+@cache
+def for_patch(patch):
+    tables = shared_tables() | {_literal(base)}
+
+    def edit(name, *edits):
+        previous = tables[name]
+        fields = list(previous.fields.values())
+        for start, end, *columns in edits:
+            fields[start:end] = table(*columns).fields.values()
+        tables[name] = TableSpec(fields, tuple(previous.virtual_fields.values()))
+
+    if patch is None:
+{indent(chr(10).join(old) or "pass", "        ")}
+    tables = dict(sorted(tables.items()))
+    if patch is not None:
+        tables.update({_literal(additions)})
+    if patch == (1, 0, 0, 1):
+{indent(chr(10).join(early) or "pass", "        ")}
+    schema = Specification(2, tables)
+    schema.poe2_patch = patch
+    return schema
+
+specification = for_patch((1, 0, 0, 2, 6))""")
+
+
+def bundled_modules(source: str | None = None) -> dict[str, str]:
+    """Regenerate current layouts and derive historical deltas from verified builds."""
+    legacy = _installed(schemas.load_for_poe2_patch("0.5.5.10"))
+    initial = _installed(schemas.load_for_poe2_patch("1.0.0.1"))
+    if source is None:
+        first = _installed(schemas.load())
+        second = _installed(schemas.load_for_poe2_patch("1.0.0.2.6"))
+    else:
+        data = _read_schema(source)
+        first, second = _tables(data, 1), _tables(data, 2)
     common = {k: v for k, v in first.items() if second.get(k) == v}
-    modules = {"shared.py": _module(None, common)}
-    for game, tables in enumerate((first, second), 1):
-        unique = {k: v for k, v in tables.items() if k not in common}
-        modules[f"poe{game}.py"] = _module(game, unique, shared=True)
-    # Regenerate the base only; patch deltas are reviewed against the client.
-    installed = Path(__file__).parents[1] / "poe2.py"
-    marker = "# Hand-written PoE 2 patch layouts"
-    _, patches = installed.read_text(encoding="utf-8").split(marker)
-    modules["poe2.py"] += f"\n{marker}{patches}"
-    return modules
+    first_only = {k: v for k, v in first.items() if k not in common}
+    return {
+        "shared.py": _module(f"def shared_tables():\n    return {_literal(common)}"),
+        "poe1.py": _module(
+            "from PyPoE.game.schemas.shared import shared_tables\n\n"
+            f"_tables = shared_tables() | {_literal(first_only)}\nspecification = Specification(1, sorted(_tables.items()))"
+        ),
+        "poe2.py": _poe2(second, common, legacy, initial),
+    }
 
 
 def _field(table: str, name: str, column: SimpleNamespace) -> tuple:
@@ -249,7 +362,7 @@ def _field(table: str, name: str, column: SimpleNamespace) -> tuple:
         options["file_ext"] = column.file or ", ".join(column.files)
     if column.description:
         options["description"] = column.description
-    return (name, field_type, options) if options else (name, field_type)
+    return name, field_type, options
 
 
 def _common_aliases(name: str) -> Iterator[str]:

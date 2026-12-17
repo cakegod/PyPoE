@@ -203,12 +203,10 @@ ruff check --fix candidate && ruff format candidate
 Review and install the three files together in `PyPoE/game/schemas`. The shared
 factory creates independent objects for each game. A group is `(type, name,
 ..., optional_metadata)` in disk order. Only consecutive columns with identical
-metadata can be grouped. `bundled_modules` preserves the hand-written patch section
-at the end of `poe2.py`: `_edit` appends by
-default or replaces columns starting at a named field. Check every patch with
-`tests/unit/game/test_schemas.py` and `tests/unit/game/formats/test_dat.py`.
-Use `tools/redesign/inventory.py` to count the patch section without counting
-the generated tables.
+metadata can be grouped. `bundled_modules()` regenerates the installed schemas offline. With a JSON
+source it replaces the current layouts and derives historical differences from
+the installed versions. Never hand-edit generated offsets. Verify all four
+ordered schema digests and run the schema and DAT tests before installation.
 
 Offline comparison with `4d06ac99`, Linux, Python 3.15.2. Median CPU milliseconds
 of 13 runs after warmup, garbage collection before each run. Retained bytes are

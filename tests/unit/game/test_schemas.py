@@ -90,3 +90,10 @@ def test_shared_layouts_have_independent_mutable_fields():
     second = load(version=VERSION.POE2)["AbyssObjects.dat"]
     assert first.as_dict() == second.as_dict()
     assert first.fields["Id"] is not second.fields["Id"]
+
+
+def test_latest_schema_is_canonical_and_patch_fields_are_independent():
+    current = load(version=VERSION.POE2)
+    assert current is load_for_poe2_patch("1.0.0.4.3")
+    builds = [current, load_for_poe2_patch("1.0.0.1"), load_for_poe2_patch("0.5.5.10")]
+    assert len({id(build["AbyssObjects.dat"].fields["Id"]) for build in builds}) == 3

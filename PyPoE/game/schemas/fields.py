@@ -13,7 +13,7 @@ For unknown columns, use a numbered Flag, Key, Keys, Data or Unknown.
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from enum import StrEnum
-from functools import cached_property
+from functools import cached_property, lru_cache
 from types import MappingProxyType, ModuleType
 from typing import TypeAlias
 
@@ -155,9 +155,12 @@ class Specification(dict[FieldKey, "TableSpec"]):
 ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping]
 
 
+ID = ("ref|string", "Id")
+NAME = ("ref|string", "Name")
 UNIQUE_ID = ("ref|string", "Id", MappingProxyType({"unique": True}))
 
 
+# Standalone candidates generated before the literal reference layouts import these.
 def ref(target: str, *names: str) -> ColumnLayout:
     return ("ref|out", *names, {"key": target})
 
@@ -170,12 +173,18 @@ def file(extensions: str, *names: str) -> ColumnLayout:
     return ("ref|string", *names, {"file_path": True, "file_ext": extensions})
 
 
-def numbered(kind: str, prefix: str, *, start: int, count: int) -> ColumnLayout:
+@lru_cache(maxsize=256)
+def numbered(kind: str, prefix: str, count: int, *, start: int = 0) -> ColumnLayout:
     return (kind, *(f"{prefix}{n}" for n in range(start, start + count)))
 
 
 def table(*layout: ColumnLayout, virtual_fields: Sequence["VirtualField"] = ()) -> "TableSpec":
-    """Columns in disk order: (type, name, ...[, metadata])."""
+    """Group consecutive columns of the same type in disk order.
+
+    Use (type, name, ..., optional_metadata) for ordinary columns. A reference
+    starts with ref, refs or unique_ref followed by the target table stem.
+    Omit its column name only when it matches the target.
+    """
     return TableSpec(virtual_fields=virtual_fields, layout=layout)
 
 
@@ -186,6 +195,8 @@ class TableSpec:
     fields, while columns_zip only hides inputs to zipped fields.
     """
 
+    __slots__ = ("__dict__", "_layout", "_virtual")
+
     def __init__(
         self,
         fields: Sequence["Field"] | None = None,
@@ -193,13 +204,17 @@ class TableSpec:
         *,
         layout: tuple[ColumnLayout, ...] | None = None,
     ) -> None:
-        self.virtual_fields = {field.name: field for field in virtual_fields or ()}
+        self._virtual = tuple(virtual_fields or ())
         if layout is None:
             self.fields = self._named(fields or ())
         elif fields is not None:
             raise ValueError("Specify fields or layout, not both")
         else:
             self._layout = layout
+
+    @cached_property
+    def virtual_fields(self) -> dict[str, "VirtualField"]:
+        return {field.name: field for field in self._virtual}
 
     @staticmethod
     def _named(fields: Iterable["Field"]) -> dict[str, "Field"]:
@@ -218,16 +233,30 @@ class TableSpec:
 
     def _expand(self) -> Iterable["Field"]:
         for kind, *names in self._layout:
-            options = {}
-            if names and isinstance(metadata := names[-1], Mapping):
-                options = metadata
-                names.pop()
             if not names or not isinstance(kind, str):
                 raise ValueError("Every column group needs a type and at least one name")
+            key = options = None
+            unique = kind == "unique_ref"
+            if kind in ("ref", "refs", "unique_ref"):
+                target = names[0]
+                if not isinstance(target, str) or not target:
+                    raise ValueError("A reference needs a target table")
+                names = names[1:] or names
+                key = target + ".dat"
+                kind = "ref|list|ref|out" if kind == "refs" else "ref|out"
+            elif not isinstance(names[-1], str):
+                options = names.pop()
+                if not names or not isinstance(options, Mapping):
+                    raise ValueError("Expected column names followed by metadata")
             for name in names:
                 if not isinstance(name, str):
                     raise ValueError("Column metadata must follow the names")
-                yield Field(kind, name=name, **options)
+                if key:
+                    yield Field(kind, name=name, key=key, unique=unique)
+                elif options:
+                    yield Field(kind, name=name, **options)
+                else:
+                    yield Field(kind, name=name)
 
     # Most tables in a loaded schema are never opened. Derive their ordered
     # column sets only on demand, keeping each view independent of edits to others.
@@ -306,7 +335,10 @@ class Field:
 
     def as_dict(self) -> dict[str, object]:
         """The containing table already supplies the field name."""
-        return {f.name: getattr(self, f.name) for f in fields(self) if f.name != "name"}
+        return {name: getattr(self, name) for name in _FIELD_OPTIONS}
+
+
+_FIELD_OPTIONS = tuple(f.name for f in fields(Field) if f.name != "name")
 
 
 class VirtualField:

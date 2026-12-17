@@ -78,6 +78,7 @@ def test_virtual_column_views_are_independent_and_keep_disk_order():
 def test_generated_layout_is_lazy_and_caches_the_same_fields():
     table = TableSpec(layout=(("int", "Id", {"unique": True}), ("ref|string", "Name")))
     assert "fields" not in vars(table)
+    assert "virtual_fields" not in vars(table)
     assert list(table.columns_unique) == ["Id"]
     assert table.fields["Id"] is table.fields["Id"]
     assert list(table.fields) == ["Id", "Name"]
@@ -97,3 +98,26 @@ def test_latest_schema_is_canonical_and_patch_fields_are_independent():
     assert current is load_for_poe2_patch("1.0.0.4.3")
     builds = [current, load_for_poe2_patch("1.0.0.1"), load_for_poe2_patch("0.5.5.10")]
     assert len({id(build["AbyssObjects.dat"].fields["Id"]) for build in builds}) == 3
+
+
+def test_reference_groups_default_only_the_identical_name_and_keep_unique_local():
+    table = TableSpec(
+        layout=(
+            ("ref", "Mods", "Prefix", "Suffix"),
+            ("refs", "Mods"),
+            ("unique_ref", "Mods", "Special"),
+            ("ref|out", "Foreign", {"key": "Mods.dat", "key_id": "Id"}),
+        )
+    )
+    assert list(table.fields) == ["Prefix", "Suffix", "Mods", "Special", "Foreign"]
+    assert {field.key for field in table.fields.values()} == {"Mods.dat"}
+    assert table.fields["Mods"].type == "ref|list|ref|out"
+    assert table.fields["Special"].type == "ref|out"
+    assert table.fields["Foreign"].key_id == "Id"
+    assert list(table.columns_unique) == ["Special"]
+
+
+@pytest.mark.parametrize("group", [("refs",), ("ref", ""), ("unique_ref", {"key": "Mods.dat"})])
+def test_malformed_reference_groups_fail_before_decoding(group):
+    with pytest.raises(ValueError, match=r"column group|target table"):
+        TableSpec(layout=(group,)).as_dict()

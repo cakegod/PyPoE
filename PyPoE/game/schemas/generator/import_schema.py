@@ -183,11 +183,18 @@ def _tables(data: SimpleNamespace, game: int):
 
 
 def _group(kind, names, options):
-    if kind == "ref|string" and names == ["Id"] and options == {"unique": True}:
-        return "UNIQUE_ID"
-    if kind in ("ref|out", "ref|list|ref|out") and options.keys() == {"key"}:
-        fn = "ref" if kind == "ref|out" else "refs"
-        return f"{fn}({options['key']!r}, {', '.join(map(repr, names))})"
+    if kind == "ref|string":
+        if names == ["Id"] and options == {"unique": True}:
+            return "UNIQUE_ID"
+        if not options and names in (["Id"], ["Name"]):
+            return names[0].upper()
+    if kind in ("ref|out", "ref|list|ref|out") and "key" in options:
+        target = options["key"].removesuffix(".dat")
+        args = [target] if names == [target] else [target, *names]
+        if options.keys() == {"key"}:
+            return repr(("ref" if kind == "ref|out" else "refs", *args))
+        if kind == "ref|out" and options.keys() == {"key", "unique"} and options["unique"]:
+            return repr(("unique_ref", *args))
     if (
         kind == "ref|string"
         and options.keys() == {"file_path", "file_ext"}
@@ -197,7 +204,8 @@ def _group(kind, names, options):
     if not options and len(names) >= 4 and (match := re.fullmatch(r"(.*?)([0-9]+)", names[0])):
         prefix, start = match[1], int(match[2])
         if names == [f"{prefix}{i}" for i in range(start, start + len(names))]:
-            return f"numbered({kind!r}, {prefix!r}, start={start}, count={len(names)})"
+            offset = f", start={start}" if start else ""
+            return f"numbered({kind!r}, {prefix!r}, {len(names)}{offset})"
     return repr((kind, *names, options) if options else (kind, *names))
 
 
@@ -252,13 +260,13 @@ def _module(body: str) -> str:
         "Alias",
         "Specification",
         "TableSpec",
+        "ID",
+        "NAME",
         "UNIQUE_ID",
         "VirtualField",
         "Zip",
         "file",
         "numbered",
-        "ref",
-        "refs",
         "table",
     )
     used = ", ".join(name for name in names if re.search(rf"\b{name}\b", body))

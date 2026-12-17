@@ -136,6 +136,34 @@ async def test_async_writer_bounds_and_coalesces(monkeypatch):
     assert len(writes) == 16 and writes["31"] == b"new" and "0" not in writes
 
 
+async def test_bundled_preview_key_tracks_only_exporter_inputs(tmp_path, monkeypatch):
+    source_dir = tmp_path / "pkg"
+    source_dir.mkdir()
+    monkeypatch.setattr(gem_reader, "DIR", str(source_dir))
+    source = Source()
+    request = gem_reader.Request("unique", "names", "")
+
+    async def key():
+        reader = gem_reader.GemReader()
+        try:
+            return await reader._key(source, request)
+        finally:
+            await reader.close()
+
+    initial = await key()
+    assert initial is not None
+    (source_dir / "unrelated.py").touch()
+    assert await key() == initial
+    critical = source_dir / "wiki/poe2/gems/projection.py"
+    critical.parent.mkdir(parents=True)
+    critical.write_text("first", encoding="utf-8")
+    changed = await key()
+    assert changed is not None and changed != initial
+    critical.unlink()
+    critical.symlink_to(tmp_path / "outside.py")
+    assert await key() is None
+
+
 async def test_bundled_names_and_aliases_survive_restart_without_game_data(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     source = Source()

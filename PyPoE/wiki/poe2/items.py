@@ -40,19 +40,30 @@ from PyPoE.wiki.poe2.item_constants import (
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 
+def _excluded_base(item):
+    key, kind = game_id(item), game_id(item["ItemClass"])
+    if kind.endswith("_OLD") or EXCLUSIONS.matches(key, kind):
+        return True
+    if item.get("ModDomain") != constants.MOD_DOMAIN.ITEM:
+        return False
+
+    # Verisium equipment is crafted from a base. The last Grasping Mail is
+    # a distinct base. Name prefixes and runeforged tags both miss variants.
+    if "Verisium" in key:
+        return key != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9"
+    return any(game_id(tag) == "demigods" for tag in item["TagsKeys"] if tag)
+
+
 def _visible_items(items, *, gems=False):
     """Gem drafts follow the client class and variant rows, independently of base items."""
     for item in items:
         name = item["Name"] or ""
         if "[DNT" in name or "[UNUSED" in name:
             continue
-        kind = game_id(item["ItemClass"])
         if gems:
-            if kind in GEM_ITEM_CLASSES:
+            if game_id(item["ItemClass"]) in GEM_ITEM_CLASSES:
                 yield item
-        elif not name.startswith(("Runemastered", "Runeforged")) and not EXCLUSIONS.matches(
-            game_id(item), kind
-        ):
+        elif not _excluded_base(item):
             yield item
 
 
@@ -87,7 +98,7 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
     quests = None
     for item in _visible_items(rr["BaseItemTypes.dat64"]):
         name, kind = item["Name"], game_id(item["ItemClass"])
-        if not name or kind.endswith("_OLD"):
+        if not name:
             continue
         if kind == "QuestItem":
             # The quest component cannot render a row without this join.
@@ -134,7 +145,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     _strict_items = False
     _description = _keywords = staticmethod(parser.process_keywords)
     _rules = RULES
-    _exclusions = EXCLUSIONS
+    _in_skip_list = staticmethod(_excluded_base)
 
     def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_type):
         name = gem_type["Name"]

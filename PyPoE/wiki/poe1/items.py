@@ -654,9 +654,9 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
     _gem_classes = GEM_CLASSES
 
     def _in_skip_list(self, item):
-        if super()._in_skip_list(item):
-            return True
         kind = game_id(item["ItemClassesKey"])
+        if self._exclusions.matches(game_id(item), kind):
+            return True
         if kind == "MapFragment":
             # Scarabs were retired in 3.30. Untagged bestiary lures share their folder.
             return any(game_id(tag) == "scarab" for tag in item["TagsKeys"] if tag)

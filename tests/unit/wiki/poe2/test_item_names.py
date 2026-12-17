@@ -50,3 +50,36 @@ def test_gem_visibility_belongs_to_the_current_export():
     for gems in (False, True, False):
         options = BuilderOptions(game=2, gem_inventory=gems)
         assert list(builder._visible([gem, item, hidden], options)) == [gem if gems else item]
+
+
+def test_base_families_use_client_ids_and_tags_in_every_language():
+    from PyPoE.game.constants.poe2 import MOD_DOMAIN
+
+    def equipment(key, name, *tags):
+        return {
+            "Id": "Metadata/Items/" + key,
+            "ItemClass": {"Id": "Body Armour"},
+            "ModDomain": MOD_DOMAIN.ITEM,
+            "Name": name,
+            "TagsKeys": [{"Id": tag} for tag in tags],
+        }
+
+    # The tag alone misses the Morning Star and also covers Runefather's Grasping Mail.
+    morning = equipment(
+        "Weapons/OneHandWeapons/OneHandMaces/FourOneHandMaceVerisium9", "Morgenstern"
+    )
+    morning["ItemClass"] = {"Id": "One Hand Mace"}
+    mail = equipment("Armours/BodyArmours/FourBodyStrDexInt3Verisium9", "Mailles", "runeforged")
+    currency = dict(
+        morning,
+        Id="Metadata/Items/Currency/CurrencyVerisiumAlloy1",
+        ItemClass={"Id": "StackableCurrency"},
+        ModDomain=41,
+    )
+    unrelated = equipment("Armours/BodyArmours/Plain", "Runeforged Replica")
+    retired = dict(unrelated, ItemClass={"Id": "NewItem_OLD"})
+    prize = equipment("Armours/BodyArmours/PreviousPrize", "Trophy", "demigods")
+    parser = object.__new__(ItemsParser)
+    items = [morning, mail, currency, unrelated, retired, prize]
+    assert list(parser._visible(items, BuilderOptions(game=2))) == [mail, currency, unrelated]
+    assert [item for item in items if not parser._in_skip_list(item)] == [mail, currency, unrelated]

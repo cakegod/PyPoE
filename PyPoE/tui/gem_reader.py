@@ -80,15 +80,6 @@ def _serve() -> None:
     from PyPoE.wiki.poe2.gems.source import gem_variants
     from PyPoE.wiki.poe2.items import ItemsParser, context_names
 
-    class PreviewItems(ItemsParser):
-        def _index_for(self, table_name, column):
-            if table_name in (
-                "GrantedEffectsPerLevel.dat64",
-                "GrantedEffectStatSetsPerLevel.dat64",
-            ):
-                self.rr[table_name].ensure_readonly_relation_index(column)
-            return super()._index_for(table_name, column)
-
     root, language, build, game = sys.argv[1:]
     patch = PatchVersion(build) if build else None
     context = DataContext(root, Language(language), patch, game=int(game))
@@ -142,7 +133,7 @@ def _serve() -> None:
             if operation == "id"
             else ItemsParser.by_name
         )
-        command = BuilderCommand(PreviewItems, action)
+        command = BuilderCommand(ItemsParser, action)
         if kind not in sources:
             sources[kind] = command.open(".", args, context)
             sources[kind].tc.read_options["defer_descriptions"] = True

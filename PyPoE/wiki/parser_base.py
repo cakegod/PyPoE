@@ -14,7 +14,7 @@ from PIL.Image import Image
 from PyPoE.export.context import DataContext, active_data
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
-from PyPoE.game.formats.dat import RelationColumns
+from PyPoE.game.formats.dat import RelationColumns, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
     CUSTOM_HIDDEN,
@@ -136,7 +136,10 @@ class WikiParser:
 
     def _index_for(self, table_name: str, column: str):
         table = self.rr[table_name]
-        table.ensure_index(column)
+        if isinstance(table, Table):
+            table.ensure_readonly_relation_index(column)
+        else:
+            table.ensure_index(column)
         return table.index[column]
 
     def _format_lines(self, lines: Iterable[str]) -> str:

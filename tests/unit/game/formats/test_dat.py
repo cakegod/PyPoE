@@ -585,7 +585,8 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir):
 
 
 @pytest.mark.parametrize("policy", [True, "lazy"])
-def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir, policy):
+@pytest.mark.parametrize("readonly", [True, False])
+def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir, policy, readonly):
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index=policy, defer_relations=True)
     spec = rr.specification["Main.dat"]
     rr.specification["Main.dat"] = TableSpec(
@@ -599,6 +600,9 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir, p
     if policy == "lazy":
         assert table[0]["Target"] is rr["Other.dat"][0]
         assert not table.index
+    if readonly:
+        table.ensure_readonly_relation_index("ForeignKey")
+        assert table.index["ForeignKey"][1].only() is table[1]
     row = table.index["Target"][1].only()
     if policy is True:
         assert "Data/Other.dat" not in rr.open_files
@@ -679,6 +683,18 @@ def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir, name
     fast = table.index.pop(name)
     table.ensure_index(name)
     assert fast == table.index[name]
+
+
+def test_readonly_index_keeps_order_across_distinct_null_markers(tmp_path):
+    data = tmp_path / "Data"
+    data.mkdir()
+    raw = struct.pack("<4I", 3, 0xFEFEFEFE, 0xFFFFFFFF, 0xFEFEFEFE)
+    (data / "Main.dat").write_bytes(raw + dat.DAT_FILE_MAGIC_NUMBER)
+    rr = _reader(tmp_path, defer_cells=True, defer_relations=True)
+    rr.specification["Main.dat"] = TableSpec([Field("uint", name="Key", key="Other.dat")])
+    table = rr["Main.dat"]
+    table.ensure_readonly_relation_index("Key")
+    assert [row.rowid for row in table.index["Key"][None]] == [0, 1, 2]
 
 
 @pytest.mark.parametrize("deferred", [False, True])

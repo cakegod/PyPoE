@@ -51,8 +51,20 @@ class ArticleTemplate:
         if not changed:
             return str(self.code)
         for key in changed & self.params.keys():
-            if self.params[key].value.filter_comments():
-                raise ValueError(f"Field {key} contains an editor comment")
+            value = self.params[key].value
+            if not value.filter_comments():
+                continue
+            # A commented-out parameter on the following line belongs to the
+            # preceding value in the syntax tree. Leave the entire node intact
+            # only if the generated value already matches exactly.
+            if not regroup and after.get(key):
+                content = before[key]
+                for comment in reversed(value.filter_comments(recursive=False)):
+                    content = content.removesuffix(str(comment)).rstrip()
+                if content == after[key]:
+                    changed.remove(key)
+                    continue
+            raise ValueError(f"Field {key} contains an editor comment")
         if not regroup:
             for key in changed & self.params.keys() & source.params.keys():
                 replace_value(self.params[key], after[key])

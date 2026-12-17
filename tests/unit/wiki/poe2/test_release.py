@@ -220,6 +220,19 @@ def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields():
     assert merge(source, bare) == source.text
 
 
+def test_unchanged_augment_preserves_commented_out_recipe():
+    line = "Shields: +45% to [[Cold Resistance]]"
+    text = _item(f"drop_level=5|augment_stat_text_bonded={line}\n")
+    source = Draft("items", "Legacy", text)
+    article = text.replace("level=5", "level=4").replace(
+        "\n", "\n<!--|recipe1_part1_amount = 1-->\n"
+    )
+    base = Snapshot("Legacy", 5, 6, article, "now")
+    assert merge(source, base) == article.replace("level=4", "level=5")
+    with pytest.raises(ValueError, match="editor comment"):
+        merge(source, replace(base, text=article.replace("45%", "35%")))
+
+
 def test_liquid_emotion_merge_only_extends_an_exact_intro():
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
@@ -402,7 +415,7 @@ def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype):
     )
     assert merge(source, page) == old.replace("20", "21")
     for wrong in ("Metadata/Other", "Metadata/Shield|rarity_id=unique"):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="identity, class or rarity mismatch"):
             merge(source, replace(page, text=old.replace("Metadata/Shield", wrong)))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="identity, class or rarity mismatch"):
         merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|")))

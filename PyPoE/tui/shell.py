@@ -25,6 +25,7 @@ from PyPoE.tui.chrome import (
     destination_kind,
     navigation_label,
 )
+from PyPoE.tui.comparison_cache import ComparisonCache
 from PyPoE.tui.controls import Confirm, DiscardMarks, Matches, TerminalApp
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, shortcut_help
 from PyPoE.tui.gem_reader import GemReader
@@ -142,6 +143,7 @@ class Shell(TerminalApp):
         self.cell_height = 16
         self.sixel_height = 0
         self.wiki_cards: dict[str, bytes] = {}
+        self.comparisons = ComparisonCache()
 
     def prepare_graphics(self) -> None:
         """Probe before Textual takes over stdin; never display text as pixel art."""
@@ -453,6 +455,7 @@ class Shell(TerminalApp):
     ) -> Result:
         if self.session.offline:
             raise ValueError("Publishing is unavailable offline.")
+        self.comparisons.clear()
         if self.runner is run_cli:
             return await run_publication(request, publisher)
         return await self.runner(request.argv, durable=True)

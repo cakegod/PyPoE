@@ -4,6 +4,14 @@ Start with **Wiki → Compare pages** in `pypoe tui`. Pick the topic and check
 the build. Comparing saves a local report. Publishing requires a separate
 decision about exactly which changes to send.
 
+Repeating a comparison with the same settings in the same TUI session can
+reopen the last completed result. **Cached** shows its age when opened and
+means zero new wiki requests. Press **F5** on a cached result to compare
+again immediately. Live results expire after five minutes. Downloaded copies
+can be reused while the local inputs stay unchanged. A change to the build,
+snapshot, account, comparison options or publication history starts a new
+comparison. Marked rechecks and publishing always run separately.
+
 | Goal | Start in the TUI | CLI topic or command |
 | --- | --- | --- |
 | [Fix missing modifiers](#fix-missing-base-item-modifiers) | Missing item modifiers | `--topic implicit --create` |

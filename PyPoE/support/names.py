@@ -75,7 +75,7 @@ def search_ranks(
             exact = text == needle or (table and text.removesuffix(".dat") == needle)
             literal[name] = 0 if exact else 1
         elif plain and plain in key:
-            compact[name] = 0 if plain == key else 1
+            compact[name] = 1
             if plain == key:
                 full[name] = 0
         elif len(words) > 1 and all(word in text for word in words):
@@ -95,7 +95,7 @@ def search_ranks(
             if direct and needle not in text and plain != key:
                 continue
             target = aliases[alias]
-            rank = 0 if score == 0 else 2
+            rank = 0 if score == 0 or (plain and plain == key) else 2
             matches[target] = min(matches.get(target, rank), rank)
     return matches
 

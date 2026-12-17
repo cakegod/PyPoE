@@ -118,7 +118,6 @@ def _serve() -> None:
             checked = True
         args = BuilderOptions(
             gem_inventory=gem,
-            include_gems=gem,
             exclude_gems=not gem,
             english_file_link=not gem,
             patch=patch,

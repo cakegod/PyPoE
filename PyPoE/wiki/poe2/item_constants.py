@@ -2,6 +2,7 @@
 
 from PyPoE.wiki.item_fields import COMMON_WEAPONS
 from PyPoE.wiki.item_rules import LEGACY_ITEMS, ItemRule, family, item_rules
+from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 
 # Only distinguish the implicit resistances in the local picker, never on the wiki.
 DRAFT_SUFFIXES = {
@@ -36,21 +37,6 @@ def _atlas_books():
             )
 
 
-def _default_attacks():
-    for weapon in ("Axe", "Sword", "Mace"):
-        hidden = weapon != "Mace"
-        yield "1H" + weapon, ItemRule("one hand", icon="Item", exclude=hidden)
-        yield "2H" + weapon, ItemRule("two hand", icon="Item", exclude=hidden)
-        yield weapon + weapon, ItemRule("dual wield", icon="Item", exclude=hidden)
-    for weapon in ("Dagger", "Claw"):
-        yield weapon, ItemRule("", icon="Item", exclude=True)
-        yield weapon + weapon, ItemRule("dual wield", icon="Item", exclude=True)
-    yield "Spear", ItemRule("", icon="Item")
-    yield "Flail", ItemRule(icon="Item", exclude=True)
-    for weapon in ("Quarterstaff", "Unarmed", "Bow", "Crossbow"):
-        yield weapon, ItemRule(icon="Item")
-
-
 _BOOK = "Book of Specialisation"
 _QUESTS = {
     "Act1/CrowbellSkillBook": ItemRule("The Crowbell", icon=_BOOK),
@@ -75,67 +61,13 @@ _QUESTS = {
     "Act3/SnakeLadyPotionConsumable6": ItemRule(icon="Venom Draught of Clarity"),
 }
 
-# Preserve Gem/ vs Gems/, the lowercase staff path and the client spelling Ascendany.
-_ASCENDANCY_SKILLS = (
-    *family(
-        "Gem/SkillGemAscendancy",
-        """
-        AncestralSpirits BleedingConcoction BloodBoil DemonForm ElementalExpression
-        ElementalStorm EncasedInJade ExplosiveConcoction FireSpellOnHit FulminatingConcoction
-        InevitableAgony InfuseWeapon IntoTheBreach LifeRemnants ManifestWeapon Meditate
-        PoisonousConcoction RitualSacrifice ShatteringConcoction SorceryWard SummonInfernalHound
-        SupportingFire TemperWeapon TemporalRift TimeFreeze TimeSnap UnboundAvatar
-    """,
-    ),
-    "Gem/SkillGemTriggeredAbyssalApparition",
-    "Gem/SkillGemAscendanyMetaDeadeyeMarks",
-)
-_ITEM_SKILLS = (
-    *family(
-        "Gem/SkillGem",
-        """
-        BoneBlast ChaoticInfusion Malice ManaDrain Parry ShieldBlock PlayerDefaultSpearThrow
-        SolarOrb CrossbowRequiem Spellslinger GeminiSurge PhantasmalArrow FeastOfFlesh
-        Fulmination PinnacleOfPower
-    """,
-    ),
-    *family(
-        "Gems/SkillGem",
-        """
-        CastOnBlock CastOnCharmUse Chaosbolt CorpseCloud Discipline Firebolt FreezingShards
-        LightningSpellOnHit PowerSiphon PurityOfFire PurityOfIce PurityOfLightning SigilOfPower
-        SkeletalWarriorWeaponSkill VolatileDead HisFoulEmergence VileDisruption ScatteringCalamity
-        HisWinnowingFlame ValakosCharge CracklingPalm EnervatingNova FuturePast GalvanicField Impurity
-    """,
-    ),
-    "Metadata/items/Gems/SkillGemStaffConsecrate",
-)
-_SUPPORTS = (
-    *family("Gems/SupportGem", "ArcaneSurge Electrocute Fork Glaciation Bludgeon Maim Conduction"),
-    *family("Gem/SupportGem", "Hinder Impale Volatility Incision"),
-)
 _ELEMENTS = {"a": "Fire", "b": "Cold", "c": "Lightning"}
 
 _TITLES = {
     **dict(_atlas_books()),
     **{f"QuestItems/Gallows/{path}": rule for path, rule in _QUESTS.items()},
-    **{f"Gem/SkillGemPlayerDefault{key}": rule for key, rule in _default_attacks()},
-    **dict.fromkeys(_ASCENDANCY_SKILLS, ItemRule(icon="Ascendancy")),
-    **dict.fromkeys(_ITEM_SKILLS, ItemRule(icon="Item")),
-    **dict.fromkeys(_SUPPORTS, ItemRule("support gem")),
-    "Gem/SkillGemAscendancyUnleash": ItemRule(
-        "Chronomancer skill", icon="Ascendancy", exclude=True
-    ),
-    "Metadata/items/Gems/SkillGemStaffUnleash": ItemRule("skill", icon="Item"),
-    "Gems/SkillGemFlammability": ItemRule("skill gem"),
-    "Gem/SkillGemUniqueBreachLightningBolt": ItemRule("Choir of the Storm", icon="Item"),
-    "Gems/SkillGemLightningBolt": ItemRule("", icon="Item"),
-    "Gem/SkillGemBlinkSandPlayer": ItemRule("Sands of Silk", icon="Item"),
-    "Gem/SkillGemBlink": ItemRule(""),
-    "Gem/SkillGemUniqueEarthboundTriggeredSpark": ItemRule("Earthbound", icon="Item"),
-    "Gems/SkillGemSpark": ItemRule(""),
-    "Gems/SkillGemBriarpatch": ItemRule("skill gem"),
-    "Gems/SupportGemUnleash": ItemRule(""),
+    # Historical artwork aliases for articles without a name. The gem exporter
+    # itself takes names and variants directly from the selected client.
     "Gem/SupportGemLivingLightning": ItemRule(name="Living Lightning I"),
     "Gem/SupportGemAmbrosia": ItemRule(name="Ambrosia I"),
     "Gem/SupportGemSingleOut": ItemRule(name="Mark for Death I"),
@@ -215,21 +147,14 @@ _CLASSES = {
     "One Hand Axe",
     "Two Hand Axe",
     "DivinationCard",
-    # Gem exports opt in to these classes.
-    "Active Skill Gem",
-    "Meta Skill Gem",
-    "Support Skill Gem",
+    # The gem exporter selects these independently, including uncut tiers.
+    *GEM_ITEM_CLASSES,
     # Atziri's temple components
     "IncursionArm",
     "IncursionLeg",
 }
 
 _PATTERNS = {
-    "Active Skill Gem": ("SkillGemUnknown",),
-    "Support Skill Gem": ("SupportGemUnknown",),
-    "UncutSkillGemStackable": (r"SkillGemUncut(?!1$)\d+",),
-    "UncutSupportGemStackable": (r"SupportGemUncut(?!1$)\d+",),
-    "UncutReservationGemStackable": (r"ReservationGemUncut(?!4$)\d+",),
     "StackableCurrency": """
         CurrencyEldritch ScoutingReports CurrencySealMap CurrencyItemisedSextant
         CurrencyHellscape HarvestSeed CurrencyLegion CurrencyIncursionVial
@@ -252,43 +177,6 @@ _PATTERNS = {
 
 
 _EXCLUDED = (
-    # Unreleased and internal skills
-    *family(
-        "Gem/SkillGem",
-        """
-            DetonateMinion ElementalSiphon Hydra IceFragments
-            PlayerDefaultSpearOffHand PlaytestAttack PlaytestSlam PlaytestSpell
-            PrimalAvatar UniqueDuskVigilTriggeredBlazingCluster Unusable
-        """,
-    ),
-    *family(
-        "Gems/SkillGem",
-        """
-            CastCurseOnBlock CastOnDeath CastOnMeleeKill CastOnMeleeStun
-            CastWhenDamageTaken CastWhenStunned CastWhileChannelling CorpsewadeCorpseCloud
-            DarkPact DarkTempest DemonMagus Exsanguinate GraveCommand RunicTempering
-            Shroud SkeletalWarrior SoulCrystal Soulrend SpinningInferno SummonBeast
-            SummonMercenaryCompanion SummonSpectre Wither
-        """,
-    ),
-    *family("Gems/UniqueSkillGem", "HeraldOfAsh HeraldOfIce HeraldOfThunder WitheringPresence"),
-    *family(
-        "Gems/SupportGem",
-        """
-            AftershockThree ChanceToFreeze Discombobulate FontofRage FrozenVortex
-            Fusillade Infusion Invocation OverabundanceThree PersistenceThree ShockSiphon
-            SpreadingFrost
-        """,
-    ),
-    *family(
-        "Gem/SupportGem",
-        """
-            AdhereThree AncestralCallThree AtzirisCommunion BloodintheEyes FlamePillar
-            GreatwoodTwo Grudge HideOfHelbrym Hoarfrost Nadir RicochetThree Soulbreaker
-            Undermine UnsteadyTempo
-        """,
-    ),
-    "Gems/SupportEnervation",
     # Amulets
     "Amulets/FourAmuletDelirium1",
     # Rings

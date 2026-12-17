@@ -266,7 +266,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
     )
     job = next(release_jobs())
     source, args = job.open(item_data, english_file_link=False)
-    args = replace(args, gem_inventory=True, include_gems=True)
+    args = replace(args, gem_inventory=True)
     [page] = source.export(args, [base])
     fields = article_fields(page.text)
     assert fields["gem_format"] == str(GEM_FORMAT)
@@ -275,7 +275,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
     assert not fields.keys() & (GEM_TABLES | {"skill_id", "gem_level_count"})
     assert not review_article(page.text, fields, base["Id"]).diff
 
-    args = replace(args, exclude_gems=True)
+    args = replace(args, gem_inventory=False, exclude_gems=True)
     assert not source.export(args, [base])
 
 

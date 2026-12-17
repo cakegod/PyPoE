@@ -34,7 +34,6 @@ class BuilderOptions:
     store_images: bool = False
     convert_images: str | None = None
     english_file_link: bool = True
-    include_gems: bool = False
     exclude_gems: bool = False
     gem_inventory: bool = False
     gem: str = ""

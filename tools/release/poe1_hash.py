@@ -49,7 +49,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     rows: list[tuple[str, str]] = []
     failed = 0
     data = DataContext(str(root), Language("English"), patch, game=1)
-    parsed = BuilderOptions(game=1, patch=patch, include_gems=True)
+    parsed = BuilderOptions(game=1, patch=patch)
     for name, command in jobs:
         try:
             source = command.open(root, parsed, data)

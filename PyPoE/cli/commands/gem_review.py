@@ -84,9 +84,7 @@ def review(args: argparse.Namespace) -> int:
     item_id = reference["Id"]
     from PyPoE.export.options import BuilderOptions
 
-    options = BuilderOptions(
-        id=(item_id,), english_file_link=False, include_gems=True, gem_inventory=True
-    )
+    options = BuilderOptions(id=(item_id,), english_file_link=False, gem_inventory=True)
     builder = BuilderCommand(ItemsParser, ItemsParser.by_id)
     source = builder.open(".", options, context)
     candidates = builder.build(source, options)

@@ -147,7 +147,6 @@ def project_gems(
         section_sources=section_sources,
         patch=context.patch,
         gem_inventory=True,
-        include_gems=True,
         store_images=False,
         english_file_link=False,
         format="template",

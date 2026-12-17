@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import NewType
 
 from PyPoE.export.options import BuilderOptions
@@ -146,9 +146,6 @@ class ItemExclusions:
                 for key, parts in patterns.items()
             },
         )
-
-    def allowing(self, classes: Collection[str]) -> ItemExclusions:
-        return replace(self, classes=self.classes.difference(classes))
 
     def matches(self, metadata_id: str, class_id: str) -> bool:
         pattern = self.patterns.get(class_id)

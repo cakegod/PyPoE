@@ -98,3 +98,12 @@ def test_sigil_shader_preserves_channels_and_input(shade, texture):
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
 def test_shared_lua_tokens_leave_independent_module_formatters_intact(module):
     assert module.markup_to_wiki("x<RED>{A\nB}y") == "x{{c|red|A}}\n{{c|red|B}}y"
+
+
+@pytest.mark.parametrize("game", [1, 2])
+def test_strip_only_client_keywords(game):
+    from PyPoE.wiki.poe1 import parser as poe1
+    from PyPoE.wiki.poe2 import parser as poe2
+
+    parser = poe1 if game == 1 else poe2
+    assert parser.strip_keywords("[Fire|Burn] [[Page|Label]] [Cold]") == "Burn [[Page|Label]] Cold"

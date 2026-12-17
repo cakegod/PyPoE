@@ -15,7 +15,6 @@ from PyPoE.wiki.selection import normalize as normalize
 
 
 class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
-    game = 1
     _exclude_prefixes = ("royale",)
     _COPY_KEYS: ColumnMap = (
         *IDENTITY,
@@ -69,7 +68,6 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
 
 
 class AlternatePassiveSkillParser(AlternatePassives, parser.BaseParser):
-    game = 1
     _COPY_KEYS: ColumnMap = (
         *IDENTITY,
         Column("AlternateTreeVersionsKey", "alternate_tree", game_id, when=bool),

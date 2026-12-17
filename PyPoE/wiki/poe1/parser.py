@@ -6,26 +6,16 @@ import os
 import re
 from collections.abc import Callable
 from functools import cached_property
-from pathlib import Path
 from typing import ClassVar
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.it import ITFileCache
-from PyPoE.game.formats.ot import OTFileCache
-from PyPoE.game.formats.translations import (
-    TranslationFile,
-    TranslationResult,
-)
-from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.formats.translations import TranslationResult
 from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.wiki.description_tags import DescriptionTags
+from PyPoE.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.parser_base import (
-    ParserPrimitives,
-    get_language,
-)
+from PyPoE.wiki.parser_base import WikiParser, get_language
 from PyPoE.wiki.poe1.inter_wiki import link_english
 from PyPoE.wiki.selection import Row
 from PyPoE.wiki.wikitext import find_template
@@ -48,31 +38,14 @@ def skill_icon_name(active: Row) -> str:
     return active["DisplayedName"]
 
 
-class BaseParser(ParserPrimitives):
+class BaseParser(WikiParser):
+    game = 1
     _constants = constants
 
-    specification: Specification
-    ot: OTFileCache
-    it: ITFileCache
-    custom: TranslationFile
-    lang: str
-
-    def __init__(
-        self,
-        base_path: str | os.PathLike[str],
-        parsed_args: BuilderOptions | None = None,
-        *,
-        context: DataContext | None = None,
-    ) -> None:
-        self.parsed_args = parsed_args
-        self.base_path = Path(base_path)
-        if context is None:
-            root = getattr(parsed_args, "data_dir", None) or resolve_data_root(poe2=False)
-            language = getattr(parsed_args, "language", None) or get_language()
-            context = DataContext(str(root), language, getattr(parsed_args, "patch", None), game=1)
-        elif context.game != 1:
-            raise ValueError("PoE 1 exporter requires a PoE 1 source")
-        self._bind(context)
+    def _source(self, options):
+        language = getattr(options, "language", None) or get_language()
+        root = getattr(options, "data_dir", None) or resolve_data_root(poe2=False)
+        return DataContext(str(root), language, getattr(options, "patch", None), game=self.game)
 
     def _export_skill_icon(
         self, active: Row, parsed_args: BuilderOptions, *, fallback: Callable[[], str]
@@ -89,14 +62,11 @@ class BaseParser(ParserPrimitives):
 
     # Format translation result
     def _format_tr(self, tr: TranslationResult) -> str:
-        return make_inter_wiki_links(self._format_lines(tr.lines))
+        return make_inter_wiki_links(super()._format_tr(tr))
 
     @cached_property
     def _tags(self) -> TagHandler:
         return TagHandler(self.rr)
-
-    def _format_description_tags(self, text: str, tag_handler: TagHandler | None = None) -> str:
-        return (tag_handler or self._tags).render(text)
 
     def _stat_markup(self, text: str, *, hidden: bool = False, veiled: str | None = None) -> str:
         if veiled is not None:
@@ -164,28 +134,13 @@ def make_inter_wiki_links(string: str) -> str:
     return link_english(string) if get_language() == "English" else string
 
 
-def strip_keywords(text: str) -> str:
-    def replace(match: re.Match[str]) -> str:
-        content = match.group(1)
-        return content.split("|", 1)[-1] if "|" in content else content
-
-    return re.sub(r"(?<!\[)\[([^\[\]]+?)\]", replace, text)
-
-
 def process_keywords(text: str) -> str:
     if "[DNT" in text or "[UNUSED" in text:
         # Don't treat these tags as keywords
         return text
 
     def replace(match: re.Match[str]) -> str:
-        content = match.group(1)
-        if "|" in content:
-            key, display = content.split("|", 1)
-        else:
-            key = content
-            display = content
-        if key == display:
-            return f"{{{{keyword|{key}}}}}"
-        return f"{{{{keyword|{key}|{display}}}}}"
+        key, _, label = match[1].partition("|")
+        return "{{keyword|" + (key if key == label else match[1]) + "}}"
 
-    return re.sub(r"(?<!\[)\[([^\[\]]+?)\]", replace, text)
+    return KEYWORD.sub(replace, text)

@@ -1,5 +1,6 @@
 """Translate client description tags into links and colours for both wikis."""
 
+import re
 from functools import cached_property, partial
 from typing import ClassVar
 
@@ -7,6 +8,13 @@ from PyPoE.game.constants.shared import WORDLISTS
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.text import TagHandler, parse_description_tags
 from PyPoE.support.diagnostics import Msg, console
+
+# Match client keywords, not already-rendered [[wiki links]].
+KEYWORD = re.compile(r"(?<!\[)\[([^\[\]]+)\](?!\])")
+
+
+def strip_keywords(text: str) -> str:
+    return KEYWORD.sub(lambda match: match[1].split("|", 1)[-1], text)
 
 
 class DescriptionTags:

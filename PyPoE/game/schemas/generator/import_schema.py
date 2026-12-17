@@ -5,13 +5,14 @@ import urllib.request
 from argparse import ArgumentParser, Namespace
 from collections import Counter
 from collections.abc import Iterator
+from itertools import groupby
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
-from PyPoE.game.schemas.fields import Alias, ColumnLayout, Specification, VirtualField
+from PyPoE.game.schemas.fields import Alias, Specification, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 from PyPoE.support.atomic import atomic_output
 
@@ -95,23 +96,7 @@ def generate(args: Namespace) -> None:
     data = _read_schema(origin)
     if not isinstance(getattr(data, "tables", None), list):
         raise ValueError(f"{origin}: expected a JSON object with a tables list.")
-    tables = sorted((t for t in data.tables if t.validFor & args.game), key=lambda t: t.name)
-    version = VERSION.POE2 if args.game == 2 else VERSION.GENERATED
-    schema = schemas.load(version=version)
-    layouts = {}
-    for table in tables:
-        name = f"{table.name}.dat"
-        if name in layouts:
-            raise ValueError(f"{name}: duplicate table definition for game {args.game}.")
-        counts: Counter[str] = Counter()
-        source = _declared_names(table)
-        columns = []
-        for column in table.columns:
-            for field in _column_names(column, counts, source):
-                source.add(field)
-                columns.append(_field(name, field, column))
-        layouts[name] = tuple(columns), _virtual_fields(table.name, source, schema)
-    text = _module(args.game, layouts)
+    text = _module(args.game, _tables(data, args.game))
     if target == Path("-"):
         print(text, end="")
         return
@@ -171,33 +156,73 @@ def _column_names(
             return fields
 
 
-def _module(
-    game: int, tables: dict[str, tuple[tuple[ColumnLayout, ...], dict[str, VirtualField]]]
-) -> str:
-    """Quote upstream text as Python literals, never as expressions."""
-    lines = [
-        '"""Generated from poe-tool-dev/dat-schema with pypoe schema generate."""',
-        "",
-        "from PyPoE.game.schemas.fields import Specification, TableSpec, VirtualField",
-        "",
-        '__all__ = ["specification"]',
-        "",
-        f"specification = Specification({game}, {{",
-    ]
-    for name, (layout, virtual) in tables.items():
-        lines.append(f"    {name!r}: TableSpec(")
-        lines.append(f"        layout={layout!r},")
-        if virtual:
-            lines.append("        virtual_fields=(")
-            for field in virtual.values():
-                args = ", ".join(f"{k}={v!r}" for k, v in field.as_dict().items() if v is not False)
-                lines.append(f"            VirtualField({args}),")
-            lines.append("        ),")
-        lines.append("    ),")
-    return "\n".join([*lines, "})", ""])
+def _tables(data: SimpleNamespace, game: int) -> dict[str, str]:
+    tables = sorted((t for t in data.tables if t.validFor & game), key=lambda t: t.name)
+    version = VERSION.POE2 if game == 2 else VERSION.GENERATED
+    schema = schemas.load(version=version)
+    layouts = {}
+    for table in tables:
+        name = f"{table.name}.dat"
+        if name in layouts:
+            raise ValueError(f"{name}: duplicate table definition for game {game}.")
+        counts: Counter[str] = Counter()
+        source = _declared_names(table)
+        columns = []
+        for column in table.columns:
+            for field in _column_names(column, counts, source):
+                source.add(field)
+                columns.append(_field(name, field, column))
+        layouts[name] = _table(columns, _virtual_fields(table.name, source, schema))
+    return layouts
 
 
-def _field(table: str, name: str, column: SimpleNamespace) -> ColumnLayout:
+def _table(columns: list[tuple], virtual: dict[str, VirtualField]) -> str:
+    """Group only consecutive fields; order determines the on-disk offsets."""
+    args = []
+    for (kind, *metadata), group in groupby(columns, key=lambda column: column[1:]):
+        names = (column[0] for column in group)
+        args.append(repr((kind, *names, *metadata)))
+    if virtual:
+        fields = []
+        for field in virtual.values():
+            flags = ", ".join(f"{k}={v!r}" for k, v in field.as_dict().items() if v is not False)
+            fields.append(f"VirtualField({flags}),")
+        args.append(f"virtual_fields=({''.join(fields)})")
+    return f"table({', '.join(args)})"
+
+
+def _module(game: int | None, tables: dict[str, str], *, shared: bool = False) -> str:
+    """Standalone candidates contain every table. The bundled pair shares a factory."""
+    body = "{\n" + "".join(f"    {name!r}: {table},\n" for name, table in tables.items()) + "}"
+    header = '"""Generated from poe-tool-dev/dat-schema."""\n\n'
+    imports = "from PyPoE.game.schemas.fields import "
+    if game is None:
+        return (
+            header + imports + f"VirtualField, table\n\ndef shared_tables():\n    return {body}\n"
+        )
+    header += imports + "Specification, VirtualField, table\n"
+    if shared:
+        header += "from .shared import shared_tables\n\n"
+        header += f"_tables = shared_tables() | {body}\n"
+        body = "sorted(_tables.items())"
+    return (
+        header + f'\n__all__ = ["specification"]\n\nspecification = Specification({game}, {body})\n'
+    )
+
+
+def bundled_modules(source: str) -> dict[str, str]:
+    """Generate both games together from one upstream file without sharing mutable fields."""
+    data = _read_schema(source)
+    first, second = _tables(data, 1), _tables(data, 2)
+    common = {k: v for k, v in first.items() if second.get(k) == v}
+    modules = {"shared.py": _module(None, common)}
+    for game, tables in enumerate((first, second), 1):
+        unique = {k: v for k, v in tables.items() if k not in common}
+        modules[f"poe{game}.py"] = _module(game, unique, shared=True)
+    return modules
+
+
+def _field(table: str, name: str, column: SimpleNamespace) -> tuple:
     if column.type == "array":
         field_type = "ref|list|byte"
     else:

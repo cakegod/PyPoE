@@ -34,6 +34,7 @@ __all__ = [
     "VirtualField",
     "Zip",
     "is_list_field_type",
+    "table",
 ]
 
 FieldType: TypeAlias = str
@@ -151,7 +152,12 @@ class Specification(dict[FieldKey, "TableSpec"]):
         return {name: table.as_dict() for name, table in self.items()}
 
 
-ColumnLayout: TypeAlias = tuple[str, str] | tuple[str, str, dict]
+ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], dict]
+
+
+def table(*layout: ColumnLayout, virtual_fields: Sequence["VirtualField"] = ()) -> "TableSpec":
+    """Columns in disk order: (type, name, ...[, metadata])."""
+    return TableSpec(virtual_fields=virtual_fields, layout=layout)
 
 
 class TableSpec:
@@ -189,13 +195,20 @@ class TableSpec:
 
     @cached_property
     def fields(self) -> dict[str, "Field"]:
-        """Generated layouts store (name, type[, metadata]) in physical order."""
-        return self._named(
-            Field(column[1], name=column[0], **column[2])
-            if len(column) == 3
-            else Field(column[1], name=column[0])
-            for column in self._layout
-        )
+        return self._named(self._expand())
+
+    def _expand(self) -> Iterable["Field"]:
+        for kind, *names in self._layout:
+            options = {}
+            if names and isinstance(metadata := names[-1], dict):
+                options = metadata
+                names.pop()
+            if not names or not isinstance(kind, str):
+                raise ValueError("Every column group needs a type and at least one name")
+            for name in names:
+                if not isinstance(name, str):
+                    raise ValueError("Column metadata must follow the names")
+                yield Field(kind, name=name, **options)
 
     # Most tables in a loaded schema are never opened. Derive their ordered
     # column sets only on demand, keeping each view independent of edits to others.

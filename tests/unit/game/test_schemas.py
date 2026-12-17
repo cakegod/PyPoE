@@ -76,10 +76,17 @@ def test_virtual_column_views_are_independent_and_keep_disk_order():
 
 
 def test_generated_layout_is_lazy_and_caches_the_same_fields():
-    table = TableSpec(layout=(("Id", "int", {"unique": True}), ("Name", "ref|string")))
+    table = TableSpec(layout=(("int", "Id", {"unique": True}), ("ref|string", "Name")))
     assert "fields" not in vars(table)
     assert list(table.columns_unique) == ["Id"]
     assert table.fields["Id"] is table.fields["Id"]
     assert list(table.fields) == ["Id", "Name"]
     with pytest.raises(ValueError, match="unique"):
-        TableSpec(layout=(("A", "int"), ("A", "int"))).as_dict()
+        TableSpec(layout=(("int", "A", "A"),)).as_dict()
+
+
+def test_shared_layouts_have_independent_mutable_fields():
+    first = load()["AbyssObjects.dat"]
+    second = load(version=VERSION.POE2)["AbyssObjects.dat"]
+    assert first.as_dict() == second.as_dict()
+    assert first.fields["Id"] is not second.fields["Id"]

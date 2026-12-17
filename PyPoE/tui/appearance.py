@@ -14,34 +14,22 @@ ScreenResult = TypeVar("ScreenResult")
 class AppearanceScreen(Screen[ScreenResult]):
     """Refresh screen chrome and content after a Settings appearance change."""
 
-    icons: str
-    theme: str
     header: HeaderLine
     status: StatusLine
 
-    def remember_appearance(self) -> None:
-        self.icons = icon_style()
-        self.theme = self.app.theme
-
-    def appearance_changed(self) -> bool:
-        if self.icons == icon_style() and self.theme == self.app.theme:
-            return False
-        self.remember_appearance()
-        return True
-
-    def refresh_chrome(self) -> None:
-        self.header.refresh_icon()
-        self.status.refresh()
-
-    def refresh_appearance(self) -> None:
-        """Rebuild content that depends on icons or theme."""
-
-    def refresh_appearance_if_changed(self) -> bool:
-        if not self.is_mounted or not self.appearance_changed():
-            return False
-        self.refresh_chrome()
-        self.refresh_appearance()
-        return True
+    def on_mount(self) -> None:
+        self._appearance = icon_style(), self.app.theme
 
     def on_screen_resume(self) -> None:
-        self.refresh_appearance_if_changed()
+        if not self.is_mounted:
+            return
+        current = icon_style(), self.app.theme
+        changed = current != self._appearance
+        if changed:
+            self._appearance = current
+            self.header.refresh_icon()
+            self.status.refresh()
+        self.resumed(changed)
+
+    def resumed(self, appearance_changed: bool) -> None:
+        """Refresh any screen-specific content once after returning from another screen."""

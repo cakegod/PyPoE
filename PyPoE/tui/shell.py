@@ -308,11 +308,7 @@ class Shell(TerminalApp):
         self.navigate(key)
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if (
-            event.option_list is self.home
-            and self.screen is self.home.screen
-            and event.option is self.home.highlighted_option
-        ):
+        if self.home.accepts(event):
             self.open_home(event.option.id)
 
     def action_context_help(self) -> None:

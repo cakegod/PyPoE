@@ -25,13 +25,12 @@ from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ChoiceList, matches_query
 from PyPoE.tui.chrome import (
-    CommandLabel,
     HeaderLine,
     navigation_label,
     resource_label,
     semantic_color,
 )
-from PyPoE.tui.controls import Confirm, Document, Matches
+from PyPoE.tui.controls import Confirm, Document, Matches, command_option
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
@@ -213,22 +212,20 @@ class Browser(AppearanceScreen[None]):
         self.watch(self.details, "virtual_size", self.preview_keys, init=False)
         self.reload()
 
-    def on_screen_resume(self) -> None:
+    def resumed(self, appearance_changed: bool) -> None:
         if not self.generation:
             return
         if self.source != self.app.session.source:
             self.remember()
             self.reload(position=self.app.session.positions[self.key])
             return
-        super().on_screen_resume()
+        if appearance_changed:
+            selected = self.matches.highlighted
+            self.matches.set_options(map(self.option_for, self.filtered))
+            self.matches.highlighted = selected
+            self.matches.call_after_refresh(self.matches.scroll_to_highlight)
+            self.commands.clear()
         self.refresh_actions()
-
-    def refresh_appearance(self) -> None:
-        selected = self.matches.highlighted
-        self.matches.set_options(map(self.option_for, self.filtered))
-        self.matches.highlighted = selected
-        self.matches.call_after_refresh(self.matches.scroll_to_highlight)
-        self.commands.clear()
 
     def reload(self, *, position: tuple[str, int] | None = None) -> None:
         if self.generation and self.source == self.app.session.source:
@@ -237,7 +234,6 @@ class Browser(AppearanceScreen[None]):
             if self.app.gems:
                 self.app.gems.invalidate()
         self.generation += 1
-        self.remember_appearance()
         self.show_results()
         self.rows.clear()
         self.loaded = False
@@ -530,23 +526,16 @@ class Browser(AppearanceScreen[None]):
             self.retry()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if (
-            not self.is_active
-            or not event.option_list.display
-            or self.app.session.source != self.source
-        ):
+        if self.app.session.source != self.source:
             return
-        if event.option_list is self.actions:
-            if event.option is self.actions.highlighted_option:
-                self.choose_action(event.option_id)
-            return
-        if event.option is not self.matches.highlighted_option:
-            return
-        if self.loaded:
-            self.open_preview()
-        else:
-            self.submitted = True
-            self.show_loading()
+        if self.actions.accepts(event):
+            self.choose_action(event.option_id)
+        elif self.matches.accepts(event):
+            if self.loaded:
+                self.open_preview()
+            else:
+                self.submitted = True
+                self.show_loading()
 
     def show_results(self) -> None:
         self.matches.display = self.search.display = True
@@ -760,9 +749,7 @@ class Browser(AppearanceScreen[None]):
             if commands != self.commands:
                 self.commands = commands
                 options = [
-                    Option(
-                        CommandLabel("external" if c.key == "wiki" else c.key, c.label), id=c.key
-                    )
+                    command_option(c.key, c.label, "external" if c.key == "wiki" else c.key)
                     for c in commands
                 ]
                 self.actions.populate(options, "Actions")

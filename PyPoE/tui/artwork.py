@@ -17,8 +17,8 @@ from PyPoE.cli.arguments import single_value
 from PyPoE.cli.contract import local_path, release_preview
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import LocalPath
-from PyPoE.tui.chrome import CommandLabel, HeaderLine
-from PyPoE.tui.controls import Matches, SingleInput
+from PyPoE.tui.chrome import HeaderLine
+from PyPoE.tui.controls import Matches, SingleInput, command_option
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import plain_text
 from PyPoE.tui.review import ReviewScreen
@@ -120,10 +120,7 @@ class Artwork(AppearanceScreen):
         self.keys = KeyBar("Esc Back", id="keys")
         yield self.keys
 
-    def on_screen_resume(self):
-        super().on_screen_resume()
-        if not self.is_mounted:
-            return
+    def resumed(self, appearance_changed: bool) -> None:
         if not self.app.session.offline:
             self.refresh_actions()
         if (
@@ -136,7 +133,6 @@ class Artwork(AppearanceScreen):
             self.call_after_refresh(self.action_check)
 
     def on_mount(self):
-        self.remember_appearance()
         self.refresh_actions()
         if self.proposed:
             # The originating action already named the scope and online read.
@@ -178,7 +174,7 @@ class Artwork(AppearanceScreen):
 
     @staticmethod
     def _retry_option() -> Option:
-        return Option(CommandLabel("run", "Retry artwork check online"), id="check")
+        return command_option("check", "Retry artwork check online", "run")
 
     def refresh_actions(self):
         session = self.app.session
@@ -191,14 +187,14 @@ class Artwork(AppearanceScreen):
             current = self.controls.highlighted_option
             self.controls.set_options(
                 [
-                    Option(CommandLabel("run", session.artwork_action), id="check"),
-                    Option(CommandLabel("folder", "Open saved artwork…"), id="open"),
+                    command_option("check", session.artwork_action, "run"),
+                    command_option("open", "Open saved artwork…", "folder"),
                 ]
             )
             self.controls.restore(current.id if current else "check")
 
     def on_option_list_option_selected(self, event):
-        if self.busy or not self.is_active or event.option is not self.controls.highlighted_option:
+        if self.busy or not self.controls.accepts(event):
             return
         if event.option_id == "open":
             self.action_open()

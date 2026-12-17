@@ -19,8 +19,15 @@ from PyPoE.cli.contract import ReleasePreview, release_verify
 from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, semantic_color
-from PyPoE.tui.controls import Confirm, DiscardMarks, MarkableMatches, Matches, ReviewActions
+from PyPoE.tui.chrome import HeaderLine, NavigationLabel, semantic_color
+from PyPoE.tui.controls import (
+    Confirm,
+    DiscardMarks,
+    MarkableMatches,
+    Matches,
+    ReviewActions,
+    command_option,
+)
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import _literal
@@ -444,21 +451,15 @@ class ReviewScreen(AppearanceScreen[None]):
 
     def on_mount(self) -> None:
         self.bundle_policy = self.app.session.artwork_download
-        self.remember_appearance()
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
             self.batch_actions.focus()
 
-    def refresh_appearance(self) -> None:
-        self.action_page(0, index=self.results.highlighted or 0)
-
-    def on_screen_resume(self) -> None:
-        if (
-            self.is_mounted
-            and not self.refresh_appearance_if_changed()
-            and (self.bundle_policy != self.app.session.artwork_download)
-        ):
+    def resumed(self, appearance_changed: bool) -> None:
+        if appearance_changed:
+            self.action_page(0, index=self.results.highlighted or 0)
+        elif self.bundle_policy != self.app.session.artwork_download:
             self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False
@@ -875,7 +876,7 @@ class ReviewScreen(AppearanceScreen[None]):
         actions: list[Option | None] = []
 
         def add(key: str, label: str) -> None:
-            actions.append(Option(CommandLabel(key, label), id=key))
+            actions.append(command_option(key, label))
 
         if self.publication or (not self.remaining and not self.problems):
             add("back", "Back to review" if self.outcomes is not None else "Done")
@@ -974,30 +975,29 @@ class ReviewScreen(AppearanceScreen[None]):
                 self.app.check_artwork(decisions, self.review.report["build"])
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if not self.is_active or self.app.write_task:
+        if self.app.write_task:
             return
-        if event.option_list is self.batch_actions:
-            if event.option is self.batch_actions.highlighted_option:
-                if event.option_id == "back":
-                    self.action_back()
-                elif event.option_id == "files":
-                    self.action_files()
-                elif event.option_id == "show":
-                    self.reveal_hidden()
-                elif event.option_id in {"warnings", "all"}:
-                    self.switch(event.option_id)
-                elif event.option_id == "toggle":
-                    self.action_mark_filtered()
-                elif event.option_id == "artwork":
-                    self.action_artwork()
-                elif event.option_id == "verify":
-                    self.confirm_verify()
-                elif event.option_id == "resume":
-                    self.resume_review()
-                elif event.option_id in {"save", "publish"}:
-                    self.start_selection(publish=event.option_id == "publish")
+        if self.batch_actions.accepts(event):
+            if event.option_id == "back":
+                self.action_back()
+            elif event.option_id == "files":
+                self.action_files()
+            elif event.option_id == "show":
+                self.reveal_hidden()
+            elif event.option_id in {"warnings", "all"}:
+                self.switch(event.option_id)
+            elif event.option_id == "toggle":
+                self.action_mark_filtered()
+            elif event.option_id == "artwork":
+                self.action_artwork()
+            elif event.option_id == "verify":
+                self.confirm_verify()
+            elif event.option_id == "resume":
+                self.resume_review()
+            elif event.option_id in {"save", "publish"}:
+                self.start_selection(publish=event.option_id == "publish")
             return
-        if event.option is not self.results.highlighted_option:
+        if not self.results.accepts(event):
             return
         entry = self.entries[self.start + event.option_index]
         outcome = row_glyph(self.display_status(entry)) if self.outcomes is not None else ""

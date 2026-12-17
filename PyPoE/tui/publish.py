@@ -133,7 +133,7 @@ class SharedIconPicker(ModalScreen[None]):
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         event.stop()
-        if event.option is self.actions.highlighted_option:
+        if self.actions.accepts(event):
             self.choose(self.groups[self.index][1][event.option_index])
 
     def choose(self, value: str) -> None:
@@ -256,12 +256,7 @@ class PublishBatch(ModalScreen[None]):
         self.actions.offer(publish_label(self.changes))
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if (
-            not self.is_active
-            or not usable(self.app.size)
-            or self.app.write_task
-            or event.option is not self.actions.highlighted_option
-        ):
+        if self.app.write_task or not usable(self.app.size) or not self.actions.accepts(event):
             return
         if self.publisher and event.option_index == 1:
             self.action_publish()

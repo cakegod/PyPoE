@@ -172,7 +172,7 @@ class SaveNew(ModalScreen[None]):
 
     def on_option_list_option_selected(self, event: Confirmation.OptionSelected) -> None:
         event.stop()
-        if self._phase != "review" or event.option is not self.confirmation.highlighted_option:
+        if self._phase != "review" or not self.confirmation.accepts(event):
             return
         if event.option_id == "confirm":
             self.action_confirm()

@@ -18,14 +18,13 @@ from PyPoE.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, SERIES_TOPIC
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu, Choices, LocalPath, ranked_choices
 from PyPoE.tui.chrome import (
-    CommandLabel,
     HeaderLine,
     NavigationLabel,
     destination_kind,
     navigation_label,
     topic_kind,
 )
-from PyPoE.tui.controls import Confirm, Matches
+from PyPoE.tui.controls import Confirm, Matches, command_option
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import _literal
@@ -195,7 +194,6 @@ class WikiUpdates(Choices):
         }.get(section, self.heading)
 
     def on_mount(self) -> None:
-        super().on_mount()
         if self.section == "compare" and self.app.restoring_reader:
             self.watch(self.app, "restoring_reader", self.refresh_choices, init=False)
 
@@ -268,11 +266,8 @@ class WikiUpdates(Choices):
         self.info.update(plain_text(context))
         self.render_choices(rows, "Choose a topic" if section and section != "modules" else "")
 
-    def on_screen_resume(self) -> None:
-        if hasattr(self, "actions"):
-            if self.is_mounted and self.appearance_changed():
-                self.refresh_chrome()
-            self.refresh_choices()
+    def resumed(self, appearance_changed: bool) -> None:
+        self.refresh_choices()
 
     def choose(self, key: str) -> None:
         open_wiki(self.app, key, self)
@@ -398,7 +393,6 @@ class WikiTask(AppearanceScreen[str | None]):
         return folder
 
     def on_mount(self) -> None:
-        self.remember_appearance()
         self.refresh_mode()
         if (
             self.direct
@@ -407,22 +401,14 @@ class WikiTask(AppearanceScreen[str | None]):
         ):
             self.action_start()
 
-    def refresh_appearance(self) -> None:
-        current = self.actions.highlighted_option
-        self.refresh_mode(current.id if current and current.id else "run")
-
-    def on_screen_resume(self) -> None:
-        if not self.is_mounted or self.busy:
-            return
+    def resumed(self, appearance_changed: bool) -> None:
         source = self.app.session.source
-        if source.game != self.source.game:
+        if self.busy or source.game != self.source.game:
             return
-        changed_source = self.source.language != source.language
-        appearance = self.appearance_changed()
-        if changed_source or appearance:
+        if appearance_changed or self.source.language != source.language:
             self.source = source
-            self.refresh_chrome()
-            self.refresh_appearance()
+            current = self.actions.highlighted_option
+            self.refresh_mode(current.id if current and current.id else "run")
 
     def on_resize(self) -> None:
         self.update_header()
@@ -500,15 +486,15 @@ class WikiTask(AppearanceScreen[str | None]):
         self.update_header()
         rows: list[Option | None] = []
         self.enter_hints: dict[str, str] = {}
+        width = 12 if self.export else 19
         verb = "Save drafts" if self.export else "Compare"
 
-        def field(key: str, kind: str, name: str, value: str, action: str) -> Option:
+        def field(key: str, kind: str, name: str, value: str, action: str) -> None:
             self.enter_hints[key] = action
-            return Option(
-                navigation_label(kind, name.ljust(12 if self.export else 19), plain_text(value)),
-                id=key,
-            )
+            label = navigation_label(kind, name.ljust(width), plain_text(value))
+            rows.append(Option(label, id=key))
 
+        ready = self.has_data()
         missing_copy = False
         if self.export:
             info = f"{self.language} · No wiki access"
@@ -516,12 +502,10 @@ class WikiTask(AppearanceScreen[str | None]):
                 info += " · " + FORMATS[self.formats[0]]
             else:
                 current, other = self.formats
-                rows.append(
-                    field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
-                )
+                field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
             if self.topic == "passive" and self.source.game == 1:
                 tree = "Alternate" if self.alternate else "Regular"
-                rows.append(field("tree", "switch", "Tree", tree, "Switch tree"))
+                field("tree", "switch", "Tree", tree, "Switch tree")
         else:
             info = "English · No wiki edits"
             if self.live:
@@ -535,60 +519,48 @@ class WikiTask(AppearanceScreen[str | None]):
             if self.reviewed:
                 info = f"{source} · {info}"
             else:
-                rows.append(
-                    field(
-                        "copies",
-                        "live" if self.live else "copies",
-                        "Source",
-                        source,
-                        "Choose source" if missing_copy else "Change source",
-                    )
+                field(
+                    "copies",
+                    "live" if self.live else "copies",
+                    "Source",
+                    source,
+                    "Choose source" if missing_copy else "Change source",
                 )
             if not missing_copy:
                 info += "\n" + self.matching_note()
             if self.matching_mode:
-                rows.append(
-                    field(
-                        "discovery",
-                        "switch",
-                        "Article matching",
-                        self.matching_mode.capitalize(),
-                        "Change matching",
-                    )
+                field(
+                    "discovery",
+                    "switch",
+                    "Article matching",
+                    self.matching_mode.capitalize(),
+                    "Change matching",
                 )
             if self.live_items and self.source.game == 2:
-                rows.append(
-                    field(
-                        "seed",
-                        "edit",
-                        "Wiki XML dump",
-                        self.seed_dump.name if self.seed_dump else "Optional",
-                        "Clear dump" if self.seed_dump else "Choose dump",
-                    )
+                field(
+                    "seed",
+                    "edit",
+                    "Wiki XML dump",
+                    self.seed_dump.name if self.seed_dump else "Optional",
+                    "Clear dump" if self.seed_dump else "Choose dump",
                 )
             if self.topic == "module" and not self.reviewed:
-                rows.append(
-                    field(
-                        "module",
-                        "module",
-                        "Lua group",
-                        module_label(self.module) if self.module else "All groups",
-                        "Choose group",
-                    )
-                )
-            rows.append(
                 field(
-                    "create",
-                    "on" if self.create else "off",
-                    "Include new pages",
-                    "On" if self.create else "Off",
-                    "Toggle",
+                    "module",
+                    "module",
+                    "Lua group",
+                    module_label(self.module) if self.module else "All groups",
+                    "Choose group",
                 )
+            field(
+                "create",
+                "on" if self.create else "off",
+                "Include new pages",
+                "On" if self.create else "Off",
+                "Toggle",
             )
-        if self.topic in SERIES_TOPICS and not self.reviewed and self.has_data():
-            rows.append(
-                field("series", "area", "Map series", self.series_id or "Latest", "Choose series")
-            )
+        if self.topic in SERIES_TOPICS and not self.reviewed and ready:
+            field("series", "area", "Map series", self.series_id or "Latest", "Choose series")
         self.info.update(plain_text(info))
         cwd = Path.cwd()
         path = (
@@ -596,19 +568,17 @@ class WikiTask(AppearanceScreen[str | None]):
             if self.output.is_relative_to(cwd)
             else str(self.output)
         )
-        rows.append(
-            field(
-                "folder",
-                "edit",
-                "New folder" if self.export else "Reports folder",
-                path if len(path) <= 36 else "…/" + path[-32:].lstrip("/"),
-                "Edit path",
-            )
+        field(
+            "folder",
+            "edit",
+            "New folder" if self.export else "Reports folder",
+            path if len(path) <= 36 else "…/" + path[-32:].lstrip("/"),
+            "Edit path",
         )
-        rows.append(field("details", "info", "Details", "Full paths", "Show details"))
+        field("details", "info", "Details", "Full paths", "Show details")
         message = ""
         action = "run"
-        if not self.has_data():
+        if not ready:
             action = "data"
             verb = "Game data"
             message = (
@@ -625,7 +595,7 @@ class WikiTask(AppearanceScreen[str | None]):
             self.enter_hints[action] = verb
             icon = action if link else "save" if self.export else "run"
             rows.append(None)
-            rows.append(Option(CommandLabel(icon, verb), id=action))
+            rows.append(command_option(action, verb, icon))
         self.status.display = bool(message)
         self.status.show(message, "warning" if link else "info")
         self.actions.set_options(rows)
@@ -664,20 +634,15 @@ class WikiTask(AppearanceScreen[str | None]):
         self.refresh_mode()
 
     def update_keys(self) -> None:
-        if self.busy:
-            self.row_actions.update("")
-            return
         option = self.actions.highlighted_option
-        if option is None or option.id not in self.enter_hints:
-            self.row_actions.update("")
-            return
-        self.row_actions.update(f"Enter {self.enter_hints[option.id]}")
+        hint = self.enter_hints.get(option.id) if option and option.id and not self.busy else None
+        self.row_actions.update(f"Enter {hint}" if hint else "")
 
     def on_option_list_option_highlighted(self) -> None:
         self.update_keys()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if self.busy or not self.is_active or event.option is not self.actions.highlighted_option:
+        if self.busy or not self.actions.accepts(event):
             return
         key = event.option.id
         if key == "run":

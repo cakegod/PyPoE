@@ -13,8 +13,8 @@ from textual.widgets import Input
 from textual.widgets.option_list import Option
 
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
-from PyPoE.tui.controls import Confirm, Matches
+from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.controls import Confirm, Matches, command_option
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.readout import plain_text
 from PyPoE.tui.session import ReaderLogin
@@ -118,20 +118,20 @@ class ReaderSetup(ModalScreen[bool]):
                 rights.append("Create pages")
             self.status.show(plain_text(f"{current.user} · {' · '.join(rights)}"))
             options = [
-                Option(CommandLabel("back", "Done"), id="back"),
-                Option(CommandLabel("switch", "Switch account…"), id="switch"),
-                Option(CommandLabel("back", "Sign out"), id="anonymous"),
+                command_option("back", "Done"),
+                command_option("switch", "Switch account…"),
+                command_option("anonymous", "Sign out", "back"),
             ]
         elif self.saved_user:
             self.status.show(plain_text(f"Saved account: {self.saved_user}"))
             options = [
-                Option(CommandLabel("live", "Sign in…"), id="reuse"),
-                Option(CommandLabel("switch", "Use another account…"), id="switch"),
+                command_option("reuse", "Sign in…", "live"),
+                command_option("switch", "Use another account…"),
             ]
         else:
             self.show_form()
             return
-        options.append(Option(CommandLabel("settings", "Manage saved login…"), id="manage"))
+        options.append(command_option("manage", "Manage saved login…", "settings"))
         self.actions.set_options(options)
         self.actions.highlighted = 0
         self.actions.focus()
@@ -142,26 +142,18 @@ class ReaderSetup(ModalScreen[bool]):
         self.user.display = self.password.display = True
         self.status.show("Use a generated Bot Password. Editing requires edit rights.")
         options = [
-            Option(CommandLabel("live", "Sign in…"), id="session"),
+            command_option("session", "Sign in…", "live"),
             Option(self.remember_label(), id="remember"),
         ]
         for role in ("BOT", "READ"):
-            if user := os.getenv(f"{self.site.env}_{role}_USER"):
-                if os.getenv(f"{self.site.env}_{role}_PASSWORD"):
-                    options.append(
-                        Option(
-                            CommandLabel(
-                                "reader", plain_text(f"Use {user} · {self.site.env}_{role}…")
-                            ),
-                            id=role,
-                        )
-                    )
-        options.extend(
-            [
-                Option(CommandLabel("external", "Create Bot Password in browser…"), id="create"),
-                Option(CommandLabel("back", "Cancel"), id="back"),
-            ]
-        )
+            prefix = f"{self.site.env}_{role}"
+            user = os.getenv(f"{prefix}_USER")
+            if user and os.getenv(f"{prefix}_PASSWORD"):
+                options.append(
+                    command_option(role, plain_text(f"Use {user} · {prefix}…"), "reader")
+                )
+        options.append(command_option("create", "Create Bot Password in browser…", "external"))
+        options.append(command_option("back", "Cancel"))
         self.actions.set_options(options)
         self.actions.highlighted = 0
         self.user.focus()
@@ -221,7 +213,7 @@ class ReaderSetup(ModalScreen[bool]):
         event.stop()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.busy or not self.is_active or event.option is not self.actions.highlighted_option:
+        if self.busy or not self.actions.accepts(event):
             return
         if event.option_id == "session":
             self.submit(False, save=self.remember)

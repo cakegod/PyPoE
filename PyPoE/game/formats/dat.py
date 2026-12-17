@@ -27,6 +27,7 @@ from typing import (
     Union,
     cast,
 )
+from weakref import WeakKeyDictionary
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
@@ -146,8 +147,15 @@ class _RowPlan(NamedTuple):
     aliases: Mapping[str, str]
 
 
-@lru_cache(maxsize=256)
+# Keep both pointer widths for as long as their schema is in use. A bounded
+# global LRU evicts every plan between consecutive full catalogue scans.
+_PLANS: WeakKeyDictionary[TableSpec, dict[bool, _RowPlan]] = WeakKeyDictionary()
+
+
 def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
+    plans = _PLANS.setdefault(table, {})
+    if x64 in plans:
+        return plans[x64]
     columns = []
     formats = []
     nullable = []
@@ -169,13 +177,14 @@ def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
         position = end
         offset += cell.layout.size
 
-    return _RowPlan(
+    plans[x64] = _RowPlan(
         struct.Struct("<" + "".join(formats)),
         tuple(columns),
         tuple(slot for slot in columns if slot.cast.kind is not CastType.VALUE),
         tuple(nullable),
         MappingProxyType(table.aliases(file_name)),
     )
+    return plans[x64]
 
 
 class ColumnInfo(TypedDict):

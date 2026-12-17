@@ -2,6 +2,8 @@ import json
 import sqlite3
 from contextlib import closing
 
+import pytest
+
 from PyPoE.cli import gem_cache
 from PyPoE.game.storage.bundle import Index
 
@@ -37,15 +39,46 @@ def test_fingerprint_tracks_client_and_exporter(tmp_path, monkeypatch):
     (tmp_path / "manifest.json").write_text(
         json.dumps(
             {"patch": version, "tables": {}, "files": {Index.PATH: {"size": 5, "sha256": "0" * 64}}}
-        )
+        ),
+        encoding="utf-8",
     )
     initial = fingerprint()
     assert initial and initial != gem_cache.fingerprint(tmp_path, version, "French")
-    (source / "code.py").touch()
+    (source / "unrelated.py").touch()
+    assert fingerprint() == initial
+    critical = source / "wiki/poe2/gems/projection.py"
+    critical.parent.mkdir(parents=True)
+    critical.write_text("first", encoding="utf-8")
     changed = fingerprint()
     assert changed and changed != initial
+    critical.write_text("second", encoding="utf-8")
+    edited = fingerprint()
+    assert edited and edited != changed
+    critical.unlink()
+    assert fingerprint() != edited
+    critical.symlink_to(tmp_path / "outside.py")
+    assert fingerprint() is None
     index.write_bytes(b"new index")
-    assert changed != fingerprint()
+    assert edited != fingerprint()
+
+
+def test_exporter_stamp_ignores_unrelated_files_and_rejects_links(tmp_path):
+    root = tmp_path / "pkg"
+    root.mkdir()
+    initial = gem_cache.exporter_stamp(root)
+    (root / "unrelated.py").touch()
+    assert gem_cache.exporter_stamp(root) == initial
+    critical = root / "wiki/poe2/gems/projection.py"
+    critical.parent.mkdir(parents=True)
+    critical.write_text("first", encoding="utf-8")
+    changed = gem_cache.exporter_stamp(root)
+    assert changed != initial
+    critical.write_text("second", encoding="utf-8")
+    assert gem_cache.exporter_stamp(root) != changed
+    critical.unlink()
+    critical.symlink_to(tmp_path / "outside.py")
+    with pytest.raises(OSError, match="linked"):
+        gem_cache.exporter_stamp(root)
 
 
 def test_offline_text_export_matches_printed_gem(tmp_path, monkeypatch, capsys):

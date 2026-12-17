@@ -86,7 +86,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
     output = args.output_dir
     if output and (output.exists() or output.is_symlink()):
         raise ValueError(f"Gem output already exists: {output}")
-    if target:
+    if target and getattr(args, "all", False):
         require_new(target)
     root, args.patch = gem_source(args)
     language = read_language(args)
@@ -95,6 +95,8 @@ def export_gem_package(args: argparse.Namespace) -> int:
         query = gem_cache.query_key(args.gem, args.effect)
         version = gem_cache.fingerprint(root, args.patch.value, language)
         if cached := gem_cache.read(root, version, query):
+            if target:
+                require_new(target)
             write_output(cached, target, overwrite=False)
             return 0
     from PyPoE.wiki.poe2.items import ItemsParser
@@ -125,7 +127,13 @@ def export_gem_package(args: argparse.Namespace) -> int:
         command = BuilderCommand(ItemsParser, ItemsParser.export)
         source = command.open(".", options, context)
         reviews: list[str] = []
-        base, selected = build_gem_drafts(command, source, options, on_review=reviews.append)
+        base, selected = build_gem_drafts(
+            command,
+            source,
+            options,
+            on_review=reviews.append,
+            before_render=(lambda: require_new(target)) if target else None,
+        )
         for message in reviews:
             review(message)
         if temp is None:

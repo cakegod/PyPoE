@@ -5,10 +5,11 @@ import brotli
 import pytest
 from PIL import Image
 
+from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.images import GemShadeConstants, _shade_gem, crop_icon, decode_dds
-from PyPoE.wiki.parser_base import ParserPrimitives
+from PyPoE.wiki.poe1.parser import BaseParser
 
 
 def _dds(image, pixel_format=None):
@@ -88,8 +89,8 @@ def test_image_export_converts_each_storage_type(storage, tmp_path):
         (tmp_path / "texture.dds").write_bytes(contents)
         contents = b"*texture.dds"
 
-    parser = ParserPrimitives()
-    parser.file_system = FileSystem(str(tmp_path))
+    context = DataContext(str(tmp_path), Language("English"), game=1)
+    parser = BaseParser(tmp_path, context=context)
     parser._write_dds(contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(tmp_path / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()

@@ -13,7 +13,6 @@ from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.formats.translation_quantifiers import install_data_dependant_quantifiers
 from PyPoE.game.formats.translations import (
     TranslationFileCache,
-    get_custom_translation_file,
     use_translation_quantifiers,
 )
 from PyPoE.game.schemas import load, load_for_poe2_patch
@@ -137,10 +136,6 @@ class DataContext:
     @cached_property
     def it(self):
         return ITFileCache(path_or_file_system=self.file_system)
-
-    @cached_property
-    def custom(self):
-        return get_custom_translation_file(sequel=self.game)
 
     @cached_property
     def keywords(self):

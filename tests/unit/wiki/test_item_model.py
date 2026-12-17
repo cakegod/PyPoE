@@ -2,36 +2,39 @@
 
 import pytest
 
+from PyPoE.export.context import DataContext
+from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.poe1.items import ItemsParser as Poe1
 from PyPoE.wiki.poe2.items import ItemsParser as Poe2
 
 
-class Definitions(dict):
-    def get_file(self, name):
-        if name not in self:
-            raise FileNotFoundError(name)
-        return f'version 1\nextends "nothing"\nBase\n{{\n tag = "{self[name]}"\n}}\n'.encode(
-            "utf-16"
-        )
+def definition(path, tag):
+    path.write_text(
+        f'version 1\nextends "nothing"\nBase\n{{\n tag = "{tag}"\n}}\n', encoding="utf-16"
+    )
 
 
 @pytest.fixture(params=[Poe1, Poe2])
-def parser(request):
+def parser(request, tmp_path):
+    definition(tmp_path / "Base.it", "shared")
+    definition(tmp_path / "Child.it", "specific")
     builder = object.__new__(request.param)
-    builder.file_system = Definitions({"Base.it": "shared", "Child.it": "specific"})
+    builder.data_context = DataContext(str(tmp_path), Language("English"), game=builder.game)
+    builder.file_system = builder.data_context.file_system
     return builder
 
 
-def test_base_cache_is_per_path_and_retries_missing_files(parser):
-    base = parser._load_base_it("Base")
+def test_base_cache_is_per_path_and_retries_missing_files(parser, tmp_path):
+    base = parser._definition("Base", inherited=True)
     with pytest.raises(FileNotFoundError):
-        parser._load_base_it("Other")
-    parser.file_system["Other.it"] = "another"
-    other = parser._load_base_it("Other")
-    parser.file_system.clear()
+        parser._definition("Other", inherited=True)
+    definition(tmp_path / "Other.it", "another")
+    other = parser._definition("Other", inherited=True)
+    (tmp_path / "Base.it").unlink()
+    (tmp_path / "Other.it").unlink()
     assert base is not other
-    assert parser._load_base_it("Base") is base
-    assert parser._load_base_it("Other") is other
+    assert parser._definition("Base", inherited=True) is base
+    assert parser._definition("Other", inherited=True) is other
 
 
 def test_child_does_not_change_inherited_fields(parser):

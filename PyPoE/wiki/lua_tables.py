@@ -15,7 +15,7 @@ OT_NAMES = ("Character", "Monster")
 def ot_stats(builder, name: str) -> list[dict[str, object]]:
     """Only nonzero object-template stats have a translation in the module."""
     stats = []
-    for stat, value in builder.ot[f"Metadata/{name}s/{name}.ot"]["Stats"].items():
+    for stat, value in builder.data_context.ot[f"Metadata/{name}s/{name}.ot"]["Stats"].items():
         if value == 0:
             continue
         translation = builder.tc["stat_descriptions.csd"].get_translation(

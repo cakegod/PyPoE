@@ -1,5 +1,7 @@
 """Installation discovery without requiring an installed game or a Windows host."""
 
+import hashlib
+
 from PyPoE.game import installation
 from PyPoE.game.constants import DISTRIBUTOR
 from PyPoE.game.storage.bundle import Index
@@ -34,3 +36,20 @@ def test_malformed_steam_configuration_is_ignored(tmp_path):
     folders.parent.mkdir()
     folders.write_bytes(b"\xff")
     assert list(installation._steam_libraries(tmp_path)) == [tmp_path]
+
+
+def test_texture_fallback_requires_the_same_game_and_exact_bundle_index(tmp_path, monkeypatch):
+    root = tmp_path / "build"
+    steam = tmp_path / "Steam"
+    game = steam / "steamapps/common/Path of Exile 2"
+    monkeypatch.setattr(installation, "_steam_roots", lambda: iter([steam]))
+    for folder in (root, game):
+        index = folder / Index.PATH
+        index.parent.mkdir(parents=True)
+        index.write_bytes(b"selected build")
+    digest = hashlib.sha256(b"selected build").hexdigest()
+    assert installation.matching_steam_client(root, 2, digest) == game
+    assert installation.matching_steam_client(root, 1, digest) is None
+    assert installation.matching_steam_client(game, 2, digest) is None
+    (game / Index.PATH).write_bytes(b"another build!")
+    assert installation.matching_steam_client(root, 2, digest) is None

@@ -1,4 +1,5 @@
 import struct
+from contextlib import nullcontext
 
 import pytest
 from hypothesis import given
@@ -154,3 +155,35 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(pol
     with pytest.raises(KeyError, match="2 matches"):
         index[17].only()
     assert [row["Values"] for row in table] == [[17, 0, 17, 0], [], [17, 42, 42]]
+
+
+@given(
+    st.booleans(),
+    st.lists(
+        st.one_of(st.sampled_from([0, 0xFEFEFEFE, 0xFFFFFFFF]), st.integers(0, 0xFFFFFFFF)),
+        max_size=32,
+    ),
+    st.sampled_from([0, 1, 0xFFFFFFFF]),
+)
+def test_packed_array_count_and_nulls_agree_in_every_reader(x64, numbers, excess):
+    word = "Q" if x64 else "I"
+    spec = Specification(2, {_TABLE: TableSpec([Field("ref|list|uint", name="Values")])})
+    count = min(len(numbers) + excess, 0xFFFFFFFF)
+    header = struct.pack("<I" + word * 2, 1, count, 8)
+    raw = header + DAT_FILE_MAGIC_NUMBER + struct.pack(f"<{len(numbers)}I", *numbers)
+    expected = [None if n in (0xFEFEFEFE, 0xFFFFFFFF) else n for n in numbers]
+    for wrapped in (False, True):
+        for deferred in (False, True):
+            table = Table(
+                _TABLE, specification=spec, x64=x64, use_dat_value=wrapped, defer_cells=deferred
+            )
+            if count == len(numbers):
+                assert table.read(raw)[0]["Values"] == expected
+            else:
+                with (
+                    nullcontext()
+                    if deferred
+                    else pytest.warns(UserWarning, match="Failed to cast Values"),
+                    pytest.raises(struct.error, match="Truncated list Values"),
+                ):
+                    table.read(raw)[0]["Values"]

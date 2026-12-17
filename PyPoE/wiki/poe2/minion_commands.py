@@ -2,7 +2,7 @@
 
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2.skill_stats import stat_values
+from PyPoE.wiki.skill_progression import StatValues
 
 # The command identifies a minion type or summon, not a row in MonsterVarieties.
 # Keep these links independent of translated names and row numbers.
@@ -37,13 +37,13 @@ def is_command(effect: DatRecord) -> bool:
 
 def _commandable(effect: DatRecord) -> bool:
     owner = effect["StatSet"]
-    return owner is not None and bool(stat_values(owner).get("is_commandable_skill"))
+    return owner is not None and bool(StatValues.from_set(owner).values.get("is_commandable_skill"))
 
 
 def command_target(rr: RelationalReader, command: DatRecord) -> DatRecord | None:
     """Apply the command's zero-based offset among the monster's commandable skills."""
     kind = game_id(command["MinionType"]) if command["MinionType"] is not None else None
-    stats = stat_values(command["StatSet"])
+    stats = StatValues.from_set(command["StatSet"]).values
     offset = stats.get("command_minion_skill_index_offset", 0)
     if not isinstance(offset, int) or offset < 0:
         return None

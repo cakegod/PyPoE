@@ -21,17 +21,17 @@ from PyPoE.wiki.poe2.skill_properties import (
 )
 from PyPoE.wiki.poe2.skill_stats import (
     QualityStats,
+    SkillLevels,
     hidden_stat_set,
     legacy_level_keys,
     level_axis,
+    level_values,
     quality_fallback,
     quality_lines,
     section_values,
-    single_gem_level,
-    stat_values,
 )
 from PyPoE.wiki.skill_effects import SkillBuilder, SkillProjection
-from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
+from PyPoE.wiki.skill_progression import skill_progression
 
 _CONTEXT_SUFFIX = re.compile(r"\((?:<<support_context_(?:attack|spell)>>|\[Matching\|[AS]\])\)$")
 
@@ -208,7 +208,6 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         gra_eff,
         infobox: dict,
         parsed_args,
-        max_level=None,
         msg_name=None,
         skill_gem=None,
         gem_effect=None,
@@ -231,42 +230,13 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
 
         stat_set = gra_eff["StatSet"]
 
-        effect_levels = level_axis(
-            self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect").get(gra_eff, ()),
-            "Level",
-        )
-        set_levels = level_axis(
-            self._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet").get(stat_set, ())
-            if stat_set is not None
-            else (),
-            "GemLevel",
-        )
         gem_item = gem_effect is not None
-        req_levels = {}
-        if skill_gem and not gra_eff["IsSupport"]:
-            req_levels = level_axis(
-                self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(
-                    skill_gem["ItemExperienceType"], ()
-                ),
-                "ItemCurrentLevel",
-            )
-        fixed = (
-            single_gem_level(skill_gem["ItemExperienceType"], req_levels, effect_levels, set_levels)
-            if gem_item and skill_gem and not gra_eff["IsSupport"]
-            else None
-        )
-        levels = (
-            [fixed]
-            if fixed
-            else [
-                SkillLevel(number, effect_levels.get(number), set_levels[number])
-                for number in legacy_level_keys(set_levels)
-            ]
-        )
+        source = SkillLevels(self, gra_eff, skill_gem)
+        levels = source.projection()
         if not levels and not gem_item:
             raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
         if evidence is not None and not gem_item:
-            evidence.check_progression(set_levels, effect_levels)
+            evidence.check_progression(source.primary, source.timing)
 
         act_skill = gra_eff["ActiveSkill"]
         if act_skill:
@@ -349,7 +319,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             # Only recent schemas expose this support-only property.
             if (
                 gem_item
-                and (level := effect_levels.get(1))
+                and (level := source.timing.get(1))
                 and "ReservationMultiplier" in level.keys()  # noqa: SIM118 - DatRecord iterates values
             ):
                 multiplier = level["ReservationMultiplier"]
@@ -369,11 +339,10 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         # Supports with a full progression scale with the socketed gem.
         # Short legacy support progressions retain the single-level summary.
         scaled_support = gem_item and gra_eff["IsSupport"] and len(levels) >= 20
-        if scaled_support:
-            max_level = 20
-        max_level = min(20, len(levels), max_level if max_level is not None else 20)
+        limit = 1 if gem_item and gra_eff["IsSupport"] and not scaled_support else 20
+        max_level = min(limit, len(levels))
         first = 0
-        if not fixed and gem_item and skill_gem is not None and not gra_eff["IsSupport"]:
+        if not source.fixed and gem_item and skill_gem is not None and not gra_eff["IsSupport"]:
             tier = skill_gem["CraftingLevel"]
             if 1 < tier <= max_level:
                 infobox["gem_min_level"] = tier
@@ -402,8 +371,8 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         if not levels:
             warn(f"{msg_name}: no primary stat-set level 1; exporting without progression.")
             return
-        if fixed and fixed.number != 1:
-            infobox["gem_fixed_level"] = fixed.number
+        if source.fixed and source.fixed != 1:
+            infobox["gem_fixed_level"] = source.fixed
         progression = skill_progression(
             levels,
             stat_set,
@@ -473,13 +442,17 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         # Output handling for progression
         #
 
-        for source, block in progression.levels[:20]:
-            level = source.number
+        for row, block in progression.levels[:20]:
+            level = row.number
             prefix = f"level{level}"
             infobox[prefix] = True  # Legacy presence flag; the suffix is the level.
             prefix += "_"
 
-            if skill_gem is not None and (requirement := req_levels.get(level)) is not None:
+            if (
+                skill_gem is not None
+                and not gra_eff["IsSupport"]
+                and (requirement := source.experience.get(level)) is not None
+            ):
                 infobox[prefix + "level_requirement"] = requirement["Level"]
 
                 for attr, requirement_field in (
@@ -663,9 +636,6 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 evidence.check(stat_set, rows, axis)
             return [rows.get(level) for level in axis]
 
-        def inherited_rows(stat_set, rows):
-            return [stat_values(stat_set, row) for row in rows]
-
         def section(stat_set, rows, inherited, tf, default_label, lead=(), parent_rows=()):
             tags, values = section_values(stat_set, rows, inherited)
             try:
@@ -742,7 +712,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         if source_text is not None:
             source_text[game_id(primary_set)] = primary_text
         sections = [(primary_label, primary_text, False)] if primary_text else []
-        inherited = inherited_rows(primary_set, levels)
+        inherited = level_values(primary_set, levels)
         seen = {game_id(primary_set)}
         for index_number, extra in enumerate(effect["AdditionalStatSets"], 1):
             if extra is None or hidden_stat_set(extra) or game_id(extra) in seen:
@@ -808,9 +778,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                     continue
                 seen.add(game_id(stat_set))
                 base = (
-                    [{} for _ in axis]
-                    if stat_set == parent
-                    else inherited_rows(parent, parent_rows)
+                    [{} for _ in axis] if stat_set == parent else level_values(parent, parent_rows)
                 )
                 path = active["StatDescription"] if active and not is_support else None
                 local_tf = self._section_translation(path, index_number, tf)
@@ -892,7 +860,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                         if self.lang == "English" and (speed := self._projectile_speed(action)):
                             lead.append(f"Projectile Speed: {speed} metres per second")
                     base = (
-                        [stat_values(parent, parent_axis.get(key)) for key in keys]
+                        level_values(parent, [parent_axis.get(key) for key in keys])
                         if number
                         else [{} for _ in keys]
                     )

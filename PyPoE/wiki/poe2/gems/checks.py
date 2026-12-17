@@ -14,7 +14,8 @@ from PyPoE.wiki.poe2.gems.comparison import SECTION_TEXT, normalized_field
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.parser import process_keywords
-from PyPoE.wiki.poe2.skill_stats import hidden_stat_set, level_axis, single_gem_level, stat_values
+from PyPoE.wiki.poe2.skill_stats import SkillLevels, hidden_stat_set
+from PyPoE.wiki.skill_progression import StatValues
 
 _LABELS = {
     "fewer_sections_than_stat_owners": "Fewer visible sections than stat sets",
@@ -271,6 +272,7 @@ def check_stats(
                 {"severity": "review", "check": "repeated_implicit_flags", "stats": duplicates}
             )
         pairs(owner, "ConstantStats", "ConstantStatsValues")
+        base = StatValues.from_set(owner)
         for level in _contiguous_levels(primary, fixed_level):
             row = primary[level]
             pairs(row, "FloatStats", "BaseResolvedValues")
@@ -278,7 +280,7 @@ def check_stats(
             dynamic = stats.pop(level, {})
             for stat in sorted(static.keys() & dynamic.keys()):
                 flag("duplicate_stat", table="gem_stats", group=level, stat=stat)
-            compare("gem_stats", level, stat_values(owner, row), static | dynamic)
+            compare("gem_stats", level, base.at_level(row).values, static | dynamic)
     if stats or (static and (fixed_level or 1) not in primary):
         flag("stats_outside_projection", levels=sorted(stats), static=bool(static))
 
@@ -442,36 +444,13 @@ def _section_findings(
 def variant_findings(source, arguments, gem, variant, evidence):
     effect = variant["GrantedEffect"]
     owner = effect["StatSet"]
-    primary = (
-        level_axis(
-            source._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet").get(owner, ()),
-            "GemLevel",
-        )
-        if owner is not None
-        else {}
-    )
-    timing = level_axis(
-        source._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect").get(effect, ()), "Level"
-    )
-    xp = gem["ItemExperienceType"]
-    experience = (
-        level_axis(
-            source._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType").get(xp, ()),
-            "ItemCurrentLevel",
-        )
-        if xp is not None
-        else {}
-    )
-    fixed = None if effect["IsSupport"] else single_gem_level(xp, experience, timing, primary)
-    if fixed:
-        primary = {fixed.number: fixed.stats}
-    fixed_level = fixed.number if fixed else None
+    levels = SkillLevels(source, effect, gem)
     findings = check_progression(
         arguments,
-        fixed_level=fixed_level,
-        primary=primary,
-        timing=timing,
-        experience=experience,
+        fixed_level=levels.fixed,
+        primary=levels.primary,
+        timing=levels.timing,
+        experience=levels.experience,
         cost_types=[game_id(cost) for cost in effect["CostTypes"]],
         attributes={"strength": gem["Str"], "dexterity": gem["Dex"], "intelligence": gem["Int"]},
         tier=gem["CraftingLevel"],
@@ -482,8 +461,8 @@ def variant_findings(source, arguments, gem, variant, evidence):
         findings.append({"severity": severity, "check": check, **detail})
 
     if evidence is not None:
-        for key, levels in evidence.missing.items():
-            flag("review", "missing_secondary_levels", owner=key, levels=sorted(levels))
+        for key, gaps in evidence.missing.items():
+            flag("review", "missing_secondary_levels", owner=key, levels=sorted(gaps))
 
     additional = variant["AdditionalGrantedEffects"]
     secondary = [game_id(other) for other in additional if other is not None]
@@ -589,5 +568,7 @@ def variant_findings(source, arguments, gem, variant, evidence):
                     message="Missing translation for public or unresolved stats: "
                     + ", ".join(unresolved),
                 )
-    findings.extend(check_stats(arguments, owner, primary, quality, fixed_level=fixed_level))
+    findings.extend(
+        check_stats(arguments, owner, levels.primary, quality, fixed_level=levels.fixed)
+    )
     return findings

@@ -63,15 +63,46 @@ def single_gem_level(
     return None
 
 
+class SkillLevels:
+    """Join the three client level tables by level number, never by row position."""
+
+    def __init__(self, source, effect, gem=None):
+        def read(table, column, owner, level):
+            if owner is None:
+                return {}
+            return level_axis(source._index_for(table, column).get(owner, ()), level)
+
+        xp = gem["ItemExperienceType"] if gem is not None else None
+        self.timing = read("GrantedEffectsPerLevel.dat64", "GrantedEffect", effect, "Level")
+        self.primary = read(
+            "GrantedEffectStatSetsPerLevel.dat64", "StatSet", effect["StatSet"], "GemLevel"
+        )
+        self.experience = read(
+            "ItemExperiencePerLevel.dat64", "ItemExperienceType", xp, "ItemCurrentLevel"
+        )
+        self.fixed = None
+        if xp is not None and not effect["IsSupport"]:
+            single = single_gem_level(xp, self.experience, self.timing, self.primary)
+            if single:
+                self.fixed = single.number
+                self.primary = {single.number: single.stats}
+
+    def projection(self) -> list[SkillLevel]:
+        levels = [self.fixed] if self.fixed else legacy_level_keys(self.primary)
+        return [SkillLevel(n, self.timing.get(n), self.primary[n]) for n in levels]
+
+
 def hidden_stat_set(stat_set: DatRecord) -> bool:
     """Hidden is a client label ID, independent of the localized display text."""
     label = stat_set["Label"]
     return label is not None and game_id(label) == "Hidden"
 
 
-def stat_values(stat_set: DatRecord, level: DatRecord | None = None) -> dict[str, StatNumber]:
-    stats = StatValues.from_set(stat_set)
-    return (stats.at_level(level) if level is not None else stats).values
+def level_values(
+    stat_set: DatRecord, levels: Sequence[DatRecord | None]
+) -> list[dict[str, StatNumber]]:
+    base = StatValues.from_set(stat_set)
+    return [base.at_level(row).values if row is not None else base.values for row in levels]
 
 
 def section_values(
@@ -80,7 +111,7 @@ def section_values(
     inherited: Sequence[Mapping[str, StatNumber]],
 ) -> tuple[list[str], dict[str, StatInput]]:
     """Get locally changed tags and values including any inherited companion stats."""
-    local = [stat_values(stat_set, level) for level in levels]
+    local = level_values(stat_set, levels)
     ignored = {game_id(stat) for stat in stat_set["IgnoredStats"] if stat is not None}
     tags = dict.fromkeys(stat for row in local for stat, amount in row.items() if amount)
     result: dict[str, StatInput] = {}

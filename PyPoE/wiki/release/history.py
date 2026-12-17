@@ -1,6 +1,7 @@
 """Read-only checks for retired bases still present in BaseItemTypes."""
 
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from mwparserfromhell.nodes import Tag, Text
@@ -20,7 +21,10 @@ class Retirement:
     fields: list[str]
 
 
-def _removal_note(article: ArticleTemplate, version: str) -> str:
+prepared_removals: ContextVar[dict[str, str] | None] = ContextVar("prepared_removals", default=None)
+
+
+def removal_note(article: ArticleTemplate, version: str) -> str:
     """Require a dated, active statement. A disabled flag alone is insufficient."""
     sections = article.code.get_sections(matches=r"(?i)^\s*version history\s*$", levels=[2])
     if len(sections) != 1:
@@ -63,8 +67,7 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     Require all managed mechanics, even those normally omitted for zero, plus
     the exact generated tooltip text and a consistent release interval.
     """
-    article = ArticleTemplate.read(page.text)
-    before = article.fields
+    before = comparison_fields(page.text)
     after = comparison_fields(source.text, generated=True)
     released = before.get("release_version", "")
     removed = before.get("removal_version", "")
@@ -83,7 +86,12 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         <= PatchVersion(build).sort_key
     ):
         return None
-    note = _removal_note(article, removed)
+    notes = prepared_removals.get()
+    note = (
+        notes[page.text]
+        if notes and page.text in notes
+        else removal_note(ArticleTemplate.read(page.text), removed)
+    )
     if not note:
         return None
     numbers = item_update(before, after, source.cleared)

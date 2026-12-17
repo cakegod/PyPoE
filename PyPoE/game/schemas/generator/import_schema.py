@@ -215,12 +215,12 @@ def _groups(columns):
 
 
 def _virtual(field: VirtualField) -> str:
-    if field.alias and not field.zip and len(field.fields) == 1:
-        return f"Alias({field.name!r}, {field.fields[0]!r})"
-    if field.zip and not field.alias:
+    if target := field.target:
+        return f"Alias({field.name!r}, {target!r})"
+    if field.zip:
         return f"Zip({field.name!r}, {field.fields!r})"
-    flags = ", ".join(f"{k}={v!r}" for k, v in field.as_dict().items() if v is not False)
-    return f"VirtualField({flags})"
+    alias = ", alias=True" if field.alias else ""
+    return f"VirtualField({field.name!r}, {field.fields!r}{alias})"
 
 
 def _table(layout) -> str:

@@ -273,14 +273,12 @@ class DatRecord(list, Generic[_Parent]):
             raise KeyError(
                 f"No column {item!r} in table {self.parent.file_name!r} row {self.rowid}"
             )
-        if field.alias and not field.zip and len(field.fields) == 1:
-            return self[field.fields[0]]
-        values = [self[key] for key in field.fields]
-        if field.zip:
-            values = zip(*values, strict=False)
+        if target := field.target:
+            return self[target]
         if field.alias:
-            return next((value for value in values if value is not None), None)
-        return values
+            return next((value for key in field.fields if (value := self[key]) is not None), None)
+        values = [self[key] for key in field.fields]
+        return zip(*values, strict=False) if field.zip else values
 
     def raw(self, key: str):
         """Read a physical field without following links. Binary sources require deferred cells."""

@@ -15,9 +15,10 @@ from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import cached_property, lru_cache
 from types import MappingProxyType, ModuleType
-from typing import TypeAlias
+from typing import Literal, TypeAlias, TypeVar, overload
 
 from PyPoE.game import constants
+from PyPoE.game.constants.shared import NumericEnumMeta
 from PyPoE.game.schemas.errors import SpecificationError
 
 __all__ = [
@@ -83,19 +84,25 @@ def is_list_field_type(field_type: FieldType) -> bool:
     return field_type.startswith(LIST_TYPE_PREFIX)
 
 
+Game: TypeAlias = Literal[1, 2]
+_Column = TypeVar("_Column", "Field", "VirtualField")
+
+
 class Specification(dict[FieldKey, "TableSpec"]):
     """The schema for a set of tables."""
 
-    sequel: int
+    sequel: Game
     constants: ModuleType
     poe2_patch: tuple[int, ...] | None = None
 
     def __init__(
         self,
-        sequel: int,
+        sequel: Game,
         *args: Mapping[FieldKey, "TableSpec"] | Iterable[tuple[FieldKey, "TableSpec"]],
         **kwargs: "TableSpec",
     ) -> None:
+        if type(sequel) is not int or sequel not in (1, 2):
+            raise ValueError(f"Unknown schema game: {sequel!r}")
         self.sequel = sequel
         self.constants = constants.sequel(sequel)
         super().__init__(*args, **kwargs)
@@ -106,14 +113,24 @@ class Specification(dict[FieldKey, "TableSpec"]):
         for table_name, table in self.items():
             for name, field in table.fields.items():
                 path = f"{table_name}->{name}"
-                if field.key:
+                if (field.key_id is not None or field.key_offset) and not field.key:
+                    raise SpecificationError(
+                        errors.INVALID_ARGUMENT_COMBINATION,
+                        f"{path}: key_id and key_offset require a target table",
+                    )
+                if field.key_id is not None and field.key_offset:
+                    raise SpecificationError(
+                        errors.INVALID_ARGUMENT_COMBINATION,
+                        f"{path}: choose either key_id or key_offset",
+                    )
+                if field.key is not None:
                     target = self.get(field.key)
                     if target is None:
                         raise SpecificationError(
                             errors.INVALID_FOREIGN_KEY_FILE,
                             f"{path}->key: {field.key} is not in specification",
                         )
-                    if field.key_id and field.key_id not in target.fields:
+                    if field.key_id is not None and field.key_id not in target.fields:
                         raise SpecificationError(
                             errors.INVALID_FOREIGN_KEY_ID,
                             f"{path}->key_id: {field.key}->{field.key_id} not in specification",
@@ -123,7 +140,9 @@ class Specification(dict[FieldKey, "TableSpec"]):
                         errors.INVALID_ARGUMENT_COMBINATION,
                         f"{path}->enum: choose either key or enum",
                     )
-                if field.enum and not hasattr(self.constants, field.enum):
+                if field.enum is not None and not isinstance(
+                    getattr(self.constants, field.enum, None), NumericEnumMeta
+                ):
                     raise SpecificationError(
                         errors.INVALID_ENUM_NAME, f"{path}->enum: unknown enum {field.enum!r}"
                     )
@@ -211,7 +230,7 @@ class TableSpec:
 
     @cached_property
     def virtual_fields(self) -> dict[str, "VirtualField"]:
-        return {field.name: field for field in self._virtual}
+        return self._named(self._virtual)
 
     def aliases(self, table_name: str) -> dict[str, str]:
         """Resolve single-column aliases in dependency order, independent of declaration order."""
@@ -230,8 +249,7 @@ class TableSpec:
         try:
             for name in order.static_order():
                 field = self.virtual_fields.get(name)
-                if field and field.alias and not field.zip and len(field.fields) == 1:
-                    target = field.fields[0]
+                if field and (target := field.target):
                     resolved[name] = resolved.get(target, target)
         except CycleError as exc:
             raise SpecificationError(
@@ -241,13 +259,15 @@ class TableSpec:
         return resolved
 
     @staticmethod
-    def _named(fields: Iterable["Field"]) -> dict[str, "Field"]:
+    def _named(fields: Iterable[_Column]) -> dict[str, _Column]:
         result = {}
         for field in fields:
-            if field.name is None:
+            if not field.name:
                 raise ValueError("Every field in a table definition must have a name.")
             if field.name in result:
-                raise ValueError("Field names must be unique within each table definition.")
+                raise ValueError(
+                    f"Field names must be unique within each table definition: {field.name!r}"
+                )
             result[field.name] = field
         return result
 
@@ -365,25 +385,55 @@ class Field:
 _FIELD_OPTIONS = tuple(f.name for f in fields(Field) if f.name != "name")
 
 
+@dataclass(frozen=True, slots=True, init=False)
 class VirtualField:
-    """Group columns, zip list columns, or resolve the first non-null alias."""
+    """One derived operation with immutable, ordered inputs."""
 
-    __slots__ = ("name", "fields", "zip", "alias")
+    name: str
+    fields: tuple[str, ...]
+    mode: Literal["group", "zip", "alias"]
+
+    @overload
+    def __init__(
+        self, name: str, fields: Sequence[str], zip: bool = False, alias: Literal[False] = False
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self, name: str, fields: Sequence[str], zip: Literal[False] = False, alias: bool = False
+    ) -> None: ...
 
     def __init__(
         self, name: str, fields: Sequence[str], zip: bool = False, alias: bool = False
     ) -> None:
-        self.name = name
-        self.fields = tuple(fields)
-        self.zip = zip
-        self.alias = alias
+        if zip and alias:
+            raise ValueError(f"{name}: a virtual field cannot be both an alias and a zip")
+        if isinstance(fields, str):
+            raise TypeError(f"{name}: expected a sequence of column names")
+        object.__setattr__(self, "name", name)
+        object.__setattr__(self, "fields", tuple(fields))
+        object.__setattr__(self, "mode", "alias" if alias else "zip" if zip else "group")
+
+    @property
+    def target(self) -> str | None:
+        return self.fields[0] if self.alias and len(self.fields) == 1 else None
+
+    @property
+    def zip(self) -> bool:
+        return self.mode == "zip"
+
+    @property
+    def alias(self) -> bool:
+        return self.mode == "alias"
 
     def as_dict(self) -> dict[str, object]:
-        return {key: getattr(self, key) for key in self.__slots__}
+        return {"name": self.name, "fields": self.fields, "zip": self.zip, "alias": self.alias}
 
 
 class Alias(VirtualField):
-    """Virtual field that resolves to the first non-null value of a single field."""
+    """Another name for one column."""
+
+    __slots__ = ()
 
     def __init__(self, name: str, target: str) -> None:
         super().__init__(name, (target,), alias=True)
@@ -391,6 +441,8 @@ class Alias(VirtualField):
 
 class Zip(VirtualField):
     """Virtual field that zips the values of multiple list fields together."""
+
+    __slots__ = ()
 
     def __init__(self, name: str, fields: Sequence[str]) -> None:
         super().__init__(name, fields, zip=True)

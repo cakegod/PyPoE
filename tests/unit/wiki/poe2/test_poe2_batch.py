@@ -208,7 +208,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
             pass
 
         def build(self, args):
-            assert args.exclude_gems
+            assert args.item_scope == "items"
             result = ExporterResult(
                 [Draft("items", "Ring (A)", "Data", match_only=True, hold="Missing tags")]
             )
@@ -239,7 +239,7 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(tmp_path, exporter_
     class Source:
         def __init__(self, base_path, parsed_args, context):
             assert context.game == parsed_args.game == 1
-            assert not parsed_args.gem_inventory and not parsed_args.exclude_gems
+            assert parsed_args.item_scope is None
 
         def build(self, args):
             return [Draft("skills", "Skill:Example", "Skill data", game=1)]

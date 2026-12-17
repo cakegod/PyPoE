@@ -59,11 +59,10 @@ def _build_job(
     series_id: str | None,
 ) -> Iterator[Draft]:
     shared_items = context.game == 1 and job.topic == "items"
-    outputs = topics & {"items", "gems"} if shared_items and "gems" in topics else {job.topic}
+    outputs = topics & {"items", "gems"} if shared_items else {job.topic}
     topic = "gems" if outputs == {"gems"} else job.topic
-    source, args = job.open(context, english_file_link=False, exclude_gems="gems" not in outputs)
-    if shared_items:
-        args = replace(args, gem_inventory=outputs == {"gems"})
+    scope = topic if job.topic == "items" and len(outputs) == 1 else None
+    source, args = job.open(context, english_file_link=False, item_scope=scope)
     if topic in {"maps", "atlas-nodes"}:
         args = replace(args, map_series_id=series_id)
     if topic == "uniques":

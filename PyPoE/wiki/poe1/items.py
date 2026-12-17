@@ -670,8 +670,9 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         for item in items:
             if self._in_skip_list(item):
                 continue
-            if options.exclude_gems or options.gem_inventory:
-                if (game_id(item[self.schema.item_class]) in GEM_CLASSES) != options.gem_inventory:
+            if options.item_scope is not None:
+                gem = game_id(item[self.schema.item_class]) in GEM_CLASSES
+                if gem != (options.item_scope == "gems"):
                     continue
             yield item
 

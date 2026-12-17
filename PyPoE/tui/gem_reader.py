@@ -117,8 +117,7 @@ def _serve() -> None:
             pinned_index_sha256(Path(root), patch)
             checked = True
         args = BuilderOptions(
-            gem_inventory=gem,
-            exclude_gems=not gem,
+            item_scope="gems" if gem else "items",
             english_file_link=not gem,
             patch=patch,
             gem=name if gem else "",

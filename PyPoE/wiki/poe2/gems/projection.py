@@ -144,7 +144,7 @@ def project_gems(
         skill_diagnostics=diagnostics,
         section_sources=section_sources,
         patch=context.patch,
-        gem_inventory=True,
+        item_scope="gems",
         store_images=False,
         english_file_link=False,
         format="template",

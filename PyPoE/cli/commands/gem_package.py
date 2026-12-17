@@ -115,7 +115,7 @@ def export_gem_package(args: argparse.Namespace) -> int:
             gem=args.gem,
             effect=args.effect,
             debug=args.debug,
-            gem_inventory=True,
+            item_scope="gems",
             english_file_link=False,
         )
         command = BuilderCommand(ItemsParser, ItemsParser.export)

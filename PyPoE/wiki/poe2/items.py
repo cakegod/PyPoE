@@ -668,7 +668,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     _compact_gem = staticmethod(compact_gem)
 
     def _visible(self, items, options):
-        return _visible_items(items, gems=options.gem_inventory)
+        return _visible_items(items, gems=options.item_scope == "gems")
 
     def _components(self, kind, definition):
         components = self._cls_map.get(kind, ())

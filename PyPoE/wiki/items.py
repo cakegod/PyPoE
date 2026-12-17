@@ -395,7 +395,7 @@ class ItemBuilder(TableSelection, WikiParser):
             return pages
         self._image_init(options)
         self.num_processed = 0
-        inventory = options.gem_inventory
+        inventory = options.item_scope == "gems"
         for item in rows:
             name = item["Name"]
             kind = game_id(item[self.schema.item_class])
@@ -436,13 +436,13 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _emit_item(self, pages, item, fields, kind, gem, reason):
         options = self.parsed_args
-        inventory = self._compact_gem and options.gem_inventory
+        inventory = self._compact_gem and options.item_scope == "gems"
         page = (
             fields["name"] if inventory else self._process_name_conflicts(fields, item, self.lang)
         )
         # Picker labels distinguish local files, never automatic wiki targets.
         label = page
-        if not label and options.exclude_gems:
+        if not label and options.item_scope == "items":
             label = self._draft_names.get(game_id(item))
         if not label:
             pages.skipped.append((item["Name"], f"No unambiguous draft name for {game_id(item)}"))

@@ -29,7 +29,7 @@ HISTORICAL = re.compile(
 _BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.I)
 
 _MECHANICS = re.compile(
-    r"(?:gem_tags|gem_tier|(?:strength|dexterity|intelligence)_percent|"
+    r"(?:gem_tags|gem_tier|support_item_level|(?:strength|dexterity|intelligence)_percent|"
     r"gem_description|active_skill_name|additional_skill_ids|is_support|support_gem_category|"
     r"item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|"
     r"static_\w+|level[1-9]\d*(?:_\w+)?|quality_type[1-9]\d*_\w+)"
@@ -119,7 +119,7 @@ def _check_guided_fields(
 
 
 _GEM_FIELDS = re.compile(
-    r"gem_effect_id|gem_tags|gem_tier|gem_min_level|gem_description|active_skill_name|"
+    r"gem_effect_id|gem_tags|gem_tier|support_item_level|gem_min_level|gem_description|active_skill_name|"
     r"additional_skill_ids|is_support|is_vaal_skill_gem|vaal_variant_id|support_gem_category|"
     r"item_class_id_restriction|equipment_requirement|cast_time|max_level|stat_text|"
     r"(?:strength|dexterity|intelligence)_percent|skill_section[1-9]\d*_(?:name|kind|text)|"
@@ -168,9 +168,9 @@ def merge_gem(article: str | None, generated: str, *, expected_key: ItemKey | No
         for key in before.keys() | after.keys()
         if progression_field(key) or _GEM_FIELDS.fullmatch(key)
     }
-    # Projectile links are partial and older tables have no reservation column.
-    # An absent value cannot establish that an editor's value is obsolete.
-    for key in ("projectile_speed", "reservation_multiplier"):
+    # Projectile links are partial and older tables have no reservation column
+    # or support item level data. An absent value cannot establish obsolescence.
+    for key in ("projectile_speed", "reservation_multiplier", "support_item_level"):
         if key in after:
             owned.add(key)
         elif before.get(key):

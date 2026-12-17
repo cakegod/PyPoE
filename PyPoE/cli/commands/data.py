@@ -4,7 +4,7 @@ import argparse
 from collections.abc import Callable
 from pathlib import Path
 
-from PyPoE.cli.arguments import CommandParser, UsageError, directory_path, nonblank
+from PyPoE.cli.arguments import CommandParser, UsageError, nonblank, nonblank_path
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from PyPoE.cli.resources import NAMES
@@ -110,7 +110,7 @@ def _build(resource: CommandParser) -> None:
         task.add_argument(
             "--cache-dir",
             dest="cache",
-            type=directory_path,
+            type=nonblank_path,
             metavar="DIR",
             help="Cache parent (default: .cache/pypoe2 or .cache/pypoe)",
         )

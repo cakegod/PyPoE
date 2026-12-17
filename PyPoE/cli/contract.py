@@ -290,6 +290,27 @@ def release_publish(
     )
 
 
+# Repeated CLI options have singular names. Both directions use the same mapping.
+COMPARISON_FLAGS = (
+    "series_id",
+    "discovery",
+    "seed_dump",
+    "allow_download",
+    "login_reader",
+    "check_existing",
+    "marks",
+    "create",
+)
+COMPARISON_LISTS = {
+    "topics": "topic",
+    "modules": "module",
+    "titles": "page",
+    "fields": "field",
+    "drafts": "draft",
+    "mappings": "mapping",
+}
+
+
 def release_preview(
     topic: str,
     *,
@@ -318,7 +339,7 @@ def release_preview(
     from PyPoE.wiki.release import Comparison, new_run_name
     from PyPoE.wiki.sites import SITES
 
-    game_arg = _game(game)
+    _game(game)
     if not isinstance(topic, str):
         raise ValueError("Choose one release topic.")
     _exact_patch(patch)
@@ -355,8 +376,7 @@ def release_preview(
         live=live,
         offline=not live,
         wiki_snapshot=selection.snapshot,
-        game=game_arg,
-        topic=topic,
+        game=game,
         patch=patch,
         data_dir=root,
         state_dir=state,
@@ -364,20 +384,9 @@ def release_preview(
         cache_file=local_path(cache_file, "wiki revision cache")
         if cache_file is not None
         else None,
-        module=modules,
-        series_id=series_id,
-        discovery=discovery,
-        seed_dump=selection.seed_dump,
-        allow_download=allow_download,
-        login_reader=login_reader,
-        page=titles,
-        field=fields,
-        draft=selection.drafts,
-        mapping=selection.mappings,
-        check_existing=selection.check_existing,
-        marks=selection.marks,
-        marks_sha256=reviewed_sha256,
-        create=create,
+        **{flag: getattr(selection, field) for field, flag in COMPARISON_LISTS.items()},
+        **{key: getattr(selection, key) for key in COMPARISON_FLAGS},
+        marks_sha256=selection.marks_digest,
     )
     return ReleasePreview(
         ("wiki", "compare", *args),

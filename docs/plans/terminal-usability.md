@@ -45,7 +45,7 @@ The original color assertion also failed in a monochrome terminal.
   editable. Esc restores the starting row. The language picker opens on
   the active language, and a successful copy import selects the new file.
 - Home and Wiki share topic shortcuts. Entering `draft passive` on Home
-  opens the same form as Wiki → Save local drafts → Passive skills in one
+  opens the same form as Home → Export → Passive skills in one
   submission. `language` opens the picker. `cards` only locates the setting.
   Twelve searches were exercised at 34×10 and 80×24. Browse remains a
   quick picker. Leaving a browser returns to Home, and reopening Browse

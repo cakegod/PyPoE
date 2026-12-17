@@ -87,8 +87,8 @@ read-only snapshot of Item transclusions, potential targets and gem readers:
 
 | Resource | Workflow | Validation |
 | --- | --- | --- |
-| Base items | **Wiki → Save local drafts → Base items**, or `item export --game 1 --all --exclude-gems --data-dir CLIENT_DIR --output-dir items` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
-| Modifiers | **Wiki → Save local drafts → Modifiers**, or `mod export --game 1 --all --data-dir CLIENT_DIR --output-dir mods` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
+| Base items | **Home → Export → Base items**, or `item export --game 1 --all --exclude-gems --data-dir CLIENT_DIR --output-dir items` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
+| Modifiers | **Home → Export → Modifiers**, or `mod export --game 1 --all --data-dir CLIENT_DIR --output-dir mods` | [TUI command checked](../../tests/unit/tui/test_wiki_updates_tui.py). Pinned-client output recheck pending. |
 
 ## Checklist for each resource
 

@@ -109,8 +109,9 @@ class Comparison:
             raise ValueError("--seed-dump requires live PoE 2 item, gem or todo discovery.")
         if self.fields and (not self.titles or not topics <= {"items", "gems"} or self.create):
             raise ValueError("Select fields on existing item or gem pages with --page.")
-        if any(not isinstance(t, str) or not t.strip() or "\0" in t for t in self.titles):
-            raise ValueError("Choose a non-blank wiki title.")
+        for label, values in (("title", self.titles), ("field", self.fields)):
+            if any(not isinstance(t, str) or not t.strip() or "\0" in t for t in values):
+                raise ValueError(f"Choose a non-blank wiki {label}.")
         if self.titles and topics & {"data", "todos"}:
             raise ValueError("Choose an article topic with --page.")
         if (self.drafts or self.mappings or self.check_existing) and topics != {"artwork"}:

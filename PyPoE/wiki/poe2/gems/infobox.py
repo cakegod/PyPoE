@@ -18,6 +18,13 @@ UNCUT_GEM_CLASSES = frozenset(
 )
 GEM_ITEM_CLASSES = GEM_CLASSES | UNCUT_GEM_CLASSES
 
+# Client/UI tooltip rules that are not columns in the exported DAT rows. The
+# exporter emits support_item_level from UncutGemTiers when available; these
+# shared fallbacks keep older drafts and the preview on the same rule source.
+SUPPORT_ITEM_LEVELS: Mapping[int, int] = {2: 16, 3: 33, 4: 45, 5: 55}
+ATTRIBUTE_FLOOR = 4
+SUPPORT_ATTRIBUTE_BONUS = 5
+
 _LEVEL = re.compile(r"level([1-9][0-9]*)(?:_(.+))?\Z")
 _STAT = re.compile(r"(static|level[1-9][0-9]*)_stat([1-9][0-9]*)_id\Z")
 _QUALITY_STAT = re.compile(r"quality_type([1-9][0-9]{0,2})_stat([1-9][0-9]{0,2})_id\Z")
@@ -47,6 +54,23 @@ GEM_TABLES = frozenset(HEADERS)
 def gem_name(name: str) -> str:
     """A bound monster fills the suffix at runtime. An unbound gem has no such name."""
     return name.rstrip().removesuffix(": {0}")
+
+
+def support_item_level(fields: Mapping[str, str], tier: str) -> str | None:
+    """Displayed support unlock item level, preferring an exported client value."""
+    value = fields.get("support_item_level")
+    if value:
+        try:
+            threshold = int(str(value).strip())
+        except ValueError:
+            pass
+        else:
+            if threshold > 0:
+                return str(threshold)
+    try:
+        return str(SUPPORT_ITEM_LEVELS[int(tier)])
+    except (KeyError, ValueError):
+        return None
 
 
 def progression_field(key: str) -> bool:

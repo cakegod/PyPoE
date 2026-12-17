@@ -160,6 +160,30 @@ def test_scaled_attributes_cooldown_and_cost_precision(render):
     assert "Stored Uses" not in render("gem", fields)
 
 
+def test_gem_support_item_level_prefers_exported_client_value(render):
+    fields = {
+        "name": "Support",
+        "class_id": "Support Skill Gem",
+        "gem_tier": 3,
+        "support_item_level": 44,
+        "strength_percent": 50,
+        "dexterity_percent": 50,
+    }
+    card = render("gem", fields)
+    assert "Tier: 3 (Item Level 44)" in card
+    assert "Support Requirements" not in card
+    fields.update(
+        {
+            "support_item_level": 33,
+            "dexterity_percent": 60,
+            "strength_percent": 40,
+        }
+    )
+    card = render("gem", fields)
+    assert "Tier: 3 (Item Level 33)" in card
+    assert "Support Requirements: +5 Dex" in card
+
+
 def test_single_level_requirement_floor_and_scaling_support(render):
     fields = {
         "name": "Detonate Minion",

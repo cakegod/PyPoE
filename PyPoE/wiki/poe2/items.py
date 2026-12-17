@@ -3,6 +3,7 @@
 import math
 import re
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from functools import cached_property
 from typing import cast
 
@@ -164,6 +165,49 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     _rules = RULES
     _in_skip_list = staticmethod(_excluded_base)
 
+    @staticmethod
+    def _base_drop_level(row: object) -> int | None:
+        if isinstance(row, DatRecord):
+            level = row.get("DropLevel")
+        elif isinstance(row, IndexResult) and len(row) == 1:
+            level = row.only().get("DropLevel")
+        elif isinstance(row, Mapping):
+            level = row.get("DropLevel")
+        else:
+            return None
+        return level if type(level) is int and level > 0 else None
+
+    def _support_item_level(self, tier) -> int | None:
+        """Read a support gem's unlock item level from the uncut-gem tier ladder."""
+        try:
+            tier = int(tier)
+        except (TypeError, ValueError):
+            return None
+        if tier <= 1:
+            return None
+        try:
+            rows = self._index_for("UncutGemTiers.dat64", "Tier").get(tier, ())
+        except (FileNotFoundError, KeyError):
+            return None
+        for row in rows:
+            item_class = row["ItemClass"]
+            if item_class is None:
+                continue
+            try:
+                if game_id(item_class) != "UncutSupportGemStackable":
+                    continue
+            except (KeyError, TypeError):
+                continue
+            base = row["BaseItemTypes"]
+            if type(base) is int:
+                try:
+                    base = self.rr["BaseItemTypes.dat64"][base]
+                except (FileNotFoundError, KeyError, IndexError):
+                    continue
+            if level := self._base_drop_level(base):
+                return level
+        return None
+
     def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_type):
         name = gem_type["Name"]
         infobox["name"] = gem_name(name or base_item_type["Name"])
@@ -192,6 +236,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             infobox["additional_skill_ids"] = ", ".join(game_id(a) for a in additional)
 
         if ge["IsSupport"]:
+            if (item_level := self._support_item_level(skill_gem["CraftingLevel"])) is not None:
+                infobox["support_item_level"] = item_level
             support = self._index_for("SupportGems.dat64", "SkillGem").get(skill_gem.rowid)
             if support:
                 support_gem = support.only()

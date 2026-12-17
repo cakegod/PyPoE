@@ -1,8 +1,18 @@
 import pytest
 
+from PyPoE.game.schemas import load_for_poe2_patch
+from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
-from PyPoE.wiki.poe2.gems.infobox import compact_gem, decode_gem, gem_table_rows
+from PyPoE.wiki.poe2.gems.infobox import (
+    ATTRIBUTE_FLOOR,
+    SUPPORT_ATTRIBUTE_BONUS,
+    compact_gem,
+    decode_gem,
+    gem_table_rows,
+    support_item_level,
+)
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
 
@@ -35,6 +45,90 @@ def test_compact_fields_preserve_order_zero_missing_and_named_wikitext():
 
 def test_uncut_gem_does_not_invent_progression():
     assert compact_gem({"name": "Uncut Skill Gem"}) == {"gem_format": 1, "name": "Uncut Skill Gem"}
+
+
+def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level():
+    assert support_item_level({}, "1") is None
+    assert support_item_level({}, "3") == "33"
+    assert support_item_level({"support_item_level": "44"}, "3") == "44"
+    assert support_item_level({"support_item_level": "bad"}, "5") == "55"
+    assert (ATTRIBUTE_FLOOR, SUPPORT_ATTRIBUTE_BONUS) == (4, 5)
+
+
+def test_support_unlock_level_comes_from_uncut_gem_tier_rows(dat_tables):
+    tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
+    tables.add(
+        "UncutGemTiers.dat64",
+        {
+            "ItemClass": {"Id": "UncutSupportGemStackable"},
+            "Tier": 1,
+            "BaseItemTypes": {"DropLevel": 1},
+        },
+        {
+            "ItemClass": {"Id": "UncutSupportGemStackable"},
+            "Tier": 3,
+            "BaseItemTypes": {"DropLevel": 33},
+        },
+        {
+            "ItemClass": {"Id": "UncutSkillGemStackable"},
+            "Tier": 3,
+            "BaseItemTypes": {"DropLevel": 9},
+        },
+        {
+            "ItemClass": {"Id": "UncutSupportGemStackable"},
+            "Tier": 4,
+            "BaseItemTypes": {"DropLevel": 45},
+        },
+    )
+    parser = ItemsParser.__new__(ItemsParser)
+    parser.rr = tables
+    assert parser._support_item_level(1) is None
+    assert parser._support_item_level(3) == 33
+    assert parser._support_item_level(4) == 45
+    assert parser._support_item_level(2) is None
+    assert parser._support_item_level("bad") is None
+    del tables["UncutGemTiers.dat64"]
+    assert parser._support_item_level(3) is None
+
+
+def test_gem_effect_emits_support_item_level_from_client_data(dat_tables, monkeypatch):
+    tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
+    tables.add(
+        "UncutGemTiers.dat64",
+        {
+            "ItemClass": {"Id": "UncutSupportGemStackable"},
+            "Tier": 3,
+            "BaseItemTypes": {"DropLevel": 33},
+        },
+    )
+    tables.add("SupportGems.dat64")
+
+    class Row(dict):
+        rowid = 0
+
+    parser = ItemsParser.__new__(ItemsParser)
+    parser.rr = tables
+    parser._parsed_args = None
+    monkeypatch.setattr(parser, "_skill", lambda **kwargs: None)
+    skill_gem = Row(
+        CraftingLevel=3,
+        MinLevelReq=1,
+        StrengthRequirementPercent=0,
+        DexterityRequirementPercent=0,
+        IntelligenceRequirementPercent=100,
+    )
+    gem_type = {
+        "Id": "SupportPrism",
+        "Name": "Support Prism",
+        "GemTags": [],
+        "GrantedEffect": {"Id": "SupportPrismPlayer", "IsSupport": True},
+        "AdditionalGrantedEffects": [],
+        "SupportText": "",
+    }
+    infobox = {"metadata_id": "Metadata/Items/Gems/SupportPrism"}
+    assert parser._gem_effect(infobox, {"Name": "Support Prism"}, skill_gem, gem_type)
+    assert infobox["support_item_level"] == 33
+    assert infobox["gem_tier"] == 3
 
 
 def test_compact_gem_rejects_nonconsecutive_presence_flags():

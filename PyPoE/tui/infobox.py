@@ -12,13 +12,26 @@ from textual.content import Content
 from PyPoE.tui.chrome import RESOURCE_COLORS
 from PyPoE.tui.readout import plain_text
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.gems.infobox import decode_gem, gem_table_rows
+from PyPoE.wiki.poe2.gems.infobox import (
+    ATTRIBUTE_FLOOR,
+    SUPPORT_ATTRIBUTE_BONUS,
+    decode_gem,
+    gem_table_rows,
+    support_item_level,
+)
 
 _MOD = RESOURCE_COLORS["table"]
-# Uncut support unlocks, not character level requirements.
-_SUPPORT_ITEM_LEVEL = {"2": 16, "3": 33, "4": 45, "5": 55}
 _VALUE = "#ffffff"
 _ATTRS = (("strength", "Str"), ("dexterity", "Dex"), ("intelligence", "Int"))
+
+
+def _tooltip_int(fields: dict[str, str], key: str, default: int, *, minimum: int = 0) -> int:
+    """Read an integer field, returning the default for invalid or out-of-range values."""
+    try:
+        value = int(fields.get(key, default))
+    except (TypeError, ValueError):
+        return default
+    return value if value >= minimum else default
 
 
 def _text(value: str) -> str:
@@ -45,7 +58,7 @@ def _gem_properties(
         yield "Category", _text(category)
     if fields.get("gem_tier", "0") != "0":
         tier = fields["gem_tier"]
-        if support and (threshold := _SUPPORT_ITEM_LEVEL.get(tier)):
+        if support and (threshold := support_item_level(fields, tier)):
             tier += f" (Item Level {threshold})"
         yield "Tier", tier
     first = fields.get("gem_fixed_level") or fields.get("gem_min_level", "1")
@@ -131,6 +144,7 @@ def _gem_properties(
         ):
             required = _span(str(max(1, int(start))), str(max(1, int(end))))
             requirements.append(f"Level {required}")
+        floor = str(ATTRIBUTE_FLOOR)
         for attr, short in _ATTRS:
             if (
                 first == last == "1"
@@ -138,12 +152,12 @@ def _gem_properties(
                 and value(first, attr + "_requirement") == "0"
                 and fields.get(attr + "_percent", "0") != "0"
             ):
-                requirements.append(f"4 {short}")
+                requirements.append(f"{floor} {short}")
             elif amount := numeric(attr + "_requirement"):
                 # The progression hides sub-threshold stats; a level-one
-                # tooltip still shows the base four for a scaling attribute.
+                # tooltip still shows the base floor for a scaling attribute.
                 if start in ("0", "1") and value(first, attr + "_requirement") == "0":
-                    amount = _span("4", value(last, attr + "_requirement"))
+                    amount = _span(floor, value(last, attr + "_requirement"))
                 requirements.append(f"{amount} {short}")
     if support and fields.get("required_level", "0") not in ("0", "1"):
         requirements.append("Level " + fields["required_level"])
@@ -152,9 +166,11 @@ def _gem_properties(
     if weapon := fields.get("equipment_requirement"):
         yield "Requires", _text(weapon)
     if support:
+        weights = {attr: _tooltip_int(fields, attr + "_percent", 0) for attr, _ in _ATTRS}
+        total = sum(weights.values())
         for attr, short in _ATTRS:
-            if int(fields.get(attr + "_percent", "0")) > 50:
-                yield "Support Requirements", f"+5 {short}"
+            if total and weights[attr] * 2 > total:
+                yield "Support Requirements", f"+{SUPPORT_ATTRIBUTE_BONUS} {short}"
 
 
 def _item_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:

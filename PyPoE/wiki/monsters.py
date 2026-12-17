@@ -12,6 +12,7 @@ from PyPoE.wiki.selection import TableSelection
 class MonsterPages(TableSelection[ExporterResult], WikiParser):
     table_name = "MonsterVarieties.dat64"
     columns: ColumnMap
+    omit_converted_zero = False
     stats = (
         Column("MinimumAttackDistance", "minimum_attack_distance"),
         Column("MaximumAttackDistance", "maximum_attack_distance"),
@@ -27,12 +28,10 @@ class MonsterPages(TableSelection[ExporterResult], WikiParser):
             console("No monsters found for the specified parameters. Quitting.", msg=Msg.warning)
             return pages
         console(f"Found {len(monsters)} monsters, parsing...")
-        if self.game == 1:
-            console("Accessing additional data...")
         for monster in monsters:
             key = game_id(monster)
-            fields = project(monster, self.columns, required=self.game == 1)
-            if self.game == 1:
+            fields = project(monster, self.columns, required=self.omit_converted_zero)
+            if self.omit_converted_zero:
                 # PoE 1 omits zero after conversion. PoE 2 tests individual raw columns.
                 fields = {k: v for k, v in fields.items() if v}
             Record("monster", key, fields).emit(pages, self.schema, parsed_args)

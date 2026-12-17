@@ -122,7 +122,9 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
 class ItemsParser(ItemBuilder, SkillParserShared):
     _IGNORE_DROP_LEVEL_CLASSES = IGNORE_DROP_LEVEL_CLASSES
 
-    _keywords = staticmethod(parser.process_keywords)
+    _strict_items = False
+    _compact_inventory = True
+    _description = _keywords = staticmethod(parser.process_keywords)
     _titles = TITLES
     _exclusions = EXCLUSIONS
 

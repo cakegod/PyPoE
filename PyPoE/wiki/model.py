@@ -18,6 +18,8 @@ class GameAdapter:
     implicits: str
     visual: str
     buff_definition: str
+    buff_stats: str
+    binary_stats: str | None
     spawn_tags: str
     granted_effects: str
     skills: SkillColumns
@@ -32,6 +34,8 @@ POE1 = GameAdapter(
     implicits="Implicit_ModsKeys",
     visual="ItemVisualIdentityKey",
     buff_definition="BuffDefinitionsKey",
+    buff_stats="StatsKeys",
+    binary_stats="Binary_StatsKeys",
     spawn_tags="SpawnWeight_TagsKeys",
     granted_effects="GrantedEffectsPerLevelKeys",
     skills=POE1_FIELDS,
@@ -44,6 +48,8 @@ POE2 = GameAdapter(
     implicits="Implicit_Mods",
     visual="ItemVisualIdentity",
     buff_definition="BuffDefinition",
+    buff_stats="Stats",
+    binary_stats=None,
     spawn_tags="SpawnWeight_Tags",
     granted_effects="GrantedEffectsPerLevel",
     skills=POE2_FIELDS,

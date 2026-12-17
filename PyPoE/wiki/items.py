@@ -157,6 +157,9 @@ class ItemTitles:
 class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
     """One path from native rows to item and gem drafts for both games."""
 
+    _strict_items = True
+    _compact_inventory = False
+    _description: Callable[[str], str] = staticmethod(str)
     _gem_classes: Collection[str]
     _inventory_classes: Collection[str] = ()
     _PLACEHOLDER_IMAGES: Collection[str] = ()
@@ -327,7 +330,7 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
         except MissingBundleError:
             raise
         except (OSError, KeyError, ParserError, UnicodeError) as exc:
-            if self.schema.game == 1 or self.page_issues is None:
+            if self._strict_items or self.page_issues is None:
                 raise
             self.page_issues.append(f"Incomplete item definition {name}.it: {exc}")
             return None
@@ -371,7 +374,7 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
         fields["metadata_id"] = metadata
         if description := sections.get("Stack", {}).get("function_text"):
             text = self.rr["ClientStrings.dat64"].index["Id"][description]["Text"]
-            fields["description"] = text if schema.game == 1 else self._keywords(text)
+            fields["description"] = self._description(text)
         if help_text := info.get("description_text"):
             text = self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"]
             fields["help_text"] = self._keywords("<br>".join(text.splitlines()))
@@ -399,7 +402,7 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
             name = item["Name"]
             kind = game_id(item[self.schema.item_class])
             gem = kind in self._gem_classes or (inventory and kind in self._inventory_classes)
-            if self.schema.game == 2 and gem and options.format != "template":
+            if self._compact_inventory and gem and options.format != "template":
                 raise ValueError(
                     "PoE 2 gems export only as compact Item wikitext; omit --format lua"
                 )
@@ -421,7 +424,7 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
                 raise MissingBundleError(f'Cannot export "{name}": {exc}') from exc
             components = self._components(kind, definition)
             variants = self._item_variants(
-                fields, item, components, strict=self.schema.game == 1 or gem
+                fields, item, components, strict=self._strict_items or gem
             )
             reason = ". ".join(self.page_issues or ())
             if reason:
@@ -435,7 +438,7 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
 
     def _emit_item(self, pages, item, fields, kind, gem, reason):
         options = self.parsed_args
-        inventory = self.schema.game == 2 and options.gem_inventory
+        inventory = self._compact_inventory and options.gem_inventory
         page = (
             fields["name"] if inventory else self._process_name_conflicts(fields, item, self.lang)
         )

@@ -117,10 +117,14 @@ def _gem_checks(folder, patch, game, digest):
                 f"{path}: expected PoE 2 gem drafts for the pinned build {patch.value}"
             )
         if not package:
-            from PyPoE.wiki.poe2.gems.comparison import validate_baseline
+            from PyPoE.wiki.poe2.gems.comparison import Baseline
 
-            validate_baseline(report, "English")
-        rows = report.get("variants" if package else "records")
+            baseline = Baseline.parse(report, "English")
+            if checks.keys() & baseline.artwork.keys():
+                raise ValueError(f"{path}: duplicate gem identity across package and audit")
+            checks.update(baseline.artwork)
+            continue
+        rows = report.get("variants")
         if not isinstance(rows, list) or not rows:
             raise ValueError(f"{path}: incomplete gem export")
         for row in rows:
@@ -132,7 +136,7 @@ def _gem_checks(folder, patch, game, digest):
                 raise ValueError(
                     f"{path}: missing review status; regenerate with pypoe gem package"
                 )
-            metadata = report.get("metadata_id") if package else row["id"]
+            metadata = report.get("metadata_id")
             if not isinstance(metadata, str) or not all(
                 isinstance(row.get(key, False), str | None) for key in ("variant", "effect")
             ):

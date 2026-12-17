@@ -3,9 +3,14 @@
 import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import NotRequired, TypedDict
 
-from PyPoE.wiki.poe2.gems.infobox import GEM_TABLES, decode_gem, gem_table_rows
+import msgspec
+
+from PyPoE.export.draft import ItemKey
+from PyPoE.game.source.builds import PatchVersion
+from PyPoE.wiki.poe2.gems.infobox import GEM_TABLES, decode_gem, gem_key, gem_table_rows
 
 AUDIT_VERSION = 2
 SECTION_TEXT = re.compile(r"skill_section[1-9]\d*_text\Z")
@@ -78,53 +83,101 @@ def _index(records):
     return index
 
 
-def validate_baseline(report, language: str) -> None:
-    if not isinstance(report, dict) or report.get("audit_version") != AUDIT_VERSION:
-        raise ValueError("Incompatible gem audit baseline; regenerate it with this exporter")
-    if report.get("language") != language:
-        raise ValueError(f"Gem audit baseline must use the same language ({language})")
-    records = report.get("records")
+def audit_status(row: Record) -> str:
+    """Only an error-free, visible gem without review findings can be checked."""
+    if any(entry["severity"] == "error" for entry in row["findings"]):
+        return "error"
+    if row.get("internal_reason"):
+        return "internal"
+    return "review" if row["findings"] else "checked"
+
+
+class _Report(TypedDict):
+    audit_version: int
+    language: str
+    build: str
+    bundle_index_sha256: str
+    counts: dict[str, int]
+    records: list[Record]
+    selected_metadata_ids: NotRequired[list[str]]
+
+
+def _baseline_key(row: Record) -> ItemKey:
+    fields = row.get("fields")
     if (
-        not isinstance(records, list)
-        or not records
-        or not report.get("build")
-        or not report.get("bundle_index_sha256")
+        not fields
+        or not row["name"].strip()
+        or any(
+            entry.get("severity") != "review"
+            or not isinstance(entry.get("check"), str)
+            or not entry["check"]
+            for entry in row["findings"]
+        )
     ):
-        raise ValueError("Incomplete gem audit baseline")
-    for row in records:
-        if (
-            not isinstance(row, dict)
-            or not isinstance(row.get("id"), str)
-            or not isinstance(row.get("name"), str)
-            or not isinstance(row.get("findings"), list)
-            or not isinstance(row.get("variant", False), str | None)
-            or not isinstance(row.get("effect", False), str | None)
-            or row.get("status") not in ("checked", "review", "internal")
-            or (row.get("status") == "internal" and not row.get("internal_reason"))
-            or not isinstance(row.get("fields"), dict)
-            or not row["fields"]
-            or not all(isinstance(value, str) for value in row["fields"].values())
-        ):
-            raise ValueError("Baseline must be a complete gem audit without errors")
-    _index(records)
-    if "counts" in report:
+        raise ValueError("Baseline must be a complete gem audit without errors")
+    if row.get("status") != audit_status(row):
+        raise ValueError(f"Gem audit baseline status contradicts findings for {row['id']}")
+    try:
+        key = gem_key(fields)
+    except ValueError as exc:
+        raise ValueError(f"Invalid gem audit baseline for {row['id']}: {exc}") from exc
+    if (
+        row["id"] != key.metadata
+        or row["variant"] != (key.variant or None)
+        or row["effect"] != (key.skill or None)
+        or row["game_class"] != fields["class_id"]
+        or normalized_field("name", row["name"]) != fields.get("name")
+    ):
+        raise ValueError(
+            f"Gem audit baseline identity differs from exported fields for {row['id']}"
+        )
+    return key
+
+
+@dataclass(frozen=True, slots=True)
+class Baseline:
+    """A complete, error-free audit indexed by the same identities used for comparison."""
+
+    build: str
+    digest: str
+    records: dict[tuple[str, str | None], Record]
+    artwork: dict[ItemKey, bool]
+
+    @classmethod
+    def parse(cls, raw: object, language: str) -> "Baseline":
+        try:
+            report = msgspec.convert(raw, type=_Report)
+            build = PatchVersion(report["build"])
+        except ValueError as exc:
+            raise ValueError(f"Invalid gem audit baseline: {exc}") from exc
+        if report["audit_version"] != AUDIT_VERSION:
+            raise ValueError("Incompatible gem audit baseline; regenerate it with this exporter")
+        if "selected_metadata_ids" in report:
+            raise ValueError("A targeted gem export cannot be a baseline. Use a full gem audit.")
+        if report["language"] != language:
+            raise ValueError(f"Gem audit baseline must use the same language ({language})")
+        digest, rows = report["bundle_index_sha256"], report["records"]
+        if not rows or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError("Incomplete gem audit baseline")
+        records = _index(rows)
+        artwork = {_baseline_key(row): row["status"] == "checked" for row in rows}
         counts = report["counts"]
-        actual = Counter(row["status"] for row in records)
-        if (
-            not isinstance(counts, dict)
-            or any(type(value) is not int for value in counts.values())
-            or Counter(counts) != actual
+        if counts.keys() - {"checked", "review", "internal", "error"} or Counter(counts) != Counter(
+            row["status"] for row in rows
         ):
             raise ValueError(
                 "Gem audit baseline counts do not match its records; use the complete, unfiltered report"
             )
+        return cls(build.value, digest, records, artwork)
 
 
-def compare_audits(baseline, records: Sequence[Record]):
+def compare_audits(baseline: Baseline, records: Sequence[Record]):
     """Report changes separately from same-build correctness checks."""
-    before = _index(baseline["records"])
-    after = _index(row for row in records if "fields" in row)
-    failed = {row["id"] for row in records if "fields" not in row}
+    before = baseline.records
+    # Even a failed projection may contain fields for diagnostics. A failed
+    # sibling cannot establish that an old variant disappeared in this patch.
+    failed = {row["id"] for row in records if "fields" not in row or row.get("status") == "error"}
+    after = _index(row for row in records if "fields" in row and row.get("status") != "error")
 
     def identity(row):
         return {key: row[key] for key in ("id", "variant", "effect", "name")}
@@ -158,8 +211,8 @@ def compare_audits(baseline, records: Sequence[Record]):
                 }
             )
     return {
-        "build": baseline["build"],
-        "bundle_index_sha256": baseline["bundle_index_sha256"],
+        "build": baseline.build,
+        "bundle_index_sha256": baseline.digest,
         "added": added,
         "removed": removed,
         "changed": changed,

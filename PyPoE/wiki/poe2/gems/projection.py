@@ -23,6 +23,7 @@ from PyPoE.wiki.poe2.gems.checks import (
 from PyPoE.wiki.poe2.gems.comparison import (
     AUDIT_VERSION,
     Record,
+    audit_status,
     decoded_fields,
 )
 from PyPoE.wiki.poe2.gems.infobox import (
@@ -41,9 +42,10 @@ class GemBuild:
     counts: Counter[str]
     skipped: int
     rendering_warnings: int = 0
+    selected_metadata_ids: frozenset[str] | None = None
 
     def report(self, patch: str, language: str, digest: str) -> dict[str, object]:
-        return {
+        report: dict[str, object] = {
             "audit_version": AUDIT_VERSION,
             "build": patch,
             "bundle_index_sha256": digest,
@@ -53,6 +55,9 @@ class GemBuild:
             "counts": dict(self.counts),
             "records": self.records,
         }
+        if self.selected_metadata_ids is not None:
+            report["selected_metadata_ids"] = sorted(self.selected_metadata_ids)
+        return report
 
 
 def source_variants(gems: Iterable[DatRecord]) -> dict[str, tuple[DatRecord, DatRecord]]:
@@ -223,16 +228,17 @@ def project_gems(
         raise ValueError("No named skill gems in this build; cannot audit the export")
     counts: Counter[str] = Counter()
     for item in records:
-        statuses = {finding["severity"] for finding in item["findings"]}
-        if "error" in statuses:
-            status = "error"
-        elif item.get("internal_reason"):
-            status = "internal"
-        else:
-            status = "review" if statuses else "checked"
+        status = audit_status(item)
         item["status"] = status
         counts[status] += 1
-    return GemBuild(records, text_by_variant, counts, skipped, diagnostics.total())
+    return GemBuild(
+        records,
+        text_by_variant,
+        counts,
+        skipped,
+        diagnostics.total(),
+        frozenset(metadata_ids) if metadata_ids is not None else None,
+    )
 
 
 def _finding_text(finding) -> str:

@@ -42,10 +42,12 @@ in the finding against the client. A trigger flag or movement control may
 have no tooltip. Keep unresolved numeric effects and untranslated labels
 out of the release until the client text is confirmed.
 
-Keep the complete, error-free report as `reviewed.json`. Filter a copy for
-review: dropping a record from the baseline can hide a removal. The command
-rejects reports whose status counts disagree with their records. Download
-the next build and compare in the same language.
+Save the complete, error-free output of `pypoe gem check --format json` as
+`reviewed.json`. Filter a copy for review. A targeted wiki export covers only
+the requested gems and cannot serve as a baseline. PyPoE checks the build,
+language, identity of each variant, findings and status totals before
+comparing patches. If the file is incomplete, regenerate it from the original
+build. Download the next build and compare in the same language.
 
 ```sh
 pypoe gem check --format json --patch BUILD --baseline reviewed.json --fail-on-change -o candidate.json

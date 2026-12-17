@@ -55,6 +55,7 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(tmp_path, monk
     monkeypatch.setattr(command, "download", lambda url, _path: fetched.append(url))
     cdn = "https://patch-poe2.poecdn.com/1.0.0.1/Bundles2"
     fs = object.__new__(command.CdnFileSystem)
+    fs.fallback = None
     fs.index = cast(Index, records)
     fs.root_path = str(tmp_path)
     fs.ggpk = None

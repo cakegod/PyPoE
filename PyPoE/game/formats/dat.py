@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import cached_property, lru_cache, partial
 from io import BytesIO
+from types import MappingProxyType
 from typing import (
     Generic,
     Literal,
@@ -128,6 +129,48 @@ class _ColumnCast(NamedTuple):
     cast: Cast
     offset: int
     values: slice
+
+
+class _RowPlan(NamedTuple):
+    """One immutable layout shared by eager, wrapped and deferred readers."""
+
+    row: struct.Struct
+    columns: tuple[_ColumnCast, ...]
+    pointers: tuple[_ColumnCast, ...]
+    nullable: tuple[int, ...]
+    aliases: Mapping[str, str]
+
+
+@lru_cache(maxsize=256)
+def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
+    columns = []
+    formats = []
+    nullable = []
+    offset = position = 0
+    for index, (name, spec) in enumerate(table.fields.items()):
+        try:
+            cell = _column_cast(spec.type, "Q" if x64 else "I")
+        except ValueError as exc:
+            raise ValueError(f"{file_name}.{name}: {exc}") from exc
+        if not cell.layout.size:
+            raise ValueError(f"{file_name}.{name}: string columns require a reference")
+        fmt = cell.layout.format[1:]
+        formats.append(fmt)
+        # Only 32/64-bit integers can encode the reserved integer markers.
+        if cell.kind is CastType.VALUE and fmt[0] in "iIqQ":
+            nullable.append(position)
+        end = position + (2 if cell.kind is CastType.LIST else 1)
+        columns.append(_ColumnCast(index, spec, cell, offset, slice(position, end)))
+        position = end
+        offset += cell.layout.size
+
+    return _RowPlan(
+        struct.Struct("<" + "".join(formats)),
+        tuple(columns),
+        tuple(slot for slot in columns if slot.cast.kind is not CastType.VALUE),
+        tuple(nullable),
+        MappingProxyType(table.aliases(file_name)),
+    )
 
 
 class ColumnInfo(TypedDict):
@@ -548,36 +591,20 @@ class Table(ReprMixin):
         self.constants = specification.constants
         self.specification: TableSpec = specification[table_key(file_name)]
 
-        self.table_columns: dict[ColumnName, ColumnInfo] = {}
-        self._casts: list[_ColumnCast] = []
-        formats = []
-        offset = position = 0
-        pointer = "Q" if x64 else "I"
-        for index, (name, spec) in enumerate(self.specification.fields.items()):
-            self.table_columns[name] = {"index": ColumnIndex(index), "section": spec}
-            try:
-                cell = _column_cast(spec.type, pointer)
-            except ValueError as exc:
-                raise ValueError(f"{self.file_name}.{name}: {exc}") from exc
-            if not cell.layout.size:
-                raise ValueError(f"{self.file_name}.{name}: string columns require a reference")
-            formats.append(cell.layout.format[1:])
-            end = position + (2 if cell.kind is CastType.LIST else 1)
-            if defer_cells or use_dat_value or cell.kind is not CastType.VALUE:
-                self._casts.append(_ColumnCast(index, spec, cell, offset, slice(position, end)))
-            position = end
-            offset += cell.layout.size
-
-        # Unpack the whole fixed-width row at once. Each layout starts with '<'.
-        self._row = struct.Struct("<" + "".join(formats))
-        self.cast_size = self._row.size
-        self._blank_row = [_UNREAD] * len(self._casts) if defer_cells else []
+        plan = self._plan = _row_plan(self.specification, file_name, x64)
+        self.table_columns: dict[ColumnName, ColumnInfo] = {
+            name: {"index": ColumnIndex(i), "section": field}
+            for i, (name, field) in enumerate(self.specification.fields.items())
+        }
+        self._casts = plan.columns if defer_cells or use_dat_value else plan.pointers
+        self.cast_size = plan.row.size
+        self._blank_row = [_UNREAD] * len(plan.columns) if defer_cells else []
         self.columns = self.specification.columns
         self.columns_all = self.specification.columns_all
         self.columns_zip = self.specification.columns_zip
         self.columns_data = self.specification.columns_data
         self.columns_unique = self.specification.columns_unique
-        self._aliases = self.specification.aliases(self.file_name)
+        self._aliases = plan.aliases
 
     @cached_property
     def table_data(self) -> list[DatRecord]:
@@ -784,10 +811,12 @@ class Table(ReprMixin):
     def _process_row(self, rowid: int, strings: dict[int, str]) -> DatRecord:
         offset = self._table_offset + rowid * self.table_record_length
         row = self._row_type(self, rowid)
-        values = self._row.unpack_from(self._file_raw, offset)
+        values = self._plan.row.unpack_from(self._file_raw, offset)
         if not self.use_dat_value:
-            # Scalars already have their final types. Only pointers need decoding.
-            row.extend(map(_scalar, values))
+            row.extend(values)
+            for position in self._plan.nullable:
+                if values[position] in _NULL_VALUES:
+                    row[position] = None
         for column, spec, cell, relative, parts in self._casts:
             try:
                 # The client reuses string offsets, especially for empty labels.

@@ -835,3 +835,66 @@ def test_foreign_keys_cannot_coerce_unrelated_value_types(tmp_path, kind, target
     )
     with pytest.raises(SpecificationError, match=r"Source.dat.*Lookup"):
         reader["Source.dat"]
+
+
+def test_row_plan_is_shared_only_for_the_same_layout_and_pointer_width():
+    def reader(schema, **options):
+        return dat.Table("Main.dat", specification=schema, **options)
+
+    def layout(name):
+        return Specification(2, {"Main.dat": TableSpec([Field("ref|string", name=name)])})
+
+    spec = layout("Title")
+    first = reader(spec, use_dat_value=False)
+    second = reader(spec, defer_cells=True)
+    assert first._plan is second._plan
+    assert first.table_columns is not second.table_columns
+    assert first.index is not second.index
+    wide = reader(spec, x64=True)
+    assert wide._plan is not first._plan
+    assert (first.cast_size, wide.cast_size) == (4, 8)
+    changed = reader(layout("Description"))
+    assert changed._plan is not first._plan
+    assert list(changed.table_columns) == ["Description"]
+
+
+@pytest.mark.parametrize("x64", [False, True])
+def test_row_plan_maps_null_positions_before_collapsing_list_pointers(x64):
+    fields = [
+        Field("ref|list|int", name="Values"),
+        Field("int", name="Missing"),
+        Field("float", name="Amount"),
+        Field("ref|out", name="Foreign"),
+        Field("ref|list|int", name="Empty"),
+        Field("uint", name="Key"),
+    ]
+    spec = Specification(2, {"Main.dat": TableSpec(fields)})
+    word = "Q" if x64 else "I"
+    null = int.from_bytes(b"\xfe" * (8 if x64 else 4), "little")
+    packed = struct.pack(
+        "<" + word * 2 + "if" + word * 4 + "I",
+        2,
+        8,
+        -16843010,
+        -16843010,
+        null,
+        0,
+        0,
+        0,
+        0xFFFFFFFF,
+    )
+    raw = struct.pack("<I", 1) + packed + dat.DAT_FILE_MAGIC_NUMBER + struct.pack("<ii", -3, 0)
+    for wrapped in (False, True):
+        for deferred in (False, True):
+            table = dat.Table(
+                "Main.dat", specification=spec, x64=x64, use_dat_value=wrapped, defer_cells=deferred
+            )
+            row = table.read(raw)[0]
+            assert [row[name] for name in table.table_columns] == [
+                [-3, 0],
+                None,
+                -16843010.0,
+                None,
+                [],
+                None,
+            ]

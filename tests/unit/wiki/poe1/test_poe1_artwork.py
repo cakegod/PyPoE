@@ -137,7 +137,7 @@ def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
 
 
 @pytest.mark.parametrize("style", list(GEM_STYLES))
-def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(client, style, tmp_path):
+def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(client, style):
     item = add_item(client, "Active Skill Gem", ITEM_VISUAL_COMPOSITIONS.GEM)
     name = "" if style == GEM_STYLES.DEFAULT else "Ice of Winter"
     grant = {"Id": "IceA", "Attribute": ATTRIBUTES.INTELLIGENCE, "ActiveSkill": None}
@@ -147,9 +147,6 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(client, styl
     texture.paste((20, 40, 75, 180), (156, 0, 234, 78))
     texture.paste((18, 200, 30, 222), (5, 5, 20, 20))
     overlay = Image.new("RGBA", (78, 78), "red")
-    if style in GEM_OVERLAYS:
-        filename = GEM_OVERLAYS[style].split("/")[-1].replace(".dds", ".png")
-        overlay.save(tmp_path / filename)
     client.file_system.dds.side_effect = lambda path: dds(
         texture if path == "Art/Ice.dds" else overlay
     )
@@ -161,12 +158,17 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(client, styl
     data, size = _render(client, Artwork(art.name, *art.source))
     assert size == (78, 78)
     parser = object.__new__(ItemsParser)
-    parser._img_path = tmp_path
+    parser.file_system = client.file_system
+    client.file_system.dds.reset_mock()
     local = parser._get_icon_process(
         {"primary_attribute": grant["Attribute"], "gem_style": style}, item
     )
     assert local is not None
     assert Image.open(BytesIO(data)).tobytes() == local(texture).tobytes()
+    if style in GEM_OVERLAYS:
+        client.file_system.dds.assert_called_once_with(GEM_OVERLAYS[style])
+    else:
+        client.file_system.dds.assert_not_called()
     with pytest.raises(ValueError, match="unique client gem"):
         list(article_art(client, text.replace("IceA", "IceB")))
 

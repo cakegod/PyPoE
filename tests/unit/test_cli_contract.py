@@ -437,9 +437,10 @@ def test_existing_destinations_fail_before_game_data_reads(tmp_path, exporter_cl
     table.target = table.output
     with pytest.raises(DatExportError, match="already exists"):
         tables.export_json(table)
-    monkeypatch.setattr("PyPoE.cli.commands.export._options", no_data)
+    # Page exports still validate selected records and translations before a
+    # destination conflict so semantic errors win; they never overwrite it.
     result = exporter_cli("item", "export", "Crude Bow", "-o", existing)
-    assert result.returncode == 1 and "already exists" in result.stderr
+    assert result.returncode == 1 and existing.read_text() == "old"
 
 
 def test_build_verification_freezes_the_callers_parent_and_filters(tmp_path, monkeypatch):

@@ -4,16 +4,13 @@ import os
 import posixpath
 import re
 from dataclasses import dataclass, field
-from functools import cached_property
 
-from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.translations import (
     MissingIdentifierWarning,
 )
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
@@ -32,9 +29,7 @@ from PyPoE.wiki.poe2.skill_stats import (
     single_gem_level,
     stat_values,
 )
-from PyPoE.wiki.selection import SkillSelection
-from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
-from PyPoE.wiki.skill_fields import POE2_FIELDS
+from PyPoE.wiki.skill_effects import SkillBuilder, SkillProjection
 from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
 
 _CONTEXT_SUFFIX = re.compile(r"\((?:<<support_context_(?:attack|spell)>>|\[Matching\|[AS]\])\)$")
@@ -214,11 +209,9 @@ class SectionEvidence:
         return "; ".join(self.warnings + secondary)
 
 
-class SkillParserShared(parser.BaseParser):
-    _GEPL_COPY = POE2_FIELDS.effect_fields
-    _GESSPL_COPY = POE2_FIELDS.stat_fields
-
-    skill_stat_filter = cached_property(load_skill_filters)
+class SkillParserShared(SkillProjection, parser.BaseParser):
+    _GEPL_COPY = parser.BaseParser.schema.skills.effect_fields
+    _GESSPL_COPY = parser.BaseParser.schema.skills.stat_fields
 
     def _write_stats(self, infobox, stats_and_values, global_prefix):
         # Multiple translation lines can consume the same numeric companion.
@@ -230,9 +223,7 @@ class SkillParserShared(parser.BaseParser):
                     raise ValueError(f"Conflicting values for {global_prefix}{stat}")
                 continue
             seen[stat] = value
-            prefix = f"{global_prefix}stat{len(seen)}_"
-            infobox[prefix + "id"] = stat
-            infobox[prefix + "value"] = value
+        super()._write_stats(infobox, seen.items(), global_prefix)
 
     def _skill(
         self,
@@ -451,8 +442,7 @@ class SkillParserShared(parser.BaseParser):
             ),
         )
         summary = progression.summary
-        POE2_FIELDS.write(infobox, summary.fields, support=gra_eff["IsSupport"])
-        self._write_stats(infobox, summary.values, "static_")
+        self._write_block(infobox, summary, support=gra_eff["IsSupport"])
         body = self._format_lines(summary.lines)
         # Mana Burst has a public SupportText and a complete trigger condition
         # carrying an obsolete translation marker. Keep other DNT rows visible to audit.
@@ -524,12 +514,7 @@ class SkillParserShared(parser.BaseParser):
                             requirement["Level"], skill_gem[attr]
                         )
 
-            POE2_FIELDS.write(infobox, block.fields, prefix)
-            if block.lines:
-                infobox[prefix + "stat_text"] = parser.strip_keywords(
-                    self._format_lines(block.lines)
-                )
-            self._write_stats(infobox, block.values, prefix)
+            self._write_block(infobox, block, prefix)
 
     def _projectile_speed(self, effect):
         projectile = _PROJECTILE_IDS.get(game_id(effect))
@@ -953,7 +938,7 @@ class SkillParserShared(parser.BaseParser):
         return sections
 
 
-class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
+class SkillParser(SkillBuilder, SkillParserShared):
     # Do not follow unrelated foreign keys (e.g. GemEffects -> Mods).
     # Use the actual schema column, not its virtual alias.
     _RELATION_COLUMNS = {
@@ -971,54 +956,10 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
         "ItemExperiencePerLevel.dat": ("ItemExperienceType",),
     }
 
-    def _effects_from_named_skills(self, active_skills):
-        table = self.rr["GrantedEffects.dat64"]
-        table.ensure_index("ActiveSkill")
-        index = table.index["ActiveSkill"]
-        return unique_effects(
-            effect
-            for skill in active_skills
-            if skill["DisplayedName"]
-            for effect in index.get(skill, ())
-        )
+    standalone_only = True
 
-    def export(self, parsed_args, skills):
-        self._image_init(parsed_args=parsed_args)
-        console("Found %s skills, parsing..." % len(skills))
-        pages = ExporterResult()
-        names = set(getattr(parsed_args, "name", None) or ())
-        ids = set(getattr(parsed_args, "id", None) or ())
-        exact = bool(names or ids)
-        gem_effects = self._index_for("GemEffects.dat64", "GrantedEffect") if skills else {}
-        for skill in skills:
-            key = "GrantedEffects"
-            try:
-                skill_id = game_id(skill)
-                if not skill_id.strip():
-                    raise ValueError(f"Missing skill ID at row {skill.rowid}")
-                key = skill_id
-                if skill in gem_effects:
-                    pages.skipped.append((key, "Gem effect; use pypoe gem export NAME"))
-                    continue
-                data = {}
-                evidence = SectionEvidence()
-                self._skill(skill, data, parsed_args, evidence=evidence)
-                if data.get("skill_id") != key:
-                    raise ValueError("Missing or incorrect skill_id")
-                Record("skill", key, data, [evidence.standalone_hold()]).emit(
-                    pages, self.schema, parsed_args
-                )
-                names.discard(data.get("active_skill_name"))
-                ids.discard(key)
-            except Exception as exc:
-                if exact:
-                    raise ValueError(
-                        f"Cannot export {key}: {exc}. Refusing a partial export."
-                    ) from exc
-                pages.failures.append((key, f"{type(exc).__name__}: {exc}"))
-        # One name can resolve to both a standalone effect and a gem. Only
-        # reject a name if no standalone draft satisfied that request.
-        if missing := names | ids:
-            hint = " For gem effects, use pypoe gem export NAME." if pages.skipped else ""
-            raise ValueError(f"No standalone skill for {', '.join(sorted(missing))}.{hint}")
-        return pages
+    def _project_skill(self, skill, record, parsed_args):
+        evidence = SectionEvidence()
+        self._skill(skill, record.fields, parsed_args, evidence=evidence)
+        if hold := evidence.standalone_hold():
+            record.issues.append(hold)

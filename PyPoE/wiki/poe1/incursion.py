@@ -112,7 +112,7 @@ class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
 
             Record(
                 "incursion",
-                data["id"],
+                game_id(incursion_room),
                 data,
                 title=page,
                 alternatives=(

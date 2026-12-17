@@ -379,8 +379,14 @@ class WikiAPI:
                 self.write_intervals[action] = max(1.0, self.write_intervals[action] * 2)
                 delay = max(delay, self.write_intervals[action])
                 self.next_write = time.monotonic() + delay
-            # Explicit refusal is safe to retry. Never replay a write with an unknown outcome.
-            if attempt == 3 or error["code"] not in {"maxlag", "ratelimited", "readonly"}:
+            # A replacement authorizes a particular existing version. Even a
+            # definite refusal needs a fresh file check before trying again.
+            replacing = action == "upload" and ("filekey" in values or "stash" in values)
+            if (
+                replacing
+                or attempt == 3
+                or error["code"] not in {"maxlag", "ratelimited", "readonly"}
+            ):
                 raise WikiRefusal(error["code"], error.get("info", ""))
             _wait(delay)
         raise AssertionError("unreachable")
@@ -525,7 +531,7 @@ class WikiAPI:
                         raise ValueError(f"Unexpected file title: {title!r}")
                     requested.remove(title)
                     digest = ""
-                    if row.get("imageinfo"):
+                    if row.get("imageinfo") and not row.get("redirect"):
                         digest = row["imageinfo"][0].get("sha1", "")
                         if urls is not None and isinstance(
                             url := row["imageinfo"][0].get("url"), str
@@ -685,6 +691,74 @@ class WikiAPI:
         ):
             raise ValueError(
                 f"Upload not confirmed for {name}: {upload.get('warnings', upload.get('result'))}. Inspect the wiki before retrying."
+            )
+
+    def replace_png(self, name: str, data: bytes, build: str, expected: str) -> None:
+        """Publish only the stashed file for an explicitly reviewed replacement."""
+        from PyPoE.wiki.images import file_name
+
+        if not self.account or not self.csrf:
+            raise ValueError("Log in before replacing an image.")
+        if (
+            file_name(name) != name
+            or not name.endswith(".png")
+            or not re.fullmatch(r"[a-f0-9]{40}", expected)
+            or hashlib.sha1(data, usedforsecurity=False).hexdigest() == expected
+        ):
+            raise ValueError("Expected a different version of an existing PNG.")
+
+        def only_exists(warnings: object) -> bool:
+            return (
+                isinstance(warnings, dict)
+                and set(warnings) == {"exists"}
+                and isinstance(warnings["exists"], str)
+                and warnings["exists"].replace("_", " ") == name
+            )
+
+        params = {
+            "action": "upload",
+            "filename": name,
+            "token": self.csrf,
+            "assert": "user",
+            "assertuser": self.account,
+        }
+        # Stash first. A normal upload could create a missing file before we
+        # see the warnings. Acknowledge only 'exists' for this exact filename.
+        response = self._request("POST", data, stash=1, **params)
+        staged = response.get("upload")
+        if (
+            response.get("warnings")
+            or not isinstance(staged, dict)
+            or staged.get("result") != "Warning"
+            or not only_exists(staged.get("warnings"))
+            or not isinstance(key := staged.get("filekey"), str)
+            or not key.strip()
+        ):
+            warnings = staged.get("warnings") if isinstance(staged, dict) else None
+            raise ValueError(
+                f"Replacement stopped before publishing {name}. Unexpected upload warnings or missing stash key. {warnings or ''}".rstrip()
+            )
+        if self.file_states([name]).get(name) != expected:
+            raise ValueError(f"File:{name} changed. Compare again before replacing it.")
+        # Omit text to preserve the existing file description and licensing.
+        response = self._request(
+            "POST",
+            filekey=key,
+            ignorewarnings=1,
+            comment=f"PyPoE {__version__}: update client artwork (PoE {self.site.game} build {build})",
+            **params,
+        )
+        result = response.get("upload")
+        if (
+            response.get("warnings")
+            or not isinstance(result, dict)
+            or result.get("result") != "Success"
+            or (result.get("warnings") and not only_exists(result["warnings"]))
+            or not isinstance(result.get("filename"), str)
+            or result["filename"].replace("_", " ") != name
+        ):
+            raise ValueError(
+                f"Replacement not confirmed for {name}. Inspect the wiki before retrying."
             )
 
     def listings(self, kind: str, **values: str | int) -> Iterator[dict]:

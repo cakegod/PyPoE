@@ -715,3 +715,70 @@ def test_request_stats_count_calls_including_failures_without_payloads(monkeypat
         "uploads": 1,
         "elapsed_ms": 4000,
     }
+
+
+def test_replace_png_acknowledges_only_the_stashed_target_file(monkeypatch):
+    api = WikiAPI()
+    api.account, api.csrf = "Editor", "csrf"
+    name = "Test icon.png"
+    prior = "a" * 40
+    staged = {
+        "upload": {
+            "result": "Warning",
+            "warnings": {"exists": "Test_icon.png"},
+            "filekey": "key.1.png",
+        }
+    }
+    success = {"upload": {"result": "Success", "warnings": {"exists": name}, "filename": name}}
+    send = Mock(side_effect=[staged, success])
+    monkeypatch.setattr(api, "_request", send)
+    states = Mock(return_value={name: prior})
+    monkeypatch.setattr(api, "file_states", states)
+    api.replace_png(name, b"reviewed", "1.0", prior)
+    stash, publish = send.call_args_list
+    assert stash.args == ("POST", b"reviewed") and stash.kwargs["stash"] == 1
+    assert "ignorewarnings" not in stash.kwargs
+    assert publish.args == ("POST",)
+    assert publish.kwargs["ignorewarnings"] == 1 and publish.kwargs["filekey"] == "key.1.png"
+    assert publish.kwargs["filename"] == name and "text" not in publish.kwargs
+    assert publish.kwargs["assertuser"] == "Editor" and publish.kwargs["assert"] == "user"
+    states.assert_called_with([name])
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["missing", "changed", "different target", "duplicate", "warning", "missing key", "no warning"],
+)
+def test_replace_png_does_not_confirm_changed_or_unexpected_stashes(monkeypatch, reason):
+    api = WikiAPI()
+    api.account, api.csrf = "Editor", "csrf"
+    name = "Test icon.png"
+    stage: dict = {"result": "Warning", "warnings": {"exists": name}, "filekey": "key.1.png"}
+    reply = {"upload": stage}
+    if reason == "different target":
+        stage["warnings"] = {"exists": "Other.png"}
+    if reason == "duplicate":
+        stage["warnings"] = {"exists": name, "duplicate": ["Other.png"]}
+    if reason == "missing key":
+        del stage["filekey"]
+    if reason == "no warning":
+        stage.update(result="Success", warnings={})
+    if reason == "warning":
+        reply["warnings"] = {"unrelated": {}}
+    send = Mock(return_value=reply)
+    monkeypatch.setattr(api, "_request", send)
+    remote = {"missing": None, "changed": "b" * 40}.get(reason, "a" * 40)
+    monkeypatch.setattr(api, "file_states", Mock(return_value={name: remote}))
+    with pytest.raises(ValueError, match=r"stopped|changed"):
+        api.replace_png(name, b"reviewed", "1.0", "a" * 40)
+    assert send.call_count == 1 and send.call_args.kwargs["stash"] == 1
+
+
+def test_replacement_is_never_replayed_after_a_rate_limit(monkeypatch):
+    api = WikiAPI()
+    api.session = Mock()
+    api.session.request.return_value = response({"error": {"code": "ratelimited", "info": "Later"}})
+    monkeypatch.setattr(update_api, "_wait", Mock())
+    with pytest.raises(WikiRefusal, match="ratelimited"):
+        api._request("POST", action="upload", filekey="key.1.png", ignorewarnings=1)
+    assert api.session.request.call_count == 1

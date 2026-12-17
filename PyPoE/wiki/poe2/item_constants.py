@@ -47,6 +47,7 @@ _QUESTS = {
     "Act2/FinalLetterSkillBook": ItemRule("Tradition's Toll", icon=_BOOK, exclude=True),
     "Act3/QuadrillaSkillBook": ItemRule("Mighty Silverfist", icon=_BOOK, exclude=True),
     "Act4/BlindBeastSkillBook": ItemRule(icon=_BOOK),
+    "Act4/YamaBossSkillBook": ItemRule("Yama The White", icon=_BOOK),
     "Interlude/FrozenPrisonerSkillBook": ItemRule(icon=_BOOK),
     "Interlude/IceTusksSkillBook": ItemRule("Howling Winds", icon=_BOOK),
     "Interlude/InterludePart2SkillBook": ItemRule("Clearing the Way", icon=_BOOK),
@@ -66,6 +67,7 @@ _ELEMENTS = {"a": "Fire", "b": "Cold", "c": "Lightning"}
 _TITLES = {
     **dict(_atlas_books()),
     **{f"QuestItems/Gallows/{path}": rule for path, rule in _QUESTS.items()},
+    "QuestItems/SoulCores/RuneBlankQuestConquerors": ItemRule("Conquerors", icon="Blank Rune"),
     # Historical artwork aliases for articles without a name. The gem exporter
     # itself takes names and variants directly from the selected client.
     "Gem/SupportGemLivingLightning": ItemRule(name="Living Lightning I"),

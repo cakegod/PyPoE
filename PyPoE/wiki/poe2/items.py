@@ -768,6 +768,34 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "QuestItem": (_type_quest_item,),
     }
 
+    def _quest_pair(self, reader, name):
+        # Breachstone and Raven's Reflection establish the wiki convention for
+        # quest versions of currency. Require a real quest and a single twin.
+        pair = self._items_named(reader, name)
+        if len(pair) != 2:
+            return False
+        quest, other = pair
+        if game_id(quest["ItemClass"]) != "QuestItem":
+            quest, other = other, quest
+        if game_id(quest["ItemClass"]) != "QuestItem" or game_id(other["ItemClass"]) not in {
+            "Breachstone",
+            "PinnacleKeyStackable",
+            "MapFragment",
+            "StackableCurrency",
+        }:
+            return False
+        art, twin = quest.get("ItemVisualIdentity"), other.get("ItemVisualIdentity")
+        if not art or not twin or game_id(art) != game_id(twin):
+            return False
+        links = self._index_for("QuestItems.dat64", "BaseItemType").get(quest.rowid)
+        if not links:
+            return False
+        if not isinstance(links, DatRecord):
+            if len(links) != 1:
+                return False
+            links = links[0]
+        return bool(links.get("TriggeredQuestFlag"))
+
     def _disambiguate(self, kind, fields, item, reader):
         if kind in {"MapFragment", "DivinationCard", "MiscMapItem"}:
             return item["Name"]
@@ -775,6 +803,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             path = game_id(item).removeprefix("Metadata/Items/QuestItems/Gallows/")
             if part := re.fullmatch(r"Act4/MapFragment([1-4])", path):
                 return f"{item['Name']} ({part[1]} of 4)"
+        if self.lang == "English" and self._quest_pair(reader, item["Name"]):
+            return item["Name"] + (" (quest item)" if kind == "QuestItem" else "")
         return None
 
     def _flavour_text(self, text: str) -> str:

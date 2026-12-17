@@ -426,6 +426,34 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     assert crisis["Id"] in bulk.stdout and quest["Id"] in bulk.stdout
 
 
+@pytest.mark.parametrize("case", ["paired", "no flag", "different art", "two quests"])
+def test_quest_variant_requires_a_distinct_flag_and_shared_visual(item_context, case):
+    fragment = item_row("Fragment", "Fragment", "PinnacleKeyStackable")
+    quest = item_row("Fragment", "Quest", "QuestItem", rowid=1)
+    fragment["ItemVisualIdentity"] = {"Id": "FragmentIcon"}
+    quest["ItemVisualIdentity"] = {"Id": "Other" if case == "different art" else "FragmentIcon"}
+    items = [fragment, quest]
+    if case == "two quests":
+        items.append(item_row("Fragment", "OtherQuest", "QuestItem", rowid=2))
+    context = item_context(*items)
+    context.rr.add(
+        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000}
+    )
+    context.rr.add(
+        "QuestItems.dat64",
+        {"BaseItemType": 1, "TriggeredQuestFlag": None if case == "no flag" else {"Id": "Held"}},
+        {"BaseItemType": 2, "TriggeredQuestFlag": {"Id": "OtherHeld"}},
+    )
+    normal, variant, *_ = _item_projections(context)
+    if case == "paired":
+        assert normal.title == "Fragment" and not normal.match_only
+        assert variant.title == "Fragment (quest item)" and not variant.match_only
+        assert article_fields(variant.text)["name"] == "Fragment"
+        assert article_fields(variant.text)["metadata_id"] == quest["Id"]
+    else:
+        assert normal.match_only and variant.match_only
+
+
 @pytest.mark.parametrize(
     ("class_id", "patch"),
     [

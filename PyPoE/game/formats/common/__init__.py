@@ -6,6 +6,7 @@ import os
 import re
 from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from enum import IntEnum
 from io import BytesIO
 from pathlib import Path
@@ -83,19 +84,15 @@ class FILE_SYSTEM_TYPES(IntEnum):
     PATCH = 3
 
 
-class AbstractFileSystemNode(ReprMixin):
-    __slots__ = ("parent", "file_system_type", "is_file", "children")
-
-    def __init__(
-        self,
-        parent: AbstractFileSystemNode | None,
-        file_system_type: FILE_SYSTEM_TYPES,
-        is_file: bool,
-    ) -> None:
-        self.parent = parent
-        self.file_system_type = file_system_type
-        self.is_file = is_file
-        self.children: dict[str, AbstractFileSystemNode] = {}
+@dataclass(slots=True, eq=False)
+class AbstractFileSystemNode:
+    parent: AbstractFileSystemNode | None = field(repr=False)
+    file_system_type: FILE_SYSTEM_TYPES
+    is_file: bool
+    name: str
+    children: dict[str, AbstractFileSystemNode] = field(
+        default_factory=dict, init=False, repr=False
+    )
 
     def __bytes__(self) -> bytes:
         return self.data
@@ -113,10 +110,6 @@ class AbstractFileSystemNode(ReprMixin):
 
     @property
     def data(self) -> bytes:
-        raise NotImplementedError
-
-    @property
-    def name(self) -> str:
         raise NotImplementedError
 
     @property

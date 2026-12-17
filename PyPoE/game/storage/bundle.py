@@ -233,6 +233,7 @@ class PATH_TYPES(IntEnum):
 
 
 class IndexRecord(ReprMixin):
+    __slots__ = ()
     SIZE = None
 
 

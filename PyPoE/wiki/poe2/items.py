@@ -371,6 +371,13 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         ),
     )
 
+    _type_forgemark = poe2_component(
+        "ConquerorsCurrencyTypes",
+        Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
+        Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
+        missing="warn",
+    )
+
     def _currency_extra(self, infobox, base_item_type, currency):
         for key in ("description", "help_text"):
             if infobox.get(key):
@@ -378,6 +385,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                     parser.parse_and_handle_description_tags(rr=self.rr, text=infobox[key])
                 )
         action = currency["Action"]
+        if action and action.startswith("conquerors_reforge_"):
+            return self._type_forgemark(infobox, base_item_type)
         if action in ("use_liquid_emotion", "use_liquid_emotion_then_fracture"):
             try:
                 lines = self._liquid_emotion_outcomes(

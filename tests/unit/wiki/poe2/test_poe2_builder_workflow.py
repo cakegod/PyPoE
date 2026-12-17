@@ -550,7 +550,7 @@ def test_essence_description_joins_only_present_parts_in_client_order(
     assert (fields["stack_size"], fields["stack_size_currency_tab"]) == ("10", "5000")
 
 
-def _emotion(item_context, action):
+def _stackable_currency(item_context, action):
     base = item_row("Fixture Emotion", "Emotion", "StackableCurrency")
     context = item_context(base, patch="1.0.0.2.8")
     for name in (
@@ -577,7 +577,7 @@ def _emotion(item_context, action):
 
 @pytest.mark.parametrize("count", [0, 1, 2])
 def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
-    context, base = _emotion(item_context, "use_liquid_emotion")
+    context, base = _stackable_currency(item_context, "use_liquid_emotion")
     context.rr.add("LiquidEmotionOutcomes.dat64", *[{"BaseItemType": base}] * count)
     [source] = _item_projections(context)
     assert "Incomplete liquid emotion outcomes" in source.hold
@@ -587,7 +587,7 @@ def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
 
 
 def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(item_context, monkeypatch):
-    context, base = _emotion(item_context, "use_liquid_emotion_then_fracture")
+    context, base = _stackable_currency(item_context, "use_liquid_emotion_then_fracture")
     labels = {
         "LiquidEmotionStr": "Ruby",
         "LiquidEmotionInt": "Sapphire",
@@ -895,3 +895,27 @@ def test_crafting_level_sources_must_agree_including_zero(item_context, tier, ab
         assert not source.hold
         assert {"crafting_item_level_max", "stack_size_currency_tab"} <= source.cleared
         assert ("crafting_mod_level_min" in source.cleared) == (tier == 0)
+
+
+@pytest.mark.parametrize(("limit", "minimum"), [(64, 0), (0, 35), (0, 50), (35, 0), (0, 65)])
+def test_forgemark_levels_follow_the_linked_base_not_the_name(item_context, limit, minimum):
+    context, _ = _stackable_currency(item_context, "conquerors_reforge_weapon")
+    context.rr.add(
+        "ConquerorsCurrencyTypes.dat64",
+        {"BaseItemType": 1, "MaximumItemLevel": 35, "MinimumModLevel": 0},
+        {"BaseItemType": 0, "MaximumItemLevel": limit, "MinimumModLevel": minimum},
+    )
+    [source] = _item_projections(context)
+    assert not source.hold
+    fields = article_fields(source.text)
+    for key, value in (("crafting_item_level_max", limit), ("crafting_mod_level_min", minimum)):
+        assert fields.get(key) == (str(value) if value else None)
+        assert (key in source.cleared) == (value == 0)
+
+
+def test_missing_forgemark_row_cannot_clear_a_level(item_context):
+    context, _ = _stackable_currency(item_context, "conquerors_reforge_weapon")
+    context.rr.add("ConquerorsCurrencyTypes.dat64")
+    [source] = _item_projections(context)
+    assert "No matching ConquerorsCurrencyTypes" in source.hold
+    assert not {"crafting_item_level_max", "crafting_mod_level_min"} & source.cleared

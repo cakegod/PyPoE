@@ -311,6 +311,10 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(tmp_
         {"reviewed": "approved.jsonl", "reviewed_sha256": "invalid"},
         {"topic": "data", "titles": ("Page",)},
         {"titles": (" ",)},
+        {"titles": "Spark"},
+        {"titles": ("Spark",), "fields": (" ",)},
+        {"titles": ("Spark",), "fields": "name"},
+        {"topic": "artwork", "live": True, "snapshot": None, "drafts": "draft.wiki"},
         {"drafts": (Path("article"),)},
     ],
 )

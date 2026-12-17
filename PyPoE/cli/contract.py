@@ -13,11 +13,25 @@ from PyPoE.support.names import is_local_label as is_local_label
 from PyPoE.support.names import is_local_literal as is_local_literal
 
 
-def _option(flag: str, value: str | Path | None) -> tuple[str, ...]:
-    if value is None:
-        return ()
-    text = str(value)
-    return (f"{flag}={text}",) if text.startswith("-") else (flag, text)
+def _options(**values: str | Path | int | tuple[str | Path, ...] | None) -> tuple[str, ...]:
+    """Keep repeated options ordered and dash-prefixed values literal."""
+    args = []
+    for key, value in values.items():
+        flag = "--" + key.replace("_", "-")
+        if value is None or value is False:
+            continue
+        if value is True:
+            args.append(flag)
+            continue
+        for item in value if isinstance(value, tuple) else (value,):
+            text = str(item)
+            if "\0" in text:
+                raise ValueError("Command arguments cannot contain NUL.")
+            if text.startswith("-"):
+                args.append(f"{flag}={text}")
+            else:
+                args.extend((flag, text))
+    return tuple(args)
 
 
 def _operand(value: str) -> tuple[str, ...]:
@@ -59,8 +73,7 @@ class UniqueInvocation:
         return (
             "unique",
             self.action,
-            *_option("--unique-snapshot", self.snapshot),
-            *_option("--output", self.output),
+            *_options(unique_snapshot=self.snapshot, output=self.output),
             *_operand(self.operand),
         )
 
@@ -181,52 +194,40 @@ def bulk_export(
     command = _draft_command(topic, game)
     resource = RESOURCES[command]
     folder = local_path(output_dir, "output directory")
-    destination = ("--output-dir", str(folder))
     if topic == "unique":
-        return BulkExport(
-            ("unique", "export", "--offline", "--all", "--format", format, *destination), folder
-        )
-    if game == 2:
+        args = _options(all=True, format=format, output_dir=folder)
+        return BulkExport(("unique", "export", "--offline", *args), folder)
+    if game == 2 or patch is not None:
         _exact_patch(patch)
-    elif patch is not None:
-        PatchVersion(patch)
     if data_dir is None:
         raise ValueError("Choose a local game directory.")
     root = local_path(data_dir, "game directory")
-    source = (*_option("--patch", patch if game == 2 else None), "--data-dir", str(root))
     if topic == "data":
-        return BulkExport(
-            ("table", "catalog", "--offline", *source, *destination), folder, folder / "tables.json"
-        )
-    lang = game == 2 and resource.language
-    selector = () if module else ("--all",)
-    if command == "item" and topic == "gem":
+        args = _options(patch=patch, data_dir=root, output_dir=folder)
+        return BulkExport(("table", "catalog", "--offline", *args), folder, folder / "tables.json")
+    classes = ()
+    if game == 1 and topic == "gem":
         from PyPoE.wiki.poe1 import GEM_CLASSES
 
-        selector = tuple(word for name in GEM_CLASSES for word in ("--class-id", name))
-    elif topic in MAP_KINDS and topic != "map":
-        selector = ("--kind", MAP_KINDS[topic])
-        command = "map"
-    return BulkExport(
-        (
-            command,
-            "export",
-            "--offline",
-            *selector,
-            *(("--alternate",) if alternate else ()),
-            *_option("--series-id", series_id),
-            *_option("--config", local_path(config, "profile") if config else None),
-            *(("--exclude-gems",) if game == 1 and topic == "item" else ()),
-            *_option("--game", str(game) if len(resource.games) > 1 and command != "gem" else None),
-            *_option("--format", format if len(formats) > 1 else None),
-            *source,
-            *_option("--language", validate("language", language) if lang else None),
-            *destination,
-            *((module,) if module else ()),
-        ),
-        folder,
-        folder / "gems.json" if command == "gem" else None,
+        classes = tuple(GEM_CLASSES)
+    kind = MAP_KINDS.get(topic) if topic != "map" else None
+    args = _options(
+        all=not (module or classes or kind),
+        class_id=classes,
+        kind=kind,
+        alternate=alternate,
+        series_id=series_id,
+        config=local_path(config, "profile") if config is not None else None,
+        exclude_gems=game == 1 and topic == "item",
+        game=game if len(resource.games) > 1 and command != "gem" else None,
+        format=format if len(formats) > 1 else None,
+        patch=patch if game == 2 else None,
+        data_dir=root,
+        language=validate("language", language) if game == 2 and resource.language else None,
+        output_dir=folder,
     )
+    argv = ("map" if kind else command, "export", "--offline", *args, *_operand(module or ""))
+    return BulkExport(argv, folder, folder / "gems.json" if command == "gem" else None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,18 +264,10 @@ class ReleasePublication:
 
     @property
     def argv(self) -> tuple[str, ...]:
-        return (
-            "wiki",
-            "publish",
-            str(self.approval),
-            "--sha256",
-            self.digest,
-            "--limit",
-            str(self.limit),
-            "--run-id",
-            self.directory.name,
-            "--no-input",
+        args = _options(
+            sha256=self.digest, limit=self.limit, run_id=self.directory.name, no_input=True
         )
+        return ("wiki", "publish", str(self.approval), *args)
 
 
 def release_publish(
@@ -331,73 +324,63 @@ def release_preview(
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
         raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
-    if cache_file is not None:
-        if not live:
-            raise ValueError("Choose a live comparison to use a wiki revision cache.")
-        cache_file = local_path(cache_file, "wiki revision cache")
-    if seed_dump is not None:
-        seed_dump = local_path(seed_dump, "wiki XML dump")
-    if reviewed is not None:
-        reviewed = local_path(reviewed, "saved review file")
-    if snapshot is not None:
-        snapshot = local_path(snapshot, "wiki snapshot")
-    drafts = tuple(local_path(path, "draft") for path in drafts)
-    mappings = tuple(local_path(path, "image mapping") for path in mappings)
-    Comparison(
+    if cache_file is not None and not live:
+        raise ValueError("Choose a live comparison to use a wiki revision cache.")
+    if not all(isinstance(group, tuple) for group in (titles, fields, modules, drafts, mappings)):
+        raise ValueError("Choose separate values for repeated options.")
+    root = local_path(data_dir, "game directory")
+    state = local_path(state_dir, "state directory")
+    name = new_run_name()
+    selection = Comparison(
         game=game,
         topics=(topic,),
         modules=modules,
         series_id=series_id,
-        snapshot=snapshot,
+        snapshot=local_path(snapshot, "wiki snapshot") if snapshot is not None else None,
         login_reader=login_reader,
         discovery=discovery,
         allow_download=allow_download,
-        seed_dump=seed_dump,
+        seed_dump=local_path(seed_dump, "wiki XML dump") if seed_dump is not None else None,
         titles=titles,
         fields=fields,
-        drafts=drafts,
-        mappings=mappings,
+        drafts=tuple(local_path(path, "draft") for path in drafts),
+        mappings=tuple(local_path(path, "image mapping") for path in mappings),
+        check_existing=topic == "artwork",
         create=create,
-        marks=reviewed,
+        marks=local_path(reviewed, "saved review file") if reviewed is not None else None,
         marks_digest=reviewed_sha256,
-    ).targets()
-    root = local_path(data_dir, "game directory")
-    state = local_path(state_dir, "state directory")
-    mode = ("--live",) if live else ("--offline", "--wiki-snapshot", str(snapshot))
-    name = new_run_name()
+    )
+    selection.targets()
+    args = _options(
+        live=live,
+        offline=not live,
+        wiki_snapshot=selection.snapshot,
+        game=game_arg,
+        topic=topic,
+        patch=patch,
+        data_dir=root,
+        state_dir=state,
+        run_id=name,
+        cache_file=local_path(cache_file, "wiki revision cache")
+        if cache_file is not None
+        else None,
+        module=modules,
+        series_id=series_id,
+        discovery=discovery,
+        seed_dump=selection.seed_dump,
+        allow_download=allow_download,
+        login_reader=login_reader,
+        page=titles,
+        field=fields,
+        draft=selection.drafts,
+        mapping=selection.mappings,
+        check_existing=selection.check_existing,
+        marks=selection.marks,
+        marks_sha256=reviewed_sha256,
+        create=create,
+    )
     return ReleasePreview(
-        (
-            "wiki",
-            "compare",
-            *mode,
-            "--game",
-            game_arg,
-            "--topic",
-            topic,
-            "--patch",
-            patch,
-            "--data-dir",
-            str(root),
-            "--state-dir",
-            str(state),
-            "--run-id",
-            name,
-            *_option("--cache-file", cache_file),
-            *(arg for group in modules for arg in _option("--module", group)),
-            *_option("--series-id", series_id),
-            *_option("--discovery", discovery),
-            *_option("--seed-dump", seed_dump),
-            *(("--allow-download",) if allow_download else ()),
-            *(("--login-reader",) if login_reader else ()),
-            *(arg for title in titles for arg in _option("--page", title)),
-            *(arg for field in fields for arg in _option("--field", field)),
-            *(arg for path in drafts for arg in ("--draft", str(path))),
-            *(arg for path in mappings for arg in ("--mapping", str(path))),
-            *(("--check-existing",) if topic == "artwork" else ()),
-            *_option("--marks", reviewed),
-            *_option("--marks-sha256", reviewed_sha256),
-            *(("--create",) if create else ()),
-        ),
+        ("wiki", "compare", *args),
         SITES[game].state(state) / patch / name,
         topic,
         patch,
@@ -414,14 +397,7 @@ def release_verify(directory: Path, *, login_reader: bool = False) -> tuple[tupl
 
     run = local_path(directory, "publication directory")
     name = new_run_name()
-    argv = (
-        "wiki",
-        "verify",
-        str(run),
-        "--run-id",
-        name,
-        *(("--login-reader",) if login_reader else ()),
-    )
+    argv = ("wiki", "verify", str(run), *_options(run_id=name, login_reader=login_reader))
     return argv, run.parent / name
 
 
@@ -451,19 +427,10 @@ class BuildVerification:
 
     @property
     def argv(self) -> tuple[str, ...]:
-        options = [word for name in self.tables for word in _option("--table", name)]
-        return (
-            "build",
-            "verify",
-            "--offline",
-            "--game",
-            str(self.game),
-            "--patch",
-            self.patch,
-            "--cache-dir",
-            str(self.cache_dir),
-            *options,
+        args = _options(
+            game=self.game, patch=self.patch, cache_dir=self.cache_dir, table=self.tables
         )
+        return ("build", "verify", "--offline", *args)
 
 
 def build_verify(
@@ -528,23 +495,18 @@ def local_request(
     language = validate("language", language)
     if patch is not None:
         _exact_patch(patch)
-    item_options = (
-        ("--game", "2", "--format", "wikitext") if resource == "item" and action == "export" else ()
+    item = resource == "item" and action == "export"
+    args = _options(
+        data_dir=root,
+        language=language,
+        patch=patch,
+        game=2 if item else None,
+        format="wikitext" if item else None,
+        effect=effect,
+        output=output,
+        id=metadata_id,
     )
-    argv = (
-        resource,
-        action,
-        "--offline",
-        "--data-dir",
-        str(root),
-        "--language",
-        language,
-        *_option("--patch", patch),
-        *item_options,
-        *_option("--effect", effect),
-        *_option("--output", output),
-        *(_option("--id", metadata_id) if metadata_id else _operand(value)),
-    )
+    argv = (resource, action, "--offline", *args, *_operand("" if metadata_id else value))
     return LocalRequest(root, language, patch, argv, metadata_id)
 
 
@@ -631,18 +593,20 @@ def gem_export(
     )
 
 
-def _table_patch(game: int, patch: str | None, error: str) -> tuple[str, ...]:
+def _table_patch(game: int, patch: str | None, error: str) -> str | None:
     if patch is None:
-        return ()
+        return None
     if game != 2:
         raise ValueError(error)
-    return _option("--patch", PatchVersion(patch).value)
+    return PatchVersion(patch).value
 
 
 def table_find(query: str, *, game: int, patch: str | None = None) -> TableInvocation:
     """Look up bundled schema labels, not the contents of a game installation."""
     layout = _table_patch(game, patch, "Table names vary by patch only for PoE 2.")
-    return TableInvocation(("table", "find", "--game", _game(game), *layout, *_operand(query)))
+    return TableInvocation(
+        ("table", "find", *_options(game=_game(game), patch=layout), *_operand(query))
+    )
 
 
 def table_export(
@@ -659,21 +623,14 @@ def table_export(
     """Request JSON for exactly one table without consulting saved preferences."""
     if not name.strip() or not language.strip():
         raise ValueError("Choose one table and a language.")
-    args = [
-        "table",
-        "export",
-        "--game",
-        _game(game),
-        "--format",
-        "json",
-        *_option("--data-dir", data_dir),
-        *_option("--language", language),
-        *_table_patch(game, patch, "An explicit layout requires PoE 2."),
-    ]
-    if compact:
-        args.append("--compact")
-    if objects:
-        args.append("--objects")
-    if output != Path("-"):
-        args.extend(_option("--output", output))
-    return TableInvocation((*args, *_operand(name)))
+    args = _options(
+        game=_game(game),
+        format="json",
+        data_dir=data_dir,
+        language=language,
+        patch=_table_patch(game, patch, "An explicit layout requires PoE 2."),
+        compact=compact,
+        objects=objects,
+        output=None if output == Path("-") else output,
+    )
+    return TableInvocation(("table", "export", *args, *_operand(name)))

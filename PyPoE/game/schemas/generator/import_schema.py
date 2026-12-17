@@ -200,7 +200,10 @@ def _module(game: int | None, tables: dict[str, str], *, shared: bool = False) -
         return (
             header + imports + f"VirtualField, table\n\ndef shared_tables():\n    return {body}\n"
         )
-    header += imports + "Specification, VirtualField, table\n"
+    if shared and game == 2:
+        header += imports + "ColumnLayout, Specification, TableSpec, VirtualField, table\n"
+    else:
+        header += imports + "Specification, VirtualField, table\n"
     if shared:
         header += "from PyPoE.game.schemas.shared import shared_tables\n\n"
         header += f"_tables = shared_tables() | {body}\n"
@@ -219,6 +222,11 @@ def bundled_modules(source: str) -> dict[str, str]:
     for game, tables in enumerate((first, second), 1):
         unique = {k: v for k, v in tables.items() if k not in common}
         modules[f"poe{game}.py"] = _module(game, unique, shared=True)
+    # Regenerate the base only; patch deltas are reviewed against the client.
+    installed = Path(__file__).parents[1] / "poe2.py"
+    marker = "# Hand-written PoE 2 patch layouts"
+    _, patches = installed.read_text(encoding="utf-8").split(marker)
+    modules["poe2.py"] += f"\n{marker}{patches}"
     return modules
 
 

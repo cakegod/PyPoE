@@ -21,9 +21,9 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
         except ValueError:
             version = ()
         if version >= (1, 0, 0, 1):
-            from .poe2_1_0 import rewards_update, specification
+            from .poe2 import layout_1_0, rewards_update
 
-            return rewards_update if version >= (1, 0, 0, 2, 6) else specification
+            return rewards_update if version >= (1, 0, 0, 2, 6) else layout_1_0
     return load(version=constants.VERSION.POE2)
 
 

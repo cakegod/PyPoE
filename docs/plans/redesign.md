@@ -203,11 +203,12 @@ ruff check --fix candidate && ruff format candidate
 Review and install the three files together in `PyPoE/game/schemas`. The shared
 factory creates independent objects for each game. A group is `(type, name,
 ..., optional_metadata)` in disk order. Only consecutive columns with identical
-metadata can be grouped. `poe2_1_0.py` remains hand-written: `_edit` appends by
+metadata can be grouped. `bundled_modules` preserves the hand-written patch section
+at the end of `poe2.py`: `_edit` appends by
 default or replaces columns starting at a named field. Check every patch with
 `tests/unit/game/test_schemas.py` and `tests/unit/game/formats/test_dat.py`.
-Exclude `shared.py` alongside `poe1.py` and `poe2.py` when counting hand-written
-lines in this directory.
+Use `tools/redesign/inventory.py` to count the patch section without counting
+the generated tables.
 
 Offline comparison with `4d06ac99`, Linux, Python 3.15.2. Median CPU milliseconds
 of 13 runs after warmup, garbage collection before each run. Retained bytes are

@@ -10,6 +10,8 @@ from PIL import Image
 from rich.text import Text
 from textual.widgets import Static
 
+from PyPoE.tui.chrome import semantic_color
+from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import plain_text
 from PyPoE.wiki.artwork import read_image
 
@@ -57,8 +59,13 @@ class Picture(Static):
                 _picture, self.folder, self.row, bool(widget), 24
             )
             name = plain_text(self.row["name"])
-            source = "Wiki" if self.row.get("original") else "Client"
-            label = f"{source} · {name} · {width} x {height}"
+            wiki = self.row.get("original")
+            source, symbol, tint = ("Wiki", "wiki", "run") if wiki else ("Client", "data", "active")
+            label = Text.assemble(
+                (icon_slot(symbol) + " " + source, f"bold {semantic_color(tint)}"),
+                f" · {name}",
+                (f" · {width} x {height}", semantic_color("secondary")),
+            )
             if widget:
                 self.update("")
                 picture = widget(image)
@@ -70,8 +77,8 @@ class Picture(Static):
                         round(24 * width / height),
                     ),
                 )
-                await self.mount(picture, Static(label, markup=False))
+                await self.mount(Static(label, markup=False), picture)
             else:
-                self.update(Text.assemble(image, "\n", label))
+                self.update(Text.assemble(label, "\n", image, "\n"))
         except (OSError, ValueError, KeyError, TypeError, Image.DecompressionBombError) as exc:
             self.update(plain_text(f"Preview unavailable · {exc}"))

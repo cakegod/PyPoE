@@ -78,3 +78,65 @@ def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_pat
     assert original != client_key(tmp_path, patch)
     (directory / "_.index.bin").unlink()
     assert client_key(tmp_path, patch) is None
+
+
+def test_saved_pixel_fingerprints_are_checked_for_each_file_and_never_blindly_reused(
+    tmp_path, monkeypatch
+):
+    from PIL import Image
+
+    from PyPoE.wiki import artwork
+    from PyPoE.wiki.release import indexes
+    from PyPoE.wiki.release.preview_images import PreviewImages
+
+    monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
+    path = tmp_path / "images" / "Oil.png"
+    path.parent.mkdir()
+    Image.new("RGBA", (108, 108), "blue").save(path)
+    png = path.read_bytes()
+    row = {
+        "name": path.name,
+        "sha1": hashlib.sha1(png, usedforsecurity=False).hexdigest(),
+        "sha256": hashlib.sha256(png).hexdigest(),
+    }
+    index = PreviewImages(tmp_path)
+    facts = index.read(tmp_path, row)
+    index.save()
+    assert facts == artwork.pixel_hashes(png)
+    fresh = PreviewImages(tmp_path)
+    read = artwork.read_image
+    from unittest.mock import Mock
+
+    logged = Mock(wraps=read)
+    monkeypatch.setattr(artwork, "read_image", logged)
+    assert fresh.read(tmp_path, row) == facts
+    logged.assert_not_called()
+    wrong = row | {"sha1": "a" * 40}
+    with pytest.raises(ValueError, match="changed since preview"):
+        fresh.read(tmp_path, wrong)
+    path.write_bytes(b"X" + png[1:])
+    with pytest.raises(ValueError, match="changed since preview"):
+        fresh.read(tmp_path, row)
+
+
+def test_pixel_comparison_is_exact_for_all_channels():
+    from io import BytesIO
+
+    from PIL import Image
+
+    from PyPoE.wiki import artwork
+
+    def png(color):
+        data = BytesIO()
+        Image.new("RGBA", (13, 10), color).save(data, "PNG")
+        return data.getvalue()
+
+    for before, after, change in [
+        ((10, 20, 30, 0), (40, 30, 20, 0), ""),
+        ((10, 20, 30, 1), (10, 20, 31, 1), "color"),
+        ((10, 20, 30, 2), (10, 20, 30, 1), "opacity"),
+        ((10, 20, 30, 0), (10, 20, 30, 1), "outline"),
+    ]:
+        left, right = png(before), png(after)
+        assert artwork.pixel_hashes(left).difference(artwork.pixel_hashes(right)) == change
+        assert artwork.pixel_change(left, right) == change

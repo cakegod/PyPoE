@@ -226,10 +226,19 @@ comparison never contacts the wiki or checks Cargo.
 
 The page archive holds File descriptions. To show artwork offline, PyPoE
 also checks saved artwork comparisons in the same build's reports folder.
-It matches the article revision, game index and client texture and verifies
-the stored PNGs before copying them into the new report. A saved check
+It matches the article revision, game index and client texture. Reports link
+to the checked PNGs in the original comparison folder. Keep that folder to
+retain the previews. PyPoE checks each image's integrity again when you open
+it. A saved check
 describes the file at that time. A newer file lookup with a different hash
 invalidates the earlier check. Unchecked artwork is labelled separately.
+
+The PoE 2 game download and wiki capture prepare separate indexes of base
+items and article fields. For older downloads the first comparison builds them.
+These indexes live under `.cache/pypoe2/comparison-index`. Removing them
+costs a rebuild. A new comparison still computes the matches, proposed edits,
+conflicts and image differences for the selected inputs. Publication regenerates
+the selected items from the game and looks up their current wiki revisions.
 
 Live gem and item comparisons use smart discovery by default. Use
 `--discovery exhaustive` to check every item page. Quick mode looks up titles

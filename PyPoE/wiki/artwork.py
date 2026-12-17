@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 from collections import Counter, defaultdict
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from io import BytesIO
 from itertools import chain
 from pathlib import Path
@@ -210,31 +210,45 @@ def _render(context, art):
     return buf.getvalue(), image.size
 
 
+@dataclass(frozen=True, slots=True)
+class PixelHashes:
+    size: tuple[int, int]
+    outline: bytes
+    alpha: bytes
+    rgba: bytes
+
+    def difference(self, other: "PixelHashes") -> str:
+        for field, kind in (
+            ("size", "size"),
+            ("outline", "outline"),
+            ("alpha", "opacity"),
+            ("rgba", "color"),
+        ):
+            if getattr(self, field) != getattr(other, field):
+                return kind
+        return ""
+
+
+def pixel_hashes(data: bytes) -> PixelHashes:
+    """Fingerprint visible pixels independently of file compression or palette."""
+    with Image.open(BytesIO(data), formats=["PNG"]) as source:
+        if getattr(source, "is_animated", False) or source.width * source.height > 8_388_608:
+            raise ValueError("Cannot compare an animated or oversized image")
+        image = source.convert("RGBA")
+        alpha = image.getchannel("A")
+        hidden = alpha.point([255] + [0] * 255)
+        image.paste((0, 0, 0, 0), mask=hidden)
+        return PixelHashes(
+            image.size,
+            hashlib.sha256(hidden.tobytes()).digest(),
+            hashlib.sha256(alpha.tobytes()).digest(),
+            hashlib.sha256(image.tobytes()).digest(),
+        )
+
+
 def pixel_change(data: bytes, raw: bytes) -> str:
     """Classify visible RGBA differences without a tolerance for small changes."""
-    with (
-        Image.open(BytesIO(raw), formats=["PNG"]) as wiki,
-        Image.open(BytesIO(data), formats=["PNG"]) as client,
-    ):
-        if any(
-            getattr(im, "is_animated", False) or im.width * im.height > 8_388_608
-            for im in (wiki, client)
-        ):
-            raise ValueError("Cannot compare an animated or oversized image")
-        if wiki.size != client.size:
-            return "size"
-        a, b = wiki.convert("RGBA"), client.convert("RGBA")
-        if a.tobytes() == b.tobytes():
-            return ""
-        x, y = a.getchannel("A"), b.getchannel("A")
-        hidden = [255] + [0] * 255
-        mask = x.point(hidden)
-        if x.tobytes() != y.tobytes():
-            return "opacity" if mask.tobytes() == y.point(hidden).tobytes() else "outline"
-        # Palette PNGs often assign arbitrary RGB to fully transparent pixels.
-        a.paste((0, 0, 0, 0), mask=mask)
-        b.paste((0, 0, 0, 0), mask=mask)
-        return "color" if a.tobytes() != b.tobytes() else ""
+    return pixel_hashes(data).difference(pixel_hashes(raw))
 
 
 def _stage(

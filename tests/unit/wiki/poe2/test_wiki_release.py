@@ -929,6 +929,41 @@ def test_truncated_or_edited_tooltip_is_review_only(wiki, tmp_path):
     assert len(wiki.writes) == 1
 
 
+@pytest.mark.parametrize("reason", ["Client drop level 24 conflicts with manual value 20", ""])
+def test_review_shows_the_actual_inputs_and_a_recovery_step(wiki, tmp_path, reason):
+    source = replace(
+        BOW, hold=reason, text=BOW.text.replace("1.2", "1.4").replace("}}", "|drop_level=24}}")
+    )
+    old = BOW.text.replace("}}", "|drop_level=20}}")
+    if not reason:
+        old = old.replace("=Bow|", "=Crossbow|")
+    wiki.inventory.pages = {"items": [source]}
+    wiki.pages["Bow"] = Snapshot("Bow", 5, 37, old + "\nHistory.", "now")
+    assert run(tmp_path, "preview", "--topic", "item") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    review = Review.read(plan.parent)
+    [entry] = review.problems
+    assert not entry.selectable and not plan.read_bytes() and not wiki.writes
+    detail = review.detail(entry)
+    assert "How to resolve" in detail and "Wiki revision  37" in detail
+    assert "drop_level" in detail and "Wiki    20" in detail and "Client  24" in detail
+    if reason:
+        assert "level" in entry.summary and "manual" in detail
+    else:
+        assert "class_id" in detail and "Crossbow" in detail
+
+
+def test_ambiguous_articles_are_named_but_neither_is_an_edit_target(wiki, tmp_path):
+    wiki.inventory.pages = {"items": [BOW]}
+    for i, title in enumerate(("Old bow", "Other bow"), 1):
+        wiki.pages[title] = Snapshot(title, i + 20, i + 31, BOW.text, "now")
+    assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    [entry] = Review.read(plan.parent).problems
+    assert not plan.read_bytes() and not entry.selectable
+    assert "Old bow" in entry.detail() and "Other bow" in entry.detail()
+
+
 def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     assert run(tmp_path, "rollout", "--create") == 0
     gem = wiki.pages["Old Spark"]

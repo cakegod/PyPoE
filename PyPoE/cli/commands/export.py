@@ -530,9 +530,8 @@ def _options(args: argparse.Namespace, image_dir: Path | None) -> BuilderOptions
     if image_format and image_format != "dds":
         values["convert_images"] = "md5sum" if image_format == "md5sum" else "." + image_format
     values["format"] = "module" if values.get("format") == "lua" else "template"
-    values["exclude_gems"] = args.kind == "item" and (
-        args.game == 2 or values.get("exclude_gems", False)
-    )
+    if args.kind == "item" and (args.game == 2 or args.exclude_gems):
+        values["item_scope"] = "items"
     return BuilderOptions(**values)
 
 

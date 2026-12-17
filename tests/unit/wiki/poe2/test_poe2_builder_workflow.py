@@ -268,7 +268,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data, tmp_path
     )
     job = next(release_jobs())
     source, args = job.open(item_data, english_file_link=False)
-    args = replace(args, gem_inventory=True)
+    args = replace(args, item_scope="gems")
     [page] = source.export(args, [base])
     fields = article_fields(page.text)
     assert fields["gem_format"] == str(GEM_FORMAT)
@@ -277,7 +277,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data, tmp_path
     assert not fields.keys() & (GEM_TABLES | {"skill_id", "gem_level_count"})
     assert not review_article(page.text, fields, base["Id"]).diff
 
-    args = replace(args, gem_inventory=False, exclude_gems=True)
+    args = replace(args, item_scope="items")
     assert not source.export(args, [base])
 
     item_data.rr["SkillGems.dat64"] = Table(BaseItemType={})
@@ -337,7 +337,7 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert "|name = Two-Stone Ring\n" in draft
     assert "FourRing13b" in draft and "FourRing13a" not in draft
     # Each choice can be saved locally, without making it an automatic wiki title.
-    source, args = next(release_jobs()).open(item_data, exclude_gems=True)
+    source, args = next(release_jobs()).open(item_data, item_scope="items")
     records = source.by_rowid(args)
     assert [p.title for p in records] == names
     assert all(not p.titles for p in records)
@@ -603,7 +603,7 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(item_co
     jewels = ("Ruby", "Sapphire", "Emerald")
     outcomes = {jewel + key: mod for jewel in jewels for key, mod in pair.items()}
     context.rr.add("LiquidEmotionOutcomes.dat64", {"BaseItemType": base, **outcomes})
-    source, args = next(release_jobs()).open(context, exclude_gems=True)
+    source, args = next(release_jobs()).open(context, item_scope="items")
     monkeypatch.setattr(source, "_get_stats", lambda mod, **_: [mod["text"]])
     [page] = source.by_rowid(args)
     assert not page.hold
@@ -769,7 +769,7 @@ def test_atlas_items_use_currency_rows(item_context, cls):
 def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, broken):
     item = item_row("Relic", "Relic", "Relic")
     context = item_context(item)
-    source, args = next(release_jobs()).open(context, exclude_gems=True)
+    source, args = next(release_jobs()).open(context, item_scope="items")
     base = tmp_path / "Metadata/Items/Test/Base.it"
     data = base.read_bytes()
     child = base.with_name("Relic.it")
@@ -795,7 +795,7 @@ def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, b
 
 
 def _item_projections(context):
-    source, args = next(release_jobs()).open(context, exclude_gems=True)
+    source, args = next(release_jobs()).open(context, item_scope="items")
     return source.by_rowid(args)
 
 

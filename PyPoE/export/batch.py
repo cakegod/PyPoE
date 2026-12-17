@@ -221,7 +221,9 @@ class Batch:
         files: PageFiles | None,
         sampler: MemorySampler | None,
     ) -> str | None:
-        source, args = job.open(data, exclude_gems=data.game == 2 and job.name == "items")
+        source, args = job.open(
+            data, item_scope="items" if data.game == 2 and job.name == "items" else None
+        )
         if sampler:
             print(f"INIT {job.name} {sampler.current:.1f} MB", file=sys.stderr, flush=True)
         try:

@@ -65,7 +65,7 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     report(pages.failures, "Failed to render {:,} records.", Msg.error)
     report(pages.skipped, "Skipped {:,} unsupported records.", Msg.default)
     if not pages:
-        if options.exclude_gems and options.game == 2:
+        if options.item_scope == "items" and options.game == 2:
             raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
         raise ValueError(
             "No matching export. Check the in-game or snapshot spelling and your filters."
@@ -99,13 +99,13 @@ class BatchJob:
         if self.chunk and not self.table:
             raise ValueError(f"Chunked builder {self.name!r} requires a table name")
 
-    def open(self, context, *, english_file_link: bool = True, exclude_gems: bool = False):
+    def open(self, context, *, english_file_link: bool = True, item_scope=None):
         """Open one builder and its row selection for a batch or inventory run."""
         args = BuilderOptions(
             game=context.game,
             patch=context.patch,
             english_file_link=english_file_link,
-            exclude_gems=exclude_gems,
+            item_scope=item_scope,
         )
         return self.command.open(context.base_path, args, data_context=context), args
 

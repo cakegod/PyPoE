@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
@@ -34,8 +35,8 @@ class BuilderOptions:
     store_images: bool = False
     convert_images: str | None = None
     english_file_link: bool = True
-    exclude_gems: bool = False
-    gem_inventory: bool = False
+    # Unrestricted item exports include gems in PoE 1. PoE 2 exports them separately.
+    item_scope: Literal["items", "gems"] | None = None
     gem: str = ""
     effect: str | None = None
     section_sources: dict | None = field(default=None, compare=False)

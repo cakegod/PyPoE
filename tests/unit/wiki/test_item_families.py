@@ -143,7 +143,7 @@ def test_gem_variants_are_selected_by_class_instead_of_a_second_list_of_ids():
         }
         for suffix in ("Spear", "SpearThrow", "Flail", "MaceMace", "AxeAxe", "SwordShield")
     ]
-    assert list(builder._visible(gems, BuilderOptions(gem_inventory=True))) == gems
+    assert list(builder._visible(gems, BuilderOptions(item_scope="gems"))) == gems
     assert not list(builder._visible(gems, BuilderOptions()))
 
 

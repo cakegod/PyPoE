@@ -48,7 +48,7 @@ def test_gem_visibility_belongs_to_the_current_export():
     item = {"Id": "Ordinary", "Name": "Bow", "ItemClass": {"Id": "Bow"}}
     hidden = dict(gem, Name="[DNT] Reserved")
     for gems in (False, True, False):
-        options = BuilderOptions(game=2, gem_inventory=gems)
+        options = BuilderOptions(game=2, item_scope="gems" if gems else "items")
         assert list(builder._visible([gem, item, hidden], options)) == [gem if gems else item]
 
 

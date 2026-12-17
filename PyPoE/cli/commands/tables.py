@@ -168,7 +168,7 @@ def export_parquet(args: Namespace) -> int:
                 raise DatExportError(f"Multiple tables would write {target.name}")
             write_table(staged / target.name, table.reader)
             # Rows point back to their table. Drop them before decoding the next one.
-            table.reader.table_data.clear()
+            table.reader.release_rows()
             targets.append(target)
 
         staged.rename(target_dir)

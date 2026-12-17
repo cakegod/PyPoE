@@ -59,11 +59,11 @@ def _table_preview(context, name: str, game: int = 2) -> str:
     plan = ExportPlan.select(context.specification, [name], language)
     # Wiki rows contain dereferenced records, not the raw IDs the table view
     # requires. Share the sparse filesystem and layout, never the resolved rows.
-    (table,) = iter_dat_files(plan, root, file_system=context.file_system)
+    (table,) = iter_dat_files(plan, root, file_system=context.file_system, defer_cells=True)
     try:
         return preview_table(table, limit=LIMIT - 1) + "\n"
     finally:
-        table.reader.table_data.clear()
+        table.reader.release_rows()
 
 
 def _serve() -> None:

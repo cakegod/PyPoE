@@ -8,7 +8,9 @@ import pytest
 
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.translations import TranslationFile
+from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.text import parse_description_tags
+from PyPoE.wiki.parser_base import mod_slots
 from PyPoE.wiki.poe1 import parser as poe1
 from PyPoE.wiki.poe1.lua import HarvestTagHandler
 from PyPoE.wiki.poe1.masteries import MasteryParser
@@ -177,3 +179,21 @@ def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(module
     }
     assert parser._get_stats(["x", "y", "z"], [1, 2, 3], mod, "mods.csd") == ["Shown 2 (Hidden)"]
     assert parser.page_issues == ["Missing translation for z"]
+
+
+@pytest.mark.parametrize("build", ["poe1", "0.5.5.10", "1.0.0.1", "1.0.0.4.3"])
+def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(dat_tables, build):
+    schema = load() if build == "poe1" else load_for_poe2_patch(build)
+    key = "StatsKey" if schema.sequel == 1 else "Stat"
+    values = {
+        key + "7": "cold",
+        key + "8": "fire",
+        "Stat7Min": -4,
+        "Stat7Max": 0,
+        "Stat8Min": 0,
+        "Stat8Max": 9,
+    }
+    [row] = dat_tables(schema).add("Mods.dat", values)
+    assert row["StatsKeys"] == [None] * 6 + ["cold", "fire"]
+    assert row["Stats"] == [[None, None, None]] * 6 + [["cold", -4, 0], ["fire", 0, 9]]
+    assert row["Stats"] == [[stat, *bounds] for _, _, stat, bounds in mod_slots(row)]

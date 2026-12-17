@@ -45,15 +45,11 @@ def test_default_schema_is_the_current_poe1_client(tmp_path):
     assert load(reload=True) is not current
 
 
-@pytest.mark.parametrize(
-    ("name", "count"), [("Mods", 11), ("PassiveSkills", 5), ("PassiveSkillMasteryEffects", 2)]
-)
-def test_poe1_generator_groups_match_shipped_slot_order(name, count):
-    templates = VIRTUAL_FIELDS[1][name]
-    shipped = list(load()[f"{name}.dat"].virtual_fields.values())
-    assert [field.as_dict() for field in templates] == [
-        field.as_dict() for field in shipped[:count]
-    ]
+@pytest.mark.parametrize("name", ["Mods", "PassiveSkills", "PassiveSkillMasteryEffects"])
+def test_poe1_generator_groups_match_shipped_slots(name):
+    shipped = load()[f"{name}.dat"].virtual_fields
+    for template in VIRTUAL_FIELDS[1][name]:
+        assert template.as_dict() == shipped[template.name].as_dict()
 
 
 def test_poe1_legacy_stat_groups_keep_distinct_widths():

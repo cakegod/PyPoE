@@ -13,7 +13,7 @@ from PIL.Image import Image
 
 from PyPoE.export.context import DataContext, active_data
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.constants.shared import MOD_STATS_RANGE
+from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
 from PyPoE.game.formats.dat import RelationColumns
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
@@ -36,15 +36,11 @@ from PyPoE.wiki.selection import Row
 # A stat's (min, max) value pair as read from a DAT row.
 StatValues = tuple[int, int]
 
-_STAT_COLUMNS = tuple(
-    (f"StatsKey{i}", f"Stat{i}", f"Stat{i}Min", f"Stat{i}Max") for i in MOD_STATS_RANGE
-)
-
 
 def mod_slots(mod: Row):
     """Keep the physical ordinal, including holes, until the game validates its ranges."""
     columns = mod.keys()
-    for i, (poe1, poe2, low, high) in enumerate(_STAT_COLUMNS, 1):
+    for i, (poe1, poe2, low, high) in enumerate(MOD_STAT_COLUMNS, 1):
         key = poe1 if poe1 in columns else poe2
         if key in columns and low in columns:
             yield i, key, mod[key], (mod[low], mod[high])

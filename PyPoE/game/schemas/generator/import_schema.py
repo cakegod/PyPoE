@@ -392,17 +392,17 @@ def _common_aliases(name: str) -> Iterator[str]:
 
 def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict[str, VirtualField]:
     """Carry the selected game's aliases forward when their columns still exist."""
-    virtual = {field.name: field for field in VIRTUAL_FIELDS[schema.sequel].get(table, ())}
-    if spec := schema.get(f"{table}.dat"):
+    spec = schema.get(f"{table}.dat")
+    # Keep existing column order when replacing a definition or adding a new slot.
+    virtual = spec.virtual_fields.copy() if spec else {}
+    virtual.update((field.name, field) for field in VIRTUAL_FIELDS[schema.sequel].get(table, ()))
+    if spec:
         for name in spec.fields:
             if name in source or name in virtual:
                 continue
             for mapped in _common_aliases(name):
                 if mapped in source and mapped not in virtual:
                     virtual[name] = Alias(name, mapped)
-        for name, field in spec.virtual_fields.items():
-            if name not in source:
-                virtual.setdefault(name, field)
 
     # Each virtual column must ultimately resolve to physical columns. A schema
     # can omit whole groups, or supply a real column with a former alias's name.

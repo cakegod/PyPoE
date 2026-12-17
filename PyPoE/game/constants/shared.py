@@ -16,6 +16,10 @@ class NumericEnum(IntEnum, metaclass=NumericEnumMeta):
 
 MOD_MAX_STATS = 8
 MOD_STATS_RANGE = range(1, MOD_MAX_STATS + 1)
+# PoE 1 key, PoE 2 key and the bounds of the same physical slot.
+MOD_STAT_COLUMNS = tuple(
+    (f"StatsKey{i}", f"Stat{i}", f"Stat{i}Min", f"Stat{i}Max") for i in MOD_STATS_RANGE
+)
 
 
 class BETRAYAL_UPGRADE_SLOTS(NumericEnum):

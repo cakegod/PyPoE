@@ -686,41 +686,37 @@ class Table(ReprMixin):
                 self.index[alias] = self.index[target]
 
     def ensure_readonly_relation_index(self, name: str) -> None:
-        """Group immutable, deferred scalar keys before resolving one per group.
-
-        Only for read-only readers: raw cells do not reflect row edits. Unlike
-        ordinary indexing this avoids inflating every row's foreign relation.
-        """
+        """For unedited tables, resolve each distinct scalar foreign key just once."""
         if name in self.index:
             return
         column = self.table_columns.get(name)
-        if not (
-            column
-            and self._defer_cells
-            and not self.use_dat_value
-            and column["index"] in self.deferred_relations
-        ):
+        # Unique indexes are keyed by the original client IDs, not resolved rows.
+        if not column or name in self.columns_unique or not self._defer_cells or self.use_dat_value:
             self.ensure_index(name)
             return
         slot = self._plan.columns[column["index"]]
-        if slot.cast.kind is not CastType.VALUE or not slot.field.key or slot.field.key_id:
+        if (
+            slot.column not in self.deferred_relations
+            or slot.cast.kind is not CastType.VALUE
+            or not slot.field.key
+            or slot.field.key_id
+        ):
             self.ensure_index(name)
             return
-        groups = defaultdict(list)
+
+        lookup = defaultdict(partial(IndexResult, self, name))
+        # Different raw keys may resolve to the same row (or None). Append to
+        # the resolved bucket in source order instead of regrouping at the end.
+        buckets: dict[int, IndexResult] = {}
         unpack = slot.cast.layout.unpack_from
         offset = self._table_offset + slot.offset
-        for row in self.table_data:
-            groups[unpack(self._file_raw, offset)[0]].append(row)
+        for row in self:
+            key = unpack(self._file_raw, offset)[0]
+            bucket = buckets.get(key)
+            if bucket is None:
+                bucket = buckets[key] = lookup[row[name]]
+            bucket.append(row)
             offset += self.table_record_length
-        lookup: IndexMap = defaultdict(partial(IndexResult, self, name))
-        for group in groups.values():
-            key = group[0][name]
-            if key in lookup:
-                # Null sentinels or missing relations may collapse distinct
-                # raw keys. Preserve row order via the ordinary implementation.
-                self.ensure_index(name)
-                return
-            lookup[key].extend(group)
         self.index[name] = lookup
 
     def ensure_index(self, column: str | Iterable[str] | None = None) -> None:

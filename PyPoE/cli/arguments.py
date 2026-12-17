@@ -458,7 +458,7 @@ class CommandParser(argparse.ArgumentParser):
                         yield parent.children[name], titles[name]
 
         for resource, summary in summaries(self):
-            if resource.get_default("func"):
+            if "func" in resource._defaults:
                 yield resource, summary
             yield from summaries(resource)
 

@@ -8,12 +8,24 @@ import subprocess
 import tarfile
 from collections import Counter, defaultdict
 from importlib.util import resolve_name
+from pathlib import Path
 
 GENERATED = {f"PyPoE/game/schemas/{m}.py" for m in ("poe1", "poe2", "shared")}
 FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def sources(ref):
+    if ref is None:
+        root = Path(__file__).resolve().parents[2]
+        for path in sorted((root / "PyPoE").rglob("*.py")):
+            if path.relative_to(root).as_posix() not in GENERATED:
+                module = ".".join(path.relative_to(root).with_suffix("").parts)
+                yield (
+                    module.removesuffix(".__init__"),
+                    path.read_text(encoding="utf-8"),
+                    path.name == "__init__.py",
+                )
+        return
     data = subprocess.check_output(["git", "archive", "--", ref, "PyPoE"])  # noqa: S603, S607 - local Git revision only
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         for entry in archive:

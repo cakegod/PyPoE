@@ -12,7 +12,6 @@ from pathlib import Path
 from PyPoE.cli.arguments import single_value, suggested_file
 from PyPoE.cli.commands.data import name_search
 from PyPoE.cli.contract import local_path
-from PyPoE.cli.frontend import main_cli
 from PyPoE.cli.resources import DRAFT_EXAMPLES, NAMES
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 from PyPoE.game.source.discovery import resolve_data_root
@@ -176,7 +175,9 @@ def _choose_resource() -> str:
         _show(f"Enter a number from 1 to {len(resources)}, or q to quit.")
 
 
-def _draft(args: argparse.Namespace, resource: str, query: str) -> int:
+def _draft(
+    args: argparse.Namespace, resource: str, query: str, execute: Callable[[list[str]], int]
+) -> int:
     example = DRAFT_EXAMPLES[resource]
     options = []
     if resource != "unique":
@@ -201,7 +202,7 @@ def _draft(args: argparse.Namespace, resource: str, query: str) -> int:
     command = [resource, "export"]
     output = ["-o", str(path)] if path else []
     flags = ["--debug"] if args.debug else ["--quiet"]
-    status = main_cli([*command, *options, *flags, *output, "--", name])
+    status = execute([*command, *options, *flags, *output, "--", name])
     if not status:
         if path:
             _show(
@@ -217,7 +218,7 @@ def _draft(args: argparse.Namespace, resource: str, query: str) -> int:
     return status
 
 
-def start(args: argparse.Namespace) -> int:
+def start(args: argparse.Namespace, execute: Callable[[list[str]], int]) -> int:
     _show(
         "PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n"
     )
@@ -225,7 +226,7 @@ def start(args: argparse.Namespace) -> int:
     while True:
         try:
             # Resolving a build pins this export, not future menu choices.
-            return _draft(copy(args), resource or _choose_resource(), query)
+            return _draft(copy(args), resource or _choose_resource(), query, execute)
         except _Back:
             resource, query = None, ""
         except EOFError:

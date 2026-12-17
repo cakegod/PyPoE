@@ -22,7 +22,7 @@ from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
-from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, read_manifest
+from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, CatalogRelease, read_manifest
 from PyPoE.wiki.release.compare import compare_wiki
 from PyPoE.wiki.release.contracts import merge
 from PyPoE.wiki.release.log import ReleaseLog
@@ -630,7 +630,7 @@ def catalog(client, tmp_path_factory):
     return directory, build_inventory(context, {"data"}, directory, digest)
 
 
-def test_pinned_table_inventory(catalog, game_build):
+def test_pinned_table_inventory(catalog, game_build, client):
     directory, inventory = catalog
     data = inventory.catalog
     report = json.loads((directory / "tables.json").read_bytes())
@@ -646,7 +646,9 @@ def test_pinned_table_inventory(catalog, game_build):
     assert len(inventory.skipped) == 18
     assert report["HeistDoors"]["unindexed"] == {"CounterThaumaturgeDoorIn": [9, 10]}
     assert report["Incursion2RoomPerLevel"]["unindexed"] == {"": [0, 69, 70]}
-    assert read_manifest((directory / "catalog.lua").read_text()) == data.tables
+    checked = CatalogRelease(data, {}, game_build, client[1])
+    assert checked.text == (directory / "catalog.lua").read_text()
+    assert read_manifest(checked.text) == data.tables
     assert (
         len(data.shards) == 2130
         and sum(t.count for t in data.tables.values()) == PINNED_ROWS[game_build] + 13 + 475872

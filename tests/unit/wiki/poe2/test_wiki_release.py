@@ -310,6 +310,9 @@ def publish_approval(approval, *flags):
     )
 
 
+_TEST_CATALOG_BUILD = "1.0.0.2.5"
+
+
 def run(root, action, *flags):
     """Simulated editor. A rollout compares and explicitly approves every eligible row."""
     if flags and isinstance(flags[0], Approval):
@@ -332,6 +335,8 @@ def run(root, action, *flags):
             marks.digest,
             *flags,
         )
+    if "data" in flags and "--patch" not in flags:
+        flags = (*flags, "--patch", _TEST_CATALOG_BUILD)
     if action == "rollout":
         compare = list(flags)
         publish = []
@@ -970,7 +975,7 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
     assert len(wiki.writes) == 2
 
 
-def make_catalog(wiki, root, build=DEFAULT_BUILD.value, *, issues=None, split=False):
+def make_catalog(wiki, root, build=_TEST_CATALOG_BUILD, *, issues=None, split=False):
     issues = issues or {}
     expected = frozenset({"One", "Two", *issues})
     catalog = Catalog(root / "datasets", build, expected=expected)
@@ -1068,7 +1073,7 @@ def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
     make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR})
     assert run(tmp_path, "rollout", "--topic", "data", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
-    assert active["Two"].build == DEFAULT_BUILD.value and active["One"].build == "1.2.0.1"
+    assert active["Two"].build == _TEST_CATALOG_BUILD and active["One"].build == "1.2.0.1"
     assert len(wiki.writes) == 4 and wiki.writes[-1][0] == CATALOG
 
 
@@ -2099,7 +2104,7 @@ def test_catalog_requires_approved_dependencies_and_pins_activation(wiki, tmp_pa
     assert not wiki.writes and not wiki.enable_edits.called
     approval = approve(review, review.changes)
     assert publish_approval(approval, "--limit", "1") == 0
-    assert wiki.writes == [(first.title, DEFAULT_BUILD.value)] and CATALOG not in wiki.pages
+    assert wiki.writes == [(first.title, _TEST_CATALOG_BUILD)] and CATALOG not in wiki.pages
     assert publish_approval(approval) == 0
     assert [t for t, _ in wiki.writes] == [first.title, second.title, CATALOG]
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
@@ -2211,3 +2216,10 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(wi
         assert [(d.title, d.status) for d in report.references] == [("File one.png", "verified")]
         report.verified_files["File one.png"] = "0" * 64
         assert report.publication_results([row])[0].status == "Unverified"
+
+
+def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(wiki, tmp_path):
+    make_catalog(wiki, tmp_path, build="1.0.0.4.3")
+    assert run(tmp_path, "rollout", "--topic", "data", "--create", "--patch", "1.0.0.4.3") == 1
+    assert reports(tmp_path)[-1]["counts"]["data"] == {"blocked": 1}
+    assert not wiki.writes and not wiki.enable_edits.called

@@ -146,18 +146,18 @@ def test_only_exhaustive_single_build_results_can_be_released(tmp_path):
     empty = draft.add_rows("Known", TableSpec(), [])
     assert empty.count == 0
     with pytest.raises(ValueError, match="every discovered table"):
-        CatalogRelease(draft, {}, "1.2")
+        CatalogRelease(draft, {}, "1.2", "a" * 64)
     with pytest.raises(ValueError, match="Duplicate"):
         draft.record("Known", TableIssue.ERROR)
     draft.record("Absent", TableIssue.ABSENT)
     with pytest.raises(ValueError, match="builds differ"):
-        CatalogRelease(draft, {}, "1.3")
-    result = CatalogRelease(draft, {}, "1.2")
+        CatalogRelease(draft, {}, "1.3", "a" * 64)
+    result = CatalogRelease(draft, {}, "1.2", "a" * 64)
     assert read_manifest(result.text) == {"Known": empty}
     draft.shards.clear()
     assert empty.digest in result.shards
     with pytest.raises(ValueError, match="directories"):
-        CatalogRelease(draft, {}, "1.2")
+        CatalogRelease(draft, {}, "1.2", "a" * 64)
 
 
 def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path):
@@ -166,7 +166,19 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path):
     new = Catalog(tmp_path / "new", "1.1", expected=frozenset({"old", "Empty"}))
     new.record("old", TableIssue.ABSENT)
     new.add_rows("Empty", TableSpec(), [])
-    release = CatalogRelease(new, old.tables, "1.1")
+    release = CatalogRelease(new, old.tables, "1.1", "a" * 64)
     assert release.retained == {"Old": previous}
     assert read_manifest(release.text)["Old"].count == 120
     assert read_manifest(release.text)["Empty"].count == 0
+
+
+def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path):
+    catalog = Catalog(tmp_path, "1.0.0.4.3", expected=frozenset({"Stats"}))
+    catalog.add_rows("Stats", TableSpec(), [])
+    with pytest.raises(ValueError, match="Incomplete catalog"):
+        CatalogRelease(
+            catalog,
+            {},
+            catalog.build,
+            "5d467c0d5931f7c1703657437953725f7f6ec0f40a424e2b371f60562202c7a4",
+        )

@@ -172,7 +172,10 @@ def plan_catalog(
             return []
         previous = {} if base.missing else read_manifest(base.text)
         if log.publish:
-            candidate = CatalogRelease(catalog, previous, log.build)
+            index_digest = log.metadata.get("bundle_index_sha256")
+            if not isinstance(index_digest, str):
+                raise ValueError("Catalog release requires a pinned bundle index")
+            candidate = CatalogRelease(catalog, previous, log.build, index_digest)
             text, retained = candidate.text, candidate.retained
             if not ready:
                 raise ValueError("A site maintainer must install the Game data reader first.")

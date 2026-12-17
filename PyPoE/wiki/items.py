@@ -19,6 +19,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.numeric import OMITTED_ZERO
 from PyPoE.wiki.parser_base import ParserPrimitives
 from PyPoE.wiki.selection import ItemSelection, Row
@@ -456,18 +457,16 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
         if fields.get("cosmetic_type") == "Armour Skin" and "Armour" not in label:
             alternatives = (label + " Armour",)
         rendered = self._compact_gem(fields) if gem else fields
-        pages.add_template(
-            self.schema.game,
+        Record(
             "gem" if gem else "item",
+            game_id(item),
             rendered,
-            options,
+            [reason],
             title=label,
             alternatives=alternatives,
             match_only=not page,
-            out_file=f"item_{label}.txt",
-            hold=reason,
             cleared=self._cleared(rendered),
-        )
+        ).emit(pages, self.schema, options)
         if options.store_images:
             if not dds:
                 warnings.warn(f'Missing 2d art inventory icon for item "{item["Name"]}"')

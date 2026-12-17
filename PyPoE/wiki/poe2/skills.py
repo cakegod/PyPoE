@@ -12,7 +12,8 @@ from PyPoE.game.formats.translations import (
 )
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.game_id import data_title, game_id
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
@@ -1004,14 +1005,8 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
                 self._skill(skill, data, parsed_args, evidence=evidence)
                 if data.get("skill_id") != key:
                     raise ValueError("Missing or incorrect skill_id")
-                pages.add_template(
-                    2,
-                    "skill",
-                    data,
-                    parsed_args,
-                    title=data_title("Skill", key),
-                    out_file=f"skill_{key}.txt",
-                    hold=evidence.standalone_hold(),
+                Record("skill", key, data, [evidence.standalone_hold()]).emit(
+                    pages, self.schema, parsed_args
                 )
                 names.discard(data.get("active_skill_name"))
                 ids.discard(key)

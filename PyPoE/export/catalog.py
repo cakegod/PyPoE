@@ -29,6 +29,8 @@ class Resource:
     table: str = ""
     browse: str = ""
     example: str = ""
+    namespace: str = ""
+    file_stem: str = ""
 
     @property
     def help(self) -> str:
@@ -56,6 +58,7 @@ RESOURCES = {
         "gems",
         formats=TEXT,
         topic="gems",
+        file_stem="item",
         template="Item",
         indent=(40, 0),
         article=True,
@@ -83,6 +86,7 @@ RESOURCES = {
         "modifiers",
         "mods.ModParser",
         topic="mods",
+        namespace="Modifier",
         template="Mod",
         article=True,
         language=True,
@@ -93,6 +97,8 @@ RESOURCES = {
         "passive skills",
         "passives.PassiveSkillParser",
         topic="passives",
+        namespace="Passive Skill",
+        file_stem="passive_skill",
         template="Passive skill",
         indent=(28, 36),
         article=True,
@@ -106,6 +112,7 @@ RESOURCES = {
         "areas",
         "areas.AreaParser",
         topic="areas",
+        namespace="Area",
         template="Area",
         article=True,
         language=True,
@@ -141,6 +148,7 @@ RESOURCES = {
         "skills and granted effects",
         "skills.SkillParser",
         topic="skills",
+        namespace="Skill",
         template="Skill",
         indent=(40, 0),
         wiki_games=(1,),
@@ -153,6 +161,7 @@ RESOURCES = {
         "monsters",
         "monsters.MonsterParser",
         topic="monsters",
+        namespace="Monster",
         template="Monster",
         wiki_games=(1,),
         chunk=(250, 0),
@@ -163,6 +172,7 @@ RESOURCES = {
         "masteries.MasteryParser",
         (1,),
         topic="masteries",
+        namespace="Mastery",
         template="Mastery",
         indent=(24, 24),
         article=True,
@@ -174,6 +184,7 @@ RESOURCES = {
         "incursion.IncursionRoomParser",
         (1,),
         topic="incursion",
+        file_stem="incursion_room",
         template="Incursion room",
         indent=(24, 24),
         article=True,

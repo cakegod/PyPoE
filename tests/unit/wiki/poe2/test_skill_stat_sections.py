@@ -613,3 +613,46 @@ def test_standard_quality_cannot_be_overwritten_by_a_second_row(monkeypatch):
     with pytest.raises(ValueError, match="ambiguous quality Stats"):
         source._write_quality(fields, skill, translations(""), None)
     assert not fields
+
+
+@pytest.mark.parametrize("case", ["inherited", "ignored", "local", "hidden", "no_value"])
+def test_child_duration_must_render_the_inherited_value(monkeypatch, case):
+    duration = "base_skill_effect_duration"
+    parent = stat_set("Parent", "Impact", [(duration, 12)])
+    child = stat_set(
+        "Child",
+        "Hidden" if case == "hidden" else "Plant",
+        [(duration, 2)] if case == "local" else [],
+        ignored=[duration] if case == "ignored" else [],
+    )
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(source, "_index_for", lambda *_: {})
+    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    text = "Plant" if case == "no_value" else "Plant lasts {0} seconds"
+    local = translations(f'description\n 1 {duration}\n 1\n # "{text}"\n')
+    monkeypatch.setattr(source, "tc", {"plant/statset_1.csd": local}, raising=False)
+    evidence = skills.SectionEvidence(untranslated={duration, "other"})
+    sections = source._stat_sections(
+        Row(StatSet=parent, AdditionalStatSets=[child]),
+        None,
+        translations(""),
+        [
+            Row(
+                GemLevel=1,
+                FloatStats=[],
+                BaseResolvedValues=[],
+                AdditionalStats=[],
+                AdditionalStatsValues=[],
+            )
+        ],
+        "Impact",
+        translation_path="plant/statset_0.csd",
+        evidence=evidence,
+    )
+    if case == "inherited":
+        assert sections[-1] == ("Plant", "Plant lasts 12 seconds", False)
+        assert evidence.untranslated == {"other"}
+    else:
+        assert evidence.untranslated == {duration, "other"}
+        assert not any("12 seconds" in text for _, text, _ in sections)

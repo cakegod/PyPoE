@@ -631,7 +631,20 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 evidence.check(stat_set, rows, axis)
             return [rows.get(level) for level in axis]
 
-        def section(stat_set, rows, inherited, tf, default_label, lead=(), parent_rows=()):
+        duration = "base_skill_effect_duration"
+        duration_sections = set()
+
+        def section(
+            stat_set,
+            rows,
+            inherited,
+            tf,
+            default_label,
+            lead=(),
+            parent_rows=(),
+            *,
+            primary_child=False,
+        ):
             tags, values = section_values(stat_set, rows, inherited)
             attack = stat_set.get("UseSetAttackMulti", False)
             if attack:
@@ -657,6 +670,20 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             # unless the child explicitly ignores them (filtered in section_values).
             if any(k.startswith("spell_minimum_base_") for k in inherited[0]):
                 tags.extend(k for k in values if k not in tags)
+            # Some effects store duration on the parent, but define its
+            # meaning only in a numbered child dictionary (Vine Arrow).
+            inherited_duration = (
+                primary_child
+                and tf is not translation
+                and not translation.describes(duration)
+                and tf.describes(duration)
+                and duration in values
+                and duration not in {game_id(k) for k in stat_set["IgnoredStats"] if k}
+                and all(row.get(duration) == values[duration] for row in inherited)
+                and not any(row.get(duration) for row in level_values(stat_set, rows))
+            )
+            if inherited_duration and duration not in tags:
+                tags.append(duration)
             translated = tf.get_translation(tags, values, lang=self.lang)
             lines = [
                 line
@@ -690,6 +717,11 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 source_text[game_id(stat_set)] = text
             if not text:
                 return None
+            if inherited_duration and any(
+                m.translation.ids == [duration] and m.text and m.string and m.string.slots
+                for m in translated.matches
+            ):
+                duration_sections.add(text)
             return label_for(stat_set, default_label), text
 
         primary_set = effect["StatSet"]
@@ -709,7 +741,13 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             seen.add(game_id(extra))
             local_tf = self._section_translation(translation_path, index_number, translation)
             if result := section(
-                extra, local_rows(extra), inherited, local_tf, "", parent_rows=levels
+                extra,
+                local_rows(extra),
+                inherited,
+                local_tf,
+                "",
+                parent_rows=levels,
+                primary_child=True,
             ):
                 # An unnamed child can repeat a shared property verbatim
                 # (Forge of the Molten One). Keep every named or distinct hit.
@@ -857,6 +895,9 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                         owner, rows, base, local_tf, active["DisplayedName"], lead
                     ):
                         sections.append((*result, False))
+
+        if evidence is not None and any(text in duration_sections for _, text, _ in sections):
+            evidence.untranslated.discard(duration)
 
         if gem_title and len(sections) > 1 and not any(label for label, _, _ in sections):
             # Some effects (e.g. Void Illusion) are unnamed pieces of one skill.

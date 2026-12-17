@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass, field
 
+from PyPoE.export.draft import ItemHelp
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 
 TOOLTIPS = ("description", "help_text", "flavour_text")
@@ -35,15 +36,19 @@ class TooltipReview:
     differences: dict[str, str] = field(default_factory=dict)
 
     def updates(
-        self, before: dict[str, str], after: dict[str, str], *, stack_hint: str = ""
+        self, before: dict[str, str], after: dict[str, str], *, item_help: ItemHelp
     ) -> set[str]:
         owned = set()
         for key in TOOLTIPS:
             old, new = before.get(key), after.get(key)
             if not old or not new or old == new or _visible(old) == _visible(new):
                 continue
-            if key == "help_text" and stack_hint and old == f"{new} {stack_hint}":
-                continue
+            if key == "help_text":
+                if old == item_help.expanded:
+                    continue
+                if old == item_help.inherited:
+                    owned.add(key)
+                    continue
             if (
                 key == "description"
                 and "mushrune" in after.get("tags", "").split(", ")

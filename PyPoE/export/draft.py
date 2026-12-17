@@ -75,6 +75,14 @@ class ItemKey:
 
 
 @dataclass(frozen=True, slots=True)
+class ItemHelp:
+    """Verified alternatives to the help line in the rendered infobox."""
+
+    expanded: str = ""
+    inherited: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class Draft:
     """One local result. Alternate destinations are candidates, never extra edits."""
 
@@ -93,7 +101,7 @@ class Draft:
     related: tuple[str, ...] = ()
     files: tuple[tuple[str, str], ...] = ()
     fields: Mapping[str, object] | None = field(default=None, compare=False, repr=False)
-    stack_hint: str = ""
+    item_help: ItemHelp = field(default_factory=ItemHelp)
 
     @property
     def titles(self) -> tuple[str, ...]:

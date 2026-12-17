@@ -7,6 +7,7 @@ from functools import cached_property, partial
 from typing import Literal
 
 from PyPoE.export.context import wiki_reader
+from PyPoE.export.draft import ItemHelp
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.common import ParserError
@@ -166,7 +167,7 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _begin_item(self) -> None:
         self.page_issues = []
-        self._stack_hint = ""
+        self._item_help = ItemHelp()
         self._source_numbers: dict[str, int] = {}
 
     def _cleared(self, fields: Mapping[str, object]) -> frozenset[str]:
@@ -464,7 +465,7 @@ class ItemBuilder(TableSelection, WikiParser):
             title=label,
             match_only=not page,
             cleared=self._cleared(rendered),
-            stack_hint=self._stack_hint,
+            item_help=self._item_help,
         ).emit(pages, self.schema, options)
         if options.store_images:
             if not dds:

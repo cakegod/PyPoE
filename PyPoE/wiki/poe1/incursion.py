@@ -21,7 +21,7 @@ def room_image(image, record):
     return crop_icon(image, record.x1, record.y1, record.w, record.h)
 
 
-class IncursionRoomParser(TableSelection[ExporterResult], parser.BaseParser):
+class IncursionRoomParser(TableSelection, parser.BaseParser):
     table_name = "IncursionRooms.dat64"
 
     _NAME_APPENDIX_BY_ID = {

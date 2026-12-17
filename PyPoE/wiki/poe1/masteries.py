@@ -14,7 +14,7 @@ from PyPoE.wiki.selection import ColumnPattern, TableSelection, select_indexed_r
 __all__ = []
 
 
-class MasteryParser(TableSelection[ExporterResult], parser.BaseParser):
+class MasteryParser(TableSelection, parser.BaseParser):
     table_name = "PassiveSkillMasteryGroups.datc64"
     _PASSIVES_FILE_NAME = "PassiveSkills.datc64"
 

@@ -13,7 +13,7 @@ from PyPoE.wiki.images import passive_icon
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.numeric import validate_range
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
+from PyPoE.wiki.selection import ColumnPattern, TableSelection, index_passive_graph
 
 # Structural nodes can legitimately have no effect text.
 _STRUCTURAL = frozenset(
@@ -50,7 +50,7 @@ def get_translation_file(passive_id: str) -> str:
     )
 
 
-class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
+class PassiveBuilder(TableSelection, WikiParser):
     table_name = "PassiveSkills.datc64"
     _COPY_KEYS: ColumnMap
     _exclude_prefixes: tuple[str, ...] = ()
@@ -63,7 +63,10 @@ class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
         self.parsed_args = parsed_args
         pages = ExporterResult()
         rows = []
-        for row in self._apply_filter(parsed_args, passives):
+        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        for row in passives:
+            if pattern and not pattern.matches(row):
+                continue
             if self._allow_unnamed:
                 rows.append(row)
                 continue

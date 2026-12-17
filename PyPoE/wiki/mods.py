@@ -1,17 +1,37 @@
 """Modifier grants, spawn weights and publication shared by both games."""
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, add_weights, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import ModSelection
+from PyPoE.wiki.selection import ColumnPattern, TableSelection
 
 
-class ModBuilder(ModSelection[ExporterResult], WikiParser):
+class ModBuilder(TableSelection, WikiParser):
     _merge_custom_translations = True
     _COPY_KEYS: ColumnMap
+
+    table_name = "Mods.datc64"
+
+    def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
+        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        domain, generation, mode = (
+            parsed_args.domain,
+            parsed_args.generation_type,
+            parsed_args.game_mode,
+        )
+        mods = [
+            mod
+            for mod in self.rr[self.table_name]
+            if (pattern is None or pattern.matches(mod))
+            and (not domain or getattr(mod["Domain"], "name", None) == domain)
+            and (not generation or getattr(mod["GenerationType"], "name", None) == generation)
+            and (mode in (None, "ALL") or getattr(mod["GameMode"], "name", None) in ("ALL", mode))
+        ]
+        return self.export(parsed_args, mods)
 
     def _grants(self, mod, fields, skills):
         extra = mod["BuffTemplate2"] if "BuffTemplate2" in mod.keys() else ()  # noqa: SIM118

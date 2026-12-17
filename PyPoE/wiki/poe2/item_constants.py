@@ -1,5 +1,6 @@
 """PoE 2 item data: selection exceptions, titles, levels and language strings."""
 
+from PyPoE.wiki.item_fields import COMMON_WEAPONS
 from PyPoE.wiki.items import (
     LEGACY_MAP_FRAGMENTS,
     ItemTitles,
@@ -657,23 +658,7 @@ REQUIRED_LEVEL_BY_ID = {
     "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff3": 1,
 }
 
-WEAPON_CLASSES = (
-    "Claw",
-    "Dagger",
-    "One Hand Sword",
-    "One Hand Axe",
-    "One Hand Mace",
-    "Bow",
-    "Two Hand Sword",
-    "Two Hand Axe",
-    "Two Hand Mace",
-    "Talisman",
-    "FishingRod",
-    "Warstaff",
-    "Spear",
-    "Crossbow",
-    "Flail",
-)
+WEAPON_CLASSES = (*COMMON_WEAPONS, "Talisman", "Spear", "Crossbow", "Flail")
 # Spear adds a fixed throw. Caster items can roll inherent skills without weapon stats.
 INHERENT_SKILL_LEVEL_CLASSES = (set(WEAPON_CLASSES) - {"Spear"}) | {"Sceptre", "Wand", "Staff"}
 # The effect table has rows above 20, but 0.3.0 caps inherent skill rolls at 20.

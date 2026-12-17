@@ -20,7 +20,7 @@ from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon, resize_icon
-from PyPoE.wiki.items import ItemBuilder, poe1_component
+from PyPoE.wiki.items import ItemBuilder, equipment, poe1_component
 from PyPoE.wiki.poe1 import GEM_CLASSES, parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
 from PyPoE.wiki.selection import ItemSchema, Row
@@ -311,18 +311,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         columns=item_fields.ATTRIBUTES,
     )
 
-    _type_armour = poe1_component(
-        "ArmourTypes.dat64",
-        columns=(
-            *item_fields.defences(split_bounds=True),
-            Column("IncreasedMovementSpeed", "movement_speed", when=lambda v: v != 0),
-            Column("WardMin", "ward_min", when=lambda v: v != 0),
-            Column("WardMax", "ward_max", when=lambda v: v != 0),
-        ),
-    )
-
-    _type_shield = poe1_component("ShieldTypes.dat64", columns=item_fields.SHIELD)
-
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
         for i, value in enumerate(flasks["BuffStatValues"], start=1):
             infobox["buff_value%s" % i] = value
@@ -342,20 +330,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             infobox["buff_stat_text"] = "<br>".join(
                 parser.make_inter_wiki_links(parser.process_keywords(line)) for line in tr.lines
             )
-
-    _type_flask = poe1_component(
-        "Flasks.dat64",
-        columns=item_fields.flask("BuffDefinitionsKey"),
-        extra=_apply_flask_buffs,
-    )
-
-    _type_flask_charges = poe1_component(
-        "ComponentCharges.dat64",
-        source="Id",
-        columns=item_fields.CHARGES,
-    )
-
-    _type_weapon = poe1_component("WeaponTypes.dat64", columns=item_fields.WEAPON)
 
     _type_quest_item = poe1_component(
         "QuestItems.dat64",
@@ -894,43 +868,29 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         missing="warn",
     )
 
-    """
-    This defines the expected data elements for an item class.
-    """
     _cls_map = {
-        **dict.fromkeys(
-            ("Amulet", "AtlasRegionUpgradeItem", "MetamorphosisDNA", "HeistBlueprint", "Trinket"),
-            (),
-        ),
-        **dict.fromkeys(
-            ("Armour", "Gloves", "Boots", "Body Armour", "Helmet"),
-            (_type_level, _type_attribute, _type_armour),
-        ),
-        "Shield": (_type_level, _type_attribute, _type_armour, _type_shield),
-        **dict.fromkeys(
-            (
-                "Claw",
-                "Dagger",
+        **equipment(
+            poe1_component,
+            armour_class="Armour",
+            extra_flasks=("HybridFlask",),
+            buff_key="BuffDefinitionsKey",
+            defence=(
+                *item_fields.defences(split_bounds=True),
+                Column("IncreasedMovementSpeed", "movement_speed", when=lambda v: v != 0),
+                Column("WardMin", "ward_min", when=lambda v: v != 0),
+                Column("WardMax", "ward_max", when=lambda v: v != 0),
+            ),
+            level=_type_level,
+            attributes=_type_attribute,
+            buffs=_apply_flask_buffs,
+            weapons=(
+                *item_fields.COMMON_WEAPONS,
                 "Rune Dagger",
                 "Wand",
-                "One Hand Sword",
                 "Thrusting One Hand Sword",
-                "One Hand Axe",
-                "One Hand Mace",
                 "Sceptre",
-                "Bow",
                 "Staff",
-                "Two Hand Sword",
-                "Two Hand Axe",
-                "Two Hand Mace",
-                "Warstaff",
-                "FishingRod",
             ),
-            (_type_level, _type_attribute, _type_weapon),
-        ),
-        **dict.fromkeys(
-            ("LifeFlask", "ManaFlask", "HybridFlask", "UtilityFlask"),
-            (_type_level, _type_flask, _type_flask_charges),
         ),
         "Active Skill Gem": (_type_gem,),
         "Support Skill Gem": (_type_gem,),

@@ -9,6 +9,7 @@ from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BatchJob, BuilderCommand
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
+from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.uniques import UniquesParser
 
 
@@ -83,14 +84,8 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
         def by_rowid(self, args):
             calls.append((args.start, args.end))
             result = ExporterResult()
-            result.add_template(
-                2,
-                "area",
-                {"id": "test"},
-                BuilderOptions(format="broken" if args.start == 0 else "template"),
-                title="Area:Test",
-                out_file="test.txt",
-            )
+            options = BuilderOptions(format="broken" if args.start == 0 else "template")
+            Record("area", "Test", {"id": "Test"}).emit(result, POE2, options)
             return result
 
     class Next:

@@ -9,6 +9,7 @@ from PyPoE.export.context import DataContext, active_data, use_data_context
 from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
+from PyPoE.wiki.model import POE1, Record
 from PyPoE.wiki.parser_base import get_language
 
 
@@ -105,18 +106,29 @@ def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
     pages = ExporterResult()
     for skill in ("Fire1", "Fire2"):
         original["skill_id"] = skill
-        pages.add_template(
-            1,
+        Record(
             "gem",
+            original["base_item_id"],
             original,
-            BuilderOptions(game=1),
             title="Fire",
-            alternatives=["Fire (gem)"],
-            out_file=skill + ".txt",
-        )
+            alternatives=("Fire (gem)",),
+            file_label=skill,
+        ).emit(pages, POE1, BuilderOptions(game=1))
     first, second = pages
     assert first.titles == second.titles == ("Fire", "Fire (gem)")
     assert first.identity == ("gems", "Metadata/Items/Fire#Fire1")
     assert first.identity != second.identity
     assert first.fields and first.fields["skill_id"] == "Fire1"
     assert "Fire2" not in first.text and "Fire1" in first.text
+
+
+@pytest.mark.parametrize(
+    "fields", [{}, {"metadata_id": "wrong"}, {"metadata_id": "A", "base_item_id": "A"}]
+)
+def test_ambiguous_item_identity_cannot_become_a_draft(fields):
+    from PyPoE.export.render import ExporterResult
+
+    pages = ExporterResult()
+    Record("item", "A", fields, title="Fire").emit(pages, POE1, BuilderOptions(game=1))
+    assert not pages
+    assert pages.failures == [("Fire", "ValueError: Item fields do not identify 'A'")]

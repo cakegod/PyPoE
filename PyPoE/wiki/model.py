@@ -1,8 +1,11 @@
 """Client column adapters and the shared identity of a wiki data record."""
 
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
+from PyPoE.export import render
 from PyPoE.export.catalog import RESOURCES
+from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.game_id import data_title
@@ -82,17 +85,44 @@ class Record:
         if self.kind in {"monster", "unique"}:
             filename = filename.replace("/", "_")
         suffix = " - unused" if self.local_only else ""
-        pages.add_template(
-            adapter.game,
-            self.kind,
-            self.fields,
-            options,
-            title=title,
-            out_file=f"{stem}_{filename}{suffix}.txt",
-            internal_name=self.key if self.kind in {"ascendancy", "map"} else None,
-            alternatives=self.alternatives,
-            match_only=self.match_only,
-            cleared=self.cleared,
-            local_only=self.local_only,
-            hold=". ".join(self.issues),
+        fields = self.fields
+        item_key = None
+        try:
+            if self.kind in {"item", "gem"}:
+                ids = [fields[k] for k in ("metadata_id", "base_item_id") if k in fields]
+                if ids != [self.key]:
+                    raise ValueError(f"Item fields do not identify {self.key!r}")
+                item_key = ItemKey(
+                    self.key,
+                    str(fields.get("skill_id") or ""),
+                    str(fields.get("gem_effect_id") or ""),
+                )
+            text = render.render(adapter.game, self.kind, fields, options.format)
+        except (ValueError, LookupError, TypeError) as exc:
+            pages.failures.append((title, f"{type(exc).__name__}: {exc}"))
+            return
+
+        identity = (
+            self.key
+            if self.kind in {"ascendancy", "map"}
+            else (fields.get("id") or fields.get("metadata_id") or fields.get("skill_id"))
+        )
+        pages.append(
+            Draft(
+                resource.topic,
+                title,
+                text,
+                key=item_key,
+                game=adapter.game,
+                internal_name=str(identity) if identity else None,
+                out_file=f"{stem}_{filename}{suffix}.txt",
+                alternatives=tuple(self.alternatives),
+                match_only=self.match_only,
+                cleared=self.cleared,
+                local_only=self.local_only,
+                hold=". ".join(self.issues),
+                fields=MappingProxyType(dict(fields))
+                if self.kind in {"item", "gem", "map"}
+                else None,
+            )
         )

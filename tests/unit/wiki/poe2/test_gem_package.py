@@ -87,7 +87,9 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch):
     soul.extend([0, None, type_row, "Extra description"])
     base = SimpleNamespace(rowid=7)
     source = object.__new__(ItemsParser)
-    source.page_issues = None
+    source.page_issues = []
+    source.lang = "English"
+    source._source_numbers = {}
     monkeypatch.setattr(
         source,
         "_index_for",
@@ -101,6 +103,7 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch):
     )
     fields = {}
     assert source._type_soulcore(fields, base)
+    assert source.page_issues == ["No matching CurrencyItems.dat64 record"]
     assert fields == {"augment_type_id": "SoulCoreStrength", "augment_type": "Strength"}
 
 

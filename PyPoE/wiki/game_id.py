@@ -1,7 +1,6 @@
 """Typed reads of the game ``Id`` column at the wiki boundary."""
 
-import re
-from typing import Protocol, cast
+from typing import Protocol
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.formats.identity import GameId
@@ -36,10 +35,3 @@ def game_id(row: GameIdSource) -> GameId:
 def data_title(namespace: str, identity: str) -> str:
     """Keep underscores distinct from spaces and avoid MediaWiki signature syntax."""
     return namespace + ":" + identity.replace("_", "~").replace("~~~", "_~~_~~_")
-
-
-def game_id_matches(pattern: object, row: GameIdSource) -> bool:
-    """Match a row's game ``Id`` against a compiled pattern."""
-    if not isinstance(pattern, re.Pattern):
-        raise TypeError(f"Expected a compiled pattern, got {type(pattern).__name__}")
-    return cast(re.Pattern[str], pattern).match(game_id(row)) is not None

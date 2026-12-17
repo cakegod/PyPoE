@@ -1,12 +1,10 @@
-import re
-
 import pytest
 
 from PyPoE.game.formats.dat import ColumnIndex, DatRecord
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.selection import ColumnPattern
+from PyPoE.wiki.selection import filter_ids
 
 
 class _Parent:
@@ -39,7 +37,7 @@ def test_game_id_error_names_the_table_and_row() -> None:
 
 
 def test_id_column_filter_uses_the_typed_matcher() -> None:
-    pattern = ColumnPattern("Id", re.compile("^Metadata/"))
-
-    assert pattern.matches(_record("Metadata/Items/Test"))
-    assert not pattern.matches(_record("Other/Item"))
+    item = _record("Metadata/Items/Test")
+    assert list(filter_ids([item, _record("Other/Item")], "^Metadata/")) == [item]
+    with pytest.raises(TypeError, match=r"Test\.dat64 row 3"):
+        list(filter_ids([_record(7)], "^Metadata/"))

@@ -9,7 +9,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.selection import ColumnPattern, TableSelection, select_indexed_rows
+from PyPoE.wiki.selection import TableSelection, filter_ids, select_indexed_rows
 
 __all__ = []
 
@@ -50,8 +50,8 @@ class MasteryParser(TableSelection, parser.BaseParser):
 
     def export(self, parsed_args, masteries):
         r = ExporterResult()
-        if pattern := ColumnPattern.compile("Id", parsed_args.re_id):
-            masteries = [row for row in masteries if pattern.matches(row)]
+        if parsed_args.re_id:
+            masteries = list(filter_ids(masteries, parsed_args.re_id))
 
         if not masteries:
             console(

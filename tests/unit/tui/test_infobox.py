@@ -180,3 +180,11 @@ def test_single_level_requirement_floor_and_scaling_support(render):
     )
     card = render("gem", fields)
     assert "Level: (1-20)" in card and "Support Requirements: +5 Dex" in card
+
+
+def test_item_template_without_name_reports_value_error():
+    pytest.importorskip("textual")
+    from PyPoE.tui.infobox import render_infobox
+
+    with pytest.raises(ValueError, match="no name"):
+        render_infobox("item", "{{Item|class_id=Bow}}")

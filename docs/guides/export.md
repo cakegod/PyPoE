@@ -334,7 +334,7 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   confirmed empty tables. For 1.0.0.4.3 the index, ordered physical schema,
   table and row counts, absent tables, shard count and ambiguous or blank
   lookup totals must also match the [reviewed build](../plans/redesign.md#ordered-schemas-and-release-checks).
-- Under **Wiki → Save local drafts**, choose **Lua modules** or **Game tables** from
+- Under **Export** on Home, choose **Lua modules** or **Game tables** from
   your PoE 2 source. With PoE 1 selected, you can export base items, modifiers,
   and that game's named modules. PoE 1 exports use the CLI profile's language.
   The PoE 1 base item action passes `--exclude-gems`.

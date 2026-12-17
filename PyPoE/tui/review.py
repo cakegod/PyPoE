@@ -913,7 +913,8 @@ class ReviewScreen(AppearanceScreen[None]):
             if self.selectable:
                 rows = self.bulk_rows()
                 verb = "Unmark" if rows <= self.chosen else "Mark"
-                if bulk := self.results.bulk_action(verb, len(rows)):
+                duplicates = self.artwork and any(count > 1 for count in self.duplicates.values())
+                if bulk := self.results.bulk_action(verb, len(rows), skip_duplicates=duplicates):
                     actions.append(bulk)
                 if self.legacy_artwork and not self.app.session.offline:
                     if self.chosen or self.highlighted_change():

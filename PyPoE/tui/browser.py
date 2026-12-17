@@ -57,7 +57,7 @@ class SearchOption(Option):
     def __init__(self, entry: tuple[str, str], mixed: bool):
         self.entry = entry
         kind, name = entry
-        label = plain_text(name.replace("\\", "\\\\"))
+        label = plain_text(name)
         super().__init__(SearchRow(kind, f"{NAMES[kind]} · {label}" if mixed else label))
 
 
@@ -1036,6 +1036,7 @@ class Browser(AppearanceScreen[None]):
             and bool(self.draft)
             and not self.review_warning
             and self.source.game == 2
+            and bool(self.source.root and self.source.build)
             and not self.app.session.offline
         )
 

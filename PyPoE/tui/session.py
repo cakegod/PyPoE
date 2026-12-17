@@ -461,9 +461,10 @@ class Session:
             section["game"] = str(source.game)
             section["recent"] = " ".join(self.recent)
             folder_key = "poe2_data_dir" if source.game == 2 else "ggpk_path"
-            profile.option[folder_key] = str(source.directory()) if source.root else ""
+            folder = str(source.directory()) if source.root else ""
+            profile.option[folder_key] = folder
+            section[f"folder{source.game}"] = folder
             section[f"build{source.game}"] = source.build or ""
-            section.pop(f"folder{source.game}", None)
         edited = self.settings()
         if only is not None:
             edited = {key: edited[key] for key in only}

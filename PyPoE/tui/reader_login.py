@@ -35,7 +35,8 @@ class ReaderSetup(ModalScreen[bool]):
     """
     help_text = (
         "Choose Create Bot Password to open Special:BotPasswords. For comparisons use basic access "
-        "and high-volume API access if available. To publish, also grant edit rights and creation rights for new pages. "
+        "and high-volume API access if available. To publish pages, also grant edit rights and creation rights for new pages. "
+        "To publish artwork, grant upload rights. "
         "Comparisons and edits use this same verified account.\n\n"
         "Use the generated password, never your regular wiki password. Review the account before signing in. "
         "Remember login saves it in your OS keyring and signs in on future online launches. Signing out lasts for this session."
@@ -116,6 +117,8 @@ class ReaderSetup(ModalScreen[bool]):
                 rights.append("Edit")
             if "createpage" in current.rights:
                 rights.append("Create pages")
+            if "upload" in current.rights:
+                rights.append("Upload")
             self.status.show(plain_text(f"{current.user} · {' · '.join(rights)}"))
             options = [
                 command_option("back", "Done"),

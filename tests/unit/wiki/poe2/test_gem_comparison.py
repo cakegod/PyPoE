@@ -1,11 +1,13 @@
+from collections import Counter
+
 import pytest
 
 from PyPoE.wiki.poe2.gems.comparison import (
     AUDIT_VERSION,
+    Baseline,
     Record,
     compare_audits,
     projection_fields,
-    validate_baseline,
 )
 
 
@@ -16,7 +18,15 @@ def record(metadata="Metadata/Example", variant="Example", name="Gem") -> Record
         "variant": variant,
         "effect": "SharedEffect",
         "game_class": "Active Skill Gem",
-        "fields": {"name": name, "gem_levels[2].cost_amounts": "0"},
+        "fields": {
+            "name": name,
+            "class_id": "Active Skill Gem",
+            "metadata_id": metadata,
+            "skill_id": "SharedEffect",
+            "gem_effect_id": variant,
+            "gem_format": "1",
+            "gem_levels[2].cost_amounts": "0",
+        },
         "status": "checked",
         "findings": [],
     }
@@ -28,6 +38,7 @@ def baseline(*records):
         "language": "English",
         "build": "1.0.0.1",
         "bundle_index_sha256": "a" * 64,
+        "counts": dict(Counter(row["status"] for row in records)),
         "records": list(records),
     }
 
@@ -57,11 +68,11 @@ def test_snapshot_matches_by_stat_and_level_without_treating_blank_as_zero():
 
 def test_compare_matches_stable_ids_not_display_names_or_shared_effects():
     original = baseline(record(), record(variant="Lost"), record("Metadata/Other"))
-    validate_baseline(original, "English")
+    previous = Baseline.parse(original, "English")
     renamed = record(name="Renamed")
-    renamed["fields"] = {"name": "Renamed"}
+    del renamed["fields"]["gem_levels[2].cost_amounts"]
     added = record(variant="New")
-    result = compare_audits(original, [renamed, added, record("Metadata/Other")])
+    result = compare_audits(previous, [renamed, added, record("Metadata/Other")])
     assert [r["variant"] for r in result["added"]] == ["New"]
     assert [r["variant"] for r in result["removed"]] == ["Lost"]
     assert [r["fields"] for r in result["changed"]] == [
@@ -79,7 +90,7 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
     failed["status"] = "error"
     flagged = record("Metadata/Other")
     flagged["findings"] = [{"severity": "review", "check": "no_description"}]
-    result = compare_audits(old, [flagged, failed])
+    result = compare_audits(Baseline.parse(old, "English"), [flagged, failed])
     assert result["unavailable"] == ["Metadata/Example"]
     assert result["removed"] == []
     assert [r["id"] for r in result["changed"]] == ["Metadata/Other"]
@@ -87,7 +98,7 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
 
 def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses():
     report = baseline(record()) | {"counts": {"checked": 1, "review": 0, "internal": 0, "error": 0}}
-    validate_baseline(report, "English")
+    Baseline.parse(report, "English")
 
 
 def test_bad_or_incompatible_baselines_fail_closed():
@@ -104,12 +115,10 @@ def test_bad_or_incompatible_baselines_fail_closed():
         {"audit_version": 1},
     ):
         with pytest.raises(ValueError, match=r"(?i)baseline|duplicate"):
-            validate_baseline(report, "English")
+            Baseline.parse(report, "English")
 
 
 def test_internal_variants_stay_in_baselines_but_are_not_release_targets():
-    from collections import Counter
-
     from PyPoE.export.inventory import Inventory
     from PyPoE.wiki.poe2.gems.projection import GemBuild
 
@@ -117,11 +126,80 @@ def test_internal_variants_stay_in_baselines_but_are_not_release_targets():
     internal = record()
     internal["status"] = "internal"
     internal["internal_reason"] = "Playtest skill"
-    validate_baseline(baseline(internal), "English")
-    result = compare_audits(baseline(prior), [internal])
+    Baseline.parse(baseline(internal), "English")
+    result = compare_audits(Baseline.parse(baseline(prior), "English"), [internal])
     assert result["removed"] == []
     assert [r["previous_status"] for r in result["changed"]] == ["checked"]
 
     inventory = Inventory()
     inventory.add_gems(GemBuild([internal], {}, Counter(internal=1), 0))
     assert not inventory.pages and not inventory.failures
+
+
+def test_parsed_baseline_cannot_be_changed_by_mutating_the_input():
+    raw = baseline(record())
+    saved = Baseline.parse(raw, "English")
+    raw["records"][0]["fields"]["name"] = "Broken"
+    assert not compare_audits(saved, [record()])["changed"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"id": "Metadata/Other"},
+        {"effect": "Different"},
+        {"variant": None},
+        {"name": "Changed"},
+        {"game_class": "UncutSkillGemStackable"},
+        {"status": "review"},
+        {"internal_reason": "Playtest"},
+        {"findings": [{"severity": "error", "check": "wrong_identity"}]},
+        {"findings": [{"severity": "review", "check": "no_description"}]},
+        {"status": "review", "findings": [{"severity": "review"}]},
+        {"status": "review", "findings": ["unknown"]},
+    ],
+)
+def test_baseline_requires_consistent_identity_and_findings(change):
+    with pytest.raises(ValueError, match=r"(?i)baseline"):
+        Baseline.parse(baseline(record() | change), "English")
+
+
+def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals():
+    raw = baseline(record(), record(variant="Lost"))
+    raw["records"].pop()
+    del raw["counts"]
+    with pytest.raises(ValueError, match="baseline"):
+        Baseline.parse(raw, "English")
+
+
+def test_audit_and_artwork_share_the_same_variant_decision():
+    from PyPoE.export.draft import ItemKey
+
+    held = record(variant="Held")
+    held.update(status="review", findings=[{"severity": "review", "check": "no_description"}])
+    audit = Baseline.parse(baseline(record(), held), "English")
+    assert audit.artwork == {
+        ItemKey("Metadata/Example", "SharedEffect", "Example"): True,
+        ItemKey("Metadata/Example", "SharedEffect", "Held"): False,
+    }
+
+
+def test_targeted_release_is_not_a_full_baseline_even_when_its_counts_match():
+    from PyPoE.wiki.poe2.gems.projection import GemBuild
+
+    selected = frozenset({"Metadata/Example"})
+    build = GemBuild([record()], {}, Counter(checked=1), 0, selected_metadata_ids=selected)
+    report = build.report("1.0.0.1", "English", "a" * 64)
+    assert report["selected_metadata_ids"] == sorted(selected)
+    with pytest.raises(ValueError, match="targeted gem export"):
+        Baseline.parse(report, "English")
+
+
+def test_failed_projection_with_diagnostic_fields_is_not_evidence_of_a_removal():
+    old = Baseline.parse(baseline(record(), record(variant="Sibling")), "English")
+    failed = record(name="Broken")
+    failed["status"] = "error"
+    failed["findings"] = [{"severity": "error", "check": "wrong_identity"}]
+    changes = compare_audits(old, [failed])
+    assert changes["unavailable"] == ["Metadata/Example"]
+    assert not changes["changed"] and not changes["removed"]

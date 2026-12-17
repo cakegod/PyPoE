@@ -200,6 +200,24 @@ def flat_gem(data: Mapping[str, str]) -> bool:
     return True
 
 
+def gem_key(fields: Mapping[str, str]) -> ItemKey:
+    """Read the identity shared by compact templates and normalized audit rows."""
+    kind = fields.get("class_id")
+    if kind not in GEM_ITEM_CLASSES or fields.get("rarity_id", "normal") != "normal":
+        raise ValueError("Generated gem class or rarity mismatch")
+    key = ItemKey.from_fields(fields)
+    if kind in GEM_CLASSES:
+        if not key.skill or not key.variant:
+            raise ValueError("A skill gem requires both skill_id and gem_effect_id")
+    elif (
+        key.skill
+        or key.variant
+        or any(progression_field(name) for name in fields if name != "gem_format")
+    ):
+        raise ValueError("An uncut gem cannot have a skill, variant or progression")
+    return key
+
+
 @dataclass(frozen=True, slots=True)
 class CompactGem:
     """A current gem projection. Only skill gems have an effect and progression."""
@@ -209,21 +227,9 @@ class CompactGem:
 
     @classmethod
     def parse(cls, fields: Mapping[str, str]) -> "CompactGem":
-        kind = fields.get("class_id")
-        if kind not in GEM_ITEM_CLASSES or fields.get("rarity_id", "normal") != "normal":
-            raise ValueError("Generated gem class or rarity mismatch")
         if fields.get("gem_format") != str(GEM_FORMAT) or not flat_gem(fields):
             raise ValueError(f"Expected a format {GEM_FORMAT} gem")
-        key = ItemKey.from_fields(fields)
-        if kind in GEM_CLASSES:
-            if not key.skill or not key.variant:
-                raise ValueError("A skill gem requires both skill_id and gem_effect_id")
-        elif (
-            key.skill
-            or key.variant
-            or any(progression_field(name) for name in fields if name != "gem_format")
-        ):
-            raise ValueError("An uncut gem cannot have a skill, variant or progression")
+        key = gem_key(fields)
         return cls(key, decode_gem(fields))
 
 

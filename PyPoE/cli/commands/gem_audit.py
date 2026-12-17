@@ -21,8 +21,8 @@ from PyPoE.support.diagnostics import console, summary_line
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.comparison import (
+    Baseline,
     compare_audits,
-    validate_baseline,
 )
 from PyPoE.wiki.poe2.gems.projection import project_gems
 
@@ -53,8 +53,7 @@ def audit(args: argparse.Namespace) -> int:
         previous = args.baseline.expanduser()
         if path and previous.resolve() == path.resolve():
             raise ValueError("The audit output must be separate from --baseline")
-        baseline = json.loads(previous.read_text(encoding="utf-8"))
-        validate_baseline(baseline, language)
+        baseline = Baseline.parse(json.loads(previous.read_bytes()), language)
     root, args.patch = gem_source(args)
     console(f"Checking PoE 2 gems · {args.patch.value} · {language}")
     digest = pinned_index_sha256(root, args.patch)

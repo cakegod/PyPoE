@@ -14,7 +14,7 @@ from PIL.Image import Image
 from PyPoE.export.context import DataContext, active_data
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.shared import MOD_STATS_RANGE
-from PyPoE.game.formats.dat import RelationalReader, RelationColumns
+from PyPoE.game.formats.dat import RelationColumns
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
     CUSTOM_HIDDEN,
@@ -24,9 +24,7 @@ from PyPoE.game.formats.translations import (
     TranslationFileCache,
     TranslationResult,
 )
-from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.simulation.mods import get_mod_translation_file
-from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import console
 from PyPoE.support.settings import config
 from PyPoE.wiki.description_tags import DescriptionTags
@@ -58,13 +56,10 @@ def get_language() -> Language:
     return context.language if context else Language(config.get("language"))
 
 
-class ParserPrimitives:
-    """Shared table selection, stat rendering and image output for wiki builders."""
+class WikiParser:
+    """One export session. Game adapters choose the data source and markup."""
 
-    specification: Specification
-    rr: RelationalReader
-    file_system: FileSystem
-    base_path: str | os.PathLike[str]
+    schema: GameAdapter
     _img_path: Path
     _constants: ClassVar[ModuleType]
     _parsed_args: BuilderOptions | None
@@ -88,6 +83,47 @@ class ParserPrimitives:
     }
 
     _RELATION_COLUMNS: ClassVar[RelationColumns | None] = None
+
+    @property
+    def game(self) -> int:
+        return self.schema.game
+
+    def __init__(
+        self,
+        base_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions | None = None,
+        *,
+        context: DataContext | None = None,
+    ) -> None:
+        self.parsed_args = parsed_args
+        self.base_path = Path(base_path)
+        if context is None:
+            context = self._source(parsed_args)
+        elif context.game != self.game:
+            raise ValueError(f"PoE {self.game} exporter requires a PoE {self.game} source")
+        self.data_context = context
+        self.lang = context.language
+        self.specification = context.specification
+        self.file_system = context.file_system
+        self.rr = (
+            context.rr
+            if self._RELATION_COLUMNS is None
+            else context.relational_reader(relation_columns=self._RELATION_COLUMNS)
+        )
+        self.tc = context.translation_cache(merge_with_custom_file=self._merge_custom_translations)
+
+    def _source(self, options: BuilderOptions | None) -> DataContext:
+        raise NotImplementedError
+
+    def _format_tr(self, tr: TranslationResult) -> str:
+        return self._format_lines(tr.lines)
+
+    @property
+    def _tags(self) -> DescriptionTags:
+        raise NotImplementedError
+
+    def _format_description_tags(self, text: str, tag_handler=None) -> str:
+        return (tag_handler or self._tags).render(text)
 
     @property
     def parsed_args(self) -> BuilderOptions:
@@ -300,53 +336,3 @@ class ParserPrimitives:
             with open(out_path, "wb") as f:
                 f.write(texture)
                 console('Wrote "%s"' % out_path)
-
-
-class WikiParser(ParserPrimitives):
-    """One export session. Game adapters choose the data source and markup."""
-
-    schema: GameAdapter
-
-    @property
-    def game(self) -> int:
-        return self.schema.game
-
-    def __init__(
-        self,
-        base_path: str | os.PathLike[str],
-        parsed_args: BuilderOptions | None = None,
-        *,
-        context: DataContext | None = None,
-    ) -> None:
-        self.parsed_args = parsed_args
-        self.base_path = Path(base_path)
-        if context is None:
-            context = self._source(parsed_args)
-        elif context.game != self.game:
-            raise ValueError(f"PoE {self.game} exporter requires a PoE {self.game} source")
-        self.data_context = context
-        self.lang = context.language
-        self.specification = context.specification
-        self.file_system = context.file_system
-        self.rr = (
-            context.rr
-            if self._RELATION_COLUMNS is None
-            else context.relational_reader(relation_columns=self._RELATION_COLUMNS)
-        )
-        self.tc = context.translation_cache(merge_with_custom_file=self._merge_custom_translations)
-        self.ot = context.ot
-        self.it = context.it
-        self.custom = context.custom
-
-    def _source(self, options: BuilderOptions | None) -> DataContext:
-        raise NotImplementedError
-
-    def _format_tr(self, tr: TranslationResult) -> str:
-        return self._format_lines(tr.lines)
-
-    @property
-    def _tags(self) -> DescriptionTags:
-        raise NotImplementedError
-
-    def _format_description_tags(self, text: str, tag_handler=None) -> str:
-        return (tag_handler or self._tags).render(text)

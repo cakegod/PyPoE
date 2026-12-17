@@ -354,26 +354,11 @@ class ItemBuilder(TableSelection, WikiParser):
             variants = expanded
         return variants
 
-    @cached_property
-    def _base_it_by_inherits(self) -> dict[str, ITFile]:
-        return {}
-
-    def _load_base_it(self, inherits: str):
-        """Read one base .it file per run and reuse it for later items."""
-        cache = self._base_it_by_inherits
-        if inherits in cache:
-            return cache[inherits]
-
-        base = ITFile(parent_or_file_system=self.file_system)
-        base.read(self.file_system.get_file(inherits + ".it"))
-        cache[inherits] = base
-        return base
-
     def _definition(self, name: str, *, inherited: bool) -> ITFile | None:
         """Only the item-specific file itself is optional, not its dependencies."""
         try:
             if inherited:
-                return self._load_base_it(name)
+                return self.data_context.it[name + ".it"]
             try:
                 raw = self.file_system.get_file(name + ".it")
             except FileNotFoundError:

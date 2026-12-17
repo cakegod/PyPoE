@@ -519,6 +519,32 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
     assert row["ForeignKeyOffset"] == 2
 
 
+def test_partial_scan_keeps_unvisited_rows_sparse(rr_temp_dir):
+    table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
+    rows = iter(table)
+    assert table._rows == [None] * 3
+    assert next(rows) is table[0]
+    assert table._rows[1:] == [None, None]
+    assert list(rows) == table.table_data[1:]
+
+
+@pytest.mark.parametrize(
+    "read",
+    [
+        lambda r: r.copy(),
+        lambda r: list(reversed(r)),
+        lambda r: 10 in r,
+        lambda r: r.count(10),
+        lambda r: r.index(10),
+    ],
+)
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_lazy_sequence_reads_match_eager_rows(rr_temp_dir, read, wrapped):
+    eager = _reader(rr_temp_dir, wrapped=wrapped)["Other.dat"][0]
+    lazy = _reader(rr_temp_dir, wrapped=wrapped, defer_cells=True)["Other.dat"][0]
+    assert read(lazy) == read(eager)
+
+
 def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir):
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy", defer_relations=True)
     table = rr["Other.dat"]

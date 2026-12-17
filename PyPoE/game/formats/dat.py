@@ -4,10 +4,12 @@ Use DatFile for a single table. RelationalReader manages references among
 tables and can defer lookups until a record is accessed.
 """
 
+import operator
 import struct
+import sys
 import warnings
 from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import cached_property, lru_cache, partial
@@ -257,12 +259,14 @@ class DatRecord(list, Generic[_Parent]):
         self.parent = parent
         self.rowid = RowId(rowid)
 
+    _cell = list.__getitem__
+
     def __getitem__(self, item):
         if not isinstance(item, str):
-            return super().__getitem__(item)
+            return self._cell(item)
         column = self.parent.table_columns.get(item)
         if column is not None:
-            return _unwrap(list.__getitem__(self, column["index"]))
+            return _unwrap(self._cell(column["index"]))
 
         field = self.parent.specification.virtual_fields.get(item)
         if field is None:
@@ -330,8 +334,12 @@ class _DeferredDatRecord(DatRecord["Table"]):
             self.extend(parent._blank_row)
         self._resolved = 0
 
-    def _cell(self, index: int):
+    def _cell(self, index):
+        if isinstance(index, slice):
+            return [self._cell(i) for i in range(*index.indices(len(self)))]
         table = self.parent
+        if type(index) is not int or index < 0:
+            index = range(len(self))[index]
         value = list.__getitem__(self, index)
         if value is _UNREAD:
             value = self[index] = table.raw_cell(self.rowid, index)
@@ -342,20 +350,19 @@ class _DeferredDatRecord(DatRecord["Table"]):
             self._resolved |= 1 << index
         return value
 
-    def __getitem__(self, item):
-        if isinstance(item, str):
-            column = self.parent.table_columns.get(item)
-            if column is not None:
-                value = self._cell(column["index"])
-                return _unwrap(value) if self.parent.use_dat_value else value
-        elif isinstance(item, slice):
-            return [self._cell(i) for i in range(*item.indices(len(self)))]
-        elif isinstance(item, int) and -len(self) <= item < len(self):
-            return self._cell(item % len(self))
-        return super().__getitem__(item)
+    # list's native readers inspect the backing slots, bypassing lazy resolution.
+    __contains__ = Sequence.__contains__
+    __reversed__ = Sequence.__reversed__
+    count = Sequence.count
+
+    def index(self, value, start=0, stop=sys.maxsize, /):
+        return Sequence.index(self, value, operator.index(start), operator.index(stop))
 
     def __iter__(self):
         return (self._cell(i) for i in range(len(self)))
+
+    def copy(self):
+        return list(self)
 
 
 class IndexResult(list[DatRecord]):
@@ -558,13 +565,13 @@ class Table(ReprMixin):
     def table_data(self) -> list[DatRecord]:
         """Fill empty slots once for callers that need a mutable list."""
         if self._defer_cells:
-            for i, row in enumerate(self._rows):
-                if row is None:
-                    self._rows[i] = _DeferredDatRecord(self, i)
+            self._rows = list(self)
         return cast(list[DatRecord], self._rows)
 
     def __iter__(self):
-        return iter(self.table_data)
+        if self._defer_cells and "table_data" not in self.__dict__:
+            return map(self.__getitem__, range(len(self._rows)))
+        return iter(self._rows)
 
     def __getitem__(self, item):
         if isinstance(item, slice):

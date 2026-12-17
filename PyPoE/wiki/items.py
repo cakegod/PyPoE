@@ -107,14 +107,12 @@ class ItemBuilder(TableSelection, WikiParser):
     """One path from native rows to item and gem drafts for both games."""
 
     _strict_items = True
-    _compact_inventory = False
     _description: Callable[[str], str] = staticmethod(str)
     _gem_classes: Collection[str]
-    _inventory_classes: Collection[str] = ()
     _PLACEHOLDER_IMAGES: Collection[str] = ()
     _cls_map: Mapping[str, Sequence[Callable]]
     _draft_names: Mapping[str, str] = {}
-    _compact_gem: Callable = staticmethod(lambda fields: fields)
+    _compact_gem: Callable | None = None
     _get_icon_process: Callable
     _rules: Mapping[str, ItemRule]
 
@@ -399,8 +397,8 @@ class ItemBuilder(TableSelection, WikiParser):
         for item in rows:
             name = item["Name"]
             kind = game_id(item[self.schema.item_class])
-            gem = kind in self._gem_classes or (inventory and kind in self._inventory_classes)
-            if self._compact_inventory and gem and options.format != "template":
+            gem = kind in self._gem_classes
+            if self._compact_gem and gem and options.format != "template":
                 raise ValueError(
                     "PoE 2 gems export only as compact Item wikitext; omit --format lua"
                 )
@@ -436,7 +434,7 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _emit_item(self, pages, item, fields, kind, gem, reason):
         options = self.parsed_args
-        inventory = self._compact_inventory and options.gem_inventory
+        inventory = self._compact_gem and options.gem_inventory
         page = (
             fields["name"] if inventory else self._process_name_conflicts(fields, item, self.lang)
         )
@@ -454,7 +452,7 @@ class ItemBuilder(TableSelection, WikiParser):
             if dds in self._PLACEHOLDER_IMAGES:
                 warnings.warn(f'Item "{item["Name"]}" has placeholder icon art. Skipping.')
                 return
-        rendered = self._compact_gem(fields) if gem else fields
+        rendered = self._compact_gem(fields) if gem and self._compact_gem else fields
         Record(
             "gem" if gem else "item",
             game_id(item),

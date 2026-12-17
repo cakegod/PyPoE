@@ -106,7 +106,6 @@ class BatchJob:
             patch=context.patch,
             english_file_link=english_file_link,
             exclude_gems=exclude_gems,
-            include_gems=context.game == 1 and not exclude_gems,
         )
         return self.command.open(context.base_path, args, data_context=context), args
 

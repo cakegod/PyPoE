@@ -19,7 +19,6 @@ from PyPoE.wiki.images import flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, equipment, poe2_component
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import (
-    GEM_CLASSES,
     GEM_ITEM_CLASSES,
     UNCUT_GEM_CLASSES,
     compact_gem,
@@ -41,29 +40,26 @@ from PyPoE.wiki.poe2.item_constants import (
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 
-def _visible_items(items, exclusions, *, exclude_gems: bool, inventory: bool = False):
+def _visible_items(items, *, gems=False):
+    """Gem drafts follow the client class and variant rows, independently of base items."""
     for item in items:
-        name = item["Name"]
+        name = item["Name"] or ""
         if "[DNT" in name or "[UNUSED" in name:
             continue
-        class_id = game_id(item["ItemClass"])
-        if exclude_gems and class_id in GEM_ITEM_CLASSES:
-            continue
-        if not inventory and exclusions.matches(game_id(item), class_id):
-            continue
-        if (
-            class_id not in GEM_CLASSES
-            and not inventory
-            and name.startswith(("Runemastered", "Runeforged"))
+        kind = game_id(item["ItemClass"])
+        if gems:
+            if kind in GEM_ITEM_CLASSES:
+                yield item
+        elif not name.startswith(("Runemastered", "Runeforged")) and not EXCLUSIONS.matches(
+            game_id(item), kind
         ):
-            continue
-        yield item
+            yield item
 
 
 def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
     """Unique modifier rows referenced by exportable, non-gem base items."""
     rows = {}
-    for item in _visible_items(rr["BaseItemTypes.dat64"], EXCLUSIONS, exclude_gems=True):
+    for item in _visible_items(rr["BaseItemTypes.dat64"]):
         if not item["Name"]:
             continue
         for mod in item["Implicit_Mods"]:
@@ -89,7 +85,7 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
     """Map each editor-facing choice to one base item, independent of wiki page names."""
     groups = defaultdict(list)
     quests = None
-    for item in _visible_items(rr["BaseItemTypes.dat64"], EXCLUSIONS, exclude_gems=True):
+    for item in _visible_items(rr["BaseItemTypes.dat64"]):
         name, kind = item["Name"], game_id(item["ItemClass"])
         if not name or kind.endswith("_OLD"):
             continue
@@ -136,11 +132,9 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     _IGNORE_DROP_LEVEL_CLASSES = IGNORE_DROP_LEVEL_CLASSES
 
     _strict_items = False
-    _compact_inventory = True
     _description = _keywords = staticmethod(parser.process_keywords)
     _rules = RULES
     _exclusions = EXCLUSIONS
-    _with_gems = EXCLUSIONS.allowing(GEM_CLASSES)
 
     def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_type):
         name = gem_type["Name"]
@@ -620,12 +614,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     def _disambiguate(self, kind, fields, item, reader):
         if kind in {"MapFragment", "DivinationCard", "MiscMapItem"}:
             return item["Name"]
-        if kind == "Active Skill Gem" and game_id(item) in {
-            "Metadata/Items/Gems/SkillGemArcticArmour",
-            "Metadata/Items/Gems/SkillGemPhaseRun",
-            "Metadata/Items/Gems/SkillGemLightningTendrils",
-        }:
-            return item["Name"]
         if kind == "QuestItem":
             path = game_id(item).removeprefix("Metadata/Items/QuestItems/Gallows/")
             if part := re.fullmatch(r"Act4/MapFragment([1-4])", path):
@@ -665,21 +653,11 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         )
         return self.export(parsed_args, [choices[name] for name in names])
 
-    _gem_classes = GEM_CLASSES
-    _inventory_classes = UNCUT_GEM_CLASSES
-
-    def _compact_gem(self, fields):
-        return compact_gem(fields)
+    _gem_classes = GEM_ITEM_CLASSES
+    _compact_gem = staticmethod(compact_gem)
 
     def _visible(self, items, options):
-        # A builder may serve multiple requests with different gem filters.
-        self._exclusions = self._with_gems if options.include_gems else EXCLUSIONS
-        return _visible_items(
-            items,
-            self._exclusions,
-            exclude_gems=options.exclude_gems,
-            inventory=options.gem_inventory,
-        )
+        return _visible_items(items, gems=options.gem_inventory)
 
     def _components(self, kind, definition):
         components = self._cls_map.get(kind, ())

@@ -659,7 +659,7 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
             fields = fields | {"level2_cost_amounts": "9,2"}  # Cold Prism's level 2 cost.
         return pack(fields)
 
-    monkeypatch.setattr(items, "compact_gem", crosswire)
+    monkeypatch.setattr(items.ItemsParser, "_compact_gem", staticmethod(crosswire))
     records = audit(1, {"error": 1, "checked": 1})
     assert records["PrismCold"] == cold
     assert records["PrismHot"]["fields"][cost] == "9,2"

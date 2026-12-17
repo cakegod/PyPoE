@@ -239,7 +239,7 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(tmp_path, exporter_
     class Source:
         def __init__(self, base_path, parsed_args, context):
             assert context.game == parsed_args.game == 1
-            assert parsed_args.include_gems and not parsed_args.exclude_gems
+            assert not parsed_args.gem_inventory and not parsed_args.exclude_gems
 
         def build(self, args):
             return [Draft("skills", "Skill:Example", "Skill data", game=1)]

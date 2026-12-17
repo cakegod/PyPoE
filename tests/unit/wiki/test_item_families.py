@@ -75,7 +75,6 @@ def test_heist_test_equipment_is_excluded_in_both_clients(items):
 @pytest.mark.parametrize(
     ("excluded", "visible"),
     [
-        ("Gems/SkillGemCastWhileChannelling", "Gem/SkillGemCastWhileChannelling"),
         ("Currency/CurrencyItemiseCapturedMonster", "Currency/CurrencyItemizeCapturedMonster"),
         (
             "Currency/CurrencyItemisedCapturedMonster",
@@ -92,26 +91,28 @@ def test_poe2_exclusions_do_not_cover_neighbouring_ids(excluded, visible):
     assert "Metadata/Items/" + visible not in poe2.EXCLUSIONS.ids
 
 
-def test_default_attack_icons_do_not_decide_title_or_visibility():
-    prefix = "Metadata/Items/Gem/SkillGemPlayerDefault"
-    rules = poe2.RULES
-    visible_gems = poe2.EXCLUSIONS.allowing({"Active Skill Gem"})
-    assert rules[prefix + "Spear"].suffix == "" and rules[prefix + "SpearThrow"].suffix is None
-    assert rules[prefix + "Flail"].suffix is None
-    assert rules[prefix + "MaceMace"].suffix == rules[prefix + "AxeAxe"].suffix == " (dual wield)"
-    assert rules[prefix + "Flail"].icon == rules[prefix + "Bow"].icon == "Item"
-    assert visible_gems.matches(prefix + "AxeAxe", "Active Skill Gem")
-    assert not visible_gems.matches(prefix + "MaceMace", "Active Skill Gem")
-    assert prefix + "SpearOffHand" not in rules
+def test_gem_variants_are_selected_by_class_instead_of_a_second_list_of_ids():
+    from PyPoE.export.options import BuilderOptions
+    from PyPoE.wiki.poe2.items import ItemsParser
+
+    builder = object.__new__(ItemsParser)
+    gems = [
+        {
+            "Id": "Metadata/Items/Gem/SkillGemPlayerDefault" + suffix,
+            "Name": "Attack",
+            "ItemClass": {"Id": "Active Skill Gem"},
+        }
+        for suffix in ("Spear", "SpearThrow", "Flail", "MaceMace", "AxeAxe", "SwordShield")
+    ]
+    assert list(builder._visible(gems, BuilderOptions(gem_inventory=True))) == gems
+    assert not list(builder._visible(gems, BuilderOptions()))
 
 
-def test_specialisation_books_and_case_sensitive_skill_exceptions():
+def test_specialisation_books_and_case_sensitive_item_exceptions():
     rules = poe2.RULES
     prefix = "Metadata/Items/QuestItems/Gallows/"
     hidden, normal = prefix + "Act1/UnaSkillBook", prefix + "Act4/BlindBeastSkillBook"
     assert rules[hidden].icon == rules[normal].icon == "Book of Specialisation"
     assert rules[hidden].suffix == " (The Lost Lute)" and rules[normal].suffix is None
     assert hidden in poe2.EXCLUSIONS.ids and normal not in poe2.EXCLUSIONS.ids
-    assert rules["Metadata/Items/Gem/SkillGemAscendanyMetaDeadeyeMarks"].icon == "Ascendancy"
-    assert rules["Metadata/items/Gems/SkillGemStaffUnleash"].icon == "Item"
-    assert "Metadata/Items/Gems/SkillGemStaffUnleash" not in rules
+    assert "metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook" not in rules

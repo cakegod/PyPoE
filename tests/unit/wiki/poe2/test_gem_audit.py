@@ -104,7 +104,7 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
 
     def render(source, options, bases):
         assert bases == [base]
-        assert options.gem_inventory and options.include_gems and not options.store_images
+        assert options.gem_inventory and not options.exclude_gems and not options.store_images
         options.skill_diagnostics["test"] += 1
         result = ExporterResult()
         for key in ("A", "B"):

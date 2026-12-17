@@ -158,7 +158,7 @@ def audit_command(args) -> int:
 
 def _write_audit(args, output: Path, site: Site, api: WikiAPI | None) -> str:
     if api:
-        pages = import_wiki(api, args.cache.expanduser(), site.namespaces)
+        pages = import_wiki(api, site.cache_path(args.cache.expanduser()), site.namespaces)
     else:
         snapshot_report(args.snapshot, site)
         pages = read_snapshot(args.snapshot, site)

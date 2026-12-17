@@ -264,9 +264,12 @@ _COMPLETE_SLOTS = (
 )
 
 
-def _poe1_selection(fields, owned, after):
+def _poe1_selection(fields, owned, after, cleared):
     selected = set(fields)
-    if len(selected) != len(fields) or not selected <= owned & after.keys():
+    # A cleared client zero may be absent from the generated draft but remains
+    # selectable because owned already includes its proven replacement.
+    available = owned & (after.keys() | cleared)
+    if len(selected) != len(fields) or not selected <= available:
         raise ValueError("Choose distinct generated fields managed by this template")
     for stem in ITEM_RANGES:
         pair = {stem + "_min", stem + "_max"}
@@ -390,7 +393,7 @@ def merge(
         if not poe1:
             owned.update((tooltips or TooltipReview()).updates(before, after))
     if fields:
-        owned = _poe1_selection(fields, owned, after)
+        owned = _poe1_selection(fields, owned, after, draft.cleared)
     return target.merge(source, owned)
 
 

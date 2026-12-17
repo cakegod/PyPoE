@@ -175,6 +175,8 @@ def test_ward_uses_both_bounds_and_can_reapply_a_suppressed_minimum():
     draft = Draft("items", "Helm", new, game=1, cleared=frozenset({"ward_min"}))
     for base in (old, new):
         assert merge(draft, page("Helm", base), fields=("ward_max",)) == new
+        # A cleared zero absent from the draft can still be selected explicitly.
+        assert merge(draft, page("Helm", base), fields=("ward_min",)) == new
     with pytest.raises(ValueError, match="ward_min"):
         merge(replace(draft, cleared=frozenset()), page("Helm", old))
     with pytest.raises(ValueError, match="ward range"):

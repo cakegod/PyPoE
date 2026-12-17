@@ -141,7 +141,7 @@ def import_wiki(
     A cache hit needs a fresh starttimestamp for edit conflict detection.
     """
     site = api.site
-    cache = site.state(cache.parent) / cache.name
+    cache = site.cache_path(cache)
     cache.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(cache)) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS wiki (

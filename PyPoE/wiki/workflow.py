@@ -151,7 +151,7 @@ def _compare(
 
     live = opts.snapshot is None
     site = log.site
-    cache = opts.cache.expanduser().absolute()
+    cache = site.cache_path(opts.cache.expanduser().absolute())
     log.metadata.update(
         topics=sorted(topics),
         create=opts.create,
@@ -226,7 +226,7 @@ def _compare(
     if high:
         from PyPoE.wiki.preview_cache import PreviewCache
 
-        api.preview_cache = PreviewCache(site.state(cache.parent) / cache.name, api.reader_name)
+        api.preview_cache = PreviewCache(cache, api.reader_name)
         log.metadata["reused_indexes"] = api.preview_cache.reused
     if opts.seed_dump:
         from PyPoE.wiki.poe2.publishing.wiki_dump import seed_dump

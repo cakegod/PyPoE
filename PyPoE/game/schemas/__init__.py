@@ -14,17 +14,19 @@ __all__ = ["load", "load_for_poe2_patch"]
 
 def load_for_poe2_patch(patch: object = None) -> Specification:
     """Use the newest verified layout for this build, falling back to 0.5.5.10."""
+    from .poe2 import for_patch, specification
+
     value = getattr(patch, "value", patch)
     if isinstance(value, str):
         try:
             version = tuple(int(part) for part in value.split("."))
         except ValueError:
             version = ()
+        if version >= (1, 0, 0, 2, 6):
+            return specification
         if version >= (1, 0, 0, 1):
-            from .poe2 import layout_1_0, rewards_update
-
-            return rewards_update if version >= (1, 0, 0, 2, 6) else layout_1_0
-    return load(version=constants.VERSION.POE2)
+            return for_patch((1, 0, 0, 1))
+    return for_patch(None)
 
 
 class _LocalSchemaLoader(SourceFileLoader):

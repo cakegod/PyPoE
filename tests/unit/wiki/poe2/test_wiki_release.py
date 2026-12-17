@@ -2222,3 +2222,42 @@ def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(wik
     assert run(tmp_path, "rollout", "--topic", "data", "--create", "--patch", "1.0.0.4.3") == 1
     assert reports(tmp_path)[-1]["counts"]["data"] == {"blocked": 1}
     assert not wiki.writes and not wiki.enable_edits.called
+
+
+@pytest.mark.parametrize("damage", ["format", "game", "page_id", "duplicate", "offset"])
+def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(wiki, tmp_path, damage):
+    from PyPoE.wiki.release.approval import read_approval
+
+    _, (approval,) = reviewed_articles(tmp_path)
+    record = json.loads(approval.path.read_bytes())
+    if damage == "format":
+        record["format"] = True
+    elif damage == "game":
+        record["game"] = float(record["game"])
+    elif damage == "page_id":
+        record["operations"][0]["page_id"] = float(record["operations"][0]["page_id"])
+    elif damage == "offset":
+        record["rows"][0]["offset"] = False
+    raw = json.dumps(record).encode()
+    if damage == "duplicate":
+        raw = b'{"format": 99,' + raw[1:]
+    approval.path.write_bytes(raw)
+    with pytest.raises(ValueError, match=r"Expected|Duplicate JSON key"):
+        read_approval(approval.path, hashlib.sha256(raw).hexdigest())
+    assert not wiki.writes
+
+
+def test_approval_preserves_canonical_json_and_rejects_changed_report_types(wiki, tmp_path):
+    plan, (approval,) = reviewed_articles(tmp_path)
+    raw = approval.path.read_bytes()
+    assert (
+        raw
+        == (
+            json.dumps(json.loads(raw), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            + "\n"
+        ).encode()
+    )
+    review = Review.read(plan.parent)
+    (plan.parent / "report.json").write_text(json.dumps(review.report | {"completed": 1}))
+    with pytest.raises(ValueError, match="report changed"):
+        approve(review, review.changes)

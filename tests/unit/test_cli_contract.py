@@ -1,6 +1,7 @@
 """Public command inventory and shell-independent offline invocations."""
 
 import argparse
+import json
 from pathlib import Path
 
 import pytest
@@ -452,8 +453,17 @@ def test_existing_destinations_fail_before_export_work(tmp_path, exporter_cli, m
         tables.export_json(table)
     # Page exports still validate selected records and translations before a
     # destination conflict so semantic errors win; they never overwrite it.
-    result = exporter_cli("item", "export", "Crude Bow", "-o", existing)
-    assert result.returncode == 1 and existing.read_text() == "old"
+    snapshot = tmp_path / "uniques.json"
+    snapshot.write_text(
+        json.dumps({"uniques": [{"name": "Test", "class_id": "Bow", "base_item": "Crude Bow"}]}),
+        encoding="utf-8",
+    )
+    result = exporter_cli(
+        "unique", "export", "--all", "--unique-snapshot", snapshot, "-o", existing
+    )
+    assert result.returncode == 1
+    assert "already exists" in result.stderr
+    assert existing.read_text() == "old"
 
 
 def test_build_verification_freezes_the_callers_parent_and_filters(tmp_path, monkeypatch):

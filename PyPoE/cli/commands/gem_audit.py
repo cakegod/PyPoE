@@ -51,14 +51,14 @@ def audit(args: argparse.Namespace) -> int:
     previous = args.baseline.expanduser() if args.baseline is not None else None
     if previous is not None and path and previous.resolve() == path.resolve():
         raise ValueError("The audit output must be separate from --baseline")
-    if path:
-        require_new(path)
     language = get_language()
     baseline = (
         Baseline.parse(json.loads(previous.read_bytes()), language)
         if previous is not None
         else None
     )
+    if path:
+        require_new(path)
     root, args.patch = gem_source(args)
     console(f"Checking PoE 2 gems · {args.patch.value} · {language}")
     digest = pinned_index_sha256(root, args.patch)

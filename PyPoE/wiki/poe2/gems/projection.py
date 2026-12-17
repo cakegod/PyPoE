@@ -258,6 +258,7 @@ def build_gem_drafts(
     args: BuilderOptions,
     *,
     on_review: Callable[[str], None],
+    before_render: Callable[[], None] | None = None,
 ):
     """Select the same variants for CLI export and the reusable TUI reader."""
     base, match_base = select_gem(source.rr, args.gem, args.effect)
@@ -274,6 +275,8 @@ def build_gem_drafts(
     }
     if not variants:
         expected.add(None)  # Uncut gems have no effect.
+    if before_render is not None:
+        before_render()
     evidence = {}
     args = replace(args, section_sources=evidence)
     pages = command.build(source, args, [base])

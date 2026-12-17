@@ -20,6 +20,7 @@ from PyPoE.wiki.poe2.skill_properties import (
     section_critical_chance,
 )
 from PyPoE.wiki.poe2.skill_stats import (
+    QualityStats,
     hidden_stat_set,
     legacy_level_keys,
     level_axis,
@@ -547,15 +548,13 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 _, companions = section_values(gra_eff["StatSet"], visible, [{} for _ in visible])
             lines = []
             for row in qual_stats:
-                for stats_key, values_key in (
-                    ("Stats", "StatsValuesPermille"),
-                    ("AltStats", "AltStatValuesPermille"),
-                ):
-                    bonus: dict[str, int] = {
-                        game_id(stat): amount
-                        for stat, amount in zip(row[stats_key], row[values_key], strict=False)
-                        if stat is not None and amount
-                    }
+                quality = QualityStats(game_id(gra_eff), row)
+                if overlap := quality_values.keys() & quality.standard.keys():
+                    raise ValueError(
+                        f"{game_id(gra_eff)}: ambiguous quality Stats {sorted(overlap)}"
+                    )
+                quality_values.update(quality.standard)
+                for bonus in (quality.standard, quality.alternate):
                     text = quality_lines(tf, bonus, self.lang, companions=companions)
                     if bonus and act_skill:
                         for number, extra in enumerate(gra_eff["AdditionalStatSets"], 1):
@@ -579,13 +578,9 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                             self.lang,
                             companions=companions,
                         )
-                    if not text and bonus and stats_key == "Stats":
+                    if not text and bonus and bonus is quality.standard:
                         text = quality_fallback(game_id(gra_eff), bonus, self.lang)
                     lines.extend(text)
-                    if stats_key == "Stats":
-                        # Keep alternate bonuses in the tooltip without treating
-                        # them as standard quality in the numeric template fields.
-                        quality_values.update(bonus)
             if lines:
                 infobox[prefix + "stat_text"] = parser.process_keywords(
                     self._format_lines(dict.fromkeys(lines))

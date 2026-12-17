@@ -1,7 +1,9 @@
 """Read and translate the local and inherited stats of a PoE 2 skill section."""
 
 from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
 from itertools import takewhile
+from types import MappingProxyType
 
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
@@ -96,6 +98,34 @@ def section_values(
             start = end = next(value for value in values if value)
         result[stat] = start if start == end else StatRange(start, end)
     return [stat for stat in tags if stat in result], result
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class QualityStats:
+    """Only standard bonuses occupy numeric slots. Both groups supply tooltip text."""
+
+    standard: Mapping[str, int]
+    alternate: Mapping[str, int]
+
+    def __init__(self, effect: str, row: DatRecord) -> None:
+        def read(keys: str, amounts: str) -> Mapping[str, int]:
+            stats, values = row[keys], row[amounts]
+            if len(stats) != len(values):
+                raise ValueError(
+                    f"{effect}: {keys} has {len(stats)} entries but {amounts} has {len(values)}"
+                )
+            bonuses = {}
+            for i, (stat, value) in enumerate(zip(stats, values, strict=True)):
+                if stat is None or type(value) is not int:
+                    raise ValueError(f"{effect}: unresolved {keys}[{i}] or {amounts}[{i}]")
+                key = game_id(stat)
+                if not key or key in bonuses:
+                    raise ValueError(f"{effect}: empty or duplicate {keys} ID {key!r}")
+                bonuses[key] = value
+            return MappingProxyType({key: value for key, value in bonuses.items() if value})
+
+        object.__setattr__(self, "standard", read("Stats", "StatsValuesPermille"))
+        object.__setattr__(self, "alternate", read("AltStats", "AltStatValuesPermille"))
 
 
 def quality_lines(

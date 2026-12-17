@@ -278,7 +278,18 @@ class DatRecord(list, Generic[_Parent]):
         if field.alias:
             return next((value for key in field.fields if (value := self[key]) is not None), None)
         values = [self[key] for key in field.fields]
-        return zip(*values, strict=False) if field.zip else values
+        if not field.zip:
+            return values
+        # A caller may consume only the first pair. Check before returning any.
+        columns = [tuple(v) if isinstance(v, zip) else v for v in values]
+        if len({len(v) for v in columns}) > 1:
+            sizes = ", ".join(
+                f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True)
+            )
+            raise ValueError(
+                f"{self.parent.file_name} row {self.rowid}: {item} has unequal lengths: {sizes}"
+            )
+        return zip(*columns, strict=True)
 
     def _read_cell(self, table: "Table", column: int):
         if self.rowid >= len(table._rows) or table._rows[self.rowid] is not self:

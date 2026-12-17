@@ -924,3 +924,22 @@ def test_packed_array_matches_wrapped_decoder(x64, kind, code, value):
                 pytest.raises(struct.error, match="Truncated list Numbers in Main"),
             ):
                 reader.read(raw[:-1])[0]["Numbers"]
+
+
+def test_row_plans_survive_a_catalogue_scan_without_retaining_discarded_schemas():
+    import gc
+    import weakref
+
+    def scan():
+        spec = Specification(
+            2, {f"Table{i}.dat": TableSpec([Field("int", name="Value")]) for i in range(300)}
+        )
+        first = dat.Table("Table0.dat", specification=spec)._plan
+        for name in spec:
+            dat.Table(name, specification=spec)
+        assert dat.Table("Table0.dat", specification=spec)._plan is first
+        return weakref.ref(spec["Table0.dat"])
+
+    reference = scan()
+    gc.collect()
+    assert reference() is None

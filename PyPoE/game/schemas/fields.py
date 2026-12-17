@@ -244,7 +244,7 @@ class TableSpec:
     fields, while columns_zip only hides inputs to zipped fields.
     """
 
-    __slots__ = ("__dict__", "_physical", "_virtual")
+    __slots__ = ("__dict__", "__weakref__", "_physical", "_virtual")
 
     @overload
     def __init__(

@@ -6,16 +6,17 @@ import urllib.request
 from argparse import ArgumentParser, Namespace
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from difflib import SequenceMatcher
 from itertools import groupby
 from pathlib import Path
 from textwrap import indent
-from types import SimpleNamespace
+from typing import NamedTuple, TypeAlias
 from urllib.parse import urlsplit
 
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
-from PyPoE.game.schemas.fields import Alias, Field, Specification, VirtualField
+from PyPoE.game.schemas.fields import Alias, Field, Game, Specification, TableSpec, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 from PyPoE.support.atomic import atomic_output
 
@@ -97,8 +98,6 @@ def generate(args: Namespace) -> None:
     if "://" in origin and target != Path("-") and (target.exists() or target.is_symlink()):
         raise ValueError(f"{target} already exists. Choose a new file before downloading.")
     data = _read_schema(origin)
-    if not isinstance(getattr(data, "tables", None), list):
-        raise ValueError(f"{origin}: expected a JSON object with a tables list.")
     text = _module(
         f"specification = Specification({args.game}, {_literal(_tables(data, args.game))})"
     )
@@ -110,7 +109,16 @@ def generate(args: Namespace) -> None:
         temporary.write_text(text, encoding="utf-8")
 
 
-def _read_schema(source: str) -> SimpleNamespace:
+def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _read_schema(source: str) -> list[object]:
     if "://" not in source:
         text = Path(source).expanduser().read_text(encoding="utf-8")
     else:
@@ -118,7 +126,10 @@ def _read_schema(source: str) -> SimpleNamespace:
             raise ValueError("Schema URL must use HTTP or HTTPS; pass local paths directly")
         with urllib.request.urlopen(source, timeout=60) as response:  # noqa: S310 - Scheme validated above.
             text = response.read().decode()
-    return json.loads(text, object_hook=lambda d: SimpleNamespace(**d))
+    data = json.loads(text, object_pairs_hook=_object)
+    if not isinstance(data, dict) or not isinstance(data.get("tables"), list):
+        raise ValueError(f"{source}: expected a JSON object with a tables list.")
+    return data["tables"]
 
 
 def _expand(name: str, interval: bool) -> tuple[str, ...]:
@@ -128,68 +139,133 @@ def _expand(name: str, interval: bool) -> tuple[str, ...]:
     return (name,)
 
 
-def _declared_names(table: SimpleNamespace) -> set[str]:
-    """Reserve final names even when a named column follows an unnamed one."""
-    owners: dict[str, int] = {}
-    for index, column in enumerate(table.columns, 1):
-        if not column.name:
-            continue
-        for field in _expand(column.name, column.interval):
-            if field in owners:
-                raise ValueError(
-                    f"{table.name}.dat: columns {owners[field]} and {index} both define {field!r}."
-                )
-            owners[field] = index
-    return set(owners)
+class _Column(NamedTuple):
+    field: Field
+    prefix: str
+    interval: bool
 
 
-def _column_names(
-    column: SimpleNamespace, counts: Counter[str], reserved: set[str]
-) -> tuple[str, ...]:
-    if column.name:
-        return _expand(column.name, column.interval)
-    if column.type == "bool":
-        prefix = "Flag"
-    elif column.type == "foreignrow":
-        prefix = "Keys" if column.array else "Key"
+_Physical: TypeAlias = tuple[str, str, dict[str, object]]
+_Layout: TypeAlias = tuple[list[_Physical], tuple[str, ...]]
+
+
+def _column(raw: object, path: str) -> _Column:
+    """Check layout-changing flags before any truth-value conversion."""
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: expected a column object")
+    for flag in ("interval", "array", "unique"):
+        if not isinstance(raw.get(flag), bool):
+            raise ValueError(f"{path}: {flag} must be a boolean")
+    for key in ("name", "description", "file"):
+        if raw.get(key) is not None and not isinstance(raw[key], str):
+            raise ValueError(f"{path}: {key} must be a string or null")
+    type_ = raw.get("type")
+    if type_ == "array":
+        kind = "ref|list|byte"
+    elif isinstance(type_, str) and type_ in _TYPE_MAP:
+        kind = ("ref|list|" if raw["array"] else "") + _TYPE_MAP[type_]
     else:
-        prefix = "Data" if column.array else "Unknown"
-    while True:
-        fields = _expand(f"{prefix}{counts[prefix]}", column.interval)
-        counts[prefix] += 1
-        if reserved.isdisjoint(fields):
-            return fields
+        raise ValueError(f"{path}: unknown column type {type_!r}")
+    if type_ == "bool":
+        prefix = "Flag"
+    elif type_ == "foreignrow":
+        prefix = "Keys" if raw["array"] else "Key"
+    else:
+        prefix = "Data" if raw["array"] else "Unknown"
+
+    target = column = None
+    ref = raw.get("references")
+    if ref is not None and type_ != "enumrow":
+        if not isinstance(ref, dict) or not isinstance(ref.get("table"), str) or not ref["table"]:
+            raise ValueError(f"{path}: references.table must name a table")
+        target = f"{ref['table']}.dat"
+        if (column := ref.get("column")) is not None:
+            if not isinstance(column, str) or not column:
+                raise ValueError(f"{path}: references.column must name a column")
+    files = raw.get("files")
+    if files is not None and (
+        not isinstance(files, list) or not all(isinstance(ext, str) for ext in files)
+    ):
+        raise ValueError(f"{path}: files must be a list of extensions")
+    extension = raw.get("file") or ", ".join(files or ()) or None
+    field = Field(
+        kind,
+        name=raw.get("name"),
+        key=target,
+        key_id=column,
+        unique=raw["unique"],
+        file_path=extension is not None,
+        file_ext=extension,
+        description=raw.get("description") or None,
+    )
+    return _Column(field, prefix, raw["interval"])
 
 
-def _tables(data: SimpleNamespace, game: int):
-    tables = sorted((t for t in data.tables if t.validFor & game), key=lambda t: t.name)
+def _physical(table: str, columns: list[_Column]) -> list[Field]:
+    # Reserve interval endpoints too, even when authored names occur later.
+    owners: dict[str, int] = {}
+    for index, col in enumerate(columns, 1):
+        if col.field.name:
+            for field in _expand(col.field.name, col.interval):
+                if field in owners:
+                    raise ValueError(
+                        f"{table}: columns {owners[field]} and {index} both define {field!r}."
+                    )
+                owners[field] = index
+
+    counts: Counter[str] = Counter()
+    physical = []
+    for col in columns:
+        if col.field.name:
+            names = _expand(col.field.name, col.interval)
+        else:
+            while True:
+                names = _expand(f"{col.prefix}{counts[col.prefix]}", col.interval)
+                counts[col.prefix] += 1
+                if owners.keys().isdisjoint(names):
+                    break
+        for name in names:
+            physical.append(replace(col.field, name=name, enum=_ENUMS.get((table, name))))
+    return physical
+
+
+def _tables(data: list[object], game: Game) -> dict[str, _Layout]:
     version = VERSION.POE2 if game == 2 else VERSION.GENERATED
     schema = schemas.load(version=version)
-    layouts = {}
-    for table in tables:
-        name = f"{table.name}.dat"
-        if name in layouts:
+    candidate = Specification(game)
+    for index, table in enumerate(data, 1):
+        if (
+            not isinstance(table, dict)
+            or type(table.get("validFor")) is not int
+            or table["validFor"] not in (1, 2, 3)
+        ):
+            raise ValueError(f"Table {index}: validFor must be 1, 2 or 3")
+        if not table["validFor"] & game:
+            continue
+        stem = table.get("name")
+        if not isinstance(stem, str) or not stem or not isinstance(table.get("columns"), list):
+            raise ValueError(f"Table {index}: expected a name and a list of columns")
+        name = f"{stem}.dat"
+        if name in candidate:
             raise ValueError(f"{name}: duplicate table definition for game {game}.")
-        counts: Counter[str] = Counter()
-        source = _declared_names(table)
-        columns = []
-        for column in table.columns:
-            for field in _column_names(column, counts, source):
-                source.add(field)
-                columns.append(_field(name, field, column))
-        virtual = _virtual_fields(table.name, source, schema)
-        layouts[name] = columns, tuple(map(_virtual, virtual.values()))
-    return layouts
+        columns = _physical(
+            name, [_column(c, f"{name} column {i}") for i, c in enumerate(table["columns"], 1)]
+        )
+        virtual = _virtual_fields(stem, {c.name for c in columns if c.name}, schema)
+        candidate[name] = TableSpec(columns, tuple(virtual.values()))
+    candidate.validate()
+    return dict(sorted(_installed(candidate).items()))
 
 
-def _group(kind, names, options):
+def _group(kind: str, names: list[str], options: dict[str, object]) -> str:
     if kind == "ref|string":
         if names == ["Id"] and options == {"unique": True}:
             return "UNIQUE_ID"
         if not options and names in (["Id"], ["Name"]):
             return names[0].upper()
-    if kind in ("ref|out", "ref|list|ref|out") and "key" in options:
-        target = options["key"].removesuffix(".dat")
+    key = options.get("key")
+    if kind in ("ref|out", "ref|list|ref|out") and isinstance(key, str) and key.endswith(".dat"):
+        target = key.removesuffix(".dat")
         args = [target] if names == [target] else [target, *names]
         if options.keys() == {"key"}:
             return repr(("ref" if kind == "ref|out" else "refs", *args))
@@ -209,7 +285,7 @@ def _group(kind, names, options):
     return repr((kind, *names, options) if options else (kind, *names))
 
 
-def _groups(columns):
+def _groups(columns: list[_Physical]) -> Iterator[str]:
     for (kind, options), group in groupby(columns, key=lambda column: column[1:]):
         yield _group(kind, [column[0] for column in group], options)
 
@@ -223,7 +299,7 @@ def _virtual(field: VirtualField) -> str:
     return f"VirtualField({field.name!r}, {field.fields!r}{alias})"
 
 
-def _table(layout) -> str:
+def _table(layout: _Layout) -> str:
     columns, virtual = layout
     args = list(_groups(columns))
     if virtual:
@@ -231,7 +307,7 @@ def _table(layout) -> str:
     return f"table({', '.join(args)})"
 
 
-def _installed(schema):
+def _installed(schema: Specification) -> dict[str, _Layout]:
     """Normalize bundled definitions exactly like upstream columns, including field order."""
     defaults = {}
     layouts = {}
@@ -247,7 +323,7 @@ def _installed(schema):
     return layouts
 
 
-def _literal(tables):
+def _literal(tables: dict[str, _Layout]) -> str:
     return (
         "{\n"
         + "".join(f"    {name!r}: {_table(layout)},\n" for name, layout in tables.items())
@@ -276,7 +352,7 @@ def _module(body: str) -> str:
     )
 
 
-def _changes(current, earlier):
+def _changes(current: dict[str, _Layout], earlier: dict[str, _Layout]) -> Iterator[str]:
     """Reverse physical edits from right to left so later offsets cannot shift."""
     for name, old in earlier.items():
         if name not in current or current[name][1] != old[1]:
@@ -296,7 +372,12 @@ def _changes(current, earlier):
         yield f"edit({name!r}, {', '.join(edits)})"
 
 
-def _poe2(current, shared, legacy, initial):
+def _poe2(
+    current: dict[str, _Layout],
+    shared: dict[str, _Layout],
+    legacy: dict[str, _Layout],
+    initial: dict[str, _Layout],
+) -> str:
     local = {n: t for n, t in current.items() if n not in shared}
     additions = sorted((initial.keys() | current.keys()) - legacy.keys())
 
@@ -360,28 +441,6 @@ def bundled_modules(source: str | None = None) -> dict[str, str]:
     }
 
 
-def _field(table: str, name: str, column: SimpleNamespace) -> tuple:
-    if column.type == "array":
-        field_type = "ref|list|byte"
-    else:
-        field_type = ("ref|list|" if column.array else "") + _TYPE_MAP[column.type]
-    options: dict[str, object] = {}
-    if column.references and column.type != "enumrow":
-        options["key"] = f"{column.references.table}.dat"
-        if key := getattr(column.references, "column", None):
-            options["key_id"] = key
-    if column.unique:
-        options["unique"] = True
-    if enum := _ENUMS.get((table, name)):
-        options["enum"] = enum
-    if column.file or column.files:
-        options["file_path"] = True
-        options["file_ext"] = column.file or ", ".join(column.files)
-    if column.description:
-        options["description"] = column.description
-    return name, field_type, options
-
-
 def _common_aliases(name: str) -> Iterator[str]:
     base = name.rstrip("0123456789")
     number = name[len(base) :]
@@ -400,9 +459,9 @@ def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict
         for name in spec.fields:
             if name in source or name in virtual:
                 continue
-            for mapped in _common_aliases(name):
-                if mapped in source and mapped not in virtual:
-                    virtual[name] = Alias(name, mapped)
+            matches = source.intersection(_common_aliases(name))
+            if len(matches) == 1:
+                virtual[name] = Alias(name, matches.pop())
 
     # Each virtual column must ultimately resolve to physical columns. A schema
     # can omit whole groups, or supply a real column with a former alias's name.

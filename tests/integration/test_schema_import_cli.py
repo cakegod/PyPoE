@@ -239,3 +239,61 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path, monkeypat
         actual = candidate["for_patch"](patch)
         assert list(actual) == list(expected)
         assert actual.as_dict() == expected.as_dict()
+
+
+@pytest.mark.parametrize(
+    ("updates", "reason"),
+    [
+        ({"interval": "false"}, "interval"),
+        ({"array": 1}, "array"),
+        ({"unique": "false"}, "unique"),
+        ({"type": "futuretype"}, "type"),
+        ({"references": {"table": ""}}, "references"),
+        ({"files": ".dds"}, "files"),
+        ({"name": 9}, "name"),
+    ],
+)
+def test_invalid_column_never_writes_a_candidate(tmp_path, exporter_cli, updates, reason):
+    source, output = tmp_path / "input.json", tmp_path / "candidate.py"
+    column = _column("Power", "i32") | updates
+    table = {"name": "Sample", "validFor": 1, "columns": [column]}
+    source.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
+    result = exporter_cli("schema", "generate", source, "--game", "1", "-o", output)
+    assert result.returncode == 1
+    assert "Sample.dat" in result.stderr and "column 1" in result.stderr and reason in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not output.exists()
+
+
+def test_duplicate_json_keys_cannot_silently_change_a_table_mask(tmp_path):
+    source = tmp_path / "schema.json"
+    source.write_text(
+        '{"tables":[{"name":"Sample","columns":[],"validFor":1,"validFor":2}]}', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="validFor"):
+        generate(Namespace(source=str(source), output="-", game=1))
+
+
+def test_foreign_key_must_exist_in_the_selected_game_before_output(tmp_path, exporter_cli):
+    source, output = tmp_path / "input.json", tmp_path / "candidate.py"
+    link = _column("Target", "foreignrow", references={"table": "OnlyTwo"})
+    tables = [
+        {"name": "Both", "validFor": 3, "columns": [link]},
+        {"name": "OnlyTwo", "validFor": 2, "columns": [_column("Id", "i32")]},
+    ]
+    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    result = exporter_cli("schema", "generate", source, "--game", "1", "-o", output)
+    assert result.returncode == 1
+    assert "Both.dat" in result.stderr and "OnlyTwo.dat" in result.stderr
+    assert not output.exists()
+    assert exporter_cli("schema", "generate", source, "--game", "2", "-o", output).returncode == 0
+    assert load(output)["Both.dat"].fields["Target"].key == "OnlyTwo.dat"
+
+
+def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias():
+    from PyPoE.game.schemas.fields import Field, Specification, TableSpec
+    from PyPoE.game.schemas.generator.import_schema import _virtual_fields
+
+    old = Specification(1, {"Sample.dat": TableSpec([Field("int", name="ItemsKey")])})
+    assert not _virtual_fields("Sample", {"Items", "Item"}, old)
+    assert _virtual_fields("Sample", {"Items"}, old)["ItemsKey"].target == "Items"

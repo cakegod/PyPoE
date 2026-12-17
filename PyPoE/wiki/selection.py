@@ -97,10 +97,6 @@ class TableSelection(Generic[_Result]):
         return self.export(parsed_args, rows)
 
 
-class AreaSelection(TableSelection[_Result]):
-    table_name = "WorldAreas.datc64"
-
-
 def normalize(id: int) -> PassiveNodeId:
     if id < 0 or id > 2**16:
         raise ValueError(f"id {id} not normal")

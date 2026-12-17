@@ -6083,9 +6083,9 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
             ("ref|string", "Unknown4", "Unknown5", "Name", "Unknown6", "Unknown7"),
         ),
         "ConquerorsCurrencyTypes.dat": table(
-            ("ref|out", "Key0"),
+            ("unique_ref", "BaseItemTypes", "BaseItemType"),
             ("refs", "ItemClasses"),
-            ("int", "Unknown0", "Unknown1"),
+            ("int", "MaximumItemLevel", "MinimumModLevel"),
             ("short", "Unknown2"),
             ("ref|out", "Key1"),
             ("short", "Unknown3"),

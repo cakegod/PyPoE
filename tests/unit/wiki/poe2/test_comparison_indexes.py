@@ -140,3 +140,35 @@ def test_pixel_comparison_is_exact_for_all_channels():
         left, right = png(before), png(after)
         assert artwork.pixel_hashes(left).difference(artwork.pixel_hashes(right)) == change
         assert artwork.pixel_change(left, right) == change
+
+
+def test_saved_file_resolves_only_the_actual_artwork_targets(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from PyPoE.wiki.release import snapshot_artwork
+
+    name = "Bow inventory icon.png"
+    row = {
+        "name": name,
+        "remote_sha1": "b" * 40,
+        "sha1": "a" * 40,
+        "sha256": "c" * 64,
+        "sources": [["Art/Bow.dds", "inventory_icon"]],
+        "owners": ["Bow", "Currency table"],
+        "targets": ["Bow"],
+        "status": "different",
+    }
+    plan = {"files": [row], "revisions": {"Bow": 1, "Currency table": 2}}
+    articles = {
+        title: SimpleNamespace(base=SimpleNamespace(revision=rev))
+        for title, rev in plan["revisions"].items()
+    }
+    wiki = SimpleNamespace(
+        pages={"File:" + name: SimpleNamespace(redirect=False, missing=False, namespace=6)}
+    )
+    monkeypatch.setattr(snapshot_artwork, "saved_plans", lambda log: [("now", tmp_path, plan)])
+    assert list(snapshot_artwork._evidence(None, wiki, articles)) == [
+        ("now", tmp_path, row, {"Bow"})
+    ]
+    row["targets"] = ["Not an owner"]
+    assert not list(snapshot_artwork._evidence(None, wiki, articles))

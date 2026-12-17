@@ -273,6 +273,14 @@ class Review:
                     and row.get("remote_sha1")
                     and row["sha1"] != row["remote_sha1"]
                 ):
+                    state = "different"
+                    evidence = {
+                        "topic": "artwork",
+                        "status": "review",
+                        "reason_code": state,
+                        "reason": "File hashes differ. "
+                        + (row.get("error") or "Pixels not compared."),
+                    }
                     self.problems.append(
                         Decision(
                             title,
@@ -281,15 +289,9 @@ class Review:
                             0,
                             "artwork",
                             b"",
-                            summary="Different file hashes · Pixels unverified",
-                            outcome=warning_detail(
-                                {
-                                    "topic": "artwork",
-                                    "status": "review",
-                                    "reason": "File hashes differ. "
-                                    + (row.get("error") or "Pixels not compared."),
-                                }
-                            ),
+                            reason_code=state,
+                            summary=warning_summary(evidence),
+                            outcome=warning_detail(evidence),
                         )
                     )
                     continue
@@ -305,7 +307,7 @@ class Review:
                             "missing": "Missing at the time of this check. Compare online to upload.",
                             "identical": "Exact file match. No upload needed.",
                             "pixel_match": "Same pixels, different PNG encoding. No upload needed.",
-                            "pixel_mismatch": "Pixels or dimensions differ. Existing image kept.",
+                            "pixel_mismatch": "Pixels or dimensions differ. Compare the previews.",
                             "different": "File hashes differ. Pixels were not compared.",
                             "present": "File exists. Pixels were not compared.",
                         }.get(state, row.get("error") or state.replace("_", " ").capitalize()),

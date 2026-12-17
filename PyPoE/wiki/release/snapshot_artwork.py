@@ -151,6 +151,13 @@ def check_saved_artwork(
                         "sha256": row["wiki_sha256"],
                     },
                 )
+                if png is None:
+                    raise ValueError("Missing client image")
+                change = artwork.pixel_change(png, original)
+                row = row | {
+                    "status": "pixel_mismatch" if change else "pixel_match",
+                    "pixel_change": change,
+                }
         except (*_INVALID, Image.DecompressionBombError) as exc:
             log.note("artwork", "review", "File:" + name, f"Saved PNG verification failed. {exc}")
             continue

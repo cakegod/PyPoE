@@ -379,6 +379,30 @@ def test_compare_pixel_values_instead_of_png_encoding(tmp_path, monkeypatch, col
     assert rows[0]["remote_sha1"] != rows[0]["sha1"]
 
 
+@pytest.mark.parametrize(
+    ("pixel", "change"),
+    [
+        ((8, 8, 8, 0), ""),
+        ((0, 0, 0, 1), "outline"),
+        ((2, 1, 0, 255), "color"),
+        ((0, 0, 0, 254), "opacity"),
+    ],
+)
+def test_image_comparison_explains_every_visible_change(pixel, change):
+    a = Image.new("RGBA", (3, 3), "black")
+    a.putpixel((0, 0), (0, 0, 0, 0))
+    b = a.copy()
+    b.putpixel((0, 0) if pixel[3] < 2 else (1, 1), pixel)
+
+    def png(image):
+        buf = BytesIO()
+        image.save(buf, format="PNG")
+        return buf.getvalue()
+
+    assert assets.pixel_change(png(a), png(b)) == change
+    assert assets.pixel_change(png(b), png(a.resize((2, 2)))) == "size"
+
+
 def test_reject_untrusted_or_changed_images():
     api = WikiAPI()
     api.session = Mock()

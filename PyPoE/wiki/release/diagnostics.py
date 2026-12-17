@@ -2,6 +2,13 @@
 
 from collections.abc import Mapping
 
+IMAGE_CHANGES = {
+    "size": "Different dimensions",
+    "outline": "Different outline",
+    "opacity": "Same outline · Opacity changed",
+    "color": "Color only · Same transparency",
+}
+
 
 def warning_summary(record: dict) -> str:
     """One searchable line per result. Keep long values in the on-demand detail."""
@@ -9,7 +16,7 @@ def warning_summary(record: dict) -> str:
         return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
     if record.get("topic") == "artwork":
         if record.get("reason_code") == "pixel_mismatch":
-            return "Pixels differ"
+            return IMAGE_CHANGES.get(record.get("pixel_change", ""), "Pixels differ")
         if record.get("reason_code") == "different":
             return "File differs · Check pixels"
     if record.get("status") not in {"review", "conflict"}:
@@ -42,7 +49,11 @@ def _next_step(row: dict) -> str:
         )
     if "bot restrictions" in reason:
         return "Respect the page's editing restrictions. Leave this page for a human editor."
-    if topic == "artwork" and ("pixel" in reason or "hash" in reason):
+    if topic == "artwork" and (
+        row.get("reason_code") in {"pixel_mismatch", "different"}
+        or "pixel" in reason
+        or "hash" in reason
+    ):
         if row.get("reason_code") == "pixel_mismatch":
             return (
                 "Check the article and the file's other uses. If the client image is correct "
@@ -161,6 +172,7 @@ def warning_detail(row: dict) -> str:
         "wiki_excerpt",
         "client_excerpt",
         "reason_code",
+        "pixel_change",
     }
     labels = {"game_id": "Game ID", "revision": "Wiki revision", "page_id": "Page ID"}
     lines.append("")

@@ -318,6 +318,16 @@ class ReviewScreen(AppearanceScreen[None]):
             and r.topic == "artwork"
             and r.reason_code in {"pixel_mismatch", "different"}
         ]
+
+        def image_kind(entry: Decision) -> str:
+            if entry.reason_code == "different":
+                return "unverified"
+            return review.images.get(entry.title, {}).get("pixel_change", "pixels")
+
+        self.art_counts = Counter(image_kind(r) for r in self.art_changes)
+        priority = {"unverified": 0, "size": 1, "outline": 2, "opacity": 3, "color": 4}
+        self.art_changes.sort(key=lambda r: priority.get(image_kind(r), 2))
+        self.art_order = {r: i for i, r in enumerate(self.art_changes)}
         self.shared = shared_icons(self.remaining)
         self.legacy_artwork = (
             history
@@ -448,10 +458,19 @@ class ReviewScreen(AppearanceScreen[None]):
         art = report.get("artwork")
         if not self.artwork and not self.publication and isinstance(art, dict):
             if self.art_changes:
-                info = (
-                    f"{count_text(len(self.art_changes), 'artwork difference')} · Enter to preview"
-                    + (f"\n{info}" if info else "")
+                details = " · ".join(
+                    f"{self.art_counts[kind]:,} {label}"
+                    for kind, label in (
+                        ("unverified", "unverified"),
+                        ("size", "size"),
+                        ("outline", "outline"),
+                        ("opacity", "opacity"),
+                        ("color", "color only"),
+                        ("pixels", "pixels"),
+                    )
+                    if self.art_counts[kind]
                 )
+                info = f"Artwork · {details}" + (f"\n{info}" if info else "")
             elif "checked" in art:
                 if art.get("source") == "saved":
                     info += "\n" + (
@@ -881,6 +900,8 @@ class ReviewScreen(AppearanceScreen[None]):
             self.entries = list(self.outcomes)
         elif self.mode == "warnings":
             self.entries = list(self.problems)
+        elif self.mode == "images":
+            self.entries = list(self.art_changes)
         elif self.mode == "changes":
             self.entries = [*self.art_changes, *self.remaining]
             if self.query_text.strip():
@@ -893,8 +914,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 *self.review.matched,
             ]
         if self.art_changes and self.mode != "changes" and self.outcomes is None:
-            artwork = set(self.art_changes)
-            self.entries.sort(key=lambda row: row not in artwork)
+            self.entries.sort(key=lambda row: self.art_order.get(row, len(self.art_order)))
         self.total = len(self.entries)
         position = 0
         if terms := self.query_text.casefold().split():
@@ -964,7 +984,9 @@ class ReviewScreen(AppearanceScreen[None]):
         self.results.highlighted = index if visible else None
         self.results.call_after_refresh(self.results.scroll_to_highlight)
         hidden = len(self.chosen.difference(self.entries)) if self.chosen else 0
-        noun = {"warnings": "warning", "all": self.noun, "changes": "change"}[self.mode]
+        noun = {"warnings": "warning", "all": self.noun, "changes": "change", "images": "image"}[
+            self.mode
+        ]
         title = count_text(self.total, noun)
         if len(visible) < len(self.entries):
             page = f"{start + 1:,}-{start + len(visible):,} of {len(self.entries):,}"
@@ -1014,6 +1036,8 @@ class ReviewScreen(AppearanceScreen[None]):
                 capacity = 1 if self.app.session.offline else 2
                 actions.extend([None] * (capacity - len(actions)))
 
+            if self.art_changes and not self.artwork and self.mode == self.initial_mode:
+                add("images", f"Artwork ({len(self.art_changes):,})")
             if self.remaining and self.mode == self.initial_mode:
                 if self.problems:
                     add("warnings", f"Warnings ({len(self.problems):,})")
@@ -1107,7 +1131,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 self.action_files()
             elif event.option_id == "show":
                 self.reveal_hidden()
-            elif event.option_id in {"warnings", "all"}:
+            elif event.option_id in {"warnings", "all", "images"}:
                 self.switch(event.option_id)
             elif event.option_id == "toggle":
                 self.action_mark_filtered()

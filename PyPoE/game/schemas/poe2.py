@@ -3352,6 +3352,7 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
             ("int", "Unknown4"),
             ("ref|string", "Unknown5"),
             ("ref|out", "Key0"),
+            ("refs", "PassiveSkills", "RequiredPassiveSkills", "ExcludedPassiveSkills"),
         ),
         "MapRelicInventoryLayout.dat": table(
             ("int", "XOffset", "YOffset", "UnlockQuest"),
@@ -6783,7 +6784,15 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
             ),
         )
         edit("MapDevices.dat", 11, (("ref", "MicrotransactionPortalVariations", "Key0"),))
-        edit("MapPins.dat", 18, (("ref|string", "Unknown5"), ("ref|out", "Key0")))
+        edit(
+            "MapPins.dat",
+            18,
+            (
+                ("ref|string", "Unknown5"),
+                ("ref|out", "Key0"),
+                ("refs", "PassiveSkills", "RequiredPassiveSkills", "ExcludedPassiveSkills"),
+            ),
+        )
         edit(
             "MicrotransactionCategory.dat",
             6,
@@ -7078,8 +7087,19 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
         edit("WorldDescriptionButton.dat", 5, (("bool", "Flag1"),))
         edit("WorldScreenMapPinDialogue.dat", 3, (("bool", "Flag0"),))
     elif patch == (1, 0, 0, 1):
+        edit(
+            "MapPins.dat",
+            20,
+            (("refs", "PassiveSkills", "RequiredPassiveSkills", "ExcludedPassiveSkills"),),
+        )
         edit("QuestRewards.dat", 21, (("ref", "QuestFlags", "QuestFlag"),))
         edit("PassiveSkillQuestStaticRewards.dat", 7, (("ref", "PassiveSkills", "PassiveSkill2"),))
+    elif patch == (1, 0, 0, 2, 6):
+        edit(
+            "MapPins.dat",
+            20,
+            (("refs", "PassiveSkills", "RequiredPassiveSkills", "ExcludedPassiveSkills"),),
+        )
 
     # Original tables precede 1.0 additions, including restored and shared tables.
     schema = Specification(2, sorted(tables.items()))
@@ -7179,4 +7199,4 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
     return schema
 
 
-specification = for_patch((1, 0, 0, 2, 6))
+specification = for_patch((1, 0, 0, 5, 2))

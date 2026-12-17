@@ -229,16 +229,28 @@ class CatalogCoverage:
     unindexed_rows: int
 
 
-# Index and coverage from docs/plans/wiki-data-audit.md. Layout from 764fc468.
+# Pin the complete catalog, including reference columns and build-specific map pins.
 _AUDITED = {
     "1.0.0.4.3": (
         "5d467c0d5931f7c1703657437953725f7f6ec0f40a424e2b371f60562202c7a4",
-        "a25e84d616406cb4d0f52c897b090c58c663d80b78d2a57718d7f1eeb080c1b9",
+        "55b061030c262a27cb9f810198b6ede05e515ae45fe2905e025f2b0b6d72130a",
         CatalogCoverage(
             tables=1107,
             absent=302,
             rows=1_019_943,
             shards=2130,
+            unindexed_tables=18,
+            unindexed_rows=5402,
+        ),
+    ),
+    "1.0.0.5.2": (
+        "9602bed98e9179312edc077a0920d33fc4bb345caf34ca7cfb77f8a6d275f983",
+        "6d1d5dbdc186ffdd393a39839fb0631960a761241ced62d9ab407c6d27096bd0",
+        CatalogCoverage(
+            tables=1107,
+            absent=302,
+            rows=1_020_386,
+            shards=2131,
             unindexed_tables=18,
             unindexed_rows=5402,
         ),

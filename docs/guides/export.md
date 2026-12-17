@@ -240,12 +240,12 @@ pypoe unique export Agnar --unique-snapshot candidate.json
 ```
 
 For other items and gems, get the default PoE 2 build once. The files go
-into `.cache/pypoe2/1.0.0.4.3`. If interrupted, restart `pypoe start`
+into `.cache/pypoe2/1.0.0.5.2`. If interrupted, restart `pypoe start`
 or repeat the download command. Both reuse verified files.
 PyPoE checks completed files and continues with any missing ones.
 
 ```sh
-pypoe build download --patch 1.0.0.4.3
+pypoe build download --patch 1.0.0.5.2
 pypoe item find bow
 pypoe item export "Crude Bow" -o "Crude Bow.wiki"
 pypoe gem find ice
@@ -331,7 +331,7 @@ pypoe gem export "Ice Nova" -o "Ice Nova.wiki"
   local shard against the table directories and its SHA-256. An unreadable
   or unknown table blocks publication unless a verified previous copy can
   be retained under its original build. Missing tables stay distinct from
-  confirmed empty tables. For 1.0.0.4.3 the index, ordered physical schema,
+  confirmed empty tables. For 1.0.0.4.3 and 1.0.0.5.2 the index, ordered physical schema,
   table and row counts, absent tables, shard count and ambiguous or blank
   lookup totals must also match the [reviewed build](../plans/redesign.md#ordered-schemas-and-release-checks).
 - Under **Export** on Home, choose **Lua modules** or **Game tables** from
@@ -373,7 +373,7 @@ After a `--table` download, export the downloaded tables by name. To check
 the selected bundles and index **without downloading or changing files**:
 
 ```sh
-pypoe build verify --offline --game 2 --patch 1.0.0.4.3 --cache-dir .cache/pypoe2 --table ItemClasses
+pypoe build verify --offline --game 2 --patch 1.0.0.5.2 --cache-dir .cache/pypoe2 --table ItemClasses
 ```
 
 `--cache-dir` is the parent of the build folder, not the numbered folder
@@ -396,8 +396,8 @@ a bare table name. To compare two versions of the same table, export each
 path separately. For example, if both languages are cached:
 
 ```sh
-pypoe table export Data/Balance/ItemClasses.datc64 --patch 1.0.0.4.3 -o english.json
-pypoe table export Data/Balance/French/ItemClasses.datc64 --patch 1.0.0.4.3 -o french.json
+pypoe table export Data/Balance/ItemClasses.datc64 --patch 1.0.0.5.2 -o english.json
+pypoe table export Data/Balance/French/ItemClasses.datc64 --patch 1.0.0.5.2 -o french.json
 ```
 
 For Parquet, use separate output directories instead.
@@ -438,8 +438,8 @@ give both the folder and the language to skip your default profile:
 pypoe item find bow --data-dir "My game folder" --language English
 pypoe item export "Crude Bow" --game 2 --data-dir "My game folder" --language English
 pypoe gem find glace --data-dir "My game folder" --language French
-pypoe gem inspect "Ice Nova" --data-dir "My game folder" --language English --patch 1.0.0.4.3
-pypoe gem export "Ice Nova" --data-dir "My game folder" --language English --patch 1.0.0.4.3
+pypoe gem inspect "Ice Nova" --data-dir "My game folder" --language English --patch 1.0.0.5.2
+pypoe gem export "Ice Nova" --data-dir "My game folder" --language English --patch 1.0.0.5.2
 ```
 
 This override does not change saved preferences. An explicit `--config FILE`
@@ -476,7 +476,7 @@ build such as 0.5.5.10, use `--patch 0.5.5.10`.
 | --- | --- |
 | My computer cannot find `pypoe` | Open a terminal in the extracted folder and use `uv run --locked --no-dev pypoe start`. |
 | No matching item | Search `unique find`, `item find` or `gem find`. A base item and a unique have different names. |
-| Missing file or incomplete download | Run `pypoe build verify --patch 1.0.0.4.3` offline. Run the suggested `build download` command to repair the default build. |
+| Missing file or incomplete download | Run `pypoe build verify --patch 1.0.0.5.2` offline. Run the suggested `build download` command to repair the default build. |
 | Wrong language or game folder | Check `pypoe config show`. To restore English, run `pypoe config unset language`. For a separate profile, add `--config FILE` to both commands. |
 | I need to report a problem | Repeat with `--debug`. Include the command, game and build. Remove personal paths and credentials before sharing. |
 

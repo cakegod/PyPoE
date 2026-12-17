@@ -24,7 +24,7 @@ def editor(poe_path, game_build, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     def open_editor():
-        if game_build not in {"1.0.0.2.8", "1.0.0.4.3"}:
+        if game_build not in {"1.0.0.2.8", "1.0.0.4.3", "1.0.0.5.2"}:
             pytest.skip("Requires a pinned PoE 2 build.")
         session = Session(tmp_path / "profile.ini", offline=True)
         session.source = Source(2, root, game_build)

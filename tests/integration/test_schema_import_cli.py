@@ -226,7 +226,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path, monkeypat
         assert "Local.dat" in modules[name] and "'Both.dat': table(" not in modules[name]
     assert "def for_patch(" in modules["poe2.py"]
     assert "def for_patch(" not in modules["poe1.py"]
-    # Replacing almost the entire upstream schema must still recover both builds.
+    # Replacing almost the entire upstream schema must still recover older builds.
     shared = ModuleType("PyPoE.game.schemas.shared")
     monkeypatch.setitem(sys.modules, shared.__name__, shared)
     for name, source_text in modules.items():
@@ -234,8 +234,8 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path, monkeypat
     vars(shared).update(runpy.run_path(str(tmp_path / "shared.py")))
     candidate = runpy.run_path(str(tmp_path / "poe2.py"))
     assert list(candidate["specification"]) == ["Both.dat", "Local.dat"]
-    for patch in (None, (1, 0, 0, 1)):
-        expected = load_for_poe2_patch("1.0.0.1" if patch else None)
+    for patch in (None, (1, 0, 0, 1), (1, 0, 0, 2, 6)):
+        expected = load_for_poe2_patch(patch)
         actual = candidate["for_patch"](patch)
         assert list(actual) == list(expected)
         assert actual.as_dict() == expected.as_dict()

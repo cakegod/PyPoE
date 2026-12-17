@@ -74,13 +74,13 @@ containing `Bundles2/_.index.bin`. PyPoE reads the PoE 2 build from
 POSIX shell.
 
 ```sh
-uv run --locked pypoe build download --patch 1.0.0.4.3
-export PYPOE_DATA_DIR="$PWD/.cache/pypoe2/1.0.0.4.3"
+uv run --locked pypoe build download --patch 1.0.0.5.2
+export PYPOE_DATA_DIR="$PWD/.cache/pypoe2/1.0.0.5.2"
 uv run --locked pytest -q -m "slow or not slow" tests/integration/test_table_specifications.py tests/integration/test_cached_tables.py
 ```
 
 Keep the offline tests independent of the cache. To compare export performance,
-run `uv run --locked python tools/release/bench_wiki.py --patch 1.0.0.4.3 --runs 3`
+run `uv run --locked python tools/release/bench_wiki.py --patch 1.0.0.5.2 --runs 3`
 on each revision on the same host. The benchmark checks the rendered titles
 and text across runs, without writing the pages to disk. Pass
 `--expect-sha256 HASH` with the first revision's digest to check the second.

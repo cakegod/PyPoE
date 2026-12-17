@@ -33,6 +33,7 @@ def comparison(root, name="run", *, count=2, warnings=0, **extra):
             json.dumps(
                 {
                     "title": f"Mod {i:03}",
+                    **({"site": metadata["site"]} if "site" in metadata else {}),
                     "topic": "mods",
                     "page_id": i + 1,
                     "revision": 1,
@@ -420,6 +421,15 @@ def test_theme_change_refreshes_history_cached_labels(shell):
             assert all(new != old for new, old in zip(after, before, strict=True))
 
     asyncio.run(exercise())
+
+
+def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path):
+    folder = comparison(tmp_path, game=1, site=POE1.api)
+    plan = folder / "plan.jsonl"
+    plan.write_text(plan.read_text().replace(POE1.api, POE2.api))
+    review = Review.read(folder)
+    assert not review.completed and not review.changes
+    assert "different wiki" in review.errors[0]
 
 
 def test_history_only_opens_reviews_from_the_selected_site(shell):

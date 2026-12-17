@@ -13,7 +13,13 @@ from PyPoE.export.catalog import ARTWORK_TOPICS as ARTWORK_TOPICS
 from PyPoE.export.catalog import LUA_TOPICS, comparisons
 from PyPoE.support import strict_json
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.release.shared_icons import Upload, icon_filename, is_shared_icon, unique_uploads
+from PyPoE.wiki.release.shared_icons import (
+    Upload,
+    icon_filename,
+    is_shared_icon,
+    link_icon,
+    unique_uploads,
+)
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 
@@ -24,23 +30,89 @@ _Title = Annotated[str, msgspec.Meta(pattern=r"\S")]
 _Id = Annotated[int, msgspec.Meta(ge=0)]
 
 
-class PlanRow(msgspec.Struct, frozen=True):
+class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
+    """The same proposal is written, displayed and checked before hashing it."""
+
     topic: str
+    site: str = POE2.api
     title: _Title
+    source_title: _Title = ""
+    identity: str = ""
     page_id: _Id
     revision: _Id
     before: str
     after: str
-    site: str = POE2.api
-    identity: str = ""
-    source_title: _Title | msgspec.UnsetType = msgspec.UNSET
+    uploads: tuple[Upload, ...] = ()
+    reuse_icon: Upload | None = None
+    shared_icon: _Title = ""
     artwork_notes: tuple[str, ...] = ()
+
+    @classmethod
+    def read(cls, row: dict, site: Site) -> "PlanRow":
+        plan = msgspec.convert(row, type=cls)
+        if plan.site != site.api:
+            raise ValueError("This selection belongs to a different wiki.")
+        if plan.uploads and plan.topic not in ARTWORK_TOPICS[site.game] | {"artwork"}:
+            raise ValueError("Unexpected article artwork")
+        if "reuse_icon" in row and not plan.reuse_icon:
+            raise ValueError("Invalid shared icon reference")
+        return plan
 
     def __post_init__(self) -> None:
         if bool(self.page_id) != bool(self.revision) or (not self.page_id and self.before):
             raise ValueError("Inconsistent page ID, revision or original text")
-        if self.topic != "artwork" and not self.after.strip():
+        if self.topic == "artwork":
+            if (
+                self.page_id
+                or self.after
+                or len(self.uploads) != 1
+                or self.title != "File:" + self.uploads[0].name
+            ):
+                raise ValueError("Expected one reviewed artwork upload")
+        elif not self.after.strip():
             raise ValueError("Missing proposed article text")
+        if not self.uploads and self.before == self.after:
+            raise ValueError("Expected a complete change for a selected article topic")
+        if not (self.uploads or self.reuse_icon or self.shared_icon):
+            return
+        names = {f.name for f in self.uploads}
+        if len(names) != len(self.uploads):
+            raise ValueError("Duplicate artwork on one article")
+        # A reused file is a checked dependency, never an approved upload.
+        icon = self.reuse_icon.name if self.reuse_icon else self.shared_icon
+        if icon and (
+            not is_shared_icon(self.topic, icon)
+            or icon_filename(icon) != icon
+            or (self.shared_icon and icon not in names)
+            or (self.reuse_icon and (self.shared_icon or icon in names))
+        ):
+            raise ValueError("Invalid shared icon reference")
+
+    @property
+    def status(self) -> str:
+        if self.before == self.after:
+            return "Artwork"
+        return "Update" if self.page_id else "Create"
+
+    def choose(self, icons: dict[str, str]) -> "PlanRow":
+        """Resolve the reviewed icon without rewriting the saved evidence."""
+        selected = [
+            f for f in self.uploads if f.sha256 in icons and is_shared_icon(self.topic, f.name)
+        ]
+        if not selected:
+            return self
+        if len(selected) != 1:
+            raise ValueError(f"Ambiguous shared icon for {self.title}.")
+        file = selected[0]
+        target = icons[file.sha256]
+        return msgspec.structs.replace(
+            self,
+            shared_icon=target,
+            after=link_icon(self.after, target, original=file.name),
+            uploads=tuple(
+                msgspec.structs.replace(f, name=target) if f == file else f for f in self.uploads
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,7 +187,13 @@ class Selection:
 
     @classmethod
     def parse(
-        cls, lines: Iterable[bytes], topics: set[str], *, create: bool, site: Site = POE2
+        cls,
+        lines: Iterable[bytes],
+        topics: set[str],
+        *,
+        create: bool,
+        site: Site = POE2,
+        icons: dict[str, str] | None = None,
     ) -> "Selection":
         if not topics or not topics <= WRITE_TOPICS.intersection(comparisons(site.game).values()):
             raise ValueError("Choose only supported changes from a comparison.")
@@ -129,38 +207,13 @@ class Selection:
         for number, line in enumerate(lines, 1):
             digest.update(line)
             try:
-                row = strict_json.loads(line)
-                plan = msgspec.convert(row, type=PlanRow)
-                topic, title = plan.topic, plan.title
-                # Preserve the exact bytes of PoE 2 plans made before multi-site support.
-                if plan.site != site.api:
-                    raise ValueError("This selection belongs to a different wiki.")
-                page, revision = plan.page_id, plan.revision
-                before, after = plan.before, plan.after
-                uploads = Upload.for_article(row, site.game)
-                shared_icon = row.get("shared_icon", "")
-                if "shared_icon" in row and (
-                    icon_filename(shared_icon) != shared_icon
-                    or not is_shared_icon(topic, shared_icon)
-                    or not any(f.name == shared_icon for f in uploads)
-                ):
-                    raise ValueError("Expected a reviewed upload for the shared inventory icon")
-                if (
-                    topic not in topics
-                    or (
-                        topic == "artwork"
-                        and (
-                            page
-                            or before
-                            or after
-                            or len(uploads) != 1
-                            or title != "File:" + uploads[0].name
-                        )
-                    )
-                    or (before == after and not uploads)
-                ):
+                plan = PlanRow.read(strict_json.loads(line), site)
+                if icons:
+                    plan = plan.choose(icons)
+                topic, title, page = plan.topic, plan.title, plan.page_id
+                if topic not in topics:
                     raise ValueError("Expected a complete change for a selected article topic")
-                source = title if plan.source_title is msgspec.UNSET else plan.source_title
+                source = plan.source_title or title
                 source_titles.add((topic, site.normalize(source)[0]))
                 name = site.normalize(title)[0]
                 if name in titles or (page and page in pages):
@@ -172,12 +225,12 @@ class Selection:
                 pending[title] = ReviewedEdit(
                     topic,
                     page,
-                    revision,
-                    content_digest(before),
-                    content_digest(after),
-                    uploads,
-                    shared_icon,
-                    Upload.reused_icon(row),
+                    plan.revision,
+                    content_digest(plan.before),
+                    content_digest(plan.after),
+                    plan.uploads,
+                    plan.shared_icon,
+                    plan.reuse_icon,
                     plan.identity,
                     source,
                 )

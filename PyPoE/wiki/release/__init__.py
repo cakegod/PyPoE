@@ -16,6 +16,19 @@ from PyPoE.export.catalog import (
 )
 from PyPoE.game.source.builds import DEFAULT_BUILDS, DEFAULT_CACHE_POE2, PatchVersion
 
+PROBLEMS = frozenset(
+    {
+        "artwork_needed",
+        "review",
+        "error",
+        "conflict",
+        "blocked",
+        "todo",
+        "missing",
+        "unmatched",
+        "pending",
+    }
+)
 DISCOVERY = ("smart", "quick", "exhaustive")
 
 

@@ -12,6 +12,7 @@ A manifest records the SHA-256 of every file, so a second run checks the cache
 and skips the network.
 """
 
+import http.client
 import json
 import shlex
 import sys
@@ -103,32 +104,43 @@ class FetchRequest:
 
 
 def download(url: str, destination: Path) -> None:
-    """Stream into a temporary file. The caller validates it before installation."""
+    """Atomically publish a complete response, leaving no partial file on failure."""
     destination.parent.mkdir(parents=True, exist_ok=True)
+    name = url.rsplit("/", 1)[-1]
     try:
-        with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
-            with destination.open("wb") as handle:
-                size = getattr(response, "length", None) or 0
+        with atomic_output(destination) as temporary:
+            with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
+                expected = getattr(response, "length", None)
+                size = expected or 0
                 received = 0
                 start = time.monotonic()
-                name = url.rsplit("/", 1)[-1]
-                while block := response.read(256 * 1024):
-                    handle.write(block)
-                    received += len(block)
-                    elapsed = time.monotonic() - start
-                    report_progress(
-                        "Downloading",
-                        received,
-                        size,
-                        "bytes",
-                        detail=name,
-                        rate=received / elapsed if elapsed > 0.1 else 0,
-                    )
-    except urllib.error.URLError as exc:
-        reason = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else str(exc.reason)
-        raise RuntimeError(f"Could not download {url.rsplit('/', 1)[-1]} ({reason}).") from exc
-    if destination.stat().st_size == 0:
-        raise RuntimeError(f"Empty download: {url}")
+                with temporary.open("wb") as handle:
+                    while block := response.read(256 * 1024):
+                        handle.write(block)
+                        received += len(block)
+                        elapsed = time.monotonic() - start
+                        report_progress(
+                            "Downloading",
+                            received,
+                            size,
+                            "bytes",
+                            detail=name,
+                            rate=received / elapsed if elapsed > 0.1 else 0,
+                        )
+            if expected is not None and received != expected:
+                raise RuntimeError(
+                    f"Incomplete download: {name} (expected {expected} bytes, got {received})"
+                )
+            if received == 0:
+                raise RuntimeError(f"Empty download: {url}")
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
+        if isinstance(exc, urllib.error.HTTPError):
+            reason = f"HTTP {exc.code}"
+        elif isinstance(exc, urllib.error.URLError):
+            reason = str(exc.reason)
+        else:
+            reason = str(exc)
+        raise RuntimeError(f"Could not download {name} ({reason}).") from exc
 
 
 def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:

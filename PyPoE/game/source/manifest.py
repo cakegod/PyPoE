@@ -194,16 +194,43 @@ def file_matches(path: Path, expected: FileDigest | None) -> bool:
     )
 
 
+def _cache_file_name(name: str) -> str | None:
+    """Return a safe normalized cache key, or None for a malformed name."""
+    if name == Index.PATH:
+        return name
+    if not name.startswith("Bundles2/"):
+        return None
+    try:
+        relative = bundle_path(name.removeprefix("Bundles2/"))
+    except ValueError:
+        return None
+    normalized = f"Bundles2/{relative.as_posix()}"
+    return normalized if normalized == name else None
+
+
+def _size_matches(cache: Path, name: str, entry: FileDigest) -> bool:
+    try:
+        path = cache / name
+        return path.is_file() and path.stat().st_size == entry.size
+    except OSError:
+        return False
+
+
 def download_needed(cache: Path) -> bool:
     """Spot partial downloads before a guided draft. Full hashes belong to build verify."""
     manifest = load_manifest(cache / "manifest.json")
     if not manifest or manifest.partial or Index.PATH not in manifest.files or not manifest.tables:
         return True
     for name, entry in manifest.files.items():
-        if name != Index.PATH:
-            bundle_path(name.removeprefix("Bundles2/"))
-        path = cache / name
-        if not path.is_file() or path.stat().st_size != entry.size:
+        if _cache_file_name(name) is None or not _size_matches(cache, name, entry):
+            return True
+    for bundle in manifest.tables.values():
+        try:
+            path = f"Bundles2/{bundle_path(bundle)}"
+        except ValueError:
+            return True
+        entry = manifest.files.get(path)
+        if entry is None or _cache_file_name(path) is None or not _size_matches(cache, path, entry):
             return True
     return False
 
@@ -222,8 +249,16 @@ def cache_is_valid(
         bundle = entries.get(table)
         if not bundle:
             return False
-        files.add(f"Bundles2/{bundle_path(bundle)}")
+        try:
+            path = f"Bundles2/{bundle_path(bundle)}"
+        except ValueError:
+            return False
+        if _cache_file_name(path) is None:
+            return False
+        files.add(path)
     for done, path in enumerate(files):
+        if _cache_file_name(path) is None:
+            return False
         report_progress("Verifying cache", done, len(files), "files", detail=path)
         if not file_matches(cache / path, manifest.files.get(path)):
             return False

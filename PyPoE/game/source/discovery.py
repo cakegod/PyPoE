@@ -107,7 +107,7 @@ def resolve_data_root(
                 return _local_path(configured)
             if base_path and _is_poe2_root(base_path):
                 return _local_path(base_path)
-        elif ggpk_path := settings.get("ggpk_path"):
+        elif (ggpk_path := settings.get("ggpk_path")) and not _is_poe2_root(ggpk_path):
             return _local_path(ggpk_path)
         cached_patch = DEFAULT_BUILD if poe2 else None
 

@@ -75,13 +75,14 @@ def search_ranks(
             exact = text == needle or (table and text.removesuffix(".dat") == needle)
             literal[name] = 0 if exact else 1
         elif plain and plain in key:
-            compact[name] = 1
+            compact[name] = 0 if plain == key else 1
             if plain == key:
-                full[name] = 1
+                full[name] = 0
         elif len(words) > 1 and all(word in text for word in words):
             terms[name] = 1
     # BleedI should still find Bleed I alongside Bleeding Concoction. An
-    # exact match already present takes precedence over alternate spellings.
+    # exact match already present takes precedence over alternate spellings,
+    # and punctuation-insensitive exact matches outrank substring hits.
     if literal and 0 not in literal.values():
         literal.update(full)
     matches = literal or compact or terms

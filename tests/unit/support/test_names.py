@@ -34,6 +34,16 @@ def test_full_name_without_spaces_is_not_hidden_by_unrelated_substrings():
         exact_names(["BleedI"], names, "")
 
 
+def test_punctuation_insensitive_exact_matches_outrank_substring_hits():
+    names = {"Got Short Bow", "Short-Bow", "Shortbow Ring"}
+    assert matching_names(names, "Short Bow", "item") == ["Short-Bow", "Got Short Bow"]
+    aliases = {"Old-Name": "New"}
+    assert matching_names(["Old Name II", "New"], "Old Name", "unique item", aliases=aliases) == [
+        "New",
+        "Old Name II",
+    ]
+
+
 def test_case_insensitive_lookup_never_guesses_between_variants():
     names = {"First", "FIRST"}
     assert exact_names(["First"], names, "") == ["First"]

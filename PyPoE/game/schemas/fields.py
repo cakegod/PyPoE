@@ -128,12 +128,9 @@ class Specification(dict[FieldKey, "TableSpec"]):
                         errors.INVALID_ENUM_NAME, f"{path}->enum: unknown enum {field.enum!r}"
                     )
 
+            aliases = table.aliases(table_name)
             for name, virtual in table.virtual_fields.items():
                 path = f"{table_name}->virtual_fields->{name}"
-                if name in table.fields:
-                    raise SpecificationError(
-                        errors.VIRTUAL_KEY_DUPLICATE, f"{path} duplicates a physical field"
-                    )
                 if not virtual.fields:
                     raise SpecificationError(errors.VIRTUAL_KEY_EMPTY, f"{path}->fields is empty")
                 for key in virtual.fields:
@@ -141,7 +138,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
                         raise SpecificationError(
                             errors.VIRTUAL_KEY_INVALID_KEY, f"{path}->fields: unknown field {key!r}"
                         )
-                    source = table.fields.get(key)
+                    source = table.fields.get(aliases.get(key, key))
                     if virtual.zip and source and not is_list_field_type(source.type):
                         raise SpecificationError(
                             errors.VIRTUAL_KEY_INVALID_DATA_TYPE,
@@ -215,6 +212,33 @@ class TableSpec:
     @cached_property
     def virtual_fields(self) -> dict[str, "VirtualField"]:
         return {field.name: field for field in self._virtual}
+
+    def aliases(self, table_name: str) -> dict[str, str]:
+        """Resolve single-column aliases in dependency order, independent of declaration order."""
+        if not self.virtual_fields:
+            return {}
+        from graphlib import CycleError, TopologicalSorter
+
+        for name in self.virtual_fields:
+            if name in self.fields:
+                raise SpecificationError(
+                    SpecificationError.ERRORS.VIRTUAL_KEY_DUPLICATE,
+                    f"{table_name}->virtual_fields->{name} duplicates a physical field",
+                )
+        order = TopologicalSorter({v.name: v.fields for v in self.virtual_fields.values()})
+        resolved = {}
+        try:
+            for name in order.static_order():
+                field = self.virtual_fields.get(name)
+                if field and field.alias and not field.zip and len(field.fields) == 1:
+                    target = field.fields[0]
+                    resolved[name] = resolved.get(target, target)
+        except CycleError as exc:
+            raise SpecificationError(
+                SpecificationError.ERRORS.VIRTUAL_KEY_INVALID_KEY,
+                f"{table_name}: virtual field cycle {' -> '.join(exc.args[1])}",
+            ) from exc
+        return resolved
 
     @staticmethod
     def _named(fields: Iterable["Field"]) -> dict[str, "Field"]:

@@ -661,3 +661,44 @@ def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir, name
     fast = table.index.pop(name)
     table.ensure_index(name)
     assert fast == table.index[name]
+
+
+@pytest.mark.parametrize("deferred", [False, True])
+def test_selecting_a_renamed_key_resolves_only_its_physical_source(rr_temp_dir, deferred):
+    rr = _reader(
+        rr_temp_dir,
+        defer_cells=deferred,
+        defer_relations=deferred,
+        relation_columns={"Main.dat": ("Old",)},
+    )
+    main = rr.specification["Main.dat"]
+    main.virtual_fields.update(Old=Alias("Old", "New"), New=Alias("New", "ForeignKey"))
+    rr.specification.validate()
+    row = rr["Main.dat"][1]
+    assert row["Old"] is rr["Other.dat"][1]
+    assert row["ForeignKeyOffset"] == 2
+    if deferred:
+        assert row.raw("Old") == 1
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir, lazy):
+    rr = _reader(rr_temp_dir, auto_index="lazy" if lazy else True, defer_cells=lazy)
+    spec = rr.specification["Other.dat"]
+    spec.virtual_fields.update(Old=Alias("Old", "New"), New=Alias("New", "Value"))
+    other = rr["Other.dat"]
+    assert other.index["Old"][20].only() is other[1]
+    assert other.index["Old"] is other.index["New"] is other.index["Value"]
+
+
+@pytest.mark.parametrize("derived", [Alias("A", "B"), VirtualField("A", ("Id", "B"))])
+def test_reject_virtual_cycles_before_row_access(derived):
+    spec = TableSpec([Field("int", name="Id")], [derived, Alias("B", "A")])
+    with pytest.raises(SpecificationError, match=r"Main.dat.*cycle"):
+        Specification(1, {"Main.dat": spec}).validate()
+
+
+def test_zip_cannot_treat_an_alias_of_a_scalar_as_a_list():
+    spec = TableSpec([Field("int", name="Id")], [Zip("Pairs", ["Copy"]), Alias("Copy", "Id")])
+    with pytest.raises(SpecificationError, match="must be a list"):
+        Specification(1, {"Main.dat": spec}).validate()

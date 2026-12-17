@@ -342,12 +342,10 @@ class TableSpec:
             for name in names:
                 if not isinstance(name, str):
                     raise ValueError("Column metadata must follow the names")
-                if key:
-                    yield Field(kind, name=name, key=key, unique=unique)
-                elif options:
+                if options:
                     yield Field(kind, name=name, **options)
                 else:
-                    yield Field(kind, name=name)
+                    yield _column(kind, name, key, unique)
 
     # Most tables in a loaded schema are never opened. Derive their ordered
     # column sets only on demand, keeping each view independent of edits to others.
@@ -432,6 +430,12 @@ class Field:
     def as_dict(self) -> dict[str, object]:
         """The containing table already supplies the field name."""
         return {name: getattr(self, name) for name in _FIELD_OPTIONS}
+
+
+@lru_cache(maxsize=1024)
+def _column(kind: str, name: str, key: str | None, unique: bool) -> Field:
+    """Common generated fields are immutable and can be shared across tables."""
+    return Field(kind, name=name, key=key, unique=unique)
 
 
 _FIELD_OPTIONS = tuple(f.name for f in fields(Field) if f.name != "name")

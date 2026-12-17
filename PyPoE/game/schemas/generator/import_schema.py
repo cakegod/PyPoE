@@ -1,23 +1,24 @@
 """Generate a PyPoE schema module from poe-tool-dev/dat-schema JSON."""
 
-import json
 import re
 import urllib.request
 from argparse import ArgumentParser, Namespace
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import replace
 from difflib import SequenceMatcher
 from itertools import groupby
 from pathlib import Path
 from textwrap import indent
-from typing import NamedTuple, TypeAlias
+from typing import Annotated, Literal, TypeAlias
 from urllib.parse import urlsplit
+
+import msgspec
 
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
 from PyPoE.game.schemas.fields import Alias, Field, Game, Specification, TableSpec, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
+from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 
 SCHEMA_URL = "https://github.com/poe-tool-dev/dat-schema/releases/download/latest/schema.min.json"
@@ -109,16 +110,20 @@ def generate(args: Namespace) -> None:
         temporary.write_text(text, encoding="utf-8")
 
 
-def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON key: {key!r}")
-        result[key] = value
-    return result
+_Name = Annotated[str, msgspec.Meta(min_length=1)]
 
 
-def _read_schema(source: str) -> list[object]:
+class _Table(msgspec.Struct, frozen=True):
+    name: _Name
+    valid_for: Literal[1, 2, 3] = msgspec.field(name="validFor")
+    columns: tuple[object, ...]
+
+
+class _Schema(msgspec.Struct, frozen=True):
+    tables: tuple[_Table, ...]
+
+
+def _read_schema(source: str) -> tuple[_Table, ...]:
     if "://" not in source:
         text = Path(source).expanduser().read_text(encoding="utf-8")
     else:
@@ -126,10 +131,7 @@ def _read_schema(source: str) -> list[object]:
             raise ValueError("Schema URL must use HTTP or HTTPS; pass local paths directly")
         with urllib.request.urlopen(source, timeout=60) as response:  # noqa: S310 - Scheme validated above.
             text = response.read().decode()
-    data = json.loads(text, object_pairs_hook=_object)
-    if not isinstance(data, dict) or not isinstance(data.get("tables"), list):
-        raise ValueError(f"{source}: expected a JSON object with a tables list.")
-    return data["tables"]
+    return msgspec.convert(strict_json.loads(text), type=_Schema).tables
 
 
 def _expand(name: str, interval: bool) -> tuple[str, ...]:
@@ -139,74 +141,70 @@ def _expand(name: str, interval: bool) -> tuple[str, ...]:
     return (name,)
 
 
-class _Column(NamedTuple):
-    field: Field
-    prefix: str
+class _Reference(msgspec.Struct, frozen=True):
+    table: _Name
+    column: _Name | None = None
+
+
+class _Column(msgspec.Struct, frozen=True):
+    type: str
     interval: bool
+    array: bool
+    unique: bool
+    name: str | None = None
+    references: _Reference | None = None
+    file: str | None = None
+    files: tuple[str, ...] | None = None
+    description: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.type != "array" and self.type not in _TYPE_MAP:
+            raise ValueError(f"unknown column type {self.type!r}")
+
+    @property
+    def prefix(self) -> str:
+        if self.type == "bool":
+            return "Flag"
+        if self.type == "foreignrow":
+            return "Keys" if self.array else "Key"
+        return "Data" if self.array else "Unknown"
+
+    def field(self, table: str, name: str) -> Field:
+        if self.type == "array":
+            kind = "ref|list|byte"
+        else:
+            kind = ("ref|list|" if self.array else "") + _TYPE_MAP[self.type]
+        ref = None if self.type == "enumrow" else self.references
+        extension = self.file or ", ".join(self.files or ()) or None
+        return Field(
+            kind,
+            name=name,
+            enum=_ENUMS.get((table, name)),
+            key=f"{ref.table}.dat" if ref else None,
+            key_id=ref.column if ref else None,
+            unique=self.unique,
+            file_path=extension is not None,
+            file_ext=extension,
+            description=self.description or None,
+        )
 
 
 _Physical: TypeAlias = tuple[str, str, dict[str, object]]
 _Layout: TypeAlias = tuple[list[_Physical], tuple[str, ...]]
 
 
-def _column(raw: object, path: str) -> _Column:
-    """Check layout-changing flags before any truth-value conversion."""
-    if not isinstance(raw, dict):
-        raise ValueError(f"{path}: expected a column object")
-    for flag in ("interval", "array", "unique"):
-        if not isinstance(raw.get(flag), bool):
-            raise ValueError(f"{path}: {flag} must be a boolean")
-    for key in ("name", "description", "file"):
-        if raw.get(key) is not None and not isinstance(raw[key], str):
-            raise ValueError(f"{path}: {key} must be a string or null")
-    type_ = raw.get("type")
-    if type_ == "array":
-        kind = "ref|list|byte"
-    elif isinstance(type_, str) and type_ in _TYPE_MAP:
-        kind = ("ref|list|" if raw["array"] else "") + _TYPE_MAP[type_]
-    else:
-        raise ValueError(f"{path}: unknown column type {type_!r}")
-    if type_ == "bool":
-        prefix = "Flag"
-    elif type_ == "foreignrow":
-        prefix = "Keys" if raw["array"] else "Key"
-    else:
-        prefix = "Data" if raw["array"] else "Unknown"
-
-    target = column = None
-    ref = raw.get("references")
-    if ref is not None and type_ != "enumrow":
-        if not isinstance(ref, dict) or not isinstance(ref.get("table"), str) or not ref["table"]:
-            raise ValueError(f"{path}: references.table must name a table")
-        target = f"{ref['table']}.dat"
-        if (column := ref.get("column")) is not None:
-            if not isinstance(column, str) or not column:
-                raise ValueError(f"{path}: references.column must name a column")
-    files = raw.get("files")
-    if files is not None and (
-        not isinstance(files, list) or not all(isinstance(ext, str) for ext in files)
-    ):
-        raise ValueError(f"{path}: files must be a list of extensions")
-    extension = raw.get("file") or ", ".join(files or ()) or None
-    field = Field(
-        kind,
-        name=raw.get("name"),
-        key=target,
-        key_id=column,
-        unique=raw["unique"],
-        file_path=extension is not None,
-        file_ext=extension,
-        description=raw.get("description") or None,
-    )
-    return _Column(field, prefix, raw["interval"])
-
-
-def _physical(table: str, columns: list[_Column]) -> list[Field]:
+def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
+    columns = []
+    for i, item in enumerate(raw, 1):
+        try:
+            columns.append(msgspec.convert(item, type=_Column))
+        except msgspec.ValidationError as exc:
+            raise ValueError(f"{table} column {i}: {exc}") from exc
     # Reserve interval endpoints too, even when authored names occur later.
     owners: dict[str, int] = {}
     for index, col in enumerate(columns, 1):
-        if col.field.name:
-            for field in _expand(col.field.name, col.interval):
+        if col.name:
+            for field in _expand(col.name, col.interval):
                 if field in owners:
                     raise ValueError(
                         f"{table}: columns {owners[field]} and {index} both define {field!r}."
@@ -216,8 +214,8 @@ def _physical(table: str, columns: list[_Column]) -> list[Field]:
     counts: Counter[str] = Counter()
     physical = []
     for col in columns:
-        if col.field.name:
-            names = _expand(col.field.name, col.interval)
+        if col.name:
+            names = _expand(col.name, col.interval)
         else:
             while True:
                 names = _expand(f"{col.prefix}{counts[col.prefix]}", col.interval)
@@ -225,32 +223,22 @@ def _physical(table: str, columns: list[_Column]) -> list[Field]:
                 if owners.keys().isdisjoint(names):
                     break
         for name in names:
-            physical.append(replace(col.field, name=name, enum=_ENUMS.get((table, name))))
+            physical.append(col.field(table, name))
     return physical
 
 
-def _tables(data: list[object], game: Game) -> dict[str, _Layout]:
+def _tables(data: tuple[_Table, ...], game: Game) -> dict[str, _Layout]:
     version = VERSION.POE2 if game == 2 else VERSION.GENERATED
     schema = schemas.load(version=version)
     candidate = Specification(game)
-    for index, table in enumerate(data, 1):
-        if (
-            not isinstance(table, dict)
-            or type(table.get("validFor")) is not int
-            or table["validFor"] not in (1, 2, 3)
-        ):
-            raise ValueError(f"Table {index}: validFor must be 1, 2 or 3")
-        if not table["validFor"] & game:
+    for table in data:
+        if not table.valid_for & game:
             continue
-        stem = table.get("name")
-        if not isinstance(stem, str) or not stem or not isinstance(table.get("columns"), list):
-            raise ValueError(f"Table {index}: expected a name and a list of columns")
+        stem = table.name
         name = f"{stem}.dat"
         if name in candidate:
             raise ValueError(f"{name}: duplicate table definition for game {game}.")
-        columns = _physical(
-            name, [_column(c, f"{name} column {i}") for i, c in enumerate(table["columns"], 1)]
-        )
+        columns = _physical(name, table.columns)
         virtual = _virtual_fields(stem, {c.name for c in columns if c.name}, schema)
         candidate[name] = TableSpec(columns, tuple(virtual.values()))
     candidate.validate()

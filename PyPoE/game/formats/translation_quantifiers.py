@@ -1,16 +1,16 @@
 """Data-dependent translation quantifiers shared by both games."""
 
 import re
+import warnings
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
 
 from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.game.formats.translations import (
-    TQClientString,
     TQNumberFormat,
     TQRelationalData,
-    TQReminderString,
     TranslationQuantifier,
+    TranslationWarning,
     enum_member_value,
 )
 
@@ -224,8 +224,23 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
     spec = relational_reader.specification
     constants = spec.constants
     is_1_0 = spec.sequel == 2 and (getattr(spec, "poe2_patch", None) or ()) >= (1, 0, 0, 1)
-    TQReminderString(relational_reader=relational_reader)
-    TQClientString(id="custom_client_string", relational_reader=relational_reader)
+
+    def reminder(key: str) -> str:
+        return relational_reader["ReminderText.dat64"].one("Id", key.strip())["Text"]
+
+    def client_string(key: str) -> str:
+        try:
+            return relational_reader["ClientStrings.dat64"].one("Id", key)["Text"]
+        except KeyError:
+            warnings.warn(
+                f'"{key}" not found in ClientStrings.dat. Check custom descriptions file.',
+                TranslationWarning,
+            )
+            raise
+
+    text = TranslationQuantifier.QuantifierTypes.STRING
+    TranslationQuantifier("reminderstring", type=text, handler=reminder)
+    TranslationQuantifier("custom_client_string", type=text, handler=client_string)
     for name, factory in _COMMON.items():
         if name == "mod_value_to_item_class" and is_1_0:
             _DropClass(name, relational_reader)

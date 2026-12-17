@@ -4,7 +4,15 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from PyPoE.game.storage.bundle import Bundle, BundleSpan, Index
+from PyPoE.game.storage import LocalSpan
+from PyPoE.game.storage.bundle import (
+    HASH_ALGORITHM,
+    PATH_TYPES,
+    Bundle,
+    BundleSpan,
+    Index,
+    fnv1a_64,
+)
 
 from .examples import _bundle, _raw_index
 
@@ -56,6 +64,53 @@ def test_bundle_chunk_boundaries_and_truncation(chunks, data):
     cutoff = data.draw(st.integers(0, len(raw) - 1))
     with pytest.raises(struct.error):
         Bundle().read(raw[:cutoff])
+
+
+def test_path_hash_normalizes_case_and_detects_directories():
+    index = Index()
+    index.hash_algorithm = HASH_ALGORITHM.FNV1A64
+    assert index.get_hash("Data/") == index.get_hash(b"Data", PATH_TYPES.DIR) == fnv1a_64(b"Data++")
+    assert (
+        index.get_hash("Data/", PATH_TYPES.FILE) == index.get_hash(b"DATA") == fnv1a_64(b"data++")
+    )
+    index.hash_algorithm = HASH_ALGORITHM.MURMURHASH64A
+    assert index.get_hash("Data/") == index.get_hash(b"data") == index.get_hash(b"DATA")
+
+
+@pytest.mark.parametrize("local", [False, True])
+def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
+    tmp_path, monkeypatch, local
+):
+    bundle = Bundle()
+    blocks = [b"a" * 256, b"b" * 256, b"c" * 5]
+    raw = _bundle(blocks)
+    if local:
+        path = tmp_path / "archive"
+        path.write_bytes(b"prefix" + raw + b"suffix")
+        bundle._open_local(LocalSpan(str(path), 6, len(raw)))
+    else:
+        bundle.read(raw)
+    opens = []
+    original = LocalSpan.open
+
+    def track(source, offset=0):
+        opens.append(offset)
+        return original(source, offset)
+
+    monkeypatch.setattr(LocalSpan, "open", track)
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", lambda raw, size: raw.upper())
+    assert bundle.decompress(1, 3) == (blocks[1] + blocks[2]).upper()
+    assert bundle.decompress(2) == blocks[2].upper()
+    assert bundle.decompress(1, 1) == b""
+    assert len(opens) == int(local)
+    assert not bundle.is_decompressed
+    assert bundle.decompress() == b"".join(blocks).upper()
+    assert bundle.decompress(1, 2) == blocks[1].upper()
+    for start, end in [(-1, 1), (2, 1), (0, 4)]:
+        with pytest.raises(ValueError, match="range"):
+            bundle.decompress(start, end)
+    with pytest.raises(ValueError, match="span"):
+        BundleSpan(-1, 1)
 
 
 def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch):
@@ -193,8 +248,6 @@ def test_bundle_verification_decodes_every_chunk_without_caching(tmp_path, monke
 
 
 def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path):
-    from PyPoE.game.storage import LocalSpan
-
     chunk = _bundle([b"abc"])
     path = tmp_path / "container"
     path.write_bytes(b"prefix" + chunk + b"following")

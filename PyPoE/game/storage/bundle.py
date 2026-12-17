@@ -5,10 +5,12 @@ from __future__ import annotations
 import os
 import struct
 from collections.abc import Iterator, Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 from enum import IntEnum
 from functools import cached_property
 from io import BytesIO
+from itertools import accumulate
 from pathlib import Path
 
 import numpy as np
@@ -74,6 +76,9 @@ class ENCODE_TYPES(IntEnum):
     LEVIATHAN = 13
 
 
+_HEADER = struct.Struct("<IIIIIQQIIIIII")
+
+
 class Bundle(AbstractFileReadOnly[None]):
     def __init__(self) -> None:
         super().__init__()
@@ -107,10 +112,14 @@ class Bundle(AbstractFileReadOnly[None]):
     def _chunks(self, buffer: ReadBuffer, length: int | None = None) -> Iterator[bytes]:
         self._read_header(buffer, length)
         for size in self.chunks or ():
-            chunk = buffer.read(size)
-            if len(chunk) != size:
-                raise struct.error("Truncated bundle chunk data")
-            yield chunk
+            yield self._chunk(buffer, size)
+
+    @staticmethod
+    def _chunk(stream: ReadBuffer, size: int) -> bytes:
+        raw = stream.read(size)
+        if len(raw) != size:
+            raise struct.error("Truncated bundle chunk data")
+        return raw
 
     def verify_file(self, path: str) -> int:
         """Check every compressed chunk without keeping the decoded payload."""
@@ -129,7 +138,7 @@ class Bundle(AbstractFileReadOnly[None]):
         self.data = {}
 
     def _read_header(self, buffer: ReadBuffer, length: int | None = None) -> None:
-        if length is not None and length < 60:
+        if length is not None and length < _HEADER.size:
             raise struct.error("Truncated bundle header")
         (
             self.uncompressed_size,
@@ -145,18 +154,15 @@ class Bundle(AbstractFileReadOnly[None]):
             self.unknown4,
             self.unknown5,
             self.unknown6,
-        ) = struct.unpack("<IIIIIQQIIIIII", buffer.read(60))
+        ) = _HEADER.unpack(buffer.read(_HEADER.size))
         self.encoder = ENCODE_TYPES(encoder)
         size = 4 * self.entry_count
-        offset = 60 + size
+        offset = _HEADER.size + size
         if length is not None and offset > length:
             raise struct.error("Truncated bundle chunk table")
         self.chunks = struct.unpack(f"<{self.entry_count}I", buffer.read(size))
-        self._offsets = [offset]
-        for size in self.chunks:
-            offset += size
-            self._offsets.append(offset)
-        if length is not None and offset > length:
+        self._offsets = list(accumulate(self.chunks, initial=offset))
+        if length is not None and self._offsets[-1] > length:
             raise struct.error("Truncated bundle chunk data")
         self._decoded_chunks.clear()
 
@@ -167,63 +173,48 @@ class Bundle(AbstractFileReadOnly[None]):
             raise ValueError(f"Invalid decoded size for bundle chunk {index}")
         return bytes(ooz.decompress(raw, size))
 
-    def _compressed_chunk(self, index: int) -> bytes:
-        if self._source is None:
-            raise ValueError("Missing local bundle source")
-        start, end = self._offsets[index : index + 2]
-        with self._source.open(start) as stream:
-            data = stream.read(end - start)
-        if len(data) != end - start:
-            raise struct.error("Truncated bundle chunk data")
-        return data
-
-    def _decode_chunk(self, index: int) -> bytes:
-        chunks = self.data
-        if isinstance(chunks, bytes):
-            raise ValueError("Bundle has been decompressed already")
-        if index not in self._decoded_chunks:
-            raw = self._compressed_chunk(index) if self._source else chunks[index]
-            chunks[index] = self._unpack(index, raw)
-            self._decoded_chunks.add(index)
-        return chunks[index]
-
     def extract(self, span: BundleSpan) -> bytes:
-        """Extract a file, decoding and caching only the chunks it overlaps."""
+        """Decode only the chunks intersecting a file, then trim the ends."""
         if isinstance(self.data, bytes):
             return span.extract(self.data)
-        chunk_size = self.chunk_size
-        decoded_size = self.size_decompressed
-        if not chunk_size or decoded_size is None:
+        if not self.chunk_size or self.size_decompressed is None:
             raise ValueError("Bundle does not contain a loaded chunk table")
-        if span.end > decoded_size:
+        if span.end > self.size_decompressed:
             raise ValueError("Indexed file extends past the unpacked bundle")
-        if span.size == 0:
+        if not span.size:
             return b""
-        first, offset = divmod(span.offset, chunk_size)
-        last = (span.end - 1) // chunk_size
-        if first == last:
-            return BundleSpan(offset, span.size).extract(self._decode_chunk(first))
-        chunks = b"".join(self._decode_chunk(i) for i in range(first, last + 1))
-        return BundleSpan(offset, span.size).extract(chunks)
+        first, offset = divmod(span.offset, self.chunk_size)
+        last = (span.end - 1) // self.chunk_size
+        return BundleSpan(offset, span.size).extract(self.decompress(first, last + 1))
 
     def decompress(self, start: int = 0, end: int | None = None) -> bytes:
-        """Decode the requested chunks and return the bundle's payload."""
-        chunks = self.data
-        if isinstance(chunks, bytes):
-            return chunks
-        chunk_size = self.chunk_size
-        decoded_size = self.size_decompressed
-        count = len(self._offsets) - 1 if self._source else len(chunks)
-        if not count or not chunk_size or decoded_size is None:
+        """Return decoded chunks [start, end), opening a local source at most once."""
+        sizes = self.chunks
+        if not sizes or not self.chunk_size:
             raise ValueError("Bundle does not contain a loaded chunk table")
         if end is None:
-            end = count
-        for i in range(start, end):
-            self._decode_chunk(i)
-        payload = b"".join(
-            chunks[i] if i in chunks else self._compressed_chunk(i) for i in range(count)
-        )
-        if len(self._decoded_chunks) == count:
+            end = len(sizes)
+        if not 0 <= start <= end <= len(sizes):
+            raise ValueError("Invalid bundle chunk range")
+        chunks = self.data
+        if isinstance(chunks, bytes):
+            return chunks[start * self.chunk_size : end * self.chunk_size]
+
+        requested = range(start, end)
+        missing = [i for i in requested if i not in self._decoded_chunks]
+        if missing:
+            source = self._source
+            with source.open() if source else nullcontext() as stream:
+                for i in missing:
+                    if stream and source:
+                        stream.seek(source.start + self._offsets[i])
+                        raw = self._chunk(stream, sizes[i])
+                    else:
+                        raw = chunks[i]
+                    chunks[i] = self._unpack(i, raw)
+                    self._decoded_chunks.add(i)
+        payload = b"".join(chunks[i] for i in requested)
+        if len(requested) == len(sizes):
             self.data = payload
             self._decoded_chunks.clear()
         return payload
@@ -280,6 +271,10 @@ class BundleSpan:
     offset: int
     size: int
 
+    def __post_init__(self):
+        if self.offset < 0 or self.size < 0:
+            raise ValueError("Invalid bundle span")
+
     @property
     def end(self) -> int:
         return self.offset + self.size
@@ -290,44 +285,30 @@ class BundleSpan:
         return payload[self.offset : self.end]
 
 
+_ENTRY = struct.Struct("<QIII")
+
+
 class FileRecord(IndexRecord):
-    """
-    Attributes
-    ----------
-    parent: Index
-    hash: int
-    bundle: BundleRecord
-    file_offset: int
-    file_size: int
-    """
+    """Location of a file within its bundle, unpacked on demand."""
 
-    __slots__ = ["parent", "hash", "bundle", "file_offset", "file_size"]
-
+    __slots__ = ("parent", "hash", "bundle", "file_offset", "file_size")
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
-    SIZE = 20
+    SIZE = _ENTRY.size
 
     def __init__(self, raw: bytes | bytearray, parent: Index, offset: int):
-        data = struct.unpack_from("<QIII", raw, offset=offset)
-
-        self.parent: Index = parent
-        self.hash: int = data[0]
-        self.bundle: BundleRecord = parent.bundles[data[1]]
-        self.file_offset: int = data[2]
-        self.file_size: int = data[3]
+        self.parent = parent
+        self.hash, bundle, self.file_offset, self.file_size = _ENTRY.unpack_from(raw, offset)
+        try:
+            self.bundle = parent.bundles[bundle]
+        except KeyError:
+            raise ValueError(f"Unknown bundle {bundle} in file index") from None
 
     @property
     def span(self) -> BundleSpan:
         return BundleSpan(self.file_offset, self.file_size)
 
     def get_file(self) -> bytes:
-        """
-        Returns the file contents associated with this record. For this to work
-        the parent's bundle must loaded.
-
-        Returns
-        -------
-        The contents of the file associated with this record.
-        """
+        """Extract this file from its loaded bundle."""
         contents = self.bundle.contents
         if contents is None:
             raise ValueError(f"Bundle {self.bundle.file_name!r} is not loaded")
@@ -335,29 +316,15 @@ class FileRecord(IndexRecord):
 
 
 class DirectoryRecord(IndexRecord):
-    """
-    Attributes
-    ----------
-    parent: Index
-    hash: int
-    offset: int
-    size: int
-    unknown: int
-    """
+    """Location of a directory's prefix-compressed paths in the index."""
 
-    __slots__ = ["parent", "hash", "offset", "size", "unknown", "_paths", "_path"]
-
+    __slots__ = ("parent", "hash", "offset", "size", "unknown", "_paths", "_path")
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
-    SIZE = 20
+    SIZE = _ENTRY.size
 
     def __init__(self, raw: bytes | bytearray, parent: Index, offset: int):
-        self.parent: Index = parent
-        data = struct.unpack_from("<QIII", raw, offset=offset)
-
-        self.hash: int = data[0]
-        self.offset: int = data[1]
-        self.size: int = data[2]
-        self.unknown: int = data[3]
+        self.parent = parent
+        self.hash, self.offset, self.size, self.unknown = _ENTRY.unpack_from(raw, offset)
         self._paths: list[bytes] | None = None
         self._path: str | None = None
 
@@ -393,17 +360,6 @@ def fnv1a_64(data: bytes) -> int:
     for byte in data:
         value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
     return value
-
-
-def _hash_path_3_21_2(path, seed):
-    if isinstance(path, str):
-        path = path.encode("utf-8")
-    elif not isinstance(path, bytes):
-        raise TypeError("path must be a string")
-    if path.endswith(b"/"):
-        path = path.strip(b"/")
-    path = path.lower()
-    return murmur2_64a(path, seed)
 
 
 class FileRecordMap(Mapping[int, FileRecord]):
@@ -483,10 +439,10 @@ class Index(Bundle):
             raise FileNotFoundError(path) from None
 
     def get_file_record(self, path: str | bytes) -> FileRecord:
-        row = self._find_file_row(self.get_hash(path, type=PATH_TYPES.FILE))
-        if row is None:
-            raise FileNotFoundError(path)
-        return self._file_record(row)
+        try:
+            return self.files[self.get_hash(path, type=PATH_TYPES.FILE)]
+        except KeyError:
+            raise FileNotFoundError(path) from None
 
     @cached_property
     def _directory_bundle(self) -> Bundle:
@@ -524,39 +480,21 @@ class Index(Bundle):
         return FileRecord(self._raw, self, self._file_offset + row * FileRecord.SIZE)
 
     def get_hash(self, path: str | bytes, type: PATH_TYPES | None = None) -> int:
-        """
-        Calculates the 64 bit FNA1a or MurmurHash64A hash value for a given path
-
-        Parameters
-        ----------
-        path
-            path to calculate the hash for
-        type
-            type of the path (i.e. whether this is a file or directory)
-
-            if not given, it is attempted to infer from the path
-
-        Returns
-        -------
-        Calculated 64bit hash value
-        """
+        """Hash client paths. Only legacy directory names are case-sensitive."""
+        if isinstance(path, str):
+            path = path.encode()
+        elif not isinstance(path, bytes):
+            raise TypeError("path must be a string or bytes")
+        if path.endswith(b"/"):
+            path = path.strip(b"/")
+            if type is None:
+                type = PATH_TYPES.DIR
+        if self.hash_algorithm == HASH_ALGORITHM.MURMURHASH64A:
+            return murmur2_64a(path.lower(), self.hash_seed)
         if self.hash_algorithm == HASH_ALGORITHM.FNV1A64:
-            if isinstance(path, str):
-                path = path.encode("utf-8")
-            elif not isinstance(path, bytes):
-                raise TypeError("path must be a string")
-            if path.endswith(b"/"):
-                if type is None:
-                    type = PATH_TYPES.DIR
-                path = path.strip(b"/")
-            # If type wasn't set before, assume this is a file
-            if type == PATH_TYPES.FILE or type is None:
+            if type != PATH_TYPES.DIR:
                 path = path.lower()
-            path += b"++"
-
-            return fnv1a_64(path)
-        elif self.hash_algorithm == HASH_ALGORITHM.MURMURHASH64A:
-            return _hash_path_3_21_2(path, self.hash_seed)
+            return fnv1a_64(path + b"++")
         raise ValueError("Bundle index does not identify a path hash algorithm")
 
     def read_local(self, path: str | Path | LocalSpan) -> None:
@@ -604,7 +542,7 @@ class Index(Bundle):
         self._paths_offset = self._directory_offset + count * DirectoryRecord.SIZE
         # The nested header must fit, even when the file names are never requested.
         path_chunks = count_at(self._paths_offset + 36)
-        header_end = self._paths_offset + 60 + path_chunks * 4
+        header_end = self._paths_offset + _HEADER.size + path_chunks * 4
         require(header_end)
         if self._source is None:
             for i, chunk in chunks:

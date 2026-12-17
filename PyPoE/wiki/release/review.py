@@ -490,6 +490,14 @@ class Review:
             self.errors.append(f"Could not finish {name}. {exc}")
 
     def _proposal(self, entry: Decision, row: dict) -> Decision:
+        # A stopped comparison may leave readable text without the metadata
+        # required to propose an edit. Keep the diff, never a writable topic.
+        if (
+            not self.report
+            and isinstance(row.get("before"), str)
+            and isinstance(row.get("after"), str)
+        ):
+            return replace(entry, topic="", status="Incomplete")
         plan = msgspec.convert(row, type=PlanRow)
         uploads = Upload.for_article(row, self.report.get("game", 2))
         if "shared_icon" in row and not any(f.name == row["shared_icon"] for f in uploads):

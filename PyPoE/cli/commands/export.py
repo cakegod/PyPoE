@@ -333,7 +333,7 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
 
 
 def _lua(lua: argparse.ArgumentParser) -> None:
-    first, second = MODULES[1].keys(), MODULES[2].keys()
+    first, second = set(MODULES[1]), set(MODULES[2])
     lua.add_argument(
         "module",
         metavar="MODULE",

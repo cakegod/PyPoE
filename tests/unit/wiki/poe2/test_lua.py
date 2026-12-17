@@ -9,11 +9,11 @@ def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch):
     class Keyword(dict):
         rowid = 0
 
-    builder = object.__new__(lua.KeywordParser)
+    builder = object.__new__(lua.Lua)
     rows = [Keyword(Id="Armour", Term="Armour", Definition="A\nB")]
     monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": rows}, raising=False)
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"Armour": {"links": [("Hard", "Armour")]}})
-    keywords, lookup = builder.main(Namespace())
+    keywords, lookup = builder.keywords(Namespace())
 
     assert keywords.title == "Module:Keyword/keywords"
     assert keywords.out_file == "lua_module_keywords.lua"
@@ -32,11 +32,11 @@ def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(monkeypa
     class Tag(dict):
         rowid = 0
 
-    builder = object.__new__(lua.GemTagsParser)
+    builder = object.__new__(lua.Lua)
     rows = [Tag(Id="a", Name="[Cold]"), Tag(Id="b", Name="Cold")]
     monkeypatch.setattr(builder, "rr", {"GemTags.dat64": rows}, raising=False)
     with pytest.raises(ValueError, match=r"duplicate gem tag label.*Cold"):
-        builder.main(Namespace())
+        builder.gemtags(Namespace())
 
 
 def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(monkeypatch):
@@ -57,14 +57,14 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(mon
         AdditionalMonsters=[wolf],
         AdditionalCounts=[1, 2],
     )
-    builder = object.__new__(lua.MonsterPackParser)
+    builder = object.__new__(lua.Lua)
     monkeypatch.setattr(builder, "rr", {"MonsterPacks.dat64": [pack]}, raising=False)
     entries = [
         {"MonsterVarietiesKey": None, "Id": "missing", "Weight": 37},
         {"MonsterVarietiesKey": wolf, "Weight": 0},
     ]
     monkeypatch.setattr(builder, "_index_for", lambda *_: {pack: entries})
-    pages = builder.main(Namespace())
+    pages = builder.packs(Namespace())
     text = " ".join(pages[0].text.split())
     assert "min_count = 2, max_count = 4, boss_count = 1, boss_chance = 33" in text
     assert "area_id = 'A', name = 'One', }, { area_id = 'B', name = 'Two'" in text
@@ -80,15 +80,15 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(mon
 
 
 def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch):
-    builder = object.__new__(lua.KeywordParser)
+    builder = object.__new__(lua.Lua)
     row = {"Id": "Hit", "Term": "Hit Damage", "Definition": ""}
     monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": [row]}, raising=False)
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"HitDamage": {"default": "Hit"}})
-    result = builder.main(Namespace())
+    result = builder.keywords(Namespace())
     assert not result.skipped and "default = 'Hit'" in result[0].text
     assert "HitDamage" not in result[1].text
     row["Term"] = "Different"
-    assert builder.main(Namespace()).skipped
+    assert builder.keywords(Namespace()).skipped
 
 
 def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels():

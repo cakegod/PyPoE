@@ -83,7 +83,7 @@ class Comparison:
             raise ValueError("Use a comparison scope or artwork on its own.")
         topics = {available[k] for k in keys}
         if self.modules and (
-            "module" not in self.topics or not set(self.modules) <= MODULES[self.game].keys()
+            "module" not in self.topics or not set(self.modules).issubset(MODULES[self.game])
         ):
             raise ValueError(f"Choose a PoE {self.game} Lua group with --topic module.")
         if self.series_id is not None and (

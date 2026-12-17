@@ -230,31 +230,21 @@ RESOURCES = {
 MAP_KINDS = {"map": "item", "map-series": "series", "atlas": "atlas"}
 SERIES_TOPICS = MAP_KINDS.keys() - {"map-series"}
 SELECTORS = {key: r for key, r in RESOURCES.items() if r.builder and key not in {"map", "unique"}}
-_COMMON_LUA = {
-    "ot": "OTStatsParser",
-    "minimap": "MinimapIconsParser",
-    "monster": "MonsterParser",
-    "packs": "MonsterPackParser",
-}
+_COMMON_LUA = ("ot", "minimap", "monster", "packs")
 MODULES = {
-    1: {
-        **_COMMON_LUA,
-        "bestiary": "BestiaryParser",
-        "blight": "BlightParser",
-        "crafting-bench": "CraftingBenchParser",
-        "delve": "DelveParser",
-        "harvest": "HarvestParser",
-        "heist": "HeistParser",
-        "pantheon": "PantheonParser",
-        "synthesis": "SynthesisParser",
-        "mercenaries": "MercenariesParser",
-    },
-    2: {
-        **_COMMON_LUA,
-        "keywords": "KeywordParser",
-        "tags": "TagsParser",
-        "gemtags": "GemTagsParser",
-    },
+    1: (
+        *_COMMON_LUA,
+        "bestiary",
+        "blight",
+        "crafting-bench",
+        "delve",
+        "harvest",
+        "heist",
+        "pantheon",
+        "synthesis",
+        "mercenaries",
+    ),
+    2: (*_COMMON_LUA, "keywords", "tags", "gemtags"),
 }
 
 
@@ -264,7 +254,9 @@ def map_command(kind: str):
 
 
 def module_command(game: int, name: str):
-    return _command(game, "lua", MODULES[game][name], "main")
+    if name not in MODULES[game]:
+        raise KeyError(name)
+    return _command(game, "lua", "Lua", name.replace("-", "_"))
 
 
 @dataclass(frozen=True, slots=True)

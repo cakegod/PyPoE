@@ -111,7 +111,7 @@ def test_chart_translation_depends_on_generation():
         ),
         (["map", "--kind", "atlas"], "MapsParser", "export_atlas_nodes"),
         (["module", "crafting-bench", "--game", "1"], "CraftingBenchParser", "main"),
-        (["module", "gemtags"], "GemTagsParser", "main"),
+        (["module", "gemtags"], "Lua", "gemtags"),
         (["unique", "Widowhail"], "UniquesParser", "all"),
     ],
 )

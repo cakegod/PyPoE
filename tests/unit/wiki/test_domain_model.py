@@ -1,10 +1,8 @@
 """The catalog must select one implementation per domain, not per game."""
 
-from importlib import import_module
-
 import pytest
 
-from PyPoE.export.catalog import BOTH, MODULES, RESOURCES
+from PyPoE.export.catalog import BOTH, MODULES, RESOURCES, module_command
 from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.model import POE1, POE2
 
@@ -24,12 +22,21 @@ def test_shared_export(resource):
     assert second.parser_class.schema is POE2
 
 
-@pytest.mark.parametrize("name", sorted(MODULES[1].keys() & MODULES[2].keys()))
+@pytest.mark.parametrize("name", sorted(set(MODULES[1]) & set(MODULES[2])))
 def test_shared_module(name):
-    first, second = (
-        getattr(import_module(f"PyPoE.wiki.poe{game}.lua"), MODULES[game][name]) for game in BOTH
-    )
-    assert first.main is second.main
+    first, second = (module_command(game, name) for game in BOTH)
+    assert first.action is second.action
+    assert first.parser_class.schema is POE1
+    assert second.parser_class.schema is POE2
+
+
+@pytest.mark.parametrize("game", BOTH)
+def test_one_lua_session_type_for_every_module(game):
+    commands = [module_command(game, name) for name in MODULES[game]]
+    assert len({cmd.parser_class for cmd in commands}) == 1
+    assert len({cmd.action for cmd in commands}) == len(commands)
+    with pytest.raises(KeyError):
+        module_command(game, "_write_dds")
 
 
 @pytest.mark.parametrize("game", BOTH)

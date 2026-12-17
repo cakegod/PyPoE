@@ -948,6 +948,18 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki, tmp_path):
     assert submitted["client_delta"] == {"gems": {"changed": 1}}
     todo = next(p for p in tmp_path.glob("1.1.0.7/*/todos.jsonl") if p.stat().st_size)
     assert f"Edited since {DEFAULT_BUILD.value}: attack_speed" in todo.read_text()
+    [conflict] = [d for d in Review.read(todo.parent).problems if d.status == "conflict"]
+    assert not conflict.selectable and conflict.has_diff
+    with todo.open("rb") as stream:
+        record = json.loads(conflict.line(stream))
+    assert record["conflicts"] == {
+        "attack_speed": {"confirmed": "1.2", "wiki": "1.35", "proposed": "1.4"}
+    }
+    detail = conflict.detail()
+    assert "attack_speed" in detail and "Confirmed  1.2" in detail
+    assert "Wiki       1.35" in detail and "Proposed   1.4" in detail
+    assert "Metadata/Bow" in detail and str(bow.revision) in detail
+    assert "-{{Item" in detail and "+{{Item" in detail
     assert run(tmp_path, "preview", "--patch", "1.1.0.8") == 1
     assert reports(tmp_path)[-1]["client_delta"] == {"gems": {"same": 1}, "items": {"changed": 1}}
 

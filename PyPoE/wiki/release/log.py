@@ -15,6 +15,7 @@ from PyPoE import __version__
 from PyPoE.export.draft import Draft
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.api import Snapshot, WikiAPI
+from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, new_run_name, run_name
 from PyPoE.wiki.release.selection import PlanRow, Upload
 from PyPoE.wiki.release.state import Baseline
@@ -147,6 +148,7 @@ class ReleaseLog(ExitStack):
                 "Item text differs from the client. Check the values and preserve editor notes. "
                 "These fields are excluded from the proposed changes.",
                 revision=base.revision,
+                game_id=change.source.identity[1] if change.source else "",
                 diff=change.tooltip_diff,
             )
         if not change.edits_text and (held := self.script_error_holds.get(base.page_id)):
@@ -175,8 +177,20 @@ class ReleaseLog(ExitStack):
             self.note(change.topic, "current", change.title, revision=base.revision)
             return False
         if change.source and change.source.identity in self.baseline.records:
-            if reason := self.baseline.conflict(change.source, base, change.text):
-                self.note(change.topic, "conflict", base.title, reason, revision=base.revision)
+            if conflicts := self.baseline.conflict(change.source, base, change.text):
+                confirmed = self.baseline.records[change.source.identity]
+                self.note(
+                    change.topic,
+                    "conflict",
+                    base.title,
+                    f"Edited since {confirmed.build}: {', '.join(list(conflicts)[:8])}",
+                    revision=base.revision,
+                    game_id=change.source.identity[1],
+                    confirmed_revision=confirmed.revision,
+                    confirmed_build=confirmed.build,
+                    conflicts=conflicts,
+                    diff=article_diff(base.text, change.text),
+                )
                 return False
             if previous and previous.get("saved"):
                 previous = None
@@ -191,6 +205,8 @@ class ReleaseLog(ExitStack):
                 base.title,
                 "Page changed after an earlier bot attempt",
                 revision=base.revision,
+                previous_revision=previous.get("saved") or previous["revision"],
+                diff=article_diff(base.text, change.text),
             )
             return False
         source = change.source

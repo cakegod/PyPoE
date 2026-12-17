@@ -132,24 +132,23 @@ class Baseline:
                 absent.append((topic, record))
         return counts, absent
 
-    def conflict(self, source: Draft, page: Snapshot, proposed: str) -> str:
-        """A third version of an owned field is an editor decision, not a stale value."""
+    def conflict(
+        self, source: Draft, page: Snapshot, proposed: str
+    ) -> dict[str, dict[str, str | None]]:
+        """Retain the evidence for every field a proposal would overwrite after an edit."""
         previous = self.records.get(source.identity)
-        if previous is None:
-            return ""
-        if previous.revision == page.revision:
-            return ""
+        if previous is None or previous.revision == page.revision:
+            return {}
         live, expected = _fields(source, page.text), _fields(source, proposed)
         row = self.db.execute(
             "SELECT fields FROM confirmed WHERE topic=? AND game_id=?", source.identity
         ).fetchone()
         old = json.loads(row[0])
-        overlap = sorted(
-            key
-            for key in live.keys() | expected.keys()
+        return {
+            key: {"confirmed": old.get(key), "wiki": live.get(key), "proposed": expected.get(key)}
+            for key in sorted(live.keys() | expected.keys())
             if old.get(key) != live.get(key) and live.get(key) != expected.get(key)
-        )
-        return f"Edited since {previous.build}: {', '.join(overlap[:8])}" if overlap else ""
+        }
 
     def confirm(self, source: Draft, page: Snapshot) -> None:
         if not self.publish:

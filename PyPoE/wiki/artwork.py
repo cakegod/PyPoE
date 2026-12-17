@@ -16,6 +16,7 @@ from PyPoE.export.context import DataContext
 from PyPoE.export.draft import ItemKey
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.installation import matching_steam_client
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.game.source.fetch import FetchGame
@@ -429,7 +430,10 @@ def stage_assets(
         site = api.site
         context = DataContext(str(root), Language("English"), patch, game=site.game)
         context.file_system = CdnFileSystem(
-            root, Path(temp), FetchGame(site.game).cdn_url(patch) if allow_download else None
+            root,
+            Path(temp),
+            FetchGame(site.game).cdn_url(patch) if allow_download else None,
+            fallback=matching_steam_client(root, site.game, digest),
         )
         texts = [(p.title, p.text) for p in pages]
         files, issues = _stage(

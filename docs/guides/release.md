@@ -192,7 +192,9 @@ pypoe wiki compare --game 1 --live --patch BUILD --topic artwork --draft masteri
 
 A mapping is a JSON object such as
 `{"Example.png": "Art/2DItems/Example.dds"}`. Use a real indexed texture.
-`--allow-download` can fetch missing bundles from the matching game CDN.
+PyPoE also looks for missing artwork bundles in local Steam libraries. It
+only uses an installation whose index matches the selected build's SHA-256.
+`--allow-download` can fetch remaining bundles from the matching game CDN.
 `--check-existing` compares pixels for manual review. The report stores
 source details in `artwork/plan.json` and local PNGs under `artwork/images/`.
 

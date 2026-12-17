@@ -16,7 +16,7 @@ from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.release.review import Decision, Review
 from PyPoE.wiki.release.selection import Selection
-from PyPoE.wiki.release.shared_icons import apply_choice, shared_icons
+from PyPoE.wiki.release.shared_icons import shared_icons
 from PyPoE.wiki.sites import SITES
 
 _Count = Annotated[int, msgspec.Meta(ge=0)]
@@ -128,11 +128,6 @@ def _selection(
                 line = stream.readline()
                 if sha256(line).hexdigest() != record.sha256:
                     raise ValueError("A reviewed change no longer matches the comparison.")
-                if icons:
-                    line = (
-                        json.dumps(apply_choice(strict_json.loads(line), icons), ensure_ascii=False)
-                        + "\n"
-                    ).encode()
                 yield line
 
     scope = SCOPES.get(report.get("scope"))
@@ -140,7 +135,11 @@ def _selection(
     if not topics <= set(report["topics"]) or (scope and topics != {scope.topic}):
         raise ValueError("Changes outside the reviewed scope.")
     selection = Selection.parse(
-        lines(), topics, create=report.get("create") is True, site=SITES[report["game"]]
+        lines(),
+        topics,
+        create=report.get("create") is True,
+        site=SITES[report["game"]],
+        icons=icons,
     )
     for (title, edit), row in zip(selection.pending.items(), rows, strict=True):
         if (
@@ -179,21 +178,12 @@ def approve(
 ) -> Approval:
     """Persist hashes only. The comparison remains the human-readable evidence."""
     root = review.directory.resolve()
-    wanted = set(chosen)
-    if (
-        not review.completed
-        or not wanted
-        or not wanted.issubset(review.changes)
-        or not all(d.selectable for d in wanted)
-    ):
-        raise ValueError("Choose eligible changes from one completed comparison.")
+    wanted = review.selected(chosen)
     context = _context(root, review.report)
     icons = icons or {}
     if set(icons) != shared_icons(wanted).keys():
         raise ValueError("Choose one name per shared inventory icon before approval.")
-    rows = tuple(
-        _Mark(d.offset, d.topic, d.title, d.digest.hex()) for d in review.changes if d in wanted
-    )
+    rows = tuple(_Mark(d.offset, d.topic, d.title, d.digest.hex()) for d in wanted)
     selection = _selection(root, review.report, rows, icons)
     report = (root / "report.json").read_bytes()
     if msgspec.json.encode(strict_json.loads(report), order="sorted") != msgspec.json.encode(

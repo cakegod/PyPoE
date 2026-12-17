@@ -8,12 +8,12 @@ from hashlib import sha256
 from pathlib import Path
 from typing import BinaryIO
 
-import msgspec
 from mwparserfromhell import parse
 
 from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
+from PyPoE.wiki.release import PROBLEMS
 from PyPoE.wiki.release.selection import (
     ARTICLE_TOPICS,
     WRITE_TOPICS,
@@ -22,8 +22,8 @@ from PyPoE.wiki.release.selection import (
     Upload,
     unique_uploads,
 )
-from PyPoE.wiki.release.shared_icons import apply_choice, is_shared_icon, shared_icons
-from PyPoE.wiki.sites import SITES
+from PyPoE.wiki.release.shared_icons import is_shared_icon, shared_icons
+from PyPoE.wiki.sites import SITES, Site
 
 
 class PublicationStatus(StrEnum):
@@ -45,20 +45,7 @@ VERIFIED_STATUSES = frozenset(
     }
 )
 
-_REVIEW_ROWS = {
-    "artwork",
-    "artwork_needed",
-    "create",
-    "update",
-    "review",
-    "error",
-    "conflict",
-    "blocked",
-    "todo",
-    "missing",
-    "unmatched",
-    "pending",
-}
+_REVIEW_ROWS = PROBLEMS | {"artwork", "create", "update"}
 
 
 def valid_counts(counts: object) -> bool:
@@ -185,6 +172,11 @@ class SavedSelection:
     creates: int
     artwork_only: int = 0
 
+    @classmethod
+    def from_marks(cls, path: Path, digest: str, marked: Collection[Decision]) -> "SavedSelection":
+        counts = Counter(row.status for row in marked)
+        return cls(path, digest, counts["Update"], counts["Create"], counts["Artwork"])
+
     @property
     def count(self) -> int:
         return self.updates + self.creates + self.artwork_only
@@ -216,7 +208,7 @@ class Review:
         from PyPoE.wiki.artwork import load_plan
         from PyPoE.wiki.assets import file_name
 
-        site = SITES[self.report.get("game", 2)]
+        site = self.site
         plan, digest = load_plan(folder, site)
         self.image_folder = folder
         if saved:
@@ -411,29 +403,36 @@ class Review:
                     f.sha256 in icons and is_shared_icon(decision.topic, f.name)
                     for f in decision.uploads
                 ):
-                    row = apply_choice(strict_json.loads(decision.line(source)), icons)
-                    status = (
-                        "Update"
-                        if row["page_id"] and row["before"] != row["after"]
-                        else decision.status
+                    plan = PlanRow.read(strict_json.loads(decision.line(source)), self.site).choose(
+                        icons
                     )
                     decision = replace(
                         decision,
-                        status=status,
-                        uploads=Upload.for_article(row),
-                        shared_icon=row["shared_icon"],
+                        status=plan.status,
+                        uploads=plan.uploads,
+                        shared_icon=plan.shared_icon,
                     )
                 resolved.append(decision)
         unique_uploads(f for d in resolved for f in d.uploads)
         return resolved
 
-    def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
-        """Save restorable marks. Authorization is a separate, explicit operation."""
+    @property
+    def site(self) -> Site:
+        return SITES[self.report.get("game", 2)]
+
+    def selected(self, chosen: Collection[Decision]) -> list[Decision]:
+        """Validate marks and keep the plan's order for both saving and approval."""
         if not self.completed or self.report.get("mode") != "preview":
             raise ValueError("Choose a completed preview before saving changes.")
         wanted = set(chosen)
-        if not wanted or not wanted.issubset(self.changes) or not all(d.selectable for d in wanted):
+        rows = [d for d in self.changes if d in wanted and d.selectable]
+        if not rows or len(rows) != len(wanted):
             raise ValueError("Choose changes from this comparison.")
+        return rows
+
+    def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
+        """Save restorable marks. Authorization is a separate, explicit operation."""
+        wanted = self.selected(chosen)
         file = self.directory / "reviewed.jsonl"
         n = 1
         while file.exists() or file.is_symlink():
@@ -442,25 +441,12 @@ class Review:
         plan = self.directory / "plan.jsonl"
         with atomic_output(file, overwrite=False) as temporary:
             with plan.open("rb") as source, temporary.open("wb") as target:
-                for decision in self.changes:
-                    if decision in wanted:
-                        target.write(decision.line(source))
+                for decision in wanted:
+                    target.write(decision.line(source))
             selection = Selection.read(
-                temporary,
-                {d.topic for d in wanted},
-                create=True,
-                site=SITES[self.report.get("game", 2)],
+                temporary, {d.topic for d in wanted}, create=True, site=self.site
             )
-        creates = sum(
-            not edit.page_id and edit.topic != "artwork" for edit in selection.pending.values()
-        )
-        return SavedSelection(
-            file,
-            selection.digest,
-            selection.edit_count - creates,
-            creates,
-            len(wanted) - selection.edit_count,
-        )
+        return SavedSelection.from_marks(file, selection.digest, wanted)
 
     def _records(self, name: str) -> Iterator[tuple[Decision, dict]]:
         path = self.directory / name
@@ -469,50 +455,49 @@ class Review:
                 offset = 0
                 for line in stream:
                     row = strict_json.loads(line)
-                    status = "" if name == "plan.jsonl" else row["status"]
-                    if not isinstance(row["title"], str) or not isinstance(status, str):
-                        raise ValueError("Expected a page title and a decision.")
-                    entry = Decision(
-                        row["title"],
-                        status,
-                        path,
-                        offset,
-                        str(row.get("topic", "")),
-                        sha256(line).digest(),
-                        bool(row.get("diff")),
-                        reason_code=row.get("reason_code", ""),
-                    )
-                    if name == "plan.jsonl":
-                        entry = self._proposal(entry, row)
+                    title, topic = row["title"], row.get("topic", "")
+                    digest = sha256(line).digest()
+                    if not isinstance(title, str):
+                        raise ValueError("Expected a page title.")
+                    if name != "plan.jsonl":
+                        status = row["status"]
+                        if not isinstance(status, str):
+                            raise ValueError("Expected a decision.")
+                        entry = Decision(
+                            title,
+                            status,
+                            path,
+                            offset,
+                            str(topic),
+                            digest,
+                            bool(row.get("diff")),
+                            reason_code=row.get("reason_code", ""),
+                        )
+                    elif (
+                        not self.report
+                        and isinstance(row.get("before"), str)
+                        and isinstance(row.get("after"), str)
+                    ):
+                        # A stopped comparison can show a diff, never a writable topic.
+                        entry = Decision(title, "Incomplete", path, offset, "", digest)
+                    else:
+                        plan = PlanRow.read(row, self.site)
+                        entry = Decision(
+                            title,
+                            plan.status,
+                            path,
+                            offset,
+                            plan.topic,
+                            digest,
+                            uploads=plan.uploads,
+                            artwork_notes=plan.artwork_notes,
+                            shared_icon=plan.shared_icon,
+                            reuse_icon=plan.reuse_icon,
+                        )
                     yield entry, row
                     offset += len(line)
         except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
             self.errors.append(f"Could not finish {name}. {exc}")
-
-    def _proposal(self, entry: Decision, row: dict) -> Decision:
-        # A stopped comparison may leave readable text without the metadata
-        # required to propose an edit. Keep the diff, never a writable topic.
-        if (
-            not self.report
-            and isinstance(row.get("before"), str)
-            and isinstance(row.get("after"), str)
-        ):
-            return replace(entry, topic="", status="Incomplete")
-        plan = msgspec.convert(row, type=PlanRow)
-        uploads = Upload.for_article(row, self.report.get("game", 2))
-        if "shared_icon" in row and not any(f.name == row["shared_icon"] for f in uploads):
-            raise ValueError("Invalid shared inventory icon")
-        status = "Update" if plan.page_id else "Create"
-        if uploads and plan.before == plan.after:
-            status = "Artwork"
-        return replace(
-            entry,
-            status=status,
-            uploads=uploads,
-            artwork_notes=plan.artwork_notes,
-            shared_icon=row.get("shared_icon", ""),
-            reuse_icon=Upload.reused_icon(row),
-        )
 
     def _coverage(self) -> None:
         """Show recorded outcomes only. A pending check overrides a saved revision."""

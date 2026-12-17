@@ -1805,13 +1805,13 @@ def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
     assert main_cli(request.argv) == 0
     assert wiki.upload_png.call_count == 1 and wiki.events[1] == ("upload", target)
     assert len(wiki.writes) == selection.edit_count
-    from PyPoE.wiki.release.shared_icons import apply_choice
+    from PyPoE.wiki.release.selection import PlanRow
+    from PyPoE.wiki.sites import POE2
 
     for line in original.splitlines():
-        row = apply_choice(json.loads(line), choices)
-        title = row["title"]
-        assert wiki.pages[title].text == row["after"]
-        assert article_fields(row["after"]).get("inventory_icon", title) == stem
+        row = PlanRow.read(json.loads(line), POE2).choose(choices)
+        assert wiki.pages[row.title].text == row.after
+        assert article_fields(row.after).get("inventory_icon", row.title) == stem
     results = Review.read(request.directory, mode="publish").publication_results(changes)
     assert all(f"Verified · {target}" in r.outcome for r in results)
     assert publish_approval(saved) == 0
@@ -1861,7 +1861,7 @@ def test_shared_icon_eligibility_checks_topic_and_filename():
     assert not is_shared_icon("items", None)
 
 
-@pytest.mark.parametrize("shared_icon", [None, 3, "Bad.png"])
+@pytest.mark.parametrize("shared_icon", [None, 3, "", "Bad.png"])
 def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(tmp_path, shared_icon):
     from PyPoE.wiki.release.selection import Selection
 

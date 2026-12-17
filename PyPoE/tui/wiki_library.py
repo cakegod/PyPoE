@@ -469,15 +469,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         if path is None:
             return review, set(), None
         marked, digest = review.restore(path)
-        creates = sum(row.status == "Create" for row in marked)
-        artwork_only = sum(row.status == "Artwork" for row in marked)
-        return (
-            review,
-            marked,
-            SavedSelection(
-                path, digest, len(marked) - creates - artwork_only, creates, artwork_only
-            ),
-        )
+        return review, marked, SavedSelection.from_marks(path, digest, marked)
 
     def show_review(
         self, review: Review, marked: set[Decision], saved: SavedSelection | None

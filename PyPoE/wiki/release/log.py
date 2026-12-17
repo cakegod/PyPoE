@@ -4,17 +4,19 @@ import json
 import os
 from collections import Counter, defaultdict
 from contextlib import ExitStack, closing
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO
+
+import msgspec
 
 from PyPoE import __version__
 from PyPoE.export.draft import Draft
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.api import Snapshot, WikiAPI
-from PyPoE.wiki.release import new_run_name, run_name
-from PyPoE.wiki.release.selection import Upload
+from PyPoE.wiki.release import PROBLEMS, new_run_name, run_name
+from PyPoE.wiki.release.selection import PlanRow, Upload
 from PyPoE.wiki.release.state import Baseline
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
@@ -128,17 +130,7 @@ class ReleaseLog(ExitStack):
         if reason:
             row["reason"] = reason
         _append(self.coverage, row)
-        if status in {
-            "error",
-            "conflict",
-            "review",
-            "missing",
-            "todo",
-            "blocked",
-            "unmatched",
-            "artwork_needed",
-            "pending",
-        }:
+        if status in PROBLEMS:
             if reason:
                 cause = reason.splitlines()[0].split(": ", 1)[0]
                 self.causes[cause] += 1
@@ -201,32 +193,24 @@ class ReleaseLog(ExitStack):
                 revision=base.revision,
             )
             return False
-        _append(
-            self.plan,
-            {
-                "topic": change.topic,
-                **({"site": self.site.api} if self.site != POE2 else {}),
-                "title": base.title,
-                **(
-                    {"source_title": change.source.title}
-                    if change.source and change.source.title != base.title
-                    else {}
-                ),
-                **({"identity": change.source.identity[1]} if change.source else {}),
-                "page_id": base.page_id,
-                "revision": base.revision,
-                "before": base.text,
-                "after": change.text,
-                **(
-                    {"uploads": [asdict(file) for file in change.uploads]} if change.uploads else {}
-                ),
-                **({"reuse_icon": asdict(change.reuse_icon)} if change.reuse_icon else {}),
-                **({"shared_icon": change.shared_icon} if change.shared_icon else {}),
-                **({"artwork_notes": change.artwork_notes} if change.artwork_notes else {}),
-            },
+        source = change.source
+        plan = PlanRow(
+            topic=change.topic,
+            site=self.site.api,
+            title=base.title,
+            source_title=source.title if source and source.title != base.title else "",
+            identity=source.identity[1] if source else "",
+            page_id=base.page_id,
+            revision=base.revision,
+            before=base.text,
+            after=change.text,
+            uploads=change.uploads,
+            reuse_icon=change.reuse_icon,
+            shared_icon=change.shared_icon,
+            artwork_notes=change.artwork_notes,
         )
-        status = "artwork" if not change.edits_text else "create" if base.missing else "update"
-        self.note(change.topic, status, base.title, revision=base.revision)
+        _append(self.plan, msgspec.to_builtins(plan))
+        self.note(change.topic, plan.status.lower(), base.title, revision=base.revision)
         return True
 
     def record(self, entry: dict) -> None:

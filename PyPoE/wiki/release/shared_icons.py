@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING
 
-from PyPoE.export.catalog import ARTWORK_TOPICS
+import msgspec
+
 from PyPoE.wiki.assets import file_name
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.card_art import asset_stem
@@ -39,12 +39,14 @@ def icon_filename(value: str) -> str:
     return file_name(stem + SUFFIX)
 
 
-def link_icon(text: str, filename: str) -> str:
+def link_icon(text: str, filename: str, *, original: str = "") -> str:
     """Apply just the reviewed link to a freshly generated article."""
     if icon_filename(filename) != filename:
         raise ValueError("Invalid shared inventory icon name.")
     article = ArticleTemplate.read(text)
     fields = article.fields
+    if original and file_name(asset_stem(fields.get("name", "")) + SUFFIX) != original:
+        raise ValueError(f"Cannot change the default icon {original!r}.")
     stem = filename.removesuffix(SUFFIX)
     if "inventory_icon" in fields:
         if fields["inventory_icon"] != stem:
@@ -68,8 +70,7 @@ def shared_icons(rows: Iterable[Decision]) -> dict[str, tuple[str, ...]]:
     return {digest: tuple(sorted(names)) for digest, names in groups.items() if len(names) > 1}
 
 
-@dataclass(frozen=True, slots=True)
-class Upload:
+class Upload(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     """Pin the reviewed client PNG and the wiki checksum used to verify it."""
 
     name: str
@@ -85,33 +86,6 @@ class Upload:
         ):
             raise ValueError(f"Invalid reviewed artwork for {self.name!r}")
 
-    @classmethod
-    def for_article(cls, row: dict, game: int = 2) -> tuple[Upload, ...]:
-        files = row.get("uploads", [])
-        if not isinstance(files, list) or (
-            files and row["topic"] not in ARTWORK_TOPICS[game] | {"artwork"}
-        ):
-            raise ValueError("Unexpected article artwork")
-        uploads = tuple(cls(**file) for file in files)
-        if len({file.name for file in uploads}) != len(uploads):
-            raise ValueError("Duplicate artwork on one article")
-        return uploads
-
-    @classmethod
-    def reused_icon(cls, row: dict) -> Upload | None:
-        """An existing wiki file is a checked dependency, never an approved upload."""
-        if "reuse_icon" not in row:
-            return None
-        file = cls(**row["reuse_icon"])
-        if (
-            not is_shared_icon(row["topic"], file.name)
-            or icon_filename(file.name) != file.name
-            or "shared_icon" in row
-            or any(other.name == file.name for other in cls.for_article(row))
-        ):
-            raise ValueError("Invalid shared icon reference")
-        return file
-
 
 def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
     """Two articles may need the same file. They must agree on its bytes."""
@@ -120,28 +94,3 @@ def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
         if result.setdefault(file.name, file) != file:
             raise ValueError(f"Conflicting artwork for {file.name}")
     return result
-
-
-def apply_choice(row: dict, choices: dict[str, str]) -> dict:
-    """Keep the original plan intact. Pin both the new article and the upload in the review."""
-    if row["topic"] not in SHARED_ICON_TOPICS:
-        return row
-    files = Upload.for_article(row)
-    selected = [
-        file for file in files if file.sha256 in choices and is_shared_icon(row["topic"], file.name)
-    ]
-    if not selected:
-        return row
-    if len(selected) != 1:
-        raise ValueError(f"Ambiguous shared icon for {row['title']}.")
-    file = selected[0]
-    target = choices[file.sha256]
-    fields = ArticleTemplate.read(row["after"]).fields
-    if file_name(asset_stem(fields.get("name", "")) + SUFFIX) != file.name:
-        raise ValueError(f"Cannot change the default icon for {row['title']}.")
-    return {
-        **row,
-        "shared_icon": target,
-        "after": link_icon(row["after"], target),
-        "uploads": [asdict(replace(f, name=target) if f == file else f) for f in files],
-    }

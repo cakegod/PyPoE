@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from PyPoE.export.context import DataContext
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatRecord, IndexResult, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.columns import Column, positive, project
@@ -126,3 +127,29 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser):
     assert not fields
     assert parser._cleared(fields) == {"required_strength"}
     assert parser.page_issues == ["Missing client value for spirit"]
+
+
+def test_localized_gem_variant_uses_its_english_effect_for_art(parser, monkeypatch):
+    class Effect(dict):
+        rowid = 1
+
+    parser.lang = Language("French")
+    parser.parsed_args = BuilderOptions(english_file_link=True)
+    parser.english_reader = {"GemEffects.dat64": [{"Name": "Other"}, {"Name": "Variant"}]}
+    gem = {
+        "IsVaalVariant": False,
+        "VaalVariant_" + parser.schema.base_item: None,
+        "GemEffects": [Effect(Name="Variante", GrantedEffect={"Id": "Skill"})],
+    }
+    item = SimpleNamespace(rowid=0)
+    monkeypatch.setattr(parser, "_index_for", lambda *_: {0: [gem]})
+    monkeypatch.setattr(parser, "_gem_effect", lambda *_: True)
+    monkeypatch.setattr(parser, "_process_name_conflicts", lambda fields, *_: fields["name"])
+    [variant] = parser._type_gem({"name": "Variante", "base_item_id": "Gem"}, item)
+    assert (
+        parser._inventory_icon_name(
+            variant, item, "Active Skill Gem", "Variante", parser.parsed_args
+        )
+        == "Variant"
+    )
+    assert variant["name"] == "Variante"

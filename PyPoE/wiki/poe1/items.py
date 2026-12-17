@@ -83,13 +83,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
     _titles = TITLES
     _exclusions = EXCLUSIONS
 
-    _LANG = {
-        "English": {
-            "of": "%s of %s",
-            "descent": "Descent",
-        },
-    }
-
     _PLACEHOLDER_IMAGES = {"Art/2DItems/Hideout/HideoutPlaceholder.dds"}
 
     def _tattoo(self, infobox: dict, base_item_type):
@@ -577,75 +570,43 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         "BrequelGraft": (_type_graft,),
     }
 
-    def _conflict_none(self, infobox, base_item_type, rr, language):
-        """A known class needs no rename; do not report a missing handler."""
+    def _disambiguate(self, kind, fields, item, reader):
+        name = item["Name"]
+        if kind in {
+            "MapFragment",
+            "DivinationCard",
+            "LabyrinthMapItem",
+            "MiscMapItem",
+            "DelveStackableSocketableCurrency",
+            "AtlasRegionUpgradeItem",
+            "IncubatorStackable",
+            "Breachstone",
+        }:
+            return name
+        if kind == "Tincture" and item.rowid in reader["Tinctures.dat64"].index["BaseItem"]:
+            return name
+        if kind != "QuestItem":
+            return None
 
-    def _conflict_name(self, infobox, base_item_type, rr, language):
-        return base_item_type["Name"]
-
-    def _conflict_quest_items(self, infobox, base_item_type, rr, language):
-        qid = game_id(base_item_type).replace("Metadata/Items/QuestItems/", "")
-        match = re.match(r"(?:SkillBooks|Act[0-9]+)/Book-(?P<id>.*)", qid)
-        if match:
-            qid = match.group("id")
-            ver = re.findall(r"v[0-9]$", qid)
-            # Only need one of the skill books from "choice" quests
-            if ver:
-                if ver[0] != "v0":
-                    return
-                qid = qid.replace(ver[0], "")
-
+        path = game_id(item).removeprefix("Metadata/Items/QuestItems/")
+        if book := re.fullmatch(r"(?:SkillBooks|Act[0-9]+)/Book-(.+)", path):
+            quest = book[1]
+            # Choice quests have multiple books. Keep just the first one.
+            if re.search(r"v[1-9]$", quest):
+                return None
+            quest = quest.removesuffix("v0")
             try:
-                return base_item_type["Name"] + " (%s)" % rr["Quest.dat64"].index["Id"][qid]["Name"]
+                return f"{name} ({reader['Quest.dat64'].index['Id'][quest]['Name']})"
             except KeyError:
-                console("Quest %s not found" % qid, msg=Msg.warning)
-        else:
-            # Descent skill books
-            match = re.match(r"SkillBooks/Descent2_(?P<id>[0-9]+)", qid)
-            if match:
-                return base_item_type["Name"] + " (%s %s)" % (
-                    self._LANG[language]["descent"],
-                    match.group("id"),
-                )
-            else:
-                # Bandit respec
-                match = re.match(r"SkillBooks/BanditRespec(?P<id>.+)", qid)
-                if match:
-                    return base_item_type["Name"] + " (%s)" % match.group("id")
-                else:
-                    match = re.match(
-                        r"Metadata/Items/QuestItems/Act7/Firefly(?P<id>[0-9]+)$",
-                        game_id(base_item_type),
-                    )
-                    if match:
-                        pageid = "%s (%s)" % (
-                            base_item_type["Name"],
-                            self._LANG[language]["of"] % (match.group("id"), 7),
-                        )
-                        infobox["inventory_icon"] = pageid
-                        return pageid
-
-        return
-
-    def _conflict_tincture(self, infobox, base_item_type, rr, language):
-        if base_item_type.rowid in rr["Tinctures.dat64"].index["BaseItem"]:
-            return base_item_type["Name"]
-
-    _conflict_resolver_map = {
-        "Active Skill Gem": _conflict_none,
-        "QuestItem": _conflict_quest_items,
-        "MapFragment": _conflict_name,
-        "DivinationCard": _conflict_name,
-        "LabyrinthMapItem": _conflict_name,
-        "MiscMapItem": _conflict_name,
-        "DelveSocketableCurrency": _conflict_none,
-        "DelveStackableSocketableCurrency": _conflict_name,
-        "AtlasRegionUpgradeItem": _conflict_name,
-        "Incubator": _conflict_none,
-        "IncubatorStackable": _conflict_name,
-        "Breachstone": _conflict_name,
-        "Tincture": _conflict_tincture,
-    }
+                console(f"Quest {quest} not found", msg=Msg.warning)
+        if descent := re.match(r"SkillBooks/Descent2_([0-9]+)", path):
+            return f"{name} (Descent {descent[1]})"
+        if bandit := re.match(r"SkillBooks/BanditRespec(.+)", path):
+            return f"{name} ({bandit[1]})"
+        if firefly := re.fullmatch(r"Act7/Firefly([1-7])", path):
+            fields["inventory_icon"] = f"{name} ({firefly[1]} of 7)"
+            return fields["inventory_icon"]
+        return None
 
     def _flavour_text(self, text: str) -> str:
         return "<br>".join(self._format_description_tags(text).splitlines())

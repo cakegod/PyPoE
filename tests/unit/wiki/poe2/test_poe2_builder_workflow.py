@@ -186,6 +186,26 @@ def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, engl
     assert (tmp_path / "img" / f"{icon} inventory icon.md5sum").is_file()
 
 
+@pytest.mark.parametrize(
+    ("override", "expected"),
+    [({}, "Staff"), ({"name": "Wand"}, "Wand"), ({"icon": "Star"}, "Star")],
+)
+def test_english_art_never_renames_localized_items(item_data, override, expected):
+    source, args = next(release_jobs()).open(item_data)
+    source.lang = Language("French")
+    item = item_data.rr[source.table_name][0]
+    item["Name"] = "Bâton"
+    source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
+    source._titles = ItemTitles(
+        suffixes={},
+        names={"English": {item["Id"]: override["name"]}} if "name" in override else {},
+        icons={item["Id"]: override["icon"]} if "icon" in override else {},
+    )
+    [page] = source.export(args, [item])
+    assert page.fields and page.fields["name"] == page.title == "Bâton"
+    assert page.fields["inventory_icon"] == expected
+
+
 def test_standalone_uniques_needs_no_game_data(exporter_cli):
     result = exporter_cli("unique", "export", "Widowhail")
     assert result.returncode == 0, result.stdout + result.stderr

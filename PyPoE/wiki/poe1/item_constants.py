@@ -1,15 +1,20 @@
 """PoE 1 exceptions for item selection and wiki titles."""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 
 from PyPoE.wiki.items import (
+    HEIST_TEST_ITEMS,
     LEGACY_MAP_FRAGMENTS,
     ItemTitles,
-    heist_test_items,
     named_items,
     numbered_items,
 )
 from PyPoE.wiki.selection import ItemExclusions
+
+_ITEM_EFFECT = "MicrotransactionItemEffects/Microtransaction"
+_SKILL_EFFECT = "MicrotransactionSkillEffects/Microtransaction"
+_CHARACTER_EFFECT = "MicrotransactionCharacterEffects/Microtransaction"
+
 
 _PANTHEON_PAGES = {
     f"Metadata/Items/PantheonSouls/PantheonSoul{god}Upgrade{tier}": f"Captured Soul ({name} upgrade {tier} of 3)"
@@ -134,38 +139,33 @@ _SUFFIXES = {
             )
             for part in range(1, total + 1)
         },
-        # Cosmetic items
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionIronMaiden": " (helmet skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionInfernalAxe": " (weapon skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionColossusSword": "",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLegionBoots": " (boots skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionLegionGloves": " (gloves skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionScholarBoots": " (boots skin)",
+        # Cosmetic item suffixes. The effect ID and the target slot are independent.
+        **{
+            key: f" ({slot} skin)"
+            for slot, effects in {
+                "helmet": "IronMaiden CrusaderHelmet DemigodsImmortality DemigodsTriumph ConquestHelmet",
+                "weapon": "InfernalAxe DemigodsAuthority",
+                "boots": "LegionBoots ScholarBoots CrusaderBoots DemigodsStride WarlockBoots",
+                "gloves": "LegionGloves CrusaderGloves DemigodsTouch WarlockGloves",
+                "shield": "DemigodsBeacon",
+                "belt": "DemigodsBounty",
+                "armour": "DemigodsDominance",
+                "ring": "DemigodsEye",
+                "amulet": "DemigodsPresence",
+            }.items()
+            for key in named_items(_ITEM_EFFECT, effects)
+        },
+        **dict.fromkeys(
+            named_items(_ITEM_EFFECT, "HoodedCloak ArcaneCloak"), " (armour attachment)"
+        ),
+        f"Metadata/Items/{_ITEM_EFFECT}ColossusSword": "",
         "Metadata/Items/Pets/DemonLion": " (pet)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionHoodedCloak": " (armour attachment)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionArcaneCloak": " (armour attachment)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCrusaderHelmet": " (helmet skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCrusaderBoots": " (boots skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionCrusaderGloves": " (gloves skin)",
         "Metadata/Items/MicrotransactionCurrency/StashTab": " (consumable item)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsAuthority": " (weapon skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsBeacon": " (shield skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsBounty": " (belt skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsDominance": " (armour skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsEye": " (ring skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsImmortality": " (helmet skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsPresence": " (amulet skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsStride": " (boots skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsTouch": " (gloves skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionDemigodsTriumph": " (helmet skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWarlockGloves": " (gloves skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionWarlockBoots": " (boots skin)",
-        "Metadata/Items/MicrotransactionItemEffects/MicrotransactionConquestHelmet": " (helmet skin)",
         # Quest items
-        "Metadata/Items/QuestItems/GoldenPages/Page1": " (1 of 4)",
-        "Metadata/Items/QuestItems/GoldenPages/Page2": " (2 of 4)",
-        "Metadata/Items/QuestItems/GoldenPages/Page3": " (3 of 4)",
-        "Metadata/Items/QuestItems/GoldenPages/Page4": " (4 of 4)",
+        **{
+            f"Metadata/Items/QuestItems/GoldenPages/Page{page}": f" ({page} of 4)"
+            for page in range(1, 5)
+        },
         "Metadata/Items/QuestItems/Act7/KisharaStar": " (quest item)",
         "Metadata/Items/QuestItems/Act11/DominusKey": " (quest item)",
         "Metadata/Items/QuestItems/AllFlameLantern1": " (quest item)",
@@ -229,27 +229,12 @@ def _box_items(kind: str, suffix: str = "") -> Iterator[str]:
 
 
 def _map_quest_items(prefix: str) -> Iterator[str]:
-    for tier in range(1, 8):
-        yield f"Metadata/Items/QuestItems/{prefix}{tier}_1"
-    yield from numbered_items(f"QuestItems/{prefix}8_", (1, 2))
-    yield from numbered_items(f"QuestItems/{prefix}9_", (1, 2, 3))
-    yield from numbered_items(f"QuestItems/{prefix}10_", (1, 2, 3))
+    for tier, count in enumerate((1, 1, 1, 1, 1, 1, 1, 2, 3, 3), 1):
+        yield from numbered_items(f"QuestItems/{prefix}{tier}_", range(1, count + 1))
 
 
-def _scarabs(count: int, *kinds: str) -> Iterator[str]:
-    numbers = tuple(map(str, range(1, count + 1)))
-    return (f"Metadata/Items/Scarabs/Scarab{kind}{number}" for kind in kinds for number in numbers)
-
-
-_ITEM_EFFECT = "MicrotransactionItemEffects/Microtransaction"
-_SKILL_EFFECT = "MicrotransactionSkillEffects/Microtransaction"
-_CHARACTER_EFFECT = "MicrotransactionCharacterEffects/Microtransaction"
-
-
-def _tiered_effects(prefix: str, *effects: str, tiers: range = range(1, 4)) -> Iterator[str]:
-    """Expand each cosmetic effect in tier order, normally 1 through 3."""
-    for effect in effects:
-        yield from numbered_items(prefix + effect, tiers)
+def _scarabs(count: int, kinds: str) -> Iterable[str]:
+    return named_items("Scarabs/Scarab", kinds, tiers=range(1, count + 1))
 
 
 _IDS = frozenset(
@@ -319,7 +304,7 @@ _IDS = frozenset(
             """,
         ),
         *named_items(
-            "MicrotransactionItemEffects/Microtransaction",
+            _ITEM_EFFECT,
             """
             OmniscienceScalingBodyArmour OphidianCovenant OxidizedRustKingsWeapon
             PhantomWeaponEffect RustKingsWeapon SharkFinBackAttachment SiegeGreatbow
@@ -327,7 +312,7 @@ _IDS = frozenset(
             """,
         ),
         *named_items(
-            "MicrotransactionSkillEffects/Microtransaction",
+            _SKILL_EFFECT,
             """
             AlchemistPoisonousConcoctionEffect AuspiciousCycloneEffect
             AuspiciousFlameDashEffect AuspiciousToxicRainEffect OblivionGroundSlamEffect
@@ -356,14 +341,15 @@ _IDS = frozenset(
             MistCharacterEffect RedLanternCharacterEffect WinterDragonCharacterEffect
             """,
         ),
-        *_tiered_effects(
+        *named_items(
             _CHARACTER_EFFECT,
-            "CelestialTentaclesCharacterEffect",
-            "ImaginationCharacterEffect",
-            "LithomancersCharacterEffect",
-            "MercurialCharacterEffect",
+            """
+            CelestialTentaclesCharacterEffect ImaginationCharacterEffect
+            LithomancersCharacterEffect MercurialCharacterEffect
+            """,
+            tiers=range(1, 4),
         ),
-        *_tiered_effects(_CHARACTER_EFFECT, "MarakethCharacterEffectUpgrade", tiers=range(1, 7)),
+        *named_items(_CHARACTER_EFFECT, "MarakethCharacterEffectUpgrade", tiers=range(1, 7)),
         *named_items(
             _ITEM_EFFECT,
             """
@@ -395,18 +381,15 @@ _IDS = frozenset(
             WuqiWeaponEffect YellowWeapon
             """,
         ),
-        *_tiered_effects(
+        *named_items(
             _ITEM_EFFECT,
-            "BalefireOblivionWings",
-            "CathedralWings",
-            "GemlingSageWings",
-            "GlimmerwoodWings",
-            "OblivionBodyArmour",
-            "OrionWings",
-            "StalkerWingsUpgrade",
-            "ZenithBackAttachment",
+            """
+            BalefireOblivionWings CathedralWings GemlingSageWings GlimmerwoodWings
+            OblivionBodyArmour OrionWings StalkerWingsUpgrade ZenithBackAttachment
+            """,
+            tiers=range(1, 4),
         ),
-        *_tiered_effects(_ITEM_EFFECT, "SoulstealerWings", tiers=range(1, 5)),
+        *named_items(_ITEM_EFFECT, "SoulstealerWings", tiers=range(1, 5)),
         *named_items(
             _SKILL_EFFECT,
             """
@@ -418,9 +401,11 @@ _IDS = frozenset(
             StarfallRageVortexEffect StygianInfernalBlowEffect SurvivorsGoggles
             """,
         ),
-        *_tiered_effects(_SKILL_EFFECT, "CelestialAuraEffect", "CelestialNovaAuraEffect"),
-        *_tiered_effects(_SKILL_EFFECT, "AuraEffect", tiers=range(1, 5)),
-        *_tiered_effects(_SKILL_EFFECT, "StatueSummonSkeletons", tiers=range(2, 5)),
+        *named_items(
+            _SKILL_EFFECT, "CelestialAuraEffect CelestialNovaAuraEffect", tiers=range(1, 4)
+        ),
+        *named_items(_SKILL_EFFECT, "AuraEffect", tiers=range(1, 5)),
+        *named_items(_SKILL_EFFECT, "StatueSummonSkeletons", tiers=range(2, 5)),
         # Hideout decorations
         # Hideout totem test variants, not needed
         "Metadata/Items/Hideout/HideoutTotemPoleTest",
@@ -448,8 +433,7 @@ _IDS = frozenset(
         ),
         "Metadata/Items/Deepwater/DeepwaterAtlasEncounterCurrency",
         # Non-stackable resonators from before 3.8.0
-        *numbered_items("Delve/DelveSocketableCurrencyUpgrade", range(1, 5)),
-        *numbered_items("Delve/DelveSocketableCurrencyReroll", range(1, 5)),
+        *named_items("Delve/DelveSocketableCurrency", "Upgrade Reroll", tiers=range(1, 5)),
         # Non-stackable incubators from before 3.16.0
         *named_items(
             "Currency/CurrencyIncubation",
@@ -496,51 +480,26 @@ _IDS = frozenset(
         # Old scarabs (removed from the game in 3.24.0)
         *_scarabs(
             4,
-            "Breach",
-            "Maps",
-            "Uniques",
-            "Beasts",
-            "ShaperRares",
-            "ElderRares",
-            "Sulphite",
-            "DivinationCards",
-            "Torment",
-            "Strongbox",
-            "Harbinger",
-            "Perandus",
-            "Legion",
-            "Metamorph",
-            "Blight",
-            "Abyss",
+            """
+            Breach Maps Uniques Beasts ShaperRares ElderRares Sulphite DivinationCards
+            Torment Strongbox Harbinger Perandus Legion Metamorph Blight Abyss
+            """,
         ),
         # New scarabs (removed from the game in 3.30.0)
-        *_scarabs(3, "UniquesNew", "SulphiteNew", "DivinationCardsNew", "Harvest"),
+        *_scarabs(3, "UniquesNew SulphiteNew DivinationCardsNew Harvest"),
         *_scarabs(
             4,
-            "BeastsNew",
-            "InfluenceNew",
-            "TormentNew",
-            "HarbingerNew",
-            "Anarchy",
-            "Domination",
-            "Ritual",
-            "Incursion",
-            "Betrayal",
-            "Settlers",
-            "Mercenaries",
+            """
+            BeastsNew InfluenceNew TormentNew HarbingerNew Anarchy Domination Ritual
+            Incursion Betrayal Settlers Mercenaries
+            """,
         ),
         *_scarabs(
             5,
-            "MapsNew",
-            "StrongboxNew",
-            "Expedition",
-            "LegionNew",
-            "AbyssNew",
-            "Essence",
-            "Beyond",
-            "Ultimatum",
-            "Delirium",
-            "BlightNew",
+            """
+            MapsNew StrongboxNew Expedition LegionNew AbyssNew Essence Beyond Ultimatum
+            Delirium BlightNew
+            """,
         ),
         *_scarabs(6, "BreachNew"),
         *_scarabs(7, "Uber"),
@@ -567,19 +526,16 @@ _IDS = frozenset(
         *_map_quest_items("ShaperMemoryFragments/ShaperMemoryFragment"),
         *_map_quest_items("MapUpgrades/MapUpgradeTier"),
         "Metadata/Items/QuestItems/MapUpgrades/MapUpgradeTierTo16",
-        "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestFaustus1B",
-        "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestFaustus3",
-        "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestNenet1",
-        "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestNenet2",
-        "Metadata/Items/Heist/QuestItems/HeistFinalObjectiveQuestAdiyah3",
-        *numbered_items("Heist/QuestItems/HeistFinalObjectiveQuestKurai", range(2, 5)),
-        *named_items("Heist/QuestItems/HeistFinalObjectiveQuest", "Whakano3 Isla3"),
+        *named_items(
+            "Heist/QuestItems/HeistFinalObjectiveQuest",
+            "Faustus1B Faustus3 Nenet1 Nenet2 Adiyah3 Kurai2 Kurai3 Kurai4 Whakano3 Isla3",
+        ),
         *named_items("Heist/QuestContracts/HeistContractQuest", "Nenet1 NenetRepeatable"),
         "Metadata/Items/Masters/PirateTreasureKey",
         "Metadata/Items/QuestItems/AllFlameLanternDeepwater",
         # Misc
         *named_items("QuestItems/Labyrinth/Trinkets/", "VialOfPower BlackRoseOfAnarchy"),
-        *heist_test_items(),
+        *HEIST_TEST_ITEMS,
         "Metadata/Items/Weapons/OneHandWeapons/Daggers/EtherealBlade1",
         "Metadata/Items/Weapons/TwoHandWeapons/Bows/EtherealBow1",
         "Metadata/Items/Armours/BodyArmours/BodyStrTemp",

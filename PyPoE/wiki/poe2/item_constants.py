@@ -2,9 +2,9 @@
 
 from PyPoE.wiki.item_fields import COMMON_WEAPONS
 from PyPoE.wiki.items import (
+    HEIST_TEST_ITEMS,
     LEGACY_MAP_FRAGMENTS,
     ItemTitles,
-    heist_test_items,
     named_items,
     numbered_items,
 )
@@ -192,14 +192,15 @@ _SUFFIXES = {
         **{key: suffix for key, suffix, _ in _DEFAULT_ATTACKS if suffix is not None},
         # Support Gems
         **dict.fromkeys(
-            named_items("Gems/SupportGem", "ArcaneSurge Electrocute Fork Glaciation"),
+            named_items(
+                "Gems/SupportGem",
+                "ArcaneSurge Electrocute Fork Glaciation Bludgeon Maim Conduction",
+            ),
             " (support gem)",
         ),
-        **dict.fromkeys(named_items("Gem/SupportGem", "Hinder Impale"), " (support gem)"),
         **dict.fromkeys(
-            named_items("Gems/SupportGem", "Bludgeon Maim Conduction"), " (support gem)"
+            named_items("Gem/SupportGem", "Hinder Impale Volatility Incision"), " (support gem)"
         ),
-        **dict.fromkeys(named_items("Gem/SupportGem", "Volatility Incision"), " (support gem)"),
         "Metadata/Items/Gems/SupportGemUnleash": "",
         # Uncut Gems
         "Metadata/Items/Gems/SkillGemUncutQuest1": " (quest item)",
@@ -358,69 +359,46 @@ _PATTERNS = {
 
 _IDS = frozenset(
     {
-        # Skill Gems
-        "Metadata/Items/Gem/SkillGemAscendancyUnleash",  # because have the same skill_id as staff one
-        "Metadata/Items/Gem/SkillGemUnusable",
+        # Client IDs use both Gem/ and Gems/. AscendancyUnleash shares the staff skill ID.
+        *(key for key, _, excluded in _DEFAULT_ATTACKS if excluded),
+        *named_items(
+            "Gem/SkillGem",
+            """
+            AscendancyUnleash DetonateMinion ElementalSiphon Hydra IceFragments
+            PlayerDefaultSpearOffHand PlaytestAttack PlaytestSlam PlaytestSpell
+            PrimalAvatar UniqueDuskVigilTriggeredBlazingCluster Unusable
+            """,
+        ),
         *named_items(
             "Gems/SkillGem",
             """
-            SummonBeast SummonSpectre Wither CastOnDeath CastOnMeleeKill CastOnMeleeStun
-            CastWhenDamageTaken CastWhenStunned CastWhileChannelling DarkPact DemonMagus
+            CastCurseOnBlock CastOnDeath CastOnMeleeKill CastOnMeleeStun
+            CastWhenDamageTaken CastWhenStunned CastWhileChannelling CorpsewadeCorpseCloud
+            DarkPact DarkTempest DemonMagus Exsanguinate GraveCommand RunicTempering
+            Shroud SkeletalWarrior SoulCrystal Soulrend SpinningInferno SummonBeast
+            SummonMercenaryCompanion SummonSpectre Wither
             """,
         ),
-        "Metadata/Items/Gem/SkillGemDetonateMinion",
-        "Metadata/Items/Gem/SkillGemElementalSiphon",
-        "Metadata/Items/Gems/SkillGemExsanguinate",
-        "Metadata/Items/Gem/SkillGemHydra",
-        "Metadata/Items/Gems/SkillGemShroud",
-        "Metadata/Items/Gems/SkillGemSoulrend",
-        "Metadata/Items/Gems/SkillGemSpinningInferno",
-        "Metadata/Items/Gems/SkillGemSummonMercenaryCompanion",
-        "Metadata/Items/Gem/SkillGemPlaytestAttack",
-        "Metadata/Items/Gem/SkillGemPlaytestSpell",
-        "Metadata/Items/Gem/SkillGemPlaytestSlam",
-        "Metadata/Items/Gem/SkillGemPlayerDefaultSpearOffHand",
-        # Item granted versions
-        "Metadata/Items/Gems/SkillGemSkeletalWarrior",
-        "Metadata/Items/Gems/SkillGemCorpsewadeCorpseCloud",
-        "Metadata/Items/Gem/SkillGemUniqueDuskVigilTriggeredBlazingCluster",
-        "Metadata/Items/Gems/UniqueSkillGemHeraldOfAsh",
-        "Metadata/Items/Gems/UniqueSkillGemHeraldOfIce",
-        "Metadata/Items/Gems/UniqueSkillGemHeraldOfThunder",
-        "Metadata/Items/Gems/UniqueSkillGemWitheringPresence",
-        # New 0.3.0
-        "Metadata/Items/Gem/SkillGemIceFragments",
-        *named_items("Gems/SkillGem", "GraveCommand DarkTempest CastCurseOnBlock SoulCrystal"),
-        # New 0.4.0
-        "Metadata/Items/Gem/SkillGemPrimalAvatar",
-        "Metadata/Items/Gems/SkillGemRunicTempering",
-        # Unreleased weapon default attacks
-        *(key for key, _, excluded in _DEFAULT_ATTACKS if excluded),
-        # Support Gems
+        *named_items(
+            "Gems/UniqueSkillGem", "HeraldOfAsh HeraldOfIce HeraldOfThunder WitheringPresence"
+        ),
         *named_items(
             "Gems/SupportGem",
             """
-            ChanceToFreeze Fusillade FrozenVortex Infusion Invocation SpreadingFrost ShockSiphon
+            AftershockThree ChanceToFreeze Discombobulate FontofRage FrozenVortex
+            Fusillade Infusion Invocation OverabundanceThree PersistenceThree ShockSiphon
+            SpreadingFrost
+            """,
+        ),
+        *named_items(
+            "Gem/SupportGem",
+            """
+            AdhereThree AncestralCallThree AtzirisCommunion BloodintheEyes FlamePillar
+            GreatwoodTwo Grudge HideOfHelbrym Hoarfrost Nadir RicochetThree Soulbreaker
+            Undermine UnsteadyTempo
             """,
         ),
         "Metadata/Items/Gems/SupportEnervation",
-        *named_items("Gem/SupportGem", "Nadir Soulbreaker Undermine Hoarfrost"),
-        # New 0.3.0
-        *named_items("Gem/SupportGem", "AdhereThree AncestralCallThree"),
-        "Metadata/Items/Gems/SupportGemAftershockThree",
-        "Metadata/Items/Gems/SupportGemDiscombobulate",  # EA only
-        "Metadata/Items/Gem/SupportGemBloodintheEyes",  # EA only
-        *named_items("Gems/SupportGem", "OverabundanceThree PersistenceThree"),
-        "Metadata/Items/Gem/SupportGemGrudge",
-        "Metadata/Items/Gem/SupportGemUnsteadyTempo",  # Removed
-        # New 0.3.1
-        "Metadata/Items/Gem/SupportGemFlamePillar",
-        # New 0.4.0
-        *named_items("Gem/SupportGem", "HideOfHelbrym AtzirisCommunion"),
-        "Metadata/Items/Gem/SupportGemRicochetThree",  # EA only
-        "Metadata/Items/Gem/SupportGemGreatwoodTwo",  # Removed
-        "Metadata/Items/Gems/SupportGemFontofRage",  # Removed
-        # Uncut Gems
         # Amulets
         "Metadata/Items/Amulets/FourAmuletDelirium1",
         # Rings
@@ -480,9 +458,6 @@ _IDS = frozenset(
         # Maces
         "Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace11",
         *named_items("Weapons/TwoHandWeapons/TwoHandMaces/Four", "TwoHandMace11 TwoHandMace12"),
-        # Spears
-        # EA only, mod have 50% while item 100%
-        # "Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear12",
         # Fishing rods
         "Metadata/Items/Weapons/TwoHandWeapon/FishingRods/FishingRod1",
         # Currency items
@@ -504,12 +479,8 @@ _IDS = frozenset(
         ),
         "Metadata/Items/MapFragments/CurrencyHarvestBossKey",
         "Metadata/Items/Heist/HeistCoin",
-        "Metadata/Items/Currency/CurrencyHeistArmourEnchant",
-        "Metadata/Items/Currency/CurrencyHeistWeaponEnchant",
-        "Metadata/Items/AtlasExiles/AddModToRareCrusader",
-        "Metadata/Items/AtlasExiles/AddModToRareHunter",
-        "Metadata/Items/AtlasExiles/AddModToRareRedeemer",
-        "Metadata/Items/AtlasExiles/AddModToRareWarlord",
+        *named_items("Currency/CurrencyHeist", "ArmourEnchant WeaponEnchant"),
+        *named_items("AtlasExiles/AddModToRare", "Crusader Hunter Redeemer Warlord"),
         "Metadata/Items/AtlasExiles/ApplyInfluence",
         *named_items(
             "Currency/Currency",
@@ -541,19 +512,15 @@ _IDS = frozenset(
             for kind, last, _ in _ATLAS_BOOKS
             for number in range(2, last + 1)
         ),
-        # New in PoE2
-        "Metadata/Items/QuestItems/Gallows/Act3/BogWitchSkillBook",
-        "Metadata/Items/QuestItems/Gallows/Act1/FinnsPotion",
-        "Metadata/Items/QuestItems/Gallows/Act2/BurningHeart",
-        "Metadata/Items/QuestItems/Gallows/Act2/DjinnFlaskEmpty",
-        "Metadata/Items/QuestItems/Gallows/Act2/DjinnFlaskFull",
-        "Metadata/Items/QuestItems/Gallows/Act2/MaggotHusk",
-        # New 0.3.0
-        "Metadata/Items/QuestItems/Gallows/Interlude/QimarWaterVial_02",
-        "Metadata/Items/QuestItems/Gallows/Interlude/QimarWaterVial_03",
-        "Metadata/Items/QuestItems/Gallows/Act4/PrisonerRegeneratingLiver",
-        "Metadata/Items/QuestItems/Gallows/Act4/HalfDigestedSulphite",
-        "Metadata/Items/QuestItems/Gallows/Act4/ScourgeOfTheSkiesTalons",
+        *named_items(
+            "QuestItems/Gallows/",
+            """
+            Act1/FinnsPotion Act2/BurningHeart Act2/DjinnFlaskEmpty Act2/DjinnFlaskFull
+            Act2/MaggotHusk Act3/BogWitchSkillBook Act4/PrisonerRegeneratingLiver
+            Act4/HalfDigestedSulphite Act4/ScourgeOfTheSkiesTalons
+            Interlude/QimarWaterVial_02 Interlude/QimarWaterVial_03
+            """,
+        ),
         # Old from PoE1
         *named_items(
             "QuestItems/SkillBooks/",
@@ -576,7 +543,7 @@ _IDS = frozenset(
         *named_items("QuestItems/Gallows/Act3/", "VaalKeyGemMedium2 VaalKeyGemMedium3"),
         *numbered_items("QuestItems/Gallows/Act3/VaalKeyGem", range(2, 6)),
         # Old from PoE1
-        *heist_test_items(),
+        *HEIST_TEST_ITEMS,
         "Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/StormBladeOneHand",
         "Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/StormBladeTwoHand",
         "Metadata/Items/Weapons/OneHandWeapons/Daggers/EtherealBlade1",
@@ -601,10 +568,9 @@ DROP_LEVEL_BY_ID = {
     # Amulets
     "Metadata/Items/Amulets/FourAmulet8": 22,
     # Sceptres
-    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a": 24,
-    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b": 24,
-    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c": 24,
-    "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1": 24,
+    **dict.fromkeys(
+        named_items("Weapons/OneHandWeapons/Sceptres/FourSceptre", "6a 6b 6c Unique1"), 24
+    ),
 }
 
 REQUIRED_LEVEL_BY_ID = {
@@ -620,16 +586,3 @@ INHERENT_SKILL_LEVEL_CLASSES = (set(WEAPON_CLASSES) - {"Spear"}) | {"Sceptre", "
 # The effect table has rows above 20, but 0.3.0 caps inherent skill rolls at 20.
 INHERENT_SKILL_MAX_LEVEL = 20
 INHERENT_SKILL_FIXED_LEVELS = {"ShieldBlockPlayer", "ParryPlayer", "SpearThrowPlayer"}
-
-LANG = {
-    "English": {
-        "Low": "Low Tier",
-        "Mid": "Mid Tier",
-        "High": "High Tier",
-        "Uber": "Max Tier",
-        "decoration": "%s (%s %s decoration)",
-        "decoration_wounded": "%s (%s %s decoration, Wounded)",
-        "of": "%s of %s",
-        "descent": "Descent",
-    },
-}

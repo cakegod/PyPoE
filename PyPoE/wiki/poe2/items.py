@@ -39,7 +39,6 @@ from PyPoE.wiki.poe2.item_constants import (
     WEAPON_CLASSES,
 )
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
-from PyPoE.wiki.selection import ItemSchema
 
 
 def _visible_items(items, exclusions, *, exclude_gems: bool, inventory: bool = False):
@@ -123,7 +122,6 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
 class ItemsParser(ItemBuilder, SkillParserShared):
     _IGNORE_DROP_LEVEL_CLASSES = IGNORE_DROP_LEVEL_CLASSES
 
-    schema = ItemSchema(2, "ItemClass", "FlavourText", "Implicit_Mods", "ItemVisualIdentity")
     _keywords = staticmethod(parser.process_keywords)
     _titles = TITLES
     _exclusions = EXCLUSIONS

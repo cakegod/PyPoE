@@ -20,7 +20,7 @@ from PyPoE.wiki.images import SHADE_LUT, _shade_gem, decode_dds, flask_icon, res
 from PyPoE.wiki.items import ItemBuilder, equipment, poe1_component
 from PyPoE.wiki.poe1 import GEM_CLASSES, parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
-from PyPoE.wiki.selection import ItemSchema, Row
+from PyPoE.wiki.selection import Row
 
 GEM_OVERLAYS = {
     constants.GEM_STYLES.TRARTHAN: "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
@@ -85,9 +85,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         "InstanceLocalItem",
     )
 
-    schema = ItemSchema(
-        1, "ItemClassesKey", "FlavourTextKey", "Implicit_ModsKeys", "ItemVisualIdentityKey"
-    )
     _keywords = staticmethod(parser.process_keywords)
     _titles = TITLES
     _exclusions = EXCLUSIONS

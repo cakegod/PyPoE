@@ -1,8 +1,6 @@
 """Build PoE Wiki modifier pages from PoE 1 records."""
 
-from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import (
     Column,
     ColumnMap,
@@ -11,16 +9,13 @@ from PyPoE.wiki.columns import (
     joined_ids,
     name_of,
     positive,
-    project,
 )
-from PyPoE.wiki.game_id import data_title, game_id
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.mods import ModBuilder
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.selection import ModSelection
 
 
-class ModParser(ModSelection[ExporterResult], parser.BaseParser):
-    _merge_custom_translations = True
-
+class ModParser(ModBuilder, parser.BaseParser):
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),
         Column("Domain", "domain"),
@@ -45,54 +40,28 @@ class ModParser(ModSelection[ExporterResult], parser.BaseParser):
             fields[f"sell_price{slot}_amount"] = amount
         return fields
 
-    def export(self, parsed_args, mods):
-        pages = ExporterResult()
-        if not mods:
-            console("No modifiers found.", msg=Msg.warning)
-            return pages
+    def _effects(self, mod, record):
+        data = record.fields
+        effects = mod[self.schema.granted_effects]
+        buff_stats = self._grants(mod, data, [game_id(row["GrantedEffect"]) for row in effects])
+        # A zero local_display_ stat can still grant a skill.
+        stats, values = self._read_mod_stats(mod, buff_stats, include_display=True)
+        data["stat_text"] = "<br>".join(self._get_stats(stats, values, mod))
+        add_stat_ranges(data, stats, values)
+        for slot, effect in enumerate(effects, 1):
+            data[f"granted_effect{slot}_id"] = game_id(effect["GrantedEffect"])
+            data[f"granted_effect{slot}_level"] = effect["Level"]
 
-        console(f"Found {len(mods)} mods. Processing...")
-        prices = {}
-        for mod in mods:
-            data = project(mod, self._COPY_KEYS)
-            buff = mod["BuffTemplate"]
-            if buff and buff["BuffDefinitionsKey"]:
-                data["granted_buff_id"] = game_id(buff["BuffDefinitionsKey"])
-                data["granted_buff_value"] = buff["AuraRadius"]
-
-            effects = mod["GrantedEffectsPerLevelKeys"]
-            if effects:
-                data["granted_skill"] = joined_ids(effect["GrantedEffect"] for effect in effects)
-
-            # A zero local_display_ stat can still grant a skill.
-            stats, values = self._read_mod_stats(
-                mod, buff["StatsKey"] if buff else (), include_display=True
-            )
-            data["stat_text"] = "<br>".join(self._get_stats(stats, values, mod))
-            add_stat_ranges(data, stats, values)
-            for slot, effect in enumerate(effects, 1):
-                data[f"granted_effect{slot}_id"] = game_id(effect["GrantedEffect"])
-                data[f"granted_effect{slot}_level"] = effect["Level"]
-
-            add_weights(data, "spawn", mod["SpawnWeight_TagsKeys"], mod["SpawnWeight_Values"])
-            add_weights(
-                data, "generation", mod["GenerationWeight_TagsKeys"], mod["GenerationWeight_Values"]
-            )
-            mod_type = mod["ModTypeKey"]
-            if mod_type and mod_type["Name"] != "SellPriceIsWisdomFragment":
-                for price in mod_type["ModSellPriceTypesKeys"]:
-                    key = game_id(price)
-                    if key not in prices:
-                        prices[key] = self._sell_price(key)
-                    data.update(prices[key])
-
-            title = data_title("Modifier", game_id(mod))
-            pages.add_template(
-                1,
-                "mod",
-                data,
-                parsed_args,
-                title=title,
-                out_file=f"mod_{data['id']}.txt",
-            )
-        return pages
+    def _weights(self, mod, fields, prices):
+        super()._weights(mod, fields, prices)
+        data = fields
+        add_weights(
+            data, "generation", mod["GenerationWeight_TagsKeys"], mod["GenerationWeight_Values"]
+        )
+        mod_type = mod["ModTypeKey"]
+        if mod_type and mod_type["Name"] != "SellPriceIsWisdomFragment":
+            for price in mod_type["ModSellPriceTypesKeys"]:
+                key = game_id(price)
+                if key not in prices:
+                    prices[key] = self._sell_price(key)
+                data.update(prices[key])

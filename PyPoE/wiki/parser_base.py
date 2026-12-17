@@ -5,7 +5,6 @@ import re
 import warnings
 from collections.abc import Callable, Iterable, Mapping
 from hashlib import md5
-from operator import getitem
 from pathlib import Path
 from types import ModuleType
 from typing import ClassVar
@@ -31,8 +30,9 @@ from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import console
 from PyPoE.support.settings import config
 from PyPoE.wiki.description_tags import DescriptionTags
-from PyPoE.wiki.game_id import GameIdSource, game_id
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
+from PyPoE.wiki.model import GameAdapter
 from PyPoE.wiki.selection import Row
 
 # A stat's (min, max) value pair as read from a DAT row.
@@ -41,6 +41,15 @@ StatValues = tuple[int, int]
 _STAT_COLUMNS = tuple(
     (f"StatsKey{i}", f"Stat{i}", f"Stat{i}Min", f"Stat{i}Max") for i in MOD_STATS_RANGE
 )
+
+
+def mod_slots(mod: Row):
+    """Keep the physical ordinal, including holes, until the game validates its ranges."""
+    columns = mod.keys()
+    for i, (poe1, poe2, low, high) in enumerate(_STAT_COLUMNS, 1):
+        key = poe1 if poe1 in columns else poe2
+        if key in columns and low in columns:
+            yield i, key, mod[key], (mod[low], mod[high])
 
 
 def get_language() -> Language:
@@ -105,20 +114,13 @@ class ParserPrimitives:
         excluded_stats: Iterable[object] = (),
         *,
         include_display: bool = False,
-        read_stat: Callable[[Row, str], GameIdSource | None] = getitem,
     ) -> tuple[list[str], list[StatValues]]:
         """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN."""
-        columns = mod.keys()
         stats, values = [], []
-        for poe1, poe2, low, high in _STAT_COLUMNS:
-            key = poe1 if poe1 in columns else poe2
-            if key not in columns or low not in columns:
-                continue
-            stat = read_stat(mod, key)
+        for _, _, stat, value in mod_slots(mod):
             if stat is None or stat in excluded_stats:
                 continue
             name = game_id(stat)
-            value = (mod[low], mod[high])
             if value != (0, 0) or (include_display and name.startswith("local_display_")):
                 stats.append(name)
                 values.append(value)
@@ -303,7 +305,11 @@ class ParserPrimitives:
 class WikiParser(ParserPrimitives):
     """One export session. Game adapters choose the data source and markup."""
 
-    game: int
+    schema: GameAdapter
+
+    @property
+    def game(self) -> int:
+        return self.schema.game
 
     def __init__(
         self,

@@ -384,22 +384,13 @@ def merge(
         for key in ("area_level", "tags", "loading_screen"):
             if before.get(key) and not after.get(key):
                 raise ValueError(f"No client evidence for {key}. Review the existing value.")
-    require_current(before)
     if (
         draft.topic in {"mods", "passives", "skills"}
         and before.get("stat_text")
         and not after.get("stat_text")
     ):
-        # A non-displayable client effect can still have an accurate manual
-        # description. Keep the entire page only for an exact, populated match.
-        if (
-            draft.game == 2
-            and draft.topic == "mods"
-            and after.get("stat1_id")
-            and {k: v for k, v in before.items() if k != "stat_text"} == after
-        ):
-            return base.text
         raise ValueError("No replacement for the existing stat description")
+    require_current(before)
     owned = family.owned(before, after)
     if poe1:
         owned.difference_update(

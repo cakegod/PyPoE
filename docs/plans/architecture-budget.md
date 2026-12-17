@@ -122,3 +122,26 @@ PoE 1 3.30.0.9.2: 78,220 pairs (`8460bfbb…ae9b6`) → 36,875 pairs with
 `FAILED mods: ... ambiguous AlternateTreeVersionKeystones.dat64 lookup`.
 The smaller sample did not exercise this failure. A nonzero job status or
 missing pages invalidates performance comparisons regardless of speed.
+
+## Correctness exception: PoE 1 modifier export
+
+The client description `alternate_tree_version_keystone 3 1 4` writes slot 3
+using the original stat value, tree version and internal revision. The 28
+keystone rows repeat `StatValue`; the result column is `Conqueror`, not
+`Name`. Before the refactor a missing `Name` triggered a placeholder. At
+`a7d141b5` the ambiguous single-column lookup aborted the entire modifier job.
+A ranged roll or an absent full key must not guess a name. For example,
+`UniqueJewelAlternateTreeAbyssMurderous` requests revision 1 while the table
+only names Tecrod for revision 0. Keep the placeholder there. Duplicate full
+keys are errors. These rules apply before any publication decision.
+
+With the correction, the pinned PoE 1 run completed all 41,345 modifiers and
+78,220 ordered title/text pairs, zero failures, 123,848,109 bytes, SHA-256
+`920dd03af00f1b4cbffcdbb451c77e549b593e7f9d9902dd347e5cea37f7d1a0`.
+Compared with `4d06ac99`, every title was identical in order, and 78,177
+bodies matched byte for byte. All 24 changed passives contained the same lines
+in a different order. The other 19 bodies added `granted_buff_id` and
+`granted_buff_value`; each had exactly one `BuffTemplate2` entry, and the ID
+and radius matched the referenced definition and `AuraRadius`. These are
+pre-existing projection differences, not changes to alternate-tree wording.
+No expected hashes in tests were rewritten.

@@ -36,8 +36,25 @@ _COMMON = {
     ),
 }
 
-# TODO: display_indexable_* and alternate_tree_version_keystone take two
-# and three stat indexes respectively. Keep the current single index.
+
+def _keystone(name, reader):
+    def conqueror(stat, version, revision):
+        # A roll range or a missing key does not identify a particular person.
+        matches = [
+            row["Conqueror"]
+            for row in reader["AlternateTreeVersionKeystones.dat64"]
+            if row["StatValue"] == stat
+            and row["Version"].rowid == version
+            and row["InternalVersion"] == revision
+        ]
+        if len(matches) > 1:
+            raise ValueError(f"{name}: ambiguous keystone {(stat, version, revision)}")
+        return matches[0] if matches else "&lt;random Historical Figure&gt;"
+
+    return TranslationQuantifier(name, arg_size=3, handler=conqueror)
+
+
+# TODO: display_indexable_* takes two stat indexes. Keep the current single index.
 _POE1 = {
     "display_indexable_support": _lookup(
         "IndexableSupportGems", "random Support Gem", index_column="Index"
@@ -47,9 +64,7 @@ _POE1 = {
     ),
     "display_indexable_skill": _lookup("IndexableSkillGems", "random Skill", index_column="Index"),
     "alternate_tree_version_name": _lookup("AlternateTreeVersions"),
-    "alternate_tree_version_keystone": _lookup(
-        "AlternateTreeVersionKeystones", "random Historical Figure", index_column="StatValue"
-    ),
+    "alternate_tree_version_keystone": _keystone,
     "passive_jewel_radius": _lookup(
         "PassiveJewelRadii",
         index_start=1,
@@ -351,4 +366,4 @@ TranslationQuantifier("reminderstring", type=TranslationQuantifier.QuantifierTyp
 TranslationQuantifier("custom_client_string", type=TranslationQuantifier.QuantifierTypes.STRING)
 
 for _name in (*_COMMON, *_POE1, *_POE2):
-    TranslationQuantifier(id=_name)
+    TranslationQuantifier(id=_name, arg_size=3 if _name == "alternate_tree_version_keystone" else 1)

@@ -1143,3 +1143,42 @@ def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row():
         required = translations.TQRelationalData("required", reader, "ItemClasses.dat64")
         with pytest.raises(ValueError, match=r"no ItemClasses\.dat64 entry for -1"):
             required.handle(-1)
+
+
+def test_keystone_uses_original_tree_and_revision_not_just_stat_value():
+    class Reader(dict):
+        specification = Specification(1)
+
+    rows = [
+        {
+            "Version": SimpleNamespace(rowid=tree),
+            "StatValue": 2,
+            "InternalVersion": revision,
+            "Conqueror": name,
+        }
+        for tree, revision, name in [(1, 0, "Zerphi"), (1, 1, "Mazcotl"), (2, 0, "Rakiata")]
+    ]
+    reader = Reader({"AlternateTreeVersionKeystones.dat64": rows})
+    file = translations.TranslationFile()
+    file.read(
+        (
+            'description\n 4 tree seed key revision\n 1\n # # # # "{0}: {2}" '
+            "double 1 alternate_tree_version_keystone 3 1 4\n"
+        ).encode("utf-16")
+    )
+
+    def render(tree, key, revision):
+        return file.get_translation(
+            ["tree", "seed", "key", "revision"], [tree, 5, key, revision]
+        ).lines
+
+    with translations.use_translation_quantifiers({}):
+        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        assert render(1, 2, 0) == ["2: Zerphi"]
+        assert render(1, 2, 1) == ["2: Mazcotl"]
+        assert render(2, 2, 0) == ["4: Rakiata"]
+        assert render(1, translations.StatRange(1, 3), 0) == ["2: &lt;random Historical Figure&gt;"]
+        assert render(1, 2, 9) == ["2: &lt;random Historical Figure&gt;"]
+        rows.append(rows[0])
+        with pytest.raises(ValueError, match="ambiguous"):
+            render(1, 2, 0)

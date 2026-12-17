@@ -776,3 +776,28 @@ def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(sizes):
     row.extend([list(range(size)) for size in sizes])
     with pytest.raises(ValueError, match=r"Main.dat.*row 0.*Pairs.*Keys.*Values"):
         row["Pairs"]
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+@pytest.mark.parametrize("deferred", [False, True])
+def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(wrapped, deferred):
+    spec = TableSpec(
+        [
+            Field("float", name="Amount"),
+            Field("int", name="Missing"),
+            Field("ref|list|double", name="Amounts"),
+        ]
+    )
+    number = -0x1010102
+    raw = (
+        struct.pack("<IfiII", 1, number, number, 2, 8)
+        + dat.DAT_FILE_MAGIC_NUMBER
+        + struct.pack("<dd", number, 0xFFFFFFFF)
+    )
+    reader = dat.DatFile("Test.dat", Specification(1, {"Test.dat": spec})).read(
+        raw, use_dat_value=wrapped, defer_cells=deferred
+    )
+    row = reader[0]
+    assert row["Amount"] == float(number)
+    assert row["Missing"] is None
+    assert row["Amounts"] == [float(number), 4294967295.0]

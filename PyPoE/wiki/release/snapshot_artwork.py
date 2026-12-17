@@ -47,9 +47,14 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
                     (state == "identical") != (row["sha1"] == remote)
                 ):
                     continue
+                # The wiki also reports transclusions (e.g. the currency
+                # table). Only actual client targets can establish identity.
+                targets = row.get("targets", row["owners"])
+                if not isinstance(targets, list) or not set(targets).issubset(row["owners"]):
+                    continue
                 owners = {
                     owner
-                    for owner in row["owners"]
+                    for owner in targets
                     if owner in articles
                     and plan["revisions"].get(owner) == articles[owner].base.revision
                 }

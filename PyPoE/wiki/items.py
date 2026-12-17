@@ -1,25 +1,26 @@
 """Shared joins, item variants and page naming for both wiki builders."""
 
 import warnings
-from collections.abc import Callable, Iterable, Mapping
+from collections import OrderedDict
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Literal, TypeVar
+from typing import Literal
 
 from PyPoE.export.context import wiki_reader
+from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFile
-from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.storage.filesystem import FileSystem, MissingBundleError
+from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.numeric import OMITTED_ZERO
-from PyPoE.wiki.selection import ItemSelection
-
-_Result = TypeVar("_Result", covariant=True)
+from PyPoE.wiki.parser_base import ParserPrimitives
+from PyPoE.wiki.selection import ItemSelection, Row
 
 
 def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
@@ -117,14 +118,18 @@ class ItemTitles:
     empty_suffix_sets_icon: bool = False
 
 
-class ItemBuilder(ItemSelection[_Result]):
-    _titles: ItemTitles
-    lang: str
-    file_system: FileSystem
-    specification: Specification
-    _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
+class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
+    """One path from native rows to item and gem drafts for both games."""
 
-    page_issues: list[str] | None = None
+    _gem_classes: Collection[str]
+    _inventory_classes: Collection[str] = ()
+    _PLACEHOLDER_IMAGES: Collection[str] = ()
+    _cls_map: Mapping[str, Sequence[Callable]]
+    _draft_names: Mapping[str, str] = {}
+    _compact_gem: Callable = staticmethod(lambda fields: fields)
+    _get_icon_process: Callable
+    _titles: ItemTitles
+    _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
 
     def _begin_item(self) -> None:
         self.page_issues = []
@@ -338,3 +343,103 @@ class ItemBuilder(ItemSelection[_Result]):
         for i, mod in enumerate(item[schema.implicits], 1):
             fields[f"implicit{i}"] = game_id(mod)
         return definition
+
+    def _visible(self, items, options):
+        raise NotImplementedError
+
+    def _components(self, kind, definition):
+        return self._cls_map.get(kind, ())
+
+    def export(self, options: BuilderOptions, items: Sequence[Row], /) -> ExporterResult:
+        self.parsed_args = options
+        rows = list(self._visible(items, options))
+        pages = ExporterResult()
+        if not rows:
+            return pages
+        self._image_init(options)
+        self.num_processed = 0
+        inventory = options.gem_inventory
+        for item in rows:
+            name = item["Name"]
+            kind = game_id(item[self.schema.item_class])
+            gem = kind in self._gem_classes or (inventory and kind in self._inventory_classes)
+            if self.schema.game == 2 and gem and options.format != "template":
+                raise ValueError(
+                    "PoE 2 gems export only as compact Item wikitext; omit --format lua"
+                )
+            if not name:
+                pages.skipped.append((game_id(item), "The client has no item name"))
+                console(
+                    f'ITEM_SKIP id="{game_id(item)}" class="{kind}": empty item name',
+                    msg=Msg.warning,
+                )
+                continue
+            if not inventory or options.debug:
+                self._print_item_rowid(len(rows), item)
+
+            self._begin_item()
+            fields = OrderedDict()
+            try:
+                definition = self._process_base_item_type(item, fields)
+            except MissingBundleError as exc:
+                raise MissingBundleError(f'Cannot export "{name}": {exc}') from exc
+            components = self._components(kind, definition)
+            variants = self._item_variants(
+                fields, item, components, strict=self.schema.game == 1 or gem
+            )
+            reason = ". ".join(self.page_issues or ())
+            if reason:
+                console(f"{name}: {reason}", msg=Msg.warning)
+            if not variants:
+                reason = reason or f"Missing required {kind} data"
+                pages.skipped.append((name, f"{reason} for {game_id(item)}"))
+            for variant in variants:
+                self._emit_item(pages, item, variant, kind, gem, reason)
+        return pages
+
+    def _emit_item(self, pages, item, fields, kind, gem, reason):
+        options = self.parsed_args
+        inventory = self.schema.game == 2 and options.gem_inventory
+        page = (
+            fields["name"] if inventory else self._process_name_conflicts(fields, item, self.lang)
+        )
+        # Picker labels distinguish local files, never automatic wiki targets.
+        label = page
+        if not label and options.exclude_gems:
+            label = self._draft_names.get(game_id(item))
+        if not label:
+            pages.skipped.append((item["Name"], f"No unambiguous draft name for {game_id(item)}"))
+            return
+        icon = self._inventory_icon_name(fields, item, kind, label, options)
+        dds = None
+        if options.store_images or self._PLACEHOLDER_IMAGES:
+            dds = item[self.schema.visual]["DDSFile"]
+            if dds in self._PLACEHOLDER_IMAGES:
+                warnings.warn(f'Item "{item["Name"]}" has placeholder icon art. Skipping.')
+                return
+        alternatives = ()
+        if fields.get("cosmetic_type") == "Armour Skin" and "Armour" not in label:
+            alternatives = (label + " Armour",)
+        rendered = self._compact_gem(fields) if gem else fields
+        pages.add_template(
+            self.schema.game,
+            "gem" if gem else "item",
+            rendered,
+            options,
+            title=label,
+            alternatives=alternatives,
+            match_only=not page,
+            out_file=f"item_{label}.txt",
+            hold=reason,
+            cleared=self._cleared(rendered),
+        )
+        if options.store_images:
+            if not dds:
+                warnings.warn(f'Missing 2d art inventory icon for item "{item["Name"]}"')
+                return
+            self._write_dds(
+                data=self.file_system.get_file(dds),
+                out_path=self._img_path / f"{icon} inventory icon.dds",
+                parsed_args=options,
+                process=self._get_icon_process(fields, item),
+            )

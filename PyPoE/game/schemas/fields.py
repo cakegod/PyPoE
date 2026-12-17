@@ -211,7 +211,23 @@ class TableSpec:
     fields, while columns_zip only hides inputs to zipped fields.
     """
 
-    __slots__ = ("__dict__", "_layout", "_virtual")
+    __slots__ = ("__dict__", "_physical", "_virtual")
+
+    @overload
+    def __init__(
+        self,
+        fields: Sequence["Field"] | None = None,
+        virtual_fields: Sequence["VirtualField"] | None = None,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        fields: None = None,
+        virtual_fields: Sequence["VirtualField"] | None = None,
+        *,
+        layout: tuple[ColumnLayout, ...],
+    ) -> None: ...
 
     def __init__(
         self,
@@ -221,12 +237,31 @@ class TableSpec:
         layout: tuple[ColumnLayout, ...] | None = None,
     ) -> None:
         self._virtual = tuple(virtual_fields or ())
-        if layout is None:
-            self.fields = self._named(fields or ())
-        elif fields is not None:
+        if layout is not None and fields is not None:
             raise ValueError("Specify fields or layout, not both")
-        else:
-            self._layout = layout
+        self._physical: tuple[ColumnLayout, ...] | dict[str, Field] = (
+            layout if layout is not None else self._named(fields or ())
+        )
+
+    def replace_groups(
+        self,
+        start: int,
+        expected: tuple[ColumnLayout, ...],
+        replacement: tuple[ColumnLayout, ...],
+    ) -> "TableSpec":
+        """Apply a generated historical edit only to the exact unexpanded groups."""
+        groups = self._physical
+        end = start + len(expected)
+        if (
+            not isinstance(groups, tuple)
+            or start < 0
+            or end > len(groups)
+            or groups[start:end] != expected
+            or (not expected and groups)
+        ):
+            raise ValueError(f"Stale schema edit at group {start}: expected {expected!r}")
+        layout = groups[:start] + replacement + groups[end:]
+        return TableSpec(virtual_fields=self._virtual, layout=layout)
 
     @cached_property
     def virtual_fields(self) -> dict[str, "VirtualField"]:
@@ -271,12 +306,16 @@ class TableSpec:
             result[field.name] = field
         return result
 
-    @cached_property
+    @property
     def fields(self) -> dict[str, "Field"]:
-        return self._named(self._expand())
+        physical = self._physical
+        if isinstance(physical, tuple):
+            self._physical = physical = self._named(self._expand(physical))
+        return physical
 
-    def _expand(self) -> Iterable["Field"]:
-        for kind, *names in self._layout:
+    @staticmethod
+    def _expand(layout: tuple[ColumnLayout, ...]) -> Iterable["Field"]:
+        for kind, *names in layout:
             if not names or not isinstance(kind, str):
                 raise ValueError("Every column group needs a type and at least one name")
             key = options = None

@@ -335,7 +335,7 @@ def _module(body: str) -> str:
     names = (
         "Alias",
         "Specification",
-        "TableSpec",
+        "ColumnLayout",
         "ID",
         "NAME",
         "UNIQUE_ID",
@@ -361,15 +361,28 @@ def _changes(current: dict[str, _Layout], earlier: dict[str, _Layout]) -> Iterat
         columns = current[name][0]
         if columns == old[0]:
             continue
-        changes = SequenceMatcher(
-            None, list(map(repr, columns)), list(map(repr, old[0])), autojunk=False
-        )
-        edits = []
+        before = list(_groups(columns))
+        after = list(_groups(old[0]))
+        changes = SequenceMatcher(None, before, after, autojunk=False)
         for op, start, end, a, b in reversed(changes.get_opcodes()):
-            if op != "equal":
-                args = ", ".join([str(start), str(end), *_groups(old[0][a:b])])
-                edits.append(f"({args})")
-        yield f"edit({name!r}, {', '.join(edits)})"
+            if op == "equal":
+                continue
+            # Include an unchanged neighbour so insertions also check their location.
+            if op == "insert" and before:
+                if start:
+                    start -= 1
+                    a -= 1
+                else:
+                    end += 1
+                    b += 1
+            expected = _tuple(before[start:end])
+            replacement = f", {_tuple(after[a:b])}" if a != b else ""
+            yield f"edit({name!r}, {start}, {expected}{replacement})"
+
+
+def _tuple(groups: list[str]) -> str:
+    comma = "," if len(groups) == 1 else ""
+    return f"({', '.join(groups)}{comma})"
 
 
 def _poe2(
@@ -391,15 +404,11 @@ def _poe2(
 from PyPoE.game.schemas.shared import shared_tables
 
 @cache
-def for_patch(patch):
+def for_patch(patch: tuple[int, ...] | None) -> Specification:
     tables = shared_tables() | {_literal(local)}
 
-    def edit(name, *edits):
-        previous = tables[name]
-        fields = list(previous.fields.values())
-        for start, end, *columns in edits:
-            fields[start:end] = table(*columns).fields.values()
-        tables[name] = TableSpec(fields, tuple(previous.virtual_fields.values()))
+    def edit(name: str, start: int, expected: tuple[ColumnLayout, ...], replacement: tuple[ColumnLayout, ...] = ()) -> None:
+        tables[name] = tables[name].replace_groups(start, expected, replacement)
 
     if patch is None:
 {edits(_changes(current, legacy))}

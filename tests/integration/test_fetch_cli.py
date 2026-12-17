@@ -1,4 +1,3 @@
-import asyncio
 import hashlib
 import io
 import json
@@ -509,7 +508,7 @@ def local_discovery_source(poe2_tables):
 
 
 @pytest.mark.parametrize("space", ["\u00a0", "\u202f"])
-def test_french_labels_and_paths_round_trip_exactly(
+async def test_french_labels_and_paths_round_trip_exactly(
     local_discovery_source, poe2_tables, exporter_cli, tmp_path, space
 ):
     from PyPoE.tui.runner import run_cli
@@ -530,7 +529,7 @@ def test_french_labels_and_paths_round_trip_exactly(
         raw = exporter_cli(kind, "export", name, "--language", "French", "--data-dir", root)
         assert raw.returncode == 0 and name in raw.stdout
         assert exporter_cli(*draft(name, data_dir=root, language="French").argv) == raw
-    inspected = asyncio.run(run_cli(gem_inspect(gem, data_dir=root, language="French").argv))
+    inspected = await run_cli(gem_inspect(gem, data_dir=root, language="French").argv)
     assert inspected.returncode == 0 and not inspected.stderr
     tables = json.loads(inspected.stdout)["source"]["tables"]
     assert tables["BaseItemTypes.dat64"][0]["fields"]["Name"] == gem
@@ -608,7 +607,7 @@ def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
         ("French", "Relique d'urne", "Gemme brute", "Confère une gemme de niveau #."),
     ],
 )
-def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
+async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
     local_discovery_source, exporter_cli, monkeypatch, tmp_path, language, item, gem, description
 ):
     from PyPoE.support.settings import default_path
@@ -661,7 +660,7 @@ def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
                 guard.setattr(symbol, unexpected)
             assert exporter_cli(*named.argv) == baseline
             assert exporter_cli(*by_id.argv) == baseline
-        child = asyncio.run(run_cli(named.argv))
+        child = await run_cli(named.argv)
         assert child.returncode == 0, child.stderr
         assert child.stdout == baseline.stdout.replace("\n", os.linesep).encode()
         rejected = exporter_cli("--config", profile, *named.argv)

@@ -19,7 +19,7 @@ def test_cache_expiry_and_corruption(tmp_path, monkeypatch):
     assert preview_cache.get("key") is None
 
 
-def test_new_reader_reuses_only_drafts_with_matching_inputs(tmp_path, monkeypatch):
+async def test_new_reader_reuses_only_drafts_with_matching_inputs(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     source = Source(root=tmp_path, build="1.2.3")
     calls = []
@@ -32,52 +32,45 @@ def test_new_reader_reuses_only_drafts_with_matching_inputs(tmp_path, monkeypatc
 
     monkeypatch.setattr(gem_reader.GemReader, "_read", read)
 
-    async def exercise():
-        nonlocal version
-        reader = gem_reader.GemReader()
-        a = await reader.read(source, "Gem")
-        await reader.close()
-        reader = gem_reader.GemReader()
-        b = await reader.read(source, "Gem")
-        await reader.close()
-        assert a == b and calls == ["Gem"]
-        reader = gem_reader.GemReader()
-        version = "second"
-        c = await reader.read(source, "Gem")
-        await reader.close()
-        assert c != a and calls == ["Gem", "Gem"]
-
-    asyncio.run(exercise())
+    reader = gem_reader.GemReader()
+    a = await reader.read(source, "Gem")
+    await reader.close()
+    reader = gem_reader.GemReader()
+    b = await reader.read(source, "Gem")
+    await reader.close()
+    assert a == b and calls == ["Gem"]
+    reader = gem_reader.GemReader()
+    version = "second"
+    c = await reader.read(source, "Gem")
+    await reader.close()
+    assert c != a and calls == ["Gem", "Gem"]
 
 
-def test_cancelled_selection_does_not_leak_into_next_reply(tmp_path, monkeypatch):
+async def test_cancelled_selection_does_not_leak_into_next_reply(tmp_path, monkeypatch):
     reader = gem_reader.GemReader()
     monkeypatch.setattr(gem_reader, "fingerprint", lambda *args: None)
     source = Source(root=tmp_path, build="1.2.3")
 
-    async def exercise():
-        started = asyncio.Event()
-        unblock = asyncio.Event()
+    started = asyncio.Event()
+    unblock = asyncio.Event()
 
-        async def read(selected, name):
-            started.set()
-            await unblock.wait()
-            return Result(0, name.selector.encode(), b""), name.selector
+    async def read(selected, name):
+        started.set()
+        await unblock.wait()
+        return Result(0, name.selector.encode(), b""), name.selector
 
-        monkeypatch.setattr(reader, "_read", read)
-        task = asyncio.create_task(reader.read(source, "first"))
-        await started.wait()
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
-        unblock.set()
-        result, icon = await reader.read(source, "second")
-        assert result.stdout == b"second" and icon == "second"
-        await reader.close()
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(reader, "_read", read)
+    task = asyncio.create_task(reader.read(source, "first"))
+    await started.wait()
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    unblock.set()
+    result, icon = await reader.read(source, "second")
+    assert result.stdout == b"second" and icon == "second"
+    await reader.close()
 
 
-def test_shared_reader_keeps_kind_and_selector_separate(tmp_path, monkeypatch):
+async def test_shared_reader_keeps_kind_and_selector_separate(tmp_path, monkeypatch):
     reader = gem_reader.GemReader()
     source = Source(root=tmp_path, build="1.2.3")
     calls = []
@@ -87,105 +80,93 @@ def test_shared_reader_keeps_kind_and_selector_separate(tmp_path, monkeypatch):
         calls.append(request)
         return Result(0, request.kind.encode(), b""), ""
 
-    async def exercise():
-        monkeypatch.setattr(reader, "_read", read)
-        for kind in ("gem", "item", "gem"):
-            for name in ("", "Shared", "Metadata/Items/X"):
-                result, _ = await reader.read(source, name, kind=kind)
-                assert result.stdout == kind.encode()
-        assert len(calls) == 6
-        assert [r.operation for r in calls] == ["names", "name", "id"] * 2
-        await reader.close()
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(reader, "_read", read)
+    for kind in ("gem", "item", "gem"):
+        for name in ("", "Shared", "Metadata/Items/X"):
+            result, _ = await reader.read(source, name, kind=kind)
+            assert result.stdout == kind.encode()
+    assert len(calls) == 6
+    assert [r.operation for r in calls] == ["names", "name", "id"] * 2
+    await reader.close()
 
 
-def test_memory_hits_bypass_inflight_read_and_invalidation(tmp_path, monkeypatch):
+async def test_memory_hits_bypass_inflight_read_and_invalidation(tmp_path, monkeypatch):
     source = Source(root=tmp_path, build="1.2.3")
     reader = gem_reader.GemReader()
     monkeypatch.setattr(gem_reader, "fingerprint", lambda *args: None)
 
-    async def exercise():
-        started = asyncio.Event()
-        unblock = asyncio.Event()
-        calls = []
+    started = asyncio.Event()
+    unblock = asyncio.Event()
+    calls = []
 
-        async def read(selected, request):
-            calls.append(request.selector)
-            if request.selector == "B":
-                started.set()
-                await unblock.wait()
-            return Result(0, request.selector.encode(), b""), ""
+    async def read(selected, request):
+        calls.append(request.selector)
+        if request.selector == "B":
+            started.set()
+            await unblock.wait()
+        return Result(0, request.selector.encode(), b""), ""
 
-        monkeypatch.setattr(reader, "_read", read)
-        a = await reader.read(source, "A")
-        slow = asyncio.create_task(reader.read(source, "B"))
-        await started.wait()
-        slow.cancel()
-        await asyncio.gather(slow, return_exceptions=True)
-        stale = asyncio.create_task(reader.read(source, "C"))
-        await asyncio.sleep(0)
-        stale.cancel()
-        await asyncio.gather(stale, return_exceptions=True)
-        assert await asyncio.wait_for(reader.read(source, "A"), 1) == a
-        reader.invalidate()
-        unblock.set()
-        assert await reader.read(source, "A") == a
-        assert calls == ["A", "B", "A"]
-        await reader.close()
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(reader, "_read", read)
+    a = await reader.read(source, "A")
+    slow = asyncio.create_task(reader.read(source, "B"))
+    await started.wait()
+    slow.cancel()
+    await asyncio.gather(slow, return_exceptions=True)
+    stale = asyncio.create_task(reader.read(source, "C"))
+    await asyncio.sleep(0)
+    stale.cancel()
+    await asyncio.gather(stale, return_exceptions=True)
+    assert await asyncio.wait_for(reader.read(source, "A"), 1) == a
+    reader.invalidate()
+    unblock.set()
+    assert await reader.read(source, "A") == a
+    assert calls == ["A", "B", "A"]
+    await reader.close()
 
 
-def test_async_writer_bounds_and_coalesces(monkeypatch):
+async def test_async_writer_bounds_and_coalesces(monkeypatch):
     writes = {}
     monkeypatch.setattr(preview_cache, "put", writes.__setitem__)
 
-    async def exercise():
-        writer = preview_cache.Writer()
-        for i in range(32):
-            writer.submit(str(i), b"old")
-        writer.submit("31", b"new")
-        await writer.close()
-        assert len(writes) == 16 and writes["31"] == b"new" and "0" not in writes
-
-    asyncio.run(exercise())
+    writer = preview_cache.Writer()
+    for i in range(32):
+        writer.submit(str(i), b"old")
+    writer.submit("31", b"new")
+    await writer.close()
+    assert len(writes) == 16 and writes["31"] == b"new" and "0" not in writes
 
 
-def test_bundled_names_and_aliases_survive_restart_without_game_data(tmp_path, monkeypatch):
+async def test_bundled_names_and_aliases_survive_restart_without_game_data(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     source = Source()
 
-    async def exercise():
-        first = gem_reader.GemReader()
-        names, _ = await first.read(source, kind="unique")
-        assert first.aliases and first.process is None
-        alias, target = next(iter(first.aliases.items()))
-        assert target in names.stdout.decode().splitlines()
-        await first.close()
+    first = gem_reader.GemReader()
+    names, _ = await first.read(source, kind="unique")
+    assert first.aliases and first.process is None
+    alias, target = next(iter(first.aliases.items()))
+    assert target in names.stdout.decode().splitlines()
+    await first.close()
 
-        def unexpected(*args):
-            raise AssertionError("bundled index should be cached")
+    def unexpected(*args):
+        raise AssertionError("bundled index should be cached")
 
-        monkeypatch.setattr(gem_reader, "_bundled_names", unexpected)
-        second = gem_reader.GemReader()
-        assert (await second.read(source, kind="unique"))[0] == names
-        assert second.aliases == first.aliases
-        draft, _ = await second.read(source, alias, kind="unique")
-        assert not draft.returncode and target in draft.stdout.decode()
-        child = second.process
-        assert child
-        child.kill()
-        await child.wait()
-        assert (await second.read(source, target, kind="unique"))[0].stdout == draft.stdout
-        assert second.process is not child
-        await second.close()
-        assert second.process is None
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(gem_reader, "_bundled_names", unexpected)
+    second = gem_reader.GemReader()
+    assert (await second.read(source, kind="unique"))[0] == names
+    assert second.aliases == first.aliases
+    draft, _ = await second.read(source, alias, kind="unique")
+    assert not draft.returncode and target in draft.stdout.decode()
+    child = second.process
+    assert child
+    child.kill()
+    await child.wait()
+    assert (await second.read(source, target, kind="unique"))[0].stdout == draft.stdout
+    assert second.process is not child
+    await second.close()
+    assert second.process is None
 
 
-def test_cache_rejects_bad_payload_and_separates_language(tmp_path, monkeypatch):
+async def test_cache_rejects_bad_payload_and_separates_language(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     monkeypatch.setattr(gem_reader, "fingerprint", lambda *args: "same")
     source = Source(root=tmp_path, build="1.0.0.1")
@@ -196,47 +177,41 @@ def test_cache_rejects_bad_payload_and_separates_language(tmp_path, monkeypatch)
         calls.append(selected.language)
         return Result(0, selected.language.encode(), b""), ""
 
-    async def exercise():
-        reader = gem_reader.GemReader()
-        monkeypatch.setattr(reader, "_read", read)
-        key = await reader._key(source, gem_reader.Request.for_name("gem", "Ice"))
-        assert key is not None
-        preview_cache.put(key, b'[42, "", ""]')
-        await reader.read(source, "Ice")
-        await reader.writer.close()
-        await reader.read(other, "Ice")
-        await reader.close()
-        assert calls == ["English", "French"]
-
-    asyncio.run(exercise())
+    reader = gem_reader.GemReader()
+    monkeypatch.setattr(reader, "_read", read)
+    key = await reader._key(source, gem_reader.Request.for_name("gem", "Ice"))
+    assert key is not None
+    preview_cache.put(key, b'[42, "", ""]')
+    await reader.read(source, "Ice")
+    await reader.writer.close()
+    await reader.read(other, "Ice")
+    await reader.close()
+    assert calls == ["English", "French"]
 
 
-def test_backtrack_to_pending_read_consumes_one_reply(tmp_path, monkeypatch):
+async def test_backtrack_to_pending_read_consumes_one_reply(tmp_path, monkeypatch):
     source = Source(root=tmp_path, build="1.2.3")
     reader = gem_reader.GemReader()
     monkeypatch.setattr(gem_reader, "fingerprint", lambda *args: None)
 
-    async def exercise():
-        calls = []
-        started = asyncio.Event()
-        unblock = asyncio.Event()
+    calls = []
+    started = asyncio.Event()
+    unblock = asyncio.Event()
 
-        async def read(selected, request):
-            calls.append(request.selector)
-            started.set()
-            await unblock.wait()
-            return Result(0, b"draft", b""), ""
+    async def read(selected, request):
+        calls.append(request.selector)
+        started.set()
+        await unblock.wait()
+        return Result(0, b"draft", b""), ""
 
-        monkeypatch.setattr(reader, "_read", read)
-        first = asyncio.create_task(reader.read(source, "A"))
-        await started.wait()
-        first.cancel()
-        await asyncio.gather(first, return_exceptions=True)
-        returning = asyncio.create_task(reader.read(source, "A"))
-        await asyncio.sleep(0)
-        unblock.set()
-        assert (await returning)[0].stdout == b"draft"
-        assert calls == ["A"]
-        await reader.close()
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(reader, "_read", read)
+    first = asyncio.create_task(reader.read(source, "A"))
+    await started.wait()
+    first.cancel()
+    await asyncio.gather(first, return_exceptions=True)
+    returning = asyncio.create_task(reader.read(source, "A"))
+    await asyncio.sleep(0)
+    unblock.set()
+    assert (await returning)[0].stdout == b"draft"
+    assert calls == ["A"]
+    await reader.close()

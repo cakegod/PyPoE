@@ -1,6 +1,5 @@
 """PoE 1 draft selection through the CLI against synthetic DATC64 tables."""
 
-import asyncio
 import json
 import re
 from dataclasses import asdict
@@ -202,7 +201,7 @@ def test_legacy_series_has_no_atlas_export(map_patch, exporter_cli):
     assert "No Atlas node data for legacy map series Archive" in result.stderr
 
 
-def test_tui_selects_series_by_id_for_drafts_and_comparisons(
+async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
     map_patch, poe1_tables, tmp_path, monkeypatch
 ):
     pytest.importorskip("textual")
@@ -220,40 +219,37 @@ def test_tui_selects_series_by_id_for_drafts_and_comparisons(
     session.wiki_copy = snapshot
     app = Shell(session=session)
 
-    async def exercise():
-        async with app.run_test(size=(110, 30)) as pilot:
-            for topic, export in (("map", False), ("atlas", True), ("map-series", True)):
-                form = WikiTask(session.source, topic, export=export)
-                await app.push_screen(form)
-                if topic != "map-series":
-                    form.actions.restore("series")
-                    await pilot.press("enter")
-                    await app.workers.wait_for_complete()
-                    await pilot.pause()
-                    assert isinstance(app.screen, ActionMenu), form.status.content
-                    if topic == "map":
-                        await pilot.press(*"archive")
-                        assert {o.id for o in app.screen.actions.options} == {"Map2", "MapAtlas"}
-                        key = "Map2"
-                    else:
-                        assert "Map2" not in {o.id for o in app.screen.actions.options}
-                        key = "Necropolis"
-                    app.screen.actions.restore(key)
-                    await pilot.press("enter")
-                    assert app.screen is form and form.series_id == key
-                    argv = form.request().argv
-                    assert argv[argv.index("--series-id") + 1] == key
+    async with app.run_test(size=(110, 30)) as pilot:
+        for topic, export in (("map", False), ("atlas", True), ("map-series", True)):
+            form = WikiTask(session.source, topic, export=export)
+            await app.push_screen(form)
+            if topic != "map-series":
+                form.actions.restore("series")
+                await pilot.press("enter")
+                await app.workers.wait_for_complete()
+                await pilot.pause()
+                assert isinstance(app.screen, ActionMenu), form.status.content
+                if topic == "map":
+                    await pilot.press(*"archive")
+                    assert {o.id for o in app.screen.actions.options} == {"Map2", "MapAtlas"}
+                    key = "Map2"
                 else:
-                    assert "series" not in {o.id for o in form.actions.options}
-                job = form.request()
-                if export:
-                    result = await app.runner(job.argv)
-                    assert result.returncode == 0, result.stderr
-                    [lua] = job.directory.glob("*.lua")
-                    assert "Necropolis" in lua.read_text()
-                await pilot.press("escape")
-
-    asyncio.run(exercise())
+                    assert "Map2" not in {o.id for o in app.screen.actions.options}
+                    key = "Necropolis"
+                app.screen.actions.restore(key)
+                await pilot.press("enter")
+                assert app.screen is form and form.series_id == key
+                argv = form.request().argv
+                assert argv[argv.index("--series-id") + 1] == key
+            else:
+                assert "series" not in {o.id for o in form.actions.options}
+            job = form.request()
+            if export:
+                result = await app.runner(job.argv)
+                assert result.returncode == 0, result.stderr
+                [lua] = job.directory.glob("*.lua")
+                assert "Necropolis" in lua.read_text()
+            await pilot.press("escape")
 
 
 def test_map_comparison_preserves_prose_and_saves_exact_series_lua(

@@ -1,6 +1,5 @@
 """Exercise publication against changing revisions without sending network requests."""
 
-import asyncio
 import json
 import shlex
 from dataclasses import replace
@@ -520,7 +519,7 @@ def test_changed_module_artwork_holds_the_entire_selection(wiki, images, failure
         ("atlas", {"series_id": "Necropolis"}, "atlas-nodes", "Module:Atlas/nodes_Necropolis"),
     ],
 )
-def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
+async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
     wiki, tmp_path, monkeypatch, key, options, topic, title
 ):
     pytest.importorskip("textual")
@@ -553,38 +552,35 @@ def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
 
     app = Shell(session=session, runner=runner)
 
-    async def exercise():
-        async with app.run_test(size=(110, 30)) as pilot:
-            await pilot.press(*"history", "enter", "down", "enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert isinstance(app.screen, ReviewScreen) and app.screen.can_resume
-            assert app.screen.chosen == set(selected)
-            await pilot.press("tab", "enter")
-            assert "1 selected page" in app.screen.message and not calls
-            await pilot.press("down", "enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            screen = app.screen
-            assert isinstance(screen, ReviewScreen) and screen.can_publish, screen.status.content
-            assert len(screen.chosen) == 1 and not wiki.started
-            assert wiki.build.call_args.kwargs.items() >= options.items()
-            await pilot.press("tab", "enter")
-            assert isinstance(app.screen, PublishBatch) and not wiki.started
-            await pilot.press("down", "enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            assert [argv[1] for argv in calls] == ["compare", "publish"]
-            assert wiki.saved == [selected[0].title]
-            assert "Published 1 page" in str(app.screen.status.content)
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(110, 30)) as pilot:
+        await pilot.press(*"history", "enter", "down", "enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(app.screen, ReviewScreen) and app.screen.can_resume
+        assert app.screen.chosen == set(selected)
+        await pilot.press("tab", "enter")
+        assert "1 selected page" in app.screen.message and not calls
+        await pilot.press("down", "enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        screen = app.screen
+        assert isinstance(screen, ReviewScreen) and screen.can_publish, screen.status.content
+        assert len(screen.chosen) == 1 and not wiki.started
+        assert wiki.build.call_args.kwargs.items() >= options.items()
+        await pilot.press("tab", "enter")
+        assert isinstance(app.screen, PublishBatch) and not wiki.started
+        await pilot.press("down", "enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        assert [argv[1] for argv in calls] == ["compare", "publish"]
+        assert wiki.saved == [selected[0].title]
+        assert "Published 1 page" in str(app.screen.status.content)
 
 
 @pytest.mark.parametrize("offline", [False, True])
-def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
+async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
     wiki, tmp_path, offline
 ):
     pytest.importorskip("textual")
@@ -624,44 +620,39 @@ def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
     session.reader = ReaderLogin("Alice@Reader", "fake", 50, api=api, game=1)
     app = Shell(session=session)
 
-    async def exercise():
-        async with app.run_test(size=(110, 30)) as pilot:
-            history = History()
-            await app.push_screen(history)
-            key = next(k for k, (p, _) in history.files.items() if p.name == "publish")
-            history.actions.restore(key)
-            await pilot.press("enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            screen = app.screen
-            assert isinstance(screen, ReviewScreen) and not screen.selectable
-            assert [e.status for e in screen.entries if e.title == A.title] == ["pending"]
-            assert not api._request.called
-            actions = [o.id for o in screen.batch_actions.options]
-            if offline:
-                assert "verify" not in actions
-                return
-            assert "verify" in actions
-            await pilot.press("tab", "down", "enter")
-            assert "Alice@Reader" in app.screen.message and POE1.domain in app.screen.message
-            api._request.assert_not_called()
-            await pilot.press("down", "enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            verified = app.screen
-            assert verified is not screen and isinstance(verified, ReviewScreen), (
-                screen.status.content
-            )
-            assert verified.review.completed, [e.detail() for e in verified.entries]
-            assert [(e.title, e.status) for e in verified.entries] == [(A.title, "verified")]
-            assert not verified.can_verify and not verified.selectable
-            assert "Verified 1 write" in str(verified.status.content)
-            await pilot.press("escape", "escape")
-            assert app.screen is history
-            assert any(p == verified.review.directory for p, _ in history.files.values())
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(110, 30)) as pilot:
+        history = History()
+        await app.push_screen(history)
+        key = next(k for k, (p, _) in history.files.items() if p.name == "publish")
+        history.actions.restore(key)
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        screen = app.screen
+        assert isinstance(screen, ReviewScreen) and not screen.selectable
+        assert [e.status for e in screen.entries if e.title == A.title] == ["pending"]
+        assert not api._request.called
+        actions = [o.id for o in screen.batch_actions.options]
+        if offline:
+            assert "verify" not in actions
+            return
+        assert "verify" in actions
+        await pilot.press("tab", "down", "enter")
+        assert "Alice@Reader" in app.screen.message and POE1.domain in app.screen.message
+        api._request.assert_not_called()
+        await pilot.press("down", "enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        verified = app.screen
+        assert verified is not screen and isinstance(verified, ReviewScreen), screen.status.content
+        assert verified.review.completed, [e.detail() for e in verified.entries]
+        assert [(e.title, e.status) for e in verified.entries] == [(A.title, "verified")]
+        assert not verified.can_verify and not verified.selectable
+        assert "Verified 1 write" in str(verified.status.content)
+        await pilot.press("escape", "escape")
+        assert app.screen is history
+        assert any(p == verified.review.directory for p, _ in history.files.values())
     api.enable_edits.assert_not_called()
     wiki.enable_edits.assert_not_called()
     assert wiki.rendered == [A.title] * (1 if offline else 2)

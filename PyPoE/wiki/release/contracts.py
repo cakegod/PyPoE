@@ -354,9 +354,17 @@ def merge(
             raise ValueError("No replacement for the existing random_stats range")
     numbers = {}
     if family.template == "Item":
+        # PoE 2 split the client Shield class. Existing wiki readers group the
+        # three subtypes under Shield; class_id is editor-owned, not migrated.
+        shield_subtype = (
+            draft.game == 2
+            and draft.topic == "items"
+            and before.get("class_id") == "Shield"
+            and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
+        )
         if target and (
             ItemKey.from_fields(before) != key
-            or before.get("class_id") != after.get("class_id")
+            or (before.get("class_id") != after.get("class_id") and not shield_subtype)
             or before.get("rarity_id", "normal") != "normal"
         ):
             raise ValueError("Item identity, class or rarity mismatch")

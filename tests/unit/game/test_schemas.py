@@ -93,11 +93,11 @@ def test_shared_layouts_have_read_only_fields():
     assert first.as_dict() == second.as_dict()
 
 
-def test_latest_schema_is_canonical_and_patch_fields_are_independent():
+def test_latest_schema_is_canonical_and_patch_field_maps_are_independent():
     current = load(version=VERSION.POE2)
     assert current is load_for_poe2_patch("1.0.0.4.3")
     builds = [current, load_for_poe2_patch("1.0.0.1"), load_for_poe2_patch("0.5.5.10")]
-    assert len({id(build["AbyssObjects.dat"].fields["Id"]) for build in builds}) == 3
+    assert len({id(build["AbyssObjects.dat"].fields) for build in builds}) == 3
 
 
 def test_reference_groups_default_only_the_identical_name_and_keep_unique_local():
@@ -172,3 +172,15 @@ def test_layout_digest_distinguishes_same_width_swaps_and_retargeted_keys():
     second = Field("int", name="Second")
     assert layout(first, second) != layout(second, first)
     assert layout(first, second) != layout(Field("int", name="First", key="B.dat"), second)
+
+
+def test_shared_field_identity_includes_its_reference_and_uniqueness():
+    def column(kind, target):
+        return TableSpec(layout=((kind, target, "Source"),)).fields["Source"]
+
+    regular = column("ref", "Mods")
+    assert regular is column("ref", "Mods")
+    assert regular.key == "Mods.dat" and not regular.unique
+    assert column("unique_ref", "Mods").unique
+    assert column("ref", "Stats").key == "Stats.dat"
+    assert column("refs", "Mods").type == "ref|list|ref|out"

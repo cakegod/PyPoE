@@ -161,6 +161,14 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert isinstance(shell.screen, Readout)
         assert "Client · " + name in visible()
         assert ("Wiki · " + name in visible()) == confirmed
+        from PyPoE.tui.chrome import semantic_color
+
+        assert rendered_color(shell.screen, "Client · ", "Client") == semantic_color("active")
+        assert rendered_color(shell.screen, "How to resolve", "How to resolve") == semantic_color(
+            "active"
+        )
+        if confirmed:
+            assert rendered_color(shell.screen, "Wiki · ", "Wiki") == semantic_color("run")
         await pilot.press("escape")
         assert action_label(screen.batch_actions, "images") == "Artwork (1)"
         screen.switch("images")
@@ -170,6 +178,48 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         await pilot.pause()
         assert "Quest data" in visible()
         assert name in visible()
+
+
+@pytest.mark.parametrize("icons", ["unicode", "minimal"])
+async def test_conflict_details_share_theme_icons_and_keep_wiki_markup_literal(
+    shell, tmp_path, icons
+):
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon
+    from PyPoE.tui.review import ReviewScreen
+
+    shell.session.icons = icons
+    folder = comparison(tmp_path, count=0)
+    warning = {
+        "topic": "items",
+        "status": "conflict",
+        "title": "Sample",
+        "revision": 7,
+        "confirmed_revision": 5,
+        "confirmed_build": "1.0",
+        "game_id": "Key",
+        "conflicts": {"implicit1": {"confirmed": "one", "wiki": "[bold]two", "proposed": "three"}},
+        "diff": "-old\n+new",
+    }
+    (folder / "todos.jsonl").write_text(json.dumps(warning))
+    screen = ReviewScreen(Review.read(folder), 1)
+    async with shell.run_test(size=(120, 35)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert shell.screen.heading_bar.kind == "warning"
+        content = str(shell.screen.content_text.content)
+        assert "[bold]two" in content and "How to resolve" in content
+        assert icon("wiki") in content if icons == "unicode" else "▤" not in content
+        for value, label, kind in [
+            ("one", "Confirmed", "secondary"),
+            ("[bold]two", "Wiki", "run"),
+            ("three", "Proposed", "active"),
+            ("-old", "-old", "error"),
+            ("+new", "+new", "success"),
+        ]:
+            assert rendered_color(shell.screen, value, label) == semantic_color(kind)
 
 
 async def test_compare_options_are_on_the_task_form(shell):

@@ -85,7 +85,7 @@ class Readout(ModalScreen[None]):
         self.call_after_refresh(self.update_keys)
 
     def update_keys(self) -> None:
-        keys = []
+        keys = self.detail_keys()
         if self.report:
             keys.append("Enter View report")
         if self.panel.max_scroll_y:
@@ -94,6 +94,9 @@ class Readout(ModalScreen[None]):
             keys.append("←→ Page")
         keys.extend(("Esc Back", "Ctrl+Q Quit"))
         self.keys.update("  ".join(keys))
+
+    def detail_keys(self) -> list[str]:
+        return []
 
     def action_report(self) -> None:
         if self.report and not self.report.is_symlink():
@@ -131,10 +134,13 @@ class Readout(ModalScreen[None]):
             elif not more:
                 page += " · Last"
         self.panel.border_title = page
-        content = Text(plain_text(text) or self.empty_text)
+        self.content_text.update(self.format_page(plain_text(text) or self.empty_text))
+        self.panel.scroll_home(animate=False, immediate=True)
+        self.update_keys()
+
+    def format_page(self, text: str) -> Text:
+        content = Text(text)
         if self.diff:
             content.highlight_regex(r"(?m)^\+.*$", "#99e6a3")
             content.highlight_regex(r"(?m)^-.*$", "#ffbfb4")
-        self.content_text.update(content)
-        self.panel.scroll_home(animate=False, immediate=True)
-        self.update_keys()
+        return content

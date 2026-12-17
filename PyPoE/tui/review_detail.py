@@ -1,0 +1,99 @@
+"""A single visual language for article, file and publication decisions."""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING
+
+from rich.text import Text
+
+from PyPoE.tui.chrome import semantic_color
+from PyPoE.tui.icons import icon_slot
+from PyPoE.tui.readout import Readout
+from PyPoE.wiki.release.review import Decision
+
+if TYPE_CHECKING:
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.shell import Shell
+
+_SECTIONS = {
+    "How to resolve": "help",
+    "Field changes": "compare",
+    "Full wikitext diff": "edit",
+    "Full diff of the blocked update": "edit",
+    "Field differences · for comparison only": "compare",
+    "Availability on the wiki": "history",
+    "Possible articles": "wiki",
+    "Wiki excerpt": "wiki",
+    "Client excerpt": "data",
+    "Upload missing PNGs": "artwork",
+    "Needs manual review": "warning",
+}
+_VALUES = {
+    "Confirmed": ("history", "secondary"),
+    "Wiki": ("wiki", "run"),
+    "Proposed": ("edit", "active"),
+    "Client": ("data", "active"),
+}
+_SOURCE = re.compile(
+    r"^(Topic|Game ID|Game id|Wiki revision|Confirmed revision|Revision|Class id|Page ID|"
+    r"Article|File|Inventory icon|Saved artwork check|Skill icon|Passive icon)(  +| · )(.+)$"
+)
+
+
+def review_text(text: str, kind: str, *, first: bool = True) -> Text:
+    """Style plain text. Never interpret markup from article values or error messages."""
+    result = Text()
+    lines = text.split("\n")
+    in_diff = not first
+    for i, line in enumerate(lines):
+        if i:
+            result.append("\n")
+        if not line:
+            continue
+        if line.startswith(("--- ", "+++ ", "@@ ")):
+            in_diff = True
+            result.append(line, semantic_color("secondary"))
+        elif line.startswith(("+", "-")):
+            result.append(line, semantic_color("success" if line[0] == "+" else "error"))
+        elif in_diff:
+            result.append(line)
+        elif heading := _SECTIONS.get(line):
+            result.append(icon_slot(heading) + " " + line, f"bold {semantic_color('active')}")
+            in_diff = heading == "edit"
+        elif match := re.match(r"^  (Confirmed|Wiki|Proposed|Client)  +(.+)$", line):
+            icon, tint = _VALUES[match[1]]
+            result.append(f"   {icon_slot(icon)} {match[1]:<11}", f"bold {semantic_color(tint)}")
+            result.append(match[2], semantic_color("secondary") if match[2].startswith("(") else "")
+        elif i + 1 < len(lines) and lines[i + 1].startswith(("  Confirmed ", "  Wiki ")):
+            result.append(icon_slot("compare") + " " + line, f"bold {semantic_color('changed')}")
+        elif match := _SOURCE.fullmatch(line):
+            label, _, value = match.groups()
+            label = {"Game id": "Game ID", "Class id": "Class ID"}.get(label, label)
+            result.append(f"   {label:<20}", semantic_color("secondary"))
+            result.append(value)
+        elif i == 0:
+            result.append(icon_slot(kind) + " " + line, f"bold {semantic_color(kind)}")
+        elif line.startswith("File:"):
+            result.append(icon_slot("artwork") + " " + line, f"bold {semantic_color('active')}")
+        else:
+            result.append(line)
+    return result
+
+
+class ReviewDetail(Readout):
+    app: Shell
+
+    def __init__(self, screen: ReviewScreen, entry: Decision, text: str, kind: str):
+        super().__init__(
+            screen.label(entry),
+            text,
+            outcome=kind,
+            diff=entry.selectable or entry.has_diff,
+            pictures=screen.review.pictures(entry),
+        )
+        self.results_screen = screen
+        self.entry = entry
+
+    def format_page(self, text: str) -> Text:
+        return review_text(text, self.outcome, first=self.index == 0)

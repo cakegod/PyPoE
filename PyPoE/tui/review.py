@@ -32,6 +32,7 @@ from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
+from PyPoE.tui.review_detail import ReviewDetail
 from PyPoE.wiki.release.review import (
     VERIFIED_STATUSES,
     Decision,
@@ -1147,18 +1148,11 @@ class ReviewScreen(AppearanceScreen[None]):
         if not self.results.accepts(event):
             return
         entry = self.entries[self.start + event.option_index]
-        outcome = row_glyph(self.display_status(entry)) if self.outcomes is not None else ""
         self.reader.open(
             "Opening review…",
             lambda: self.review.detail(entry),
             lambda detail: self.app.push_screen(
-                Readout(
-                    self.label(entry),
-                    detail,
-                    outcome=outcome,
-                    diff=entry.selectable or entry.has_diff,
-                    pictures=self.review.pictures(entry),
-                )
+                ReviewDetail(self, entry, detail, row_glyph(self.display_status(entry)))
             ),
             lambda error: self.app.push_screen(Readout("Could not read the record", error)),
         )

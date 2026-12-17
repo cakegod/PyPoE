@@ -139,6 +139,7 @@ class Shell(TerminalApp):
         self.pending_resource: str | None = None
         self.image_widget = None
         self.cell_pixels = 8
+        self.cell_height = 16
         self.sixel_height = 0
         self.wiki_cards: dict[str, bytes] = {}
 
@@ -152,8 +153,9 @@ class Shell(TerminalApp):
             return
         if renderable.Image in (renderable.SixelImage, renderable.TGPImage):
             self.cell_pixels = max(1, widget.get_cell_size().width)
+            self.cell_height = max(1, widget.get_cell_size().height)
             if renderable.Image is renderable.SixelImage:
-                self.sixel_height = max(1, widget.get_cell_size().height)
+                self.sixel_height = self.cell_height
             self.image_widget = widget.Image
 
     def compose(self) -> ComposeResult:

@@ -1,14 +1,18 @@
 """Client rows shared by the two games' Lua modules, before wiki-specific formatting."""
 
-from collections.abc import Callable
+from collections.abc import Mapping
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import RelationalReader
-from PyPoE.wiki.columns import ColumnMap, lua_column, merge_rows, project
+from PyPoE.wiki.columns import Column, ColumnMap, lua_column, merge_rows, project
+from PyPoE.wiki.description_tags import strip_keywords
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.parser_base import WikiParser
 
 OT_NAMES = ("Character", "Monster")
 
 
-def ot_stats(builder, name: str, strip_keywords: Callable[[str], str]) -> list[dict[str, object]]:
+def ot_stats(builder, name: str) -> list[dict[str, object]]:
     """Only nonzero object-template stats have a translation in the module."""
     stats = []
     for stat, value in builder.ot[f"Metadata/{name}s/{name}.ot"]["Stats"].items():
@@ -48,25 +52,113 @@ def project_table(
     return [project(row, columns, required=required) for row in reader[table]]
 
 
-def monster_tables(
-    reader: RelationalReader,
-    *,
-    types: ColumnMap,
-    resistances: ColumnMap,
-    base_stats: ColumnMap,
-    required: bool,
-) -> dict[str, list[dict[str, object]]]:
-    """Keep client order for single tables. Only the map and boss rows need a level join."""
+def unique_key(key: str, lookup: Mapping, label: str) -> str:
+    if not key.strip() or key in lookup:
+        raise ValueError(f"Empty or duplicate {label}: {key!r}")
+    return key
 
-    return {
-        "monster_types": project_table(reader, "MonsterTypes.dat64", types, required=required),
-        "monster_resistances": project_table(
-            reader, "MonsterResistances.dat64", resistances, required=required
-        ),
-        "monster_base_stats": project_table(
-            reader, "DefaultMonsterStats.dat64", base_stats, required=required
-        ),
-        "monster_map_multipliers": merge_rows(
-            reader, _MAP_DIFFICULTY, level="MapLevel", required=True
-        ),
-    }
+
+def indexed_rows(table, columns: ColumnMap, *, source_ids=False):
+    """Export a table and its one-based Lua lookup in the same pass."""
+    rows = []
+    lookup = {}
+    for row in table:
+        rows.append(project(row, columns, required=not source_ids))
+        lookup[unique_key(game_id(row), lookup, "lookup ID")] = (
+            row.rowid + 1 if source_ids else len(rows)
+        )
+    return rows, lookup
+
+
+class MinimapIcons(WikiParser):
+    source_ids = False
+
+    def main(self, parsed_args):
+        column = Column if self.source_ids else lua_column
+        icons, lookup = indexed_rows(
+            self.rr["MinimapIcons.dat64"], (column("Id", "id"),), source_ids=self.source_ids
+        )
+        return self.schema.lua.modules(
+            {"minimap_icons": icons, "minimap_icons_lookup": lookup}, "Minimap"
+        )
+
+
+class ObjectStats(WikiParser):
+    _merge_custom_translations = True
+    lowercase = False
+
+    def main(self, parsed_args):
+        tables = {
+            f"{name.lower() if self.lowercase else name}_stats": ot_stats(self, name)
+            for name in OT_NAMES
+        }
+        return self.schema.lua.modules(tables, "Data tables")
+
+
+class MonsterTables(WikiParser):
+    _TYPES: ColumnMap
+    _RESISTANCES: ColumnMap
+    _LIFE_SCALING = None
+    life = "Life"
+    required = False
+
+    def main(self, parsed_args):
+        column = lua_column if self.required else Column
+        base = (
+            column("DisplayLevel", "level", int),
+            column("Damage", "damage"),
+            column("Evasion", "evasion"),
+            column("Armour", "armour"),
+            column("Accuracy", "accuracy"),
+            column(self.life, "life"),
+            column("Experience", "experience"),
+            column("AllyLife", "summon_life"),
+        )
+        tables = {
+            "monster_types": project_table(
+                self.rr, "MonsterTypes.dat64", self._TYPES, required=self.required
+            ),
+            "monster_resistances": project_table(
+                self.rr, "MonsterResistances.dat64", self._RESISTANCES, required=self.required
+            ),
+            "monster_base_stats": project_table(
+                self.rr, "DefaultMonsterStats.dat64", base, required=self.required
+            ),
+            "monster_map_multipliers": merge_rows(
+                self.rr, _MAP_DIFFICULTY, level="MapLevel", required=True
+            ),
+        }
+        if self._LIFE_SCALING:
+            tables["monster_life_scaling"] = merge_rows(
+                self.rr, self._LIFE_SCALING, level="Level", required=True
+            )
+        return self.schema.lua.modules(tables, "Monster")
+
+
+def monster(row):
+    return {"monster_id": game_id(row), "name": row["Name"]}
+
+
+class MonsterPacks(WikiParser):
+    _DATA: ColumnMap
+
+    def _members(self, pack, entries, data, result):
+        raise NotImplementedError
+
+    def _extra_packs(self, result):
+        pass
+
+    def main(self, parsed_args):
+        result = ExporterResult()
+        packs = {}
+        entries = self._index_for("MonsterPackEntries.dat64", "MonsterPacksKey")
+        for pack in self.rr["MonsterPacks.dat64"]:
+            key = unique_key(game_id(pack), packs, "monster pack ID")
+            data = project(pack, self._DATA, required=True)
+            self._members(pack, entries.get(pack, ()), data, result)
+            packs[key] = data
+        result.append(
+            self.schema.lua.module("monster_packs", "Monster_packs/data", packs, br=False)
+        )
+        self._extra_packs(result)
+        return result

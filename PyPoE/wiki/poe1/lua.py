@@ -4,10 +4,16 @@ import os
 import posixpath
 from collections import defaultdict
 
-from PyPoE.export.render import ExporterResult
-from PyPoE.wiki.columns import Column, lua_column, merge_rows, name_of, positive, project, text_of
+from PyPoE.wiki.columns import Column, lua_column, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.lua_tables import OT_NAMES, monster_tables, ot_stats, project_table
+from PyPoE.wiki.lua_tables import (
+    MinimapIcons,
+    MonsterPacks,
+    MonsterTables,
+    ObjectStats,
+    monster,
+    project_table,
+)
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe1 import parser
 
@@ -25,32 +31,12 @@ def _stat_text(builder, row, stats, source="stat_descriptions.csd"):
     )
 
 
-class MinimapIconsParser(parser.BaseParser):
-    _MINIMAP_ICONS_COLUMN_MAP = (Column("Id", "id"),)
-
-    def main(self, parsed_args):
-        data = {
-            "minimap_icons": [],
-            "minimap_icons_lookup": {},
-        }
-
-        for row in self.rr["MinimapIcons.dat64"]:
-            data["minimap_icons"].append(project(row, self._MINIMAP_ICONS_COLUMN_MAP))
-
-            # Lua starts offsets at 1
-            data["minimap_icons_lookup"][game_id(row)] = row.rowid + 1
-
-        return LuaFormatter.modules(data, "Minimap")
+class MinimapIconsParser(MinimapIcons, parser.BaseParser):
+    source_ids = True
 
 
-class OTStatsParser(parser.BaseParser):
-    _merge_custom_translations = True
-
-    def main(self, parsed_args):
-        return LuaFormatter.modules(
-            {f"{name}_stats": ot_stats(self, name, parser.strip_keywords) for name in OT_NAMES},
-            "Data tables",
-        )
+class OTStatsParser(ObjectStats, parser.BaseParser):
+    pass
 
 
 class BestiaryParser(parser.BaseParser):
@@ -445,8 +431,8 @@ class SynthesisParser(parser.BaseParser):
         return LuaFormatter.modules(data, "Synthesis")
 
 
-class MonsterParser(parser.BaseParser):
-    _MONSTER_TYPES_COLUMN_MAP = (
+class MonsterParser(MonsterTables, parser.BaseParser):
+    _TYPES = (
         Column("Id", "id"),
         Column("MonsterResistancesKey", "monster_resistance_id", game_id, when=bool),
         Column("Armour", "armour_multiplier", lambda v: v / 100),
@@ -454,7 +440,7 @@ class MonsterParser(parser.BaseParser):
         Column("DamageSpread", "damage_spread", lambda v: v / 100),
     )
 
-    _MONSTER_RESISTANCES_COLUMN_MAP = (
+    _RESISTANCES = (
         Column("Id", "id"),
         *(
             Column(f"{element}{tier}", f"{part}_{element.lower()}")
@@ -463,34 +449,10 @@ class MonsterParser(parser.BaseParser):
         ),
     )
 
-    _MONSTER_BASE_STATS_COLUMN_MAP = (
-        Column("DisplayLevel", "level", int),
-        Column("Damage", "damage"),
-        Column("Evasion", "evasion"),
-        Column("Armour", "armour"),
-        Column("Accuracy", "accuracy"),
-        Column("Life", "life"),
-        Column("Experience", "experience"),
-        Column("AllyLife", "summon_life"),
-    )
-
     _LIFE_SCALING = {
         "MagicMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "magic"),),
         "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
     }
-
-    def main(self, parsed_args):
-        data = monster_tables(
-            self.rr,
-            types=self._MONSTER_TYPES_COLUMN_MAP,
-            resistances=self._MONSTER_RESISTANCES_COLUMN_MAP,
-            base_stats=self._MONSTER_BASE_STATS_COLUMN_MAP,
-            required=False,
-        )
-        data["monster_life_scaling"] = merge_rows(
-            self.rr, self._LIFE_SCALING, level="Level", required=True
-        )
-        return LuaFormatter.modules(data, "Monster")
 
 
 class CraftingBenchParser(parser.BaseParser):
@@ -558,7 +520,7 @@ class CraftingBenchParser(parser.BaseParser):
         return LuaFormatter.modules(data, "Crafting bench")
 
 
-class MonsterPackParser(parser.BaseParser):
+class MonsterPackParser(MonsterPacks, parser.BaseParser):
     _DATA = (
         lua_column("Id", "id"),
         lua_column("Unknown1", "min_count"),
@@ -568,28 +530,19 @@ class MonsterPackParser(parser.BaseParser):
         lua_column("BossMonsterSpawnChance", "boss_chance"),
     )
 
-    def main(self, parsed_args):
-        monsterpack_data = {}
+    def _members(self, pack, entries, data, result):
+        data["areas"] = [
+            {"area_id": game_id(area), "name": area["Name"], "weight": weight}
+            for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
+        ]
+        data["monsters"] = [
+            monster(entry["MonsterVarietiesKey"])
+            for entry in entries
+            if entry["MonsterVarietiesKey"]
+        ]
+        data["boss_monsters"] = [monster(boss) for boss in pack["BossMonster_MonsterVarietiesKeys"]]
 
-        def monster(m):
-            return {"monster_id": game_id(m), "name": m["Name"]}
-
-        for pack in self.rr["MonsterPacks.dat64"]:
-            data = project(pack, self._DATA, required=True)
-            data["areas"] = [
-                {"area_id": game_id(area), "name": area["Name"], "weight": weight}
-                for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=False)
-            ]
-            data["monsters"] = [
-                monster(entry["MonsterVarietiesKey"])
-                for entry in self._index_for("MonsterPackEntries.dat64", "MonsterPacksKey")[pack]
-                if entry["MonsterVarietiesKey"]
-            ]
-            data["boss_monsters"] = [
-                monster(boss) for boss in pack["BossMonster_MonsterVarietiesKeys"]
-            ]
-            monsterpack_data[data["id"]] = data
-
+    def _extra_packs(self, result):
         necro_data = {}
         for pack in self.rr["NecropolisPacks.dat64"]:
             data = {"id": game_id(pack), "name": pack["Name"]}
@@ -630,15 +583,11 @@ class MonsterPackParser(parser.BaseParser):
                 "pack_id": game_id(ember["Pack"]),
             }
 
-        r = ExporterResult()
         for key, data in [
-            ("Monster_packs", monsterpack_data),
             ("Necropolis_packs", necro_data),
             ("Necropolis_pack_lookup", ember_data),
         ]:
-            r.append(LuaFormatter.module(key.lower(), f"{key}/data", data, br=False))
-
-        return r
+            result.append(LuaFormatter.module(key.lower(), f"{key}/data", data, br=False))
 
 
 class MercenariesParser(parser.BaseParser):

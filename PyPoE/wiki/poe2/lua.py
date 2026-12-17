@@ -1,11 +1,11 @@
 """PoE 2 Lua data modules, in release order."""
 
-from collections.abc import Mapping
-
 from PyPoE.export.render import ExporterResult
-from PyPoE.wiki.columns import ColumnMap, lua_column, project
+from PyPoE.wiki.columns import lua_column
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.lua_tables import OT_NAMES, monster_tables, ot_stats
+from PyPoE.wiki.lua_tables import MinimapIcons, MonsterPacks, MonsterTables, ObjectStats, monster
+from PyPoE.wiki.lua_tables import indexed_rows as _indexed_rows
+from PyPoE.wiki.lua_tables import unique_key as _unique
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
@@ -13,45 +13,15 @@ from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
 LuaFormatter = BaseParser.schema.lua
 
 
-def _unique(key: str, lookup: Mapping, label: str) -> str:
-    if not key.strip() or key in lookup:
-        raise ValueError(f"Empty or duplicate {label}: {key!r}")
-    return key
+class MinimapIconsParser(MinimapIcons, BaseParser):
+    pass
 
 
-def _indexed_rows(table, columns: ColumnMap):
-    """Export a table and its one-based Lua lookup in the same pass."""
-    rows = []
-    lookup = {}
-    for row in table:
-        rows.append(project(row, columns, required=True))
-        lookup[_unique(game_id(row), lookup, "lookup ID")] = len(rows)
-    return rows, lookup
+class OTStatsParser(ObjectStats, BaseParser):
+    lowercase = True
 
 
-class OTStatsParser(BaseParser):
-    """Extract .ot file information"""
-
-    _merge_custom_translations = True
-
-    def main(self, parsed_args):
-        tables = {
-            f"{name.lower()}_stats": ot_stats(self, name, strip_keywords) for name in OT_NAMES
-        }
-        return LuaFormatter.modules(tables, "Data tables")
-
-
-class MinimapIconsParser(BaseParser):
-    """Extract minimap icon information"""
-
-    def main(self, parsed_args):
-        icons, lookup = _indexed_rows(self.rr["MinimapIcons.dat64"], (lua_column("Id", "id"),))
-        return LuaFormatter.modules(
-            {"minimap_icons": icons, "minimap_icons_lookup": lookup}, "Minimap"
-        )
-
-
-class MonsterParser(BaseParser):
+class MonsterParser(MonsterTables, BaseParser):
     """Extract monster information"""
 
     _TYPES = (
@@ -73,29 +43,11 @@ class MonsterParser(BaseParser):
         ),
     )
 
-    _BASE_STATS = (
-        lua_column("DisplayLevel", "level", int),
-        lua_column("Damage", "damage"),
-        lua_column("Evasion", "evasion"),
-        lua_column("Armour", "armour"),
-        lua_column("Accuracy", "accuracy"),
-        lua_column("MonsterLife", "life"),
-        lua_column("Experience", "experience"),
-        lua_column("AllyLife", "summon_life"),
-    )
-
-    def main(self, parsed_args):
-        tables = monster_tables(
-            self.rr,
-            types=self._TYPES,
-            resistances=self._RESISTANCES,
-            base_stats=self._BASE_STATS,
-            required=True,
-        )
-        return LuaFormatter.modules(tables, "Monster")
+    required = True
+    life = "MonsterLife"
 
 
-class MonsterPackParser(BaseParser):
+class MonsterPackParser(MonsterPacks, BaseParser):
     """Extract monster pack information"""
 
     _DATA = (
@@ -106,59 +58,46 @@ class MonsterPackParser(BaseParser):
         lua_column("BossMonsterSpawnChance", "boss_chance"),
     )
 
-    def main(self, parsed_args):
-        entries = self._index_for("MonsterPackEntries.dat64", "MonsterPacksKey")
-        result = ExporterResult()
-        packs = {}
-
-        def monster(row):
-            return {"monster_id": game_id(row), "name": row["Name"]}
-
-        for pack in self.rr["MonsterPacks.dat64"]:
-            key = _unique(game_id(pack), packs, "monster pack ID")
-            data = project(pack, self._DATA, required=True)
-            # Data0 has a different cardinality. It is not a list of area weights.
-            data["areas"] = [
-                {"area_id": game_id(area), "name": area["Name"]}
-                for area in pack["WorldAreas"]
-                if game_id(area) != "NULL"
-            ]
-            members = []
-            unresolved = []
-            for position, entry in enumerate(entries.get(pack, ()), 1):
-                row = entry["MonsterVarietiesKey"]
-                if row is None:
-                    # No ID to resolve. Preserve source order and weight separately
-                    # so consumers never treat the entry as a real monster.
-                    unresolved.append(
-                        {
-                            "position": position,
-                            "entry_id": game_id(entry),
-                            "weight": entry["Weight"],
-                        }
-                    )
-                    result.skipped.append((key, f"Missing monster in pack entry {game_id(entry)}"))
-                else:
-                    members.append({**monster(row), "weight": entry["Weight"]})
-            data["monsters"] = members
-            if unresolved:
-                data["unresolved_monsters"] = unresolved
-            data["boss_monsters"] = [monster(boss) for boss in pack["BossMonsters"]]
-            additional = [monster(row) for row in pack["AdditionalMonsters"]]
-            counts = pack["AdditionalCounts"]
-            if len(additional) != len(counts):
-                data["unpaired_additional_counts"] = counts
-                result.skipped.append(
-                    (key, "Mismatched additional monster counts. Stored without pairing.")
+    def _members(self, pack, entries, data, result):
+        key = game_id(pack)
+        # Data0 has a different cardinality. It is not a list of area weights.
+        data["areas"] = [
+            {"area_id": game_id(area), "name": area["Name"]}
+            for area in pack["WorldAreas"]
+            if game_id(area) != "NULL"
+        ]
+        members = []
+        unresolved = []
+        for position, entry in enumerate(entries, 1):
+            row = entry["MonsterVarietiesKey"]
+            if row is None:
+                # No ID to resolve. Preserve source order and weight separately
+                # so consumers never treat the entry as a real monster.
+                unresolved.append(
+                    {
+                        "position": position,
+                        "entry_id": game_id(entry),
+                        "weight": entry["Weight"],
+                    }
                 )
+                result.skipped.append((key, f"Missing monster in pack entry {game_id(entry)}"))
             else:
-                for member, count in zip(additional, counts, strict=True):
-                    member["count"] = count
-            data["additional_monsters"] = additional
-            packs[key] = data
-
-        result.append(LuaFormatter.module("monster_packs", "Monster_packs/data", packs, br=False))
-        return result
+                members.append({**monster(row), "weight": entry["Weight"]})
+        data["monsters"] = members
+        if unresolved:
+            data["unresolved_monsters"] = unresolved
+        data["boss_monsters"] = [monster(boss) for boss in pack["BossMonsters"]]
+        additional = [monster(row) for row in pack["AdditionalMonsters"]]
+        counts = pack["AdditionalCounts"]
+        if len(additional) != len(counts):
+            data["unpaired_additional_counts"] = counts
+            result.skipped.append(
+                (key, "Mismatched additional monster counts. Stored without pairing.")
+            )
+        else:
+            for member, count in zip(additional, counts, strict=True):
+                member["count"] = count
+        data["additional_monsters"] = additional
 
 
 _RENAMED_KEYWORDS = {

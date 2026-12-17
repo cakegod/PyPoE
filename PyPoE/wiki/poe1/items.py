@@ -536,7 +536,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         **dict.fromkeys(
             (
                 "Currency",
-                "DelveSocketableCurrency",
                 "DelveStackableSocketableCurrency",
                 "IncubatorStackable",
                 "Breachstone",
@@ -618,6 +617,19 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         return definition
 
     _gem_classes = GEM_CLASSES
+
+    def _in_skip_list(self, item):
+        if super()._in_skip_list(item):
+            return True
+        kind = game_id(item["ItemClassesKey"])
+        if kind == "MapFragment":
+            # Scarabs were retired in 3.30. Untagged bestiary lures share their folder.
+            return any(game_id(tag) == "scarab" for tag in item["TagsKeys"] if tag)
+        if kind == "StackableCurrency":
+            # Sanctum invocations modify old relics. The action is independent of the keystone.
+            currency = self._index_for("CurrencyItems.dat64", "BaseItemTypesKey").get(item.rowid)
+            return bool(currency and currency["Action"] == "corrupt_relic")
+        return False
 
     def _visible(self, items, options):
         for item in items:

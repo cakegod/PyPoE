@@ -277,6 +277,8 @@ def test_interwiki_linker(string, result):
 def test_link_rules_keep_priority_and_treat_plain_names_literally():
     link = _compile((("Fire(?:ball)?", "Skill"), "Fireball", "A.B"))
     assert link("Fireball, A.B, AxB") == "[[Skill|Fireball]], [[A.B]], AxB"
+    alternatives = _compile((("Fire|Cold", "Element"), ("Burn(?:|ing)", "Burn")))
+    assert alternatives("Cold Burning") == "[[Element|Cold]] [[Burn|Burning]]"
     punctuation = _compile(("?Fire", r"\Cold", "+Life"))
     assert punctuation(r"x?Fire y\Cold z+Life") == r"x[[?Fire]] y[[\Cold]] z[[+Life]]"
     with pytest.raises(ValueError, match="non-capturing"):

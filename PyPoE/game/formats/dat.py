@@ -92,6 +92,11 @@ _NULL_VALUES = frozenset(
 )
 
 
+def _scalar(value: int | float) -> int | float | None:
+    # Float equality with a reserved integer does not imply the same encoding.
+    return None if value in _NULL_VALUES and type(value) is int else value
+
+
 @lru_cache(maxsize=256)
 def _column_cast(kind: str, pointer: str) -> Cast:
     """Compile the field once. Foreign row IDs have a second, unused word."""
@@ -719,8 +724,7 @@ class Table(ReprMixin):
             value = (
                 data[0] if data is not None else cell.layout.unpack_from(self._file_raw, offset)[0]
             )
-            if value in _NULL_VALUES:
-                value = None
+            value = _scalar(value)
             return (
                 DatValue(value, offset, cell.layout.size, parent, spec)
                 if self.use_dat_value
@@ -750,7 +754,7 @@ class Table(ReprMixin):
                 raise struct.error(f"Truncated list {spec.name} in {self.file_name}")
             if node is None and target.kind is CastType.VALUE:
                 return [
-                    None if value in _NULL_VALUES else value
+                    _scalar(value)
                     for (value,) in target.layout.iter_unpack(memoryview(self._file_raw)[start:end])
                 ]
             values = [
@@ -783,7 +787,7 @@ class Table(ReprMixin):
         values = self._row.unpack_from(self._file_raw, offset)
         if not self.use_dat_value:
             # Scalars already have their final types. Only pointers need decoding.
-            row.extend([None if value in _NULL_VALUES else value for value in values])
+            row.extend(map(_scalar, values))
         for column, spec, cell, relative, parts in self._casts:
             try:
                 # The client reuses string offsets, especially for empty labels.

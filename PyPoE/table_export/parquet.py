@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyPoE.game.formats.dat import Table
+from PyPoE.game.formats.dat import Cast, CastType, Table
 from PyPoE.support.atomic import atomic_output
 from PyPoE.table_export.plan import DatExportError
 
@@ -15,31 +16,19 @@ if TYPE_CHECKING:
 _BATCH_ROWS = 16_384
 
 
-def _arrow_type(dat_type: str, x64: bool) -> DataType:
+@lru_cache(maxsize=128)
+def _arrow_type(cell: Cast) -> DataType:
     import pyarrow as pa
 
-    if dat_type.startswith("ref|list|"):
-        return pa.list_(_arrow_type(dat_type.removeprefix("ref|list|"), x64))
-    if dat_type in {"ref|out", "ref|generic", "ref|self"}:
-        return pa.uint64() if x64 else pa.uint32()
-    dat_type = dat_type.removeprefix("ref|")
-    types = {
-        "bool": pa.bool_,
-        "byte": pa.int8,
-        "ubyte": pa.uint8,
-        "short": pa.int16,
-        "ushort": pa.uint16,
-        "int": pa.int32,
-        "uint": pa.uint32,
-        "long": pa.int64,
-        "ulong": pa.uint64,
-        "float": pa.float32,
-        "double": pa.float64,
-        "string": pa.string,
-    }
-    if dat_type not in types:
-        raise DatExportError(f"Unsupported Parquet column type: {dat_type}")
-    return types[dat_type]()
+    if cell.kind is CastType.VALUE:
+        # The first code after '<' is the value. Foreign IDs have trailing padding.
+        return pa.from_numpy_dtype(cell.layout.format[1])
+    if cell.kind is CastType.STRING:
+        return pa.string()
+    if cell.target is None:
+        raise DatExportError("Missing pointer target in DAT layout")
+    target = _arrow_type(cell.target)
+    return pa.list_(target) if cell.kind is CastType.LIST else target
 
 
 def write_table(target: Path, reader: Table) -> None:
@@ -51,10 +40,7 @@ def write_table(target: Path, reader: Table) -> None:
         raise DatExportError(f"{reader.file_name}: _rowid is reserved in Parquet exports")
     schema = pa.schema(
         [pa.field("_rowid", pa.int64(), nullable=False)]
-        + [
-            pa.field(name, _arrow_type(fields[name].type, reader.x64))
-            for name in reader.specification.columns_data
-        ]
+        + [pa.field(name, _arrow_type(reader.column_cast(name))) for name in fields]
     )
     with atomic_output(target) as temporary:
         with parquet.ParquetWriter(temporary, schema, compression="zstd") as writer:

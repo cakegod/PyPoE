@@ -205,3 +205,32 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
     result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
     assert result.returncode == 0, result.stderr
     assert retained == [("ItemClasses.dat", 0), ("Stats.dat", 0)]
+
+
+@pytest.mark.parametrize("x64", [False, True])
+def test_parquet_follows_the_binary_plan_through_nested_pointers(tmp_path, x64):
+    pa = pytest.importorskip("pyarrow")
+    parquet = pytest.importorskip("pyarrow.parquet")
+    from PyPoE.game.formats.dat import Table
+    from PyPoE.game.schemas.fields import Field, Specification, TableSpec
+
+    fields = [
+        Field("ref|list|ref|out", name="Ids"),
+        Field("ref|ref|string", name="Name"),
+        Field("ref|list|ref|list|short", name="Groups"),
+        Field("float", name="Scale"),
+    ]
+    table = Table(
+        "Test.dat", specification=Specification(2, {"Test.dat": TableSpec(fields)}), x64=x64
+    )
+    table.read(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    path = tmp_path / "test.parquet"
+    writer.write_table(path, table)
+    schema = parquet.read_schema(path)
+    assert schema.types == [
+        pa.int64(),
+        pa.list_(pa.uint64() if x64 else pa.uint32()),
+        pa.string(),
+        pa.list_(pa.list_(pa.int16())),
+        pa.float32(),
+    ]

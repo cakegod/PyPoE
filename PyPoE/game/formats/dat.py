@@ -611,6 +611,10 @@ class Table(ReprMixin):
         self.columns_unique = self.specification.columns_unique
         self._aliases = plan.aliases
 
+    def column_cast(self, name: str) -> Cast:
+        """Return the physical decoder, including the selected pointer width."""
+        return self._plan.columns[self.table_columns[name]["index"]].cast
+
     @cached_property
     def table_data(self) -> list[DatRecord]:
         """Fill empty slots once for callers that need a mutable list."""

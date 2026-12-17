@@ -194,15 +194,15 @@ class SkillParserShared(parser.BaseParser):
             # e.g. "(5-100)% chance to not pierce" rather than "Cannot pierce"
             qtr = (
                 q40_tr
-                if sum(len(ts.tags) for ts in q40_tr.string_instances)
-                >= sum(len(ts.tags) for ts in bp_tr.string_instances)
+                if sum(len(ts.slots) for ts in q40_tr.string_instances)
+                >= sum(len(ts.slots) for ts in bp_tr.string_instances)
                 else bp_tr
             )
 
             lines = []
             for ts in qtr.string_instances:
                 values: list[StatInput] = []
-                for stat_id in ts.parent.parent.ids:
+                for stat_id in ts.ids:
                     try:
                         raw_value = row["StatsValuesPermille"][quality_stat_ids.index(stat_id)]
                         if not isinstance(raw_value, (int, float)):
@@ -213,7 +213,6 @@ class SkillParserShared(parser.BaseParser):
                 lines.extend(
                     ts.format_string(
                         values=values,
-                        is_range=[bool(v) for v in values],
                         custom_formatter=str,
                     ).string.split("\n")
                 )

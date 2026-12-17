@@ -14,8 +14,7 @@ from PyPoE import __version__
 from PyPoE.cli.arguments import (
     CommandParser,
     Completion,
-    add_wiki_cache,
-    add_wiki_reader,
+    add_wiki_source,
     nonblank,
     output_directory,
 )
@@ -261,15 +260,7 @@ def _wiki(wiki: CommandParser) -> None:
         description="Read live wiki content or a saved snapshot. No game installation required.",
         epilog="Example:\n  pypoe wiki audit --live --output-dir audit",
     )
-    source = audit.add_mutually_exclusive_group(required=True)
-    source.add_argument("--live", action="store_true", help="Read the live wiki")
-    source.add_argument(
-        "--wiki-snapshot",
-        dest="snapshot",
-        type=Path,
-        metavar="FILE",
-        help="Read pages.jsonl.gz offline",
-    )
+    add_wiki_source(audit)
     audit.add_argument(
         "--output-dir",
         dest="output",
@@ -278,8 +269,6 @@ def _wiki(wiki: CommandParser) -> None:
         help="Empty report directory (default: poe2wiki-audit or poewiki-audit)",
     )
     add_game(audit)
-    add_wiki_reader(audit)
-    add_wiki_cache(audit)
     audit.set_defaults(func=_audit)
 
 

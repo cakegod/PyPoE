@@ -8,8 +8,9 @@ import sys
 import warnings
 from pathlib import Path
 
-from PyPoE.cli.arguments import add_wiki_cache, add_wiki_reader, nonblank, output_directory
+from PyPoE.cli.arguments import add_wiki_reader, add_wiki_source, nonblank, output_directory
 from PyPoE.cli.commands.data import add_game, add_patch_option
+from PyPoE.cli.contract import COMPARISON_FLAGS, COMPARISON_LISTS
 from PyPoE.export.catalog import comparisons
 from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
 from PyPoE.support.bot_login import BotLogin
@@ -31,21 +32,11 @@ def add_commands(actions) -> None:
         description="Compare a pinned English build with live pages or an offline audit. Review the saved run before publishing.",
         epilog='Examples:\n  pypoe wiki compare --game 1 --topic mod --live\n  pypoe wiki compare --topic item --page "Crude Bow" --live\n  pypoe wiki compare --topic implicit --create --live',
     )
-    source = compare.add_mutually_exclusive_group(required=True)
-    source.add_argument("--live", action="store_true", help="Read current revisions from the wiki")
-    source.add_argument(
-        "--wiki-snapshot",
-        dest="snapshot",
-        type=Path,
-        metavar="FILE",
-        help="Read a saved wiki audit offline",
-    )
+    add_wiki_source(compare)
     add_patch_option(compare)
     compare.add_argument(
         "--data-dir", type=nonblank, metavar="DIR", help="Use this local game directory"
     )
-    add_wiki_reader(compare)
-    add_wiki_cache(compare)
     compare.add_argument(
         "--discovery",
         choices=DISCOVERY,
@@ -76,13 +67,6 @@ def add_commands(actions) -> None:
     )
     scope.add_argument("--all", action="store_true", help="All standard topics (default)")
     compare.add_argument(
-        "--module",
-        action="append",
-        type=nonblank,
-        metavar="GROUP",
-        help="Limit --topic module to named Lua groups (repeatable)",
-    )
-    compare.add_argument(
         "--series-id",
         type=nonblank,
         metavar="ID",
@@ -96,34 +80,24 @@ def add_commands(actions) -> None:
         action="store_true",
         help="Download missing artwork bundles for this build",
     )
-    compare.add_argument(
-        "--page",
-        action="append",
-        type=nonblank,
-        metavar="TITLE",
-        help="Compare specific wiki pages (repeatable)",
-    )
-    compare.add_argument(
-        "--field",
-        action="append",
-        type=nonblank,
-        metavar="FIELD",
-        help="Limit an existing Item page to selected fields (repeatable)",
-    )
-    compare.add_argument(
-        "--draft",
-        action="append",
-        type=Path,
-        metavar="FILE",
-        help="Check artwork in a draft file, a folder of .wiki or exported .txt drafts, or unheld JSONL",
-    )
-    compare.add_argument(
-        "--mapping",
-        action="append",
-        type=Path,
-        metavar="FILE",
-        help="Read PNG names and Art/...dds paths from JSON",
-    )
+    for flag, metavar, help_text in (
+        ("module", "GROUP", "Limit --topic module to named Lua groups"),
+        ("page", "TITLE", "Compare specific wiki pages"),
+        ("field", "FIELD", "Limit an existing Item page to selected fields"),
+        (
+            "draft",
+            "FILE",
+            "Check artwork in a draft file, a folder of .wiki or exported .txt drafts, or unheld JSONL",
+        ),
+        ("mapping", "FILE", "Read PNG names and Art/...dds paths from JSON"),
+    ):
+        compare.add_argument(
+            "--" + flag,
+            action="append",
+            type=Path if metavar == "FILE" else nonblank,
+            metavar=metavar,
+            help=help_text + " (repeatable)",
+        )
     compare.add_argument(
         "--check-existing",
         action="store_true",
@@ -228,12 +202,14 @@ def add_commands(actions) -> None:
 def _compare(args: argparse.Namespace) -> int:
     from PyPoE.wiki.workflow import compare
 
-    topics = tuple(args.topic or ())
-    if not topics and not args.all:
+    options = {key: vars(args)[key] for key in COMPARISON_FLAGS}
+    for key, flag in COMPARISON_LISTS.items():
+        options[key] = tuple(vars(args)[flag] or ())
+    if not args.topic and not args.all:
         if args.draft or args.mapping or args.check_existing:
-            topics = ("artwork",)
+            options["topics"] = ("artwork",)
         elif args.page:
-            topics = ("item", "gem")
+            options["topics"] = ("item", "gem")
     return compare(
         Comparison(
             game=args.game,
@@ -242,23 +218,10 @@ def _compare(args: argparse.Namespace) -> int:
             output=args.output,
             cache=args.cache,
             run_id=args.run_id,
-            topics=topics,
-            modules=tuple(args.module or ()),
-            series_id=args.series_id,
             snapshot=args.snapshot,
-            create=args.create,
-            login_reader=args.login_reader,
-            discovery=args.discovery,
-            seed_dump=args.seed_dump,
-            allow_download=args.allow_download,
-            titles=tuple(args.page or ()),
-            fields=tuple(args.field or ()),
-            drafts=tuple(args.draft or ()),
-            mappings=tuple(args.mapping or ()),
-            check_existing=args.check_existing,
-            marks=args.marks,
-            marks_digest=args.marks_sha256,
             debug=args.debug,
+            marks_digest=args.marks_sha256,
+            **options,
         )
     )
 

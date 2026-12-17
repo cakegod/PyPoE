@@ -643,3 +643,47 @@ def test_poe1_preview_and_publish_share_the_site_directory(tmp_path, topic, opti
     )
     assert publication.game == 1 and publication.directory.parent == job.directory.parent
     assert "--game" not in publication.argv
+
+
+def test_preview_dispatch_preserves_the_validated_comparison(monkeypatch, tmp_path):
+    from PyPoE.game.source.builds import PatchVersion
+    from PyPoE.wiki import workflow
+    from PyPoE.wiki.release import Comparison
+
+    received = []
+    monkeypatch.setattr(workflow, "compare", received.append)
+    preview = release_preview(
+        "item",
+        patch="1.2",
+        data_dir=tmp_path,
+        state_dir=tmp_path,
+        live=True,
+        login_reader=True,
+        discovery="smart",
+        allow_download=True,
+        seed_dump=tmp_path / "seed",
+        cache_file=tmp_path / "cache",
+        titles=("--create", "Crude Bow"),
+        fields=("name", "--field"),
+        reviewed=tmp_path / "selection",
+        reviewed_sha256="a" * 64,
+    )
+    assert main_cli(preview.argv) == 0
+    assert received == [
+        Comparison(
+            topics=("item",),
+            patch=PatchVersion("1.2"),
+            data_dir=str(tmp_path),
+            output=tmp_path,
+            run_id=preview.directory.name,
+            cache=tmp_path / "cache",
+            login_reader=True,
+            discovery="smart",
+            allow_download=True,
+            seed_dump=tmp_path / "seed",
+            titles=("--create", "Crude Bow"),
+            fields=("name", "--field"),
+            marks=tmp_path / "selection",
+            marks_digest="a" * 64,
+        )
+    ]

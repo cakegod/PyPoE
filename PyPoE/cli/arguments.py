@@ -53,9 +53,19 @@ def add_wiki_reader(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_wiki_cache(parser: argparse.ArgumentParser) -> None:
+def add_wiki_source(parser: argparse.ArgumentParser) -> None:
     from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
 
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--live", action="store_true", help="Read current revisions from the wiki")
+    source.add_argument(
+        "--wiki-snapshot",
+        dest="snapshot",
+        type=Path,
+        metavar="FILE",
+        help="Read a saved wiki audit offline",
+    )
+    add_wiki_reader(parser)
     parser.add_argument(
         "--cache-file",
         dest="cache",
@@ -73,12 +83,12 @@ def nonblank(value: str) -> str:
     return value
 
 
-def directory_path(value: str) -> Path:
+def nonblank_path(value: str) -> Path:
     return Path(nonblank(value))
 
 
 def output_directory(value: str | Path) -> Path:
-    path = directory_path(str(value)).expanduser()
+    path = nonblank_path(str(value)).expanduser()
     if path == Path("-"):
         raise argparse.ArgumentTypeError("this command needs an output directory, not stdout")
     if path.exists() and not path.is_dir():
@@ -261,6 +271,8 @@ class CommandParser(argparse.ArgumentParser):
             self.color = color
             self.suggest_on_error = False
 
+        # Path("") means cwd, never a safe fallback for a missing CLI operand.
+        self.register("type", Path, nonblank_path)
         self.set_defaults(command_parser=self)
         self._configure = configure
         self._commands: argparse._SubParsersAction | None = None

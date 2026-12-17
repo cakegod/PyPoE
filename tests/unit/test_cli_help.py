@@ -318,6 +318,10 @@ def test_clusters_stop_at_a_value_or_literal_operand():
     ("words", "option"),
     [
         (["build", "download", "--latest"], "--cache-dir"),
+        (["wiki", "compare", "--live"], "--draft"),
+        (["wiki", "compare"], "--wiki-snapshot"),
+        (["wiki", "audit", "--live"], "--cache-file"),
+        (["unique", "export", "Widowhail"], "--output"),
         (["start"], "--data-dir"),
         (["site", "export", "--live"], "--output-dir"),
         (
@@ -330,7 +334,7 @@ def test_clusters_stop_at_a_value_or_literal_operand():
         ),
     ],
 )
-def test_blank_directory_rejected_before_any_effect(words, option, blank, monkeypatch, capsys):
+def test_blank_path_rejected_before_any_effect(words, option, blank, monkeypatch, capsys):
     effect = Mock(side_effect=AssertionError("unexpected side effect"))
     for name in (
         "PyPoE.wiki.workflow.ReleaseLog",

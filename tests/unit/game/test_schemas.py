@@ -93,9 +93,19 @@ def test_shared_layouts_have_read_only_fields():
     assert first.as_dict() == second.as_dict()
 
 
+def test_map_pins_select_the_new_passive_lists_only_for_the_new_build():
+    old = load_for_poe2_patch("1.0.0.4.3")
+    updated = load_for_poe2_patch("1.0.0.5.2")
+    assert Table("MapPins.dat", specification=old, x64=True).cast_size == 226
+    assert Table("MapPins.dat", specification=updated, x64=True).cast_size == 258
+    for key in ("RequiredPassiveSkills", "ExcludedPassiveSkills"):
+        assert key not in old["MapPins.dat"].fields
+        assert updated["MapPins.dat"].fields[key].key == "PassiveSkills.dat"
+
+
 def test_latest_schema_is_canonical_and_patch_field_maps_are_independent():
     current = load(version=VERSION.POE2)
-    assert current is load_for_poe2_patch("1.0.0.4.3")
+    assert current is load_for_poe2_patch("1.0.0.5.2")
     builds = [current, load_for_poe2_patch("1.0.0.1"), load_for_poe2_patch("0.5.5.10")]
     assert len({id(build["AbyssObjects.dat"].fields) for build in builds}) == 3
 
@@ -188,8 +198,8 @@ def test_shared_field_identity_includes_its_reference_and_uniqueness():
 
 def test_patch_loader_accepts_tuples_and_rejects_malformed_builds():
     current = load(version=VERSION.POE2)
-    assert load_for_poe2_patch((1, 0, 0, 4, 3)) is current
-    assert load_for_poe2_patch((1, 0, 0, 2, 6)) is current
+    assert load_for_poe2_patch((1, 0, 0, 5, 2)) is current
+    assert load_for_poe2_patch((1, 0, 0, 4, 3)) is load_for_poe2_patch("1.0.0.2.6")
     assert load_for_poe2_patch((1, 0, 0, 1)) is load_for_poe2_patch("1.0.0.1")
     for invalid in ((), (1,), (1, "0"), "nonsense", "1..0", 123):
         with pytest.raises(ValueError, match="patch"):

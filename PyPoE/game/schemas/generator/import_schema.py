@@ -378,12 +378,15 @@ def _poe2(
     shared: dict[str, _Layout],
     legacy: dict[str, _Layout],
     initial: dict[str, _Layout],
+    prior: dict[str, _Layout],
 ) -> str:
     local = {n: t for n, t in current.items() if n not in shared}
-    additions = sorted((initial.keys() | current.keys()) - legacy.keys())
+    additions = sorted((initial.keys() | prior.keys() | current.keys()) - legacy.keys())
 
     early = list(_changes(current, initial))
     early.extend(f"del tables[{n!r}]" for n in current if n not in initial)
+    previous = list(_changes(current, prior))
+    previous.extend(f"del tables[{n!r}]" for n in current if n not in prior)
 
     def edits(lines):
         return indent("\n".join(lines) or "pass", "        ")
@@ -402,6 +405,8 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
 {edits(_changes(current, legacy))}
     elif patch == (1, 0, 0, 1):
 {edits(early)}
+    elif patch == (1, 0, 0, 2, 6):
+{edits(previous)}
 
     # Original tables precede 1.0 additions, including restored and shared tables.
     schema = Specification(2, sorted(tables.items()))
@@ -413,16 +418,17 @@ def for_patch(patch: tuple[int, ...] | None) -> Specification:
     schema.poe2_patch = patch
     return schema
 
-specification = for_patch((1, 0, 0, 2, 6))""")
+specification = for_patch((1, 0, 0, 5, 2))""")
 
 
 def bundled_modules(source: str | None = None) -> dict[str, str]:
     """Regenerate current layouts and derive historical deltas from verified builds."""
     legacy = _installed(schemas.load_for_poe2_patch("0.5.5.10"))
     initial = _installed(schemas.load_for_poe2_patch("1.0.0.1"))
+    prior = _installed(schemas.load_for_poe2_patch("1.0.0.2.6"))
     if source is None:
         first = _installed(schemas.load())
-        second = _installed(schemas.load_for_poe2_patch("1.0.0.2.6"))
+        second = _installed(schemas.load_for_poe2_patch("1.0.0.5.2"))
     else:
         data = _read_schema(source)
         first, second = _tables(data, 1), _tables(data, 2)
@@ -434,7 +440,7 @@ def bundled_modules(source: str | None = None) -> dict[str, str]:
             "from PyPoE.game.schemas.shared import shared_tables\n\n"
             f"_tables = shared_tables() | {_literal(first_only)}\nspecification = Specification(1, sorted(_tables.items()))"
         ),
-        "poe2.py": _poe2(second, common, legacy, initial),
+        "poe2.py": _poe2(second, common, legacy, initial, prior),
     }
 
 

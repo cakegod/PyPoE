@@ -29,7 +29,7 @@ from PyPoE.wiki.release.log import ReleaseLog
 from PyPoE.wiki.snapshot import SnapshotWiki
 
 pytestmark = pytest.mark.slow
-PINNED_ROWS = {"1.0.0.2.8": 544001, "1.0.0.4.3": 544058}
+PINNED_ROWS = {"1.0.0.2.8": 544001, "1.0.0.4.3": 544058, "1.0.0.5.2": 544273}
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +63,7 @@ def test_pinned_gem_release(client, tmp_path, game_build):
     nova = by_name["Ice Nova"]
     assert nova["status"] == "checked"
     assert "[[Chilled Ground]] duration is 8 seconds" in nova["fields"]["skill_section2_text"]
-    if game_build == "1.0.0.4.3":
+    if game_build in {"1.0.0.4.3", "1.0.0.5.2"}:
         for name, section, line in (
             ("Molten Crash", 2, "Fissure duration is 8 seconds"),
             ("Vine Arrow", 2, "Plant duration is 12 seconds"),
@@ -147,7 +147,9 @@ def test_pinned_item_release(client, tmp_path, game_build):
     pages = inventory.pages["items"]
     items = {p.title: p for p in pages}
     assert len(items) == len(pages) == 1757
-    assert sum(p.match_only for p in pages) == 54
+    assert sum(p.match_only for p in pages) == 24
+    assert items["Ancient Crisis Fragment (quest item)"].key.metadata.endswith("Key1Quest")
+    assert items["Ancient Crisis Fragment"].key.metadata.endswith("BurningMonolithKey1")
     assert any("ShaperKey" in reason for _, _, reason in inventory.skipped)
 
     # Match the source by ID, never by the localized or disambiguated title.
@@ -200,8 +202,8 @@ def test_pinned_item_release(client, tmp_path, game_build):
     assert "CurrencyItems" in items["Omen of Recombination"].hold
 
     idol = items["Idol of Silk"]
-    assert "companions_gain_onslaught_when_you_parry" in idol.hold
-    assert "Bucklers: <br>" not in idol.text
+    assert not idol.hold
+    assert "Bucklers: [[Companion]]s gain [[Onslaught]] when you [[Parry]] (Hidden)" in idol.text
     assert "AttributeRequirements" in items["Kalguuran Forgehammer"].hold
     bow = items["Crude Bow"]
     fields = article_fields(bow.text)
@@ -219,7 +221,7 @@ def test_pinned_item_release(client, tmp_path, game_build):
         ), title
         assert ("{{c|fractured|" in outcomes) == title.endswith("Contempt")
         assert "[" not in outcomes and "]" not in outcomes
-    if game_build == "1.0.0.4.3":
+    if game_build in {"1.0.0.4.3", "1.0.0.5.2"}:
         assert "Ruby Prefix: (12-18)% increased Armour" in emotions["Diluted Liquid Ire"]
         assert "Notable Passive Skills in Radius also grant" in emotions["Ancient Liquid Despair"]
         assert "25% reduced Effect of" in emotions["Ancient Potent Liquid Melancholy"]
@@ -647,6 +649,19 @@ def catalog(client, tmp_path_factory):
     return directory, build_inventory(context, {"data"}, directory, digest)
 
 
+def test_map_pin_passive_choices(client, game_build):
+    if game_build != "1.0.0.5.2":
+        pytest.skip("This client predates map pin passive conditions")
+    pins = {row["Id"]: row for row in client[0].table("MapPins")}
+    assert len(pins) == 803
+    choices = [f"QuestFlagRewardPassiveSnakeLadyPotionUsed{i}" for i in range(1, 4)]
+    assert [s["Id"] for s in pins["G3_4_DenOfSnakes"]["ExcludedPassiveSkills"]] == choices
+    for i, choice in enumerate(choices, 1):
+        pin = pins[f"G3_4_DenOfSnakesDoneReward{i}"]
+        assert [s["Id"] for s in pin["RequiredPassiveSkills"]] == [choice]
+        assert not pin["ExcludedPassiveSkills"]
+
+
 def test_pinned_table_inventory(catalog, game_build, client):
     directory, inventory = catalog
     data = inventory.catalog
@@ -657,7 +672,8 @@ def test_pinned_table_inventory(catalog, game_build, client):
     }
     assert {name for _, name, reason in inventory.failures if reason} == data.failures
     assert not data.failures
-    assert report["mat_table"]["count"] == 475872
+    materials = 476100 if game_build == "1.0.0.5.2" else 475872
+    assert report["mat_table"]["count"] == materials
     assert report["languages"]["count"] == 13
     assert sum(r.get("layout") == "empty" for r in report.values()) == 9
     assert len(inventory.skipped) == 18
@@ -666,10 +682,8 @@ def test_pinned_table_inventory(catalog, game_build, client):
     checked = CatalogRelease(data, {}, game_build, client[1])
     assert checked.text == (directory / "catalog.lua").read_text()
     assert read_manifest(checked.text) == data.tables
-    assert (
-        len(data.shards) == 2130
-        and sum(t.count for t in data.tables.values()) == PINNED_ROWS[game_build] + 13 + 475872
-    )
+    assert len(data.shards) == (2131 if game_build == "1.0.0.5.2" else 2130)
+    assert sum(t.count for t in data.tables.values()) == PINNED_ROWS[game_build] + 13 + materials
     for digest, path in data.shards.items():
         payload = path.read_bytes()
         assert len(payload) <= PAGE_BYTES and sha256(payload).hexdigest() == digest

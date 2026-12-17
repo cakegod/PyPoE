@@ -34,8 +34,10 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
         version = value
     else:
         raise ValueError(f"Invalid patch version {patch!r}; expected dotted numbers")
-    if version >= (1, 0, 0, 2, 6):
+    if version >= (1, 0, 0, 5, 2):
         return specification
+    if version >= (1, 0, 0, 2, 6):
+        return for_patch((1, 0, 0, 2, 6))
     if version >= (1, 0, 0, 1):
         return for_patch((1, 0, 0, 1))
     return for_patch(None)

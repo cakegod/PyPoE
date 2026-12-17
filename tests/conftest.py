@@ -178,7 +178,7 @@ def poe_path(poe_version: VERSION) -> str:
 
     pytest.skip(
         "Game data not found. Set PYPOE_DATA_DIR to a directory containing "
-        "Bundles2/_.index.bin (for example .cache/pypoe2/1.0.0.4.3), or install "
+        "Bundles2/_.index.bin (for example .cache/pypoe2/1.0.0.5.2), or install "
         "Path of Exile."
     )
 

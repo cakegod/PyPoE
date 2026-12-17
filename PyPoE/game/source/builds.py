@@ -29,7 +29,7 @@ class PatchVersion:
         return tuple(int(part) for part in self.value.split("."))
 
 
-DEFAULT_BUILD = PatchVersion("1.0.0.4.3")
+DEFAULT_BUILD = PatchVersion("1.0.0.5.2")
 DEFAULT_BUILD_POE1 = PatchVersion("3.30.0.9")
 
 DEFAULT_BUILDS = {1: DEFAULT_BUILD_POE1, 2: DEFAULT_BUILD}

@@ -37,6 +37,3 @@ class CdnFileSystem(FileSystem):
                             download(self.cdn + "/" + relative.as_posix(), local)
                         record.bundle.read(str(local), decompress=False)
         return super().get_file(path)
-
-    def dds(self, path: str) -> bytes:
-        return self.extract_dds(self._dds_target(path))

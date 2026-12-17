@@ -96,11 +96,6 @@ _NULL_VALUES = frozenset(
 )
 
 
-def _scalar(value: int | float) -> int | float | None:
-    # Float equality with a reserved integer does not imply the same encoding.
-    return None if value in _NULL_VALUES and type(value) is int else value
-
-
 @lru_cache(maxsize=256)
 def _column_cast(kind: str, pointer: str) -> Cast:
     """Compile the field once. Foreign row IDs have a second, unused word."""
@@ -328,8 +323,11 @@ class DatRecord(list, Generic[_Parent]):
             return self._cell(item)
         column = self.parent.table_columns.get(item)
         if column is not None:
-            return _unwrap(self._cell(column["index"]))
+            value = self._cell(column["index"])
+            return value.get_value() if isinstance(value, DatValue) else value
+        return self._virtual(item)
 
+    def _virtual(self, item: str):
         field = self.parent.specification.virtual_fields.get(item)
         if field is None:
             raise KeyError(
@@ -342,9 +340,9 @@ class DatRecord(list, Generic[_Parent]):
         values = [self[key] for key in field.fields]
         if not field.zip:
             return values
-        # A caller may consume only the first pair. Check before returning any.
+        # A caller may consume only the first pair. Validate even nested zips up front.
         columns = [tuple(v) if isinstance(v, zip) else v for v in values]
-        if len({len(v) for v in columns}) > 1:
+        if len(set(map(len, columns))) > 1:
             sizes = ", ".join(
                 f"{key}={len(v)}" for key, v in zip(field.fields, columns, strict=True)
             )
@@ -367,13 +365,8 @@ class DatRecord(list, Generic[_Parent]):
         return self[key]
 
     def __repr__(self):
-        return (
-            "["
-            + ", ".join(
-                f"{{{key}: {value}}}" for key, value in zip(self.keys(), self, strict=False)
-            )
-            + "]"
-        )
+        fields = (f"{{{key}: {value}}}" for key, value in zip(self.keys(), self, strict=False))
+        return "[" + ", ".join(fields) + "]"
 
     def __hash__(self):
         return hash((self.parent.file_name, self.rowid))
@@ -412,17 +405,17 @@ class _DeferredDatRecord(DatRecord["Table"]):
         self._resolved = 0
 
     def _cell(self, index):
-        if isinstance(index, slice):
-            return [self._cell(i) for i in range(*index.indices(len(self)))]
-        table = self.parent
         if type(index) is not int or index < 0:
+            if isinstance(index, slice):
+                return [self._cell(i) for i in range(*index.indices(len(self)))]
             index = range(len(self))[index]
+        table = self.parent
         value = list.__getitem__(self, index)
         if value is _UNREAD:
             value = self[index] = self._read_cell(table, index)
-        # Unique indexes are built before relations are registered, using raw keys.
+        # Unique indexes can cache raw keys before resolvers are registered.
         resolve = table.deferred_relations.get(index)
-        if resolve is not None and not (self._resolved & (1 << index)):
+        if resolve is not None and value is not None and not self._resolved & (1 << index):
             value = self[index] = resolve(value)
             self._resolved |= 1 << index
         return value
@@ -468,10 +461,7 @@ class IndexResult(list[DatRecord]):
         return self[0]
 
     def __eq__(self, other):
-        if isinstance(other, DatRecord):
-            return self.only() == other
-        else:
-            return super().__eq__(other)
+        return self.only() == other if isinstance(other, DatRecord) else super().__eq__(other)
 
     # Delegate to __eq__ so both operators require one match only for records.
     __ne__ = object.__ne__
@@ -508,7 +498,7 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
         self.table = table
         self.name = name
         self.entries: dict[IndexKey, int | IndexResult] = {}
-        slot = table._casts[table.table_columns[name]["index"]]
+        slot = table._plan.columns[table.table_columns[name]["index"]]
         multiple = is_list_field_type(slot.field.type)
         for i in range(table.table_rows):
             value = _unwrap(table.raw_cell(i, slot.column))
@@ -576,7 +566,6 @@ class Table(ReprMixin):
         self.auto_build_index = auto_build_index
         self._row_type = _DeferredDatRecord if defer_relations or defer_cells else DatRecord
         self._defer_cells = defer_cells
-        self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.x64 = x64
         if auto_build_index == "lazy" and not defer_cells:
             raise ValueError("Lazy indexes require deferred cells")
@@ -610,7 +599,7 @@ class Table(ReprMixin):
             name: {"index": ColumnIndex(i), "section": field}
             for i, (name, field) in enumerate(self.specification.fields.items())
         }
-        self._casts = plan.columns if defer_cells or use_dat_value else plan.pointers
+        self.deferred_relations: dict[int, Callable[[object], object]] = {}
         self.cast_size = plan.row.size
         self._blank_row = [_UNREAD] * len(plan.columns) if defer_cells else []
         self.columns = self.specification.columns
@@ -713,7 +702,7 @@ class Table(ReprMixin):
         ):
             self.ensure_index(name)
             return
-        slot = self._casts[column["index"]]
+        slot = self._plan.columns[column["index"]]
         if slot.cast.kind is not CastType.VALUE or not slot.field.key or slot.field.key_id:
             self.ensure_index(name)
             return
@@ -769,7 +758,9 @@ class Table(ReprMixin):
             value = (
                 data[0] if data is not None else cell.layout.unpack_from(self._file_raw, offset)[0]
             )
-            value = _scalar(value)
+            # A float may compare equal to a reserved integer without encoding a null.
+            if value in _NULL_VALUES and type(value) is int:
+                value = None
             return (
                 DatValue(value, offset, cell.layout.size, parent, spec)
                 if self.use_dat_value
@@ -827,7 +818,7 @@ class Table(ReprMixin):
             raise ValueError("Access to original cells requires defer_cells=True")
         if not 0 <= rowid < self.table_rows:
             raise IndexError(rowid)
-        slot = self._casts[column]
+        slot = self._plan.columns[column]
         offset = self._table_offset + rowid * self.table_record_length + slot.offset
         return self._cast_from_spec(slot.field, slot.cast, offset)
 
@@ -835,12 +826,13 @@ class Table(ReprMixin):
         offset = self._table_offset + rowid * self.table_record_length
         row = self._row_type(self, rowid)
         values = self._plan.row.unpack_from(self._file_raw, offset)
+        casts = self._plan.columns if self.use_dat_value else self._plan.pointers
         if not self.use_dat_value:
             row.extend(values)
             for position in self._plan.nullable:
                 if values[position] in _NULL_VALUES:
                     row[position] = None
-        for column, spec, cell, relative, parts in self._casts:
+        for column, spec, cell, relative, parts in casts:
             try:
                 # The client reuses string offsets, especially for empty labels.
                 if not self.use_dat_value and spec.type == "ref|string":

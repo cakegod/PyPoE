@@ -205,6 +205,22 @@ def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(module
     assert parser.page_issues == ["Missing translation for z"]
 
 
+def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(dat_tables, monkeypatch):
+    (mod,) = dat_tables(load()).add("Mods.dat", {"Stat1Min": 5, "Stat1Max": 10})
+    reads = []
+    read = type(mod).__getitem__
+
+    def track(row, key):
+        reads.append(key)
+        return read(row, key)
+
+    monkeypatch.setattr(type(mod), "__getitem__", track)
+    parser = object.__new__(poe1.BaseParser)
+    assert parser._read_mod_stats(mod) == ([], [])
+    assert "Stat1Min" not in reads and "Stat1Max" not in reads
+    assert next(mod_slots(mod)) == (1, "StatsKey1", None, (5, 10))
+
+
 @pytest.mark.parametrize("build", ["poe1", "0.5.5.10", "1.0.0.1", "1.0.0.4.3"])
 def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(dat_tables, build):
     schema = load() if build == "poe1" else load_for_poe2_patch(build)

@@ -519,8 +519,24 @@ def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir):
     assert row["ForeignKeyOffset"] == 2
 
 
-def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir):
-    rr = _reader(rr_temp_dir, defer_cells=True, auto_index=True, defer_relations=True)
+def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir):
+    rr = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy", defer_relations=True)
+    table = rr["Other.dat"]
+    assert not table.index and table._rows == [None] * 3
+    last = table[-1]
+    assert last.rowid == 2 and last[0] == 30
+    assert table._rows[:2] == [None, None]
+    assert table[::-2] == [last, table[0]]
+    assert table._rows[1] is None
+    with pytest.raises(IndexError):
+        _ = table[-4]
+    assert table.table_data[-1] is last is table[2]
+    assert table.read(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER) == []
+
+
+@pytest.mark.parametrize("policy", [True, "lazy"])
+def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir, policy):
+    rr = _reader(rr_temp_dir, defer_cells=True, auto_index=policy, defer_relations=True)
     spec = rr.specification["Main.dat"]
     rr.specification["Main.dat"] = TableSpec(
         [
@@ -530,8 +546,13 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(rr_temp_dir):
         [Alias("Target", "ForeignKey")],
     )
     table = rr["Main.dat"]
+    if policy == "lazy":
+        assert table[0]["Target"] is rr["Other.dat"][0]
+        assert not table.index
     row = table.index["Target"][1].only()
-    assert "Data/Other.dat" not in rr.open_files
+    if policy is True:
+        assert "Data/Other.dat" not in rr.open_files
+    assert table.index["Target"][0].only() is table[0]
     assert row["Target"] is row[0] is rr["Other.dat"][1]
     assert row.raw("ForeignKey") == 1
     assert row.raw("ConstTest") == 2

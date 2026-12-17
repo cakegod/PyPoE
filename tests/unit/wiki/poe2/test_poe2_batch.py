@@ -26,7 +26,7 @@ def run_batch(monkeypatch, tmp_path):
 def test_runs_builder_with_empty_table_and_reports_zero_pages(run_batch, capsys):
     class Empty:
         def __init__(self, **kwargs):
-            self.rr = {"Table.dat": SimpleNamespace(table_data=[])}
+            self.rr = {"Table.dat": SimpleNamespace(table_rows=0)}
 
         def by_rowid(self, args):
             pytest.fail("empty table should not need a chunk")
@@ -78,7 +78,7 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
 
     class Broken:
         def __init__(self, **kwargs):
-            self.rr = {"Table.dat": SimpleNamespace(table_data=[0, 1, 2])}
+            self.rr = {"Table.dat": SimpleNamespace(table_rows=3)}
 
         def by_rowid(self, args):
             calls.append((args.start, args.end))

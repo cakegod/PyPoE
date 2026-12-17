@@ -66,9 +66,6 @@ class BaseParser(ParserPrimitives):
             context = export_context.DataContext(
                 root, language, getattr(parsed_args, "patch", None)
             )
-            # Never change the indexing policy of a caller's shared batch reader.
-            if self._index_on_demand:
-                context.rr.read_options["auto_build_index"] = False
         elif context.game != 2:
             raise ValueError("PoE 2 exporter requires a PoE 2 source")
         self._bind(context)

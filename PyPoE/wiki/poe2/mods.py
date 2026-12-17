@@ -46,7 +46,6 @@ def _stat_link(mod: Row, key: str):
 class ModParser(ModSelection[ExporterResult], parser.BaseParser):
     _merge_custom_translations = True
     # Mod links use row numbers. Name and ID selectors request their own indexes.
-    _index_on_demand = True
 
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),

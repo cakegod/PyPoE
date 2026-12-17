@@ -194,14 +194,14 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
     (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
     readers = WeakSet()
     retained = []
-    read = Table.read
+    read = Table._load
 
     def track(reader, raw):
         retained.append((reader.file_name, sum(len(t.table_data) for t in readers)))
         readers.add(reader)
         return read(reader, raw)
 
-    monkeypatch.setattr(Table, "read", track)
+    monkeypatch.setattr(Table, "_load", track)
     result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
     assert result.returncode == 0, result.stderr
     assert retained == [("ItemClasses.dat", 0), ("Stats.dat", 0)]

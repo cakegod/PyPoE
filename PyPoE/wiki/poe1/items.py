@@ -2,7 +2,8 @@
 
 import re
 import warnings
-from collections.abc import Callable, MutableMapping
+from collections.abc import Callable, MutableMapping, Sequence
+from functools import cached_property
 from typing import Protocol, runtime_checkable
 
 from PIL import Image
@@ -11,10 +12,12 @@ from PIL.Image import Image as PILImage
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
+from PyPoE.support.names import id_words
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, decode_dds, flask_icon, resize_icon
+from PyPoE.wiki.item_rules import ItemRule
 from PyPoE.wiki.items import ItemBuilder, equipment, poe1_component
 from PyPoE.wiki.poe1 import GEM_CLASSES, parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, RULES
@@ -74,6 +77,16 @@ class GemAttribute(Protocol):
     """An attribute constant exposing its short code (``str``/``dex``/``int``)."""
 
     abbr_lower: str
+
+
+def _part_labels(keys: Sequence[str], separator: str) -> dict[str, str]:
+    """Use client ordinals, never the order of the rows. Reject gaps and duplicate keys."""
+    prefix = keys[0].rpartition(separator)[0] + separator
+    total = len(keys)
+    labels = {f"{prefix}{i}": f"{i} of {total}" for i in range(1, total + 1)}
+    if labels.keys() != set(keys):
+        raise ValueError(f"Incomplete or ambiguous item series: {prefix}")
+    return labels
 
 
 class ItemsParser(ItemBuilder, parser.BaseParser):
@@ -568,6 +581,28 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         "SentinelDrone": (_type_sentinel,),
         "BrequelGraft": (_type_graft,),
     }
+
+    @cached_property
+    def _soul_titles(self):
+        titles = {}
+        for panel, souls in self._index_for("PantheonSouls.dat64", "PanelLayout").items():
+            god = id_words(game_id(panel))
+            keys = [game_id(row["CapturedVessel"]) for row in souls]
+            for key, label in _part_labels(keys, "Upgrade").items():
+                progress = f" {label}" if panel["IsMajorGod"] else ""
+                titles[key] = ItemRule(page=f"Captured Soul ({god} upgrade{progress})")
+        return titles
+
+    def _item_rule(self, item, language):
+        if language == "English":
+            kind = game_id(item["ItemClassesKey"])
+            if kind == "PantheonSoul":
+                return self._soul_titles[game_id(item)]
+            if kind == "UniqueFragment":
+                pieces = self._items_named(self.english_reader, item["Name"])
+                labels = _part_labels([game_id(row) for row in pieces], "_")
+                return ItemRule(labels[game_id(item)])
+        return super()._item_rule(item, language)
 
     def _disambiguate(self, kind, fields, item, reader):
         name = item["Name"]

@@ -5,9 +5,8 @@ from collections.abc import Iterator
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import item_identity
 from PyPoE.game.constants.poe1 import GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
-from PyPoE.wiki.assets import Artwork, by_id, skill_art
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.images import decode_dds
+from PyPoE.wiki.images import Artwork, by_id, decode_dds
 from PyPoE.wiki.poe1 import GEM_CLASSES
 from PyPoE.wiki.poe1.incursion import room_image
 from PyPoE.wiki.poe1.items import (
@@ -19,6 +18,17 @@ from PyPoE.wiki.poe1.items import (
     inventory_icon,
 )
 from PyPoE.wiki.poe1.maps import MapsParser, crop_map_icon
+
+
+def skill_art(effect, fields, fallback: str) -> Iterator[Artwork]:
+    from PyPoE.wiki.poe1.parser import skill_icon_name
+
+    active = effect["ActiveSkill"]
+    if active and active["Icon_DDSFile"]:
+        stem = skill_icon_name(active) or fallback
+        if fields.get("skill_icon", stem) != stem:
+            raise ValueError("Skill icon differs from the client")
+        yield Artwork(stem + " skill icon.png", active["Icon_DDSFile"], "skill_icon")
 
 
 def _gem(rr, item, skill):

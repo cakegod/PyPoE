@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING
 
+from PyPoE.export.catalog import ARTWORK_TOPICS
 from PyPoE.wiki.assets import file_name
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.card_art import asset_stem
@@ -66,10 +68,62 @@ def shared_icons(rows: Iterable[Decision]) -> dict[str, tuple[str, ...]]:
     return {digest: tuple(sorted(names)) for digest, names in groups.items() if len(names) > 1}
 
 
+@dataclass(frozen=True, slots=True)
+class Upload:
+    """Pin the reviewed client PNG and the wiki checksum used to verify it."""
+
+    name: str
+    sha256: str
+    sha1: str
+
+    def __post_init__(self) -> None:
+        if (
+            file_name(self.name) != self.name
+            or not self.name.endswith(".png")
+            or not re.fullmatch(r"[a-f0-9]{64}", self.sha256)
+            or not re.fullmatch(r"[a-f0-9]{40}", self.sha1)
+        ):
+            raise ValueError(f"Invalid reviewed artwork for {self.name!r}")
+
+    @classmethod
+    def for_article(cls, row: dict, game: int = 2) -> tuple[Upload, ...]:
+        files = row.get("uploads", [])
+        if not isinstance(files, list) or (
+            files and row["topic"] not in ARTWORK_TOPICS[game] | {"artwork"}
+        ):
+            raise ValueError("Unexpected article artwork")
+        uploads = tuple(cls(**file) for file in files)
+        if len({file.name for file in uploads}) != len(uploads):
+            raise ValueError("Duplicate artwork on one article")
+        return uploads
+
+    @classmethod
+    def reused_icon(cls, row: dict) -> Upload | None:
+        """An existing wiki file is a checked dependency, never an approved upload."""
+        if "reuse_icon" not in row:
+            return None
+        file = cls(**row["reuse_icon"])
+        if (
+            not is_shared_icon(row["topic"], file.name)
+            or icon_filename(file.name) != file.name
+            or "shared_icon" in row
+            or any(other.name == file.name for other in cls.for_article(row))
+        ):
+            raise ValueError("Invalid shared icon reference")
+        return file
+
+
+def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
+    """Two articles may need the same file. They must agree on its bytes."""
+    result: dict[str, Upload] = {}
+    for file in files:
+        if result.setdefault(file.name, file) != file:
+            raise ValueError(f"Conflicting artwork for {file.name}")
+    return result
+
+
 def apply_choice(row: dict, choices: dict[str, str]) -> dict:
     """Keep the original plan intact. Pin both the new article and the upload in the review."""
-    from PyPoE.wiki.release.selection import Upload
-
     if row["topic"] not in SHARED_ICON_TOPICS:
         return row
     files = Upload.for_article(row)

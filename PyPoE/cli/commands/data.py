@@ -55,7 +55,8 @@ def _download(args: argparse.Namespace) -> int:
 
 
 def available_names(kind: str, args: argparse.Namespace) -> set[str]:
-    from PyPoE.export.context import DataContext, context_names
+    from PyPoE.export.context import DataContext
+    from PyPoE.wiki.poe2.items import context_names
 
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     data = DataContext(str(root), read_language(args), args.patch)

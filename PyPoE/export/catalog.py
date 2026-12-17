@@ -1,5 +1,6 @@
 """Resource definitions only. Discovering commands never imports a game parser."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import import_module
 
@@ -7,6 +8,21 @@ BOTH = (1, 2)
 TEXT = ("wikitext",)
 LUA = ("lua",)
 PAGES = TEXT + LUA
+
+
+@dataclass(frozen=True, slots=True)
+class BuilderCommand:
+    parser_class: type
+    action: Callable
+
+    def open(self, base_path, args, data_context=None):
+        return self.parser_class(base_path=base_path, parsed_args=args, context=data_context)
+
+    def build(self, source, args, *extra, **kwargs):
+        from PyPoE.export.context import use_data_context
+
+        with use_data_context(getattr(source, "data_context", None)):
+            return self.action(source, args, *extra, **kwargs)
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,8 +63,6 @@ class Resource:
 
 
 def _command(game: int, module: str, name: str, action: str):
-    from PyPoE.export.jobs import BuilderCommand
-
     cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), name)
     return BuilderCommand(cls, getattr(cls, action))
 

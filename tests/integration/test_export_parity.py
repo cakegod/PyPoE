@@ -73,3 +73,24 @@ def test_poe2_gem_files(poe_path, exporter_cli, tmp_path):
         digest.update(encode_page(path.name, path.read_bytes().replace(b"\r\n", b"\n")))
     assert digest.pages == 1383
     assert digest.sha256 == "f76f5bc1b9a4362c89f8e22efe0ab71aab884cc65054988b55af2d551da15fd1"
+
+
+def test_poe1_alternate_tree_modifiers(poe1_data, exporter_cli):
+    _require(poe1_data, "3.30.0.9.2")
+    result = exporter_cli(
+        "mod",
+        "export",
+        "--offline",
+        "--game",
+        "1",
+        "--data-dir",
+        poe1_data,
+        "--id",
+        "UniqueJewelAlternateTreeInRadiusVaal",
+        "--id",
+        "UniqueJewelAlternateTreeAbyssMurderous",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "sacrificed in the name of &lt;random Historical Figure&gt;" in result.stdout
+    # The modifier requests revision 1, but only revision 0 names Tecrod.
+    assert "souls in the thrall of &lt;random Historical Figure&gt;" in result.stdout

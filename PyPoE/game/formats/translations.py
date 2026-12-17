@@ -505,6 +505,18 @@ class TranslationQuantifierHandler:
             quantifier = self._lookup_quantifier(handler_name)
             if quantifier.handler is None:
                 continue
+            if quantifier.arg_size > 1:
+                # A composite lookup replaces only its first slot. Read companion
+                # keys from the raw inputs, even if a prior rule formatted them.
+                size = quantifier.arg_size
+                for start in range(0, len(indices), size):
+                    slots = indices[start : start + size]
+                    if len(slots) != size or any(not 1 <= i <= len(values) for i in slots):
+                        raise ValueError(f"Invalid stat positions for {handler_name}: {slots}")
+                    target = slots[0] - 1
+                    quantified[target] = quantifier.handler(*(values[i - 1] for i in slots))
+                    formats[target] = quantifier
+                continue
             for position in indices:
                 index = position - 1
                 value = quantified[index]

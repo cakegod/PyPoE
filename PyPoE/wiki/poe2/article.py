@@ -171,10 +171,14 @@ def _comparison_fields(text: str, name: str, generated: bool) -> dict[str, str]:
 prepared_items: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
     "prepared_items", default=None
 )
+prepared_drafts: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
+    "prepared_drafts", default=None
+)
 
 
 def comparison_fields(text: str, name: str = "Item", *, generated: bool = False) -> dict[str, str]:
     """Share only exact-text read results. Editors always get a fresh tree."""
-    if not generated and name == "Item" and (items := prepared_items.get()) and text in items:
+    items = prepared_drafts.get() if generated else prepared_items.get()
+    if name == "Item" and items and text in items:
         return items[text].copy()
     return _comparison_fields(text, name, generated).copy()

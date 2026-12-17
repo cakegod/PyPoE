@@ -65,14 +65,18 @@ def test_export_equipment_components(game, poe1_tables, poe2_tables, exporter_cl
         assert not result.failures
         [selected] = result.pages["items"]
         assert selected.identity == ("items", shield)
-        assert selected.cleared == {"required_dexterity", "energy_shield_min"}
+        assert selected.cleared == {"required_dexterity", "energy_shield_min", "ward_max"}
         assert "required_strength" not in selected.cleared
         assert (armour["armour_min"], armour["armour_max"], armour["evasion_max"]) == (
             "3",
             "9",
             "8",
         )
-        assert (armour["movement_speed"], armour["ward_min"]) == ("-131", "-2")
+        assert armour["movement_speed"] == "-131"
+        assert "ward_min" not in armour
+        assert "Invalid client value for required_strength: -1" in selected.hold
+        assert "Invalid client value for ward_min: -2" in selected.hold
+        assert "Incomplete evasion range" in selected.hold
         assert "energy_shield_min" not in armour and "reload_time" not in weapon
     else:
         assert armour["armour_min"] == armour["armour_max"] == "52"

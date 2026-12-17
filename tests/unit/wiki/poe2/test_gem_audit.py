@@ -139,6 +139,11 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
         {"shared"},
         "\n\n".join(build.text[base["Id"], key] for key in ("A", "B")),
     )
+    from PyPoE.export.inventory import Inventory
+
+    inventory = Inventory()
+    inventory.add_gems(build, {base["Id"] + "#B"})
+    assert [page.identity for page in inventory.pages["gems"]] == [("gems", base["Id"] + "#B")]
     for data in build.records:
         assert data["variant"] in {"A", "B"}
         text = build.text[data["id"], data["variant"]]

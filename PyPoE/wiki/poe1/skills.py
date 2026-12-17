@@ -2,26 +2,20 @@
 
 import traceback
 import warnings
-from collections import OrderedDict
-from collections.abc import Iterable, MutableMapping
-from functools import cached_property
 
-from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.translations import StatInput, StatRange
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.selection import SkillSelection, select_indexed_rows
-from PyPoE.wiki.skill_effects import load_skill_filters, unique_effects
-from PyPoE.wiki.skill_fields import POE1_FIELDS
+from PyPoE.wiki.selection import select_indexed_rows
+from PyPoE.wiki.skill_effects import SkillBuilder, unique_effects
 from PyPoE.wiki.skill_progression import SkillLevel, skill_progression
 
 
-class SkillParserShared(parser.BaseParser):
-    _GEPL_COPY = POE1_FIELDS.effect_fields
-    _GESSPL_COPY = POE1_FIELDS.stat_fields
+class SkillParser(SkillBuilder, parser.BaseParser):
+    _GEPL_COPY = parser.BaseParser.schema.skills.effect_fields
+    _GESSPL_COPY = parser.BaseParser.schema.skills.stat_fields
 
     _GEM_EFFECT_COLUMNS = [
         "GrantedEffect",
@@ -29,19 +23,6 @@ class SkillParserShared(parser.BaseParser):
         "GrantedEffectHardmode",
         "GrantedEffect2Hardmode",
     ]
-
-    skill_stat_filter = cached_property(load_skill_filters)
-
-    def _write_stats(
-        self,
-        infobox: MutableMapping[str, object],
-        stats_and_values: Iterable[tuple[object, object]],
-        global_prefix: str,
-    ) -> None:
-        for i, val in enumerate(stats_and_values):
-            prefix = "%sstat%s_" % (global_prefix, (i + 1))
-            infobox[prefix + "id"] = val[0]
-            infobox[prefix + "value"] = val[1]
 
     def _levels(self, effect):
         effects = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect").get(effect, ())
@@ -71,7 +52,7 @@ class SkillParserShared(parser.BaseParser):
             levels.append(SkillLevel(number, effect_row, stats))
         return levels
 
-    def _skill(self, gra_eff, infobox: OrderedDict, parsed_args, max_level=None):
+    def _skill(self, gra_eff, infobox: dict, parsed_args, max_level=None):
         levels = self._levels(gra_eff)
         if not levels:
             return
@@ -136,8 +117,7 @@ class SkillParserShared(parser.BaseParser):
 
         self._write_quality(infobox, gra_eff, tf)
         summary = progression.summary
-        POE1_FIELDS.write(infobox, summary.fields, support=gra_eff["IsSupport"])
-        self._write_stats(infobox, summary.values, "static_")
+        self._write_block(infobox, summary, support=gra_eff["IsSupport"])
         infobox["stat_text"] = parser.process_keywords(self._format_lines(summary.lines))
 
         for i, (level, block) in enumerate(progression.levels, 1):
@@ -154,12 +134,7 @@ class SkillParserShared(parser.BaseParser):
                     msg=Msg.warning,
                 )
             infobox[prefix + "level_requirement"] = requirement
-            POE1_FIELDS.write(infobox, block.fields, prefix)
-            if block.lines:
-                infobox[prefix + "stat_text"] = parser.strip_keywords(
-                    self._format_lines(block.lines)
-                )
-            self._write_stats(infobox, block.values, prefix)
+            self._write_block(infobox, block, prefix)
 
         if act_skill:
             skill_name, icon_name = self._export_skill_icon(
@@ -228,20 +203,10 @@ class SkillParserShared(parser.BaseParser):
                 prefix,
             )
 
-
-class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
     def by_gem(self, parsed_args):
         table = self.rr["GemEffects.dat64"]
         gems = select_indexed_rows(table, "Id", parsed_args.name)
         return self.export(parsed_args, self._effects_from_gems(gems))
-
-    def _effects_from_named_skills(self, active_skills):
-        table = self.rr["GrantedEffects.dat64"]
-        table.ensure_index("ActiveSkill")
-        index = table.index["ActiveSkill"]
-        return unique_effects(
-            effect for skill in active_skills if skill["DisplayedName"] for effect in index[skill]
-        )
 
     def _effects_from_gems(self, gem_effects):
         return unique_effects(
@@ -251,55 +216,29 @@ class SkillParser(SkillSelection[ExporterResult], SkillParserShared):
             if (effect := gem[key])
         )
 
-    def export(self, parsed_args, skills):
-        self._image_init(parsed_args=parsed_args)
-        console("Found %s skills, parsing..." % len(skills))
-        for key in self._GEM_EFFECT_COLUMNS:
-            self.rr["GemEffects.dat64"].ensure_index(key)
-        self.rr["SkillGems.dat64"].ensure_index("GemEffects")
-        self.rr["ItemExperiencePerLevel.dat64"].ensure_index("ItemExperienceType")
-        r = ExporterResult()
-        for skill in skills:
-            data = OrderedDict()
-            max_level = None
-            gem_effect = next(
-                (
-                    next(iter(self.rr["GemEffects.dat64"].index[key][skill]))
-                    for key in self._GEM_EFFECT_COLUMNS
-                    if skill in self.rr["GemEffects.dat64"].index[key]
-                ),
-                None,
+    def _project_skill(self, skill, record, parsed_args):
+        data = record.fields
+        max_level = None
+        gem_effect = skill_gem = None
+        for column in self._GEM_EFFECT_COLUMNS:
+            if matches := self._index_for("GemEffects.dat64", column).get(skill):
+                gem_effect = next(iter(matches))
+                gems = self._index_for("SkillGems.dat64", "GemEffects").get(gem_effect, ())
+                skill_gem = next(iter(gems), None)
+                break
+        if gem_effect and gem_effect["SupportText"]:
+            data["gem_description"] = parser.process_keywords(
+                "<br>".join(gem_effect["SupportText"].splitlines())
             )
-            skill_gem = (
-                next(iter(self.rr["SkillGems.dat64"].index["GemEffects"][gem_effect]), None)
-                if gem_effect
-                else None
-            )
-            if gem_effect and gem_effect["SupportText"]:
-                data["gem_description"] = parser.process_keywords(
-                    "<br>".join(gem_effect["SupportText"].splitlines())
-                )
-            if skill_gem:
-                levels = self.rr["ItemExperiencePerLevel.dat64"].index["ItemExperienceType"][
-                    skill_gem["ExperienceProgression"]
-                ]
-                max_level = len(levels) if levels else 1
+        if skill_gem:
+            levels = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")[
+                skill_gem["ExperienceProgression"]
+            ]
+            max_level = len(levels) if levels else 1
 
-            hold = ""
-            try:
-                self._skill(
-                    gra_eff=skill, infobox=data, parsed_args=parsed_args, max_level=max_level
-                )
-            except Exception as exc:
-                hold = f"Incomplete skill {game_id(skill)}: {exc}"
-                console(
-                    f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error
-                )
-                console(traceback.format_exc(), msg=Msg.error)
-
-            if "skill_id" not in data:
-                r.skipped.append((game_id(skill), hold or "Missing skill level data"))
-                continue
-            Record("skill", data["skill_id"], data, [hold]).emit(r, self.schema, parsed_args)
-
-        return r
+        try:
+            self._skill(gra_eff=skill, infobox=data, parsed_args=parsed_args, max_level=max_level)
+        except Exception as exc:
+            record.issues.append(f"Incomplete skill {record.key}: {exc}")
+            console(f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error)
+            console(traceback.format_exc(), msg=Msg.error)

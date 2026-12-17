@@ -267,15 +267,3 @@ class ModSelection(TableSelection[_Result]):
             and (mode in (None, "ALL") or getattr(mod["GameMode"], "name", None) in ("ALL", mode))
         ]
         return self.export(parsed_args, mods)
-
-
-class SkillSelection(TableSelection[_Result]):
-    table_name = "GrantedEffects.dat64"
-
-    def _effects_from_named_skills(self, active_skills: Iterable[Row]) -> Sequence[Row]:
-        raise NotImplementedError
-
-    def by_name(self, parsed_args: BuilderOptions) -> _Result:
-        table = self.rr["ActiveSkills.dat64"]
-        rows = select_indexed_rows(table, "DisplayedName", parsed_args.name)
-        return self.export(parsed_args, self._effects_from_named_skills(rows))

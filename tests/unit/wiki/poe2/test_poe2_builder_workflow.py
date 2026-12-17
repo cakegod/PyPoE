@@ -954,3 +954,98 @@ def test_recognize_only_the_client_stack_hint_on_stackable_items(
         merge(source, Snapshot(source.title, 5, 6, existing, "now"), tooltips=tooltips) == existing
     )
     assert ("help_text" in tooltips.differences) == review
+
+
+def _augment(item_context, tmp_path, stats, values, csd):
+    base = item_row("Augment", "Augment", "SoulCore")
+    context = item_context(base, patch="1.0.0.4.3")
+    context.rr.add(
+        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 5000}
+    )
+    [core] = context.rr.add("SoulCores.dat64", {"BaseItemType": 0, "RequiredLevel": 10})
+    context.rr.add(
+        "SoulCoreStats.dat64",
+        {
+            "SoulCore": core,
+            "StatCategory": {"Display": "Armour"},
+            "Stats": [{"Id": key, "IsPublic": False} for key in stats],
+            "StatsValues": values,
+        },
+    )
+    path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
+    path.parent.mkdir(parents=True)
+    path.write_text(csd, encoding="utf-16")
+    return context
+
+
+@pytest.mark.parametrize(
+    ("keys", "values", "expected"),
+    [
+        (["local_physical_damage_+%"], [16], "Damage 16"),
+        (["local_physical_damage_+%", "local_weapon_no_physical_damage"], [16, 1], "No damage"),
+        (["base_number_of_crossbow_bolts"], [1], "Extra bolt"),
+        (
+            [
+                "local_non_fox_idols_gain_additional_socketable_mods",
+                "display_additional_socketable_mods_for_idols",
+            ],
+            [1, 1],
+            "Bonded",
+        ),
+        (["local_maximum_suffixes_allowed_+", "local_maximum_mods_allowed_+"], [1, 1], "+1 suffix"),
+        (
+            ["companions_gain_onslaught_when_you_parry"],
+            [1],
+            "[[Companion]]s gain [[Onslaught]] when you [[Parry]] (Hidden)",
+        ),
+    ],
+)
+def test_augment_describes_one_complete_effect(
+    item_context, tmp_path, keys, values, expected, monkeypatch
+):
+    context = _augment(
+        item_context,
+        tmp_path,
+        keys,
+        values,
+        'description\n 2 local_physical_damage_+% local_weapon_no_physical_damage\n 2\n # 1 "No damage"\n # 0 "Damage {0}"\n'
+        'description\n 2 base_number_of_crossbow_bolts quality_display_base_number_of_crossbow_bolts_is_gem\n 1\n 1 # "Extra bolt"\n'
+        'description\n 1 local_non_fox_idols_gain_additional_socketable_mods\n 1\n 1 "Bonded"\n'
+        'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
+    )
+    monkeypatch.setattr("PyPoE.wiki.poe2.parser._keyword_target", lambda key, display: key)
+    [source] = _item_projections(context)
+    assert not source.hold
+    assert article_fields(source.text)["augment_stat_text"] == "Armour: " + expected
+
+
+@pytest.mark.parametrize(
+    ("keys", "values", "reason"),
+    [
+        (
+            ["local_maximum_suffixes_allowed_+", "local_maximum_mods_allowed_+"],
+            [1, 2],
+            "local_maximum_mods_allowed_+",
+        ),
+        (
+            ["display_additional_socketable_mods_for_idols"],
+            [1],
+            "display_additional_socketable_mods_for_idols",
+        ),
+        (["foo"], [1], "missing_number"),
+        (["foo", "bar"], [1], "different lengths"),
+    ],
+)
+def test_augment_incomplete_or_independent_stats_still_require_review(
+    item_context, tmp_path, keys, values, reason
+):
+    context = _augment(
+        item_context,
+        tmp_path,
+        keys,
+        values,
+        'description\n 2 foo missing_number\n 1\n # # "Damage {0} to {1}"\n'
+        'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
+    )
+    [source] = _item_projections(context)
+    assert reason in source.hold

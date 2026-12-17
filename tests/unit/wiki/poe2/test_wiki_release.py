@@ -23,7 +23,15 @@ from PyPoE.wiki import workflow
 from PyPoE.wiki.api import Snapshot, WikiRefusal
 from PyPoE.wiki.assets import Artwork
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
-from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, Catalog, Dataset, literal, read_manifest
+from PyPoE.wiki.poe2.catalog import (
+    CATALOG,
+    DATA_ROOT,
+    Catalog,
+    Dataset,
+    TableIssue,
+    literal,
+    read_manifest,
+)
 from PyPoE.wiki.poe2.site import ASSETS, GEM_ASSETS
 from PyPoE.wiki.release.approval import Approval, approve
 from PyPoE.wiki.release.contracts import FAMILIES, merge
@@ -962,11 +970,23 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
     assert len(wiki.writes) == 2
 
 
-def make_catalog(wiki, root, build="1.0.0.2.5"):
-    catalog = Catalog(root / "datasets", build)
+def make_catalog(wiki, root, build=DEFAULT_BUILD.value, *, issues=None, split=False):
+    issues = issues or {}
+    expected = frozenset({"One", "Two", *issues})
+    catalog = Catalog(root / "datasets", build, expected=expected)
     for name in ("One", "Two"):
-        digest = catalog.store('{\n"' + name + '"}')
-        catalog.tables[name] = Dataset(name, digest, 1, "", build)
+        if name in issues:
+            continue
+        if split and name == "Two":
+            rows = catalog.store('{{"First",3}}')
+            keys = catalog.store('{["First"]=1}')
+            digest = catalog.store(literal({"parts": [[1, rows]], "keyParts": [['Fi"rst', keys]]}))
+            catalog.record(name, Dataset(name, digest, 1, "Id", build))
+        else:
+            digest = catalog.store('{\n"' + name + '"}')
+            catalog.record(name, Dataset(name, digest, 1, "", build))
+    for name, issue in issues.items():
+        catalog.record(name, issue)
     wiki.inventory = release_inventory.Inventory(catalog=catalog)
     return catalog
 
@@ -1012,19 +1032,24 @@ def test_catalog_preview_rejects_a_changed_local_shard(wiki, tmp_path, capsys, d
 
 
 @pytest.mark.parametrize("first", [True, False])
-def test_catalog_cannot_omit_a_failed_supported_table(wiki, tmp_path, first):
+@pytest.mark.parametrize("issue", [TableIssue.ERROR, TableIssue.UNKNOWN])
+def test_catalog_cannot_omit_an_unreadable_table(wiki, tmp_path, first, issue):
     catalog = make_catalog(wiki, tmp_path)
     if not first:
         assert run(tmp_path, "rollout", "--topic", "data", "--create") == 0
         catalog = make_catalog(wiki, tmp_path, build="1.2.0.1")
-    catalog.failures.update({"FilterSearchOptions", "newtable"})
-    catalog.unsupported.add("newtable")
+    catalog = make_catalog(
+        wiki,
+        tmp_path,
+        catalog.build,
+        issues={"FilterSearchOptions": issue},
+    )
     prior = wiki.writes.copy()
     flags = ("--topic", "data", "--create", "--patch", catalog.build)
     assert run(tmp_path, "rollout", *flags) == 1
     assert reports(tmp_path)[-1]["counts"]["data"] == {"blocked": 1}
     assert wiki.writes == prior
-    catalog.failures.remove("FilterSearchOptions")
+    catalog = make_catalog(wiki, tmp_path, catalog.build, issues={"newtable": TableIssue.ABSENT})
     assert run(tmp_path, "rollout", *flags) == 0
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
 
@@ -1040,12 +1065,10 @@ def test_stage_limit_and_resume_before_single_activation(wiki, tmp_path):
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
     assert run(tmp_path, *flags) == 0
     assert len(wiki.writes) == 3
-    next_version = make_catalog(wiki, tmp_path, build="1.2.0.1")
-    del next_version.tables["Two"]
-    next_version.failures.add("Two")
+    make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR})
     assert run(tmp_path, "rollout", "--topic", "data", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
-    assert active["Two"].build == "1.0.0.2.5" and active["One"].build == "1.2.0.1"
+    assert active["Two"].build == DEFAULT_BUILD.value and active["One"].build == "1.2.0.1"
     assert len(wiki.writes) == 4 and wiki.writes[-1][0] == CATALOG
 
 
@@ -1469,16 +1492,11 @@ def test_reviewed_direct_lookup_must_agree_with_the_index(wiki, tmp_path, monkey
 @pytest.mark.parametrize("part", ["root", "rows", "keys"])
 @pytest.mark.parametrize("damage", ["missing", "changed"])
 def test_failed_table_can_only_be_retained_with_intact_dependencies(wiki, tmp_path, part, damage):
-    old = make_catalog(wiki, tmp_path)
-    rows = old.store('{{"First",3}}')
-    keys = old.store('{["First"]=1}')
-    root = old.store(literal({"parts": [[1, rows]], "keyParts": [['Fi"rst', keys]]}))
-    old.tables["Two"] = Dataset("Two", root, 1, "Id", old.build)
+    old = make_catalog(wiki, tmp_path, split=True)
+    _, rows, keys, root = old.shards
     assert run(tmp_path, "rollout", "--topic", "data", "--create") == 0
     previous = wiki.pages[CATALOG]
-    current = make_catalog(wiki, tmp_path, build="1.2.0.1")
-    del current.tables["Two"]
-    current.failures.add("Two")
+    current = make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR})
     damaged = DATA_ROOT + {"root": root, "rows": rows, "keys": keys}[part]
     original = wiki.pages.pop(damaged)
     if damage == "changed":

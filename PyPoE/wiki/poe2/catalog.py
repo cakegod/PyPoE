@@ -8,10 +8,13 @@ import math
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
+from types import MappingProxyType
 
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas.fields import TableSpec
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.wikitext import content_digest
 
 CATALOG = "Module:PyPoE/catalog"
@@ -49,18 +52,53 @@ class Dataset:
     key: str
     build: str
 
+    def __post_init__(self) -> None:
+        PatchVersion(self.build)
+        if not re.fullmatch(r"[a-zA-Z0-9_]+", self.name) or not re.fullmatch(r"\w*", self.key):
+            raise ValueError(f"Invalid catalog table or key: {self.name!r}, {self.key!r}")
+        if type(self.count) is not int or self.count < 0:
+            raise ValueError(f"Invalid row count for {self.name}")
+        if not re.fullmatch(r"[a-f0-9]{64}", self.digest):
+            raise ValueError(f"Invalid table digest for {self.name}")
 
-@dataclass(slots=True)
+
+class TableIssue(StrEnum):
+    ABSENT = "absent"
+    UNKNOWN = "unknown"
+    ERROR = "error"
+
+
+@dataclass(frozen=True, slots=True)
 class Catalog:
     directory: Path
     build: str
     page_bytes: int = PAGE_BYTES
-    tables: dict[str, Dataset] = field(default_factory=dict)
-    shards: dict[str, Path] = field(default_factory=dict)
-    failures: set[str] = field(default_factory=set)
-    unindexed: dict[str, dict[str, list[int]]] = field(default_factory=dict)
-    # Schema gaps are reported separately from broken supported inputs.
-    unsupported: set[str] = field(default_factory=set)
+    expected: frozenset[str] = frozenset()
+    shards: dict[str, Path] = field(default_factory=dict, init=False)
+    unindexed: dict[str, dict[str, list[int]]] = field(default_factory=dict, init=False)
+    _outcomes: dict[str, Dataset | TableIssue] = field(default_factory=dict, init=False)
+
+    def record(self, name: str, outcome: Dataset | TableIssue) -> None:
+        if name in self._outcomes:
+            raise ValueError(f"Duplicate table outcome: {name}")
+        if isinstance(outcome, Dataset):
+            if (
+                outcome.name != name
+                or outcome.build != self.build
+                or outcome.digest not in self.shards
+            ):
+                raise ValueError(f"Dataset does not belong to this catalog: {name}")
+        elif not isinstance(outcome, TableIssue):
+            raise TypeError(f"Invalid table outcome: {name}")
+        self._outcomes[name] = outcome
+
+    @property
+    def tables(self) -> Mapping[str, Dataset]:
+        return MappingProxyType({k: v for k, v in self._outcomes.items() if isinstance(v, Dataset)})
+
+    @property
+    def failures(self) -> set[str]:
+        return {k for k, v in self._outcomes.items() if v in (TableIssue.ERROR, TableIssue.UNKNOWN)}
 
     def store(self, body: str) -> str:
         text = "return " + body
@@ -153,7 +191,7 @@ class Catalog:
             )
             digest = self.store(literal(directory))
         dataset = Dataset(name, digest, len(records), key, self.build)
-        self.tables[name] = dataset
+        self.record(name, dataset)
         if unindexed:
             self.unindexed[name] = unindexed
         return dataset
@@ -164,8 +202,6 @@ class Catalog:
         tables.update(self.tables)
         rows = [f"return {{format={FORMAT},build={literal(self.build)},tables={{"]
         for name, dataset in sorted(tables.items()):
-            if not re.fullmatch(r"[a-zA-Z0-9_]+", name):
-                raise ValueError(f"Unsupported catalog name {name!r}")
             rows.append(
                 f"[{literal(name)}]={literal([dataset.digest, dataset.count, dataset.key, dataset.build])},"
             )
@@ -175,8 +211,40 @@ class Catalog:
 
     def retained(self, previous: Mapping[str, Dataset]) -> dict[str, Dataset]:
         """Unknown tables come from the case-folded bundle index, without schema casing."""
-        failed = {name.casefold() for name in self.failures}
-        return {name: data for name, data in previous.items() if name.casefold() in failed}
+        unavailable = {k.casefold() for k, v in self._outcomes.items() if isinstance(v, TableIssue)}
+        return {name: data for name, data in previous.items() if name.casefold() in unavailable}
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class CatalogRelease:
+    """A complete decision for every discovered table, bound to one build."""
+
+    text: str
+    retained: Mapping[str, Dataset]
+    shards: Mapping[str, Path]
+
+    def __init__(self, draft: Catalog, previous: Mapping[str, Dataset], build: str):
+        if build != draft.build:
+            raise ValueError("Catalog and release builds differ")
+        outcomes = draft._outcomes
+        if not draft.expected or draft.expected != outcomes.keys():
+            raise ValueError("Catalog does not account for every discovered table")
+        if len({n.casefold() for n in outcomes}) != len(outcomes):
+            raise ValueError("Duplicate table names in catalog")
+        retained = draft.retained(previous)
+        covered = {name.casefold() for name in retained}
+        missing = sorted(name for name in draft.failures if name.casefold() not in covered)
+        if missing:
+            raise ValueError("Unreadable tables without a prior version: " + ", ".join(missing))
+        tables = draft.tables
+        if not tables or any(t.digest not in draft.shards for t in tables.values()):
+            raise ValueError("Missing catalog table directories")
+        text = draft.manifest(previous)
+        if read_manifest(text) != {**retained, **tables}:
+            raise ValueError("Catalog manifest failed its round trip")
+        object.__setattr__(self, "text", text)
+        object.__setattr__(self, "retained", MappingProxyType(retained))
+        object.__setattr__(self, "shards", MappingProxyType(draft.shards.copy()))
 
 
 _VERSION = r"[0-9]+(?:\.[0-9]+)+"

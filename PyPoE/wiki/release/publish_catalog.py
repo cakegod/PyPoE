@@ -1,6 +1,6 @@
 """Stage immutable Scribunto pages before switching the site's table index."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from hashlib import sha256
 
@@ -12,6 +12,7 @@ from PyPoE.wiki.poe2.catalog import (
     FORMAT,
     PAGE_BYTES,
     Catalog,
+    CatalogRelease,
     Dataset,
     read_manifest,
     referenced_shards,
@@ -34,7 +35,7 @@ def _module(title: str, page: Snapshot | None) -> Snapshot:
     return page
 
 
-def _verify_retained(writer: ReleaseWriter, retained: dict[str, Dataset]) -> None:
+def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> None:
     """Check all unchanged dependencies before staging a new active manifest."""
     roots = {table.digest: table.count for table in retained.values()}
     dependencies = set()
@@ -83,7 +84,7 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
     return None
 
 
-def _shard_groups(catalog: Catalog) -> Iterator[list[str]]:
+def _shard_groups(catalog: Catalog | CatalogRelease) -> Iterator[list[str]]:
     """Keep the old 20 full-size module budget, packing more small shards."""
     group = []
     size = 0
@@ -98,8 +99,12 @@ def _shard_groups(catalog: Catalog) -> Iterator[list[str]]:
         yield group
 
 
-def _stage(writer: ReleaseWriter, catalog: Catalog, *, first: bool) -> Iterator[Change]:
+def _stage(
+    writer: ReleaseWriter, catalog: Catalog | CatalogRelease, *, first: bool
+) -> Iterator[Change]:
     log = writer.log
+    if log.publish and not isinstance(catalog, CatalogRelease):
+        raise ValueError("Publishing requires a checked catalog")
     total = len(catalog.shards)
     # A missing manifest alone is not proof: an interrupted publication can
     # leave modules behind. Never infer absence for a write or an offline copy.
@@ -166,20 +171,9 @@ def plan_catalog(
             log.note("data", "missing", CATALOG, "Use --create for the first catalog.")
             return []
         previous = {} if base.missing else read_manifest(base.text)
-        retained = catalog.retained(previous)
         if log.publish:
-            # A preview can still show the partial result. Never stage a catalog
-            # that silently omits a supported table on a first or later release.
-            covered = {name.casefold() for name in retained}
-            missing = sorted(
-                name
-                for name in catalog.failures - catalog.unsupported
-                if name.casefold() not in covered
-            )
-            if missing:
-                raise ValueError(
-                    "Unreadable supported tables without a prior version: " + ", ".join(missing)
-                )
+            candidate = CatalogRelease(catalog, previous, log.build)
+            text, retained = candidate.text, candidate.retained
             if not ready:
                 raise ValueError("A site maintainer must install the Game data reader first.")
             response = writer.api._request(
@@ -188,7 +182,9 @@ def plan_catalog(
             version = response.get("expandtemplates", {}).get("wikitext", "").strip()
             if version != str(FORMAT):
                 raise ValueError("The live PyPoE reader does not support this catalog format")
-        text = catalog.manifest(previous)
+        else:
+            candidate = catalog
+            text, retained = catalog.manifest(previous), catalog.retained(previous)
         _verify_retained(writer, retained)
         for name in sorted(retained):
             log.note("data", "retained", name, f"Still using {previous[name].build}")
@@ -196,7 +192,7 @@ def plan_catalog(
             log.note(
                 "data", "unmatched", name, "Table absent from client. Old data pages retained."
             )
-        changes = list(_stage(writer, catalog, first=base.missing))
+        changes = list(_stage(writer, candidate, first=base.missing))
         if writer.selection and CATALOG not in writer.selection.pending:
             return changes
         if base.text == text:

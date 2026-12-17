@@ -13,7 +13,7 @@ from PyPoE.game.formats.mat_table import MAT_SPEC, read_mat_table
 from PyPoE.game.formats.table_paths import poe2_tables, table_is_64bit
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.poe2.catalog import Catalog
+from PyPoE.wiki.poe2.catalog import Catalog, TableIssue
 
 _INLINE = {
     "data/balance/languages.dat": ("languages", LANGUAGE_SPEC, read_languages),
@@ -22,23 +22,27 @@ _INLINE = {
 
 
 def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str, dict]]:
-    build = getattr(context.patch, "value", str(context.patch))
+    if context.game != 2 or context.patch is None or context.language != "English":
+        raise ValueError("A pinned English PoE 2 client is required for catalog data")
     report_progress("Finding game tables")
     fs, spec = context.file_system, context.specification
     if fs.index is None:
         raise ValueError("An indexed PoE 2 client is required for table discovery")
-    catalog = Catalog(output / "data", build)
     records: dict[str, dict] = {}
     entries = list(poe2_tables(fs.index, spec))
+    expected = frozenset(e.key.removesuffix(".dat") for e in entries)
+    catalog = Catalog(output / "data", context.patch.value, expected=expected)
     for number, entry in enumerate(entries, 1):
         name = entry.key.removesuffix(".dat")
         report_progress("Building game tables", number - 1, len(entries), "tables", detail=name)
         row: dict = {"path": entry.path}
         records[name] = row
         if not entry.path:
-            row["status"] = "absent"
+            catalog.record(name, TableIssue.ABSENT)
+            row["status"] = TableIssue.ABSENT
             continue
         before = len(catalog.shards)
+        issue = TableIssue.ERROR
         try:
             raw = fs.get_file(entry.path)
             row["sha256"] = sha256(raw).hexdigest()
@@ -60,6 +64,7 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
             else:
                 # A .dat extension alone does not establish a DAT row count.
                 row["size"] = len(raw)
+                issue = TableIssue.UNKNOWN
                 raise ValueError("Unknown client file layout. Cannot decode its fields.")
             row.update(asdict(dataset))
             if name in catalog.unindexed:
@@ -69,10 +74,8 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
             while len(catalog.shards) > before:
                 _, path = catalog.shards.popitem()
                 path.unlink()
-            catalog.failures.add(name)
-            if not entry.known and entry.path.casefold() not in _INLINE:
-                catalog.unsupported.add(name)
-            row["status"] = "unknown" if name in catalog.unsupported else "error"
+            catalog.record(name, issue)
+            row["status"] = issue
             row["reason"] = f"{type(exc).__name__}: {exc}"
         if number % 32 == 0:
             gc.collect()

@@ -3,7 +3,6 @@
 import os
 import posixpath
 from collections import defaultdict
-from functools import partial
 
 from PyPoE.export.draft import Draft
 from PyPoE.export.render import ExporterResult
@@ -339,28 +338,11 @@ class DelveParser(parser.BaseParser):
 
 
 class HarvestTagHandler(parser.TagHandler):
-    _HANDLERS = {
-        **parser.TagHandler._HANDLERS,
-        **{
-            tag: partial(parser.TagHandler._basic_handler, tid=tag)
-            for tag in (
-                "white",
-                "craftingfire",
-                "craftingcold",
-                "craftinglightning",
-                "craftingphysical",
-                "craftinglife",
-                "craftingdefences",
-                "craftingchaos",
-                "craftingattack",
-                "craftingcaster",
-                "craftingspeed",
-                "craftingcrit",
-                "rare",
-                "enchanted",
-            )
-        },
-    }
+    plain = tuple(
+        """white rare enchanted craftingfire craftingcold craftinglightning
+        craftingphysical craftinglife craftingdefences craftingchaos craftingattack
+        craftingcaster craftingspeed craftingcrit""".split()
+    )
 
 
 class HarvestParser(parser.BaseParser):

@@ -135,7 +135,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
         rows = self.rr["PassiveSkillTrees.dat64"]
         return (
             bool(self._skill_trees)
-            and len(rows) == len(self._skill_trees)
+            and sum(1 for _ in rows) == len(self._skill_trees)
             and all(self._skill_trees.values())
         )
 

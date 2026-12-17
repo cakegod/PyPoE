@@ -2815,7 +2815,7 @@ def shared_tables():
                 Alias("StatsKey3", "Stat3"),
                 Alias("StatsKey4", "Stat4"),
                 Alias("StatsKey5", "Stat5"),
-                VirtualField(name="Stats", fields=("Stat1", "Stat2", "Stat3", "Stat4", "Stat5")),
+                VirtualField("Stats", ("Stat1", "Stat2", "Stat3", "Stat4", "Stat5")),
             ),
         ),
         "MonsterMapDifficulty.dat": table(
@@ -2829,7 +2829,7 @@ def shared_tables():
                 Alias("StatsKey2", "Stat2"),
                 Alias("StatsKey3", "Stat3"),
                 Alias("StatsKey4", "Stat4"),
-                VirtualField(name="Stats", fields=("Stat1", "Stat2", "Stat3", "Stat4")),
+                VirtualField("Stats", ("Stat1", "Stat2", "Stat3", "Stat4")),
             ),
         ),
         "MonsterMortar.dat": table(

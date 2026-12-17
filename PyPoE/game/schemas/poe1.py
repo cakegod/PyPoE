@@ -930,7 +930,7 @@ _tables = shared_tables() | {
         ("bool", "Flag1"),
         virtual_fields=(
             Zip("Cost", ("Cost_BaseItemTypes", "Cost_Values")),
-            VirtualField(name="AddModOrEnchantment", fields=("AddMod", "AddEnchantment")),
+            VirtualField("AddModOrEnchantment", ("AddMod", "AddEnchantment")),
         ),
     ),
     "CraftingBenchSortCategories.dat": table(
@@ -2442,15 +2442,15 @@ _tables = shared_tables() | {
         virtual_fields=(
             Alias("BuffTemplate", "BuffTemplate1"),
             Zip("SpawnWeight", ("SpawnWeight_TagsKeys", "SpawnWeight_Values")),
-            VirtualField(name="Stat1Zip", fields=("StatsKey1", "Stat1Min", "Stat1Max")),
-            VirtualField(name="Stat2Zip", fields=("StatsKey2", "Stat2Min", "Stat2Max")),
-            VirtualField(name="Stat3Zip", fields=("StatsKey3", "Stat3Min", "Stat3Max")),
-            VirtualField(name="Stat4Zip", fields=("StatsKey4", "Stat4Min", "Stat4Max")),
-            VirtualField(name="Stat5Zip", fields=("StatsKey5", "Stat5Min", "Stat5Max")),
-            VirtualField(name="Stat6Zip", fields=("StatsKey6", "Stat6Min", "Stat6Max")),
+            VirtualField("Stat1Zip", ("StatsKey1", "Stat1Min", "Stat1Max")),
+            VirtualField("Stat2Zip", ("StatsKey2", "Stat2Min", "Stat2Max")),
+            VirtualField("Stat3Zip", ("StatsKey3", "Stat3Min", "Stat3Max")),
+            VirtualField("Stat4Zip", ("StatsKey4", "Stat4Min", "Stat4Max")),
+            VirtualField("Stat5Zip", ("StatsKey5", "Stat5Min", "Stat5Max")),
+            VirtualField("Stat6Zip", ("StatsKey6", "Stat6Min", "Stat6Max")),
             VirtualField(
-                name="StatsKeys",
-                fields=(
+                "StatsKeys",
+                (
                     "StatsKey1",
                     "StatsKey2",
                     "StatsKey3",
@@ -2462,8 +2462,8 @@ _tables = shared_tables() | {
                 ),
             ),
             VirtualField(
-                name="Stats",
-                fields=(
+                "Stats",
+                (
                     "Stat1Zip",
                     "Stat2Zip",
                     "Stat3Zip",
@@ -2475,16 +2475,16 @@ _tables = shared_tables() | {
                 ),
             ),
             Zip("GenerationWeight", ("GenerationWeight_TagsKeys", "GenerationWeight_Values")),
-            VirtualField(name="Stat1", fields=("StatsKey1", "Stat1Min", "Stat1Max")),
-            VirtualField(name="Stat2", fields=("StatsKey2", "Stat2Min", "Stat2Max")),
-            VirtualField(name="Stat3", fields=("StatsKey3", "Stat3Min", "Stat3Max")),
-            VirtualField(name="Stat4", fields=("StatsKey4", "Stat4Min", "Stat4Max")),
-            VirtualField(name="Stat5", fields=("StatsKey5", "Stat5Min", "Stat5Max")),
-            VirtualField(name="Stat6", fields=("StatsKey6", "Stat6Min", "Stat6Max")),
-            VirtualField(name="Stat7Zip", fields=("StatsKey7", "Stat7Min", "Stat7Max")),
-            VirtualField(name="Stat8Zip", fields=("StatsKey8", "Stat8Min", "Stat8Max")),
-            VirtualField(name="Stat7", fields=("StatsKey7", "Stat7Min", "Stat7Max")),
-            VirtualField(name="Stat8", fields=("StatsKey8", "Stat8Min", "Stat8Max")),
+            VirtualField("Stat1", ("StatsKey1", "Stat1Min", "Stat1Max")),
+            VirtualField("Stat2", ("StatsKey2", "Stat2Min", "Stat2Max")),
+            VirtualField("Stat3", ("StatsKey3", "Stat3Min", "Stat3Max")),
+            VirtualField("Stat4", ("StatsKey4", "Stat4Min", "Stat4Max")),
+            VirtualField("Stat5", ("StatsKey5", "Stat5Min", "Stat5Max")),
+            VirtualField("Stat6", ("StatsKey6", "Stat6Min", "Stat6Max")),
+            VirtualField("Stat7Zip", ("StatsKey7", "Stat7Min", "Stat7Max")),
+            VirtualField("Stat8Zip", ("StatsKey8", "Stat8Min", "Stat8Max")),
+            VirtualField("Stat7", ("StatsKey7", "Stat7Min", "Stat7Max")),
+            VirtualField("Stat8", ("StatsKey8", "Stat8Min", "Stat8Max")),
         ),
     ),
     "MonsterBonuses.dat": table(
@@ -2903,7 +2903,7 @@ _tables = shared_tables() | {
         ("ref", "AchievementItems", "AchievementItem"),
         ("ref", "GrantedEffectsPerLevel", "GrantedEffect"),
         virtual_fields=(
-            VirtualField(name="StatValues", fields=("Stat1Value", "Stat2Value", "Stat3Value")),
+            VirtualField("StatValues", ("Stat1Value", "Stat2Value", "Stat3Value")),
             Zip("StatsZip", ("Stats", "StatValues")),
             Alias("StatsKeys", "Stats"),
         ),
@@ -2996,13 +2996,12 @@ _tables = shared_tables() | {
         ("ref", "PassiveSkillTreeUIArt", "UIArt"),
         virtual_fields=(
             VirtualField(
-                name="StatValues",
-                fields=("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value"),
+                "StatValues", ("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value")
             ),
             Zip("StatsZip", ("Stats", "StatValues")),
             VirtualField(
-                name="StatValuesHardmode",
-                fields=(
+                "StatValuesHardmode",
+                (
                     "Stat1ValueHardmode",
                     "Stat2ValueHardmode",
                     "Stat3ValueHardmode",

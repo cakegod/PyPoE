@@ -322,7 +322,14 @@ Errors = SpecificationError.ERRORS
         (Field("int", key="Absent.dat"), Errors.INVALID_FOREIGN_KEY_FILE),
         (Field("int", key="Main.dat", key_id="Absent"), Errors.INVALID_FOREIGN_KEY_ID),
         (Field("int", key="Main.dat", enum="MOD_DOMAIN"), Errors.INVALID_ARGUMENT_COMBINATION),
+        (Field("int", key_id="Key"), Errors.INVALID_ARGUMENT_COMBINATION),
+        (Field("int", key_offset=1), Errors.INVALID_ARGUMENT_COMBINATION),
+        (
+            Field("int", key="Main.dat", key_id="Key", key_offset=1),
+            Errors.INVALID_ARGUMENT_COMBINATION,
+        ),
         (Field("int", enum="BAD_ENUM"), Errors.INVALID_ENUM_NAME),
+        (Field("int", enum="MOD_MAX_STATS"), Errors.INVALID_ENUM_NAME),
     ],
 )
 def test_invalid_field(field, error):

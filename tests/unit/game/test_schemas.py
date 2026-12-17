@@ -3,7 +3,7 @@ import pytest
 from PyPoE.game.constants import VERSION
 from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.fields import Alias, Field, TableSpec, Zip
+from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 
 
@@ -117,3 +117,26 @@ def test_reference_groups_default_only_the_identical_name_and_keep_unique_local(
 def test_malformed_reference_groups_fail_before_decoding(group):
     with pytest.raises(ValueError, match=r"column group|target table"):
         TableSpec(layout=(group,)).as_dict()
+
+
+@pytest.mark.parametrize("game", [True, 0, 3, "1", None])
+def test_invalid_game_cannot_silently_select_poe2_constants(game):
+    with pytest.raises(ValueError, match="Unknown schema game"):
+        Specification(game)
+
+
+def test_duplicate_derived_columns_cannot_silently_replace_an_alias():
+    spec = TableSpec(virtual_fields=[Alias("Key", "A"), Alias("Key", "B")])
+    with pytest.raises(ValueError, match=r"unique.*Key"):
+        spec.as_dict()
+
+
+@pytest.mark.parametrize("flags", [{"alias": True, "zip": True}])
+def test_virtual_operations_are_exclusive(flags):
+    with pytest.raises(ValueError, match="both an alias and a zip"):
+        VirtualField("Broken", ("A", "B"), **flags)
+
+
+def test_virtual_inputs_cannot_split_a_column_name_into_characters():
+    with pytest.raises(TypeError, match="sequence"):
+        Zip("Pair", "Id")

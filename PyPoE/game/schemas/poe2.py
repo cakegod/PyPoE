@@ -3809,15 +3809,15 @@ def for_patch(patch):
             ("ref|list|int", "SpawnWeight_Values"),
             virtual_fields=(
                 Zip("SpawnWeight", ("SpawnWeight_TagsKeys", "SpawnWeight_Values")),
-                VirtualField(name="Stat1Zip", fields=("StatsKey1", "Stat1Min", "Stat1Max")),
-                VirtualField(name="Stat2Zip", fields=("StatsKey2", "Stat2Min", "Stat2Max")),
-                VirtualField(name="Stat3Zip", fields=("StatsKey3", "Stat3Min", "Stat3Max")),
-                VirtualField(name="Stat4Zip", fields=("StatsKey4", "Stat4Min", "Stat4Max")),
-                VirtualField(name="Stat5Zip", fields=("StatsKey5", "Stat5Min", "Stat5Max")),
-                VirtualField(name="Stat6Zip", fields=("StatsKey6", "Stat6Min", "Stat6Max")),
+                VirtualField("Stat1Zip", ("StatsKey1", "Stat1Min", "Stat1Max")),
+                VirtualField("Stat2Zip", ("StatsKey2", "Stat2Min", "Stat2Max")),
+                VirtualField("Stat3Zip", ("StatsKey3", "Stat3Min", "Stat3Max")),
+                VirtualField("Stat4Zip", ("StatsKey4", "Stat4Min", "Stat4Max")),
+                VirtualField("Stat5Zip", ("StatsKey5", "Stat5Min", "Stat5Max")),
+                VirtualField("Stat6Zip", ("StatsKey6", "Stat6Min", "Stat6Max")),
                 VirtualField(
-                    name="StatsKeys",
-                    fields=(
+                    "StatsKeys",
+                    (
                         "StatsKey1",
                         "StatsKey2",
                         "StatsKey3",
@@ -3829,8 +3829,8 @@ def for_patch(patch):
                     ),
                 ),
                 VirtualField(
-                    name="Stats",
-                    fields=(
+                    "Stats",
+                    (
                         "Stat1Zip",
                         "Stat2Zip",
                         "Stat3Zip",
@@ -3858,9 +3858,9 @@ def for_patch(patch):
                 Alias("InfluenceTypes", "InfluenceType"),
                 Alias("ImplicitTagsKeys", "ImplicitTags"),
                 Alias("StatsKey7", "Stat7"),
-                VirtualField(name="Stat7Zip", fields=("StatsKey7", "Stat7Min", "Stat7Max")),
+                VirtualField("Stat7Zip", ("StatsKey7", "Stat7Min", "Stat7Max")),
                 Alias("StatsKey8", "Stat8"),
-                VirtualField(name="Stat8Zip", fields=("StatsKey8", "Stat8Min", "Stat8Max")),
+                VirtualField("Stat8Zip", ("StatsKey8", "Stat8Min", "Stat8Max")),
             ),
         ),
         "MonsterAggroAudio.dat": table(
@@ -4551,7 +4551,7 @@ def for_patch(patch):
             ("int", "Stat1Value", "Stat2Value", "Stat3Value"),
             ("ref", "AchievementItems", "AchievementItem"),
             virtual_fields=(
-                VirtualField(name="StatValues", fields=("Stat1Value", "Stat2Value", "Stat3Value")),
+                VirtualField("StatValues", ("Stat1Value", "Stat2Value", "Stat3Value")),
                 Zip("StatsZip", ("Stats", "StatValues")),
                 Alias("StatsKeys", "Stats"),
             ),
@@ -4669,8 +4669,8 @@ def for_patch(patch):
                 Alias("AtlasnodeGroup", "AtlasNodeGroup"),
                 Alias("KeystoneId", "AudioEvent"),
                 VirtualField(
-                    name="StatValues",
-                    fields=("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value"),
+                    "StatValues",
+                    ("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value"),
                 ),
                 Zip("StatsZip", ("Stats", "StatValues")),
                 Alias("StatsKeys", "Stats"),
@@ -6649,8 +6649,8 @@ def for_patch(patch):
                 Alias("AtlasnodeGroup", "AtlasNodeGroup"),
                 Alias("KeystoneId", "AudioEvent"),
                 VirtualField(
-                    name="StatValues",
-                    fields=("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value"),
+                    "StatValues",
+                    ("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value"),
                 ),
                 Zip("StatsZip", ("Stats", "StatValues")),
                 Alias("ReminderTextKeys", "ReminderStrings"),

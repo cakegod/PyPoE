@@ -235,6 +235,22 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
         assert counts["held"] == counts["local_drafts"] == counts["skipped"] == 1
 
 
+def test_peak_memory_units_follow_platform():
+    assert batch._peak_mb(1024, platform="linux") == 1.0
+    assert batch._peak_mb(1048576, platform="darwin") == 1.0
+
+
+def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path):
+    from PyPoE.wiki.sites import POE1
+
+    snapshot = tmp_path / "titles.json"
+    snapshot.write_text(json.dumps(["Mastery:fire", "File:foo"]))
+    keys = batch.Batch([])._existing_titles(snapshot, POE1)
+    assert keys is not None
+    assert batch.Batch._title_key("Mastery:Fire", POE1) in keys
+    assert batch.Batch._title_key("File:Foo", POE1) in keys
+
+
 def test_poe1_batch_uses_its_own_namespace_and_includes_gems(tmp_path, exporter_cli, monkeypatch):
     class Source:
         def __init__(self, base_path, parsed_args, context):

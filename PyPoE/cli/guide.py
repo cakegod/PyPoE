@@ -9,6 +9,7 @@ from collections.abc import Callable
 from copy import copy
 from pathlib import Path
 
+from PyPoE import DIR
 from PyPoE.cli.arguments import single_value, suggested_file
 from PyPoE.cli.commands.data import name_search
 from PyPoE.cli.contract import local_path
@@ -110,6 +111,10 @@ def _local_data(args: argparse.Namespace, *, needs_build: bool) -> bool:
     config.load(args.config)
     patch = args.patch or DEFAULT_BUILD
     cache = (DEFAULT_CACHE_POE2 / patch.value).absolute()
+    caches = tuple(
+        (base / DEFAULT_CACHE_POE2 / patch.value).absolute()
+        for base in dict.fromkeys((Path.cwd(), Path(DIR).parent))
+    )
     try:
         root = resolve_data_root(poe2=True, data_dir=args.data_dir, patch=args.patch)
     except FileNotFoundError:
@@ -120,18 +125,18 @@ def _local_data(args: argparse.Namespace, *, needs_build: bool) -> bool:
             raise
         root = cache
     if (
-        root == cache
-        and not args.data_dir
+        not args.data_dir
+        and any(root == candidate or root.resolve() == candidate.resolve() for candidate in caches)
         and not (root / "Data/Balance").is_dir()
-        and download_needed(cache)
+        and download_needed(root)
     ):
         if args.offline:
             _show(f"No complete local build {patch.value}. Downloads are disabled by --offline.")
             return False
-        _show(f"This draft needs PoE 2 game data. Build {patch.value} will go in {cache}.")
+        _show(f"This draft needs PoE 2 game data. Build {patch.value} will go in {root}.")
         prompt = (
             "Resume downloading the missing game files? [y/N]"
-            if (cache / "Bundles2").is_dir()
+            if (root / "Bundles2").is_dir()
             else "Download game data now (about 710 MiB)? [y/N]"
         )
         if _ask(prompt).casefold() not in {"y", "yes"}:
@@ -141,7 +146,7 @@ def _local_data(args: argparse.Namespace, *, needs_build: bool) -> bool:
         # A standalone download prints its result. In the guide stdout belongs
         # exclusively to the requested draft, even if the user later cancels.
         request = fetch.FetchRequest(
-            fetch.FetchGame.POE2, patch, cache.parent, None, fetch.FetchMode.REUSE
+            fetch.FetchGame.POE2, patch, root.parent, None, fetch.FetchMode.REUSE
         )
         if fetch.fetch(request, report=_show):
             raise RuntimeError("The download stopped. Run pypoe start again to retry.") from None

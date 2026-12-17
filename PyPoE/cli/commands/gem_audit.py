@@ -4,7 +4,6 @@ import argparse
 import json
 import sys
 from collections import Counter
-from pathlib import Path
 
 from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import (
@@ -12,6 +11,8 @@ from PyPoE.cli.arguments import (
     add_flag,
     file_or_stdout,
     json_needs_ascii,
+    nonblank_path,
+    require_new,
     write_output,
 )
 from PyPoE.cli.data_paths import gem_source
@@ -37,7 +38,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--baseline",
-        type=Path,
+        type=nonblank_path,
         metavar="REPORT.json",
         help="Compare with a previous error-free gem audit",
     )
@@ -47,13 +48,17 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 def audit(args: argparse.Namespace) -> int:
     path = file_or_stdout(args.output)
+    previous = args.baseline.expanduser() if args.baseline is not None else None
+    if previous is not None and path and previous.resolve() == path.resolve():
+        raise ValueError("The audit output must be separate from --baseline")
+    if path:
+        require_new(path)
     language = get_language()
-    baseline = None
-    if args.baseline is not None:
-        previous = args.baseline.expanduser()
-        if path and previous.resolve() == path.resolve():
-            raise ValueError("The audit output must be separate from --baseline")
-        baseline = Baseline.parse(json.loads(previous.read_bytes()), language)
+    baseline = (
+        Baseline.parse(json.loads(previous.read_bytes()), language)
+        if previous is not None
+        else None
+    )
     root, args.patch = gem_source(args)
     console(f"Checking PoE 2 gems · {args.patch.value} · {language}")
     digest = pinned_index_sha256(root, args.patch)

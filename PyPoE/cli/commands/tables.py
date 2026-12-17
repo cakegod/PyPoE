@@ -104,6 +104,9 @@ def _check_destination(target: Path, plan: ExportPlan, root: Path, *, directory:
 def export_json(args: Namespace) -> int:
     from PyPoE.table_export.json import JsonOptions, can_stream_directly, write_tables
 
+    target: Path | None = args.target.expanduser() if args.target is not None else None
+    if target is not None and (target.exists() or target.is_symlink()):
+        raise DatExportError(f"{target} already exists. Choose a new file.")
     plan, root = _plan(args)
     options = JsonOptions(
         compact=args.compact,
@@ -113,7 +116,7 @@ def export_json(args: Namespace) -> int:
         record_length=args.record_length,
     )
     tables = iter_dat_files(plan, root)
-    if args.target is None:
+    if target is None:
         if can_stream_directly(plan):
             write_tables(sys.stdout.write, tables, options)
         else:
@@ -123,7 +126,6 @@ def export_json(args: Namespace) -> int:
                 copyfileobj(buffer, sys.stdout)
         print()
     else:
-        target: Path = args.target.expanduser()
         _check_destination(target, plan, root, directory=False)
         target.parent.mkdir(parents=True, exist_ok=True)
         with (
@@ -151,8 +153,10 @@ def export_parquet(args: Namespace) -> int:
 
     from PyPoE.table_export.parquet import write_table
 
-    plan, root = _plan(args)
     target_dir: Path = args.target.expanduser()
+    if target_dir.exists() or target_dir.is_symlink():
+        raise DatExportError(f"{target_dir} already exists. Choose a new directory.")
+    plan, root = _plan(args)
     # Stream to the destination filesystem, but don't publish early tables if a later
     # table is missing, malformed or fails to write.
     _check_destination(target_dir, plan, root, directory=True)

@@ -37,7 +37,7 @@ def add_text(
 
 
 def add_file(parser: argparse._ActionsContainer, name: str, help_text: str, **options) -> None:
-    parser.add_argument(name, type=Path, metavar="FILE", help=help_text, **options)
+    parser.add_argument(name, type=nonblank_path, metavar="FILE", help=help_text, **options)
 
 
 def add_output_dir(
@@ -52,7 +52,7 @@ def add_destination(parser: argparse.ArgumentParser, *, directory: bool = False)
     target.add_argument(
         "-o",
         "--output",
-        type=Path,
+        type=nonblank_path,
         metavar="FILE",
         help="Write one new file (default: stdout; - also means stdout)",
     )
@@ -92,7 +92,7 @@ def nonblank(value: str) -> str:
 
 
 def nonblank_path(value: str) -> Path:
-    return Path(nonblank(value))
+    return Path(nonblank(value)).expanduser()
 
 
 def output_directory(value: str | Path) -> Path:

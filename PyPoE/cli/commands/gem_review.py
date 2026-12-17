@@ -1,8 +1,9 @@
-"""Build a reproducible local gem review; no wiki connection or save path."""
+"""Build a reproducible local gem review; no wiki connection or article edits."""
 
 import argparse
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 from PyPoE import __version__
@@ -11,6 +12,7 @@ from PyPoE.cli.arguments import (
     add_file,
     file_or_stdout,
     json_needs_ascii,
+    require_new,
     write_output,
 )
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
@@ -44,13 +46,32 @@ def _file_digest(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def _article_comparison(
+    article: str,
+    generated: str,
+    fields: Mapping[str, object],
+    item_id: str,
+    base_revision: int | None,
+) -> dict[str, object]:
+    """Report differences only; inspect has no selected-field edit proposal."""
+    from PyPoE.wiki.poe2.publishing.article_review import review_article
+    from PyPoE.wiki.wikitext import content_digest
+
+    review = review_article(article, fields, item_id)
+    return {
+        "base_revision": base_revision,
+        "source_sha256": content_digest(article),
+        "generated_sha256": content_digest(generated),
+        "field_differences": review.changes,
+    }
+
+
 def review(args: argparse.Namespace) -> int:
     from PyPoE.export.context import DataContext
     from PyPoE.export.jobs import BuilderCommand
     from PyPoE.game.source.manifest import pinned_index_sha256
     from PyPoE.wiki.poe2.gems.source import read_gem_source
     from PyPoE.wiki.poe2.items import ItemsParser
-    from PyPoE.wiki.poe2.publishing.article_review import review_article
     from PyPoE.wiki.wikitext import content_digest
 
     args.output = file_or_stdout(args.output)
@@ -58,6 +79,8 @@ def review(args: argparse.Namespace) -> int:
         args.article = args.article.expanduser()
         if args.output and args.article.resolve() == args.output.resolve():
             raise ValueError("The report output must be separate from the article")
+    if args.output:
+        require_new(args.output)
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
     data_root, args.patch = gem_source(args)
@@ -93,14 +116,11 @@ def review(args: argparse.Namespace) -> int:
         raise ValueError(
             "Expected one supported Item export for this gem; source-only review is available"
         )
-    review = review_article(article, candidates[0].fields, item_id)
-    report["article"] = {
-        "base_revision": args.base_revision,
-        "source_sha256": content_digest(article),
-        "proposed_sha256": content_digest(review.proposed),
-        "generated_sha256": content_digest(candidates[0].text),
-        "selected_fields": [],
-        "field_differences": review.changes,
-        "diff": review.diff,
-    }
+    report["article"] = _article_comparison(
+        article,
+        candidates[0].text,
+        candidates[0].fields,
+        item_id,
+        args.base_revision,
+    )
     return _write_report(report, args.output)

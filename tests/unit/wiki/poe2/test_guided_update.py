@@ -209,6 +209,18 @@ def test_local_publishing_login(monkeypatch, capsys):
     assert main_cli(["wiki", "login", "--forget"]) == 0
     assert not store
     assert "fake-password" not in str(capsys.readouterr())
+    assert main_cli(["wiki", "login", "--forget", "--offline"]) == 0
+    assert "No saved" in capsys.readouterr().out
+
+
+def test_publish_command_uses_windows_quoting(monkeypatch):
+    from PyPoE.cli.commands import wiki
+
+    monkeypatch.setattr(wiki.os, "name", "nt")
+    assert (
+        wiki._command_line(["pypoe", "wiki", "publish", r"C:\My Approval.json", "--sha256", "abc"])
+        == 'pypoe wiki publish "C:\\My Approval.json" --sha256 abc'
+    )
 
 
 def test_unavailable_keyring_does_not_save(monkeypatch):

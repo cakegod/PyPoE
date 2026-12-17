@@ -4,9 +4,9 @@ import argparse
 import getpass
 import os
 import shlex
+import subprocess
 import sys
 import warnings
-from pathlib import Path
 
 from PyPoE.cli.arguments import (
     add_file,
@@ -16,6 +16,7 @@ from PyPoE.cli.arguments import (
     add_wiki_reader,
     add_wiki_source,
     nonblank,
+    nonblank_path,
 )
 from PyPoE.cli.commands.data import add_game, add_patch_option
 from PyPoE.cli.contract import COMPARISON_FLAGS, COMPARISON_LISTS
@@ -85,7 +86,7 @@ def add_commands(actions) -> None:
         compare.add_argument(
             "--" + flag,
             action="append",
-            type=Path if metavar == "FILE" else nonblank,
+            type=nonblank_path if metavar == "FILE" else nonblank,
             metavar=metavar,
             help=help_text + " (repeatable)",
         )
@@ -99,7 +100,7 @@ def add_commands(actions) -> None:
         description="Review local changes. Approval saves a file and prints the exact publish command. This step never writes to the wiki.",
         epilog='Examples:\n  pypoe wiki review RUN --page "Crude Bow"\n  pypoe wiki review RUN --approve "Crude Bow"\n  pypoe wiki review RUN --approve-all',
     )
-    review.add_argument("run", type=Path, metavar="RUN", help="Comparison directory")
+    review.add_argument("run", type=nonblank_path, metavar="RUN", help="Comparison directory")
     add_flag(review, "--diff", "Show all changes in detail")
     choice = review.add_mutually_exclusive_group()
     add_text(choice, "--page", "TITLE", "Inspect one page or File: name")
@@ -119,7 +120,7 @@ def add_commands(actions) -> None:
         description="Regenerate every approved change. Stop if anything changed or verification fails. Retry the same approval to resume.",
     )
     publish.add_argument(
-        "approval", type=Path, metavar="APPROVAL", help="File saved by wiki review"
+        "approval", type=nonblank_path, metavar="APPROVAL", help="File saved by wiki review"
     )
     publish.add_argument(
         "--sha256",
@@ -149,7 +150,7 @@ def add_commands(actions) -> None:
         description="Verify the attempted writes for an approval without saving any wiki changes.",
     )
     verify.epilog = "Example:\n  pypoe wiki verify RUN"
-    verify.add_argument("run", type=Path, metavar="RUN", help="Publishing directory")
+    verify.add_argument("run", type=nonblank_path, metavar="RUN", help="Publishing directory")
     add_wiki_reader(verify)
     verify.set_defaults(func=_verify, live=True)
     login = actions.add_parser(
@@ -158,7 +159,7 @@ def add_commands(actions) -> None:
         description="Save a Bot Password in the OS keyring for interactive publishing. This login is separate from the TUI account.",
     )
     add_flag(login, "--forget", "Delete the saved publishing login")
-    login.set_defaults(func=_login, live=True)
+    login.set_defaults(func=_login)
     add_game(login)
     add_game(compare)
     for task in (compare, publish, verify):
@@ -255,8 +256,13 @@ def _review(args: argparse.Namespace) -> int:
     print(
         f"Approved {approval.selection.edit_count:,} page edits and {len(approval.selection.uploads):,} missing files."
     )
-    print(shlex.join(["pypoe", "wiki", "publish", str(approval.path), "--sha256", approval.digest]))
+    words = ["pypoe", "wiki", "publish", str(approval.path), "--sha256", approval.digest]
+    print(_command_line(words))
     return 0
+
+
+def _command_line(words: list[str]) -> str:
+    return subprocess.list2cmdline(words) if os.name == "nt" else shlex.join(words)
 
 
 def _publish(args: argparse.Namespace) -> int:
@@ -301,9 +307,13 @@ def _login(args: argparse.Namespace) -> int:
 
     site = SITES[args.game]
     if args.forget:
-        BotLogin.PUBLISHER.for_game(site.game).forget()
-        print(f"{site.label} publishing login removed from the OS keyring.")
+        if BotLogin.PUBLISHER.for_game(site.game).forget():
+            print(f"{site.label} publishing login removed from the OS keyring.")
+        else:
+            print(f"No saved {site.label} publishing login in the OS keyring.")
     else:
+        if args.offline:
+            raise ValueError("This operation needs network access and cannot run with --offline.")
         login = _prompt_login()
         api = WikiAPI(site.game)
         with api.session:

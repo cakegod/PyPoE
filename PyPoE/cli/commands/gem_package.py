@@ -15,6 +15,7 @@ from PyPoE.cli.arguments import (
     file_or_stdout,
     new_directory,
     page_filename,
+    require_new,
     write_output,
 )
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
@@ -43,6 +44,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
     )
     if package:
         add_output_dir(parser, "Save wikitext and art in a new directory", required=True)
+        add_read_language(parser)
         add_flag(
             parser,
             "--allow-download",
@@ -84,6 +86,8 @@ def export_gem_package(args: argparse.Namespace) -> int:
     output = args.output_dir
     if output and (output.exists() or output.is_symlink()):
         raise ValueError(f"Gem output already exists: {output}")
+    if target:
+        require_new(target)
     root, args.patch = gem_source(args)
     language = read_language(args)
     version = query = None

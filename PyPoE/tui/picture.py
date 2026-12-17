@@ -74,13 +74,21 @@ class Picture(Static):
             if widget:
                 self.update("")
                 picture = widget(image)
-                picture.styles.width = max(
+                # The worker may finish before the first layout pass. Reading
+                # self.size then would fix the preview at one column forever.
+                cell_height = self.app.sixel_height or self.app.cell_height
+                columns = max(
                     1,
                     min(
-                        self.size.width,
+                        42,
                         round(width / self.app.cell_pixels),
-                        round(24 * width / height),
+                        round(12 * cell_height * width / height / self.app.cell_pixels),
                     ),
+                )
+                picture.styles.width = columns
+                picture.styles.max_width = "100%"
+                picture.styles.height = max(
+                    1, round(columns * self.app.cell_pixels * height / width / cell_height)
                 )
                 await self.mount(Static(label, markup=False), picture)
             else:

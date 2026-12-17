@@ -239,7 +239,7 @@ class TableSpec:
         self._virtual = tuple(virtual_fields or ())
         if layout is not None and fields is not None:
             raise ValueError("Specify fields or layout, not both")
-        self._physical: tuple[ColumnLayout, ...] | dict[str, Field] = (
+        self._physical: tuple[ColumnLayout, ...] | Mapping[str, Field] = (
             layout if layout is not None else self._named(fields or ())
         )
 
@@ -264,7 +264,7 @@ class TableSpec:
         return TableSpec(virtual_fields=self._virtual, layout=layout)
 
     @cached_property
-    def virtual_fields(self) -> dict[str, "VirtualField"]:
+    def virtual_fields(self) -> Mapping[str, "VirtualField"]:
         return self._named(self._virtual)
 
     def aliases(self, table_name: str) -> dict[str, str]:
@@ -294,7 +294,7 @@ class TableSpec:
         return resolved
 
     @staticmethod
-    def _named(fields: Iterable[_Column]) -> dict[str, _Column]:
+    def _named(fields: Iterable[_Column]) -> Mapping[str, _Column]:
         result = {}
         for field in fields:
             if not field.name:
@@ -304,10 +304,10 @@ class TableSpec:
                     f"Field names must be unique within each table definition: {field.name!r}"
                 )
             result[field.name] = field
-        return result
+        return MappingProxyType(result)
 
     @property
-    def fields(self) -> dict[str, "Field"]:
+    def fields(self) -> Mapping[str, "Field"]:
         physical = self._physical
         if isinstance(physical, tuple):
             self._physical = physical = self._named(self._expand(physical))
@@ -385,7 +385,7 @@ class TableSpec:
         }
 
 
-@dataclass(slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False)
 class Field:
     """A stored column and its optional reference or display metadata.
 
@@ -414,7 +414,9 @@ class Field:
 
     def __post_init__(self) -> None:
         if self.display_type is None:
-            self.display_type = "{0:.6f}" if self.type == FieldKind.FLOAT else "{0}"
+            object.__setattr__(
+                self, "display_type", "{0:.6f}" if self.type == FieldKind.FLOAT else "{0}"
+            )
 
     def as_dict(self) -> dict[str, object]:
         """The containing table already supplies the field name."""

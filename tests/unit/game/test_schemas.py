@@ -82,11 +82,15 @@ def test_generated_layout_is_lazy_and_caches_the_same_fields():
         TableSpec(layout=(("int", "A", "A"),)).as_dict()
 
 
-def test_shared_layouts_have_independent_mutable_fields():
+def test_shared_layouts_have_read_only_fields():
     first = load()["AbyssObjects.dat"]
     second = load(version=VERSION.POE2)["AbyssObjects.dat"]
     assert first.as_dict() == second.as_dict()
-    assert first.fields["Id"] is not second.fields["Id"]
+    with pytest.raises(AttributeError):
+        first.fields["Id"].key = "Wrong.dat"  # ty: ignore[invalid-assignment]
+    with pytest.raises(TypeError):
+        del first.fields["Id"]  # ty: ignore[not-subscriptable]
+    assert first.as_dict() == second.as_dict()
 
 
 def test_latest_schema_is_canonical_and_patch_fields_are_independent():

@@ -1491,3 +1491,64 @@ async def test_import_from_source_returns_to_ready_comparison_only(editor, tmp_p
         assert form.snapshot and form.snapshot.is_file() and not app.session.wiki_copy
         assert len(calls) == 1 and calls[0][:2] == ("wiki", "audit")
         assert str(form.snapshot) in form.request().argv and "--live" not in form.request().argv
+
+
+def test_wiki_help_points_export_to_home(editor):
+    from PyPoE.tui.wiki_updates import WikiUpdates
+
+    assert "Export saves local drafts" not in WikiUpdates.help_text
+    assert "Export on Home" in WikiUpdates.help_text
+
+
+async def test_poe1_export_uses_resolved_language(editor, tmp_path):
+    from PyPoE.tui.wiki_updates import WikiTask
+
+    app, _ = editor
+    app.session.source = Source(1, tmp_path.resolve(), "3.25.0", "French")
+    form = WikiTask(app.session.source, "gem", export=True)
+    assert form.language == "French"
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.push_screen(form)
+        await pilot.pause()
+        assert "French" in str(form.info.content)
+        assert "Profile language" not in str(form.info.content)
+
+
+async def test_map_series_lookup_blocks_export_until_menu_opens(editor, tmp_path, monkeypatch):
+    import threading
+
+    from PyPoE.tui.choices import ActionMenu
+    from PyPoE.tui.wiki_updates import WikiTask
+    from PyPoE.wiki.poe1.maps import MapsParser
+
+    app, _ = editor
+    app.session.source = Source(1, tmp_path.resolve(), "3.25.0", "English")
+    started, release = threading.Event(), threading.Event()
+
+    def series_options(*args, **kwargs):
+        started.set()
+        release.wait(5)
+        return [("Test", "Test Series")]
+
+    monkeypatch.setattr(
+        MapsParser, "series_options", classmethod(lambda cls, *a, **k: series_options())
+    )
+    form = WikiTask(app.session.source, "map-series", export=True)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.push_screen(form)
+        await pilot.pause()
+        worker = form.run_worker(form.choose_series(), exclusive=True)
+        try:
+            while not started.is_set():
+                await asyncio.sleep(0.01)
+            assert form.busy
+            form.action_start()
+            assert not app.write_task
+            release.set()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert isinstance(app.screen, ActionMenu)
+            assert not form.busy
+        finally:
+            release.set()
+            await worker.wait()

@@ -189,8 +189,10 @@ def _item_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
 
 
 def _card(kind: str, fields: dict[str, str]) -> Content:
+    if not (name := fields.get("name", "")):
+        raise ValueError("Item template has no name. See View wikitext.")
     color = RESOURCE_COLORS[kind]
-    lines = Content.assemble((_text(fields["name"]), f"bold {color}"))
+    lines = Content.assemble((_text(name), f"bold {color}"))
 
     def add(text: str, style: str = "", *, section: bool = False) -> None:
         nonlocal lines

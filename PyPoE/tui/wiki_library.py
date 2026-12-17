@@ -115,11 +115,13 @@ class WikiCopies(_LibraryChoices[Path]):
         self.files: dict[str, Path] = {}
         self.import_path: Path | None = None
         self.copy_error = ""
+        self.root_problem: str | None = None
 
     @property
     def help_text(self) -> str:
         guide = self.guide.format(game=self.app.session.source.game)
-        return f"{self.copy_error}\n\n{guide}" if self.copy_error else guide
+        problem = self.root_problem or self.copy_error
+        return f"{problem}\n\n{guide}" if problem else guide
 
     def show_error(self, summary: str, details: str) -> None:
         self.copy_error = plain_text(details)
@@ -132,7 +134,18 @@ class WikiCopies(_LibraryChoices[Path]):
             self.current = self.app.session.wiki_copy
         self.scan()
 
+    @staticmethod
+    def _root_problem(path: Path) -> str | None:
+        if path.is_symlink() or path.parent.is_symlink():
+            return "The copies folder cannot be a link. Choose a local folder."
+        if path.exists() and not path.is_dir():
+            return "The copies path is not a folder."
+        return None
+
     def collect_rows(self) -> None:
+        self.root_problem = self._root_problem(self.root)
+        if self.root_problem:
+            return
         for path in sorted(self.root.glob("*/pages.jsonl.gz"), reverse=True):
             if not available_copy(path, root=self.root):
                 continue
@@ -174,7 +187,9 @@ class WikiCopies(_LibraryChoices[Path]):
                 (key, label + (" · Current" if key == current else ""), aliases)
                 for key, label, aliases in rows
             ]
-        self.render_choices(rows, "" if self.files else "No copies saved yet")
+        if self.root_problem:
+            self.status.show(self.root_problem, "error")
+        self.render_choices(rows, "" if self.files or self.root_problem else "No copies saved yet")
 
     def action_back(self) -> None:
         if self.actions.disabled and self.app.write_task:
@@ -331,6 +346,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         super().__init__()
         self.files: dict[str, tuple[Path, Path | None]] = {}
         self.labels: dict[str, NavigationLabel] = {}
+        self.root_problem: str | None = None
 
     def on_mount(self) -> None:
         self.site = self.app.session.source.site
@@ -349,7 +365,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     def collect_rows(self) -> None:
         self.kinds: dict[str, str] = {}
         self.labels.clear()
-        if self._root_problem(self.root):
+        self.root_problem = self._root_problem(self.root)
+        if self.root_problem:
             return
         runs = []
         available = comparisons(self.site.game)
@@ -421,7 +438,11 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.add_row(key, label, "comparison" if path is None else "selection")
 
     def refresh_choices(self) -> None:
-        self.info.update("Browse comparisons, saved marks and publication results offline.")
+        if self.root_problem:
+            self.info.update(self.root_problem)
+            self.status.show(self.root_problem, "error")
+        else:
+            self.info.update("Browse comparisons, saved marks and publication results offline.")
         rows = list(self.rows)
         rows.append(("root", "Choose another reports folder…", "history releases"))
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
@@ -439,6 +460,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             self.root = path
             self.search.value = ""
             self.search.display = False
+            self.root_problem = None
             self.status.show(plain_text(f"Browsing {path}"))
             self.scan()
             self.actions.action_first()

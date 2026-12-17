@@ -238,15 +238,15 @@ class MarkableMatches(Matches):
             (left + symbol + right, TextStyle.from_meta({"toggle_mark": True})), " "
         )
 
-    def bulk_action(self, verb: str, count: int, *, skip_shared: bool = False) -> Option | None:
+    def bulk_action(self, verb: str, count: int, *, skip_duplicates: bool = False) -> Option | None:
         # A single row already has a checkbox and Space. Only expose batch operations here.
         if count <= 1:
             return None
         label = f"{verb} all"
         if self.search_field and self.search_field.value.strip():
             label += " matches"
-        if skip_shared:
-            label += " except shared"
+        if skip_duplicates:
+            label += " except duplicates"
         return command_option("toggle", label)
 
     def show_controls(

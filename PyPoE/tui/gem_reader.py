@@ -7,7 +7,7 @@ import io
 import json
 import os
 import sys
-from collections import Counter, OrderedDict
+from collections import OrderedDict
 from contextlib import redirect_stderr, redirect_stdout, suppress
 from pathlib import Path
 from typing import NamedTuple
@@ -185,7 +185,6 @@ class GemReader:
         self.bundled: str | None = None
         self.generation = 0
         self.writer = preview_cache.Writer()
-        self.counts = Counter()
         self.aliases: dict[str, str] | None = None
 
     def invalidate(self) -> None:
@@ -306,7 +305,6 @@ class GemReader:
         request = Request.for_name(kind, name)
         if self.version_source != source or request not in self.recent:
             return None
-        self.counts["memory hits"] += 1
         self.recent.move_to_end(request)
         return self.recent[request]
 
@@ -386,7 +384,6 @@ class GemReader:
             else:
                 result, icon = await self._serial(source, request, generation)
         except asyncio.CancelledError:
-            self.counts["discarded"] += 1
             raise
         if generation != self.generation:
             raise asyncio.CancelledError

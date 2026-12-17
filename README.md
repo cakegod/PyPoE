@@ -57,7 +57,7 @@ cached and missing cards load automatically. Loading a card manually still asks
 before fetching it. Use `pypoe --offline tui` to disable live operations entirely.
 
 To [save local drafts](docs/guides/export.md#export-a-whole-topic), choose
-**Wiki → Save local drafts** and pick a topic. You can also type `draft gems`
+**Export** on Home and pick a topic. You can also type `draft gems`
 on Home. Check the build, language and new folder, then press **Enter**.
 The export runs offline.
 

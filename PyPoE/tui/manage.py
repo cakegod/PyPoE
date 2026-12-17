@@ -339,6 +339,7 @@ class Manage(ModalScreen[None]):
                     self.app.theme = self.session.theme = (
                         "contrast" if self.session.theme == "wraeclast" else "wraeclast"
                     )
+                    self.header.refresh_icon()
                     self.refresh_menu(selected=action)
             elif action.startswith("cache"):
                 self.session.select(str(self.roots[event.option_index]))

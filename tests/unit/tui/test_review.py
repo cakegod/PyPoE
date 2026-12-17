@@ -349,6 +349,8 @@ async def test_history_rejects_symlinked_reports_root(shell, tmp_path):
         await pilot.pause()
         assert not history.files and not history.rows
         assert history.actions.option_count == 1
+        assert history.root_problem and "not a link" in history.root_problem
+        assert history.status.has_class("error") and "not a link" in str(history.status.content)
 
 
 async def test_history_rejects_file_as_reports_root(shell, tmp_path):
@@ -750,6 +752,25 @@ async def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, 
         assert "Read pages from www.poe2wiki.net" in shell.screen.message
         await pilot.press("escape")
         assert shell.screen is form and form.live
+
+
+async def test_copies_reports_symlinked_copies_root(shell, tmp_path):
+    from PyPoE.tui.wiki_library import WikiCopies
+
+    target = tmp_path / "target copies"
+    target.mkdir()
+    root = shell.session.copies_root
+    root.parent.mkdir(parents=True, exist_ok=True)
+    root.symlink_to(target, target_is_directory=True)
+    copies = WikiCopies()
+
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(copies)
+        await pilot.pause()
+        assert copies.root_problem and "link" in copies.root_problem
+        assert copies.status.has_class("error") and "link" in str(copies.status.content)
+        assert "link" in copies.help_text
+        assert not copies.files
 
 
 async def test_chooser_does_not_select_stale_row(shell):

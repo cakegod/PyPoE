@@ -26,7 +26,6 @@ from PyPoE.tui.chrome import (
 )
 from PyPoE.tui.controls import Confirm, Matches, command_option
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
-from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import _literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text, review_noun
@@ -173,8 +172,9 @@ def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
 class WikiUpdates(Choices):
     heading = "Wiki"
     prompt = "Find a workflow or topic"
+
     help_text = (
-        "Export saves local drafts. Choose a topic, check the format and folder, then save.\n\n"
+        "Open Export on Home to save local drafts from a topic.\n\n"
         "Compare pages checks game data against the selected English wiki and opens a review. "
         "Publishing always needs separate approval.\n\n"
         "Review history reopens comparisons. Offline copies store wiki pages for later comparisons.\n\n"
@@ -417,7 +417,7 @@ class WikiTask(AppearanceScreen[str | None]):
     def language(self) -> str:
         if not self.export or self.topic in {"data", "unique"}:
             return "English"
-        return "Profile language" if self.use_profile else self.source.language
+        return self.source.language
 
     def scope_label(self) -> str:
         if self.reviewed:
@@ -669,7 +669,8 @@ class WikiTask(AppearanceScreen[str | None]):
                 self.set_folder,
             )
         elif key == "series":
-            self.run_worker(self.choose_series(), exclusive=True)
+            if not self.app.write_task:
+                self.run_worker(self.choose_series(), exclusive=True)
         elif key == "module":
             groups = [("all", "All groups", "")]
             groups.extend(
@@ -706,8 +707,11 @@ class WikiTask(AppearanceScreen[str | None]):
 
     async def choose_series(self) -> None:
         """Names can repeat, so keep the game ID visible and send only that ID."""
+        if self.busy or self.app.write_task:
+            return
         from PyPoE.wiki.poe1.maps import MapsParser
 
+        self.busy = True
         self.status.display = True
         try:
             with self.status.activity("Reading map series"):
@@ -725,7 +729,10 @@ class WikiTask(AppearanceScreen[str | None]):
                     self.set_series,
                 )
         except Exception as exc:
-            self.status.show(plain_text(f"Unable to read map series. {exc}"), "error")
+            if self.is_active:
+                self.status.show(plain_text(f"Unable to read map series. {exc}"), "error")
+        finally:
+            self.busy = False
 
     def set_series(self, key: str | None) -> None:
         if key:
@@ -904,7 +911,7 @@ class WikiTask(AppearanceScreen[str | None]):
             report = None
         elapsed = int(monotonic() - started)
         outcome = "error" if failed else "success"
-        title = f"{icon_slot(outcome)} Drafts: {self.topic_label} · {elapsed // 60:02}:{elapsed % 60:02}"
+        title = f"Drafts: {self.topic_label} · {elapsed // 60:02}:{elapsed % 60:02}"
         self.app.push_screen(
             Readout(
                 title, f"{message}\n\n{_literal(result.stderr)}", report=report, outcome=outcome

@@ -257,6 +257,27 @@ async def test_duplicate_names_and_current_files_never_bulk_uploaded(editor, fol
         assert "Same pixels" in screen.entries[-1].detail()
 
 
+async def test_mark_all_label_reports_skipped_duplicate_artwork(editor, folder):
+    app, _ = editor
+    path = folder / "plan.json"
+    plan = json.loads(path.read_text())
+    first, second, _ = plan["files"]
+    for key in ("sha1", "sha256"):
+        second[key] = first[key]
+    plan["files"].extend(
+        dict(first, name=f"Extra{i}.png", sha1=str(i) * 40, sha256=str(i) * 64) for i in (1, 2)
+    )
+    path.write_text(json.dumps(plan))
+
+    async with app.run_test(size=(102, 30)) as pilot:
+        screen = live_screen(app, folder)
+        await app.push_screen(screen)
+        await pilot.pause()
+        assert action_label(screen.batch_actions, "toggle") == "Mark all except duplicates"
+        screen.action_mark_filtered()
+        assert {row.title for row in screen.chosen} == {"File:Extra1.png", "File:Extra2.png"}
+
+
 async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.picture import Picture
@@ -744,3 +765,37 @@ async def test_open_saved_artwork_is_separate_from_online_check(editor, folder, 
         assert app.screen.review.report["build"] == DEFAULT_BUILD.value
         api.snapshots.assert_not_called()
         api.file_states.assert_not_called()
+
+
+async def test_browser_hides_artwork_action_without_local_build(editor):
+    from PyPoE.tui.browser import Browser
+    from PyPoE.tui.runner import Result
+    from PyPoE.tui.session import Source
+
+    app, _ = editor
+    session = app.session
+    session.source = Source(2)
+
+    async def run(argv, **kwargs):
+        if argv[1] == "find":
+            return Result(0, b"Ice Nova\n", b"")
+        return Result(0, b"{{Item\n|name = Ice Nova\n}}\n", b"")
+
+    app.runner = run
+    app.gems = None
+    session.names[(session.source, "unique")] = ["Ice Nova"]
+    screen = Browser("unique")
+
+    async with app.run_test(size=(120, 36)) as pilot:
+        await app.push_screen(screen)
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        await pilot.press(*"ice")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert screen.ready and screen.draft
+        ids = {option.id for option in screen.actions.options if option.id}
+        assert "draft" in ids and "artwork" not in ids

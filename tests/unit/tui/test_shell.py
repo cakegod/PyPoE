@@ -1073,3 +1073,42 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(ui, size):
         await pilot.press("slash", "z")
         assert "No matches" in visible() and initial == borders()
         assert not view.actions.display and not view.current
+
+
+def test_persist_restores_selected_build_without_manifest(session, tmp_path):
+    custom = tmp_path / "buildonly"
+    custom.mkdir()
+    session.select(str(custom), "1.2.3.4")
+    session.persist()
+    restored = Session(session.path)
+    restored.discover()
+    assert restored.source.root == custom and restored.source.build == "1.2.3.4"
+
+
+def test_search_option_keeps_backslashes():
+    pytest.importorskip("textual")
+    from PyPoE.tui.browser import SearchOption, SearchRow
+
+    option = SearchOption(("unique", r"Path\Name"), mixed=False)
+    assert isinstance(option.prompt, SearchRow)
+    assert option.prompt.label == r"Path\Name"
+
+
+async def test_settings_theme_toggle_refreshes_header_icon(ui):
+    from PyPoE.tui.chrome import semantic_color
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.manage import Manage
+
+    from . import rendered_color
+
+    app, _ = ui
+    async with app.run_test(size=(102, 30)) as pilot:
+        menu = Manage(settings=True)
+        await app.push_screen(menu)
+        await pilot.pause()
+        before = rendered_color(menu, "Settings", icon_slot("settings"))
+        menu.actions.restore("theme")
+        await pilot.press("enter")
+        await pilot.pause()
+        after = rendered_color(menu, "Settings", icon_slot("settings"))
+        assert after == semantic_color("settings") and after != before

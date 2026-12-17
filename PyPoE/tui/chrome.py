@@ -21,6 +21,7 @@ RESOURCE_COLORS = {
     "gem": "#50e0c3",
     "item": "#e1e4eb",
     "unique": "#ffa45d",
+    "monster": "#ff9eaa",
     "table": "#b8b4ff",
     "mod": "#f299ce",
     "passive": "#a4db82",
@@ -65,11 +66,23 @@ def resource_label(key: str, label: str, suffix: str = "", *, prefix: str = "") 
     return Content.assemble(prefix, (label, color), (suffix, "#acb8ca"))
 
 
+_KIND_ALIASES = {
+    "skill": "gem",
+    "mastery": "passive",
+    "map": "area",
+    "map-series": "area",
+    "atlas": "area",
+    "incursion": "area",
+}
+
+
 # Wiki exports call game tables "data"; Home uses "data" for game setup.
 def topic_kind(topic: str) -> str:
     from PyPoE.export.catalog import SCOPES
 
-    return SCOPES[topic].resource if topic in SCOPES else "table" if topic == "data" else topic
+    if topic in SCOPES:
+        return SCOPES[topic].resource
+    return "table" if topic == "data" else _KIND_ALIASES.get(topic, topic)
 
 
 def command_kind(family: str) -> str:
@@ -82,11 +95,8 @@ def command_kind(family: str) -> str:
         "wiki": "wiki",
         "release": "compare",
         "site": "wiki",
-        "skill": "gem",
-        "mastery": "passive",
-        "map": "area",
-        "incursion": "area",
         "batch": "draft",
+        **_KIND_ALIASES,
     }.get(family, "help")
 
 

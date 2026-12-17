@@ -37,10 +37,6 @@ def _variants(prefix: str, *rows: tuple[str, str | None, bool]):
     return tuple((prefix + name, suffix, excluded) for name, suffix, excluded in rows)
 
 
-def _gem_icons(icon: str, prefix: str, *skills: str) -> dict[str, str]:
-    return {f"Metadata/Items/{prefix}{skill}": icon for skill in skills}
-
-
 # An explicit empty suffix selects the unsuffixed title even when names collide.
 _DEFAULT_ATTACKS = _variants(
     "Metadata/Items/Gem/SkillGemPlayerDefault",
@@ -80,93 +76,55 @@ _SPECIALISATION_BOOKS = _variants(
 )
 
 _ICONS = {
-    # The client uses both Gem and Gems, including an alternate case for staff skills.
-    **_gem_icons(
+    # Keep Gem/Gems, the lowercase staff path and the client spelling AscendanyMetaDeadeyeMarks.
+    **dict.fromkeys(
+        named_items(
+            "Gem/SkillGemAscendancy",
+            """
+            AncestralSpirits BleedingConcoction BloodBoil DemonForm ElementalExpression
+            ElementalStorm EncasedInJade ExplosiveConcoction FireSpellOnHit
+            FulminatingConcoction InfuseWeapon IntoTheBreach LifeRemnants ManifestWeapon
+            Meditate PoisonousConcoction RitualSacrifice ShatteringConcoction SorceryWard
+            SummonInfernalHound SupportingFire TemperWeapon TemporalRift TimeFreeze TimeSnap
+            UnboundAvatar Unleash
+            """,
+        ),
         "Ascendancy",
-        "Gem/SkillGem",
-        "AscendancyAncestralSpirits",
-        "AscendancyBleedingConcoction",
-        "AscendancyBloodBoil",
-        "AscendancyDemonForm",
-        "AscendancyElementalExpression",
-        "AscendancyElementalStorm",
-        "AscendancyEncasedInJade",
-        "AscendancyExplosiveConcoction",
-        "AscendancyFireSpellOnHit",
-        "AscendancyFulminatingConcoction",
-        "AscendancyInfuseWeapon",
-        "AscendancyIntoTheBreach",
-        "AscendancyLifeRemnants",
-        "AscendancyManifestWeapon",
-        "AscendancyMeditate",
-        "AscendancyPoisonousConcoction",
-        "AscendancyRitualSacrifice",
-        "AscendancyShatteringConcoction",
-        "AscendancySorceryWard",
-        "AscendancySummonInfernalHound",
-        "AscendancySupportingFire",
-        "AscendancyTemperWeapon",
-        "AscendancyTemporalRift",
-        "AscendancyTimeFreeze",
-        "AscendancyTimeSnap",
-        "AscendancyUnboundAvatar",
-        "AscendancyUnleash",
-        "TriggeredAbyssalApparition",
-        "AscendanyMetaDeadeyeMarks",  # Client spelling.
-        "AscendancyInevitableAgony",
     ),
-    **_gem_icons(
+    **dict.fromkeys(
+        named_items(
+            "Gem/SkillGem",
+            """
+            TriggeredAbyssalApparition AscendanyMetaDeadeyeMarks AscendancyInevitableAgony
+            """,
+        ),
+        "Ascendancy",
+    ),
+    **dict.fromkeys(
+        named_items(
+            "Gem/SkillGem",
+            """
+            BoneBlast ChaoticInfusion Malice ManaDrain Parry ShieldBlock
+            PlayerDefaultSpearThrow BlinkSandPlayer UniqueEarthboundTriggeredSpark
+            UniqueBreachLightningBolt SolarOrb CrossbowRequiem Spellslinger GeminiSurge
+            PhantasmalArrow FeastOfFlesh Fulmination PinnacleOfPower
+            """,
+        ),
         "Item",
-        "Gem/SkillGem",
-        "BoneBlast",
-        "ChaoticInfusion",
-        "Malice",
-        "ManaDrain",
-        "Parry",
-        "ShieldBlock",
-        "PlayerDefaultSpearThrow",
-        "BlinkSandPlayer",
-        "UniqueEarthboundTriggeredSpark",
-        "UniqueBreachLightningBolt",
-        "SolarOrb",
-        "CrossbowRequiem",
-        "Spellslinger",
-        "GeminiSurge",
-        "PhantasmalArrow",
-        "FeastOfFlesh",
-        "Fulmination",
-        "PinnacleOfPower",
     ),
     **{key: "Item" for key, _, _ in _DEFAULT_ATTACKS},
-    **_gem_icons(
+    **dict.fromkeys(
+        named_items(
+            "Gems/SkillGem",
+            """
+            CastOnBlock CastOnCharmUse Chaosbolt CorpseCloud Discipline Firebolt
+            FreezingShards LightningSpellOnHit PowerSiphon PurityOfFire PurityOfIce
+            PurityOfLightning SigilOfPower SkeletalWarriorWeaponSkill VolatileDead
+            LightningBolt HisFoulEmergence VileDisruption ScatteringCalamity HisWinnowingFlame
+            ValakosCharge CracklingPalm EnervatingNova FuturePast GalvanicField Impurity
+            """,
+        ),
         "Item",
-        "Gems/SkillGem",
-        "CastOnBlock",
-        "CastOnCharmUse",
-        "Chaosbolt",
-        "CorpseCloud",
-        "Discipline",
-        "Firebolt",
-        "FreezingShards",
-        "LightningSpellOnHit",
-        "PowerSiphon",
-        "PurityOfFire",
-        "PurityOfIce",
-        "PurityOfLightning",
-        "SigilOfPower",
-        "SkeletalWarriorWeaponSkill",
-        "VolatileDead",
-        "LightningBolt",
-        "HisFoulEmergence",
-        "VileDisruption",
-        "ScatteringCalamity",
-        "HisWinnowingFlame",
-        "ValakosCharge",
-        "CracklingPalm",
-        "EnervatingNova",
-        "FuturePast",
-        "GalvanicField",
-        "Impurity",
     ),
     "Metadata/items/Gems/SkillGemStaffUnleash": "Item",
     "Metadata/items/Gems/SkillGemStaffConsecrate": "Item",
@@ -216,6 +174,7 @@ _DISPLAY_NAMES = {
     }
 }
 
+_ELEMENTS = {"a": " (Fire)", "b": " (Cold)", "c": " (Lightning)"}
 _SUFFIXES = {
     "English": {
         # Skill Gems
@@ -232,36 +191,33 @@ _SUFFIXES = {
         # Weapon attacks
         **{key: suffix for key, suffix, _ in _DEFAULT_ATTACKS if suffix is not None},
         # Support Gems
-        "Metadata/Items/Gems/SupportGemArcaneSurge": " (support gem)",
-        "Metadata/Items/Gems/SupportGemElectrocute": " (support gem)",
-        "Metadata/Items/Gems/SupportGemFork": " (support gem)",
-        "Metadata/Items/Gems/SupportGemGlaciation": " (support gem)",
-        "Metadata/Items/Gem/SupportGemHinder": " (support gem)",
-        "Metadata/Items/Gem/SupportGemImpale": " (support gem)",
-        "Metadata/Items/Gems/SupportGemBludgeon": " (support gem)",
-        "Metadata/Items/Gems/SupportGemMaim": " (support gem)",
-        "Metadata/Items/Gems/SupportGemConduction": " (support gem)",
-        "Metadata/Items/Gem/SupportGemVolatility": " (support gem)",
-        "Metadata/Items/Gem/SupportGemIncision": " (support gem)",
+        **dict.fromkeys(
+            named_items("Gems/SupportGem", "ArcaneSurge Electrocute Fork Glaciation"),
+            " (support gem)",
+        ),
+        **dict.fromkeys(named_items("Gem/SupportGem", "Hinder Impale"), " (support gem)"),
+        **dict.fromkeys(
+            named_items("Gems/SupportGem", "Bludgeon Maim Conduction"), " (support gem)"
+        ),
+        **dict.fromkeys(named_items("Gem/SupportGem", "Volatility Incision"), " (support gem)"),
         "Metadata/Items/Gems/SupportGemUnleash": "",
         # Uncut Gems
         "Metadata/Items/Gems/SkillGemUncutQuest1": " (quest item)",
         # Body armours
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex4aEndgame": " (Fire)",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex4bEndgame": " (Cold)",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex4cEndgame": " (Lightning)",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex12a": " (Fire)",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex12b": " (Cold)",
-        "Metadata/Items/Armours/BodyArmours/FourBodyStrDex12c": " (Lightning)",
-        # Gloves
+        **{
+            f"Metadata/Items/Armours/BodyArmours/FourBodyStrDex{number}{letter}{tier}": suffix
+            for number, tier in ((4, "Endgame"), (12, ""))
+            for letter, suffix in _ELEMENTS.items()
+        },
         # Bucklers
         # Ornate
         "Metadata/Items/Armours/Shields/FourShieldDex3Endgame": "",
         "Metadata/Items/Armours/Shields/FourShieldDex11": " (unique only)",
         # Sceptres
-        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a": " (Fire)",
-        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b": " (Cold)",
-        "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c": " (Lightning)",
+        **{
+            f"Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6{letter}": suffix
+            for letter, suffix in _ELEMENTS.items()
+        },
         "Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1": " (base type)",
         # Rings
         "Metadata/Items/Rings/FourRingBase": " (base type)",

@@ -448,11 +448,7 @@ _IDS = frozenset(
         *named_items("Hideout/Hideout", "Teleport Telepad TeleportProxy TeleportOwnerOnly"),
         *numbered_items("Hideout/HideoutMiracleMapDevice", range(1, 4)),
         *numbered_items("Hideout/HideoutShengjingBuildingSupplies", range(1, 6)),
-        "Metadata/Items/Hideout/HideoutSteampunkWalls",
-        "Metadata/Items/Hideout/HideoutSteampunkWaypoint",
-        "Metadata/Items/Hideout/HideoutSteampunkVats",
-        "Metadata/Items/Hideout/HideoutSteampunkTables",
-        "Metadata/Items/Hideout/HideoutSteampunkPipes",
+        *named_items("Hideout/HideoutSteampunk", "Walls Waypoint Vats Tables Pipes"),
         "Metadata/Items/Hideout/HideoutLionStatueKneeling2",
         # Currency items
         *named_items(
@@ -494,14 +490,12 @@ _IDS = frozenset(
             for region in range(1, 9)
         ),
         # Old Maven invitations (removed from the game in 3.17.0)
-        *numbered_items("MapFragments/Maven/MavenMapOutsideTopLeft", range(1, 6)),
-        *numbered_items("MapFragments/Maven/MavenMapInsideTopLeft", range(1, 6)),
-        *numbered_items("MapFragments/Maven/MavenMapInsideTopRight", range(1, 6)),
-        *numbered_items("MapFragments/Maven/MavenMapOutsideTopRight", range(1, 6)),
-        *numbered_items("MapFragments/Maven/MavenMapOutsideBottomLeft", range(1, 6)),
-        *numbered_items("MapFragments/Maven/MavenMapInsideBottomLeft", range(1, 6)),
-        *numbered_items("MapFragments/Maven/MavenMapInsideBottomRight", range(1, 6)),
-        *numbered_items("MapFragments/Maven/MavenMapOutsideBottomRight", range(1, 6)),
+        *(
+            f"Metadata/Items/MapFragments/Maven/MavenMap{ring}{corner}{tier}"
+            for ring in ("Inside", "Outside")
+            for corner in ("TopLeft", "TopRight", "BottomLeft", "BottomRight")
+            for tier in range(1, 6)
+        ),
         *numbered_items("MapFragments/Maven/MavenMapVoid", range(1, 7)),
         # Invocations (only present for sanctum league)
         *named_items(

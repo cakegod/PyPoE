@@ -60,7 +60,22 @@ def test_pinned_gem_release(client, tmp_path, game_build):
     by_name = {r["name"]: r for r in records}
     for name in ("Living Lightning I", "Shadow Illusion"):
         assert by_name[name]["status"] == "checked"
-    for name in ("Ice Nova", "Coiling Bolts", "Spear Throw"):
+    nova = by_name["Ice Nova"]
+    assert nova["status"] == "checked"
+    assert "[[Chilled Ground]] duration is 8 seconds" in nova["fields"]["skill_section2_text"]
+    if game_build == "1.0.0.4.3":
+        for name, section, line in (
+            ("Molten Crash", 2, "Fissure duration is 8 seconds"),
+            ("Vine Arrow", 2, "Plant duration is 12 seconds"),
+            ("Storm Lance", 2, "Lodged spear duration is 1.5 seconds"),
+            ("Storm Lance", 3, "Lodged spear duration is 6 seconds"),
+            ("Fangs of Agnar", 2, "[[Ice Crystal]] duration is 5 seconds"),
+        ):
+            record = by_name[name]
+            assert line in record["fields"][f"skill_section{section}_text"]
+            assert "base_skill_effect_duration" not in record.get("untranslated_stats", ())
+            assert record["status"] == "review"
+    for name in ("Coiling Bolts", "Spear Throw"):
         assert by_name[name]["status"] == "review"
         assert any(f["check"] == "untranslated_public_stats" for f in by_name[name]["findings"])
     public = {row["Id"] for row in context.rr["Stats.dat"] if row["IsPublic"]}

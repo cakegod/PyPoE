@@ -30,27 +30,25 @@ def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
     return (f"Metadata/Items/{prefix}{number}" for number in numbers)
 
 
-def named_items(prefix: str, members: str) -> Iterable[str]:
-    """Build exact client IDs for the whitespace-separated members of one item family."""
-    return (f"Metadata/Items/{prefix}{member}" for member in members.split())
+def named_items(prefix: str, members: str, *, tiers: Sequence[int | str] = ("",)) -> Iterable[str]:
+    """Build the exact IDs for each named member and its optional numbered tiers."""
+    return (
+        f"Metadata/Items/{prefix}{member}{tier}" for member in members.split() for tier in tiers
+    )
 
 
-def heist_test_items() -> Iterable[str]:
-    return named_items("Heist/HeistEquipment", "ToolTest WeaponTest UtilityTest RewardTest")
-
-
-# Both games exclude these legacy fragments from item exports.
+# Both games exclude these legacy fragments and unfinished Heist equipment.
+HEIST_TEST_ITEMS = tuple(
+    named_items("Heist/HeistEquipment", "ToolTest WeaponTest UtilityTest RewardTest")
+)
 LEGACY_MAP_FRAGMENTS = (
-    *numbered_items("MapFragments/VaalFragment1_", range(1, 5)),
-    *numbered_items("MapFragments/VaalFragment2_", range(1, 5)),
-    *numbered_items("MapFragments/ProphecyFragment", range(1, 5)),
-    *numbered_items("MapFragments/ShaperFragment", range(1, 5)),
+    *named_items(
+        "MapFragments/",
+        "VaalFragment1_ VaalFragment2_ ProphecyFragment ShaperFragment",
+        tiers=range(1, 5),
+    ),
     "Metadata/Items/MapFragments/FragmentPantheonFlask",
-    "Metadata/Items/MapFragments/BreachFragmentFire",
-    "Metadata/Items/MapFragments/BreachFragmentCold",
-    "Metadata/Items/MapFragments/BreachFragmentLightning",
-    "Metadata/Items/MapFragments/BreachFragmentPhysical",
-    "Metadata/Items/MapFragments/BreachFragmentChaos",
+    *named_items("MapFragments/BreachFragment", "Fire Cold Lightning Physical Chaos"),
     "Metadata/Items/Labyrinth/OfferingToTheGoddess",
 )
 
@@ -158,7 +156,6 @@ class ItemBuilder(TableSelection, WikiParser):
     _compact_gem: Callable = staticmethod(lambda fields: fields)
     _get_icon_process: Callable
     _titles: ItemTitles
-    _conflict_resolver_map: Mapping[str, Callable[..., str | None]]
 
     num_processed: int
     table_name = "BaseItemTypes.dat64"
@@ -240,6 +237,9 @@ class ItemBuilder(TableSelection, WikiParser):
             return self.rr
         return wiki_reader(self.file_system, self.specification, Language("English"))
 
+    def _disambiguate(self, kind, fields, item, reader) -> str | None:
+        raise NotImplementedError
+
     def _process_name_conflicts(self, infobox, base_item_type, language):
         reader = self.rr if language == self.lang else self.english_reader
         item = reader[self.table_name][base_item_type.rowid]
@@ -259,23 +259,13 @@ class ItemBuilder(TableSelection, WikiParser):
                 infobox["inventory_icon"] = name
         elif len(self._items_named(reader, name)) > 1:
             class_id = game_id(item[self.schema.item_class])
-            resolver = self._conflict_resolver_map.get(class_id)
-            title = resolver(self, infobox, item, reader, language) if resolver else None
+            title = self._disambiguate(class_id, infobox, item, reader)
             if title is None:
                 console(
-                    f'Unresolved ambiguous item "{metadata_id}" with name "{name}".',
+                    f'Unresolved ambiguous {class_id} item "{metadata_id}" with name "{name}".',
                     msg=Msg.warning,
                 )
-                if not resolver:
-                    console(
-                        f'No name conflict handler defined for item class ID "{class_id}"',
-                        msg=Msg.warning,
-                    )
                 return None
-            console(
-                f'Name conflict resolved for item "{metadata_id}" with name "{name}": "{title}"',
-                msg=Msg.warning,
-            )
             name = title
         if metadata_id in titles.icons:
             infobox["inventory_icon"] = titles.icons[metadata_id]
@@ -284,9 +274,17 @@ class ItemBuilder(TableSelection, WikiParser):
     def _inventory_icon_name(self, infobox, item, class_id, page, parsed_args):
         """Set the wiki art fields and return the inventory icon's file stem."""
         if self.lang != "English" and parsed_args.english_file_link:
-            icon = self._process_name_conflicts(infobox, item, "English")
+            # Looking up an English image must not change the localized name or page.
+            english = {}
+            if "base_item_id" in infobox and (icon := infobox.get("inventory_icon")):
+                english["name"] = icon
+            title = self._process_name_conflicts(english, item, "English")
             key = "card_art" if class_id == "DivinationCard" else "inventory_icon"
-            infobox[key] = icon or self.english_reader[self.table_name][item.rowid]["Name"]
+            infobox[key] = (
+                english.get("inventory_icon")
+                or title
+                or self.english_reader[self.table_name][item.rowid]["Name"]
+            )
 
         name = infobox.get("inventory_icon") or page
         if ":" in name:
@@ -413,6 +411,10 @@ class ItemBuilder(TableSelection, WikiParser):
             if vaal := gem["VaalVariant_" + key]:
                 variant["vaal_variant_id"] = game_id(vaal)
             if self._gem_effect(variant, item, gem, effect):
+                if effect["Name"] and self.lang != "English" and self.parsed_args.english_file_link:
+                    variant["inventory_icon"] = self.english_reader["GemEffects.dat64"][
+                        effect.rowid
+                    ]["Name"]
                 variants.append(variant)
         return variants
 

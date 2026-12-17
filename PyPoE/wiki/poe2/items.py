@@ -1,6 +1,7 @@
 """Build PoE2Wiki item infoboxes from PoE 2 records."""
 
 import math
+import re
 from collections import Counter, defaultdict
 from functools import cached_property
 
@@ -33,7 +34,6 @@ from PyPoE.wiki.poe2.item_constants import (
     INHERENT_SKILL_FIXED_LEVELS,
     INHERENT_SKILL_LEVEL_CLASSES,
     INHERENT_SKILL_MAX_LEVEL,
-    LANG,
     REQUIRED_LEVEL_BY_ID,
     TITLES,
     WEAPON_CLASSES,
@@ -617,43 +617,20 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "QuestItem": (_type_quest_item,),
     }
 
-    _conflict_active_skill_gem_ids = frozenset(
-        {
+    def _disambiguate(self, kind, fields, item, reader):
+        if kind in {"MapFragment", "DivinationCard", "MiscMapItem"}:
+            return item["Name"]
+        if kind == "Active Skill Gem" and game_id(item) in {
             "Metadata/Items/Gems/SkillGemArcticArmour",
             "Metadata/Items/Gems/SkillGemPhaseRun",
             "Metadata/Items/Gems/SkillGemLightningTendrils",
-        }
-    )
-
-    def _conflict_active_skill_gems(self, infobox, base_item_type, rr, language):
-        if game_id(base_item_type) not in self._conflict_active_skill_gem_ids:
-            return None
-        return base_item_type["Name"]
-
-    def _conflict_quest_items(self, infobox, base_item_type, rr, language):
-        qid = game_id(base_item_type).replace("Metadata/Items/QuestItems/Gallows/", "")
-
-        # Map fragments from Act 4
-        if qid.startswith("Act4/MapFragment"):
-            qid = qid[-1]
-            return "%s (%s)" % (
-                base_item_type["Name"],
-                LANG[language]["of"] % (qid, 4),
-            )
-
-        return
-
-    def _conflict_name(self, infobox, base_item_type, rr, language):
-        """Resolve the conflict by keeping the base item name."""
-        return base_item_type["Name"]
-
-    _conflict_resolver_map = {
-        "Active Skill Gem": _conflict_active_skill_gems,
-        "QuestItem": _conflict_quest_items,
-        "MapFragment": _conflict_name,
-        "DivinationCard": _conflict_name,
-        "MiscMapItem": _conflict_name,
-    }
+        }:
+            return item["Name"]
+        if kind == "QuestItem":
+            path = game_id(item).removeprefix("Metadata/Items/QuestItems/Gallows/")
+            if part := re.fullmatch(r"Act4/MapFragment([1-4])", path):
+                return f"{item['Name']} ({part[1]} of 4)"
+        return None
 
     def _flavour_text(self, text: str) -> str:
         return parser.parse_and_handle_description_tags(rr=self.rr, text=text)

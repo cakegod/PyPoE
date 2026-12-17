@@ -132,20 +132,18 @@ class MapsParser(ItemsParser):
         Column("Shaped_AreaLevel", "map_area_level", when=positive),
     )
 
-    def _conflict_maps(self, infobox, base_item_type, rr, language):
+    def _disambiguate(self, kind, fields, item, reader):
+        if kind != "Map":
+            return None
         # Legacy titles use the generation, which can span many selected series.
-        base_id = game_id(base_item_type).removeprefix("Metadata/Items/Maps/")
+        base_id = game_id(item).removeprefix("Metadata/Items/Maps/")
         generation = max(
             (key for key in constants.MAP_SERIES_GENERATION_MAP if base_id.startswith(key)),
             key=len,
             default="",
         )
         series = self._index_for(self._MAPSERIES_FILE_NAME, "Id").get(generation, ())
-        return self._format_map_name(base_item_type, series[0] if len(series) == 1 else None)
-
-    _conflict_resolver_map = {
-        "Map": _conflict_maps,
-    }
+        return self._format_map_name(item, series[0] if len(series) == 1 else None)
 
     def _map_key_extra(self, infobox, base_item_type, map_key):
         tier = map_key["MapTier"]

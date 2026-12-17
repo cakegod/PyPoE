@@ -1128,3 +1128,18 @@ def test_negated_bounds_and_implicit_slots_keep_client_order():
     assert file.get_translation(["a", "b"], [4, 5]).lines == ["outside +4 5"]
     assert file.get_translation(["a", "b"], [3, 5]).lines == ["inside 5 3 5"]
     assert file.get_translation(["a", "b"], [1, -1]).lines == ["fallback"]
+
+
+def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row():
+    root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
+    reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
+    with translations.use_translation_quantifiers({}):
+        lookup = translations.TQRelationalData(
+            "class_name", reader, "ItemClasses.dat64", index_start=1, placeholder="unknown"
+        )
+        assert lookup.handle(6) == "Rings"
+        assert lookup.handle(0) == "unknown"
+        assert lookup.handle(lookup.table.table_rows + 1) == "unknown"
+        required = translations.TQRelationalData("required", reader, "ItemClasses.dat64")
+        with pytest.raises(ValueError, match=r"no ItemClasses\.dat64 entry for -1"):
+            required.handle(-1)

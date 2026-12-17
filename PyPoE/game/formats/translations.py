@@ -20,12 +20,12 @@ from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import ClassVar, NamedTuple, NewType, TypeAlias
+from typing import ClassVar, NamedTuple, NewType
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
 from PyPoE.game.formats.common.cache import AbstractFileCache
-from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
+from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.formats.identity import TranslationId
 from PyPoE.support.decorators import doc
 
@@ -116,9 +116,6 @@ will be displayed instead."""
 
 QuantifiedScalar = StatNumber | str | None
 QuantifiedValue = QuantifiedScalar | tuple[QuantifiedScalar, QuantifiedScalar]
-
-TranslationCell: TypeAlias = StatNumber | str | DatRecord | None
-"""A single value read from a dat table cell (or produced by a quantifier)."""
 
 
 def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -> int:
@@ -579,21 +576,6 @@ class TranslationQuantifier:
 noop_quantifier = TranslationQuantifier(id="tq_noop")
 
 
-class TQReminderString(TranslationQuantifier):
-    def __init__(self, relational_reader, *args, **kwargs):
-        self.relational_reader = relational_reader
-        super().__init__(
-            id="reminderstring",
-            type=self.QuantifierTypes.STRING,
-            handler=self.handle,
-        )
-
-    def handle(self, *args):
-        table = self.relational_reader["ReminderText.dat64"]
-        table.ensure_index("Id")
-        return table.index["Id"][args[0].strip()]["Text"]
-
-
 class TQNumberFormat(TranslationQuantifier):
     def __init__(self, id, multiplier=1, divisor=1, addend=0, exponent=1, dp=None, fixed=False):
         self.multiplier = multiplier
@@ -675,78 +657,25 @@ class TQRelationalData(TranslationQuantifier):
         return f"({lower}-{upper})"
 
     def handle(self, v):
-        try:
-            if self.convert_type == "short" and v and v < 0:
-                v = v + 0x10000
-
-            v = v - self.index_start
-
-            if self.index_column:
-                result = self.table.index[self.index_column][v]
-                value = self.get_value(result, self.value_column)
-            else:
-                value = self.table[v][self.value_column]
-
-            return self.format_value(value)
-        except KeyError as exc:
-            if self.placeholder is not None:
-                return self.placeholder
-            raise ValueError(f"{self.id}: no {self._table_name} entry for {v}") from exc
-
-    def get_value(
-        self,
-        result: DatRecord | list[DatRecord],
-        column: str | None = None,
-        convert_type: str | None = None,
-    ) -> TranslationCell | list[TranslationCell]:
-        rows = [result] if isinstance(result, DatRecord) else list(result)
-
-        if self.predicate:
-            rows = [r for r in rows if r[self.predicate[0]] == self.predicate[1]]
-
-        values: list[TranslationCell] = [r[column] if column else r.rowid for r in rows]
-
-        if convert_type == "short":
-            values = [v - 0x10000 if isinstance(v, int) and v & 0x8000 else v for v in values]
-
-        # Non-unique DAT indexes return an empty list for a missing key.
-        # Neither [] nor a Python list of alternatives is a display value.
-        if not values:
-            raise KeyError(self.index_column)
-        if len(values) != 1:
-            raise ValueError(f"{self.id}: ambiguous {self._table_name} lookup")
-        return values[0]
-
-
-class TQClientString(TranslationQuantifier):
-    def __init__(
-        self,
-        id: str,
-        relational_reader: RelationalReader,
-    ):
-        self._reader = relational_reader
-        super().__init__(
-            id=id,
-            type=self.QuantifierTypes.STRING,
-            handler=self.handle,
-        )
-
-    @cached_property
-    def table(self) -> Table:
-        table = self._reader["ClientStrings.dat64"]
-        table.ensure_index("Id")
-        return table
-
-    def handle(self, cs_id):
-        try:
-            cs = self.table.index["Id"][cs_id]["Text"]
-        except KeyError:
-            warnings.warn(
-                '"%s" not found in ClientStrings.dat. Check custom descriptions file.' % cs_id,
-                TranslationWarning,
-            )
-            raise
-        return cs
+        if self.convert_type == "short" and v < 0:
+            v += 0x10000
+        key = v - self.index_start
+        if self.index_column:
+            rows = self.table.index[self.index_column].get(key, ())
+            if self.predicate:
+                column, expected = self.predicate
+                rows = [row for row in rows if row[column] == expected]
+            if len(rows) > 1:
+                raise ValueError(f"{self.id}: ambiguous {self._table_name} lookup")
+            row = rows[0] if rows else None
+        else:
+            # A missing one-based ID must not select Python's last row.
+            row = self.table[key] if 0 <= key < self.table.table_rows else None
+        if row is not None:
+            return self.format_value(row[self.value_column])
+        if self.placeholder is not None:
+            return self.placeholder
+        raise ValueError(f"{self.id}: no {self._table_name} entry for {key}")
 
 
 @dataclass(slots=True)

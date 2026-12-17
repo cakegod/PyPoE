@@ -180,11 +180,7 @@ class ReleaseLog(ExitStack):
                 change.title,
                 revision=base.revision,
                 game_id=change.source.identity[1],
-                **(
-                    {"class_id": str(item_class)}
-                    if (item_class := (change.source.fields or {}).get("class_id"))
-                    else {}
-                ),
+                **({"class_id": change.source.item_class} if change.source.item_class else {}),
             )
             return False
         if change.source and change.source.identity in self.baseline.records:

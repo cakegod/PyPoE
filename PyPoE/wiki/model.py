@@ -124,6 +124,7 @@ class Record:
                 match_only=self.match_only,
                 cleared=self.cleared,
                 item_help=self.item_help,
+                item_class=str(fields.get("class_id") or "") if item_key else "",
                 local_only=self.local_only,
                 hold=". ".join(issues),
                 fields=MappingProxyType(dict(fields))

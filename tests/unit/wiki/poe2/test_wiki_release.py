@@ -2337,6 +2337,83 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(wiki, tmp_
         assert "pixel" in review.detail(issue).lower()
 
 
+@pytest.mark.parametrize(
+    "case",
+    [
+        "match",
+        "changed build",
+        "new revision",
+        "other texture",
+        "corrupt PNG",
+        "changed file",
+        "file redirect",
+        "changed plan",
+        "newer check",
+        "linked PNG",
+    ],
+)
+def test_snapshot_comparison_reuses_only_verified_existing_artwork(wiki, tmp_path, case):
+    name = "Bow inventory icon.png"
+    wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
+    wiki.artwork = [Artwork(name, "Art/Bow.dds", "inventory_icon")]
+    wiki.files[name] = "b" * 40
+    assert run(tmp_path, "preview", "--topic", "artwork", "--page", "Bow", "--check-existing") == 0
+    [original] = tmp_path.glob("*/*/artwork/plan.json")
+    path = original.parent / "images" / name
+    original_png = path.read_bytes()
+    page = wiki.pages["Bow"]
+    if case == "changed build":
+        plan = json.loads(original.read_text())
+        plan["index_sha256"] = "9" * 64
+        original.write_text(json.dumps(plan))
+        meta = original.parents[1] / "report.json"
+        report = json.loads(meta.read_text())
+        report["artwork"]["plan_sha256"] = hashlib.sha256(original.read_bytes()).hexdigest()
+        meta.write_text(json.dumps(report))
+    if case == "new revision":
+        page = replace(page, revision=7)
+    if case == "other texture":
+        wiki.artwork = [Artwork(name, "Art/Next.dds", "inventory_icon")]
+    if case == "corrupt PNG":
+        path.write_bytes(b"edited")
+    if case == "linked PNG":
+        target = tmp_path / "outside.png"
+        path.rename(target)
+        path.symlink_to(target)
+    if case == "changed plan":
+        original.write_bytes(original.read_bytes() + b"\n")
+    if case in {"changed file", "newer check"}:
+        if case == "changed file":
+            wiki.files[name] = "c" * 40
+        assert run(tmp_path, "preview", "--topic", "item") == 0
+    wiki.file_states = Mock(side_effect=AssertionError("No online file lookups"))
+    snapshot = tmp_path / "offline.jsonl"
+    file = Snapshot("File:" + name, 12, 31, "Summary", "now", 6)
+    if case == "file redirect":
+        file = replace(file, redirect=True)
+    snapshot.write_text("".join(json.dumps(asdict(v)) + "\n" for v in (page, file)))
+    preview = release_preview(
+        "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
+    )
+    assert main_cli(preview.argv) == 0
+    review = Review.read(preview.directory)
+    assert review.completed and not review.changes
+    wiki.file_states.assert_not_called()
+    assert not wiki.upload_png.called
+    if case in {"match", "newer check"}:
+        [issue] = review.problems
+        assert issue.title == file.title and not issue.selectable
+        assert "saved" in review.detail(issue).lower() and "Bow" in review.detail(issue)
+        [(folder, row)] = review.pictures(issue)
+        assert folder.parent == preview.directory
+        assert wiki_assets.read_image(folder, row) == original_png
+    else:
+        assert not any(review.pictures(x) for x in review.problems)
+        assert review.report["artwork"]["checked"] == 0
+        if case in {"corrupt PNG", "linked PNG"}:
+            assert "verification failed" in review.detail(review.problems[0])
+
+
 def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(wiki, tmp_path):
     mapping = tmp_path / "textures.json"
     mapping.write_text(json.dumps({"Resin.png": "Art/Resin.dds"}))

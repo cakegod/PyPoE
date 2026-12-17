@@ -6,12 +6,12 @@ from collections.abc import Mapping
 def warning_summary(record: dict) -> str:
     """One searchable line per result. Keep long values in the on-demand detail."""
     if record.get("status") == "current" and record.get("class_id"):
-        return str(record["class_id"])
+        return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
     if record.get("topic") == "artwork":
         if record.get("reason_code") == "pixel_mismatch":
-            return "Pixels differ · Enter to compare images"
+            return "Pixels differ"
         if record.get("reason_code") == "different":
-            return "File differs · Enter to preview the client image"
+            return "File differs · Check pixels"
     if record.get("status") not in {"review", "conflict"}:
         return ""
     if isinstance(conflicts := record.get("conflicts"), dict) and conflicts:

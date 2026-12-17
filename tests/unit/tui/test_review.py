@@ -151,7 +151,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         await pilot.press(*"Resin")
         await pilot.pause()
         assert ("Art differs" if confirmed else "Check art") in visible()
-        assert "Text OK" in visible() and "StackableCurrency" in visible()
+        assert "Text OK" in visible() and "Currency" in visible()
         assert "Preview artwork" in visible()
         assert not screen.bulk_rows()
         screen.results.focus()

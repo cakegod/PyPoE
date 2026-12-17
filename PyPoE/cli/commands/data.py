@@ -56,11 +56,22 @@ def _download(args: argparse.Namespace) -> int:
 
 def available_names(kind: str, args: argparse.Namespace) -> set[str]:
     from PyPoE.export.context import DataContext
+    from PyPoE.game.schemas.errors import SpecificationError
+    from PyPoE.game.source.manifest import poe2_build
     from PyPoE.wiki.poe2.items import context_names
 
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     data = DataContext(str(root), read_language(args), args.patch)
-    return context_names(kind, data)
+    try:
+        return context_names(kind, data)
+    except SpecificationError as exc:
+        # Loose, unversioned files default to legacy layouts. Retry the entire
+        # search with the current layout so a reader never mixes generations.
+        if exc.code != SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH or poe2_build(
+            root, args.patch
+        ):
+            raise
+        return context_names(kind, DataContext(str(root), data.language, DEFAULT_BUILD))
 
 
 def name_search(kind: str, args: argparse.Namespace) -> Callable[[str], list[str]]:

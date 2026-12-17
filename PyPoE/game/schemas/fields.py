@@ -164,6 +164,14 @@ class Specification(dict[FieldKey, "TableSpec"]):
                             f"{path}->zip: {key!r} must be a list",
                         )
 
+    def layout_digest(self) -> str:
+        """Fingerprint physical fields in disk order, including reference metadata."""
+        import json
+        from hashlib import sha256
+
+        layout = {name: table.physical_layout() for name, table in self.items()}
+        return sha256(json.dumps(layout).encode()).hexdigest()
+
     def as_dict(self) -> dict[FieldKey, dict[str, object]]:
         return {name: table.as_dict() for name, table in self.items()}
 
@@ -371,9 +379,12 @@ class TableSpec:
     def columns_zip(self) -> dict[str, None]:
         return self._visible(zip_only=True)
 
+    def physical_layout(self) -> dict[str, dict[str, object]]:
+        return {name: field.as_dict() for name, field in self.fields.items()}
+
     def as_dict(self) -> dict[str, object]:
         return {
-            "fields": {name: field.as_dict() for name, field in self.fields.items()},
+            "fields": self.physical_layout(),
             "virtual_fields": {
                 name: field.as_dict() for name, field in self.virtual_fields.items()
             },

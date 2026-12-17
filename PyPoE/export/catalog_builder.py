@@ -31,7 +31,9 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
     records: dict[str, dict] = {}
     entries = list(poe2_tables(fs.index, spec))
     expected = frozenset(e.key.removesuffix(".dat") for e in entries)
-    catalog = Catalog(output / "data", context.patch.value, expected=expected)
+    catalog = Catalog(
+        output / "data", context.patch.value, expected=expected, layout_digest=spec.layout_digest()
+    )
     for number, entry in enumerate(entries, 1):
         name = entry.key.removesuffix(".dat")
         report_progress("Building game tables", number - 1, len(entries), "tables", detail=name)

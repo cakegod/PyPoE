@@ -1,8 +1,10 @@
 """Map export cases that don't require an installed game."""
 
+from io import BytesIO
 from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 
 from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe1.maps import MapsParser
@@ -11,6 +13,31 @@ from PyPoE.wiki.poe1.maps import MapsParser
 @pytest.fixture
 def parser():
     return object.__new__(MapsParser)
+
+
+def test_harbinger_map_name_falls_back_to_english_labels(parser):
+    parser.lang = "French"
+    item = {"Id": "Metadata/Items/Maps/MapWorldsHarbingerLow", "Name": "Carte Harbinger"}
+    assert parser._format_map_name(item) == "Carte Harbinger (Low Tier)"
+
+
+def test_map_tablet_images_decode_dds_for_non_png_conversion(parser, tmp_path):
+    parser.parsed_args = BuilderOptions(game=1, store_images=True, convert_images="md5sum")
+    parser.lang = "English"
+    parser._img_path = tmp_path
+    original = Image.new("RGBA", (80, 80), (10, 20, 30, 40))
+    original.putpixel((1, 2), (1, 2, 3, 4))
+    buffer = BytesIO()
+    original.save(buffer, format="DDS")
+    data = buffer.getvalue()
+    parser.file_system = SimpleNamespace(get_file=lambda path: data, extract_dds=lambda raw: raw)
+    row = dict.fromkeys(parser._PLATES.values())
+    row[parser._PLATES["Base"]] = "base.dds"
+    images = parser._get_map_tablet_images(row)
+    assert images["Base"].size == (78, 78)
+    assert images["Base"].getpixel((1, 2)) == (1, 2, 3, 4)
+    assert images["Shaper"] is None
+    assert (tmp_path / "Base.md5sum").is_file()
 
 
 @pytest.mark.parametrize(

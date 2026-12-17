@@ -106,10 +106,14 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         if not data:
             return True
         try:
-            set = data["Set"]
+            tattoo_set = data["Set"]
             override = data["Override"]
 
-            target = f"{set['Qualifier']} {set['Name']}" if set["Qualifier"] else set["Name"]
+            target = (
+                f"{tattoo_set['Qualifier']} {tattoo_set['Name']}"
+                if tattoo_set["Qualifier"]
+                else tattoo_set["Name"]
+            )
             infobox["tattoo_target"] = target
             infobox["tattoo_tribe"] = data["Tribe"]
             if override["Limit"]:
@@ -132,8 +136,10 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                 parser.make_inter_wiki_links(parser.process_keywords(line)) for line in lines
             )
             infobox["description"] = stat_text
-        except KeyError:
-            return False
+        except KeyError as exc:
+            raise ValueError(
+                f"Incomplete tattoo data for {game_id(base_item_type)}: missing {exc.args[0]!r}"
+            ) from exc
         return True
 
     def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_effect):
@@ -323,7 +329,11 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             # TODO: Can't find items in clientstrings
             add_line(category_text("Other").replace("{0}", "Items"), item_mod)
 
-        infobox["description"] += "<br>" + "<br>".join(out)
+        extra = "<br>".join(out)
+        if description := infobox.get("description"):
+            infobox["description"] = f"{description}<br>{extra}" if extra else description
+        elif extra:
+            infobox["description"] = extra
         return True
 
     _type_essence = poe1_component(

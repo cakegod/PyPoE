@@ -18,6 +18,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
+from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.items import poe1_component
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1.items import ItemsParser
@@ -159,7 +160,8 @@ class MapsParser(ItemsParser):
         if "Harbinger" in game_id(base_item_type):
             # Resolve name conflicts between Harbinger maps
             key = re.sub(r"^.*Harbinger", "", game_id(base_item_type))
-            name = f"{base_item_type['Name']} ({self._LANG[language][key]})"
+            labels = self._LANG.get(language, self._LANG["English"])
+            name = f"{base_item_type['Name']} ({labels[key]})"
         else:
             name = base_item_type["Name"]
         if map_series:
@@ -288,16 +290,14 @@ class MapsParser(ItemsParser):
         for name, column in self._PLATES.items():
             file = map_series[column]
             if file:
-                img = os.path.join(self._img_path, f"{name}.dds")
+                raw = self.file_system.get_file(file)
                 self._write_dds(
-                    data=self.file_system.get_file(file),
-                    out_path=img,
+                    data=raw,
+                    out_path=os.path.join(self._img_path, f"{name}.dds"),
                     parsed_args=parsed_args,
                     process=crop_map_icon,
                 )
-                if parsed_args.convert_images == ".png":
-                    img = img.replace(".dds", ".png")
-                images[name] = Image.open(img)
+                images[name] = crop_map_icon(decode_dds(self.file_system.extract_dds(raw)))
             else:
                 images[name] = None
         return images

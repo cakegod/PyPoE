@@ -78,6 +78,35 @@ def test_harvest_extra_page_is_nested_under_module_target(monkeypatch):
     assert result.related == ("Template:Harvest/cargo/harvest_crafting_options/store_data_1",)
 
 
+def test_monster_pack_rejects_unpaired_area_weights(monkeypatch):
+    pack = PackRow(
+        Id="pack",
+        Unknown1=0,
+        Unknown2=0,
+        Unknown0=0,
+        BossMonsterCount=0,
+        BossMonsterSpawnChance=0,
+        WorldAreasKeys=[Row(Id="Area")],
+        Data0=[],
+        BossMonster_MonsterVarietiesKeys=[],
+    )
+    parser = object.__new__(Lua)
+    monkeypatch.setattr(
+        parser,
+        "rr",
+        {
+            "MonsterPacks.dat64": [pack],
+            "NecropolisPacks.dat64": [],
+            "CorpseTypeTags.dat64": [],
+            "ItemisedNecropolisPacks.dat64": [],
+        },
+        raising=False,
+    )
+    monkeypatch.setattr(parser, "_index_for", lambda *_: {})
+    with pytest.raises(ValueError, match="zip"):
+        parser.packs(Namespace())
+
+
 def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(monkeypatch):
     pack = PackRow(Id="pack", Name="Pack", Description="One\nTwo", PackLeader2="", Mod=None)
     parser = object.__new__(Lua)

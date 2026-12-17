@@ -105,19 +105,18 @@ class IncursionRoomParser(TableSelection, parser.BaseParser):
                 icon.save(self._img_path / f"{data['icon']} incursion room icon.png")
 
             language = get_language()
-            appendix = self._NAME_APPENDIX_BY_ID[language].get(data["id"])
+            appendix = self._NAME_APPENDIX_BY_ID.get(language, {}).get(data["id"])
             page = incursion_room["Name"]
             if appendix is not None:
                 page += appendix
 
+            page_type = self._incursion_room_page_name.get(language, "incursion room")
             Record(
                 "incursion",
                 game_id(incursion_room),
                 data,
                 title=page,
-                alternatives=(
-                    incursion_room["Name"] + " (%s)" % self._incursion_room_page_name[language],
-                ),
+                alternatives=(incursion_room["Name"] + " (%s)" % page_type,),
             ).emit(r, self.schema, parsed_args)
 
         return r

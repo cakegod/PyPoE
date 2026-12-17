@@ -6,10 +6,11 @@ import pytest
 
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.text import parse_description_tags
-from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1 import incursion, parser
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
 from PyPoE.wiki.poe1.inter_wiki import _compile
 from PyPoE.wiki.poe1.mods import ModParser
+from PyPoE.wiki.poe1.skills import SkillParser
 from PyPoE.wiki.wikitext import find_template
 
 
@@ -35,6 +36,71 @@ def test_incursion_template_keeps_ordered_titles_and_one_renderer():
     ]
     assert page.identity == ("incursion", "QueensChambersII")
     assert "QueensChambersII" in page.text
+
+
+def test_non_english_incursion_export_uses_localized_name_without_english_labels(monkeypatch):
+    monkeypatch.setattr(incursion, "get_language", lambda: "French")
+    room = {
+        "Id": "QueensChambersII",
+        "Name": "Chambre de la Reine",
+        "Description": None,
+        "FlavourText": None,
+        "Tier": 2,
+        "RoomUpgrade_IncursionRoomsKey": None,
+        "UIIcon": None,
+        "MinLevel": 0,
+        "ModsKey": [],
+        "IncursionArchitectKey": None,
+    }
+    source = object.__new__(IncursionRoomParser)
+    [page] = source.export(BuilderOptions(store_images=False, format="template"), [room])
+    assert list(page.titles) == [
+        "Chambre de la Reine",
+        "Chambre de la Reine (incursion room)",
+    ]
+
+
+def test_poe1_quality_combines_rows_and_rejects_malformed_stats(monkeypatch):
+    class Row(dict):
+        __hash__ = object.__hash__
+
+    class Translation:
+        string_instances = []
+
+    class Translations:
+        def get_translation(self, *, tags, values, lang):
+            return Translation()
+
+    source = object.__new__(SkillParser)
+    source.lang = "English"
+    effect = Row(Id="Skill")
+    rows = [
+        Row(StatsKeys=[Row(Id="a"), Row(Id="b")], StatsValuesPermille=[500, -2000]),
+        Row(StatsKeys=[Row(Id="c")], StatsValuesPermille=[400]),
+    ]
+    monkeypatch.setattr(source, "_index_for", lambda *_: {effect: rows})
+    fields = {}
+    source._write_quality(fields, effect, Translations())
+    assert fields == {
+        "quality_type1_stat1_id": "a",
+        "quality_type1_stat1_value": 500,
+        "quality_type1_stat2_id": "b",
+        "quality_type1_stat2_value": -2000,
+        "quality_type1_stat3_id": "c",
+        "quality_type1_stat3_value": 400,
+        "quality_type1_breakpoints": "2.0,2.5",
+    }
+
+    rows = [Row(StatsKeys=[Row(Id="a")], StatsValuesPermille=[])]
+    with pytest.raises(ValueError, match="length mismatch"):
+        source._write_quality({}, effect, Translations())
+
+    rows = [
+        Row(StatsKeys=[Row(Id="a")], StatsValuesPermille=[1000]),
+        Row(StatsKeys=[Row(Id="a")], StatsValuesPermille=[-1000]),
+    ]
+    with pytest.raises(ValueError, match="conflicting quality Stats"):
+        source._write_quality({}, effect, Translations())
 
 
 def test_mod_export_only_looks_up_known_prices_once(monkeypatch):

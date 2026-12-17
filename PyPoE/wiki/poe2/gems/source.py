@@ -87,7 +87,9 @@ def _gem_choices(
     rr["SkillGems.dat64"].ensure_index("BaseItemType")
     for base in rr["BaseItemTypes.dat64"]:
         cls = game_id(base["ItemClass"])
-        if cls not in GEM_ITEM_CLASSES or (item_id is not None and game_id(base) != item_id):
+        if cls not in GEM_ITEM_CLASSES or (
+            item_id is not None and game_id(base).casefold() != item_id.casefold()
+        ):
             continue
         name = base["Name"]
         if not name or "[DNT" in name or "[UNUSED" in name:

@@ -1,11 +1,13 @@
 """Check complete item templates on a local PoE 1 build."""
 
 from argparse import Namespace
+from types import SimpleNamespace
 
 import pytest
 
 from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1.areas import AreaParser
 from PyPoE.wiki.poe1.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
@@ -162,3 +164,60 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
             "<br>Other Armour: Defence<br>Other Items: Core"
         ),
     }
+    fields = {}
+    assert source._essence_extra(fields, None, Essence(ItemLevelRestriction=0))
+    assert fields == {"is_essence": True}
+
+
+def test_area_atlas_without_flavour_text_is_safe(monkeypatch):
+    class Row(dict):
+        __hash__ = object.__hash__
+
+    source = object.__new__(AreaParser)
+    area = Row(SpawnWeight_TagsKeys=[], SpawnWeight_Values=[])
+    monkeypatch.setattr(source, "_index_for", lambda table, column: {area: [{"FlavourText": None}]})
+    record = SimpleNamespace(fields={})
+    source._annotate(area, record)
+    assert record.fields == {}
+
+
+def test_tattoo_incomplete_data_is_not_silently_dropped(monkeypatch):
+    class Row(dict):
+        __hash__ = object.__hash__
+
+    source = object.__new__(ItemsParser)
+    item = Row(Id="Metadata/Items/Tattoos/Missing")
+    data = Row(Set=Row(Qualifier="", Name="Tattoo"), Override=Row(), Tribe=3)
+    monkeypatch.setattr(source, "_index_for", lambda *_: {item: [data]})
+    with pytest.raises(ValueError, match=r"Incomplete tattoo data.*Missing"):
+        source._tattoo({}, item)
+
+
+def test_tattoo_does_not_shadow_builtin_set(monkeypatch):
+    class Row(dict):
+        __hash__ = object.__hash__
+
+    source = object.__new__(ItemsParser)
+    source.lang = "English"
+    monkeypatch.setattr(
+        source,
+        "tc",
+        {
+            "stat_descriptions.csd": SimpleNamespace(
+                get_translation=lambda *args, **kwargs: SimpleNamespace(lines=[])
+            )
+        },
+        raising=False,
+    )
+    item = Row()
+    data = Row(
+        Set=Row(Qualifier="", Name="Tattoo"),
+        Override=Row(
+            Limit=None, RequiresAdjacent=0, MaxAdjacent=0, Stats=[], StatValues=[], Effect=None
+        ),
+        Tribe=3,
+    )
+    monkeypatch.setattr(source, "_index_for", lambda *_: {item: [data]})
+    fields = {}
+    assert source._tattoo(fields, item)
+    assert fields == {"tattoo_target": "Tattoo", "tattoo_tribe": 3, "description": ""}

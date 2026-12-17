@@ -2428,8 +2428,13 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(wiki, tmp_pat
         assert issue.title == file.title and not issue.selectable
         assert "saved" in review.detail(issue).lower() and "Bow" in review.detail(issue)
         [(folder, row)] = review.pictures(issue)
-        assert folder.parent == preview.directory
+        assert folder == original.parent
+        assert row["saved_run"] == original.parents[1].name
+        assert not (preview.directory / "artwork" / "images").exists()
         assert wiki_assets.read_image(folder, row) == original_png
+        path.write_bytes(b"edited after comparison")
+        with pytest.raises(ValueError, match="changed since preview"):
+            wiki_assets.read_image(folder, row)
     else:
         assert not any(review.pictures(x) for x in review.problems)
         assert review.report["artwork"]["checked"] == 0

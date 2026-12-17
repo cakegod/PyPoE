@@ -13,7 +13,7 @@ from mwparserfromhell import parse
 from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
-from PyPoE.wiki.release import PROBLEMS
+from PyPoE.wiki.release import PROBLEMS, run_name
 from PyPoE.wiki.release.diagnostics import warning_detail, warning_summary
 from PyPoE.wiki.release.selection import (
     ARTICLE_TOPICS,
@@ -351,20 +351,37 @@ class Review:
             )
         return text.strip()
 
+    def picture_folder(self, row: dict) -> Path:
+        folder = self.image_folder or self.directory / "artwork"
+        origin = row.get("saved_run")
+        if (
+            "snapshot" in self.report
+            and isinstance(origin, str)
+            and not (folder / "images").exists()
+        ):
+            saved = self.directory.parent / run_name(origin)
+            if saved.is_symlink() or (saved / "artwork").is_symlink():
+                raise ValueError("Refusing artwork from a linked report.")
+            return saved / "artwork"
+        return folder
+
     def pictures(self, entry: Decision) -> list[tuple[Path, dict]]:
         if self.image_folder and (rows := self.artwork_for(entry)):
             pictures = []
             for row in rows:
+                try:
+                    folder = self.picture_folder(row)
+                except ValueError:
+                    folder = self.image_folder
                 if not row.get("sha256") or (
-                    row["status"] == "identical"
-                    and not (self.image_folder / "images" / row["name"]).is_file()
+                    row["status"] == "identical" and not (folder / "images" / row["name"]).is_file()
                 ):
                     continue
-                pictures.append((self.image_folder, row))
+                pictures.append((folder, row))
                 if row.get("wiki_sha256"):
                     pictures.append(
                         (
-                            self.image_folder / "wiki",
+                            folder / "wiki",
                             {
                                 "name": row["name"],
                                 "sha256": row["wiki_sha256"],

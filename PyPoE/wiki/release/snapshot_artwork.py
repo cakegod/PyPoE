@@ -11,6 +11,7 @@ from PyPoE.wiki import artwork
 from PyPoE.wiki.release.artwork import note_difference
 from PyPoE.wiki.release.artwork_cache import INVALID_PREVIEW, saved_plans
 from PyPoE.wiki.release.log import Change, ReleaseLog
+from PyPoE.wiki.release.preview_images import PreviewImages
 from PyPoE.wiki.snapshot import SnapshotWiki
 
 
@@ -74,6 +75,7 @@ def check_saved_artwork(
     resolved = {}
     files = []
     revisions = {}
+    pixels = PreviewImages(log.directory.parent)
     for finished, folder, row, owners in _evidence(log, wiki, articles):
         name = row["name"]
         matching = []
@@ -96,14 +98,11 @@ def check_saved_artwork(
             # An exact file match in an article check normally has no staged
             # PNG. Its two recorded hashes still agree. Never invent a preview.
             has_image = (folder / "images" / name).is_file()
-            png = (
-                artwork.read_image(folder, row)
-                if has_image or row["status"] != "identical"
-                else None
+            client_image = (
+                pixels.read(folder, row) if has_image or row["status"] != "identical" else None
             )
-            original = None
             if row.get("wiki_sha256"):
-                original = artwork.read_image(
+                original = pixels.read(
                     folder / "wiki",
                     {
                         "name": name,
@@ -111,9 +110,9 @@ def check_saved_artwork(
                         "sha256": row["wiki_sha256"],
                     },
                 )
-                if png is None:
+                if client_image is None:
                     raise ValueError("Missing client image")
-                change = artwork.pixel_change(png, original)
+                change = client_image.difference(original)
                 row = row | {
                     "status": "pixel_mismatch" if change else "pixel_match",
                     "pixel_change": change,
@@ -127,19 +126,15 @@ def check_saved_artwork(
             "saved_at": finished,
             "saved_run": folder.parent.name,
         }
-        files.append((row, png, original))
+        files.append(row)
         revisions.update({title: articles[title].base.revision for title in matching})
+    pixels.save()
     if not files:
         return candidates
     with new_directory(log.directory / "artwork") as saved:
-        (saved / "images").mkdir()
-        for row, png, original in files:
-            if png is not None:
-                (saved / "images" / row["name"]).write_bytes(png)
-            if original:
-                others = saved / "wiki" / "images"
-                others.mkdir(parents=True, exist_ok=True)
-                (others / row["name"]).write_bytes(original)
+        # Reopen the original files from their validated comparison. Copying
+        # thousands of immutable PNGs obscures provenance and wastes space.
+        for row in files:
             if row["status"] in {"different", "pixel_mismatch"}:
                 note_difference(log, row, saved=True)
         stats.update(
@@ -154,7 +149,7 @@ def check_saved_artwork(
                     "index_sha256": log.metadata["bundle_index_sha256"],
                     "revisions": revisions,
                     "issues": [],
-                    "files": [r for r, _, _ in files],
+                    "files": files,
                 },
             ),
         )

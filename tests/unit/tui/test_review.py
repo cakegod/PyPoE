@@ -1611,3 +1611,51 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         await pilot.press("escape")
         assert shell.screen is screen and screen.chosen == set(review.changes)
         assert not list(folder.glob("approval*"))
+
+
+@pytest.mark.parametrize("pair", [False, True])
+async def test_native_image_leaves_a_clear_row_before_review_text(
+    shell, tmp_path, pair, monkeypatch
+):
+    from PIL import Image
+
+    from PyPoE.tui.readout import Readout
+
+    widget = pytest.importorskip("textual_image.widget")
+    from textual_image._terminal import CellSize
+    from textual_image.widget import _base, sixel
+
+    def cell():
+        return CellSize(9, 20)
+
+    monkeypatch.setattr(_base, "get_cell_size", cell)
+    monkeypatch.setattr(sixel, "get_cell_size", cell)
+    shell.image_widget = widget.SixelImage
+    shell.cell_pixels, shell.sixel_height = cell()
+    name = "Sanguar Oil inventory icon.png"
+    path = tmp_path / "images" / name
+    path.parent.mkdir()
+    Image.new("RGBA", (108, 108), "red").save(path)
+    row = {
+        "name": name,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "sha1": hashlib.sha1(path.read_bytes(), usedforsecurity=False).hexdigest(),
+    }
+    pictures = [(tmp_path, row)]
+    if pair:
+        pictures.append((tmp_path, dict(row, original=True)))
+    note = "The wiki and client files have different hashes."
+    async with shell.run_test(size=(129, 27)) as pilot:
+        detail = Readout("Check art", note, pictures=pictures)
+        await shell.push_screen(detail)
+        await shell.workers.wait_for_complete()
+        for width in (129, 82, 120):
+            await pilot.resize_terminal(width, 27)
+            await pilot.pause()
+            images = list(detail.query(widget.SixelImage))
+            assert len(images) == len(pictures)
+            for image in images:
+                assert image.region.height >= 5
+                assert image.region.bottom < detail.content_text.region.y
+            lines = shell.screen._compositor.render_strips()
+            assert note in lines[detail.content_text.region.y].text

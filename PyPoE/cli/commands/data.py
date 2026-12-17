@@ -57,7 +57,12 @@ def _download(args: argparse.Namespace) -> int:
         tuple(args.table) if args.table else None,
         mode,
     )
-    return fetch.fetch(request)
+    result = fetch.fetch(request)
+    if not result and args.game == 2 and not args.table and not args.check:
+        from PyPoE.wiki.release.client_index import prepare_client
+
+        prepare_client(request.cache, patch)
+    return result
 
 
 def available_names(kind: str, args: argparse.Namespace) -> set[str]:

@@ -57,3 +57,24 @@ def test_tampered_index_never_supplies_a_page_or_a_generated_field(tmp_path, mon
     with ExitStack() as stack:
         assert indexes.indexed_snapshot(stack, path, POE2) is None
     assert prepared_items.get() is None
+
+
+def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_path, monkeypatch):
+    from PyPoE.game.source.builds import PatchVersion
+    from PyPoE.wiki.release.client_index import client_key
+
+    patch = PatchVersion("1.0.0.5.2")
+    directory = tmp_path / "Bundles2"
+    directory.mkdir()
+    manifest = tmp_path / "manifest.json"
+    files = {}
+    for name in ("_.index.bin", "Tiny.bundle.bin"):
+        (directory / name).write_bytes(b"test")
+        files["Bundles2/" + name] = {"size": 4, "sha256": hashlib.sha256(b"test").hexdigest()}
+    manifest.write_text(json.dumps({"patch": patch.value, "tables": {}, "files": files}))
+    original = client_key(tmp_path, patch)
+    assert original and original == client_key(tmp_path, patch)
+    (directory / "Tiny.bundle.bin").write_bytes(b"diff")
+    assert original != client_key(tmp_path, patch)
+    (directory / "_.index.bin").unlink()
+    assert client_key(tmp_path, patch) is None

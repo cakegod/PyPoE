@@ -60,7 +60,12 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
 
 
 def check_saved_artwork(
-    log: ReleaseLog, wiki: SnapshotWiki, context: DataContext, candidates: list[Change]
+    log: ReleaseLog,
+    wiki: SnapshotWiki,
+    context: DataContext,
+    candidates: list[Change],
+    *,
+    client=None,
 ) -> list[Change]:
     """Record read-only image reviews separately from the article edit plan."""
     articles = {c.title: c for c in candidates if not c.base.missing}
@@ -75,10 +80,11 @@ def check_saved_artwork(
         for owner in sorted(owners):
             if owner not in resolved:
                 try:
-                    resolved[owner] = {
-                        (artwork.file_name(art.name), art.source)
-                        for art in artwork.article_art(context, articles[owner].base.text)
-                    }
+                    text = articles[owner].base.text
+                    assets = client.artwork(text) if client else None
+                    if assets is None:
+                        assets = artwork.article_art(context, text)
+                    resolved[owner] = {(artwork.file_name(art.name), art.source) for art in assets}
                 except (ValueError, LookupError, OSError, ParserError):
                     resolved[owner] = set()
             sources = [src for filename, src in resolved[owner] if filename == name]

@@ -147,6 +147,7 @@ def _compare(
     from PyPoE.game.source.discovery import resolve_data_root
     from PyPoE.game.source.manifest import pinned_index_sha256
     from PyPoE.wiki.release.artwork import ReleaseArtwork
+    from PyPoE.wiki.release.client_index import client_key, read_items, store_items
     from PyPoE.wiki.release.compare import compare_wiki
     from PyPoE.wiki.snapshot import NamespacePreview, SnapshotWiki, import_wiki
 
@@ -171,13 +172,32 @@ def _compare(
 
         prepared = start_snapshot(log, opts.snapshot, site)
     root, digest = Path("."), ""
+    item_key = client = None
     if topics - {"uniques", "todos"}:
         root = (
             resolve_data_root(poe2=site.game == 2, data_dir=opts.data_dir)
             if opts.data_dir
             else _cached_patch(opts.build, site.game)
         )
-        digest = pinned_index_sha256(root, opts.build)
+        if (
+            site.game == 2
+            and topics == {"items"}
+            and not (
+                log.publish
+                or opts.marks
+                or opts.debug
+                or approval
+                or scope
+                or opts.titles
+                or opts.fields
+            )
+        ):
+            item_key = client_key(root, opts.build)
+            if item_key:
+                client = read_items(opts.build, item_key)
+        digest = client.digest if client else pinned_index_sha256(root, opts.build)
+        if client:
+            log.metadata["indexed_items"] = len(client.drafts)
         log.metadata.update(data_dir=str(root.absolute()), bundle_index_sha256=digest)
         if approval and digest != approval.report["bundle_index_sha256"]:
             raise ValueError("The client build changed. Compare again before publishing.")
@@ -200,7 +220,9 @@ def _compare(
     context = DataContext(str(root), Language("English"), opts.build, game=site.game)
 
     def generate(data, targets=None):
-        return build_inventory(
+        if client:
+            return client.inventory(log)
+        result = build_inventory(
             data,
             {scope} if scope else topics,
             log.directory,
@@ -210,6 +232,9 @@ def _compare(
             series_id=opts.series_id,
             modules=opts.modules,
         )
+        if item_key and item_key[1] == digest:
+            store_items(data, opts.build, item_key, result)
+        return result
 
     inventory = None
     if opts.snapshot:
@@ -279,7 +304,7 @@ def _compare(
     if isinstance(api, SnapshotWiki) and topics & ARTWORK_TOPICS[site.game]:
         from PyPoE.wiki.release.snapshot_artwork import check_saved_artwork
 
-        saved_artwork = partial(check_saved_artwork, log, api, context)
+        saved_artwork = partial(check_saved_artwork, log, api, context, client=client)
     del context
     topic = next(iter(topics)) if len(topics) == 1 else None
     if (

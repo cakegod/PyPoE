@@ -43,7 +43,20 @@ def _table_writer(data):
                 else:
                     yield value
 
-        records = b"".join(struct.pack("<" + layout, *cells(row)) for row in rows)
+        # Empty string columns in the padded regions still need a valid pointer.
+        empty_strings = {
+            "QQ36x": (16, 24, 36, 44),  # ClientStrings
+            "QQ8xiiQQiQ8x297x": (160,),  # BaseItemTypes
+            "Q8xi12xQ16xQ161x": (24, 133, 194),  # CurrencyItems
+        }.get(layout, ())
+        records = bytearray()
+        for row in rows:
+            record = bytearray(struct.pack("<" + layout, *cells(row)))
+            for offset in empty_strings:
+                struct.pack_into("<Q", record, offset, len(payload))
+            records.extend(record)
+        if empty_strings:
+            payload.extend(bytes(4))
         (data / f"{name}.datc64").write_bytes(struct.pack("<I", len(rows)) + records + payload)
 
     return table

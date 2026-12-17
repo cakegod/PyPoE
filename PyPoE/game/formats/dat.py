@@ -280,13 +280,16 @@ class DatRecord(list, Generic[_Parent]):
         values = [self[key] for key in field.fields]
         return zip(*values, strict=False) if field.zip else values
 
+    def _read_cell(self, table: "Table", column: int):
+        if self.rowid >= len(table._rows) or table._rows[self.rowid] is not self:
+            raise ValueError(f"{table.file_name}: row no longer belongs to this table")
+        return table.raw_cell(self.rowid, column)
+
     def raw(self, key: str):
         """Read a physical field without following links. Binary sources require deferred cells."""
         if isinstance(self.parent, Table) and self.parent.file_length:
             key = self.parent._aliases.get(key, key)
-            return _unwrap(
-                self.parent.raw_cell(self.rowid, self.parent.table_columns[key]["index"])
-            )
+            return _unwrap(self._read_cell(self.parent, self.parent.table_columns[key]["index"]))
         # Hand-built rows have no backing bytes.
         return self[key]
 
@@ -343,7 +346,7 @@ class _DeferredDatRecord(DatRecord["Table"]):
             index = range(len(self))[index]
         value = list.__getitem__(self, index)
         if value is _UNREAD:
-            value = self[index] = table.raw_cell(self.rowid, index)
+            value = self[index] = self._read_cell(table, index)
         # Unique indexes are built before relations are registered, using raw keys.
         resolve = table.deferred_relations.get(index)
         if resolve is not None and not (self._resolved & (1 << index)):
@@ -494,7 +497,9 @@ class Table(ReprMixin):
         x64: bool = False,
         defer_relations: bool = False,
         defer_cells: bool = False,
+        allow_trailing_columns: bool = False,
     ) -> None:
+        self._allow_trailing_columns = allow_trailing_columns
         self.auto_build_index = auto_build_index
         self._row_type = _DeferredDatRecord if defer_relations or defer_cells else DatRecord
         self._defer_cells = defer_cells
@@ -582,7 +587,10 @@ class Table(ReprMixin):
         """Break the row-to-table cycle after export without filling unread slots."""
         self.index.clear()
         self._rows.clear()
+        self.__dict__.pop("table_data", None)
         self._file_raw = b""
+        self.file_length = self.data_offset = self.table_length = 0
+        self.table_rows = self.table_record_length = 0
 
     def one(self, column: str, key: "IndexKey") -> DatRecord:
         """Require one match without adding missing keys to the index."""
@@ -673,6 +681,11 @@ class Table(ReprMixin):
         if missing:
             self.build_index(missing)
 
+    def _pointer_start(self, relative: int) -> int:
+        if relative < len(DAT_FILE_MAGIC_NUMBER):
+            raise ValueError(f"{self.file_name}: pointer {relative} overlaps the DAT separator")
+        return self.data_offset + relative
+
     def _read_string(self, offset: int) -> tuple[str, int]:
         # A terminator can overlap the last UTF-16 code unit by one byte.
         end = self._file_raw.find(b"\0\0\0\0", offset)
@@ -713,7 +726,7 @@ class Table(ReprMixin):
         target = cell.target
         if target is None:
             raise ValueError(f"Missing pointer target for {spec.name}")
-        start = self.data_offset + data[-1]
+        start = self._pointer_start(data[-1]) if cell.kind is not CastType.LIST or data[0] else 0
         node = None
         if self.use_dat_value:
             pointer = data if cell.kind is CastType.LIST else data[0]
@@ -764,7 +777,7 @@ class Table(ReprMixin):
             try:
                 # The client reuses string offsets, especially for empty labels.
                 if not self.use_dat_value and spec.type == "ref|string":
-                    start = self.data_offset + values[parts.start]
+                    start = self._pointer_start(values[parts.start])
                     if start not in strings:
                         strings[start] = self._read_string(start)[0]
                     row[column] = strings[start]
@@ -808,12 +821,12 @@ class Table(ReprMixin):
         return self.table_data
 
     def _load(self, raw: bytes | BytesIO) -> None:
-        if isinstance(raw, BytesIO):
-            raw = raw.read()
-        if not isinstance(raw, bytes):
-            raise TypeError(f"Expected bytes or BytesIO, got {type(raw).__name__}")
-        self._file_raw = raw
         try:
+            if isinstance(raw, BytesIO):
+                raw = raw.read()
+            if not isinstance(raw, bytes):
+                raise TypeError(f"Expected bytes or BytesIO, got {type(raw).__name__}")
+            self._file_raw = raw
             self.table_rows = struct.unpack_from("<I", raw)[0]
             self.file_length = len(raw)
             self.data_offset = self._data_start()
@@ -821,7 +834,12 @@ class Table(ReprMixin):
             self.table_record_length = (
                 self.table_length // self.table_rows if self.table_rows else 0
             )
-            if self.table_rows and self.cast_size > self.table_record_length:
+            width = self.table_record_length
+            if self.table_rows and (
+                not width
+                or width < self.cast_size
+                or (width > self.cast_size and not self._allow_trailing_columns)
+            ):
                 raise SpecificationError(
                     SpecificationError.ERRORS.RUNTIME_ROWSIZE_MISMATCH,
                     f'"{self.file_name}": Specification row size {self.cast_size} vs real size {self.table_record_length}',
@@ -833,12 +851,12 @@ class Table(ReprMixin):
             else:
                 strings: dict[int, str] = {}
                 self._rows = [self._process_row(i, strings) for i in range(self.table_rows)]
-        finally:
-            self._file_raw = b""
-        if self._defer_cells:
-            self._file_raw = raw
-        if self.auto_build_index is True:
-            self.build_index()
+                self._file_raw = b""
+            if self.auto_build_index is True:
+                self.build_index()
+        except BaseException:
+            self.release_rows()
+            raise
 
 
 class DatFile(AbstractFileReadOnly[Table]):
@@ -850,6 +868,7 @@ class DatFile(AbstractFileReadOnly[Table]):
         self.specification = specification
 
     def _read(self, buffer: ReadBuffer, **options) -> Table:
+        self.reader = None
         reader = Table(self._file_name, specification=self.specification, **options)
         reader._load(buffer.read())
         self.reader = reader

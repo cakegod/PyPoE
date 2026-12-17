@@ -2,6 +2,7 @@
 
 import operator
 import struct
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -383,10 +384,14 @@ def test_runtime_rowsize_mismatch(rr_temp_dir):
     assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
 
 
-def test_runtime_smaller_rowsize_is_allowed(rr_temp_dir):
+def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir):
     table = TableSpec([Field("int", name="One")])
     df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
-    assert [row["One"] for row in df.read(str(Path(rr_temp_dir) / "Data/Main.dat"))] == [0, 1, 2]
+    path = str(Path(rr_temp_dir) / "Data/Main.dat")
+    with pytest.raises(SpecificationError) as exc:
+        df.read(path)
+    assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
+    assert [row["One"] for row in df.read(path, allow_trailing_columns=True)] == [0, 1, 2]
 
 
 @pytest.mark.parametrize(
@@ -709,3 +714,46 @@ def test_zip_cannot_treat_an_alias_of_a_scalar_as_a_list():
     spec = TableSpec([Field("int", name="Id")], [Zip("Pairs", ["Copy"]), Alias("Copy", "Id")])
     with pytest.raises(SpecificationError, match="must be a list"):
         Specification(1, {"Main.dat": spec}).validate()
+
+
+@pytest.mark.parametrize("deferred", [False, True])
+def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(rr_temp_dir, deferred):
+    table = _reader(rr_temp_dir, defer_cells=deferred, auto_index=True)["Other.dat"]
+    assert table.table_data and table.index
+    with pytest.raises(ValueError, match="magic number"):
+        table.read(struct.pack("<I", 9))
+    assert table.table_data == [] and not table.index
+    assert table.table_rows == table.file_length == table.table_record_length == 0
+    assert table._file_raw == b""
+
+
+@pytest.mark.parametrize("kind", ["ref|string", "ref|int", "ref|list|int"])
+@pytest.mark.parametrize("wrapped", [True, False])
+@pytest.mark.parametrize("deferred", [False, True])
+def test_pointer_cannot_decode_separator_bytes_as_data(kind, wrapped, deferred):
+    table = TableSpec([Field(kind, name="Test")])
+    df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": table}))
+    cells = struct.pack("<II", 1, 4) if "list" in kind else struct.pack("<I", 4)
+    raw = struct.pack("<I", 1) + cells + dat.DAT_FILE_MAGIC_NUMBER + bytes(8)
+    with (
+        nullcontext() if deferred else pytest.warns(UserWarning, match="Failed to cast"),
+        pytest.raises(ValueError, match="overlaps the DAT separator"),
+    ):
+        df.read(raw, use_dat_value=wrapped, defer_cells=deferred)[0]["Test"]
+
+
+def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir):
+    table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
+    old = table[0]
+    table.read(struct.pack("<Ii", 1, 123) + dat.DAT_FILE_MAGIC_NUMBER)
+    assert table[0]["Value"] == 123
+    with pytest.raises(ValueError, match="no longer belongs"):
+        old.raw("Value")
+    with pytest.raises(ValueError, match="no longer belongs"):
+        old["Value"]
+
+
+def test_nonempty_table_requires_a_positive_row_width():
+    df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": TableSpec()}))
+    with pytest.raises(SpecificationError, match="row size"):
+        df.read(struct.pack("<I", 1) + dat.DAT_FILE_MAGIC_NUMBER)

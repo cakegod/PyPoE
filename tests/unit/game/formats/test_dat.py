@@ -415,6 +415,9 @@ def test_missing_foreign_key(rr_temp_dir, row, column, key_id, offset, deferred)
         with pytest.raises(SpecificationError) as exc:
             _ = rr[name][row][column]
         assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
+    if deferred:
+        with pytest.raises(SpecificationError):
+            rr["Main.dat"][row].get(column)
 
 
 def test_failed_cycle_does_not_cache_back_references(tmp_path):
@@ -712,6 +715,8 @@ def test_selecting_a_renamed_key_resolves_only_its_physical_source(rr_temp_dir, 
     rr.specification.validate()
     row = rr["Main.dat"][1]
     assert row["Old"] is rr["Other.dat"][1]
+    assert row.get("Old") is row.get("ForeignKey") is row["Old"]
+    assert row.get("Missing", 42) == 42
     assert row["ForeignKeyOffset"] == 2
     if deferred:
         assert row.raw("Old") == 1
@@ -726,6 +731,7 @@ def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir, lazy):
     )
     other = rr["Other.dat"]
     assert other.index["Old"][20].only() is other[1]
+    assert other.index["Old"][20].get("New") == 20
     assert other.index["Old"] is other.index["New"] is other.index["Value"]
 
 

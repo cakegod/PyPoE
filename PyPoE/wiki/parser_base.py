@@ -37,13 +37,15 @@ from PyPoE.wiki.selection import Row
 StatValues = tuple[int, int]
 
 
-def mod_slots(mod: Row):
+def mod_slots(mod: Row, *, linked_only: bool = False):
     """Keep the physical ordinal, including holes, until the game validates its ranges."""
     columns = mod.keys()
     for i, (poe1, poe2, low, high) in enumerate(MOD_STAT_COLUMNS, 1):
         key = poe1 if poe1 in columns else poe2
         if key in columns and low in columns:
-            yield i, key, mod[key], (mod[low], mod[high])
+            stat = mod[key]
+            if stat is not None or not linked_only:
+                yield i, key, stat, (mod[low], mod[high])
 
 
 def get_language() -> Language:
@@ -149,8 +151,8 @@ class WikiParser:
     ) -> tuple[list[str], list[StatValues]]:
         """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN."""
         stats, values = [], []
-        for _, _, stat, value in mod_slots(mod):
-            if stat is None or stat in excluded_stats:
+        for _, _, stat, value in mod_slots(mod, linked_only=True):
+            if stat in excluded_stats:
                 continue
             name = game_id(stat)
             if value != (0, 0) or (include_display and name.startswith("local_display_")):

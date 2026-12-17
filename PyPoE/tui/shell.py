@@ -33,7 +33,6 @@ from PyPoE.tui.manage import Manage, settings_rows
 from PyPoE.tui.preview import Runner, save_result
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
-from PyPoE.tui.reference import CLIReference
 from PyPoE.tui.review import ReviewScreen
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
@@ -51,7 +50,7 @@ HOME = {
         "Builds and installations",
         "version build download verify folder cache install",
     ),
-    "settings": ("Settings", "Language, contrast, account", "preferences"),
+    "settings": ("Settings", "Language, appearance, account", "preferences"),
 }
 
 
@@ -64,9 +63,7 @@ def browse_rows() -> list[tuple[str, str, str]]:
 def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]]:
     rows = [(key, title, terms) for key, (title, _, terms) in HOME.items()]
     rows.extend(browse_rows())
-    rows.extend(
-        (f"setting:{key}", label, aliases) for key, label, aliases in settings_rows(session.offline)
-    )
+    rows.extend((f"setting:{key}", label, aliases) for key, label, aliases in settings_rows())
     rows.extend(wiki_destinations(session, query))
     return rows
 
@@ -100,8 +97,6 @@ class Destinations(Matches):
             selected = current.id if query == self.active_query and current else None
         else:
             for key, (title, description, _) in HOME.items():
-                if key == "settings" and session.offline:
-                    description = "Language and display"
                 hint = description if self.size.width >= 44 else ""
                 options.append(Option(navigation_label(key, title.ljust(15), hint), id=key))
             selected = self.section
@@ -356,9 +351,6 @@ class Shell(TerminalApp):
                 ActionMenu("Browse", rows, kind="browse", initial=recent[0] if recent else None),
                 self.navigate,
             )
-            return
-        if key == "setting:reference":
-            self.push_screen(CLIReference())
             return
         if key in ("data", "settings") or key.startswith("setting:"):
             settings = Manage(key != "data")

@@ -496,10 +496,16 @@ async def test_login_search_opens_settings_and_operational_shortcuts_are_inert(u
         await p.press("f3", "f4", "ctrl+p")
         assert app.home.has_focus
         await p.press(*"login", "enter")
+        await p.pause()
+        menu = app.screen
+        assert isinstance(menu, Manage) and menu.settings
+        assert menu.actions.highlighted_option.id == "account"
+        assert not calls
+        await p.press("enter")
+        await p.pause()
         assert isinstance(app.screen, ReaderSetup)
         await p.press("escape")
-        assert isinstance(app.screen, Manage) and app.screen.settings
-        assert not calls
+        assert app.screen is menu
 
 
 async def test_cards_autoload_without_a_setting_and_manual_loading_requires_consent(
@@ -722,16 +728,15 @@ def test_home_search_only_offers_available_wiki_tasks(session):
         "compare:gem",
         "compare:map",
     } <= targets
-    assert (
-        not {
-            "setting:account",
-            "setting:wiki",
-            "setting:cards",
-            "compare:implicit",
-            "compare:data",
-        }
-        & targets
-    )
+    assert {
+        "setting:language",
+        "setting:theme",
+        "setting:icons",
+        "setting:artwork_bundles",
+        "setting:account",
+        "setting:reference",
+    } <= targets
+    assert not {"setting:wiki", "setting:cards", "compare:implicit", "compare:data"} & targets
 
 
 async def test_pending_preview_tracks_count_without_moving_the_list_or_restarting(ui):
@@ -876,6 +881,7 @@ async def test_save_suggests_unused_file_and_preserves_focus(ui, tmp_path):
 
 async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatch(ui, monkeypatch):
     from PyPoE.cli.frontend import _parser
+    from PyPoE.tui.manage import Manage
     from PyPoE.tui.reference import CLIReference
 
     app, calls = ui
@@ -883,6 +889,12 @@ async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatc
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"cli reference", "enter")
+        await pilot.pause()
+        menu = app.screen
+        assert isinstance(menu, Manage) and menu.settings
+        assert menu.actions.highlighted_option.id == "reference"
+        await pilot.press("enter")
+        await pilot.pause()
         reference = app.screen
         assert isinstance(reference, CLIReference)
         assert reference.actions.option_count == len(list(_parser().command_index())) + 1
@@ -897,7 +909,7 @@ async def test_cli_reference_uses_actual_parser_help_in_one_step_without_dispatc
         assert [row.id for row in reference.actions.options] == ["item find"]
         await pilot.press("escape", "home", "enter")
         assert "--offline" in app.screen.data
-        await pilot.press("escape", "escape")
+        await pilot.press("escape", "escape", "escape")
         assert app.home.highlighted_option.id == "settings"
         await pilot.press("enter", "end", "enter")
         assert isinstance(app.screen, CLIReference) and not calls
@@ -1099,7 +1111,7 @@ async def test_settings_theme_toggle_refreshes_header_icon(ui):
     from PyPoE.tui.icons import icon_slot
     from PyPoE.tui.manage import Manage
 
-    from . import rendered_color
+    from . import pick_setting, rendered_color
 
     app, _ = ui
     async with app.run_test(size=(102, 30)) as pilot:
@@ -1107,8 +1119,6 @@ async def test_settings_theme_toggle_refreshes_header_icon(ui):
         await app.push_screen(menu)
         await pilot.pause()
         before = rendered_color(menu, "Settings", icon_slot("settings"))
-        menu.actions.restore("theme")
-        await pilot.press("enter")
-        await pilot.pause()
+        await pick_setting(app, pilot, "theme", "contrast")
         after = rendered_color(menu, "Settings", icon_slot("settings"))
         assert after == semantic_color("settings") and after != before

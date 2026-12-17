@@ -12,10 +12,12 @@ from textual.widgets.option_list import Option
 
 from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
+from PyPoE.support.settings import PREFERENCE_KEYS
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
+from PyPoE.tui.icons import ALIASES, ICONS
 from PyPoE.tui.readout import plain_text
 
 if TYPE_CHECKING:
@@ -165,14 +167,15 @@ class Choices(AppearanceScreen):
         return matches_query(self.search.value, label, aliases)
 
     def choice_kind(self, key: str) -> str:
-        return {
+        kind = {
             "root": "folder",
             "cancel": "back",
             "download": "download",
             "start": "run",
             "prepare": "live",
             "recheck": "compare",
-        }.get(key, self.kind if key.isdigit() else key)
+        }.get(key, key)
+        return kind if kind in ICONS or kind in ALIASES else self.kind
 
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         kind = self.choice_kind(key)
@@ -206,10 +209,11 @@ class Choices(AppearanceScreen):
         self.update_keys()
 
     def enter_verb(self, key: str) -> str:
+        if self.kind in PREFERENCE_KEYS:
+            return "Select"
         return {
             "history": "Resume",
             "file": "View",
-            "language": "Select",
             "copies": "Use copy",
         }.get(self.kind, "Open")
 

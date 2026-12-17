@@ -4,6 +4,7 @@ import pytest
 
 from PyPoE.cli.frontend import main_cli
 from PyPoE.support.settings import Settings
+from PyPoE.tui.session import Session
 
 
 @pytest.mark.parametrize(
@@ -57,3 +58,80 @@ def test_invalid_setting_suggests_a_fix_without_saving(tmp_path, capsys, key, va
     assert main_cli(["config", "set", key, value, "--config", str(path)]) == 1
     assert hint in capsys.readouterr().err
     assert not path.exists()
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "hint"),
+    [
+        ("theme", "broken", "wraeclast"),
+        ("icons", "broken", "nerd"),
+        ("artwork_bundles", "broken", "local"),
+        ("game", "3", "1, 2"),
+    ],
+)
+def test_invalid_tui_preference_is_rejected_by_shared_schema(tmp_path, capsys, key, value, hint):
+    path = tmp_path / "profile.conf"
+    assert main_cli(["config", "set", key, value, "--config", str(path)]) == 1
+    assert hint in capsys.readouterr().err
+    assert not path.exists()
+
+
+def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_path):
+    folder = tmp_path / "data"
+    folder.mkdir()
+    profile = tmp_path / "profile.conf"
+    profile.write_text(
+        "[Config]\nlanguage = German\n[Terminal]\n"
+        "language = French\ntheme = contrast\nicons = unicode\n"
+        "artwork_bundles = download\ngame = 1\nrecent = gem unique\n"
+        f"folder1 = {folder}\nbuild1 = 1.2.3.4\nload_cards = off\n",
+        encoding="utf-8",
+    )
+    settings = Settings()
+    settings.load(profile)
+    assert settings.get("language") == "German"
+    assert settings.get("theme") == "contrast"
+    assert settings.get("icons") == "unicode"
+    assert settings.get("artwork_bundles") == "download"
+    assert settings.get("game") == "1"
+    assert settings.get("recent") == "gem unique"
+    assert settings.get("ggpk_path") == str(folder)
+    assert settings.get("build1") == "1.2.3.4"
+    assert settings.document["Terminal"] == {"load_cards": "off"}
+    assert "language" not in settings.document["Terminal"]
+
+
+def test_cli_and_tui_share_migrated_language_and_unset_clears_it(tmp_path, capsys):
+    profile = tmp_path / "profile.conf"
+    profile.write_text("[Terminal]\nlanguage = French\n", encoding="utf-8")
+    session = Session(profile, offline=True)
+    session.discover()
+    assert session.source.language == "French"
+    assert main_cli(["--config", str(profile), "config", "get", "language"]) == 0
+    assert capsys.readouterr().out.strip() == "French"
+    assert main_cli(["--config", str(profile), "config", "unset", "language"]) == 0
+    assert "Restored language to English." in capsys.readouterr().out
+    session.discover()
+    assert session.source.language == "English"
+    assert main_cli(["--config", str(profile), "config", "get", "language"]) == 0
+    assert capsys.readouterr().out.strip() == "English"
+    assert "language = French" not in profile.read_text(encoding="utf-8")
+
+
+def test_folder_settings_clear_only_their_own_saved_build(tmp_path):
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    profile = tmp_path / "profile.conf"
+    profile.write_text(
+        f"[Config]\npoe2_data_dir = {first}\nbuild2 = 2.0.0\n"
+        f"ggpk_path = {first}\nbuild1 = 1.0.0\n",
+        encoding="utf-8",
+    )
+    settings = Settings()
+    settings.load(profile)
+    settings.set("poe2_data_dir", str(second))
+    assert "build2" not in settings.option and settings.get("build1") == "1.0.0"
+    settings.set("ggpk_path", str(second))
+    assert "build1" not in settings.option

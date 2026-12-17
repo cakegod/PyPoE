@@ -46,8 +46,9 @@ The original color assertion also failed in a monochrome terminal.
   the active language, and a successful copy import selects the new file.
 - Home and Wiki share topic shortcuts. Entering `draft passive` on Home
   opens the same form as Home → Export → Passive skills in one
-  submission. `language` opens the picker. `cards` only locates the setting.
-  Twelve searches were exercised at 34×10 and 80×24. Browse remains a
+  submission. Setting searches, including `language`, locate the matching
+  Settings row; Enter opens its picker or action. Twelve searches were
+  exercised at 34×10 and 80×24. Browse remains a
   quick picker. Leaving a browser returns to Home, and reopening Browse
   highlights the last resource category. A resource search keeps its
   query in the browser so Home is ready for the next task.

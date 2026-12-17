@@ -12,7 +12,7 @@ from PIL import Image
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.api import API_URL, WikiAPI
 
-from . import action_label, highlighted, rendered_color, toggle_setting
+from . import action_label, highlighted, pick_setting, rendered_color, toggle_setting
 
 pytest.importorskip("textual")
 
@@ -427,8 +427,10 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         assert actions.has_focus and highlighted(actions).id == "artwork"
         assert "Local bundles only" in str(actions.get_option("artwork").prompt)
         await pilot.press("f2")
-        app.screen.actions.restore("artwork_bundles")
-        await pilot.press("enter", "end", "enter")
+        await pilot.pause()
+        await pick_setting(app, pilot, "artwork_bundles", "download")
+        await pilot.press("end", "enter")
+        await pilot.pause()
         assert app.screen is screen and actions.highlighted_option is actions.get_option("artwork")
         assert "Download missing bundles" in str(actions.get_option("artwork").prompt)
         await pilot.press("enter")
@@ -484,15 +486,22 @@ async def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
             assert session.artwork_download is previous
             assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
             await pilot.press("f2")
-            settings = app.screen
-            settings.actions.restore("artwork_bundles")
-            await pilot.press("enter", "escape")
+            await pilot.pause()
+            if previous:
+                await pick_setting(app, pilot, "artwork_bundles", "local")
+            else:
+                await pick_setting(app, pilot, "artwork_bundles", "download")
+            assert session.artwork_download is not previous
+            await pilot.press("escape")
             assert session.artwork_download is previous
             assert app.screen is form
             await pilot.press("f2")
+            await pilot.pause()
+            if previous:
+                await pick_setting(app, pilot, "artwork_bundles", "local")
+            else:
+                await pick_setting(app, pilot, "artwork_bundles", "download")
             settings = app.screen
-            settings.actions.restore("artwork_bundles")
-            await pilot.press("enter")
             assert session.artwork_bundle_label in str(settings.actions.highlighted_option.prompt)
             await pilot.press("end", "enter")
             assert app.screen is form and form.titles.has_focus
@@ -697,20 +706,25 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(edito
         await app.workers.wait_for_complete()
         await pilot.press("down", "down", "f2")
         settings = app.screen
-        ids = [row.id for row in settings.actions.options if row.id not in {"cancel", "save"}]
+        ids = [row.id for row in settings.actions.options if row.id and row.id not in {"cancel", "save"}]
         indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
         assert indexed == [f"setting:{key}" for key in ids]
-        settings.actions.restore("artwork_bundles")
-        await pilot.press("enter", "end", "enter")
+        await pick_setting(app, pilot, "artwork_bundles", "download")
+        await pilot.press("end", "enter")
+        await pilot.pause()
         assert app.screen is menu and menu.actions.highlighted_option.id == "artwork"
         assert app.session.artwork_download and "Download missing" in str(
             menu.actions.highlighted_option.prompt
         )
         app.session.offline = True
-        assert not any(
-            key in {"setting:account", "setting:artwork_bundles"}
-            for key, _, _ in destinations(app.session)
-        )
+        assert {
+            "setting:language",
+            "setting:theme",
+            "setting:icons",
+            "setting:artwork_bundles",
+            "setting:account",
+            "setting:reference",
+        } <= {key for key, _, _ in destinations(app.session)}
         api.file_states.assert_not_called()
         api.snapshots.assert_not_called()
 

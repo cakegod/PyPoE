@@ -19,7 +19,7 @@ from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
 from PyPoE.tui.wiki_updates import WikiTask
 
-from . import rendered_color, toggle_setting
+from . import pick_setting, rendered_color, toggle_setting
 
 
 def screen_text(app):
@@ -65,8 +65,7 @@ async def test_first_run_palette_and_settings(tmp_path):
         await pilot.press("escape", *"settings", "enter")
         menu = app.screen
         assert isinstance(menu, Manage)
-        menu.actions.highlighted = menu.actions.get_option_index("theme")
-        await pilot.press("enter")
+        await pick_setting(app, pilot, "theme", "contrast")
         assert "Unsaved changes" in screen_text(app) and not path.exists()
         await pilot.press("end", "enter")
         assert not session.changed_preferences()
@@ -385,23 +384,17 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
             await pilot.press(*"settings", "enter")
             menu = app.screen
             assert isinstance(menu, Manage)
-            rows = [menu.actions.render_line(i).text for i in range(4)]
-            assert (
-                len(
-                    {
-                        row.index(value)
-                        for row, value in zip(
-                            rows,
-                            ("English", "Off", "Signed out", "Nerd Font"),
-                            strict=True,
-                        )
-                    }
-                )
-                == 1
-            )
-            assert all(icon("open") not in row for row in rows)
-            menu.actions.highlighted = menu.actions.get_option_index("icons")
-            await pilot.press("enter")
+            lines = screen_text(app).splitlines()
+            positions = set()
+            for key, label in menu.labels.items():
+                value = menu.setting_value(key)
+                line = next(line for line in lines if label in line and value in line)
+                positions.add(line.index(value))
+            assert len(positions) == 1
+            assert all(icon("open") not in line for line in lines if any(
+                label in line for label in menu.labels.values()
+            ))
+            await pick_setting(app, pilot, "icons", "unicode")
             assert "Unicode" in screen_text(app) and not any(
                 ord(c) >= 0xF0000 for c in screen_text(app)
             )
@@ -615,7 +608,9 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
     assert explicit.icons == "unicode" and not hasattr(explicit, "load_cards")
     explicit.theme = "contrast"
     explicit.persist(only={"theme"})
-    assert "language = Broken" in profile.read_text() and "folder1 = absent" in profile.read_text()
+    saved = profile.read_text()
+    assert "language = Broken" in saved and "ggpk_path = absent" in saved
+    assert "folder1" not in saved
 
     session = Session(profile, offline=True)
     session.discover()
@@ -852,21 +847,23 @@ async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tm
         await pilot.press("f2")
         menu = app.screen
         assert isinstance(menu, Manage)
-        menu.actions.highlighted = menu.actions.get_option_index("icons")
-        await pilot.press("enter", "enter")
+        await pick_setting(app, pilot, "icons", "minimal")
         assert "Minimal" in screen_text(app)
         assert icon("gem") == icon("unrecognized") == " "
         assert icon("on") == "☑" and icon("warning") == "!"
         await pilot.press("end", "enter")
+        await pilot.pause()
         assert app.home.render_line(0).text[2:5] == "   "
         assert "Enter Open" in screen_text(app)
         await pilot.press("f2")
+        await pilot.pause()
         menu = app.screen
         assert isinstance(menu, Manage)
-        menu.actions.highlighted = menu.actions.get_option_index("icons")
+        menu.actions.restore("icons")
         await pilot.press("enter")
+        await pilot.pause()
         assert "Nerd Font" in screen_text(app)
-        await pilot.press("escape")
+        await pilot.press("escape", "escape")
         assert app.session.icons == "minimal"
     restored = Session(path)
     restored.discover()
@@ -991,6 +988,12 @@ async def test_remembered_account_restores_once_without_blocking_navigation(monk
             await pilot.pause()
             assert "Signing in to PoE2Wiki" in screen_text(app)
             await pilot.press(*"login", "enter")
+            await pilot.pause()
+            menu = app.screen
+            assert isinstance(menu, Manage) and menu.settings
+            assert menu.actions.highlighted_option.id == "account"
+            await pilot.press("enter")
+            await pilot.pause()
             assert isinstance(app.screen, ReaderSetup)
             assert "Restoring saved" in screen_text(app) and not app.screen.actions.display
         finally:
@@ -1157,3 +1160,168 @@ async def test_settings_only_offers_credentials_for_the_active_site(monkeypatch)
         await app.workers.wait_for_complete()
         assert logins == [("PYPOE1@Read", "PYPOE1-secret", 1)]
         assert session.reader and session.reader.game == 1
+
+
+@pytest.mark.parametrize(
+    ("query", "key"),
+    [
+        ("language", "language"),
+        ("high contrast", "theme"),
+        ("icons", "icons"),
+        ("game bundles", "artwork_bundles"),
+        ("wiki account", "account"),
+        ("cli reference", "reference"),
+    ],
+)
+async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(tmp_path, query, key):
+    app = Shell(session=Session(tmp_path / "preferences.conf", offline=True))
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*query, "enter")
+        await pilot.pause()
+        menu = app.screen
+        assert isinstance(menu, Manage) and menu.settings
+        assert menu.actions.highlighted_option.id == key
+        assert menu.actions.has_focus
+
+
+async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path):
+    from PyPoE.support.settings import PREFERENCE_KEYS, SETTING_LABELS
+    from PyPoE.tui.choices import ActionMenu
+    from PyPoE.tui.chrome import CommandLabel, NavigationLabel, semantic_color
+
+    session = Session(tmp_path / "preferences.conf", offline=True)
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*"settings", "enter")
+        await pilot.pause()
+        menu = app.screen
+        assert isinstance(menu, Manage) and menu.settings
+        assert [o.id for o in menu.actions.options if o.id] == [
+            "language",
+            "theme",
+            "icons",
+            "artwork_bundles",
+            "account",
+            "reference",
+        ]
+        for key in PREFERENCE_KEYS:
+            prompt = menu.actions.get_option(key).prompt
+            assert isinstance(prompt, NavigationLabel) and not isinstance(prompt, CommandLabel)
+        for key in ("account", "reference"):
+            assert isinstance(menu.actions.get_option(key).prompt, CommandLabel)
+        lines = screen_text(app).splitlines()
+        bundles = next(i for i, line in enumerate(lines) if "Game bundles" in line)
+        account = next(i for i, line in enumerate(lines) if "Wiki account" in line)
+        assert account > bundles and any("───" in line for line in lines[bundles + 1 : account])
+        assert "Unavailable offline" in lines[account]
+        assert "Commands and examples" in screen_text(app)
+        for key in PREFERENCE_KEYS:
+            menu.actions.restore(key)
+            await pilot.press("enter")
+            await pilot.pause()
+            picker = app.screen
+            assert isinstance(picker, ActionMenu)
+            assert picker.heading == SETTING_LABELS[key] and picker.kind == key
+            assert "Enter Select" in str(picker.row_actions.content)
+            options = [o.id for o in picker.actions.options if o.id]
+            kinds = {picker.choice_kind(option) for option in options}
+            assert len({semantic_color(kind) for kind in kinds}) == 1
+            assert len({icon(kind) for kind in kinds}) == 1
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is menu
+        menu.actions.restore("account")
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.screen is menu
+        assert "unavailable offline" in str(menu.message.content).lower()
+        assert not menu.edited_settings()
+        await pick_setting(app, pilot, "artwork_bundles", "download")
+        assert session.artwork_download and "Unsaved changes" in screen_text(app)
+        await pick_setting(app, pilot, "artwork_bundles", "local")
+        assert not session.artwork_download and not menu.edited_settings()
+        assert "Unsaved changes" not in screen_text(app)
+        await pilot.press("f1")
+        await pilot.pause()
+        help_view = app.screen
+        assert isinstance(help_view, Readout)
+        assert "apply immediately" in str(help_view.data)
+        assert "Esc restores the saved values" in str(help_view.data)
+
+
+async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired(tmp_path):
+    from PyPoE.support.settings import PREFERENCE_KEYS, Settings
+
+    profile = tmp_path / "preferences.conf"
+    data = tmp_path / "data"
+    (data / "Data" / "Balance").mkdir(parents=True)
+    profile.write_text(
+        f"[Config]\nlanguage = Broken\ntheme = broken\nicons = broken\n"
+        f"artwork_bundles = broken\npoe2_data_dir = {data}\n",
+        encoding="utf-8",
+    )
+    session = Session(profile, offline=True)
+    session.discover()
+    assert session.source.root == data.resolve()
+    assert session.source.language == "English"
+    assert session.theme == "wraeclast" and session.icons == "nerd"
+    assert not session.artwork_download
+    assert session.repair_settings == set(PREFERENCE_KEYS)
+    assert "Invalid saved language" in session.warning
+    assert "High contrast" in session.warning and "Game bundles" in session.warning
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press("f2")
+        await pilot.pause()
+        menu = app.screen
+        assert isinstance(menu, Manage)
+        assert menu.edited_settings() == set(PREFERENCE_KEYS)
+        assert "Unsaved changes" in screen_text(app)
+        assert "Saved preferences need repair" in screen_text(app)
+        await pick_setting(app, pilot, "theme", "contrast")
+        assert session.theme == "contrast"
+        assert session.repair_settings == set(PREFERENCE_KEYS)
+        assert "Saved preferences need repair" in screen_text(app)
+        await pick_setting(app, pilot, "theme", "wraeclast")
+        assert session.theme == "wraeclast"
+        assert session.repair_settings == set(PREFERENCE_KEYS)
+        assert menu.edited_settings() == set(PREFERENCE_KEYS)
+        await pilot.press("end", "enter")
+        await pilot.pause()
+        assert app.screen is not menu
+        assert not session.repair_settings and not session.warning
+    saved = Settings()
+    saved.load(profile)
+    assert saved.get("language") == "English" and saved.get("theme") == "wraeclast"
+    assert saved.get("icons") == "nerd" and saved.get("artwork_bundles") == "local"
+    restored = Session(profile, offline=True)
+    restored.discover()
+    assert not restored.repair_settings and not restored.warning
+    assert restored.source.root == data.resolve()
+
+
+async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path):
+    from PyPoE.tui.controls import Confirm
+
+    path = tmp_path / "preferences.conf"
+    app = Shell(session=Session(path))
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press("f2")
+        await pilot.pause()
+        menu = app.screen
+        assert isinstance(menu, Manage)
+        await pick_setting(app, pilot, "theme", "contrast")
+        assert menu.edited_settings() == {"theme"} and menu.unsaved_marks
+        await pilot.press("ctrl+q")
+        await pilot.pause()
+        dialog = app.screen
+        assert isinstance(dialog, Confirm) and dialog.actions.highlighted == 0
+        assert "Unsaved preference changes." in dialog.message
+        assert "Quit PyPoE?" in screen_text(app)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.screen is menu and app.is_running
+        assert menu.edited_settings() == {"theme"} and not path.exists()
+        await pilot.press("end", "enter")
+        await pilot.pause()
+        assert app.screen is not menu and path.exists()

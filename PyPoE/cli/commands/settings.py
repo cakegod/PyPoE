@@ -4,7 +4,7 @@ import argparse
 import os
 import shlex
 
-from PyPoE.support.settings import SETTINGS, config, validate
+from PyPoE.support.settings import SETTINGS, config
 
 
 def add_config(commands: argparse._SubParsersAction) -> None:
@@ -39,7 +39,7 @@ def add_config(commands: argparse._SubParsersAction) -> None:
         if name == "set":
             task.add_argument("value", metavar="VALUE", help="New value")
             task.epilog += "\n\nAccepted values:\n" + "\n".join(
-                f"  {key}: {', '.join(setting.choices) or 'Existing folder'}"
+                f"  {key}: {', '.join(setting.choices) or ('Free text' if setting.kind == 'text' else 'Existing folder')}"
                 for key, setting in SETTINGS.items()
             )
 
@@ -67,8 +67,7 @@ def _get(args: argparse.Namespace) -> None:
 
 
 def _set(args: argparse.Namespace) -> None:
-    value = validate(args.key, args.value)
-    config.option[args.key] = value
+    value = config.set(args.key, args.value)
     config.save()
     print(f"Saved {args.key} = {value}")
 
@@ -77,6 +76,6 @@ def _unset(args: argparse.Namespace) -> None:
     if args.key not in config.option:
         print(f"{args.key} already uses its default.")
         return
-    del config.option[args.key]
+    config.unset(args.key)
     config.save()
     print(f"Restored {args.key} to {config.get(args.key) or '(auto)'}.")

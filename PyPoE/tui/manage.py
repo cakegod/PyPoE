@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import shlex
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING
 
 from textual.app import ComposeResult
@@ -17,11 +18,11 @@ from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
-from PyPoE.support.settings import LANGUAGES
+from PyPoE.support.settings import LANGUAGES, PREFERENCE_KEYS, SETTING_LABELS
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import HeaderLine, navigation_label
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, command_option
-from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
+from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.preview import _literal
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
@@ -31,17 +32,26 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
-def settings_rows(offline: bool) -> list[tuple[str, str, str]]:
+PREFERENCES = (
+    ("language", SETTING_LABELS["language"], "settings language locale translation"),
+    ("theme", SETTING_LABELS["theme"], "settings appearance theme colors contrast"),
+    ("icons", SETTING_LABELS["icons"], "settings unicode font symbols"),
+    (
+        "artwork_bundles",
+        SETTING_LABELS["artwork_bundles"],
+        "settings artwork downloads local cdn",
+    ),
+)
+ACTIONS = (
+    ("account", "Wiki account", "settings bot login credentials sign in"),
+    ("reference", "CLI reference", "help guide commands manual"),
+)
+ACTION_KEYS = tuple(key for key, _, _ in ACTIONS)
+
+
+def settings_rows() -> list[tuple[str, str, str]]:
     """The settings menu and Home index share labels, order and availability."""
-    rows = [
-        ("language", "Language", "settings"),
-        ("theme", "High contrast", "settings appearance theme colors contrast"),
-        ("account", "Wiki account", "settings bot login credentials sign in"),
-        ("icons", "Icons", "settings unicode font symbols"),
-        ("artwork_bundles", "Game bundles", "settings artwork downloads local cdn"),
-        ("reference", "CLI reference", "help guide commands manual"),
-    ]
-    return [row for row in rows if not offline or row[0] not in {"account", "artwork_bundles"}]
+    return [*PREFERENCES, *ACTIONS]
 
 
 class Manage(ModalScreen[None]):
@@ -54,6 +64,7 @@ class Manage(ModalScreen[None]):
     DEFAULT_CSS = """
     Manage #summary { height: auto; max-height: 5; }
     Manage.compact #summary { max-height: 2; }
+    Manage #status { max-height: 5; }
     Manage.compact #status { max-height: 2; }
     Manage.confirming #summary { height: 1fr; max-height: 100%; }
     Manage #summary:focus { border-left: solid $accent; }
@@ -69,11 +80,16 @@ class Manage(ModalScreen[None]):
         super().__init__()
         self.settings = settings
         if settings:
-            self.help_text = "Changes are previewed until you choose Save changes."
+            self.help_text = (
+                "Choose a preference to preview it. Save changes stores every pending preference; "
+                "Esc restores the saved values. Wiki account actions apply immediately and are not "
+                "part of Save changes; signing out lasts for this session. Game bundles controls "
+                "whether artwork checks may download missing files from the PoE 2 CDN. "
+                "CLI reference is read-only."
+            )
         self.mode = "menu"
         self.pending = ""
         self.saved = False
-        self.repair_language = False
         self.save_error = ""
 
     def compose(self) -> ComposeResult:
@@ -105,12 +121,11 @@ class Manage(ModalScreen[None]):
         self.session = self.app.session
         self.original_source = self.session.source
         self.original_settings = self.session.settings()
-        if self.settings and not self.session.offline:
-            self.help_text += (
-                " Game bundles controls whether artwork checks may download missing files from the PoE 2 CDN. "
-                "Wiki account changes take effect immediately."
-            )
-        warning = self.session.language_warning if self.settings else self.session.source_warning
+        warning = (
+            self.session.settings_repair_warning
+            if self.settings
+            else self.session.source_warning
+        )
         if warning.startswith("No game data found."):
             warning = ""  # The folder action is already the first option.
         self.refresh_menu(warning, "warning")
@@ -121,24 +136,24 @@ class Manage(ModalScreen[None]):
             self.watch(self.app, "restoring_reader", self.update_account, init=False)
 
     def edited_settings(self) -> set[str]:
+        settings = self.session.settings()
         changed = {
-            key
-            for key, value in self.session.settings().items()
-            if value != self.original_settings[key]
+            key for key, value in settings.items() if value != self.original_settings[key]
         }
-        if self.repair_language:
-            changed.add("language")
+        changed.update(self.session.repair_settings.intersection(settings))
         return changed
 
     def update_account(self) -> None:
         self.actions.replace_option_prompt("account", self.setting_label("account"))
 
-    def setting_label(self, key: str):
+    def setting_value(self, key: str) -> str:
         reader = self.session.reader
-        value = {
+        return {
             "language": self.session.source.language,
             "theme": "On" if self.session.theme == "contrast" else "Off",
-            "account": reader.user
+            "account": "Unavailable offline"
+            if self.session.offline
+            else reader.user
             if reader
             else "Signing in…"
             if self.app.restoring_reader
@@ -147,7 +162,13 @@ class Manage(ModalScreen[None]):
             "artwork_bundles": self.session.artwork_bundle_label,
             "reference": "Commands and examples",
         }[key]
-        return navigation_label(key, self.labels[key].ljust(self.column), plain_text(value))
+
+    def setting_label(self, key: str):
+        value = plain_text(self.setting_value(key))
+        title = self.labels[key].ljust(self.column)
+        if key in ACTION_KEYS:
+            return CommandLabel(key, title, hint=value)
+        return navigation_label(key, title, value)
 
     def action_help(self) -> None:
         if self.mode not in {"busy", "download"}:
@@ -170,14 +191,29 @@ class Manage(ModalScreen[None]):
             self.summary.display = False
             self.actions.border_title = info
 
-            self.labels = {key: title for key, title, _ in settings_rows(self.session.offline)}
+            rows = settings_rows()
+            self.labels = {key: title for key, title, _ in rows}
             self.column = max(map(len, self.labels.values())) + 2
-            options = [Option(self.setting_label(key), id=key) for key in self.labels]
+            options = [
+                Option(self.setting_label(key), id=key) for key, _, _ in PREFERENCES
+            ]
+            options.append(None)
+            options.extend(
+                Option(self.setting_label(key), id=key) for key, _, _ in ACTIONS
+            )
             if dirty:
                 options.append(None)
-                options.append(command_option("save", "Save changes"))
+                options.append(
+                    Option(
+                        CommandLabel("save", "Save changes".ljust(self.column)),
+                        id="save",
+                    )
+                )
             back = "Esc Discard changes" if dirty else "Esc Back"
-            self.keys.update(f"↑↓ Move  {back}  F1 Help")
+            self.keys.update(f"↑↓ Move  {back}  {GLOBAL_KEYS}")
+            if not message:
+                message = self.session.settings_repair_warning
+                kind = "warning" if message else kind
         else:
             self.summary.display = True
             self.actions.border_title = "Builds and actions"
@@ -263,12 +299,7 @@ class Manage(ModalScreen[None]):
             self.row_actions.update("" if self.summary.has_focus else "Enter Select")
             return
         option = self.actions.highlighted_option
-        verb = {
-            "language": "Change",
-            "theme": "Toggle",
-            "icons": "Change",
-            "artwork_bundles": "Toggle",
-        }.get(option.id if option else None, "Open")
+        verb = "Change" if option and option.id in PREFERENCE_KEYS else "Open"
         self.row_actions.update(f"Enter {verb}")
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
@@ -316,31 +347,8 @@ class Manage(ModalScreen[None]):
                     self.app.push_screen(CLIReference())
                 elif action == "account":
                     self.open_account()
-                elif action == "artwork_bundles":
-                    self.session.artwork_download = not self.session.artwork_download
-                    self.refresh_menu(selected=action)
-                elif action == "language":
-                    rows = [
-                        (lang, lang + (" · Current" if lang == source.language else ""), "")
-                        for lang in LANGUAGES
-                    ]
-                    self.app.push_screen(
-                        ActionMenu("Language", rows, kind="language", initial=source.language),
-                        self.set_language,
-                    )
-                elif action == "icons":
-                    styles = list(ICON_STYLES)
-                    self.session.icons = styles[
-                        (styles.index(self.session.icons) + 1) % len(styles)
-                    ]
-                    self.header.refresh_icon()
-                    self.refresh_menu(selected=action)
-                elif action == "theme":
-                    self.app.theme = self.session.theme = (
-                        "contrast" if self.session.theme == "wraeclast" else "wraeclast"
-                    )
-                    self.header.refresh_icon()
-                    self.refresh_menu(selected=action)
+                elif action in PREFERENCE_KEYS:
+                    self.open_choice(action)
             elif action.startswith("cache"):
                 self.session.select(str(self.roots[event.option_index]))
                 self.dismiss()
@@ -515,29 +523,79 @@ class Manage(ModalScreen[None]):
         )
 
     def locate(self, key: str) -> None:
-        """Home shortcuts may open a picker, never toggle a setting."""
+        """Home shortcuts land on the same Settings row everywhere."""
         self.actions.restore(key)
-        if key in {"language", "account"}:
-            self.actions.action_select()
 
-    def set_language(self, language: str | None) -> None:
-        if language:
-            self.repair_language = bool(self.session.language_warning)
-            self.session.source = replace(self.session.source, language=language)
-            self.refresh_menu(selected="language")
+    def open_choice(self, key: str) -> None:
+        current, options = {
+            "language": (
+                self.session.source.language,
+                [(language, language) for language in LANGUAGES],
+            ),
+            "theme": (
+                self.session.theme,
+                [("wraeclast", "Off"), ("contrast", "On")],
+            ),
+            "icons": (
+                self.session.icons,
+                [(value, label) for value, label in ICON_STYLES.items()],
+            ),
+            "artwork_bundles": (
+                "download" if self.session.artwork_download else "local",
+                [
+                    ("local", "Local bundles only"),
+                    ("download", "Download missing bundles"),
+                ],
+            ),
+        }[key]
+        rows = [
+            (value, label + (" · Current" if value == current else ""), "")
+            for value, label in options
+        ]
+        self.app.push_screen(
+            ActionMenu(self.labels[key], rows, kind=key, initial=current),
+            partial(self.set_choice, key),
+        )
+
+    def set_choice(self, key: str, choice: str | None) -> None:
+        if not choice:
+            return
+        if key == "language":
+            self.session.source = replace(self.session.source, language=choice)
+        elif key == "theme":
+            self.app.theme = self.session.theme = choice
+            self.header.refresh_icon()
+        elif key == "icons":
+            self.session.icons = choice
+            self.header.refresh_icon()
+        elif key == "artwork_bundles":
+            self.session.artwork_download = choice == "download"
+        self.refresh_menu(selected=key)
 
     def open_account(self) -> None:
-        if self.is_active and self.settings and not self.session.offline:
-            self.actions.highlighted = self.actions.get_option_index("account")
-            self.app.push_screen(ReaderSetup(), self.account_changed)
+        if not (self.is_active and self.settings):
+            return
+        self.actions.highlighted = self.actions.get_option_index("account")
+        if self.session.offline:
+            self.message.show("Wiki account setup is unavailable offline.", "warning")
+            return
+        self.app.push_screen(ReaderSetup(), self.account_changed)
 
     def account_changed(self, changed: bool | None) -> None:
         if changed:
             reader = self.session.reader
             message = (
-                f"Signed in as {reader.user}" if reader else "Signed out. Reading anonymously."
+                f"Signed in as {reader.user} · account applies immediately"
+                if reader
+                else "Signed out for this session · account applies immediately"
             )
             self.refresh_menu(message, "success", selected="account")
+
+    @property
+    def unsaved_marks(self) -> str:
+        if self.settings and self.mode == "menu" and self.edited_settings():
+            return "Unsaved preference changes."
+        return ""
 
     def action_save(self) -> None:
         if self.settings and self.mode == "menu":
@@ -548,7 +606,9 @@ class Manage(ModalScreen[None]):
             except (ValueError, RuntimeError, OSError) as exc:
                 self.save_error = plain_text(str(exc))
                 self.message.show("Save failed. Your changes are still here.", "error")
-                self.keys.update("↑↓ Move  Esc Discard changes  F1 Details")
+                self.keys.update(
+                    f"↑↓ Move  Esc Discard changes  F1 Details  {GLOBAL_KEYS}"
+                )
                 self.actions.restore("save")
                 self.update_row_actions()
 

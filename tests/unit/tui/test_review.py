@@ -1,6 +1,7 @@
 """Reopen local comparisons without trusting saved data or losing the user's place."""
 
 import asyncio
+import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -67,6 +68,104 @@ def shell(tmp_path, monkeypatch):
     session = Session(tmp_path / "test.ini", offline=True)
     session.source = Source(2, tmp_path.resolve(), BUILD)
     return Shell(session=session, runner=unexpected)
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warning(
+    shell, tmp_path, confirmed
+):
+    from PIL import Image
+
+    from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.artwork import write_plan
+
+    folder = comparison(tmp_path, topics=["items"], count=1)
+    name = "Resin inventory icon.png"
+    state = "pixel_mismatch" if confirmed else "different"
+    image = {
+        "name": name,
+        "status": state,
+        "owners": ["Resin"],
+        "sources": [["Art/Resin.dds", "inventory_icon"]],
+    }
+    art = folder / "artwork"
+    for subdir, prefix, color in [(art, "", "red"), (art / "wiki", "wiki_", "green")]:
+        if prefix and not confirmed:
+            continue
+        path = subdir / "images" / name
+        path.parent.mkdir(parents=True)
+        Image.new("RGB", (108, 108), color).save(path)
+        image[prefix + "sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        image["remote_sha1" if prefix else "sha1"] = hashlib.sha1(
+            path.read_bytes(), usedforsecurity=False
+        ).hexdigest()
+    digest = write_plan(art, {"format": 1, "build": BUILD, "wiki": POE2.api, "files": [image]})
+    report = json.loads((folder / "report.json").read_text())
+    report.update(
+        artwork={"plan_sha256": digest},
+        counts={"items": {"review": 1, "current": 1}, "artwork": {"review": 1}},
+    )
+    (folder / "report.json").write_text(json.dumps(report))
+    (folder / "coverage.jsonl").write_text(
+        json.dumps(
+            {
+                "title": "Resin",
+                "topic": "items",
+                "status": "current",
+                "class_id": "StackableCurrency",
+            }
+        )
+    )
+    (folder / "todos.jsonl").write_text(
+        "\n".join(
+            map(
+                json.dumps,
+                [
+                    {
+                        "title": "Resin",
+                        "topic": "items",
+                        "status": "review",
+                        "reason": "No matching QuestItems.dat64 record",
+                    },
+                    {
+                        "title": "File:" + name,
+                        "topic": "artwork",
+                        "status": "review",
+                        "reason": "The image pixels differ",
+                        "reason_code": state,
+                    },
+                ],
+            )
+        )
+    )
+    review = Review.read(folder)
+    assert review.completed
+    screen = ReviewScreen(review, 0, history=True)
+
+    def visible():
+        return "\n".join(s.text for s in shell.screen._compositor.render_strips())
+
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press(*"Resin")
+        await pilot.pause()
+        assert ("Art differs" if confirmed else "Check art") in visible()
+        assert "Text OK" in visible() and "StackableCurrency" in visible()
+        assert "Preview artwork" in visible()
+        assert not screen.bulk_rows()
+        screen.results.focus()
+        await pilot.press("enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(shell.screen, Readout)
+        assert "Client · " + name in visible()
+        assert ("Wiki · " + name in visible()) == confirmed
+        await pilot.press("escape")
+        screen.switch("warnings")
+        await pilot.pause()
+        assert "Quest data" in visible()
+        assert name in visible()
 
 
 async def test_compare_options_are_on_the_task_form(shell):

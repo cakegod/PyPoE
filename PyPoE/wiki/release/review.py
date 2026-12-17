@@ -204,7 +204,9 @@ class Review:
     current: set[tuple[str, str]] = field(default_factory=set)
     verified_files: dict[str, str] = field(default_factory=dict)
     references: list[Decision] = field(default_factory=list)
+    matched: list[Decision] = field(default_factory=list)
     images: dict[str, dict] = field(default_factory=dict)
+    article_images: dict[str, list[str]] = field(default_factory=dict)
     image_folder: Path | None = None
 
     def load_artwork(self, folder: Path, *, saved: bool = False) -> None:
@@ -234,6 +236,7 @@ class Review:
                     Decision(str(title), "review", path, 0, "artwork", b"", outcome=str(message))
                 )
         known = {d.title for d in self.problems + self.changes}
+        articles = not saved and self.report.get("topics") != ["artwork"]
         for row in plan["files"]:
             name = file_name(row["name"])
             title = "File:" + name
@@ -243,6 +246,8 @@ class Review:
                 or not isinstance(row["status"], str)
                 or not isinstance(row["owners"], list)
                 or not all(isinstance(owner, str) for owner in row["owners"])
+                or not isinstance(row.get("targets", []), list)
+                or any(owner not in row["owners"] for owner in row.get("targets", []))
                 or not all(
                     isinstance(source, list)
                     and len(source) in (2, 3)
@@ -252,6 +257,12 @@ class Review:
             ):
                 raise ValueError(f"Invalid or repeated artwork entry for {name}.")
             self.images[title] = row
+            if articles:
+                # Transcluded links alone do not identify an article's client icon.
+                if row["sources"]:
+                    for target in row.get("targets", row["owners"]):
+                        self.article_images.setdefault(target, []).append(title)
+                continue
             if title not in known:
                 state = row["status"]
                 # Older checks recorded a failed pixel comparison as 'present'.
@@ -301,12 +312,35 @@ class Review:
                     )
                 )
 
+    def artwork_for(self, entry: Decision) -> list[dict]:
+        if entry.topic == "artwork" and entry.title in self.images:
+            return [self.images[entry.title]]
+        if entry.status == "current" and entry.path.name == "coverage.jsonl":
+            return [self.images[t] for t in self.article_images.get(entry.title, ())]
+        return []
+
     def detail(self, entry: Decision) -> str:
         text = entry.detail(summarize=True)
+        if entry in self.matched:
+            text = "Article text matches the game data.\n" + text.removeprefix("current\n")
+            images = self.artwork_for(entry)
+            if not images:
+                text += "\n\nNo verified artwork comparison for this article."
+            for image in images:
+                state = {
+                    "pixel_mismatch": "Pixels differ. Check the client preview before replacing the wiki image.",
+                    "different": "File hashes differ. Compare the client preview with the original wiki PNG.",
+                    "identical": "Exact file match.",
+                    "pixel_match": "The pixels match.",
+                    "present": "File exists. Pixels were not checked.",
+                }.get(image["status"], image.get("error") or "Artwork not verified.")
+                text += f"\n\nFile:{image['name']}\n{state}"
+                if saved := image.get("saved_at"):
+                    text += f"\nSaved artwork check · {saved}"
         if row := self.images.get(entry.title):
             text += "\n" + "\n".join(
                 [
-                    *(f"Article · {owner}" for owner in row["owners"]),
+                    *(f"Article · {owner}" for owner in row.get("targets", row["owners"])),
                     *(
                         f"{role.replace('_', ' ').capitalize()} · {path}"
                         for path, role, *_ in row["sources"]
@@ -316,8 +350,28 @@ class Review:
         return text.strip()
 
     def pictures(self, entry: Decision) -> list[tuple[Path, dict]]:
-        if row := self.images.get(entry.title):
-            return [(self.image_folder, row)] if self.image_folder and row.get("sha256") else []
+        if self.image_folder and (rows := self.artwork_for(entry)):
+            pictures = []
+            for row in rows:
+                if not row.get("sha256") or (
+                    row["status"] == "identical"
+                    and not (self.image_folder / "images" / row["name"]).is_file()
+                ):
+                    continue
+                pictures.append((self.image_folder, row))
+                if row.get("wiki_sha256"):
+                    pictures.append(
+                        (
+                            self.image_folder / "wiki",
+                            {
+                                "name": row["name"],
+                                "sha256": row["wiki_sha256"],
+                                "sha1": row["remote_sha1"],
+                                "original": True,
+                            },
+                        )
+                    )
+            return pictures
         folder = self.directory / "artwork"
         return [
             (folder, {"name": file.name, "sha256": file.sha256, "sha1": file.sha1})
@@ -607,20 +661,25 @@ class Review:
             review.changes = [entry for entry, _ in review._records("plan.jsonl")]
         if mode in ("publish", "verify") and review.report:
             review._coverage()
+        counts = review.report.get("counts", {})
         if mode == "preview" and (
-            count := review.report.get("counts", {}).get("items", {}).get("historical")
-        ):
-            review.references.extend(
-                entry
-                for entry, _ in review._records("coverage.jsonl")
-                if entry.topic == "items" and entry.status == "historical"
+            counts.get("items", {}).get("historical")
+            or (
+                any(counts.get(t, {}).get("current") for t in ARTICLE_TOPICS)
+                and (directory / "coverage.jsonl").is_file()
             )
-            if len(review.references) != count:
+        ):
+            for entry, _ in review._records("coverage.jsonl"):
+                if entry.topic == "items" and entry.status == "historical":
+                    review.references.append(entry)
+                elif entry.topic in ARTICLE_TOPICS and entry.status == "current":
+                    review.matched.append(entry)
+            if len(review.references) != counts.get("items", {}).get("historical", 0):
                 review.errors.append("Historical item checks do not match the report.")
         if (
             mode == "preview"
-            and review.report.get("topics") == ["artwork"]
-            and "artwork" in review.report
+            and isinstance(art := review.report.get("artwork"), dict)
+            and (art.get("plan_sha256") or review.report.get("topics") == ["artwork"])
         ):
             try:
                 review.load_artwork(directory / "artwork")

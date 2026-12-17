@@ -553,7 +553,11 @@ class WikiAPI:
         data = bytearray()
         try:
             with self.session.get(
-                url, timeout=(10, 20), allow_redirects=False, stream=True
+                url,
+                timeout=(10, 20),
+                allow_redirects=False,
+                stream=True,
+                headers={"Accept": "image/png", "Cache-Control": "no-transform"},
             ) as response:
                 if response.status_code != 200:
                     raise ValueError("Wiki image download failed")

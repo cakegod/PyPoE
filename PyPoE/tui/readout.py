@@ -6,7 +6,9 @@ from pathlib import Path
 
 from rich.text import Text
 from textual.app import ComposeResult
+from textual.containers import Horizontal
 from textual.screen import ModalScreen
+from textual.widget import Widget
 from textual.widgets import Static
 
 from PyPoE.tui.chrome import HeaderLine, semantic_color
@@ -54,11 +56,20 @@ class Readout(ModalScreen[None]):
         self.heading_bar = HeaderLine(plain_text(self.heading), self.outcome or self.kind)
         yield self.heading_bar
         self.content_text = Static(markup=False)
-        children = []
+        children: list[Widget] = []
         if self.pictures:
             from PyPoE.tui.picture import Picture
 
-            children.extend(Picture(folder, row) for folder, row in self.pictures)
+            for folder, row in self.pictures:
+                picture = Picture(folder, row)
+                if row.get("original") and children:
+                    client = children.pop()
+                    client.styles.width = picture.styles.width = "1fr"
+                    pair = Horizontal(client, picture)
+                    pair.styles.height = "auto"
+                    children.append(pair)
+                else:
+                    children.append(picture)
         self.panel = Document(*children, self.content_text, id="messages")
         yield self.panel
         self.keys = KeyBar(id="keys")

@@ -57,7 +57,8 @@ class Picture(Static):
                 _picture, self.folder, self.row, bool(widget), 24
             )
             name = plain_text(self.row["name"])
-            label = f"{name} · {width} x {height}"
+            source = "Wiki" if self.row.get("original") else "Client"
+            label = f"{source} · {name} · {width} x {height}"
             if widget:
                 self.update("")
                 picture = widget(image)

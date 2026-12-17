@@ -127,7 +127,11 @@ class Comparison:
                 raise ValueError(f"Choose a non-blank wiki {label}.")
         if self.titles and topics & {"data", "todos"}:
             raise ValueError("Choose an article topic with --page.")
-        if (self.drafts or self.mappings or self.check_existing) and topics != {"artwork"}:
+        if self.check_existing and not (
+            live and topics & (ARTWORK_TOPICS[self.game] | {"artwork"})
+        ):
+            raise ValueError("--check-existing requires a live comparison with artwork.")
+        if (self.drafts or self.mappings) and topics != {"artwork"}:
             raise ValueError("Choose --topic artwork for draft or mapped images.")
         if topics == {"artwork"} and (
             not live or not (self.titles or self.drafts or self.mappings)

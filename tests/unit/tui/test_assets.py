@@ -278,6 +278,24 @@ async def test_mark_all_label_reports_skipped_duplicate_artwork(editor, folder):
         assert {row.title for row in screen.chosen} == {"File:Extra1.png", "File:Extra2.png"}
 
 
+def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder):
+    from PyPoE.wiki.artwork import read_image
+    from PyPoE.wiki.release.review import Review
+
+    path = folder / "plan.json"
+    plan = json.loads(path.read_text())
+    plan["files"][-1].update(
+        status="present", error="Pixels not compared: Wiki image changed during comparison"
+    )
+    path.write_text(json.dumps(plan))
+    review = Review(folder)
+    review.load_artwork(folder, saved=True)
+    [issue] = review.problems
+    assert not issue.selectable and issue.title == "File:Gem.png"
+    assert "File hashes differ" in issue.detail() and "Pixels not compared" in issue.detail()
+    assert read_image(*review.pictures(issue)[0]) == (folder / "images/Gem.png").read_bytes()
+
+
 async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.picture import Picture

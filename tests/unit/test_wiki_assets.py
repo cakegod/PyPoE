@@ -123,12 +123,13 @@ def test_review_and_upload_only_missing_and_verify(plan):
     api, folder, rows = plan
     assert {name: r["status"] for name, r in rows.items()} == {
         "A.png": "missing",
-        "B.png": "present",
+        "B.png": "different",
         "C.png": "reserved",
         "D.png": "conflict",
         "Photo.jpg": "unmapped",
     }
     assert rows["A.png"]["dimensions"] == [3, 5]
+    assert "Pixels not compared" in rows["B.png"]["error"]
     assert "Other topic" in rows["A.png"]["owners"]
     assert sorted(p.name for p in (folder / "images").iterdir()) == ["A.png", "B.png"]
     digest = rows["A.png"]["sha1"]

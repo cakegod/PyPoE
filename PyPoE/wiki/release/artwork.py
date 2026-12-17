@@ -234,11 +234,18 @@ class ReleaseArtwork:
             if row["status"] != "missing":
                 log.note(
                     "artwork",
-                    "current"
-                    if row["status"] in {"present", "identical", "pixel_match"}
+                    "present"
+                    if row["status"] == "present"
+                    else "current"
+                    if row["status"] in {"identical", "pixel_match"}
                     else "review",
                     title,
-                    row.get("error") or row["status"],
+                    row.get("error")
+                    or (
+                        "The client and wiki images have different pixels or dimensions."
+                        if row["status"] == "pixel_mismatch"
+                        else row["status"]
+                    ),
                 )
                 continue
             if match := existing.get(row["sha1"]):

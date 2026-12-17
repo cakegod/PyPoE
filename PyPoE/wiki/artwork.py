@@ -347,7 +347,9 @@ def _stage(
                 try:
                     matches = _compare_png(api, urls.get(name), remote, data)
                 except (OSError, ValueError, Image.DecompressionBombError) as exc:
-                    status = "present"
+                    # The files differ. A failed pixel check proves neither a match
+                    # nor a visual change and cannot authorize replacing the file.
+                    status = "different"
                     row["error"] = f"Pixels not compared: {exc}"
                 else:
                     status = "pixel_match" if matches else "pixel_mismatch"

@@ -254,6 +254,34 @@ class Review:
             self.images[title] = row
             if title not in known:
                 state = row["status"]
+                # Older checks recorded a failed pixel comparison as 'present'.
+                # The two hashes and the saved client PNG still carry the evidence.
+                if (
+                    state == "present"
+                    and row.get("sha1")
+                    and row.get("remote_sha1")
+                    and row["sha1"] != row["remote_sha1"]
+                ):
+                    self.problems.append(
+                        Decision(
+                            title,
+                            "review",
+                            path,
+                            0,
+                            "artwork",
+                            b"",
+                            summary="Different file hashes · Pixels unverified",
+                            outcome=warning_detail(
+                                {
+                                    "topic": "artwork",
+                                    "status": "review",
+                                    "reason": "File hashes differ. "
+                                    + (row.get("error") or "Pixels not compared."),
+                                }
+                            ),
+                        )
+                    )
+                    continue
                 self.references.append(
                     Decision(
                         title,
@@ -268,6 +296,7 @@ class Review:
                             "pixel_match": "Same pixels, different PNG encoding. No upload needed.",
                             "pixel_mismatch": "Pixels or dimensions differ. Existing image kept.",
                             "different": "File hashes differ. Pixels were not compared.",
+                            "present": "File exists. Pixels were not compared.",
                         }.get(state, row.get("error") or state.replace("_", " ").capitalize()),
                     )
                 )

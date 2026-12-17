@@ -159,6 +159,7 @@ _ROW_GLYPHS = {
     "verified": "success",
     "pending": "warning",
     "deferred": "pending",
+    "historical": "success",
     "skipped": "pending",
 }
 
@@ -402,6 +403,10 @@ class ReviewScreen(AppearanceScreen[None]):
             level = "success"
         else:
             info = ""
+        if retired := report.get("counts", {}).get("items", {}).get("historical"):
+            info += (
+                f"\n{retired:,} historical base items matched the client and their removal history."
+            )
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif isinstance(index := report.get("item_index"), dict) and index:

@@ -91,13 +91,17 @@ def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
     require_current(fields)
 
 
+class UnavailableItem(ValueError):
+    """The infobox explicitly rules out current-item edits."""
+
+
 def require_current(fields: Mapping[str, str]) -> None:
     if (
         fields.get("removal_version")
         or fields.get("release_version", "").casefold() == "unreleased"
         or fields.get("is_in_game", "true").casefold() not in {"true", "yes", "1"}
     ):
-        raise ValueError("Item is marked as historical or unavailable")
+        raise UnavailableItem("Item is marked as historical or unavailable")
 
 
 def _check_guided_fields(

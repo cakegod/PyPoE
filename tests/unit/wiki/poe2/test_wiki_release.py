@@ -2309,3 +2309,54 @@ def test_approval_preserves_canonical_json_and_rejects_changed_report_types(wiki
     (plan.parent / "report.json").write_text(json.dumps(review.report | {"completed": 1}))
     with pytest.raises(ValueError, match="report changed"):
         approve(review, review.changes)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("", ""),
+        ("1.2", "1.5"),
+        ("name=Bow", "name=Other"),
+        ("Metadata/Bow", "Metadata/Other"),
+        ("drop_enabled=false", "drop_enabled=true"),
+        ("removal_version=0.3.0", "removal_version=1.5.0"),
+        ("row|0.3.0", "row|0.2.0"),
+        ("* Drop disabled.", "Updated stats."),
+        ("* Drop disabled.", "<!--* Drop disabled.-->"),
+        ("* Drop disabled.", "<nowiki>\n* Drop disabled.\n</nowiki>"),
+        ("* Drop disabled.", "{{Note|\n* Drop disabled.\n}}"),
+        ("* Drop disabled.", "* Drop disabled.\n* Reintroduced."),
+        ("{{Version", "{{nobots}}\n{{Version"),
+        ("==Version history==", "<!-- ==Version history=="),
+    ],
+)
+def test_retired_base_requires_matching_mechanics_and_dated_removal(wiki, tmp_path, old, new):
+    draft = replace(BOW, text=BOW.text.replace("|class_id", "|name=Bow|class_id"))
+    wiki.inventory.pages["items"] = [draft]
+    page = (
+        draft.text[:-2]
+        + "|release_version=0.1.0|removal_version=0.3.0|drop_enabled=false}}\n==Version history==\n{{Version history table row|0.3.0|\n* Drop disabled.\n}}"
+    )
+    article = page.replace(old, new)
+    if new.startswith("<!-- =="):
+        article += "-->"
+    wiki.pages["Bow"] = Snapshot("Bow", 7, 8, article, "now")
+    assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    assert not plan.read_bytes() and not wiki.writes
+    row = json.loads(plan.with_name("coverage.jsonl").read_text())
+    if not old:
+        assert row["status"] == "historical"
+        assert "attack_speed" in row["checked_fields"] and "0.3.0" in row["reason"]
+        assert not plan.with_name("todos.jsonl").read_bytes()
+        review = Review.read(plan.parent)
+        assert not review.errors and not review.changes and not review.problems
+        [reference] = review.references
+        assert reference.status == "historical" and not reference.selectable
+        with pytest.raises(ValueError, match="historical"):
+            merge(draft, wiki.pages["Bow"])
+    else:
+        assert (
+            row["status"] == "review"
+            and json.loads(plan.with_name("todos.jsonl").read_text()) == row
+        )

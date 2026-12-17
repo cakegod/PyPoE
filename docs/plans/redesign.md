@@ -226,3 +226,23 @@ list of `(result.lines, result.formatted_values)` pairs was unchanged:
 Both base specifications and both patch variants also matched the original
 `json.dumps(spec.as_dict())` byte for byte, including field order. These
 measurements do not cover a full client export.
+
+## Cross-game wiki exports
+
+`PyPoE/wiki/model.py` defines `POE1` and `POE2`. Each client's `BaseParser`
+binds one adapter to the shared `WikiParser` session. Use the adapter for
+native column names and the client modules for joins, visibility rules and
+translations. Put selection and export loops in `PyPoE/wiki`, not in a second
+client implementation.
+
+- Template builders produce `Record` objects. `key` identifies the source;
+  `title` names an article. Set `file_label` only when the local name differs
+  (for example, maps omit the series from the filename). Data namespaces and
+  filename stems belong to `export/catalog.py`. Review issues and local-only
+  reasons travel with the record, not with the translated title.
+- Lua table builders project native rows before `schema.lua` writes a module.
+  They share the recursive writer, not the template argument encoder: table
+  numbers and booleans must retain their types. Both paths produce `Draft`s.
+- Run `pytest -q tests/unit/wiki/test_domain_model.py` when adding a paired
+  resource. It checks the catalog dispatch for both clients, equivalent area
+  rows and the distinction between exact and bulk skill failures.

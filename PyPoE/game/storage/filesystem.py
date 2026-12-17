@@ -170,12 +170,12 @@ class FileSystem:
                         child.name,
                         FILE_SYSTEM_TYPES.GGPK,
                         child.is_file,
-                        merge_case=True,
                     )
                     if child.is_directory:
                         pending.append((child, node))
 
         if self.index:
+            # Bundle paths are lower-case; merge them into matching disk or GGPK folders.
             for record in self.index.directories.values():
                 parent = root
                 for name in filter(None, record.path.split("/")):

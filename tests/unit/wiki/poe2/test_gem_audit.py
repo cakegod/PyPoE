@@ -5,6 +5,7 @@ from unittest.mock import Mock
 from PyPoE.cli.commands import gem_audit
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord
+from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems import checks, projection
 from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
@@ -107,9 +108,9 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
         options.skill_diagnostics["test"] += 1
         result = ExporterResult()
         for key in ("A", "B"):
-            result.add_template(
-                2,
+            Record(
                 "gem",
+                base["Id"],
                 {
                     "metadata_id": base["Id"],
                     "name": "Shared",
@@ -118,10 +119,9 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
                     "gem_format": 1,
                     "gem_effect_id": key,
                 },
-                options,
                 title="Shared",
-                out_file=key,
-            )
+                file_label=key,
+            ).emit(result, POE2, options)
         return result
 
     builder.build.side_effect = render

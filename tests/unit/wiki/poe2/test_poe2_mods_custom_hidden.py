@@ -89,8 +89,10 @@ def modifier_client(tmp_path, dat_tables):
             fixture["row"].update(changes)
             fixture["row"]["StatsKey1"] = fixture["row"]["Stat1"]
             records.append(_record(fixture))
-        table = SimpleNamespace(table_data=records)
         reader = dat_tables(source.specification)
+        table = reader.add("Mods.dat")
+        table.table_data.extend(records)
+        table.table_rows = len(records)
         reader.read_options = {}
         reader.update({"Mods.dat": table, "Mods.datc64": table})
         source.rr = reader

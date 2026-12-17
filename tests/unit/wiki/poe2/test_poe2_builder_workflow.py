@@ -34,6 +34,7 @@ class Table(list):
         super().__init__(rows)
         self.specification = TableSpec()
         self.table_data = self
+        self.table_rows = len(self)
         self._index = indexes
 
     @property

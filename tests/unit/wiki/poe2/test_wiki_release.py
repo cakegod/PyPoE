@@ -71,6 +71,44 @@ def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection)
         merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now"))
 
 
+@pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize(
+    ("old", "new", "reason"),
+    [
+        ("1; cost_amounts; 12", "2; cost_amounts; 12", "unknown level"),
+        ("1; cost_amounts; 12", "1; cost_amounts; NaN", "invalid field"),
+        ("|skill_id=SparkPlayer", "", "skill_id"),
+        ("|gem_effect_id=SparkA", "", "gem_effect_id"),
+        ("gem_format=1", "gem_format=3", "format 1"),
+        ("rarity_id=normal", "rarity_id=unique", "rarity"),
+    ],
+)
+def test_create_and_update_parse_the_same_complete_gem(existing, old, new, reason):
+    base = Snapshot("Spark", 1, 2, OLD, "now") if existing else Snapshot("Spark", 0, 0, "", "now")
+    text = GEM.text.replace("{{Item", "{{Item|rarity_id=normal")
+    with pytest.raises(ValueError, match=reason):
+        merge(replace(GEM, text=text.replace(old, new)), base)
+
+
+def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression():
+    target = Snapshot("Uncut", 0, 0, "", "now")
+    text = "{{Item|class_id=UncutSkillGemStackable|metadata_id=Metadata/Uncut|gem_format=1}}"
+    uncut = Draft("gems", "Uncut", text, ItemKey("Metadata/Uncut"))
+    assert merge(uncut, target) == text
+    for extra in ("skill_id=X", "gem_effect_id=Variant", "gem_level_count=1", "level1=True"):
+        with pytest.raises(ValueError, match=r"uncut gem|legacy field"):
+            merge(replace(uncut, text=text.replace("}}", "|" + extra + "}}")), target)
+
+
+@pytest.mark.parametrize(
+    "marker", ["release_version=Unreleased", "removal_version=0.1", "is_in_game=unknown"]
+)
+def test_gem_update_respects_article_availability(marker):
+    old = OLD.replace("release_version=Early", marker)
+    with pytest.raises(ValueError, match=r"historical|unreleased"):
+        merge(GEM, Snapshot("Spark", 1, 2, old, "now"))
+
+
 class Wiki:
     site = update_api.POE2
     reader_name = "Mock"

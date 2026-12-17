@@ -13,9 +13,9 @@ from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields, replace_val
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.gems.infobox import (
     GEM_CLASSES,
-    GEM_FORMAT,
     GEM_ITEM_CLASSES,
     GEM_TABLES,
+    CompactGem,
     decode_gem,
     flat_gem,
     gem_table_rows,
@@ -88,6 +88,10 @@ def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
         or fields.get("base_item")
     ):
         raise ValueError("Expected an ordinary base item, not a unique or unidentified item")
+    require_current(fields)
+
+
+def require_current(fields: Mapping[str, str]) -> None:
     if (
         fields.get("removal_version")
         or fields.get("release_version", "").casefold() == "unreleased"
@@ -123,28 +127,26 @@ _GEM_FIELDS = re.compile(
 )
 
 
-def merge_gem(article: str, generated: str) -> str:
-    """Migrate an entire gem projection atomically, retaining unowned arguments."""
-    target, source = ArticleTemplate.read(article), ArticleTemplate.read(generated)
-    before, after = target.fields, source.fields
-    cls = after.get("class_id")
-    if (
-        cls not in GEM_ITEM_CLASSES
-        or after.get("gem_format") != str(GEM_FORMAT)
-        or not flat_gem(after)
-    ):
-        raise ValueError(f"Expected a format {GEM_FORMAT} gem")
-    _check_identity(before, ItemKey.from_fields(after).metadata, gem_only=False)
-    if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
-        "false",
-        "no",
-        "0",
-    }:
-        raise ValueError("Article is marked as historical or disabled")
+def merge_gem(article: str | None, generated: str, *, expected_key: ItemKey | None = None) -> str:
+    """Parse the same complete projection for creates, migrations and updates."""
+    source = ArticleTemplate.generated(generated)
+    after = source.fields
+    gem = CompactGem.parse(after)
+    if expected_key is not None and gem.key != expected_key:
+        raise ValueError("Generated gem identity mismatch")
+    if article is None:
+        return generated.strip()
+
+    require_editable_article(article)
+    target = ArticleTemplate.read(article)
+    before = target.fields
+    cls = after["class_id"]
+    key = _check_identity(before, gem.key.metadata, gem_only=True)
+    require_current(before)
     if (
         before["class_id"] != cls
-        or before.get("skill_id") != after.get("skill_id")
-        or ("gem_effect_id" in before and before["gem_effect_id"] != after.get("gem_effect_id"))
+        or key.skill != gem.key.skill
+        or (key.variant and key.variant != gem.key.variant)
         or before.get("rarity_id", "normal") != "normal"
     ):
         raise ValueError("Existing and generated Item identify different skill variants")
@@ -192,16 +194,14 @@ def merge_gem(article: str, generated: str) -> str:
     return proposed
 
 
-def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) -> None:
+def _check_identity(fields: Mapping[str, str], item_id: str, *, gem_only: bool) -> ItemKey:
     cls = fields.get("class_id")
-    if (
-        ItemKey.from_fields(fields).metadata != item_id
-        or not cls
-        or (gem_only and cls not in GEM_ITEM_CLASSES)
-    ):
+    key = ItemKey.from_fields(fields)
+    if key.metadata != item_id or not cls or (gem_only and cls not in GEM_ITEM_CLASSES):
         raise ValueError("Item identity or class does not match the requested source record")
-    if cls in GEM_CLASSES and not fields.get("skill_id"):
+    if cls in GEM_CLASSES and not key.skill:
         raise ValueError("Gem Item must have an explicit skill_id")
+    return key
 
 
 def _value(key: str, generated: str) -> str:

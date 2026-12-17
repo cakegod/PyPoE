@@ -7,6 +7,9 @@ free-form effect and quality descriptions keep their named Item arguments.
 import math
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
+
+from PyPoE.export.draft import ItemKey
 
 GEM_FORMAT = 1
 GEM_CLASSES = frozenset({"Active Skill Gem", "Meta Skill Gem", "Support Skill Gem"})
@@ -195,6 +198,33 @@ def flat_gem(data: Mapping[str, str]) -> bool:
             header = data[key].lstrip().partition("\n")[0]
             return [cell.strip() for cell in header.split(";")] == HEADERS[key].split("; ")
     return True
+
+
+@dataclass(frozen=True, slots=True)
+class CompactGem:
+    """A current gem projection. Only skill gems have an effect and progression."""
+
+    key: ItemKey
+    decoded: dict[str, str]
+
+    @classmethod
+    def parse(cls, fields: Mapping[str, str]) -> "CompactGem":
+        kind = fields.get("class_id")
+        if kind not in GEM_ITEM_CLASSES or fields.get("rarity_id", "normal") != "normal":
+            raise ValueError("Generated gem class or rarity mismatch")
+        if fields.get("gem_format") != str(GEM_FORMAT) or not flat_gem(fields):
+            raise ValueError(f"Expected a format {GEM_FORMAT} gem")
+        key = ItemKey.from_fields(fields)
+        if kind in GEM_CLASSES:
+            if not key.skill or not key.variant:
+                raise ValueError("A skill gem requires both skill_id and gem_effect_id")
+        elif (
+            key.skill
+            or key.variant
+            or any(progression_field(name) for name in fields if name != "gem_format")
+        ):
+            raise ValueError("An uncut gem cannot have a skill, variant or progression")
+        return cls(key, decode_gem(fields))
 
 
 def decode_gem(data: Mapping[str, object]) -> dict[str, str]:

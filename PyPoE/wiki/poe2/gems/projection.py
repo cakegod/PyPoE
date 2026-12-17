@@ -6,14 +6,14 @@ from dataclasses import dataclass, replace
 
 from PyPoE import __version__
 from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft, ItemKey
+from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.item_fields import gem_effects
-from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.checks import (
     finding_label,
     internal_reason,
@@ -24,13 +24,11 @@ from PyPoE.wiki.poe2.gems.comparison import (
     AUDIT_VERSION,
     Record,
     decoded_fields,
-    projection_fields,
 )
 from PyPoE.wiki.poe2.gems.infobox import (
     GEM_CLASSES,
-    GEM_FORMAT,
     GEM_ITEM_CLASSES,
-    decode_gem,
+    CompactGem,
     gem_name,
 )
 from PyPoE.wiki.poe2.gems.source import gem_name_matches, select_gem
@@ -79,12 +77,11 @@ def check_gem_page(
     packed = page.fields
     text = page.text
     rendered_text = text.rstrip()
-    arguments = article_fields(text)
-    if arguments.get("gem_format") != str(GEM_FORMAT):
-        raise ValueError("Expected the compact gem format")
+    arguments = ArticleTemplate.generated(text).fields
+    parsed = CompactGem.parse(arguments)
     if not arguments.get("name"):
         raise ValueError(f"Missing gem name for {metadata}")
-    key = ItemKey.from_fields(arguments)
+    key = parsed.key
     effect = key.skill or None
     findings: list[dict[str, object]] = []
     if page.hold:
@@ -95,10 +92,7 @@ def check_gem_page(
         findings.append({"severity": "error", "check": "wrong_identity", "actual": key.metadata})
     variant_id = None
     internal = None
-    decoded = None
     if cls in GEM_CLASSES:
-        if effect is None:
-            raise ValueError("Missing skill_id")
         variant_id = key.variant
         if not variant_id or variant_id not in variants:
             raise ValueError(f"Unknown gem variant {variant_id!r} for {metadata}")
@@ -108,16 +102,15 @@ def check_gem_page(
         ):
             raise ValueError(f"Wrong granted effect or name for {variant_id}")
         internal = internal_reason(variant)
-        decoded = decode_gem(arguments)
         findings.extend(
-            variant_findings(source, decoded, gem, variant, section_sources.get(variant_id))
+            variant_findings(source, parsed.decoded, gem, variant, section_sources.get(variant_id))
         )
     record: Record = {
         "name": arguments["name"],
         "id": metadata,
         "effect": effect,
         "variant": variant_id,
-        "fields": (projection_fields(arguments) if decoded is None else decoded_fields(decoded)),
+        "fields": decoded_fields(parsed.decoded),
         "game_class": cls,
         "findings": findings,
     }

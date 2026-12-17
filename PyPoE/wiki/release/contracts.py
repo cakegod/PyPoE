@@ -14,6 +14,7 @@ from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.poe2.publishing.article_review import (
     merge_gem,
+    require_current,
     require_editable_article,
 )
 from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
@@ -295,16 +296,24 @@ def merge(
         raise ValueError("Reference snapshot has no verified client build")
     if poe1 and SITES[1].normalize(base.title)[1] != base.namespace:
         raise ValueError("Unexpected PoE 1 namespace")
+    if fields and (base.missing or draft.topic not in {"items", "gems"}):
+        raise ValueError("Field selection requires an existing Item article.")
+    if base.missing and draft.match_only:
+        raise ValueError("A local draft name cannot be used to create an article")
+    if not poe1 and draft.topic == "gems":
+        if fields:
+            raise ValueError("Compact gem fields must be reviewed together")
+        if base.namespace != family.namespace:
+            raise ValueError("Unexpected target namespace")
+        return merge_gem(None if base.missing else base.text, draft.text, expected_key=draft.key)
     require_editable_article(base.text)
-    source = ArticleTemplate.read(draft.text, family.template)
+    source = ArticleTemplate.generated(draft.text, family.template)
     after = source.fields
     namespace = (
         0 if draft.topic == "maps" and after.get("class_id") == "MapKey" else family.namespace
     )
     if base.namespace != namespace:
         raise ValueError("Unexpected target namespace")
-    if str(source.template) != draft.text.strip():
-        raise ValueError("Generated page is not a single infobox")
     if family.template == "Item":
         key = ItemKey.from_fields(after)
         gem_classes = POE1_GEMS if poe1 else GEM_ITEM_CLASSES
@@ -326,8 +335,6 @@ def merge(
         raise ValueError(f"Generated {family.template} game ID mismatch")
     if draft.topic == "passives":
         validate_range(after, "random_stats")
-    if fields and (base.missing or draft.topic not in {"items", "gems"}):
-        raise ValueError("Field selection requires an existing Item article.")
     if fields and not poe1:
         from PyPoE.wiki.poe2.publishing.article_review import review_article, selected_fields
 
@@ -336,8 +343,6 @@ def merge(
         return review_article(
             base.text, after, ItemKey.from_fields(after).metadata, selected, gem_only=False
         ).proposed
-    if not poe1 and draft.topic == "gems" and not base.missing:
-        return merge_gem(base.text, draft.text)
     target = None if base.missing else ArticleTemplate.read(base.text, family.template)
     before = target.fields if target else {}
     if poe1:
@@ -345,8 +350,6 @@ def merge(
     if target is None:
         if draft.topic == "items" or (poe1 and family.template == "Item"):
             validate_item({}, after, draft.cleared, game=draft.game)
-        if draft.match_only:
-            raise ValueError("A local draft name cannot be used to create an article")
         return draft.text.strip()
     if family.template == "Item":
         if (
@@ -379,14 +382,7 @@ def merge(
         and not after.get("stat_text")
     ):
         raise ValueError("No replacement for the existing stat description")
-    if before.get("release_version", "").casefold() == "unreleased":
-        raise ValueError("Article is marked as unreleased")
-    if before.get("removal_version") or before.get("is_in_game", "").casefold() in {
-        "false",
-        "no",
-        "0",
-    }:
-        raise ValueError("Article is marked as historical")
+    require_current(before)
     owned = family.owned(before, after)
     if poe1:
         owned.difference_update(

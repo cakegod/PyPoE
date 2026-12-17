@@ -2,7 +2,6 @@
 
 import re
 import warnings
-from collections import OrderedDict
 from collections.abc import Callable, MutableMapping
 from typing import Protocol, runtime_checkable
 
@@ -13,7 +12,7 @@ from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
-from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
+from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import SHADE_LUT, _shade_gem, decode_dds, flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, equipment, poe1_component
@@ -93,7 +92,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
 
     _PLACEHOLDER_IMAGES = {"Art/2DItems/Hideout/HideoutPlaceholder.dds"}
 
-    def _tattoo(self, infobox: OrderedDict, base_item_type):
+    def _tattoo(self, infobox: dict, base_item_type):
         data = next(
             iter(self._index_for("PassiveSkillTattoos.dat64", "BaseItemTypesKey")[base_item_type]),
             None,
@@ -103,9 +102,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         try:
             set = data["Set"]
             override = data["Override"]
-
-            def format(*vals):
-                return " ".join("{{c|" + fmt + "|" + str(val) + "}}" for fmt, val in vals)
 
             target = f"{set['Qualifier']} {set['Name']}" if set["Qualifier"] else set["Name"]
             infobox["tattoo_target"] = target
@@ -134,7 +130,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             return False
         return True
 
-    def _type_gem(self, infobox: OrderedDict, base_item_type):
+    def _type_gem(self, infobox: dict, base_item_type):
         try:
             skill_gem = self.rr["SkillGems.dat64"].index["BaseItemTypesKey"][base_item_type.rowid]
         except KeyError:
@@ -148,7 +144,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
 
         return result
 
-    def _gem_effect(self, infobox: OrderedDict, base_item_type, skill_gem, gem_effect):
+    def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_effect):
         parsed_args = self.parsed_args
         ge_name = gem_effect["Name"]
         if "[DNT" in ge_name:
@@ -262,9 +258,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         return True
 
     _type_attribute = poe1_component(
-        "ComponentAttributeRequirements.dat64",
-        source="Id",
-        columns=item_fields.ATTRIBUTES,
+        "ComponentAttributeRequirements", *item_fields.ATTRIBUTES, source="Id"
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -288,14 +282,10 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             )
 
     _type_quest_item = poe1_component(
-        "QuestItems.dat64",
+        "QuestItems",
+        Column("HelpText", "help_text", lambda v: "<br>".join(v["Text"].splitlines()), when=bool),
+        Column("Description", "description", text_of, when=bool),
         key="Item",
-        columns=(
-            Column(
-                "HelpText", "help_text", lambda v: "<br>".join(v["Text"].splitlines()), when=bool
-            ),
-            Column("Description", "description", text_of, when=bool),
-        ),
         missing="ignore",
     )
 
@@ -310,10 +300,8 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         return True
 
     _type_currency = poe1_component(
-        "CurrencyItems.dat64",
-        columns=item_fields.currency(
-            lambda v: parser.process_keywords("<br>".join(v.splitlines()))
-        ),
+        "CurrencyItems",
+        *item_fields.currency(lambda v: parser.process_keywords("<br>".join(v.splitlines()))),
         extra=_currency_extra,
         missing="warn",
     )
@@ -328,8 +316,8 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                 i += 1
 
     _type_map_fragment = poe1_component(
-        "MapFragmentMods.dat64",
-        columns=(Column("MapFragmentLimit", "map_fragment_limit"),),
+        "MapFragmentMods",
+        Column("MapFragmentLimit", "map_fragment_limit"),
         extra=_map_fragment_extra,
         missing="ignore",
     )
@@ -376,116 +364,67 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         return True
 
     _type_essence = poe1_component(
-        "Essences.dat64",
-        columns=(
-            Column("DropLevel", "drop_level", lambda v: v[0], when=bool),
-            Column("ItemLevelRestriction", "essence_level_restriction", when=positive),
-            Column("Level", "essence_level", when=positive),
-            Column("EssenceTypeKey", "essence_type", lambda v: v["EssenceType"]),
-            Column("EssenceTypeKey", "essence_category", lambda v: v["WordsKey"]["Text"]),
-            Column("Monster_ModsKeys", "essence_monster_modifier_ids", joined_ids, when=bool),
-        ),
+        "Essences",
+        Column("DropLevel", "drop_level", lambda v: v[0], when=bool),
+        Column("ItemLevelRestriction", "essence_level_restriction", when=positive),
+        Column("Level", "essence_level", when=positive),
+        Column("EssenceTypeKey", "essence_type", lambda v: v["EssenceType"]),
+        Column("EssenceTypeKey", "essence_category", lambda v: v["WordsKey"]["Text"]),
+        Column("Monster_ModsKeys", "essence_monster_modifier_ids", joined_ids, when=bool),
         extra=_essence_extra,
         missing="ignore",
     )
 
     _type_blight_item = poe1_component(
-        "BlightCraftingItems.dat64",
-        columns=(Column("Tier", "blight_item_tier"),),
-        missing="ignore",
+        "BlightCraftingItems", Column("Tier", "blight_item_tier"), missing="ignore"
     )
 
     _type_labyrinth_trinket = poe1_component(
-        "LabyrinthTrinkets.dat64",
-        columns=(Column("Buff_BuffDefinitionsKey", "description", lambda v: v["Description"]),),
+        "LabyrinthTrinkets",
+        Column("Buff_BuffDefinitionsKey", "description", lambda v: v["Description"]),
     )
-
-    def _harvest_seed_extra(self, infobox, base_item_type, harvest_object):
-        if not self.rr["HarvestSeedTypes.dat64"].index.get("HarvestObjectsKey"):
-            self.rr["HarvestSeedTypes.dat64"].ensure_index("HarvestObjectsKey")
-
-        harvest_seed = self.rr["HarvestSeedTypes.dat64"].index["HarvestObjectsKey"][
-            harvest_object.rowid
-        ]
-
-        infobox.update(
-            project(
-                harvest_seed,
-                (
-                    Column("Text", "seed_effect"),
-                    Column("Tier", "seed_tier"),
-                    Column("GrowthCycles", "seed_growth_cycles"),
-                    Column(
-                        "RequiredNearbySeed_Tier", "seed_required_nearby_seed_tier", when=positive
-                    ),
-                    Column(
-                        "RequiredNearbySeed_Amount",
-                        "seed_required_nearby_seed_amount",
-                        when=positive,
-                    ),
-                    Column(
-                        "WildLifeforceConsumedPercentage",
-                        "seed_consumed_wild_lifeforce_percentage",
-                        when=positive,
-                    ),
-                    Column(
-                        "VividLifeforceConsumedPercentage",
-                        "seed_consumed_vivid_lifeforce_percentage",
-                        when=positive,
-                    ),
-                    Column(
-                        "PrimalLifeforceConsumedPercentage",
-                        "seed_consumed_primal_lifeforce_percentage",
-                        when=positive,
-                    ),
-                    Column(
-                        "HarvestCraftOptionsKeys",
-                        "seed_granted_craft_option_ids",
-                        lambda v: ",".join([game_id(k) for k in v]),
-                        when=bool,
-                    ),
-                ),
-            )
-        )
-
-        return True
 
     _type_harvest_seed = poe1_component(
-        "HarvestObjects.dat64",
-        columns=(Column("ObjectType", "seed_type_id", lambda v: v.name.lower()),),
-        extra=_harvest_seed_extra,
+        "HarvestObjects",
+        Column("ObjectType", "seed_type_id", lambda v: v.name.lower()),
+        extra=poe1_component(
+            "HarvestSeedTypes",
+            Column("Text", "seed_effect"),
+            Column("Tier", "seed_tier"),
+            Column("GrowthCycles", "seed_growth_cycles"),
+            Column("RequiredNearbySeed_Tier", "seed_required_nearby_seed_tier", when=positive),
+            Column("RequiredNearbySeed_Amount", "seed_required_nearby_seed_amount", when=positive),
+            *(
+                Column(
+                    f"{kind}LifeforceConsumedPercentage",
+                    f"seed_consumed_{kind.lower()}_lifeforce_percentage",
+                    when=positive,
+                )
+                for kind in ("Wild", "Vivid", "Primal")
+            ),
+            Column(
+                "HarvestCraftOptionsKeys",
+                "seed_granted_craft_option_ids",
+                lambda rows: ",".join(map(game_id, rows)),
+                when=bool,
+            ),
+            key="HarvestObjectsKey",
+        ),
     )
-
-    def _harvest_plant_booster_extra(self, infobox, base_item_type, harvest_object):
-        if not self.rr["HarvestSeedTypes.dat64"].index.get("HarvestObjectsKey"):
-            self.rr["HarvestSeedTypes.dat64"].ensure_index("HarvestObjectsKey")
-
-        harvest_plant_booster = self.rr["HarvestPlantBoosters.dat64"].index["HarvestObjectsKey"][
-            harvest_object.rowid
-        ]
-
-        infobox.update(
-            project(
-                harvest_plant_booster,
-                (
-                    Column("Radius", "plant_booster_radius"),
-                    Column("Lifeforce", "plant_booster_lifeforce", when=positive),
-                    Column(
-                        "AdditionalCraftingOptionsChance",
-                        "plant_booster_additional_crafting_options",
-                        when=positive,
-                    ),
-                    Column("RareExtraChances", "plant_booster_extra_chances", when=positive),
-                ),
-            )
-        )
-
-        return True
-
     _type_harvest_plant_booster = poe1_component(
-        "HarvestObjects.dat64",
-        columns=(),
-        extra=_harvest_plant_booster_extra,
+        "HarvestObjects",
+        extra=poe1_component(
+            "HarvestPlantBoosters",
+            Column("Radius", "plant_booster_radius"),
+            Column("Lifeforce", "plant_booster_lifeforce", when=positive),
+            Column(
+                "AdditionalCraftingOptionsChance",
+                "plant_booster_additional_crafting_options",
+                when=positive,
+            ),
+            Column("RareExtraChances", "plant_booster_extra_chances", when=positive),
+            key="HarvestObjectsKey",
+        ),
     )
 
     def _determine_heist_objective_value(self, objective):
@@ -503,12 +442,10 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         return True
 
     _type_heist_objective = poe1_component(
-        "HeistObjectives.dat64",
+        "HeistObjectives",
+        Column("Client", "heist_client", when=bool),
+        Column("ValueMulti", "heist_target_value_multi", lambda v: f"{v:n}", when=positive),
         key="BaseItemType",
-        columns=(
-            Column("Client", "heist_client", when=bool),
-            Column("ValueMulti", "heist_target_value_multi", lambda v: f"{v:n}", when=positive),
-        ),
         extra=_heist_objective_extra,
         missing="ignore",
     )
@@ -529,70 +466,60 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         return True
 
     _heist_quest_contract = poe1_component(
-        "HeistQuestContracts.dat64",
-        key="HeistContractsKey",
-        columns=(
-            Column("HeistJobsKey", "heist_required_job_id", game_id, when=bool),
-            Column("JobLevel", "heist_required_job_level", when=positive),
-            Column(
-                "HeistNPCsKey",
-                "heist_required_member",
-                lambda v: ", ".join(npc["Name"] for npc in v),
-                when=bool,
-            ),
+        "HeistQuestContracts",
+        Column("HeistJobsKey", "heist_required_job_id", game_id, when=bool),
+        Column("JobLevel", "heist_required_job_level", when=positive),
+        Column(
+            "HeistNPCsKey",
+            "heist_required_member",
+            lambda v: ", ".join(npc["Name"] for npc in v),
+            when=bool,
         ),
+        key="HeistContractsKey",
         extra=_heist_quest_contract_extra,
         missing="ignore",
     )
 
     _type_heist_contract = poe1_component(
-        "HeistContracts.dat64",
-        columns=(Column("HeistAreasKey", "heist_area_id", game_id),),
+        "HeistContracts",
+        Column("HeistAreasKey", "heist_area_id", game_id),
         extra=_heist_quest_contract,
         missing="ignore",
     )
 
     _type_heist_equipment = poe1_component(
-        "HeistEquipment.dat64",
-        columns=(
-            Column("RequiredJob_HeistJobsKey", "heist_required_job_id", game_id, when=bool),
-            Column("RequiredLevel", "heist_required_job_level", when=positive),
-        ),
+        "HeistEquipment",
+        Column("RequiredJob_HeistJobsKey", "heist_required_job_id", game_id, when=bool),
+        Column("RequiredLevel", "heist_required_job_level", when=positive),
     )
 
     _type_corpse = poe1_component(
-        "ItemisedCorpse.dat64",
-        key="BaseItem",
-        columns=(
-            Column("MonsterVariety", "monster_id", game_id, when=bool),
-            Column(
-                "MonsterAbilities",
-                "monster_abilities",
-                lambda v: "<br>".join(str(v).splitlines()),
-                when=bool,
-            ),
-            Column("MonsterCategory", "monster_category", name_of, when=bool),
+        "ItemisedCorpse",
+        Column("MonsterVariety", "monster_id", game_id, when=bool),
+        Column(
+            "MonsterAbilities",
+            "monster_abilities",
+            lambda v: "<br>".join(str(v).splitlines()),
+            when=bool,
         ),
+        Column("MonsterCategory", "monster_category", name_of, when=bool),
+        key="BaseItem",
     )
 
     _type_tincture = poe1_component(
-        "Tinctures.dat64",
+        "Tinctures",
+        Column("DebuffInterval", "tincture_mana_burn", lambda v: f"{v / 1000:n}", when=bool),
+        Column("Cooldown", "tincture_cooldown", lambda v: f"{v / 1000:n}", when=bool),
         key="BaseItem",
-        columns=(
-            Column("DebuffInterval", "tincture_mana_burn", lambda v: f"{v / 1000:n}", when=bool),
-            Column("Cooldown", "tincture_cooldown", lambda v: f"{v / 1000:n}", when=bool),
-        ),
     )
 
     _type_sentinel = poe1_component(
-        "DroneBaseTypes.dat64",
+        "DroneBaseTypes",
+        Column("Charges", "sentinel_charge", when=bool),
+        Column("Duration", "sentinel_duration", when=bool),
+        Column("EnemyLimit", "sentinel_empowers", when=bool),
+        Column("Empowerment", "sentinel_empowerment", when=bool),
         key="BaseType",
-        columns=(
-            Column("Charges", "sentinel_charge", when=bool),
-            Column("Duration", "sentinel_duration", when=bool),
-            Column("EnemyLimit", "sentinel_empowers", when=bool),
-            Column("Empowerment", "sentinel_empowerment", when=bool),
-        ),
     )
 
     def _type_graft(self, infobox, base_item_type):
@@ -620,14 +547,12 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         return True
 
     _type_divination_card = poe1_component(
-        "DivinationCardArt.dat64",
-        columns=(
-            Column(
-                "Effects",
-                "card_effects",
-                lambda v: "-".join(effect.name_lower for effect in v),
-                when=bool,
-            ),
+        "DivinationCardArt",
+        Column(
+            "Effects",
+            "card_effects",
+            lambda v: "-".join(effect.name_lower for effect in v),
+            when=bool,
         ),
         extra=_divination_card_extra,
         missing="warn",

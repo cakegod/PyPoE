@@ -78,3 +78,42 @@ def test_corrupt_localized_table_is_not_silently_replaced(tmp_path, spec):
     )
     with pytest.raises(ValueError, match="magic number"):
         reader["TestSpec.dat64"]
+
+
+def test_preview_only_decodes_the_visible_prefix(data_root, spec, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from PyPoE.game.formats.dat import Table
+    from PyPoE.game.storage.filesystem import FileSystem
+    from PyPoE.tui import gem_reader
+
+    size = 10_000
+    raw = struct.pack(f"<{size + 1}I", size, *range(size)) + DAT_FILE_MAGIC_NUMBER
+    (data_root / "Data/TestSpec.datc64").write_bytes(raw)
+    source = SimpleNamespace(
+        base_path=data_root,
+        language="English",
+        specification=spec,
+        file_system=FileSystem(root_path=str(data_root)),
+    )
+    visited = []
+    original = Table.raw_cell
+
+    def read(table, row, column):
+        visited.append(row)
+        return original(table, row, column)
+
+    monkeypatch.setattr(Table, "raw_cell", read)
+    monkeypatch.setattr(gem_reader, "LIMIT", 512)
+    output = gem_reader._table_preview(source, "TestSpec", 1)
+    [preview] = json.loads(output)
+    assert len(output.encode()) <= 512
+    assert preview["preview_total"] == size
+    assert 0 < len(visited) < 100
+    assert visited == list(range(len(visited)))
+    assert preview["data"] == [[i] for i in range(len(preview["data"]))]
+    plan = ExportPlan.select(spec, ["TestSpec"], Language("English"))
+    (full,) = iter_dat_files(plan, data_root)
+    assert len(full.reader.table_data) == size
+    assert full.reader[-1]["Value"] == size - 1

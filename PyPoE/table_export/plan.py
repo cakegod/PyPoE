@@ -108,7 +108,11 @@ class LoadedTable:
 
 
 def iter_dat_files(
-    plan: ExportPlan, data_root: Path, *, file_system: FileSystem | None = None
+    plan: ExportPlan,
+    data_root: Path,
+    *,
+    file_system: FileSystem | None = None,
+    defer_cells: bool = False,
 ) -> Iterator[LoadedTable]:
     from tqdm import tqdm
 
@@ -151,7 +155,7 @@ def iter_dat_files(
             raise DatExportError(f"{exc}. {hint}") from exc
         try:
             reader = DatFile(table.key, plan.specification).read(
-                data, use_dat_value=False, x64=table_is_64bit(file_path)
+                data, use_dat_value=False, x64=table_is_64bit(file_path), defer_cells=defer_cells
             )
         except StructError as exc:
             raise DatExportError(f"Cannot decode {file_path}: {exc}") from exc

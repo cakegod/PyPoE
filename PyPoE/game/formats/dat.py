@@ -581,6 +581,12 @@ class Table(ReprMixin):
             row = self._rows[item] = _DeferredDatRecord(self, range(len(self._rows))[item])
         return row
 
+    def release_rows(self) -> None:
+        """Break the row-to-table cycle after export without filling unread slots."""
+        self.index.clear()
+        self._rows.clear()
+        self._file_raw = b""
+
     def one(self, column: str, key: "IndexKey") -> DatRecord:
         """Require one match without adding missing keys to the index."""
         self.ensure_index(column)

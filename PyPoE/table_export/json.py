@@ -85,32 +85,30 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool
 def preview_table(table: LoadedTable, *, limit: int) -> str:
     """Return one bounded, compact table, marking a prefix with its full row count."""
     reader = table.reader
-    rows = reader.table_data
     encode = JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode
-    document: dict[str, object] = {
+    rows = []
+    document = {
         "filename": table.request.key,
         "header": _header(reader.specification.fields, False),
-        "data": [],
+        "data": rows,
     }
     remaining = limit - len(encode([document]).encode())
-    # Reserve room for the marker only if the complete document won't fit.
-    reserve = len(f',"preview_total":{len(rows)}')
+    reserve = len(f',"preview_total":{reader.table_rows}')
     sampled = 0
-    for i, row in enumerate(rows):
-        remaining -= len(encode(row).encode()) + (i > 0)
+    for row in reader:
+        remaining -= len(encode(row).encode()) + bool(rows)
         if remaining < 0:
             break
+        rows.append(row)
         if remaining >= reserve:
-            sampled = i + 1
+            sampled = len(rows)
     if remaining < 0:
         if not sampled:
             raise DatExportError(
                 "Table header or first row exceeds preview limit. No partial rows shown."
             )
-        document["preview_total"] = len(rows)
-        document["data"] = rows[:sampled]
-    else:
-        document["data"] = rows
+        document["preview_total"] = reader.table_rows
+        del rows[sampled:]
     return encode([document])
 
 
@@ -145,7 +143,7 @@ def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptio
         write(line + "}")
         count += 1
         # Drop the row -> table -> rows cycle before reading the next table.
-        reader.table_data.clear()
+        reader.release_rows()
     end = "]" if options.compact else "\n]"
     write(end if count else "[]")
     return count

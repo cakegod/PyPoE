@@ -66,6 +66,7 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(monkeypat
         "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
         "Atlas": {2: SimpleNamespace(connections=[4])},
     }
+    source._complete_trees = False
     source._hidden_nodes = {"Hidden"}
     source._graph_replacements = set()
     by_id = {3: {"Id": "Visible"}, 4: {"Id": "Hidden"}}
@@ -162,3 +163,17 @@ def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch):
     monkeypatch.setattr(source, "rr", tables, raising=False)
     monkeypatch.setattr(source, "specification", tables, raising=False)
     assert source._graph_replacements == {"valid", "base_variant"}
+
+
+def test_only_complete_graphs_can_identify_unplaced_passives():
+    parser = object.__new__(PassiveSkillParser)
+    parser.rr = {"PassiveSkillTrees.dat64": [{}, {}]}
+    parser._skill_trees = {"Default": {1: object()}, "Atlas": {}}
+    parser._graph_replacements = {"override"}
+    node = {"PassiveSkillGraphId": 2, "Id": "old"}
+    assert not parser._local_only(node)
+    del parser._complete_trees
+    parser._skill_trees["Atlas"][3] = object()
+    assert parser._local_only(node)
+    assert not parser._local_only(dict(node, Id="override"))
+    assert not parser._local_only(dict(node, PassiveSkillGraphId=3))

@@ -50,6 +50,7 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
             "_option_string_actions",
             "_optionals",
             "_positionals",
+            "_defaults",
         )
         if not hasattr(parser, name)
     ]
@@ -57,6 +58,7 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
         ("_ActionsContainer", ()),
         ("_SubParsersAction", ("_get_subactions",)),
         ("_AppendAction", ()),
+        ("ArgumentParser", ("_get_values",)),
     ):
         cls = getattr(argparse, name, None)
         if cls is None:
@@ -67,8 +69,15 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
                 for attribute in attributes
                 if not hasattr(cls, attribute)
             )
-    if not hasattr(argparse.HelpFormatter, "_format_args"):
-        missing.append("HelpFormatter._format_args")
+    formatter = argparse.HelpFormatter(prog="pypoe")
+    missing.extend(
+        f"HelpFormatter.{name}"
+        for name in ("_prog", "_format_args")
+        if not hasattr(formatter, name)
+    )
+    groups = getattr(parser, "_action_groups", ())
+    if groups and not hasattr(groups[0], "_group_actions"):
+        missing.append("argparse._ArgumentGroup._group_actions")
     if missing:
         raise RuntimeError(
             "Unsupported argparse implementation for PyPoE CLI "
@@ -499,6 +508,10 @@ class CommandParser(argparse.ArgumentParser):
         self._load()
         return self._commands.choices if self._commands else {}
 
+    def has_route(self) -> bool:
+        """Return whether a route marker exists, including reference-only None handlers."""
+        return "func" in self._defaults
+
     def command_index(self) -> Iterable[tuple[CommandParser, str]]:
         """Expose the CLI's actual routes and summaries without configuring leaf commands."""
 
@@ -513,7 +526,7 @@ class CommandParser(argparse.ArgumentParser):
                         yield parent.children[name], titles[name]
 
         for resource, summary in summaries(self):
-            if callable(resource.get_default("func")):
+            if resource.has_route():
                 yield resource, summary
             yield from summaries(resource)
 

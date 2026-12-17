@@ -317,6 +317,9 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path):
     report = Review.read(tmp_path)
     assert not report.completed and len(report.errors) == 2
     assert report.problems[0].title == "Test"
+    assert not report.changes[0].selectable
+    with pytest.raises(ValueError, match="completed preview"):
+        report.save_selection(report.changes)
     assert report.changes[0].detail().endswith("-old\n+new\n")
 
 

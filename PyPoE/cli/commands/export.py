@@ -14,10 +14,11 @@ from typing import TYPE_CHECKING
 from PyPoE.cli.arguments import (
     UsageError,
     add_destination,
+    add_flag,
+    add_output_dir,
+    add_text,
     file_or_stdout,
     new_directory,
-    nonblank,
-    output_directory,
     page_filename,
     require_new,
     write_output,
@@ -100,13 +101,7 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
         )
     if not resource.images:
         return
-    group.add_argument(
-        "--images-dir",
-        dest="images",
-        type=output_directory,
-        metavar="DIR",
-        help="Extract images into a new directory",
-    )
+    add_output_dir(group, "Extract images into a new directory", dest="images", flag="--images-dir")
     group.add_argument(
         "--image-format",
         metavar="FORMAT",
@@ -142,7 +137,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         metavar=("START", "STOP"),
         help="Row range: START included, STOP excluded",
     )
-    selection.add_argument("--all", action="store_true", help="Select all rows")
+    add_flag(selection, "--all", "Select all rows")
     if kind == "skill":
         selection.add_argument(
             "--gem",
@@ -159,9 +154,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
             help="Filter by game ID (regular expression)",
         )
     if kind == "item":
-        selectors.add_argument(
-            "--exclude-gems", action="store_true", help="Exclude skill and support gems"
-        )
+        add_flag(selectors, "--exclude-gems", "Exclude skill and support gems")
         selectors.add_argument(
             "--filter-name",
             dest="re_name",
@@ -172,10 +165,8 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         _name_or_id(selectors, "--class", "item_class", "Filter by item class {}", action="append")
         _file_links(selectors)
     elif kind == "passive":
-        selectors.add_argument(
-            "--alternate",
-            action="store_true",
-            help="Only alternate passives (PoE 2 --all includes both trees)",
+        add_flag(
+            selectors, "--alternate", "Only alternate passives (PoE 2 --all includes both trees)"
         )
     elif kind == "mod":
         for field, (_, help_text) in _MOD_FILTERS.items():
@@ -214,12 +205,8 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             description="Export the included PoE2DB snapshot or a local JSON file. Existing files are never replaced.",
             epilog='Examples:\n  pypoe unique export -o Widowhail.wiki Widowhail\n  pypoe unique export --output-dir drafts "Vow of Naoma" Agnar',
         )
-        command.add_argument(
-            "name", type=nonblank, nargs="*", metavar="NAME", help="Exact name or known alias"
-        )
-        command.add_argument(
-            "--all", action="store_true", help="Select every unique in the snapshot"
-        )
+        add_text(command, "name", "NAME", "Exact name or known alias", nargs="*")
+        add_flag(command, "--all", "Select every unique in the snapshot")
         _output(command, kind)
         add_snapshot(command)
         command.set_defaults(
@@ -247,13 +234,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             epilog=f"Example:\n  pypoe table catalog --offline --patch {DEFAULT_BUILD.value} --output-dir catalog",
         )
         add_data_arguments(catalog)
-        catalog.add_argument(
-            "--output-dir",
-            type=output_directory,
-            required=True,
-            metavar="DIR",
-            help="New folder for the catalog and modules",
-        )
+        add_output_dir(catalog, "New folder for the catalog and modules", required=True)
         catalog.set_defaults(func=_catalog)
     elif kind == "batch":
         actions.add_parser(
@@ -282,7 +263,7 @@ def _add_map(actions: argparse._SubParsersAction) -> None:
         ),
     )
     maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
-    maps.add_argument("--all", action="store_true", help="Export every map item")
+    add_flag(maps, "--all", "Export every map item")
     maps.add_argument(
         "--kind",
         dest="map_kind",
@@ -311,10 +292,10 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
         metavar="TABLE",
         help="Table names or exact client paths (one path per table)",
     )
-    table.add_argument(
+    add_flag(
+        table,
         "--all",
-        action="store_true",
-        help="Export all known tables in the build. Missing indexed bundles stop the export.",
+        "Export all known tables in the build. Missing indexed bundles stop the export.",
     )
     table.add_argument(
         "--format",
@@ -326,7 +307,7 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
     table.add_argument("--language", metavar="NAME", help="Override the saved language")
     json_options = table.add_argument_group("JSON only")
     for field, help_text in _JSON_OPTIONS.items():
-        json_options.add_argument(_flag(field), action="store_true", help=help_text)
+        add_flag(json_options, _flag(field), help_text)
     add_game(table)
     add_data_arguments(table)
     table.set_defaults(func=_tables, needs_config=True)
@@ -385,15 +366,8 @@ def _batch(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
     )
-    parser.add_argument(
-        "--fail-fast", action="store_true", help="Stop at the first builder or render failure"
-    )
-    parser.add_argument(
-        "--output-dir",
-        metavar="DIR",
-        type=output_directory,
-        help="Write pages and a manifest here (default: summary only)",
-    )
+    add_flag(parser, "--fail-fast", "Stop at the first builder or render failure")
+    add_output_dir(parser, "Write pages and a manifest here (default: summary only)")
     parser.set_defaults(func=run_batch, needs_config=True)
 
 

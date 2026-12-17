@@ -8,9 +8,11 @@ from PyPoE import __version__
 from PyPoE.cli.arguments import (
     CommandParser,
     Completion,
+    add_flag,
+    add_output_dir,
+    add_text,
     add_wiki_source,
     nonblank,
-    output_directory,
 )
 from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.cli.resources import DRAFT_EXAMPLES, RESOURCES
@@ -124,9 +126,7 @@ def command_tree(*, color: bool = True, launch=None, guide=None) -> CommandParse
         choices=tuple(DRAFT_EXAMPLES),
         help="Skip the first question and start with this resource",
     )
-    start.add_argument(
-        "query", nargs="?", type=nonblank, metavar="TEXT", help="Name or part of a name"
-    )
+    add_text(start, "query", "TEXT", "Name or part of a name", nargs="?")
     add_data_arguments(start)
     start.set_defaults(func=guide)
     add_tui(commands, launch)
@@ -242,11 +242,7 @@ def _gems(gem: CommandParser) -> None:
                 "--id", dest="gem_id", metavar="ID", help="Exact base metadata ID"
             )
             if name == "export":
-                selection.add_argument(
-                    "--all",
-                    action="store_true",
-                    help="Save all gem drafts and checks in --output-dir",
-                )
+                add_flag(selection, "--all", "Save all gem drafts and checks in --output-dir")
         add_data_arguments(task)
 
 
@@ -269,12 +265,8 @@ def _wiki(wiki: CommandParser) -> None:
         epilog="Example:\n  pypoe wiki audit --live --output-dir audit",
     )
     add_wiki_source(audit)
-    audit.add_argument(
-        "--output-dir",
-        dest="output",
-        type=output_directory,
-        metavar="DIR",
-        help="Empty report directory (default: poe2wiki-audit or poewiki-audit)",
+    add_output_dir(
+        audit, "Empty report directory (default: poe2wiki-audit or poewiki-audit)", dest="output"
     )
     add_game(audit)
     audit.set_defaults(func=_audit)
@@ -287,17 +279,13 @@ def _site(site: CommandParser) -> None:
         description="Save the PoE2Wiki reader kit. Never publishes.",
         epilog="Example:\n  pypoe site export --output-dir site",
     )
-    task.add_argument(
-        "--output-dir",
+    add_output_dir(
+        task,
+        "Empty destination directory (default: %(default)s)",
         dest="output",
-        type=output_directory,
         default=Path("poe2wiki-site"),
-        metavar="DIR",
-        help="Empty destination directory (default: %(default)s)",
     )
-    task.add_argument(
-        "--live", action="store_true", help="Include diffs against live wiki revisions"
-    )
+    add_flag(task, "--live", "Include diffs against live wiki revisions")
     task.set_defaults(func=_export_site)
 
 

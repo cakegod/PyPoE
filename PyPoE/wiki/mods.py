@@ -7,7 +7,7 @@ from PyPoE.wiki.columns import ColumnMap, add_weights, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import ColumnPattern, TableSelection
+from PyPoE.wiki.selection import TableSelection, filter_ids
 
 
 class ModBuilder(TableSelection, WikiParser):
@@ -17,7 +17,6 @@ class ModBuilder(TableSelection, WikiParser):
     table_name = "Mods.datc64"
 
     def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
-        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
         domain, generation, mode = (
             parsed_args.domain,
             parsed_args.generation_type,
@@ -25,9 +24,8 @@ class ModBuilder(TableSelection, WikiParser):
         )
         mods = [
             mod
-            for mod in self.rr[self.table_name]
-            if (pattern is None or pattern.matches(mod))
-            and (not domain or getattr(mod["Domain"], "name", None) == domain)
+            for mod in filter_ids(self.rr[self.table_name], parsed_args.re_id)
+            if (not domain or getattr(mod["Domain"], "name", None) == domain)
             and (not generation or getattr(mod["GenerationType"], "name", None) == generation)
             and (mode in (None, "ALL") or getattr(mod["GameMode"], "name", None) in ("ALL", mode))
         ]

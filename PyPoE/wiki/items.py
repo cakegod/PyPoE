@@ -1,5 +1,6 @@
 """Shared joins, item variants and page naming for both wiki builders."""
 
+import re
 import warnings
 from collections import OrderedDict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
@@ -22,7 +23,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.numeric import OMITTED_ZERO
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import ColumnPattern, ItemExclusions, Row, TableSelection
+from PyPoE.wiki.selection import ItemExclusions, Row, TableSelection, filter_ids
 
 
 def numbered_items(prefix: str, numbers: Iterable[int]) -> Iterable[str]:
@@ -185,23 +186,20 @@ class ItemBuilder(TableSelection, WikiParser):
         return [item for item in table.index["Name"].get(name, ()) if not self._in_skip_list(item)]
 
     def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
-        name = ColumnPattern.compile("Name", parsed_args.re_name)
-        id_pattern = ColumnPattern.compile("Id", parsed_args.re_id)
+        rows = self.rr[self.table_name]
+        if parsed_args.re_name:
+            match = re.compile(parsed_args.re_name).match
+            rows = (row for row in rows if isinstance(name := row["Name"], str) and match(name))
+        rows = filter_ids(rows, parsed_args.re_id)
         class_ids = self._parse_class_filter(parsed_args)
-        items = [
-            row
-            for row in self.rr[self.table_name].table_data
-            if (name is None or name.matches(row))
-            and (id_pattern is None or id_pattern.matches(row))
-            and (
-                not class_ids
-                or (
-                    isinstance(cls := row[self.schema.item_class], (DatRecord, IndexResult))
-                    and game_id(cls) in class_ids
-                )
+        if class_ids:
+            rows = (
+                row
+                for row in rows
+                if isinstance(cls := row[self.schema.item_class], (DatRecord, IndexResult))
+                and game_id(cls) in class_ids
             )
-        ]
-        return self.export(parsed_args, items)
+        return self.export(parsed_args, list(rows))
 
     def _parse_class_filter(self, parsed_args: BuilderOptions) -> set[GameId]:
         terms = parsed_args.item_class_id or parsed_args.item_class

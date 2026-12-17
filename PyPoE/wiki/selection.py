@@ -14,27 +14,19 @@ from PyPoE.game.formats.identity import GameId
 from PyPoE.game.formats.passive_graph import GraphGroupNode, PSGFile
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.game_id import game_id, game_id_matches
+from PyPoE.wiki.game_id import game_id
 
 Row = DatRecord | IndexResult
 
 PassiveNodeId = NewType("PassiveNodeId", int)
 
 
-@dataclass(frozen=True, slots=True)
-class ColumnPattern:
-    column: str
-    pattern: re.Pattern[str]
-
-    @classmethod
-    def compile(cls, column: str, expression: str | None) -> ColumnPattern | None:
-        return cls(column, re.compile(expression)) if expression else None
-
-    def matches(self, row: Row) -> bool:
-        if self.column == "Id":
-            return game_id_matches(self.pattern, row)
-        value: object = row[self.column]
-        return isinstance(value, str) and self.pattern.match(value) is not None
+def filter_ids(rows: Iterable[Row], expression: str | None) -> Iterable[Row]:
+    """Keep client order and validate IDs only when filtering on them."""
+    if not expression:
+        return rows
+    match = re.compile(expression).match
+    return (row for row in rows if match(game_id(row)))
 
 
 def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list[Row]:
@@ -83,11 +75,8 @@ class TableSelection:
         return self.export(parsed_args, rows)
 
     def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
-        pattern = ColumnPattern.compile("Id", parsed_args.re_id)
-        rows = self.rr[self.table_name].table_data
-        if pattern:
-            rows = [row for row in rows if pattern.matches(row)]
-        return self.export(parsed_args, rows)
+        rows = filter_ids(self.rr[self.table_name], parsed_args.re_id)
+        return self.export(parsed_args, list(rows))
 
 
 def normalize(id: int) -> PassiveNodeId:

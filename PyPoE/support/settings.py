@@ -1,4 +1,4 @@
-"""Load preferences on demand and preserve unrelated sections and comments."""
+"""Canonical preference schema, migration, load and atomic save."""
 
 from __future__ import annotations
 
@@ -26,22 +26,71 @@ LANGUAGES = (
     "Japanese",
 )
 
+# Preferences shown and edited together in the TUI Settings screen.
+PREFERENCE_KEYS = ("language", "theme", "icons", "artwork_bundles")
+SETTING_LABELS = {
+    "language": "Language",
+    "theme": "High contrast",
+    "icons": "Icons",
+    "artwork_bundles": "Game bundles",
+}
+DEFAULT_LABELS = {
+    "language": "English",
+    "theme": "Off",
+    "icons": "Nerd Font",
+    "artwork_bundles": "Local bundles only",
+}
+
 
 class Setting(NamedTuple):
     description: str
     default: str = ""
     choices: tuple[str, ...] = ()
+    kind: str = "path"
 
 
 SETTINGS = {
-    "language": Setting("Language for game data", "English", LANGUAGES),
+    "language": Setting("Language for game data", "English", LANGUAGES, "choice"),
     "poe2_data_dir": Setting("PoE 2 game or downloaded build folder"),
     "ggpk_path": Setting("PoE 1 game folder"),
     "distributor": Setting(
         "Where to look for an installed PoE 1 client",
         DISTRIBUTOR.DEFAULT.name,
         tuple(d.name for d in DISTRIBUTOR),
+        "choice",
     ),
+    "theme": Setting(
+        "TUI color theme",
+        "wraeclast",
+        ("wraeclast", "contrast"),
+        "choice",
+    ),
+    "icons": Setting(
+        "TUI icon set",
+        "nerd",
+        ("nerd", "unicode", "minimal"),
+        "choice",
+    ),
+    "artwork_bundles": Setting(
+        "TUI artwork bundle downloads",
+        "local",
+        ("local", "download"),
+        "choice",
+    ),
+    "game": Setting("Last selected game", "2", ("1", "2"), "choice"),
+    "recent": Setting("Recent TUI resources", kind="text"),
+    "build1": Setting("Saved PoE 1 build", kind="text"),
+    "build2": Setting("Saved PoE 2 build", kind="text"),
+}
+
+# Earlier TUI releases stored a subset of these keys in [Terminal].
+_LEGACY_KEYS = {
+    "language": "language",
+    "theme": "theme",
+    "icons": "icons",
+    "artwork_bundles": "artwork_bundles",
+    "game": "game",
+    "recent": "recent",
 }
 
 
@@ -65,8 +114,10 @@ def validate(key: str, raw: object) -> str:
     if not isinstance(raw, str):
         raise ValueError(f"Expected a single value for {key}.")
     value = raw.strip()
-    choices = SETTINGS[key].choices
-    if not choices:
+    setting = SETTINGS[key]
+    if setting.kind == "text":
+        return value
+    if setting.kind == "path":
         if not value:
             return ""
         folder = Path(value).expanduser().absolute()
@@ -75,10 +126,48 @@ def validate(key: str, raw: object) -> str:
         return str(folder)
     if key == "distributor":
         value = _enum_name(DISTRIBUTOR, value)
-    for name in choices:
+    for name in setting.choices:
         if name.casefold() == value.casefold():
             return name
-    raise ValueError(f"Invalid {key} {raw!r}. Choose from {', '.join(choices)}.")
+    raise ValueError(f"Invalid {key} {raw!r}. Choose from {', '.join(setting.choices)}.")
+
+
+def _nonempty(raw: object) -> bool:
+    return isinstance(raw, str) and bool(raw.strip())
+
+
+def _migrate_legacy(document: ConfigObj) -> None:
+    """Move recognized [Terminal] preferences into the canonical [Config] section."""
+    if "Terminal" not in document:
+        return
+    legacy = document["Terminal"]
+    if not isinstance(legacy, Section):
+        raise ValueError("Write [Terminal] on its own line.")
+    config = document["Config"]
+
+    for game, path_key in ((1, "ggpk_path"), (2, "poe2_data_dir")):
+        folder_key = f"folder{game}"
+        build_key = f"build{game}"
+        legacy_folder = legacy.pop(folder_key, None)
+        if _nonempty(legacy_folder) and not _nonempty(config.get(path_key)):
+            config[path_key] = legacy_folder
+        legacy_build = legacy.pop(build_key, None)
+        if not _nonempty(config.get(build_key)) and _nonempty(legacy_build):
+            # Keep a build only when it belonged to the folder that is now canonical.
+            canonical_folder = config.get(path_key)
+            if not _nonempty(legacy_folder) or (
+                _nonempty(canonical_folder)
+                and str(canonical_folder).strip() == str(legacy_folder).strip()
+            ):
+                config[build_key] = legacy_build
+
+    for legacy_key, canonical_key in _LEGACY_KEYS.items():
+        raw = legacy.pop(legacy_key, None)
+        if _nonempty(raw) and not _nonempty(config.get(canonical_key)):
+            config[canonical_key] = raw
+
+    if not legacy:
+        del document["Terminal"]
 
 
 class Settings:
@@ -98,8 +187,10 @@ class Settings:
             document = ConfigObj(
                 str(filename), encoding="utf-8", interpolation=False, raise_errors=True
             )
-            if not isinstance(document.setdefault("Config", {}), Section):
+            config = document.setdefault("Config", {})
+            if not isinstance(config, Section):
                 raise ValueError("Write [Config] on its own line.")
+            _migrate_legacy(document)
         except (OSError, ValueError, ConfigObjError) as exc:
             raise ValueError(
                 f"Could not read config {filename}: {exc}\nUse --config PATH to select another file."
@@ -109,6 +200,22 @@ class Settings:
     def get(self, key: str) -> str:
         # Validate only the requested setting. An unused, stale game path is harmless.
         return validate(key, self.option.get(key, SETTINGS[key].default))
+
+    def set(self, key: str, value: str) -> str:
+        normalized = validate(key, value)
+        self.option[key] = normalized
+        if key == "poe2_data_dir":
+            self.option.pop("build2", None)
+        elif key == "ggpk_path":
+            self.option.pop("build1", None)
+        return normalized
+
+    def unset(self, key: str) -> None:
+        self.option.pop(key, None)
+        if key == "poe2_data_dir":
+            self.option.pop("build2", None)
+        elif key == "ggpk_path":
+            self.option.pop("build1", None)
 
     def save(self) -> None:
         if self.filename is None:

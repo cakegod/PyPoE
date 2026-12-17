@@ -19,7 +19,14 @@ from PyPoE.game.source.builds import (
 )
 from PyPoE.game.source.discovery import cached_roots, resolve_data_root
 from PyPoE.game.source.manifest import client_build
-from PyPoE.support.settings import Settings, validate
+from PyPoE.support.settings import (
+    DEFAULT_LABELS,
+    PREFERENCE_KEYS,
+    SETTING_LABELS,
+    SETTINGS,
+    Settings,
+    validate,
+)
 from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
 from PyPoE.wiki.sites import SITES, Site
 
@@ -250,7 +257,8 @@ class Session:
         self.reports = Path("releases").absolute()
         self.source = Source()
         self.source_warning = ""
-        self.language_warning = ""
+        self.setting_warnings: dict[str, str] = {}
+        self.repair_settings: set[str] = set()
         self.names: dict[tuple[Source, str], list[str]] = {}
         self.recent: list[str] = []
         self.theme = "wraeclast"
@@ -305,8 +313,40 @@ class Session:
         self._readers.clear()
 
     @property
+    def language_warning(self) -> str:
+        return self.setting_warnings.get("language", "")
+
+    @language_warning.setter
+    def language_warning(self, value: str) -> None:
+        if value:
+            self.setting_warnings["language"] = value
+        else:
+            self.setting_warnings.pop("language", None)
+
+    @property
+    def settings_repair_warning(self) -> str:
+        keys = [key for key in PREFERENCE_KEYS if key in self.repair_settings]
+        if not keys:
+            return ""
+        labels = ", ".join(SETTING_LABELS[key] for key in keys)
+        return (
+            f"Saved preferences need repair: {labels}. "
+            "Save changes to use the values shown here."
+        )
+
+    @property
     def warning(self) -> str:
-        return "\n".join(filter(None, (self.language_warning, self.source_warning)))
+        others = [
+            SETTING_LABELS[key]
+            for key in PREFERENCE_KEYS
+            if key != "language" and key in self.repair_settings
+        ]
+        repair = (
+            f"Saved preferences need repair: {', '.join(others)}. Save changes in Settings."
+            if others
+            else ""
+        )
+        return "\n".join(filter(None, (self.language_warning, repair, self.source_warning)))
 
     def preferences(self) -> dict[str, object]:
         source = self.source
@@ -326,6 +366,23 @@ class Session:
             "icons": self.icons,
             "artwork_bundles": "download" if self.artwork_download else "local",
         }
+
+    def _load_preference(self, config: Settings, key: str) -> str:
+        try:
+            return validate(key, config.option.get(key, SETTINGS[key].default))
+        except ValueError:
+            label = {
+                "language": "language",
+                "theme": "high-contrast setting",
+                "icons": "icons setting",
+                "artwork_bundles": "game-bundles setting",
+            }[key]
+            self.setting_warnings[key] = (
+                f"Invalid saved {label}. Using {DEFAULT_LABELS[key]}. "
+                "Save changes in Settings to repair."
+            )
+            self.repair_settings.add(key)
+            return SETTINGS[key].default
 
     def changed_preferences(self) -> list[str]:
         return [k for k, value in self.preferences().items() if value != self._saved[k]]
@@ -371,36 +428,29 @@ class Session:
             self.source_warning = str(exc)
             if folder is None:
                 return
-        saved = config.document.get("Terminal", {})
-        if not isinstance(saved, dict):
-            saved = {}
         if not switching:
-            self.artwork_download = saved.get("artwork_bundles") == "download"
-            style = saved.get("icons")
-            self.icons = style if isinstance(style, str) and style in ICON_STYLES else "nerd"
-            self.theme = "contrast" if saved.get("theme") == "contrast" else "wraeclast"
-            self.recent = (
-                self.recent
-                or [
-                    k for k in str(saved.get("recent", "")).split() if k in RESOURCES or k == "all"
-                ][:3]
+            self.setting_warnings = {}
+            self.repair_settings = set()
+            self.theme = self._load_preference(config, "theme")
+            self.icons = self._load_preference(config, "icons")
+            self.artwork_download = (
+                self._load_preference(config, "artwork_bundles") == "download"
             )
-            self.language_warning = ""
+            raw_recent = config.option.get("recent", "")
+            recent_tokens = raw_recent.split() if isinstance(raw_recent, str) else []
+            self.recent = self.recent or [
+                key for key in recent_tokens if key in RESOURCES or key == "all"
+            ][:3]
             if language is None:
-                configured = config.option.get("language", "")
-                saved_language = (
-                    configured
-                    if isinstance(configured, str) and configured.strip()
-                    else saved.get("language", "English")
-                )
-                try:
-                    language = validate("language", saved_language)
-                except ValueError:
-                    self.language_warning = (
-                        "Invalid saved language. Using English. Choose Language in Settings."
-                    )
-                    language = "English"
-        game = game or (1 if saved.get("game") == "1" else 2)
+                language = self._load_preference(config, "language")
+            else:
+                self.setting_warnings.pop("language", None)
+                self.repair_settings.discard("language")
+        if game is None:
+            try:
+                game = int(validate("game", config.option.get("game", "2")))
+            except ValueError:
+                game = 2
         self.source = Source(game, language=language or self.source.language)
         if folder is not None:
             # Command-line locations must never silently fall back to a saved source.
@@ -416,15 +466,17 @@ class Session:
             self._saved = self.preferences()
             return
         try:
-            key = f"folder{game}"
-            legacy = saved.get(key)
-            configured = config.option.get("poe2_data_dir" if game == 2 else "ggpk_path", "")
+            folder_key = "poe2_data_dir" if game == 2 else "ggpk_path"
+            configured = config.option.get(folder_key, "")
             if isinstance(configured, str) and configured.strip():
                 folder = configured
-                build = str(saved.get(f"build{game}", "")) or None if configured == legacy else None
+                raw_build = config.option.get(f"build{game}", "")
+                build = (
+                    str(raw_build) if isinstance(raw_build, str) and raw_build.strip() else None
+                )
             else:
-                folder = legacy
-                build = str(saved.get(f"build{game}", "")) or None
+                folder = None
+                build = None
             if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
                 self.select(str(folder), build)
                 return
@@ -467,27 +519,18 @@ class Session:
         profile = Settings()
         profile.load(self.path)
         source = self.source
-        section = profile.document.setdefault("Terminal", {})
-        if not isinstance(section, dict):
-            raise ValueError("Expected a [Terminal] section in settings.")
         if only is None:
-            section["game"] = str(source.game)
-            section["recent"] = " ".join(self.recent)
+            profile.set("game", str(source.game))
+            profile.set("recent", " ".join(self.recent))
             folder_key = "poe2_data_dir" if source.game == 2 else "ggpk_path"
-            folder = str(source.directory()) if source.root else ""
-            profile.option[folder_key] = folder
-            section[f"folder{source.game}"] = folder
-            section[f"build{source.game}"] = source.build or ""
-        edited = self.settings()
-        if only is not None:
-            edited = {key: edited[key] for key in only}
+            profile.set(folder_key, str(source.directory()) if source.root else "")
+            profile.set(f"build{source.game}", source.build or "")
+        settings = self.settings()
+        edited = settings if only is None else {key: settings[key] for key in only}
         for key, value in edited.items():
-            if key == "language":
-                profile.option["language"] = value
-                section.pop("language", None)
-            else:
-                section[key] = value
+            profile.set(key, value)
         profile.save()
-        if "language" in edited:
-            self.language_warning = ""
+        for key in edited:
+            self.setting_warnings.pop(key, None)
+            self.repair_settings.discard(key)
         self._saved.update(self.preferences() if only is None else edited)

@@ -183,13 +183,16 @@ def navigation_label(
 class CommandLabel(NavigationLabel):
     """An executable choice, visually distinct from fields even without color."""
 
-    def __init__(self, kind: str, label: str) -> None:
-        self.label = label
+    def __init__(self, kind: str, label: str, *, hint: str = "") -> None:
+        self.label = label.strip()
         color = semantic_color(kind)
-        super().__init__(
-            Content.styled(icon_slot(kind), f"not bold {color}"),
-            Content.styled(label, f"bold {color}"),
-        )
+        text = Content.styled(label, f"bold {color}")
+        if hint:
+            text = Content.assemble(
+                (label, f"bold {color}"),
+                (hint, f"not bold {semantic_color('secondary')}"),
+            )
+        super().__init__(Content.styled(icon_slot(kind), f"not bold {color}"), text)
 
 
 class SourceLabel(Static):

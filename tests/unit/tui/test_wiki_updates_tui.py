@@ -1000,7 +1000,7 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
     monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
     async with app.run_test(size=size) as pilot:
-        await pilot.press(*"settings", "enter", "down", "down")
+        await pilot.press(*"settings", "enter", "down", "down", "down", "down")
         form = app.screen
         await pilot.press("enter", "tab", "tab", "down", "down", "enter", "down", "enter", "tab")
         setup = app.screen
@@ -1024,6 +1024,8 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
         await app.workers.wait_for_complete()
         await pilot.pause()
         assert app.screen is form and "Signed in" in str(form.message.content)
+        assert "account applies immediately" in str(form.message.content)
+        assert not form.edited_settings()
         assert "generated-test-password" not in repr(app.session.reader)
         assert "generated-test-password" not in repr(app.session.preferences())
         await pilot.press("enter", "escape")
@@ -1096,7 +1098,7 @@ async def test_reader_login_keyring_controls(editor, monkeypatch):
     monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
     async with app.run_test(size=(102, 30)) as pilot:
-        await pilot.press(*"settings", "enter", "down", "down")
+        await pilot.press(*"settings", "enter", "down", "down", "down", "down")
         form = app.screen
         await pilot.press("enter")
         setup = app.screen

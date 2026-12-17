@@ -69,7 +69,7 @@ The launch code imports only `Session` and `Shell`.
 | `WikiCopies` (`Choices`) | Wiki → Offline copies | Choose a saved copy, download English pages, import a wiki audit file, switch back to live | menu keys, Esc Stop while busy |
 | `History` (`Choices`) | Wiki → Review history | Reopen a comparison or saved marks; browse another reports folder | menu keys |
 | `Manage` (Game data) | Home → Game data; WikiTask → Game data | Choose a cached build, add or identify a folder, verify the build or selected tables, switch game, check latest build or download a specific build | ↑↓ Select, Enter, Tab Source/Actions, F1 Help, Esc Back; prompts use Enter Apply |
-| `Manage` (Settings) | Home → Settings; F2; `setting:*` destinations | Language, High contrast, Wiki account, Icons, Save changes, Cancel/Back | ↑↓ Move, Enter Change/Toggle/Open, F1 Help, Esc Back/Cancel |
+| `Manage` (Settings) | Home → Settings; F2; `setting:*` destinations | Language, High contrast, Icons, Game bundles (all open a Select picker); Wiki account, CLI reference (CommandLabel actions below a separator); Save changes only when dirty | ↑↓ Move, Enter Change/Open, F1 Help, Esc Back/Discard changes |
 | `ReaderSetup` (modal) | Settings → Wiki account | Verify and remember a bot login, reuse a saved login, sign out, delete a saved login, create a bot password | Tab Next, ↑↓ Move, Enter, Enter Password/Review, Esc Cancel/Back; confirmation before manual sign-in |
 | `CLIReference` | Help → CLI reference | Reads help directly from the CLI parser without running commands | typing, Enter, Esc |
 
@@ -88,9 +88,14 @@ The launch code imports only `Session` and `Shell`.
 - Screen-level actions use status text on the relevant screen. Confirmations
   begin on **Cancel**. Reading more details does not move that choice.
   Navigation never authorizes a live lookup, download or publication.
-- Settings preview immediately. **Save changes** persists the changed
-  preferences; Esc restores the original values. A recovered preference does
-  not clear an unrelated warning.
+- Settings previews preference choices immediately. **Save changes** persists
+  every pending preference; Esc restores the original values. Invalid saved
+  preferences fall back visibly, stay dirty and keep their repair warning
+  until a successful save. **Wiki account** applies immediately and is not
+  part of Save; signing out lasts for the session. **CLI reference** is
+  read-only. Both are separated from preferences and keep the same aligned
+  columns. Home `setting:*` shortcuts locate the same Settings row in every
+  mode; offline uses the same rows and shows the account as unavailable.
 - End keeps a scrollable document at its bottom through reflow; a new report
   page starts at the top. Selections use the updated filter, and pending
   keystrokes are discarded if an action opens a different screen.
@@ -105,7 +110,7 @@ The launch code imports only `Session` and `Shell`.
 | Local draft preview and Save | Open an item draft, inspect a held draft, review the target, save to a new file, and reread the resulting warning. Reject occupied paths and ambiguous multiline pastes without writing or stealing focus | Installed terminal uses actual local export. Textual tests cover literal selector, failing runner, destination collision and queued input, including both terminal and clipboard paste. |
 | Table browser | Read rows on both sides of the preview limit, distinguish sampled from complete output, restore a missing table and Retry, fail honestly for a still absent table, save a new full table | Installed terminal previewed all 29 tables available in the partial PoE 2 1.0.0.2.8 cache. At 34×10 the five over-limit exports (BaseItemTypes, ItemVisualIdentity, MicrotransactionPortalVariations, ModFamily and Words) matched the corresponding local CLI exports byte for byte. The largest was 11,018,120 bytes. |
 | Documents, small layouts and resizing | End in Help or a long readout; switch report pages; shrink below the usable floor while typing or while a confirmation is armed | Document and report harness checks plus terminal captures. Below 34×10, unsafe actions do not fire; restoring size retains input and resets confirmation to Cancel. |
-| Game data and Settings | Select a folder, fail verification and correct one table name, retain saved settings through both launch paths, repair invalid language with the displayed English fallback, retry failed preference save | Local terminal and offline fixtures. Explicit table launch never recovers from a bad folder by silently selecting a different source. Preference and copy feedback stays on the owning screen. |
+| Game data and Settings | Select a folder, fail verification and correct one table name, retain saved settings through both launch paths, repair invalid language/theme/icons/game bundles with the displayed fallbacks, retry failed preference save, warn on quit while dirty | Local terminal and offline fixtures. Preferences and saved game folders share one canonical `[Config]` store with legacy `[Terminal]` migration. Explicit table launch never recovers from a bad folder by silently selecting a different source. Preference and copy feedback stays on the owning screen. |
 | Wiki account and network choices | Verify/sign out using a fake reader, recheck a changed saved-login identity, and block quit during a credential write. Confirm build, download, comparison and publication effects separately | Tests use fake network and keyring; native keyrings do not provide an atomic compare-and-delete operation. Actual keyring, graphics, CDN and live-wiki operations were not exercised in this pass. |
 | Wiki menus and draft/comparison forms | Pick a topic/format and a local destination, review details, retry offline copy import, recover when a selected local copy disappears, and avoid silently switching to the live wiki | Local terminal fixtures and simulated runner; draft and compare retain form options when returning from setup. Live reads are never triggered just by returning from a form. |
 | Review and warnings | Keep an article selected after save, reopen its diff instead of saving again, reveal a hidden mark before batch actions, leave and return to search/warnings, and cancel a slow diff after focus moves | Installed terminal with synthetic comparisons, plus selection and delayed-worker tests. Saved-file replacement, deletion and damage are treated as recoverable problems, not as permission to act on a different batch. |

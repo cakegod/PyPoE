@@ -19,15 +19,39 @@ def rendered_color(screen, line_text, segment_text):
     return segment.style.color.get_truecolor().hex
 
 
+async def pick_setting(app, pilot, key, value):
+    from PyPoE.tui.manage import Manage
+
+    menu = app.screen
+    assert isinstance(menu, Manage) and menu.settings
+    menu.actions.restore(key)
+    await pilot.press("enter")
+    await pilot.pause()
+    picker = app.screen
+    ids = [option.id for option in picker.actions.options]
+    picker.actions.highlighted = ids.index(value)
+    await pilot.press("enter")
+    await pilot.pause()
+    assert app.screen is menu
+    return menu
+
+
 async def toggle_setting(app, pilot, key, presses=1):
     from PyPoE.tui.manage import Manage
 
     await pilot.press("f2")
+    await pilot.pause()
     menu = app.screen
     assert isinstance(menu, Manage) and menu.settings
     menu.actions.restore(key)
-    for _ in range(presses):
-        await pilot.press("enter")
+    await pilot.press("enter")
+    await pilot.pause()
+    picker = app.screen
+    count = len(picker.actions.options)
+    current = picker.actions.highlighted or 0
+    picker.actions.highlighted = (current + presses) % count
+    await pilot.press("enter")
+    await pilot.pause()
     await pilot.press("end", "enter")
     await pilot.pause()
     assert app.screen is not menu

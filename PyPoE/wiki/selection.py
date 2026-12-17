@@ -14,6 +14,7 @@ from PyPoE.game.formats.passive_graph import GraphGroupNode, PSGFile
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.game_id import game_id, game_id_matches
+from PyPoE.wiki.model import GameAdapter
 
 Row = DatRecord | IndexResult
 _Result = TypeVar("_Result", covariant=True)
@@ -186,21 +187,10 @@ class ItemExclusions:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class ItemSchema:
-    """Native BaseItemTypes column names used by selection and rendering."""
-
-    game: int
-    item_class: str
-    flavour: str
-    implicits: str
-    visual: str
-
-
 class ItemSelection(TableSelection[_Result]):
     num_processed: int
     table_name = "BaseItemTypes.dat64"
-    schema: ItemSchema
+    schema: GameAdapter
     _exclusions: ItemExclusions
 
     def _in_skip_list(self, item: Row) -> bool:

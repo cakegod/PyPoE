@@ -13,6 +13,7 @@ from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.text import parse_description_tags
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
+from PyPoE.wiki.model import POE2
 from PyPoE.wiki.parser_base import WikiParser, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
@@ -44,7 +45,7 @@ def _get_poe2_data_path(
 
 
 class BaseParser(WikiParser):
-    game = 2
+    schema = POE2
     _constants = constants
 
     def _source(self, options):

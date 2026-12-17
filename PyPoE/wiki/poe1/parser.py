@@ -15,6 +15,7 @@ from PyPoE.game.formats.translations import TranslationResult
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.model import POE1
 from PyPoE.wiki.parser_base import WikiParser, get_language
 from PyPoE.wiki.poe1.inter_wiki import link_english
 from PyPoE.wiki.selection import Row
@@ -39,7 +40,7 @@ def skill_icon_name(active: Row) -> str:
 
 
 class BaseParser(WikiParser):
-    game = 1
+    schema = POE1
     _constants = constants
 
     def _source(self, options):

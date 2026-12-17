@@ -9,10 +9,11 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, project
-from PyPoE.wiki.game_id import data_title, game_id
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import passive_icon
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.numeric import validate_range
-from PyPoE.wiki.parser_base import ParserPrimitives
+from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import PassiveSelection, index_passive_graph
 
 # Structural nodes can legitimately have no effect text.
@@ -47,8 +48,7 @@ def get_translation_file(passive_id: str) -> str:
     )
 
 
-class PassiveBuilder(PassiveSelection[ExporterResult], ParserPrimitives):
-    game: int
+class PassiveBuilder(PassiveSelection[ExporterResult], WikiParser):
     table_name = "PassiveSkills.datc64"
     _COPY_KEYS: ColumnMap
     _exclude_prefixes: tuple[str, ...] = ()
@@ -88,14 +88,8 @@ class PassiveBuilder(PassiveSelection[ExporterResult], ParserPrimitives):
             fields = self._infobox(row)
             if self.page_issues is not None:
                 self._validate(fields, self.page_issues)
-            pages.add_template(
-                self.game,
-                "passive",
-                fields,
-                parsed_args,
-                title=data_title("Passive Skill", passive_id),
-                out_file=f"passive_skill_{passive_id}.txt",
-                hold=". ".join(self.page_issues or ()),
+            Record("passive", passive_id, fields, self.page_issues or []).emit(
+                pages, self.schema, parsed_args
             )
         return pages
 

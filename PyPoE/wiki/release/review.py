@@ -155,6 +155,8 @@ class Decision:
                     else ""
                 )
             )
+        if self.status == "conflict" and row.get("conflicts"):
+            return _conflict_detail(row)
         extra = (
             f"{key.replace('_', ' ').capitalize()}  {value}"
             for key, value in row.items()
@@ -162,6 +164,48 @@ class Decision:
         )
         diff = row.get("diff", "")
         return "\n".join([row.get("reason", self.status), "", *extra, "", diff]).rstrip()
+
+
+def _value(value: str | None) -> str:
+    return "(absent)" if value is None else value or "(blank)"
+
+
+def _conflict_detail(row: dict) -> str:
+    """Keep the original three versions available even after the next comparison."""
+    lines = ["A wiki edit changed fields this update would overwrite. The update is blocked."]
+    for key, values in row["conflicts"].items():
+        lines.extend(
+            (
+                "",
+                key,
+                f"  Confirmed  {_value(values['confirmed'])}",
+                f"  Wiki       {_value(values['wiki'])}",
+                f"  Proposed   {_value(values['proposed'])}",
+            )
+        )
+    lines.extend(("", "How to resolve"))
+    if any(k.startswith("implicit") for k in row["conflicts"]) and row["topic"] == "items":
+        lines.append(
+            "Check Missing item modifiers first. A missing modifier page can break the "
+            "infobox if you restore its link."
+        )
+    lines.extend(
+        (
+            (
+                "Check each value against the game and the editor's notes. If the wiki is right, "
+                "correct the export. Otherwise merge the verified fields into the article, "
+                "keeping editor text. Compare again to verify the result."
+            ),
+            "",
+            f"Confirmed revision  {row['confirmed_revision']} · build {row['confirmed_build']}",
+            f"Wiki revision       {row['revision']}",
+            f"Game ID             {row['game_id']}",
+            "",
+            "Full diff of the blocked update",
+            row["diff"],
+        )
+    )
+    return "\n".join(lines).rstrip()
 
 
 @dataclass(frozen=True, slots=True)

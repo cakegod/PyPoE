@@ -190,6 +190,10 @@ def _compare(
             "conflict",
             page.title,
             f"Previously matched {previous.title} (page {previous.page_id}). Confirm the new target.",
+            game_id=source.identity[1],
+            confirmed_revision=previous.revision,
+            page_id=page.page_id,
+            revision=page.revision,
         )
         return None
     if page.missing and not create:

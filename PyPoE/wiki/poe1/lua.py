@@ -4,85 +4,14 @@ import os
 import posixpath
 from collections import defaultdict
 
-from PyPoE.export.draft import Draft
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.columns import Column, lua_column, merge_rows, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tables import OT_NAMES, monster_tables, ot_stats, project_table
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
-from PyPoE.wiki.lua_tokens import module_key, module_string
 from PyPoE.wiki.poe1 import parser
 
-
-class LuaFormatter:
-    @classmethod
-    def format_module(self, data, indent=0, newline=True, br=True):
-        value = self.format_value(data, indent=indent + 1, newline=newline, br=br)
-        return f"local data = {value}\nreturn data"
-
-    @classmethod
-    def format_key(self, key):
-        return module_key(key, '"')
-
-    @classmethod
-    def format_value(self, value, indent=2, newline=True, br=True):
-        if isinstance(value, (int, float)):
-            return str(value).lower() if isinstance(value, bool) else str(value)
-        if isinstance(value, (tuple, set, list)):
-            separator = ",\n" if newline else ", "
-            values = [
-                self.format_value(v, indent=indent + 1, newline=newline, br=br) for v in value
-            ]
-            return "{%s}" % separator.join(values)
-        if isinstance(value, dict):
-            pad = "\t" * indent if newline else ""
-            suffix = ", " if newline else ""
-            fields = [
-                "%s%s = %s%s"
-                % (
-                    pad,
-                    self.format_key(k),
-                    self.format_value(v, indent=indent + 1, newline=newline, br=br),
-                    suffix,
-                )
-                for k, v in value.items()
-            ]
-            if not newline:
-                return "{%s}" % "".join(fields)
-            outer = "\t" * (indent - 1)
-            return "%s{\n%s\n%s}" % (outer, "\n".join(fields), outer)
-        if isinstance(value, str):
-            return module_string(value, '"', br=br)
-        return '"%s"' % value
-
-
-def _add_module(result, data, title, out_file, *, data_pages=(), files=(), br=True):
-    result.append(
-        Draft(
-            "modules",
-            f"Module:{title}",
-            LuaFormatter.format_module(data, br=br),
-            game=1,
-            out_file=out_file,
-            related=tuple(data_pages),
-            files=tuple(files),
-        )
-    )
-
-
-def _lua_modules(data, page, *, file_prefix="", extra_pages=(), files=None):
-    """Build the result for an exporter whose tables are subpages of one module."""
-    result = ExporterResult()
-    for key, module_data in data.items():
-        _add_module(
-            result,
-            module_data,
-            f"{page}/{key}",
-            f"{file_prefix}{key}.lua",
-            data_pages=(item % key for item in extra_pages),
-            files=files.get(key, ()) if files else (),
-        )
-    return result
+LuaFormatter = parser.BaseParser.schema.lua
 
 
 def _ids(rows):
@@ -111,22 +40,17 @@ class MinimapIconsParser(parser.BaseParser):
             # Lua starts offsets at 1
             data["minimap_icons_lookup"][game_id(row)] = row.rowid + 1
 
-        return _lua_modules(data, "Minimap")
+        return LuaFormatter.modules(data, "Minimap")
 
 
 class OTStatsParser(parser.BaseParser):
     _merge_custom_translations = True
 
     def main(self, parsed_args):
-        result = ExporterResult()
-        for name in OT_NAMES:
-            _add_module(
-                result,
-                ot_stats(self, name, parser.strip_keywords),
-                f"Data tables/{name}_stats",
-                f"{name}_stats.lua",
-            )
-        return result
+        return LuaFormatter.modules(
+            {f"{name}_stats": ot_stats(self, name, parser.strip_keywords) for name in OT_NAMES},
+            "Data tables",
+        )
 
 
 class BestiaryParser(parser.BaseParser):
@@ -182,7 +106,7 @@ class BestiaryParser(parser.BaseParser):
                     }
                 )
 
-        return _lua_modules(data, "Bestiary", file_prefix="bestiary_")
+        return LuaFormatter.modules(data, "Bestiary", file_prefix="bestiary_")
 
 
 class BlightParser(parser.BaseParser):
@@ -245,7 +169,7 @@ class BlightParser(parser.BaseParser):
             per_level = self._index_for("BlightTowersPerLevel.dat64", "BlightTowersKey")[row]
             row_data["cost"] = per_level[0]["Cost"]
 
-        return _lua_modules(data, "Blight")
+        return LuaFormatter.modules(data, "Blight")
 
 
 class DelveParser(parser.BaseParser):
@@ -334,7 +258,7 @@ class DelveParser(parser.BaseParser):
                     }
                     data["fossil_weights"].append(weight_data)
 
-        return _lua_modules(data, "Delve")
+        return LuaFormatter.modules(data, "Delve")
 
 
 class HarvestTagHandler(parser.TagHandler):
@@ -371,7 +295,7 @@ class HarvestParser(parser.BaseParser):
             for lf_type, lf_cost in row["Lifeforce"]:
                 row_data["cost_%s" % lf_type.name_lower] = lf_cost
 
-        return _lua_modules(
+        return LuaFormatter.modules(
             data,
             "Harvest",
             extra_pages=("Template:Harvest/cargo/%s/store_data_1",),
@@ -432,7 +356,7 @@ class HeistParser(parser.BaseParser):
             if stats:
                 row_data["stat_text"] = _stat_text(self, row, stats)
 
-        return _lua_modules(data, "Heist")
+        return LuaFormatter.modules(data, "Heist")
 
 
 class PantheonParser(parser.BaseParser):
@@ -488,7 +412,7 @@ class PantheonParser(parser.BaseParser):
                     }
                     data["pantheon_stats"].append(stat_data)
 
-        return _lua_modules(data, "Pantheon")
+        return LuaFormatter.modules(data, "Pantheon")
 
 
 class SynthesisParser(parser.BaseParser):
@@ -518,7 +442,7 @@ class SynthesisParser(parser.BaseParser):
             ),
         }
 
-        return _lua_modules(data, "Synthesis")
+        return LuaFormatter.modules(data, "Synthesis")
 
 
 class MonsterParser(parser.BaseParser):
@@ -566,7 +490,7 @@ class MonsterParser(parser.BaseParser):
         data["monster_life_scaling"] = merge_rows(
             self.rr, self._LIFE_SCALING, level="Level", required=True
         )
-        return _lua_modules(data, "Monster")
+        return LuaFormatter.modules(data, "Monster")
 
 
 class CraftingBenchParser(parser.BaseParser):
@@ -631,7 +555,7 @@ class CraftingBenchParser(parser.BaseParser):
                 }
                 data["crafting_bench_options_costs"].append(costs_data)
 
-        return _lua_modules(data, "Crafting bench")
+        return LuaFormatter.modules(data, "Crafting bench")
 
 
 class MonsterPackParser(parser.BaseParser):
@@ -712,7 +636,7 @@ class MonsterPackParser(parser.BaseParser):
             ("Necropolis_packs", necro_data),
             ("Necropolis_pack_lookup", ember_data),
         ]:
-            _add_module(r, data, f"{key}/data", f"{key.lower()}.lua", br=False)
+            r.append(LuaFormatter.module(key.lower(), f"{key}/data", data, br=False))
 
         return r
 
@@ -829,7 +753,7 @@ class MercenariesParser(parser.BaseParser):
 
             icon("support", row, row_data, "GemIcon")
 
-        return _lua_modules(
+        return LuaFormatter.modules(
             data,
             "Mercenaries",
             file_prefix="mercenaries_",

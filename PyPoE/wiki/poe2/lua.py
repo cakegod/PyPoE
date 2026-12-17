@@ -2,68 +2,15 @@
 
 from collections.abc import Mapping
 
-from PyPoE.export.draft import Draft
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.columns import ColumnMap, lua_column, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tables import OT_NAMES, monster_tables, ot_stats
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
-from PyPoE.wiki.lua_tokens import module_key, module_string
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
 
-
-class LuaFormatter:
-    @classmethod
-    def format_module(cls, data, br=True):
-        return f"local data = {cls.format_value(data, 1, br)}\nreturn data"
-
-    @classmethod
-    def format_module_group(cls, data, parts):
-        lines = ["local data = {}"]
-        for index, name in enumerate(parts):
-            lines.append(f"data.{name} = {cls.format_value(data[index], 1)}")
-        return "\n".join([*lines, "return data"])
-
-    @staticmethod
-    def format_key(key):
-        return module_key(key, "'")
-
-    @classmethod
-    def format_value(cls, value, indent, br=True, prev=None):
-        """Keep list items indented and dictionary values on the same line as their key."""
-        pad = "\t" * (indent - 1)
-        prefix = pad if prev == "list" else ""
-        if isinstance(value, bool):
-            return prefix + str(value).lower()
-        if isinstance(value, (int, float)):
-            return prefix + str(value)
-        if isinstance(value, str):
-            return prefix + module_string(value, "'", br=br)
-        if isinstance(value, (tuple, set, list)):
-            body = ",\n".join(cls.format_value(v, indent + 1, br, "list") for v in value)
-            return f"{prefix}{{\n{body}\n{pad}}}"
-        if isinstance(value, dict):
-            if not value:
-                return "{}"
-            prefix = "" if prev == "dict" else pad
-            body = "\n".join(
-                f"{pad}\t{cls.format_key(key)} = {cls.format_value(item, indent + 1, br, 'dict')},"
-                for key, item in value.items()
-            )
-            return f"{prefix}{{\n{body}\n{pad}}}"
-        return f'"{value}"'
-
-
-def _module(name: str, title: str, text: str) -> Draft:
-    return Draft("modules", f"Module:{title}", text, out_file=f"lua_module_{name}.lua")
-
-
-def _modules(section: str, tables: Mapping[str, object]) -> ExporterResult:
-    return ExporterResult(
-        _module(name, f"{section}/{name}", LuaFormatter.format_module(table))
-        for name, table in tables.items()
-    )
+LuaFormatter = BaseParser.schema.lua
 
 
 def _unique(key: str, lookup: Mapping, label: str) -> str:
@@ -91,7 +38,7 @@ class OTStatsParser(BaseParser):
         tables = {
             f"{name.lower()}_stats": ot_stats(self, name, strip_keywords) for name in OT_NAMES
         }
-        return _modules("Data tables", tables)
+        return LuaFormatter.modules(tables, "Data tables")
 
 
 class MinimapIconsParser(BaseParser):
@@ -99,7 +46,9 @@ class MinimapIconsParser(BaseParser):
 
     def main(self, parsed_args):
         icons, lookup = _indexed_rows(self.rr["MinimapIcons.dat64"], (lua_column("Id", "id"),))
-        return _modules("Minimap", {"minimap_icons": icons, "minimap_icons_lookup": lookup})
+        return LuaFormatter.modules(
+            {"minimap_icons": icons, "minimap_icons_lookup": lookup}, "Minimap"
+        )
 
 
 class MonsterParser(BaseParser):
@@ -143,7 +92,7 @@ class MonsterParser(BaseParser):
             base_stats=self._BASE_STATS,
             required=True,
         )
-        return _modules("Monster", tables)
+        return LuaFormatter.modules(tables, "Monster")
 
 
 class MonsterPackParser(BaseParser):
@@ -208,8 +157,7 @@ class MonsterPackParser(BaseParser):
             data["additional_monsters"] = additional
             packs[key] = data
 
-        text = LuaFormatter.format_module(packs, br=False)
-        result.append(_module("monster_packs", "Monster_packs/data", text))
+        result.append(LuaFormatter.module("monster_packs", "Monster_packs/data", packs, br=False))
         return result
 
 
@@ -242,7 +190,7 @@ class KeywordParser(BaseParser):
                 keywords[lookup[key] - 1].update(links)
             else:
                 skipped.append((key, "Keyword link has no matching client ID"))
-        result = _modules("Keyword", {"keywords": keywords, "keywords_lookup": lookup})
+        result = LuaFormatter.modules({"keywords": keywords, "keywords_lookup": lookup}, "Keyword")
         result.skipped.extend(skipped)
         return result
 
@@ -255,7 +203,7 @@ class TagsParser(BaseParser):
         for row in self.rr["Tags.dat64"]:
             name = row["DisplayString"]
             tags[_unique(game_id(row), tags, "tag ID")] = {"name": name} if name else {}
-        return _modules("Game", {"tags": tags})
+        return LuaFormatter.modules({"tags": tags}, "Game")
 
 
 class GemTagsParser(BaseParser):
@@ -270,5 +218,7 @@ class GemTagsParser(BaseParser):
             tags[tag_id] = {"id": row.rowid + 1, "tag": name}
             if row["Name"]:
                 lookup[_unique(name, lookup, "gem tag label")] = tag_id
-        text = LuaFormatter.format_module_group([tags, lookup], ["tags", "lookup"])
-        return ExporterResult([_module("gem_tags", "Game/gem_tags", text)])
+        data = {"tags": tags, "lookup": lookup}
+        return ExporterResult(
+            [LuaFormatter.module("gem_tags", "Game/gem_tags", data, grouped=True)]
+        )

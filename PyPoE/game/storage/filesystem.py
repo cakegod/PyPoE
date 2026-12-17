@@ -122,10 +122,10 @@ class FileSystem:
             parent: FileSystemNode,
             name: str,
             source: FILE_SYSTEM_TYPES,
-            is_file=False,
+            is_file: bool = False,
             *,
-            merge_case=False,
-        ):
+            merge_case: bool = False,
+        ) -> FileSystemNode:
             existing = parent.children.get(name)
             if not is_file:
                 if (

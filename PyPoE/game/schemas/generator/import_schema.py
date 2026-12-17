@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
-from PyPoE.game.schemas.fields import Alias, Specification, VirtualField
+from PyPoE.game.schemas.fields import Alias, ColumnLayout, Specification, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 from PyPoE.support.atomic import atomic_output
 
@@ -98,40 +98,20 @@ def generate(args: Namespace) -> None:
     tables = sorted((t for t in data.tables if t.validFor & args.game), key=lambda t: t.name)
     version = VERSION.POE2 if args.game == 2 else VERSION.GENERATED
     schema = schemas.load(version=version)
-    lines = [
-        '"""Generated from poe-tool-dev/dat-schema with pypoe schema generate."""',
-        "",
-        "from PyPoE.game.schemas.fields import Field, Specification, TableSpec, VirtualField",
-        "",
-        '__all__ = ["specification"]',
-        "",
-        "specification = Specification(",
-        f"    {args.game},",
-        "    {",
-    ]
-    seen_tables = set()
+    layouts = {}
     for table in tables:
         name = f"{table.name}.dat"
-        if name in seen_tables:
+        if name in layouts:
             raise ValueError(f"{name}: duplicate table definition for game {args.game}.")
-        seen_tables.add(name)
-        lines.extend([f"        {name!r}: TableSpec(", "            fields=("])
         counts: Counter[str] = Counter()
         source = _declared_names(table)
+        columns = []
         for column in table.columns:
             for field in _column_names(column, counts, source):
                 source.add(field)
-                lines.append(f"                {_field(name, field, column)},")
-        lines.append("            ),")
-        virtual = _virtual_fields(table.name, source, schema)
-        if virtual:
-            lines.append("            virtual_fields=(")
-            for alias in virtual.values():
-                lines.append(f"                {_call('VirtualField', alias.as_dict())},")
-            lines.append("            ),")
-        lines.append("        ),")
-    lines.extend(["    },", ")", ""])
-    text = "\n".join(lines)
+                columns.append(_field(name, field, column))
+        layouts[name] = tuple(columns), _virtual_fields(table.name, source, schema)
+    text = _module(args.game, layouts)
     if target == Path("-"):
         print(text, end="")
         return
@@ -191,18 +171,38 @@ def _column_names(
             return fields
 
 
-def _call(kind: str, options: dict[str, object]) -> str:
-    """Quote every upstream value as a Python literal. False flags are defaults."""
-    args = ", ".join(f"{key}={value!r}" for key, value in options.items() if value is not False)
-    return f"{kind}({args})"
+def _module(
+    game: int, tables: dict[str, tuple[tuple[ColumnLayout, ...], dict[str, VirtualField]]]
+) -> str:
+    """Quote upstream text as Python literals, never as expressions."""
+    lines = [
+        '"""Generated from poe-tool-dev/dat-schema with pypoe schema generate."""',
+        "",
+        "from PyPoE.game.schemas.fields import Specification, TableSpec, VirtualField",
+        "",
+        '__all__ = ["specification"]',
+        "",
+        f"specification = Specification({game}, {{",
+    ]
+    for name, (layout, virtual) in tables.items():
+        lines.append(f"    {name!r}: TableSpec(")
+        lines.append(f"        layout={layout!r},")
+        if virtual:
+            lines.append("        virtual_fields=(")
+            for field in virtual.values():
+                args = ", ".join(f"{k}={v!r}" for k, v in field.as_dict().items() if v is not False)
+                lines.append(f"            VirtualField({args}),")
+            lines.append("        ),")
+        lines.append("    ),")
+    return "\n".join([*lines, "})", ""])
 
 
-def _field(table: str, name: str, column: SimpleNamespace) -> str:
+def _field(table: str, name: str, column: SimpleNamespace) -> ColumnLayout:
     if column.type == "array":
         field_type = "ref|list|byte"
     else:
         field_type = ("ref|list|" if column.array else "") + _TYPE_MAP[column.type]
-    options: dict[str, object] = {"name": name, "type": field_type}
+    options: dict[str, object] = {}
     if column.references and column.type != "enumrow":
         options["key"] = f"{column.references.table}.dat"
         if key := getattr(column.references, "column", None):
@@ -216,7 +216,7 @@ def _field(table: str, name: str, column: SimpleNamespace) -> str:
         options["file_ext"] = column.file or ", ".join(column.files)
     if column.description:
         options["description"] = column.description
-    return _call("Field", options)
+    return (name, field_type, options) if options else (name, field_type)
 
 
 def _common_aliases(name: str) -> Iterator[str]:

@@ -22,6 +22,7 @@ from PyPoE.game.schemas.errors import SpecificationError
 
 __all__ = [
     "Alias",
+    "ColumnLayout",
     "Field",
     "FieldKey",
     "FieldKind",
@@ -150,6 +151,9 @@ class Specification(dict[FieldKey, "TableSpec"]):
         return {name: table.as_dict() for name, table in self.items()}
 
 
+ColumnLayout: TypeAlias = tuple[str, str] | tuple[str, str, dict]
+
+
 class TableSpec:
     """Physical fields in disk order, followed by derived fields.
 
@@ -161,15 +165,37 @@ class TableSpec:
         self,
         fields: Sequence["Field"] | None = None,
         virtual_fields: Sequence["VirtualField"] | None = None,
+        *,
+        layout: tuple[ColumnLayout, ...] | None = None,
     ) -> None:
-        self.fields: dict[str, Field] = {}
-        for field in fields or ():
+        self.virtual_fields = {field.name: field for field in virtual_fields or ()}
+        if layout is None:
+            self.fields = self._named(fields or ())
+        elif fields is not None:
+            raise ValueError("Specify fields or layout, not both")
+        else:
+            self._layout = layout
+
+    @staticmethod
+    def _named(fields: Iterable["Field"]) -> dict[str, "Field"]:
+        result = {}
+        for field in fields:
             if field.name is None:
                 raise ValueError("Every field in a table definition must have a name.")
-            if field.name in self.fields:
+            if field.name in result:
                 raise ValueError("Field names must be unique within each table definition.")
-            self.fields[field.name] = field
-        self.virtual_fields = {field.name: field for field in virtual_fields or ()}
+            result[field.name] = field
+        return result
+
+    @cached_property
+    def fields(self) -> dict[str, "Field"]:
+        """Generated layouts store (name, type[, metadata]) in physical order."""
+        return self._named(
+            Field(column[1], name=column[0], **column[2])
+            if len(column) == 3
+            else Field(column[1], name=column[0])
+            for column in self._layout
+        )
 
     # Most tables in a loaded schema are never opened. Derive their ordered
     # column sets only on demand, keeping each view independent of edits to others.

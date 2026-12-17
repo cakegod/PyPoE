@@ -73,3 +73,13 @@ def test_virtual_column_views_are_independent_and_keep_disk_order():
     assert list(spec.columns_all) == ["Id", "Values", "Key", "Pairs"]
     assert list(spec.columns_data) == ["Id", "Values"]
     assert list(spec.columns_unique) == ["Id"]
+
+
+def test_generated_layout_is_lazy_and_caches_the_same_fields():
+    table = TableSpec(layout=(("Id", "int", {"unique": True}), ("Name", "ref|string")))
+    assert "fields" not in vars(table)
+    assert list(table.columns_unique) == ["Id"]
+    assert table.fields["Id"] is table.fields["Id"]
+    assert list(table.fields) == ["Id", "Name"]
+    with pytest.raises(ValueError, match="unique"):
+        TableSpec(layout=(("A", "int"), ("A", "int"))).as_dict()

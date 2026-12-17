@@ -182,20 +182,6 @@ class CommandLabel(NavigationLabel):
         )
 
 
-class ResourceName(str):
-    """Keep the literal option value for CLI requests; decorate only when rendered."""
-
-    kind: str
-
-    def __new__(cls, kind: str, name: str):
-        value = super().__new__(cls, name)
-        value.kind = kind
-        return value
-
-    def visualize(self) -> NavigationLabel:
-        return navigation_label(self.kind, self)
-
-
 class SourceLabel(Static):
     """Drop whole fields on small terminals. A partial build looks like a different build."""
 

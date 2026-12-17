@@ -8,7 +8,15 @@ import sys
 import warnings
 from pathlib import Path
 
-from PyPoE.cli.arguments import add_wiki_reader, add_wiki_source, nonblank, output_directory
+from PyPoE.cli.arguments import (
+    add_file,
+    add_flag,
+    add_output_dir,
+    add_text,
+    add_wiki_reader,
+    add_wiki_source,
+    nonblank,
+)
 from PyPoE.cli.commands.data import add_game, add_patch_option
 from PyPoE.cli.contract import COMPARISON_FLAGS, COMPARISON_LISTS
 from PyPoE.export.catalog import comparisons
@@ -34,27 +42,19 @@ def add_commands(actions) -> None:
     )
     add_wiki_source(compare)
     add_patch_option(compare)
-    compare.add_argument(
-        "--data-dir", type=nonblank, metavar="DIR", help="Use this local game directory"
-    )
+    add_text(compare, "--data-dir", "DIR", "Use this local game directory")
     compare.add_argument(
         "--discovery",
         choices=DISCOVERY,
         help="Live item discovery. Quick can miss renamed or duplicate pages",
     )
-    compare.add_argument(
-        "--seed-dump",
-        type=Path,
-        metavar="FILE",
-        help="Seed the revision cache with a trusted site XML dump",
-    )
-    compare.add_argument(
-        "--state-dir",
+    add_file(compare, "--seed-dump", "Seed the revision cache with a trusted site XML dump")
+    add_output_dir(
+        compare,
+        "Reports, approvals and journal (default: %(default)s)",
         dest="output",
-        type=output_directory,
         default=DEFAULT_CACHE_POE2 / "releases",
-        metavar="DIR",
-        help="Reports, approvals and journal (default: %(default)s)",
+        flag="--state-dir",
     )
     scope = compare.add_mutually_exclusive_group()
     choices = tuple(comparisons(2) | comparisons(1))
@@ -65,21 +65,12 @@ def add_commands(actions) -> None:
         metavar="TOPIC",
         help="Choose one or more topics: " + ", ".join(choices),
     )
-    scope.add_argument("--all", action="store_true", help="All standard topics (default)")
-    compare.add_argument(
-        "--series-id",
-        type=nonblank,
-        metavar="ID",
-        help="PoE 1 map series for --topic map or atlas (default: latest)",
+    add_flag(scope, "--all", "All standard topics (default)")
+    add_text(
+        compare, "--series-id", "ID", "PoE 1 map series for --topic map or atlas (default: latest)"
     )
-    compare.add_argument(
-        "--create", action="store_true", help="Include missing pages as creation-only proposals"
-    )
-    compare.add_argument(
-        "--allow-download",
-        action="store_true",
-        help="Download missing artwork bundles for this build",
-    )
+    add_flag(compare, "--create", "Include missing pages as creation-only proposals")
+    add_flag(compare, "--allow-download", "Download missing artwork bundles for this build")
     for flag, metavar, help_text in (
         ("module", "GROUP", "Limit --topic module to named Lua groups"),
         ("page", "TITLE", "Compare specific wiki pages"),
@@ -98,14 +89,8 @@ def add_commands(actions) -> None:
             metavar=metavar,
             help=help_text + " (repeatable)",
         )
-    compare.add_argument(
-        "--check-existing",
-        action="store_true",
-        help="Compare existing image pixels for manual review",
-    )
-    compare.add_argument(
-        "--marks", type=Path, metavar="FILE", help="Recheck saved article or Lua page marks"
-    )
+    add_flag(compare, "--check-existing", "Compare existing image pixels for manual review")
+    add_file(compare, "--marks", "Recheck saved article or Lua page marks")
     compare.add_argument("--marks-sha256", metavar="HASH", help="Digest of the saved marks")
     compare.set_defaults(func=_compare)
     review = actions.add_parser(
@@ -115,24 +100,12 @@ def add_commands(actions) -> None:
         epilog='Examples:\n  pypoe wiki review RUN --page "Crude Bow"\n  pypoe wiki review RUN --approve "Crude Bow"\n  pypoe wiki review RUN --approve-all',
     )
     review.add_argument("run", type=Path, metavar="RUN", help="Comparison directory")
-    review.add_argument("--diff", action="store_true", help="Show all changes in detail")
+    add_flag(review, "--diff", "Show all changes in detail")
     choice = review.add_mutually_exclusive_group()
-    choice.add_argument(
-        "--page", type=nonblank, metavar="TITLE", help="Inspect one page or File: name"
-    )
-    choice.add_argument(
-        "--approve",
-        action="append",
-        type=nonblank,
-        metavar="TITLE",
-        help="Approve this exact title (repeatable)",
-    )
-    choice.add_argument(
-        "--approve-all", action="store_true", help="Approve all eligible changes in this run"
-    )
-    choice.add_argument(
-        "--approve-marks", type=Path, metavar="FILE", help="Approve saved marks from this run"
-    )
+    add_text(choice, "--page", "TITLE", "Inspect one page or File: name")
+    add_text(choice, "--approve", "TITLE", "Approve this exact title (repeatable)", action="append")
+    add_flag(choice, "--approve-all", "Approve all eligible changes in this run")
+    add_file(choice, "--approve-marks", "Approve saved marks from this run")
     review.add_argument(
         "--icon",
         action="append",
@@ -168,9 +141,7 @@ def add_commands(actions) -> None:
         metavar="N",
         help="Verify every N saves (1-50, default: 25)",
     )
-    publish.add_argument(
-        "--no-input", action="store_true", help="Use environment credentials without prompting"
-    )
+    add_flag(publish, "--no-input", "Use environment credentials without prompting")
     publish.set_defaults(func=_publish, live=True)
     verify = actions.add_parser(
         "verify",
@@ -186,7 +157,7 @@ def add_commands(actions) -> None:
         help="Manage the CLI publishing login",
         description="Save a Bot Password in the OS keyring for interactive publishing. This login is separate from the TUI account.",
     )
-    login.add_argument("--forget", action="store_true", help="Delete the saved publishing login")
+    add_flag(login, "--forget", "Delete the saved publishing login")
     login.set_defaults(func=_login, live=True)
     add_game(login)
     add_game(compare)

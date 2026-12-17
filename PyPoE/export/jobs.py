@@ -15,6 +15,7 @@ from PyPoE.export.catalog import (
 )
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
+from PyPoE.game.formats.table_paths import table_key
 from PyPoE.support.diagnostics import Msg, console, review, single_line
 
 
@@ -169,12 +170,11 @@ def release_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = (), 
             chunk = resource.chunk[game - 1] if topics or game == 2 else 0
             for alternate in (False, True) if key == "passive" else (False,):
                 cmd = resource.command(game, "by_rowid", alternate=alternate)
-                if game == 1:
-                    name = "alt-passives" if alternate else topic
-                    table = cmd.parser_class.table_name
-                elif alternate:
-                    name, table = "alternate passive", "AlternatePassiveSkills.dat"
-                else:
+                table = cmd.parser_class.table_name
+                name = topic
+                if game == 2:
+                    table = table_key(table)
                     name = topic if key in {"item", "mod"} else key
-                    table = resource.table
+                if alternate:
+                    name = "alt-passives" if game == 1 else "alternate passive"
                 yield BatchJob(name, cmd, chunk, table, topic=topic)

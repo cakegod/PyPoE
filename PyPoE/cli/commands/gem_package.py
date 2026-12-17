@@ -9,10 +9,11 @@ from tempfile import TemporaryDirectory
 from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import (
     add_destination,
+    add_flag,
+    add_output_dir,
+    add_text,
     file_or_stdout,
     new_directory,
-    nonblank,
-    output_directory,
     page_filename,
     write_output,
 )
@@ -34,24 +35,18 @@ from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 
 def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
-    parser.add_argument(
+    add_text(
+        parser,
         "--effect",
-        type=nonblank,
-        metavar="ID",
-        help="Select one exact granted-effect ID (default: all matching variants)",
+        "ID",
+        "Select one exact granted-effect ID (default: all matching variants)",
     )
     if package:
-        parser.add_argument(
-            "--output-dir",
-            type=output_directory,
-            metavar="DIR",
-            required=True,
-            help="Save wikitext and art in a new directory",
-        )
-        parser.add_argument(
+        add_output_dir(parser, "Save wikitext and art in a new directory", required=True)
+        add_flag(
+            parser,
             "--allow-download",
-            action="store_true",
-            help="Download missing artwork bundles from the matching game CDN",
+            "Download missing artwork bundles from the matching game CDN",
         )
         parser.set_defaults(output=None)
     else:

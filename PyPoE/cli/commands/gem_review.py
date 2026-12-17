@@ -6,16 +6,20 @@ import json
 from pathlib import Path
 
 from PyPoE import __version__
-from PyPoE.cli.arguments import add_destination, file_or_stdout, json_needs_ascii, write_output
+from PyPoE.cli.arguments import (
+    add_destination,
+    add_file,
+    file_or_stdout,
+    json_needs_ascii,
+    write_output,
+)
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
 
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
     add_destination(command)
     add_read_language(command)
-    command.add_argument(
-        "--article", type=Path, metavar="FILE", help="Unmodified UTF-8 article wikitext"
-    )
+    add_file(command, "--article", "Unmodified UTF-8 article wikitext")
     command.add_argument(
         "--base-revision", type=int, metavar="ID", help="Wiki revision of the article snapshot"
     )

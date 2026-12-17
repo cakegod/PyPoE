@@ -7,7 +7,13 @@ from collections import Counter
 from pathlib import Path
 
 from PyPoE.cli import gem_cache
-from PyPoE.cli.arguments import add_destination, file_or_stdout, json_needs_ascii, write_output
+from PyPoE.cli.arguments import (
+    add_destination,
+    add_flag,
+    file_or_stdout,
+    json_needs_ascii,
+    write_output,
+)
 from PyPoE.cli.data_paths import gem_source
 from PyPoE.export.context import DataContext
 from PyPoE.game.source.manifest import pinned_index_sha256
@@ -35,11 +41,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         metavar="REPORT.json",
         help="Compare with a previous error-free gem audit",
     )
-    parser.add_argument(
-        "--fail-on-change",
-        action="store_true",
-        help="Exit nonzero on any difference from --baseline",
-    )
+    add_flag(parser, "--fail-on-change", "Exit nonzero on any difference from --baseline")
     parser.set_defaults(func=audit, needs_config=True)
 
 

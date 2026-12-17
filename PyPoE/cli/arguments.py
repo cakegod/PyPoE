@@ -26,6 +26,26 @@ class UsageError(ValueError):
     """The operands or options conflict, before any work can begin."""
 
 
+def add_flag(parser: argparse._ActionsContainer, name: str, help_text: str) -> None:
+    parser.add_argument(name, action="store_true", help=help_text)
+
+
+def add_text(
+    parser: argparse._ActionsContainer, name: str, metavar: str, help_text: str, **options
+) -> None:
+    parser.add_argument(name, metavar=metavar, type=nonblank, help=help_text, **options)
+
+
+def add_file(parser: argparse._ActionsContainer, name: str, help_text: str, **options) -> None:
+    parser.add_argument(name, type=Path, metavar="FILE", help=help_text, **options)
+
+
+def add_output_dir(
+    parser: argparse._ActionsContainer, help_text: str, *, flag: str = "--output-dir", **options
+) -> None:
+    parser.add_argument(flag, type=output_directory, metavar="DIR", help=help_text, **options)
+
+
 def add_destination(parser: argparse.ArgumentParser, *, directory: bool = False) -> None:
     """One document goes to stdout or a file. Multi-file exports require a directory."""
     target = parser.add_mutually_exclusive_group() if directory else parser
@@ -37,19 +57,14 @@ def add_destination(parser: argparse.ArgumentParser, *, directory: bool = False)
         help="Write one new file (default: stdout; - also means stdout)",
     )
     if directory:
-        target.add_argument(
-            "--output-dir",
-            type=output_directory,
-            metavar="DIR",
-            help="Write separate files in a new directory",
-        )
+        add_output_dir(target, "Write separate files in a new directory")
 
 
 def add_wiki_reader(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
+    add_flag(
+        parser,
         "--login-reader",
-        action="store_true",
-        help="Use PYPOE_READ_USER and PYPOE_READ_PASSWORD (PYPOE1_READ_USER and PYPOE1_READ_PASSWORD for PoE 1)",
+        "Use PYPOE_READ_USER and PYPOE_READ_PASSWORD (PYPOE1_READ_USER and PYPOE1_READ_PASSWORD for PoE 1)",
     )
 
 
@@ -57,22 +72,15 @@ def add_wiki_source(parser: argparse.ArgumentParser) -> None:
     from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
 
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--live", action="store_true", help="Read current revisions from the wiki")
-    source.add_argument(
-        "--wiki-snapshot",
-        dest="snapshot",
-        type=Path,
-        metavar="FILE",
-        help="Read a saved wiki audit offline",
-    )
+    add_flag(source, "--live", "Read current revisions from the wiki")
+    add_file(source, "--wiki-snapshot", "Read a saved wiki audit offline", dest="snapshot")
     add_wiki_reader(parser)
-    parser.add_argument(
+    add_file(
+        parser,
         "--cache-file",
+        "Reuse previously downloaded wiki revisions after checking their IDs",
         dest="cache",
-        type=Path,
         default=DEFAULT_CACHE_POE2 / "wiki-pages.sqlite3",
-        metavar="FILE",
-        help="Reuse previously downloaded wiki revisions after checking their IDs",
     )
 
 
@@ -289,12 +297,8 @@ class CommandParser(argparse.ArgumentParser):
         def general(text: str) -> str:
             return text if self.prog == "pypoe" else argparse.SUPPRESS
 
-        self.add_argument(
-            "--config",
-            default=argparse.SUPPRESS,
-            type=Path,
-            metavar="FILE",
-            help=general("Use a different settings file"),
+        add_file(
+            self, "--config", general("Use a different settings file"), default=argparse.SUPPRESS
         )
         for flags, summary in (
             (("--debug",), "Show diagnostics and tracebacks"),

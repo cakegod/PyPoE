@@ -2,9 +2,15 @@
 
 import argparse
 from collections.abc import Callable
-from pathlib import Path
 
-from PyPoE.cli.arguments import CommandParser, UsageError, nonblank, nonblank_path
+from PyPoE.cli.arguments import (
+    CommandParser,
+    UsageError,
+    add_file,
+    add_flag,
+    add_text,
+    nonblank_path,
+)
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from PyPoE.cli.resources import NAMES
@@ -126,28 +132,19 @@ def _build(resource: CommandParser) -> None:
             metavar="DIR",
             help="Cache parent (default: .cache/pypoe2 or .cache/pypoe)",
         )
-        task.add_argument(
-            "--table",
-            action="append",
-            type=nonblank,
-            metavar="NAME",
-            help="Limit to this table (repeatable)",
-        )
+        add_text(task, "--table", "NAME", "Limit to this table (repeatable)", action="append")
         if not check:
-            build.add_argument(
-                "--latest", action="store_true", help="Look up the live build; fail if unavailable"
-            )
-            task.add_argument("--force", action="store_true", help="Download again")
+            add_flag(build, "--latest", "Look up the live build; fail if unavailable")
+            add_flag(task, "--force", "Download again")
         task.set_defaults(func=_download, check=check, force=False, latest=False, live=not check)
 
 
 def add_snapshot(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
+    add_file(
+        parser,
         "--unique-snapshot",
+        "Read this local PoE2DB JSON snapshot instead of the included copy",
         dest="unique_file",
-        type=Path,
-        metavar="FILE",
-        help="Read this local PoE2DB JSON snapshot instead of the included copy",
     )
 
 

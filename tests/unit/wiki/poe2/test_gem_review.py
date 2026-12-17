@@ -153,6 +153,7 @@ def test_hold_unsafe_migrations(field, message):
 def test_migration_will_not_delete_an_entire_progression_on_missing_data():
     original = FIXTURE.read_text(encoding="utf-8")
     fields = {k: v for k, v in candidate(original).items() if not k.startswith("level")}
+    fields["gem_effect_id"] = "ThunderVariant"
     with pytest.raises(ValueError, match="entire existing progression"):
         merge_gem(original, format_item_infobox(compact_gem(fields)))
 

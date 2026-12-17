@@ -32,6 +32,14 @@ class ArticleTemplate:
             params[key] = param
         return cls(code, nodes[0], params)
 
+    @classmethod
+    def generated(cls, text: str, name: str = "Item") -> "ArticleTemplate":
+        """An export owns exactly one infobox. Surrounding text belongs to the article."""
+        block = cls.read(text, name)
+        if str(block.template) != text.strip():
+            raise ValueError("Generated page is not a single infobox")
+        return block
+
     @property
     def fields(self) -> dict[str, str]:
         return {key: str(param.value).strip() for key, param in self.params.items()}

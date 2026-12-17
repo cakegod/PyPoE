@@ -186,15 +186,26 @@ class ItemExclusions:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class ItemSchema:
+    """Native BaseItemTypes column names used by selection and rendering."""
+
+    game: int
+    item_class: str
+    flavour: str
+    implicits: str
+    visual: str
+
+
 class ItemSelection(TableSelection[_Result]):
     num_processed: int
     table_name = "BaseItemTypes.dat64"
-    _CLASS_KEY = "ItemClassesKey"
+    schema: ItemSchema
     _exclusions: ItemExclusions
 
     def _in_skip_list(self, item: Row) -> bool:
         return bool(item) and self._exclusions.matches(
-            game_id(item), game_id(item[self._CLASS_KEY])
+            game_id(item), game_id(item[self.schema.item_class])
         )
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
@@ -215,7 +226,7 @@ class ItemSelection(TableSelection[_Result]):
         if class_ids:
             selected: list[DatRecord] = []
             for item in items:
-                item_class: object = item[self._CLASS_KEY]
+                item_class: object = item[self.schema.item_class]
                 if (
                     isinstance(item_class, (DatRecord, IndexResult))
                     and game_id(item_class) in class_ids

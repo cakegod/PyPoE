@@ -7,8 +7,10 @@ from functools import cached_property
 from typing import Literal, TypeVar
 
 from PyPoE.export.context import wiki_reader
+from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.it import ITFile
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem, MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
@@ -184,7 +186,7 @@ class ItemBuilder(ItemSelection[_Result]):
             if suffix or titles.empty_suffix_sets_icon:
                 infobox["inventory_icon"] = name
         elif len(self._items_named(reader, name)) > 1:
-            class_id = game_id(item[self._CLASS_KEY])
+            class_id = game_id(item[self.schema.item_class])
             resolver = self._conflict_resolver_map.get(class_id)
             title = resolver(self, infobox, item, reader, language) if resolver else None
             if title is None:
@@ -235,7 +237,7 @@ class ItemBuilder(ItemSelection[_Result]):
                     if isinstance(exc, MissingBundleError):
                         raise MissingBundleError(f'Cannot export "{item["Name"]}": {exc}') from exc
                     console(
-                        f'ITEM_ERROR name="{item["Name"]}" id="{game_id(item)}" class="{game_id(item[self._CLASS_KEY])}": '
+                        f'ITEM_ERROR name="{item["Name"]}" id="{game_id(item)}" class="{game_id(item[self.schema.item_class])}": '
                         f"{type(exc).__name__}: {exc}",
                         msg=Msg.error,
                     )
@@ -243,7 +245,7 @@ class ItemBuilder(ItemSelection[_Result]):
                 if result is False:
                     console(
                         f'Required extra info for item "{item["Name"]}" with class ID '
-                        f'"{game_id(item[self._CLASS_KEY])}" not found. Skipping.',
+                        f'"{game_id(item[self.schema.item_class])}" not found. Skipping.',
                         msg=Msg.warning,
                     )
                     break
@@ -253,3 +255,86 @@ class ItemBuilder(ItemSelection[_Result]):
                     expanded.extend(result)
             variants = expanded
         return variants
+
+    @cached_property
+    def _base_it_by_inherits(self) -> dict[str, ITFile]:
+        return {}
+
+    def _load_base_it(self, inherits: str):
+        """Read one base .it file per run and reuse it for later items."""
+        cache = self._base_it_by_inherits
+        if inherits in cache:
+            return cache[inherits]
+
+        base = ITFile(parent_or_file_system=self.file_system)
+        base.read(self.file_system.get_file(inherits + ".it"))
+        cache[inherits] = base
+        return base
+
+    def _definition(self, name: str, *, inherited: bool) -> ITFile | None:
+        """Only the item-specific file itself is optional, not its dependencies."""
+        try:
+            if inherited:
+                return self._load_base_it(name)
+            try:
+                raw = self.file_system.get_file(name + ".it")
+            except FileNotFoundError:
+                return None
+            definition = ITFile(parent_or_file_system=self.file_system)
+            definition.read(raw)
+            return definition
+        except MissingBundleError:
+            raise
+        except (OSError, KeyError, ParserError, UnicodeError) as exc:
+            if self.schema.game == 1 or self.page_issues is None:
+                raise
+            self.page_issues.append(f"Incomplete item definition {name}.it: {exc}")
+            return None
+
+    _IGNORE_DROP_LEVEL_CLASSES: tuple[str, ...]
+    _keywords: Callable[[str], str]
+
+    def _flavour_text(self, text: str) -> str:
+        raise NotImplementedError
+
+    def _process_base_item_type(self, item, fields):
+        schema = self.schema
+        metadata = game_id(item)
+        kind = game_id(item[schema.item_class])
+        fields.update(
+            rarity_id="normal",
+            name=item["Name"],
+            class_id=kind,
+            size_x=item["Width"],
+            size_y=item["Height"],
+        )
+        if flavour := item[schema.flavour]:
+            fields["flavour_text"] = self._flavour_text(flavour["Text"])
+        if kind not in self._IGNORE_DROP_LEVEL_CLASSES:
+            fields["drop_level"] = item["DropLevel"]
+
+        base = self._definition(item["InheritsFrom"], inherited=True)
+        definition = self._definition(metadata, inherited=False)
+        if definition is None:
+            definition = base
+        elif base is not None:
+            definition.merge(base)
+
+        sections = definition or {}
+        mods = sections.get("Mods", {})
+        if "enable_rarity" in mods:
+            fields["drop_rarities_ids"] = ", ".join(mods["enable_rarity"])
+        info = sections.get("Base", {})
+        tags = [game_id(tag) for tag in item["TagsKeys"]]
+        fields["tags"] = ", ".join([*tags, *info.get("tag", ())])
+        fields["metadata_id"] = metadata
+        if description := sections.get("Stack", {}).get("function_text"):
+            text = self.rr["ClientStrings.dat64"].index["Id"][description]["Text"]
+            fields["description"] = text if schema.game == 1 else self._keywords(text)
+        if help_text := info.get("description_text"):
+            text = self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"]
+            fields["help_text"] = self._keywords("<br>".join(text.splitlines()))
+
+        for i, mod in enumerate(item[schema.implicits], 1):
+            fields[f"implicit{i}"] = game_id(mod)
+        return definition

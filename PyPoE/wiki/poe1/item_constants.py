@@ -11,11 +11,6 @@ from PyPoE.wiki.items import (
 )
 from PyPoE.wiki.selection import ItemExclusions
 
-_ITEM_EFFECT = "MicrotransactionItemEffects/Microtransaction"
-_SKILL_EFFECT = "MicrotransactionSkillEffects/Microtransaction"
-_CHARACTER_EFFECT = "MicrotransactionCharacterEffects/Microtransaction"
-
-
 _PANTHEON_PAGES = {
     f"Metadata/Items/PantheonSouls/PantheonSoul{god}Upgrade{tier}": f"Captured Soul ({name} upgrade {tier} of 3)"
     for god, name in (
@@ -103,21 +98,6 @@ _SUFFIXES = {
         "Metadata/Items/Currency/CurrencySilverCoin": " (Prophecy)",
         "Metadata/Items/Currency/CurrencyAncestralSilverCoin": "",
         "Metadata/Items/Currency/CurrencyAfflictionOrbHardMode": " (generic)",
-        # Hideout decorations
-        **dict.fromkeys(
-            named_items(
-                "Hideout/Hideout",
-                """
-                LightningCoil VollConfession RaptureDevice BeastLoreObject EncampmentLetters
-                PrisonTorturedevice8 ColossusSword ChestVaal IncaPyramid RitualTotem
-                CharredSkeleton VaalWhispySmoke
-                """,
-            ),
-            " (hideout decoration)",
-        ),
-        "Metadata/Items/Hideout/HideoutLionStatueKneeling": "",  # Sitting Lion Statue
-        "Metadata/Items/Hideout/HideoutChurchRuins": " (hideout decoration)",
-        "Metadata/Items/Hideout/HideoutIncaLetter": " (hideout decoration)",
         # Invitations
         "Metadata/Items/MapFragments/Maven/MavenMapAtlas1": " (quest item)",
         "Metadata/Items/MapFragments/Primordial/QuestTangleKey": " (quest item)",
@@ -139,28 +119,6 @@ _SUFFIXES = {
             )
             for part in range(1, total + 1)
         },
-        # Cosmetic item suffixes. The effect ID and the target slot are independent.
-        **{
-            key: f" ({slot} skin)"
-            for slot, effects in {
-                "helmet": "IronMaiden CrusaderHelmet DemigodsImmortality DemigodsTriumph ConquestHelmet",
-                "weapon": "InfernalAxe DemigodsAuthority",
-                "boots": "LegionBoots ScholarBoots CrusaderBoots DemigodsStride WarlockBoots",
-                "gloves": "LegionGloves CrusaderGloves DemigodsTouch WarlockGloves",
-                "shield": "DemigodsBeacon",
-                "belt": "DemigodsBounty",
-                "armour": "DemigodsDominance",
-                "ring": "DemigodsEye",
-                "amulet": "DemigodsPresence",
-            }.items()
-            for key in named_items(_ITEM_EFFECT, effects)
-        },
-        **dict.fromkeys(
-            named_items(_ITEM_EFFECT, "HoodedCloak ArcaneCloak"), " (armour attachment)"
-        ),
-        f"Metadata/Items/{_ITEM_EFFECT}ColossusSword": "",
-        "Metadata/Items/Pets/DemonLion": " (pet)",
-        "Metadata/Items/MicrotransactionCurrency/StashTab": " (consumable item)",
         # Quest items
         **{
             f"Metadata/Items/QuestItems/GoldenPages/Page{page}": f" ({page} of 4)"
@@ -223,11 +181,6 @@ _PATTERNS = {
 }
 
 
-def _box_items(kind: str, suffix: str = "") -> Iterator[str]:
-    sizes = ("1x1", "1x2", "1x3", "1x4", "2x1", "2x2", "2x3", "2x4", "3x1", "3x2", "4x1")
-    return (f"Metadata/Items/MicrotransactionCurrency/{kind}{size}{suffix}" for size in sizes)
-
-
 def _map_quest_items(prefix: str) -> Iterator[str]:
     for tier, count in enumerate((1, 1, 1, 1, 1, 1, 1, 2, 3, 3), 1):
         yield from numbered_items(f"QuestItems/{prefix}{tier}_", range(1, count + 1))
@@ -273,148 +226,6 @@ _IDS = frozenset(
             VaalSoulHarvesting Conflagration DivineBlessing Earthbreaker
             """,
         ),
-        # Cosmetic items
-        *_box_items("MysteryBox"),
-        "Metadata/Items/MicrotransactionCurrency/MysteryBox3x3",
-        *_box_items("HiddenItem"),
-        *_box_items("HiddenItem", "Ritual"),
-        *_box_items("GiftBox"),
-        *named_items("MicrotransactionCurrency/Microtransaction", "Wrapper1x1 Wrapper1x2"),
-        *numbered_items("MicrotransactionCurrency/MicrotransactionWrapper2x", range(1, 4)),
-        *numbered_items("Pets/Eyeball", range(1, 6)),
-        *numbered_items("Pets/CaneToad", range(2, 7)),
-        *numbered_items("MicrotransactionCurrency/ProxySkinTransferPack", (5, 10, 50)),
-        "Metadata/Items/MicrotransactionCurrency/MicrotransactionPetConvertToBlueGhostrider",
-        "Metadata/Items/MicrotransactionCurrency/HideoutMonsterStatueCreator",
-        *named_items(
-            "Pets/",
-            """
-            AristocratCatPet AristocratLargeCatPet AyeAyePet BlackWidowSpider FrogPurpleCrown
-            GiantHornetPet HeritageHummingbirdPet Mimic ScorpionPurple WhiteTiger
-            """,
-        ),
-        *named_items(
-            "MicrotransactionCurrency/",
-            """
-            MicrotransactionSalvageFragment MicrotransactionSalvageFragmentLarge
-            MicrotransactionSalvageFragmentSmall MysteryBoxBladeSoul MysteryBoxGoddess
-            MysteryBoxLightChaos MysteryBoxLunar MysteryBoxRadiant ProxyArcticAurora10
-            ProxyFireworksClassic20 ProxyFireworksDarkSoulercoaster15 TradeMarketBuyoutTab
-            TradeMarketBuyoutTabTemporary TradeMarketTab
-            """,
-        ),
-        *named_items(
-            _ITEM_EFFECT,
-            """
-            OmniscienceScalingBodyArmour OphidianCovenant OxidizedRustKingsWeapon
-            PhantomWeaponEffect RustKingsWeapon SharkFinBackAttachment SiegeGreatbow
-            SilverGreatbow TreasureCollectorsSack VulcanWeaponEffect
-            """,
-        ),
-        *named_items(
-            _SKILL_EFFECT,
-            """
-            AlchemistPoisonousConcoctionEffect AuspiciousCycloneEffect
-            AuspiciousFlameDashEffect AuspiciousToxicRainEffect OblivionGroundSlamEffect
-            OblivionRainofArrowsEffect OnyxOblivionFireballEffect OnyxOblivionGroundSlamEffect
-            OnyxOblivionRainofArrowsEffect PhantomAuraEffect SawbladeLightningStrikeEffect
-            VineReapEffect
-            """,
-        ),
-        *named_items(
-            "Pets/",
-            """
-            AlchemistCompanionPet AlchemistCompanionPetTemporary AmberCatPet BladeSoulPet
-            BuccaneerPet DaughterOfSinPet ElderDarkseerPet FangtoothMorayPet FaridunLizardPet
-            FennecFoxPet FluffyMothPet FootballPet GargoyleAmaranthinePremium
-            GargoyleAmaranthinePremiumExpired GhostriderCompanionPet GoddessPet Hundun
-            LargeInfernalBasilisk LifeBatteryPet LunarRabbitPet ManaBatteryPet Merveil
-            NecroticCatPet PetRockStatues PetRockVaal Qiongqi SpectralGryffonPet
-            SurvivorsHoundPet Taotie Taowu TwilightPegasusPet WolverinePet
-            """,
-        ),
-        *named_items(
-            _CHARACTER_EFFECT,
-            """
-            BenevolenceCharacterEffect CorruptedCharacterEffect DarkDeicidePortraitFrame
-            FireBallFrame FireworksSingapore IceBallFrame LightningBallFrame
-            MistCharacterEffect RedLanternCharacterEffect WinterDragonCharacterEffect
-            """,
-        ),
-        *named_items(
-            _CHARACTER_EFFECT,
-            """
-            CelestialTentaclesCharacterEffect ImaginationCharacterEffect
-            LithomancersCharacterEffect MercurialCharacterEffect
-            """,
-            tiers=range(1, 4),
-        ),
-        *named_items(_CHARACTER_EFFECT, "MarakethCharacterEffectUpgrade", tiers=range(1, 7)),
-        *named_items(
-            _ITEM_EFFECT,
-            """
-            AlchemistsBelt AltDunShield AltLioneyesGlare ArachnamagusPortalEffect
-            AristocratWeaponEffect BerserkerHelmet BlackguardCape BlueDragonPortalEffect
-            CentipedeCorpseCloak ChieftainApparitionPortalEffect ChieftainBodyArmour
-            ChieftainBoots ChieftainGloves ChieftainHelmet CrusaderPortalEffect
-            CrystalBackAttachment CrystalBodyArmour CrystalBoots CrystalGloves CrystalGreatbow
-            CrystalHelmet DarkCollectorsSack DarkRustKingsWeapon DemonHandGloves DemonhandClaw
-            DivineShield DoomGauntletShield DragonHunterHelmetAttachment
-            DragonSwordPortalEffect EldritchWings ElementalStaff ElvenKnightBodyArmour
-            ElvenKnightBoots ElvenKnightGloves ElvenKnightHelmet EternalSyndicatePortalEffect
-            EtherealWeapon FieryHands FireflyCursor FirstBlood GiftCollectorsSack
-            GlacialGreatbow GoldRustKingsWeapon GoldenGreatbow GothicWeapon
-            GreenLichBodyArmour GreenLichBoots GreenLichCloak GreenLichGloves GreenLichHelmet
-            HeartWeapon2015 HighPriestWeapon InfernalSteamPoweredPortalEffect JadeMarohiErqi
-            JunkCollectorsSack KitavaWings KnightmasterHood KnightmasterWeaponEffect
-            MadmanBodyArmour MadmanBoots MadmanGloves MadmanHelmet MarkOfThePhoenixPurple
-            MarkOfTheWarriorWings MasqueradeCloak MercurialWings MistBodyArmour MistBoots
-            MistFootprintsEffect MistWings MoltenEarthshatterEffect MossyGreatbow
-            NullifierHood OceanGreatbow PhantomPortalEffect PhoenixEggRiseofthePhoenix
-            PortalSteam1 ReLinkQuary ReaperFootprints ReaperPortalEffect ReaperWeaponEffect
-            RemoveCosmetic ScourgeFootprintsEffect SilkweaversThreadOfHope SmokePortalEffect
-            SunDyadianDawn SunriseNecrolordBodyArmour SunriseNecrolordBoots
-            SunriseNecrolordCloak SunriseNecrolordGloves SunriseNecrolordHelmet
-            SunriseNecrolordWings SurvivorsGogglesHelmetAttachment
-            TentacleApparitionPortalEffect TestCharacterPortrait TestCharacterPortrait2
-            TitanPlate VoodooAsenathsGentleTouch WhiteWeapon WinterDragonWings
-            WuqiWeaponEffect YellowWeapon
-            """,
-        ),
-        *named_items(
-            _ITEM_EFFECT,
-            """
-            BalefireOblivionWings CathedralWings GemlingSageWings GlimmerwoodWings
-            OblivionBodyArmour OrionWings StalkerWingsUpgrade ZenithBackAttachment
-            """,
-            tiers=range(1, 4),
-        ),
-        *named_items(_ITEM_EFFECT, "SoulstealerWings", tiers=range(1, 5)),
-        *named_items(
-            _SKILL_EFFECT,
-            """
-            AlternatePortal AnnihilationSmiteEffect BloodRavenSummonRagingSpirit BloodSlam
-            CelestialSweepEffect DarkwoodHeraldEffect DemonicFireballEffect
-            DemonicRainofArrowsEffect DruidicLochtonialCaress GhastlyMarinersTotem
-            GoreLacerateEffect MyrmidonHydrosphereEffect NewRaiseSpectre NewRaiseZombie
-            NewTotem NightfallDualStrikeEffect PlinthWarp SpectralThrowEbony
-            StarfallRageVortexEffect StygianInfernalBlowEffect SurvivorsGoggles
-            """,
-        ),
-        *named_items(
-            _SKILL_EFFECT, "CelestialAuraEffect CelestialNovaAuraEffect", tiers=range(1, 4)
-        ),
-        *named_items(_SKILL_EFFECT, "AuraEffect", tiers=range(1, 5)),
-        *named_items(_SKILL_EFFECT, "StatueSummonSkeletons", tiers=range(2, 5)),
-        # Hideout decorations
-        # Hideout totem test variants, not needed
-        "Metadata/Items/Hideout/HideoutTotemPoleTest",
-        *(f"Metadata/Items/Hideout/HideoutTotemPole{n}Test" for n in range(2, 25)),
-        *named_items("Hideout/Hideout", "Teleport Telepad TeleportProxy TeleportOwnerOnly"),
-        *numbered_items("Hideout/HideoutMiracleMapDevice", range(1, 4)),
-        *numbered_items("Hideout/HideoutShengjingBuildingSupplies", range(1, 6)),
-        *named_items("Hideout/HideoutSteampunk", "Walls Waypoint Vats Tables Pipes"),
-        "Metadata/Items/Hideout/HideoutLionStatueKneeling2",
         # Currency items
         *named_items(
             "Currency/Currency",

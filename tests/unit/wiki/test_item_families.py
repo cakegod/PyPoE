@@ -18,17 +18,10 @@ def test_fragment_titles_use_the_number_of_pieces_in_each_family():
 @pytest.mark.parametrize(
     ("excluded", "visible"),
     [
-        ("MicrotransactionCurrency/MysteryBox3x3", "MicrotransactionCurrency/GiftBox3x3"),
-        (
-            "MicrotransactionCurrency/HiddenItem3x2Ritual",
-            "MicrotransactionCurrency/HiddenItem3x3Ritual",
-        ),
         ("QuestItems/MapUpgrades/MapUpgradeTier8_2", "QuestItems/MapUpgrades/MapUpgradeTier7_2"),
         ("Scarabs/ScarabBreachNew6", "Scarabs/ScarabBreach5"),
         ("Scarabs/ScarabMisc11", "Scarabs/ScarabMisc12"),
         ("ItemisedCorpses/DeathKnightMid", "ItemisedCorpses/OakMid"),
-        ("Hideout/HideoutTotemPoleTest", "Hideout/HideoutTotemPole1Test"),
-        ("Hideout/HideoutTotemPole24Test", "Hideout/HideoutTotemPole25Test"),
         ("Gems/SkillGemIcefire", "Gems/SkillGemIceFireNew"),
         ("Gems/SkillGemIceFire", "Gems/SkillGemIcefireNew"),
         ("Gem/SkillGemCallMercenary", "Gems/SkillGemCallMercenary"),
@@ -37,15 +30,6 @@ def test_fragment_titles_use_the_number_of_pieces_in_each_family():
         ("Currency/CurrencyIncubationGemLow", "Currency/CurrencyIncubationGemHigh"),
         ("AtlasUpgrades/AtlasUpgradeCraftable3_8", "AtlasUpgrades/AtlasUpgradeCraftable4_1"),
         ("AtlasUpgrades/AtlasRegionUpgrade4_8", "AtlasUpgrades/AtlasRegionUpgrade4_9"),
-        (
-            "MicrotransactionItemEffects/MicrotransactionCrystalHelmet",
-            "MicrotransactionSkillEffects/MicrotransactionCrystalHelmet",
-        ),
-        (
-            "MicrotransactionCurrency/ProxyFireworksClassic20",
-            "MicrotransactionCurrency/ProxyFireworksClassic21",
-        ),
-        ("Pets/AlchemistCompanionPetTemporary", "Pets/AlchemistCompanionPetExpired"),
     ],
 )
 def test_poe1_exclusions_do_not_cover_neighbouring_ids(excluded, visible):
@@ -54,31 +38,18 @@ def test_poe1_exclusions_do_not_cover_neighbouring_ids(excluded, visible):
 
 
 @pytest.mark.parametrize(
-    ("effect", "tiers"),
+    ("path", "kind", "excluded"),
     [
-        ("MicrotransactionSkillEffects/MicrotransactionStatueSummonSkeletons", (2, 3, 4)),
-        ("MicrotransactionSkillEffects/MicrotransactionAuraEffect", (1, 2, 3, 4)),
-        ("MicrotransactionItemEffects/MicrotransactionSoulstealerWings", (1, 2, 3, 4)),
-        ("MicrotransactionItemEffects/MicrotransactionZenithBackAttachment", (1, 2, 3)),
-        ("MicrotransactionItemEffects/MicrotransactionOrionWings", (1, 2, 3)),
-        (
-            "MicrotransactionCharacterEffects/MicrotransactionMarakethCharacterEffectUpgrade",
-            (1, 2, 3, 4, 5, 6),
-        ),
+        ("Hideout/HideoutLightningCoil", "HideoutDoodad", True),
+        ("Hideout/MTXSnakeOil", "InstanceLocalItem", False),
+        ("MicrotransactionCurrency/HiddenItem3x2Ritual", "HiddenItem", True),
+        ("MicrotransactionCurrency/GiftBox3x2", "GiftBox", True),
+        ("MicrotransactionCurrency/MicrotransactionMysteryBoxWrapper", "Microtransaction", True),
+        ("MicrotransactionCurrency/MicrotransactionTencentEventCoin4", "StackableCurrency", True),
     ],
 )
-def test_cosmetic_exclusions_match_the_exact_client_tiers(effect, tiers):
-    prefix = "Metadata/Items/" + effect
-    assert tuple(i for i in range(8) if prefix + str(i) in poe1.EXCLUSIONS.ids) == tiers
-
-
-def test_hideout_lion_keeps_its_empty_suffix_among_decorations():
-    suffixes = poe1.TITLES.suffixes["English"]
-    prefix = "Metadata/Items/Hideout/Hideout"
-    assert suffixes[prefix + "LightningCoil"] == " (hideout decoration)"
-    assert suffixes[prefix + "VaalWhispySmoke"] == " (hideout decoration)"
-    assert suffixes[prefix + "LionStatueKneeling"] == ""
-    assert suffixes[prefix + "ChurchRuins"] == " (hideout decoration)"
+def test_poe1_cosmetics_are_filtered_by_class_not_folder(path, kind, excluded):
+    assert poe1.EXCLUSIONS.matches("Metadata/Items/" + path, kind) is excluded
 
 
 def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions():

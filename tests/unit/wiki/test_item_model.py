@@ -126,7 +126,10 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser):
     assert row.reads == 3
     assert not fields
     assert parser._cleared(fields) == {"required_strength"}
-    assert parser.page_issues == ["Missing client value for spirit"]
+    assert parser.page_issues == [
+        "Missing client value for required_dexterity",
+        "Missing client value for spirit",
+    ]
 
 
 def test_localized_gem_variant_uses_its_english_effect_for_art(parser, monkeypatch):
@@ -153,3 +156,11 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(parser, monkeypat
         == "Variant"
     )
     assert variant["name"] == "Variante"
+
+
+@pytest.mark.parametrize("value", [False, 0.0, float("nan"), -1, "0", None])
+def test_invalid_client_zero_does_not_authorize_an_edit(parser, value):
+    parser._begin_item()
+    assert not parser._accept_item_value("required_strength", value)
+    assert parser.page_issues and "required_strength" in parser.page_issues[0]
+    assert not parser._cleared({})

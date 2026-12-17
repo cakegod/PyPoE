@@ -8,7 +8,7 @@ from difflib import unified_diff
 from mwparserfromhell.nodes.extras import Parameter
 
 from PyPoE.export.draft import ItemKey
-from PyPoE.wiki.numeric import ITEM_RANGES, validate_item
+from PyPoE.wiki.numeric import ITEM_RANGES, item_update
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields, replace_value
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.gems.infobox import (
@@ -39,7 +39,7 @@ _MECHANICS = re.compile(
 # Only these ordinary item fields are owned by the first guided publisher.
 # Availability, release/removal history, display names, icons and custom text
 # are deliberately not selected just because they are present in an export.
-_PAIRS = tuple({f"{stem}_min", f"{stem}_max"} for stem in ITEM_RANGES)
+_PAIRS = tuple({f"{stem}_min", f"{stem}_max"} for stem in ITEM_RANGES if stem != "ward")
 _BASE_MECHANICS = frozenset(
     {
         "required_level",
@@ -112,7 +112,7 @@ def _check_guided_fields(
         if any(before.get(key) != after.get(key) for key in pair - scope):
             raise ValueError(f"{' and '.join(sorted(pair))} must be reviewed together")
         scope.update(pair)
-    validate_item(
+    item_update(
         {key: before[key] for key in scope & before.keys()},
         {key: after[key] for key in scope & after.keys()},
     )

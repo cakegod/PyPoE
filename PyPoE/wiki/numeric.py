@@ -1,4 +1,4 @@
-"""Protect editor-authored values when updating numeric client fields."""
+"""Parse the numeric part of an Item edit, including evidence for omitted zeros."""
 
 import re
 from collections.abc import Mapping
@@ -10,58 +10,90 @@ OMITTED_ZERO = frozenset(
     """required_strength required_dexterity required_intelligence
     armour_min armour_max evasion_min evasion_max energy_shield_min energy_shield_max
     movement_speed reload_time flask_life flask_mana flask_duration stack_size_currency_tab
-    crafting_mod_level_min crafting_item_level_max required_level""".split()
+    crafting_mod_level_min crafting_item_level_max required_level ward_min ward_max""".split()
 )
 ITEM_NUMBERS = OMITTED_ZERO.union(
     """size_x size_y drop_level liquid_emotion_tier physical_damage_min physical_damage_max
     critical_strike_chance attack_speed weapon_range block spirit charges_max charges_per_use
-    stack_size map_tier map_area_level""".split()
+    stack_size map_tier map_area_level blight_item_tier essence_level essence_level_restriction
+    essence_type heist_required_job_level heist_target_value_multi map_fragment_limit
+    sentinel_charge sentinel_duration sentinel_empowerment sentinel_empowers tattoo_max_adjacent
+    tattoo_min_adjacent tattoo_tribe tincture_cooldown tincture_mana_burn""".split()
 )
-ITEM_RANGES = ("physical_damage", "armour", "evasion", "energy_shield")
+ITEM_RANGES = ("physical_damage", "armour", "evasion", "energy_shield", "ward")
+_FRACTIONAL = frozenset(
+    """movement_speed attack_speed critical_strike_chance weapon_range flask_duration reload_time
+    heist_target_value_multi tincture_cooldown tincture_mana_burn""".split()
+)
 
 
-def _number(key: str, value: str) -> Decimal:
-    if not re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", value):
+def _number(key: str, value: object) -> Decimal:
+    if not isinstance(value, str | int | float) or not re.fullmatch(
+        r"-?[0-9]+(?:\.[0-9]+)?", str(value)
+    ):
         raise ValueError(f"Review nonstandard value for {key}")
-    number = Decimal(value)
-    if number < 0 and key != "movement_speed":
+    number = Decimal(str(value))
+    if number < 0 and key != "movement_speed" and not key.startswith("buff_value"):
         raise ValueError(f"Review negative value for {key}")
+    if key not in _FRACTIONAL and number != number.to_integral_value():
+        raise ValueError(f"Review fractional value for {key}")
     return number
 
 
-def validate_range(fields: Mapping[str, str], stem: str, *, fixed: bool = False) -> None:
-    low, high = stem + "_min", stem + "_max"
+def random_stats(fields: Mapping[str, object]) -> tuple[int, int] | None:
+    low, high = "random_stats_min", "random_stats_max"
     if low not in fields and high not in fields:
-        return
+        return None
     if low not in fields or high not in fields:
-        raise ValueError(f"Incomplete {stem} range")
-    if stem == "random_stats" and not all(re.fullmatch(r"[0-9]+", fields[k]) for k in (low, high)):
+        raise ValueError("Incomplete random_stats range")
+    if not all(re.fullmatch(r"[0-9]+", str(fields[k])) for k in (low, high)):
         raise ValueError("Review nonstandard random_stats counts")
-    minimum, maximum = _number(low, fields[low]), _number(high, fields[high])
-    if minimum > maximum or (fixed and minimum != maximum):
-        raise ValueError(f"Review {stem} range before replacing it")
+    minimum, maximum = int(str(fields[low])), int(str(fields[high]))
+    if minimum > maximum:
+        raise ValueError("Review random_stats range before replacing it")
+    return minimum, maximum
 
 
-def validate_item(
+def _numbers(fields: Mapping[str, object], *, existing: bool) -> dict[str, Decimal]:
+    keys = fields.keys() & ITEM_NUMBERS
+    keys.update(
+        k for k in fields if k.startswith("buff_value") and re.fullmatch(r"buff_value[1-9]\d*", k)
+    )
+    return {
+        k: _number(k, fields[k])
+        for k in sorted(keys)
+        if not existing or fields[k] != "" or k.rpartition("_")[0] in ITEM_RANGES
+    }
+
+
+def item_update(
     before: Mapping[str, str],
-    after: Mapping[str, str],
+    after: Mapping[str, object],
     cleared: frozenset[str] = frozenset(),
     *,
     game: int = 2,
-) -> None:
-    """Check only the supplied fields; guided edits include both partners of each range."""
+) -> dict[str, Decimal]:
+    """Return all numeric replacements, including proven zeros absent from the draft."""
     if not cleared <= OMITTED_ZERO or cleared.intersection(after):
         raise ValueError("Invalid or conflicting client zero evidence")
-    for key in sorted(ITEM_NUMBERS.intersection(before) - after.keys() - cleared):
-        if before[key]:
-            raise ValueError(f"No client evidence for {key}. Review the existing value.")
-    for fields in (before, after):
-        for key in sorted(ITEM_NUMBERS.intersection(fields)):
-            if fields is after or fields[key]:
-                _number(key, fields[key])
-        # PoE 1 stores independent bounds. A suppressed zero still belongs to the range.
-        bounds = fields
-        if game == 1 and fields is after and cleared:
-            bounds = {**fields, **dict.fromkeys(cleared, "0")}
-        for stem in ITEM_RANGES:
-            validate_range(bounds, stem, fixed=game == 2 and stem != "physical_damage")
+    current = _numbers(before, existing=True)
+    desired = _numbers(after, existing=False)
+    desired.update(dict.fromkeys(cleared, Decimal(0)))
+    if missing := current.keys() - desired.keys():
+        raise ValueError(f"No client evidence for {min(missing)}. Review the existing value.")
+
+    for stem in ITEM_RANGES:
+        low, high = stem + "_min", stem + "_max"
+        # PoE 1 can suppress a zero minimum and retain a positive maximum.
+        # The same export must be able to read its own abbreviated range.
+        if game == 1 and low in cleared and low not in before and high in current:
+            current[low] = desired[low]
+        for values in (current, desired):
+            if low not in values and high not in values:
+                continue
+            if low not in values or high not in values:
+                raise ValueError(f"Incomplete {stem} range")
+            fixed = game == 2 and stem != "physical_damage"
+            if values[low] > values[high] or (fixed and values[low] != values[high]):
+                raise ValueError(f"Review {stem} range before replacing it")
+    return desired

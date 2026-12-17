@@ -166,3 +166,26 @@ def test_granted_skills_and_weight_pairs_follow_the_modifier_mode():
         merge(source, replace(target, text=target.text.replace("Ruthless", "Normal")))
     with pytest.raises(ValueError, match="Incomplete"):
         merge(replace(source, text=source.text.replace("level=0", "other=0")), target)
+
+
+def test_ward_uses_both_bounds_and_can_reapply_a_suppressed_minimum():
+    prefix = "{{Item|metadata_id=Metadata/Helm|class_id=Helmet|"
+    old = prefix + "ward_min=2|ward_max=9}}"
+    new = prefix + "ward_max=11}}"
+    draft = Draft("items", "Helm", new, game=1, cleared=frozenset({"ward_min"}))
+    for base in (old, new):
+        assert merge(draft, page("Helm", base), fields=("ward_max",)) == new
+    with pytest.raises(ValueError, match="ward_min"):
+        merge(replace(draft, cleared=frozenset()), page("Helm", old))
+    with pytest.raises(ValueError, match="ward range"):
+        merge(draft, page("Helm", old.replace("=2", "=20")))
+
+
+@pytest.mark.parametrize("field", ["tattoo_tribe", "tincture_cooldown", "buff_value1"])
+def test_handwritten_numbers_in_special_item_components_are_protected(field):
+    prefix = "{{Item|metadata_id=Metadata/Item|class_id=Currency|" + field + "="
+    value = "-35" if field == "buff_value1" else "1"
+    draft = Draft("items", "Item", prefix + value + "}}", game=1)
+    assert merge(draft, page("Item", prefix + "12}}")) == draft.text
+    with pytest.raises(ValueError, match=field):
+        merge(draft, page("Item", prefix + "{{Q|12}}}}"))

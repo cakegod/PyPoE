@@ -10,6 +10,7 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.game_id import data_title
 from PyPoE.wiki.lua_modules import LuaModules
+from PyPoE.wiki.numeric import item_update
 from PyPoE.wiki.skill_fields import POE1_FIELDS, POE2_FIELDS, SkillColumns
 
 
@@ -90,6 +91,12 @@ class Record:
         suffix = " - unused" if self.local_only else ""
         fields = self.fields
         item_key = None
+        issues = self.issues
+        if self.kind == "item":
+            try:
+                item_update({}, fields, self.cleared, game=adapter.game)
+            except ValueError as exc:
+                issues = [*issues, str(exc)]
         try:
             if self.kind in {"item", "gem"}:
                 item_key = ItemKey.from_export(fields, self.key)
@@ -116,7 +123,7 @@ class Record:
                 match_only=self.match_only,
                 cleared=self.cleared,
                 local_only=self.local_only,
-                hold=". ".join(self.issues),
+                hold=". ".join(issues),
                 fields=MappingProxyType(dict(fields))
                 if self.kind in {"item", "gem", "map"}
                 else None,

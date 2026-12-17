@@ -11,7 +11,7 @@ from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import passive_icon
 from PyPoE.wiki.model import Record
-from PyPoE.wiki.numeric import validate_range
+from PyPoE.wiki.numeric import random_stats
 from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import TableSelection, filter_ids, index_passive_graph
 
@@ -202,9 +202,8 @@ class AlternatePassives(PassiveBuilder):
         fields = project(passive, self._COPY_KEYS)
         if self.page_issues is not None:
             try:
-                if "random_stats_min" not in fields:
+                if random_stats(fields) is None:
                     raise ValueError("Incomplete random_stats range")
-                validate_range({k: str(v) for k, v in fields.items()}, "random_stats")
             except ValueError as exc:
                 self.page_issues.append(str(exc))
         for size in passive["PassiveType"]:

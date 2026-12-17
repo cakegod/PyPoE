@@ -1,5 +1,6 @@
 """Merge generated template arguments without reserializing an editor's article."""
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -167,6 +168,13 @@ def _comparison_fields(text: str, name: str, generated: bool) -> dict[str, str]:
     return read(text, name).fields
 
 
+prepared_items: ContextVar[dict[str, dict[str, str]] | None] = ContextVar(
+    "prepared_items", default=None
+)
+
+
 def comparison_fields(text: str, name: str = "Item", *, generated: bool = False) -> dict[str, str]:
     """Share only exact-text read results. Editors always get a fresh tree."""
+    if not generated and name == "Item" and (items := prepared_items.get()) and text in items:
+        return items[text].copy()
     return _comparison_fields(text, name, generated).copy()

@@ -100,10 +100,6 @@ class AreaSelection(TableSelection[_Result]):
     table_name = "WorldAreas.datc64"
 
 
-class MonsterSelection(TableSelection[_Result]):
-    table_name = "MonsterVarieties.dat64"
-
-
 def normalize(id: int) -> PassiveNodeId:
     if id < 0 or id > 2**16:
         raise ValueError(f"id {id} not normal")

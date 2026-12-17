@@ -240,3 +240,41 @@ def test_default_download_matches_preview(monkeypatch):
         assert requests[-1].patch == previews[-1].build == expected
         assert Comparison(game=previews[-1].game).build == expected
         assert requests[-1].game.value == previews[-1].game
+
+
+@pytest.mark.parametrize("game", [1, 2])
+def test_monster_export_preserves_each_games_zero_policy(game):
+    from PyPoE.wiki.monsters import MonsterPages
+
+    row: dict[str, object] = {
+        "Id": "Metadata/Monsters/Test",
+        "Name": "Test",
+        "ObjectSize": 1,
+        "MinimumAttackDistance": 0,
+        "MaximumAttackDistance": 4,
+        "ModelSizeMultiplier": 100,
+        "ExperienceMultiplier": 0,
+        "DamageMultiplier": 100,
+        "LifeMultiplier": 150,
+        "AttackSpeed": 1200,
+    }
+    if game == 1:
+        row.update(
+            MonsterTypesKey={"Id": "Beast"},
+            ModsKeys=[],
+            Part1_ModsKeys=[],
+            Part2_ModsKeys=[],
+            Endgame_ModsKeys=[],
+            TagsKeys=[],
+            GrantedEffectsKeys=[],
+        )
+    else:
+        row["MonsterType"] = {"Id": "Beast"}
+    cmd = _command(_parser().parse_args(["monster", "export", "--game", str(game), "--all"]))
+    assert issubclass(cmd.parser_class, MonsterPages)
+    parser = object.__new__(cmd.parser_class)
+    [draft] = parser.export(BuilderOptions(game=game), [row])
+    assert draft.out_file == "monster_Metadata_Monsters_Test.txt"
+    assert ("minimum_attack_distance" in draft.text) == (game == 2)
+    assert ("experience_multiplier" in draft.text) == (game == 2)
+    assert "1.5" in draft.text and "1.2" in draft.text

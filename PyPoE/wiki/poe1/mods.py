@@ -6,6 +6,7 @@ from PyPoE.wiki.columns import (
     ColumnMap,
     add_stat_ranges,
     add_weights,
+    copied,
     joined_ids,
     name_of,
     positive,
@@ -17,9 +18,7 @@ from PyPoE.wiki.poe1 import parser
 
 class ModParser(ModBuilder, parser.BaseParser):
     _COPY_KEYS: ColumnMap = (
-        Column("Id", "id"),
-        Column("Domain", "domain"),
-        Column("GenerationType", "generation_type"),
+        *copied("Id", "Domain", "GenerationType"),
         Column("Level", "required_level", when=positive),
         Column("Name", "name", when=bool),
         Column("Families", "mod_groups", joined_ids, when=bool),

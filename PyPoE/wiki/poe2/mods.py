@@ -8,6 +8,7 @@ from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.wiki.columns import (
     Column,
     ColumnMap,
+    copied,
     joined_ids,
     name_of,
 )
@@ -43,8 +44,7 @@ class ModParser(ModBuilder, parser.BaseParser):
     _COPY_KEYS: ColumnMap = (
         Column("Id", "id"),
         Column("Families", "mod_groups", joined_ids, when=bool),
-        Column("Domain", "domain"),
-        Column("GenerationType", "generation_type"),
+        *copied("Domain", "GenerationType"),
         Column("Level", "required_level"),
         Column("MaxLevel", "max_level", when=lambda level: level != 100),
         Column("Name", "name", _mod_name, when=bool),

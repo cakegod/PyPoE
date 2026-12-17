@@ -2,7 +2,7 @@
 
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
-from PyPoE.wiki.columns import Column, ColumnMap, project
+from PyPoE.wiki.columns import Column, ColumnMap, copied, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.parser_base import WikiParser
@@ -14,8 +14,7 @@ class MonsterPages(TableSelection, WikiParser):
     columns: ColumnMap
     omit_converted_zero = False
     stats = (
-        Column("MinimumAttackDistance", "minimum_attack_distance"),
-        Column("MaximumAttackDistance", "maximum_attack_distance"),
+        *copied("MinimumAttackDistance", "MaximumAttackDistance"),
         Column("ModelSizeMultiplier", "model_size_multiplier", lambda v: v / 100),
         Column("ExperienceMultiplier", "experience_multiplier", lambda v: v / 100),
         Column("DamageMultiplier", "damage_multiplier", lambda v: v / 100),

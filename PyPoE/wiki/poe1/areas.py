@@ -8,6 +8,7 @@ from PyPoE.wiki.columns import (
     Column,
     ColumnMap,
     add_weights,
+    copied,
     joined_ids,
     name_of,
     text_of,
@@ -49,11 +50,9 @@ class AreaParser(AreaBuilder, parser.BaseParser):
         Column("FirstEntry_NPCsKey", "entry_npc", name_of, when=bool),
         Column("VaalArea", "vaal_area_ids", joined_ids, when=bool),
         *AREA_FLAGS,
-        Column("IsVaalArea", "is_vaal_area", when=bool),
-        Column("IsLabyrinthArea", "is_labyrinth_area", when=bool),
+        *copied("IsVaalArea", "IsLabyrinthArea", when=bool),
         Column("IsLabyrinthAirlock", "is_labyrinth_airlock_area", when=bool),
-        Column("IsLabyrinthBossArea", "is_labyrinth_boss_area", when=bool),
-        Column("HasWaypoint", "has_waypoint", when=bool),
+        *copied("IsLabyrinthBossArea", "HasWaypoint", when=bool),
     )
 
     def _available(self, area, key, pages):

@@ -6,6 +6,7 @@ from PyPoE.game.constants import poe2 as constants
 from PyPoE.wiki.columns import (
     Column,
     ColumnMap,
+    copied,
     name_of,
     positive,
     present,
@@ -61,15 +62,17 @@ class PassiveSkillParser(BasePassiveSkillParser):
             when=bool,
         ),
         Column("IsRootOfAtlasTree", "is_atlas_starting_node", when=bool),
-        Column("IsAscendancyStartingNode", "is_ascendancy_starting_node", when=bool),
-        Column("IsKeystone", "is_keystone", when=bool),
-        Column("IsNotable", "is_notable", when=bool),
-        Column("IsAttribute", "is_attribute", when=bool),
-        Column("IsMultipleChoice", "is_multiple_choice", when=bool),
-        Column("IsMultipleChoiceOption", "is_multiple_choice_option", when=bool),
+        *copied(
+            "IsAscendancyStartingNode",
+            "IsKeystone",
+            "IsNotable",
+            "IsAttribute",
+            "IsMultipleChoice",
+            "IsMultipleChoiceOption",
+            when=bool,
+        ),
         Column("IsJustIcon", "is_icon_only", when=bool),
-        Column("IsJewelSocket", "is_jewel_socket", when=bool),
-        Column("IsFree", "is_free", when=bool),
+        *copied("IsJewelSocket", "IsFree", when=bool),
     )
 
     def _build_psg(self, filename: str):

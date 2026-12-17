@@ -1,5 +1,5 @@
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.wiki.columns import Column, ColumnMap, name_of, positive, project
+from PyPoE.wiki.columns import Column, ColumnMap, copied, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.passives import (
     IDENTITY,
@@ -24,14 +24,9 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
         buff_ids(parser.BaseParser.schema),
         Column("SkillPointsGranted", "skill_points", when=positive),
         Column("AscendancyKey", "ascendancy_class", name_of, when=bool),
-        Column("IsKeystone", "is_keystone", when=bool),
-        Column("IsNotable", "is_notable", when=bool),
-        Column("IsMultipleChoiceOption", "is_multiple_choice_option", when=bool),
-        Column("IsMultipleChoice", "is_multiple_choice", when=bool),
+        *copied("IsKeystone", "IsNotable", "IsMultipleChoiceOption", "IsMultipleChoice", when=bool),
         Column("IsJustIcon", "is_icon_only", when=bool),
-        Column("IsJewelSocket", "is_jewel_socket", when=bool),
-        Column("IsAscendancyStartingNode", "is_ascendancy_starting_node", when=bool),
-        Column("IsAnointmentOnly", "is_anointment_only", when=bool),
+        *copied("IsJewelSocket", "IsAscendancyStartingNode", "IsAnointmentOnly", when=bool),
         # Used for cluster jewel nodes and bloodline ascendancy nodes
         Column("IsExpansion", "is_expansion", when=bool),
         Column("MasteryGroup", "mastery", game_id, when=bool),

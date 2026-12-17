@@ -523,7 +523,13 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir):
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index="lazy", defer_relations=True)
     table = rr["Other.dat"]
     assert not table.index and table._rows == [None] * 3
-    last = table[-1]
+    index = table.index["Value"]
+    assert list(index) == [10, 20, 30]
+    assert index.get(99) is None and 99 not in index
+    assert index[99] == [] and 99 in index
+    assert table._rows == [None] * 3
+    last = index[30].only()
+    assert last is table[-1]
     assert last.rowid == 2 and last[0] == 30
     assert table._rows[:2] == [None, None]
     assert table[::-2] == [last, table[0]]

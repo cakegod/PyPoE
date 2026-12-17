@@ -413,8 +413,48 @@ CastResult: TypeAlias = DatValue | CellValue | list["CastResult"]
 IndexKey: TypeAlias = CellValue | bytes | Enum | DatRecord
 """A value stored as a key in one column's lookup map."""
 
-IndexMap: TypeAlias = defaultdict[IndexKey, IndexResult]
+IndexMap: TypeAlias = Mapping[IndexKey, IndexResult]
 """One column's lookup map from a cell value to its rows."""
+
+
+class _RowIndex(Mapping[IndexKey, IndexResult]):
+    """Store a row number until lookup or a duplicate requires a result list."""
+
+    def __init__(self, table: "Table", name: str):
+        self.table = table
+        self.name = name
+        self.entries: dict[IndexKey, int | IndexResult] = {}
+        slot = table._casts[table.table_columns[name]["index"]]
+        multiple = is_list_field_type(slot.field.type)
+        for i in range(table.table_rows):
+            value = _unwrap(table.raw_cell(i, slot.column))
+            for key in dict.fromkeys(value or ()) if multiple else (value,):
+                if key in self.entries:
+                    self[key].append(table[i])
+                else:
+                    self.entries[key] = i
+
+    def __len__(self):
+        return len(self.entries)
+
+    def __iter__(self):
+        return iter(self.entries)
+
+    def __contains__(self, key):
+        return key in self.entries
+
+    def get(self, key, default=None):
+        return self[key] if key in self.entries else default
+
+    def __getitem__(self, key):
+        entry = self.entries.get(key)
+        if isinstance(entry, IndexResult):
+            return entry
+        result = IndexResult(self.table, self.name)
+        if entry is not None:
+            result.append(self.table[entry])
+        self.entries[key] = result
+        return result
 
 
 class _LazyIndexes(dict[ColumnName, IndexMap]):
@@ -555,23 +595,20 @@ class Table(ReprMixin):
         """Rebuild the specified indexes or all unique indexes, including aliases."""
         columns = {self._aliases.get(name, name) for name in self._index_columns(column)}
         for name in columns:
-            lookup: IndexMap = defaultdict(partial(IndexResult, self, name))
-            # Eager unique indexes precede relation registration. Lazy indexes must
-            # use the same raw IDs even if a caller already followed a link.
-            field = self.specification.fields[name]
-            raw = self.auto_build_index == "lazy" and field.unique and (field.key or field.enum)
-            if is_list_field_type(field.type):
+            # Unique keys are original IDs, even after following a relation.
+            if self.auto_build_index == "lazy" and name in self.columns_unique:
+                self.index[name] = _RowIndex(self, name)
+                continue
+            lookup = defaultdict(partial(IndexResult, self, name))
+            if is_list_field_type(self.specification.fields[name].type):
                 for row in self:
-                    values = row.raw(name) if raw else row[name]
+                    values = row[name]
                     if not values:
                         continue
                     # Preserve first occurrence order without changing the source list.
                     keys = values if len(values) == 1 else dict.fromkeys(values)
                     for key in keys:
                         lookup[key].append(row)
-            elif raw:
-                for row in self:
-                    lookup[row.raw(name)].append(row)
             else:
                 for row in self:
                     lookup[row[name]].append(row)

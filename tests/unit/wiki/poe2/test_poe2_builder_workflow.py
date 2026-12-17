@@ -248,8 +248,10 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
     assert "Unknown7" not in fields()
 
 
-def test_uncut_gem_inventory_round_trips_without_progression(item_data):
+def test_uncut_gem_inventory_round_trips_without_progression(item_data, tmp_path):
+    from PyPoE.export.inventory import build_inventory
     from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
+    from PyPoE.wiki.poe2.gems.projection import project_gems
     from PyPoE.wiki.poe2.publishing.article_review import review_article
 
     base = item_data.rr["BaseItemTypes.dat64"][0]
@@ -277,6 +279,17 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data):
 
     args = replace(args, gem_inventory=False, exclude_gems=True)
     assert not source.export(args, [base])
+
+    item_data.rr["SkillGems.dat64"] = Table(BaseItemType={})
+    with pytest.raises(ValueError, match="No named skill gems"):
+        project_gems(item_data)
+    for targets in ({base["Id"]}, {base["Id"], "Metadata/Missing"}, {base["Id"] + "#Wrong"}, set()):
+        inventory = build_inventory(
+            item_data, {"gems"}, tmp_path, "digest", targets={"gems": targets}
+        )
+        expected = {base["Id"]} & targets
+        assert {p.identity[1] for p in inventory.pages.get("gems", ())} == expected
+        assert {key for _, key, _ in inventory.failures} == targets - expected
 
 
 def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, monkeypatch, capsys):

@@ -224,7 +224,9 @@ def project_gems(
                     ],
                 }
             )
-    if not any(item["game_class"] in GEM_CLASSES for item in records):
+    # A targeted recheck can legitimately contain only uncut gems. The caller
+    # accounts for missing targets. A full audit must still cover skill gems.
+    if metadata_ids is None and not any(item["game_class"] in GEM_CLASSES for item in records):
         raise ValueError("No named skill gems in this build; cannot audit the export")
     counts: Counter[str] = Counter()
     for item in records:

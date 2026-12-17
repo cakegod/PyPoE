@@ -20,6 +20,14 @@ class ItemKey:
         default="metadata_id", kw_only=True, compare=False
     )
 
+    @staticmethod
+    def target_metadata(identity: str) -> str:
+        """Read a reviewed metadata ID, optionally followed by one skill or variant."""
+        base, sep, variant = identity.partition("#")
+        if not _METADATA.fullmatch(base) or (sep and not _EFFECT.fullmatch(variant)):
+            raise ValueError(f"Invalid reviewed item identity {identity!r}")
+        return base
+
     @classmethod
     def from_fields(cls, fields: Mapping[str, object]) -> "ItemKey":
         """Read a reference. Legacy articles and artwork lookups can omit an effect ID."""

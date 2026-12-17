@@ -24,7 +24,7 @@ class Inventory:
     catalog: Catalog | None = None
     skipped: list[tuple[str, str, str]] = field(default_factory=list)
 
-    def add_gems(self, build: GemBuild) -> None:
+    def add_gems(self, build: GemBuild, selected: set[str] | None = None) -> None:
         failed = {record["id"] for record in build.records if record.get("status") == "error"}
         for row in build.records:
             if row["status"] == "internal":
@@ -39,15 +39,15 @@ class Inventory:
                     ("gems", row["name"], reasons or f"Another variant failed for {key.metadata}")
                 )
                 continue
-            self.pages["gems"].append(
-                Draft(
-                    "gems",
-                    row["name"],
-                    build.text[row["id"], row["variant"]],
-                    key,
-                    hold=reasons or ("" if row["status"] == "checked" else "Check gem data"),
-                )
+            page = Draft(
+                "gems",
+                row["name"],
+                build.text[row["id"], row["variant"]],
+                key,
+                hold=reasons or ("" if row["status"] == "checked" else "Check gem data"),
             )
+            if selected is None or page.identity[1] in selected:
+                self.pages["gems"].append(page)
 
 
 def _build_job(
@@ -76,8 +76,8 @@ def _build_job(
     selected = None
     if targets is not None:
         ids = {key for name in outputs for key in targets.get(name, ())}
-        if shared_items:
-            ids = {key.partition("#")[0] for key in ids}
+        if job.topic == "items":
+            ids = {ItemKey.target_metadata(key) for key in ids}
         args = replace(args, id=tuple(sorted(ids)))
         if job.table:
             # Keep every matching row, including duplicate IDs and all variants of a gem.
@@ -181,14 +181,17 @@ def build_inventory(
                     "Use the zero-based row numbers under unindexed in tables.json."
                 )
                 inventory.skipped.append(("data", name, reason))
-        if context.game == 2 and "gems" in topics:
+        selected = targets.get("gems", set()) if targets is not None else None
+        if context.game == 2 and "gems" in topics and (selected is None or selected):
             if not quiet:
                 print("Building gems and checking client values…", file=sys.stderr, flush=True)
             gems = project_gems(
                 context,
                 debug=debug,
                 progress=diagnostics.console if sys.stderr.isatty() else None,
-                metadata_ids={key.split("#", 1)[0] for key in targets["gems"]} if targets else None,
+                metadata_ids={ItemKey.target_metadata(key) for key in selected}
+                if selected is not None
+                else None,
             )
             audit = gems.report(
                 getattr(context.patch, "value", str(context.patch)), context.language, digest
@@ -196,7 +199,7 @@ def build_inventory(
             (output / "gems.json").write_text(
                 json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
-            inventory.add_gems(gems)
+            inventory.add_gems(gems, selected)
             del gems, audit
         for job in release_jobs(topics, modules, game=context.game):
             if not quiet:
@@ -208,4 +211,12 @@ def build_inventory(
                 if debug:
                     raise
                 inventory.failures.append((job.topic, job.name, f"{type(exc).__name__}: {exc}"))
+    if targets is not None:
+        for topic in sorted(topics & {"items", "gems"}):
+            wanted = targets.get(topic, set())
+            found = {page.identity[1] for page in inventory.pages.get(topic, ())}
+            for identity in sorted(wanted - found):
+                inventory.failures.append(
+                    (topic, identity, "No exportable draft for reviewed identity")
+                )
     return inventory

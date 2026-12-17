@@ -116,6 +116,12 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, m
     )
     assert not selected.failures
     assert selected.pages == {"gems": [gems[1]]}
+    missing = ordinary + "#Gone"
+    partial = build_inventory(
+        data, {"gems"}, tmp_path, "", targets={"gems": {ordinary + "#Split", missing}}
+    )
+    assert partial.pages == selected.pages
+    assert [key for _, key, _ in partial.failures] == [missing]
 
     monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *args, **kw: data)
     for topic in ("gem", "item"):

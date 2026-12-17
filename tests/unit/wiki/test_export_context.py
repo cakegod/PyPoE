@@ -235,3 +235,13 @@ def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(bad, ca
     [draft] = pages
     assert cause in draft.hold
     assert not record.issues
+
+
+@pytest.mark.parametrize(
+    "bad", ["", "Fixture", "Metadata/Test#", "Metadata/Test#A#B", "Metadata//Item"]
+)
+def test_malformed_marked_identity_never_selects_an_entire_item_family(bad):
+    from PyPoE.export.draft import ItemKey
+
+    with pytest.raises(ValueError, match="reviewed item identity"):
+        ItemKey.target_metadata(bad)

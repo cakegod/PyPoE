@@ -97,7 +97,7 @@ change or a median CPU time above the printed limit fails the check.
   would collide with named fields, including interval endpoints. Duplicate
   field or table names for the selected game stop generation before output.
   For PoE 2, use `--game 2` and keep version-specific changes in the
-  [1.0 layouts](PyPoE/game/schemas/poe2_1_0.py). Compare the candidate with
+  [hand-written section of poe2.py](PyPoE/game/schemas/poe2.py). Compare the candidate with
   the installed layouts. Verify row widths, relation targets and unique
   indexes against the client. The input schema marks some repeated keys unique.
   Column aliases live in [virtual_fields.py](PyPoE/game/schemas/generator/virtual_fields.py).

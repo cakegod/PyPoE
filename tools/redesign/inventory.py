@@ -10,11 +10,11 @@ from collections import Counter, defaultdict
 from importlib.util import resolve_name
 from pathlib import Path
 
-GENERATED = {f"PyPoE/game/schemas/{m}.py" for m in ("poe1", "poe2", "shared")}
+GENERATED = {f"PyPoE/game/schemas/{m}.py" for m in ("poe1", "shared")}
 FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
-def sources(ref):
+def _sources(ref):
     if ref is None:
         root = Path(__file__).resolve().parents[2]
         for path in sorted((root / "PyPoE").rglob("*.py")):
@@ -35,6 +35,16 @@ def sources(ref):
                 if stream is None:
                     raise ValueError(entry.name)
                 yield module, stream.read().decode(), entry.name.endswith("/__init__.py")
+
+
+def sources(ref):
+    for module, text, package in _sources(ref):
+        if module == "PyPoE.game.schemas.poe2":
+            _, marker, patches = text.partition("# Hand-written PoE 2 patch layouts")
+            if not marker:  # Older revisions kept the patches in their own file.
+                continue
+            text = marker + patches
+        yield module, text, package
 
 
 def cycles(graph):

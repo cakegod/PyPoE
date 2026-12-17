@@ -228,6 +228,21 @@ def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_pat
         list(assets._drafts([nested / "area_Home - review.txt"], DEFAULT_BUILD))
 
 
+def test_artwork_rejects_malformed_gem_export_manifests(tmp_path):
+    (tmp_path / "gem.wiki").write_text("{{Item}}", encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="expected a gem export object"):
+        list(assets._drafts([tmp_path], DEFAULT_BUILD))
+    manifest.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="missing gem_format"):
+        list(assets._drafts([tmp_path], DEFAULT_BUILD))
+    manifest.unlink()
+    (tmp_path / "gems.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="missing audit_version"):
+        list(assets._drafts([tmp_path], DEFAULT_BUILD))
+
+
 def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path):
     from PyPoE.export.batch import PageFiles
     from PyPoE.export.draft import Draft

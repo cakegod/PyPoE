@@ -80,8 +80,8 @@ class TableSelection:
 
 
 def normalize(id: int) -> PassiveNodeId:
-    if id < 0 or id > 2**16:
-        raise ValueError(f"id {id} not normal")
+    if id < 0 or id > 2**16 - 1:
+        raise ValueError(f"PassiveSkillGraphId {id} out of range")
     return PassiveNodeId(id)
 
 
@@ -93,16 +93,37 @@ def index_passive_graph(
     nodes: dict[PassiveNodeId, GraphGroupNode[int]] = {}
     for group in graph.groups:
         for node in group.nodes:
-            nodes[normalize(node.passive_skill)] = node
+            node_id = normalize(node.passive_skill)
+            existing = nodes.get(node_id)
+            if existing is not None:
+                console(f"Duplicate passive graph node {node_id}; merging connections")
+                existing.connections.extend(
+                    edge for edge in node.connections if edge not in existing.connections
+                )
+            else:
+                nodes[node_id] = node
     for node_id, node in nodes.items():
+        kept = []
         for connection in node.connections:
-            if connection in nodes:
-                other = nodes[normalize(connection)]
-                if node_id not in other.connections:
-                    other.connections.append(node_id)
+            if (target := nodes.get(normalize(connection))) is not None:
+                if node_id not in target.connections:
+                    target.connections.append(node_id)
+                kept.append(connection)
             else:
                 console(f"Missing connection {connection} for {node_id}")
+        node.connections[:] = kept
     return nodes
+
+
+def _connection_row(
+    result: IndexResult | Mapping[str, object],
+) -> DatRecord | Mapping[str, object]:
+    if isinstance(result, Mapping):
+        return result
+    rows = list(result)
+    if not rows:
+        raise KeyError("Empty passive connection index")
+    return min(rows, key=lambda row: (not bool(row["Id"]), row.rowid))
 
 
 def add_tree_links(
@@ -117,11 +138,18 @@ def add_tree_links(
         node = nodes.get(graph_id)
         if not node or not node.connections:
             continue
+        targets = []
+        for connection in node.connections:
+            result = by_id.get(normalize(connection))
+            if not result:
+                console(f"Missing passive row for connection {connection} from {graph_id}")
+                continue
+            targets.append(game_id(_connection_row(result)))
+        if not targets:
+            continue
         number += 1
         fields[f"tree{number}_id"] = tree
-        fields[f"tree{number}_connections"] = ",".join(
-            game_id(by_id[normalize(target)]) for target in node.connections
-        )
+        fields[f"tree{number}_connections"] = ",".join(targets)
     if fields.get("tree1_connections"):
         fields["connections"] = fields["tree1_connections"]
 

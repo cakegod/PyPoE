@@ -222,10 +222,11 @@ class WikiParser:
         position = 0
         for keys, text in current:
             if keys in ids:
-                position = ids.index(keys)
+                position = ids.index(keys) + 1
             else:
                 ids.insert(position, keys)
                 lines.insert(position, self._stat_markup(text))
+                position += 1
         return [line for line in lines if line], covered
 
     def _get_stats(
@@ -320,20 +321,21 @@ class WikiParser:
     ) -> None:
         path = Path(out_path)
         filename = path.name.replace('"', "'", 2).replace("\t", "").replace(":", "_")
-        out_path = str(path.with_name(filename))
+        path = path.with_name(filename)
         if parsed_args.convert_images == "md5sum":
-            with open(out_path.replace(".dds", ".md5sum"), "w") as f:
+            with open(path.with_suffix(".md5sum"), "w") as f:
                 f.write(md5(data, usedforsecurity=False).hexdigest())
         elif parsed_args.convert_images:
             out_img = decode_dds(self.file_system.extract_dds(data))
             if process:
                 out_img = process(out_img)
             if out_img:
-                out_img.save(out_path.replace(".dds", parsed_args.convert_images))
-                console('Converted "%s" to png' % out_path)
+                suffix = parsed_args.convert_images
+                out_img.save(path.with_suffix(suffix))
+                console('Converted "%s" to %s' % (path, suffix.lstrip(".")))
         else:
             # A missing alias target or failed decompression must not truncate an old icon.
             texture = self.file_system.extract_dds(data)
-            with open(out_path, "wb") as f:
+            with open(path, "wb") as f:
                 f.write(texture)
-                console('Wrote "%s"' % out_path)
+                console('Wrote "%s"' % path)

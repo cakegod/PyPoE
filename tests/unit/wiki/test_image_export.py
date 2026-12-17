@@ -96,6 +96,19 @@ def test_image_export_converts_each_storage_type(storage, tmp_path):
         assert exported.tobytes() == original.tobytes()
 
 
+def test_image_export_replaces_only_the_output_suffix(tmp_path):
+    original = Image.new("RGBA", (4, 4), (20, 40, 60, 80))
+    contents = _dds(original)
+    folder = tmp_path / "texture.dds.dir"
+    folder.mkdir()
+    context = DataContext(str(tmp_path), Language("English"), game=1)
+    parser = BaseParser(tmp_path, context=context)
+    parser._write_dds(contents, str(folder / "icon.dds"), BuilderOptions(convert_images=".png"))
+    with Image.open(folder / "icon.png") as exported:
+        assert exported.tobytes() == original.tobytes()
+    assert not (tmp_path / "texture.png.dir").exists()
+
+
 @pytest.mark.parametrize(
     ("shifts", "pixels"),
     [

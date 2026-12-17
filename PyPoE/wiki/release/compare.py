@@ -505,10 +505,7 @@ def compare_wiki(
                     "Wiki page without a matching export. Check for renamed, historical or unsupported data.",
                     revision=page.revision,
                 )
-    log.metadata["wiki"] = {
-        "endpoint": log.metadata["wiki"],
-        "pages_read": len(unique),
-        "pages_matched": len(matched),
-    }
+    log.metadata["pages_read"] = len(unique)
+    log.metadata["pages_matched"] = len(matched)
     log.baseline.commit()
     return dict(changes)

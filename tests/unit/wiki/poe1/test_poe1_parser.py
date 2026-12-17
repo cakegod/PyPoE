@@ -72,6 +72,30 @@ def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
         assert fields["spawn_weight1_value"] == "0"
 
 
+def test_poe1_mod_export_holds_multiple_granted_buffs(monkeypatch):
+    parser = object.__new__(ModParser)
+    monkeypatch.setattr(parser, "_get_stats", lambda *args, **kwargs: [])
+    buff = {"BuffDefinitionsKey": {"Id": "BuffA"}, "StatsKey": [], "AuraRadius": 10}
+    mod = {
+        "Id": "Test",
+        "BuffTemplate": buff,
+        "BuffTemplate2": [buff],
+        "GrantedEffectsPerLevelKeys": [],
+        "SpawnWeight_TagsKeys": [],
+        "SpawnWeight_Values": [],
+        "GenerationWeight_TagsKeys": [],
+        "GenerationWeight_Values": [],
+        "ModTypeKey": None,
+        "Domain": None,
+        "GenerationType": None,
+        "GameMode": None,
+    }
+    [page] = parser.export(BuilderOptions(game=1), [mod])
+    assert "Multiple granted buffs" in page.hold
+    fields = find_template(page.text, "Mod")["kwargs"]
+    assert fields["granted_buff_id"] == "BuffA"
+
+
 @pytest.fixture(scope="module")
 def parserobj(poe1_data):
     args = BuilderOptions(game=1, data_dir=str(poe1_data), store_images=False)

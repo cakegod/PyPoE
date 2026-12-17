@@ -460,7 +460,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                             requirement["Level"], skill_gem[attr]
                         )
 
-            self._write_block(infobox, block, prefix)
+            self._write_block(infobox, block, prefix, support=gra_eff["IsSupport"])
 
     def _projectile_speed(self, effect):
         projectile = _PROJECTILE_IDS.get(game_id(effect))

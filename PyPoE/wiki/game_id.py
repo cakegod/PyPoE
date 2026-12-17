@@ -32,6 +32,25 @@ def game_id(row: GameIdSource) -> GameId:
     raise TypeError(f"Expected a string in {where} column 'Id'; got {type(value).__name__}")
 
 
+def _title_identity(identity: str) -> str:
+    """Encode underscores without losing bytes or creating ``~~~`` signatures."""
+    parts = []
+    i = 0
+    while i < len(identity):
+        char = identity[i]
+        if char == "_":
+            j = i + 1
+            while j < len(identity) and identity[j] == "_":
+                j += 1
+            count = j - i
+            parts.append("~" if count == 1 else "~~" if count == 2 else f"~-{count}~")
+            i = j
+            continue
+        parts.append("-~" if char == "~" else "--" if char == "-" else char)
+        i += 1
+    return "".join(parts)
+
+
 def data_title(namespace: str, identity: str) -> str:
     """Keep underscores distinct from spaces and avoid MediaWiki signature syntax."""
-    return namespace + ":" + identity.replace("_", "~").replace("~~~", "_~~_~~_")
+    return namespace + ":" + _title_identity(identity)

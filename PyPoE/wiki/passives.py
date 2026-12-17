@@ -200,10 +200,11 @@ class AlternatePassives(PassiveBuilder):
 
     def _infobox(self, passive) -> dict[str, object]:
         fields = project(passive, self._COPY_KEYS)
-        if self.page_issues is not None:
+        if self.page_issues is not None and (
+            "random_stats_min" in fields or "random_stats_max" in fields
+        ):
             try:
-                if random_stats(fields) is None:
-                    raise ValueError("Incomplete random_stats range")
+                random_stats(fields)
             except ValueError as exc:
                 self.page_issues.append(str(exc))
         for size in passive["PassiveType"]:

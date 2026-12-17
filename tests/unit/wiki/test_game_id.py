@@ -3,7 +3,7 @@ import pytest
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import GameId
 from PyPoE.game.schemas.fields import TableSpec
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import data_title, game_id
 from PyPoE.wiki.selection import filter_ids
 
 
@@ -41,3 +41,23 @@ def test_id_column_filter_uses_the_typed_matcher() -> None:
     assert list(filter_ids([item, _record("Other/Item")], "^Metadata/")) == [item]
     with pytest.raises(TypeError, match=r"Test\.dat64 row 3"):
         list(filter_ids([_record(7)], "^Metadata/"))
+
+
+def test_data_title_is_injective_and_avoids_signature_syntax() -> None:
+    identities = [
+        "a_b",
+        "a b",
+        "a~b",
+        "a-b",
+        "___",
+        "~~~",
+        "_~~_~~_",
+        "a-_",
+        "a~",
+        "a__b",
+        "a____b",
+    ]
+    titles = [data_title("Skill", identity) for identity in identities]
+    assert len(set(titles)) == len(identities)
+    assert data_title("Skill", "a_b") == "Skill:a~b"
+    assert all("~~~" not in title and "_" not in title for title in titles)

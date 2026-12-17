@@ -9,7 +9,7 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.model import POE1, POE2
 
 
-class AreaRow(dict):
+class ClientRow(dict):
     __hash__ = object.__hash__
 
 
@@ -44,8 +44,35 @@ def test_native_area_columns_produce_the_same_domain_fields(game, monkeypatch):
         if game == 1
         else {"Tags": tags, "RequiredFlags": [], "Connections": []}
     )
-    row = AreaRow(Id="The_Beach", Name="Beach", **native)
+    row = ClientRow(Id="The_Beach", Name="Beach", **native)
     (page,) = command.build(source, BuilderOptions(game=game), [row])
     assert (page.game, page.title, page.out_file) == (game, "Area:The~Beach", "area_The_Beach.txt")
     assert page.identity == ("areas", "The_Beach")
     assert "coast" in page.text
+
+
+def test_exact_skill_render_failure_rejects_the_whole_selection(monkeypatch):
+    from PyPoE.export import render
+
+    command = RESOURCES["skill"].command(2, "export")
+    source = object.__new__(command.parser_class)
+    monkeypatch.setattr(source, "_index_for", lambda *args: {})
+    monkeypatch.setattr(
+        source,
+        "_project_skill",
+        lambda row, record, options: record.fields.update(skill_id=row["Id"]),
+    )
+    original = render.render
+
+    def fail_second(game, kind, fields, format):
+        if fields["skill_id"] == "B":
+            raise ValueError("broken field")
+        return original(game, kind, fields, format)
+
+    monkeypatch.setattr(render, "render", fail_second)
+    rows = [ClientRow(Id=key) for key in ("A", "B")]
+    with pytest.raises(ValueError, match=r"B.*broken field"):
+        command.build(source, BuilderOptions(id=("A", "B")), rows)
+    pages = command.build(source, BuilderOptions(), rows)
+    assert [page.title for page in pages] == ["Skill:A"]
+    assert pages.failures == [("Skill:B", "ValueError: broken field")]

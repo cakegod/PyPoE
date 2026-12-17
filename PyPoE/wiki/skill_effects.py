@@ -92,6 +92,8 @@ class SkillBuilder(TableSelection[ExporterResult], SkillProjection):
                 if record.fields.get("skill_id") != key:
                     raise ValueError("Missing or incorrect skill_id")
                 record.emit(pages, self.schema, parsed_args)
+                if exact and pages.failures:
+                    raise ValueError(pages.failures[-1][1])
                 names.discard(record.fields.get("active_skill_name"))
                 ids.discard(key)
             except Exception as exc:

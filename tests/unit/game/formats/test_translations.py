@@ -997,7 +997,7 @@ def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path):
     child = cache["child.csd"]
     assert child.get_translation(["life", "mana"], [1, 2]).lines == ["Life 1", "Custom 2"]
     assert child._included is cache["base.csd"]
-    assert [t.ids for t in child._translations] == [["mana"]]
+    assert set(child._hash) == {"mana"}
     assert [t.ids for t in child.translations] == [["life"], ["mana"]]
     assert custom.translations[0].tf_index == 0
 

@@ -207,3 +207,18 @@ def test_schema_rejects_ambiguous_names_before_output(tmp_path, exporter_cli, la
         assert result.stdout == ""
         assert "Sample.dat" in result.stderr and reason in result.stderr
         assert output.read_bytes() == b"previous candidate"
+
+
+def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path):
+    from PyPoE.game.schemas.generator.import_schema import bundled_modules
+
+    source = tmp_path / "schema.json"
+    tables = [
+        {"name": name, "validFor": game, "columns": [_column(key, "i32") for key in keys]}
+        for name, game, keys in [("Both", 3, "AB"), ("Local", 1, "AB"), ("Local", 2, "BA")]
+    ]
+    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    modules = bundled_modules(str(source))
+    assert "Both.dat" in modules["shared.py"] and "Local.dat" not in modules["shared.py"]
+    for name in ("poe1.py", "poe2.py"):
+        assert "Local.dat" in modules[name] and "Both.dat" not in modules[name]

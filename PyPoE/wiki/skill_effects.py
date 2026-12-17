@@ -65,13 +65,15 @@ class SkillBuilder(TableSelection, SkillProjection):
         self._image_init(parsed_args=parsed_args)
         console(f"Found {len(skills)} skills, parsing...")
         pages = ExporterResult()
-        names, ids, embedded = set(), set(), ()
-        if self.standalone_only:
-            names.update(getattr(parsed_args, "name", None) or ())
-            ids.update(getattr(parsed_args, "id", None) or ())
-            if skills:
-                embedded = self._index_for("GemEffects.dat64", "GrantedEffect")
+        ids = set(getattr(parsed_args, "id", None) or ())
+        names = set(getattr(parsed_args, "name", None) or ())
         exact = bool(names or ids)
+        # PoE 1 may select by gem ID rather than the resulting active skill name.
+        embedded = (
+            self._index_for("GemEffects.dat64", "GrantedEffect")
+            if self.standalone_only and skills
+            else ()
+        )
         for skill in skills:
             key = "GrantedEffects"
             try:
@@ -84,7 +86,9 @@ class SkillBuilder(TableSelection, SkillProjection):
                     continue
                 record = Record("skill", key)
                 self._project_skill(skill, record, parsed_args)
-                if "skill_id" not in record.fields and not self.standalone_only:
+                if not self.standalone_only and exact and record.issues:
+                    raise ValueError(". ".join(record.issues))
+                if "skill_id" not in record.fields and not self.standalone_only and not exact:
                     pages.skipped.append(
                         (key, ". ".join(record.issues) or "Missing skill level data")
                     )
@@ -103,7 +107,7 @@ class SkillBuilder(TableSelection, SkillProjection):
                     ) from exc
                 pages.failures.append((key, f"{type(exc).__name__}: {exc}"))
         # A name may resolve to both a standalone effect and a gem.
-        if missing := names | ids:
+        if self.standalone_only and (missing := names | ids):
             hint = " For gem effects, use pypoe gem export NAME." if pages.skipped else ""
             raise ValueError(f"No standalone skill for {', '.join(sorted(missing))}.{hint}")
         return pages

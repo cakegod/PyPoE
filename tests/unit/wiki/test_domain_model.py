@@ -51,10 +51,11 @@ def test_native_area_columns_produce_the_same_domain_fields(game, monkeypatch):
     assert "coast" in page.text
 
 
-def test_exact_skill_render_failure_rejects_the_whole_selection(monkeypatch):
+@pytest.mark.parametrize("game", BOTH)
+def test_exact_skill_render_failure_rejects_the_whole_selection(game, monkeypatch):
     from PyPoE.export import render
 
-    command = RESOURCES["skill"].command(2, "export")
+    command = RESOURCES["skill"].command(game, "export")
     source = object.__new__(command.parser_class)
     monkeypatch.setattr(source, "_index_for", lambda *args: {})
     monkeypatch.setattr(
@@ -72,7 +73,7 @@ def test_exact_skill_render_failure_rejects_the_whole_selection(monkeypatch):
     monkeypatch.setattr(render, "render", fail_second)
     rows = [ClientRow(Id=key) for key in ("A", "B")]
     with pytest.raises(ValueError, match=r"B.*broken field"):
-        command.build(source, BuilderOptions(id=("A", "B")), rows)
-    pages = command.build(source, BuilderOptions(), rows)
+        command.build(source, BuilderOptions(game=game, id=("A", "B")), rows)
+    pages = command.build(source, BuilderOptions(game=game), rows)
     assert [page.title for page in pages] == ["Skill:A"]
     assert pages.failures == [("Skill:B", "ValueError: broken field")]

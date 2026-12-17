@@ -1,6 +1,5 @@
 """Render PoE 1 skills from the client effect and stat-set tables."""
 
-import traceback
 import warnings
 
 from PyPoE.game.constants import poe1 as constants
@@ -240,5 +239,3 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             self._skill(gra_eff=skill, infobox=data, parsed_args=parsed_args, max_level=max_level)
         except Exception as exc:
             record.issues.append(f"Incomplete skill {record.key}: {exc}")
-            console(f'Error when parsing skill "{game_id(skill)}" at {skill.rowid}:', msg=Msg.error)
-            console(traceback.format_exc(), msg=Msg.error)

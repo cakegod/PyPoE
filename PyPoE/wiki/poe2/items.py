@@ -9,6 +9,7 @@ from typing import cast
 
 from PIL.Image import Image
 
+from PyPoE.export.draft import ItemHelp
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.translations import collect_partial_inputs
@@ -391,6 +392,11 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     )
 
     def _currency_extra(self, infobox, base_item_type, currency):
+        for key in ("description", "help_text"):
+            if infobox.get(key):
+                infobox[key] = parser.process_keywords(
+                    parser.parse_and_handle_description_tags(rr=self.rr, text=infobox[key])
+                )
         # The client displays this separately from CurrencyItems.Directions.
         # Keep the wiki's choice of whether to include it in the tooltip.
         if infobox.get("help_text") and (currency["StackSize"] or 0) > 1:
@@ -399,12 +405,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             except (FileNotFoundError, KeyError):
                 pass
             else:
-                self._stack_hint = hint["Text"] or ""
-        for key in ("description", "help_text"):
-            if infobox.get(key):
-                infobox[key] = parser.process_keywords(
-                    parser.parse_and_handle_description_tags(rr=self.rr, text=infobox[key])
-                )
+                if hint["Text"]:
+                    self._item_help = ItemHelp(expanded=infobox["help_text"] + " " + hint["Text"])
         action = currency["Action"]
         if action and action.startswith("conquerors_reforge_"):
             return self._type_forgemark(infobox, base_item_type)
@@ -621,13 +623,24 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return self._get_stats(ids, values, translation_file="stat_descriptions.csd")
 
     def _type_soulcore_extra(self, infobox, base_item_type, soulcore):
+        # Ancient Augments carry their directions on SoulCores itself. They
+        # have a limit and dedicated effects, but no currency stack record.
+        limit = soulcore["Limit"]
+        directions = soulcore.get("Description")
+        if limit and game_id(limit) == "AncientAugment" and directions and directions["Text"]:
+            self._optional_currency(infobox, base_item_type)
+            self._item_help = ItemHelp(inherited=infobox.get("help_text", ""))
+            infobox["help_text"] = parser.process_keywords(directions["Text"])
+        else:
+            self._type_currency(infobox, base_item_type)
         # Some have extra desc that is not in game
         if infobox.get("description"):
             infobox.pop("description")
 
         # Group translated lines by destination, keeping client order within each group.
         ordinary, bonded = [], []
-        for row in self._index_for("SoulCoreStats.dat64", "SoulCore")[soulcore]:
+        targets = self._index_for("SoulCoreStats.dat64", "SoulCore")[soulcore]
+        for row in targets:
             category = row["StatCategory"]
             target = category["Display"] or category["TargetItemClasses"][0]["Name"]
             for field, lines in (("Stats", ordinary), ("BondedStats", bonded)):
@@ -637,6 +650,16 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 if text:
                     lines.append(f"{target}: {'<br>'.join(text)}")
 
+        if self.lang == "English" and len(targets) == 1 and not directions:
+            classes = targets[0]["StatCategory"].get("TargetItemClasses")
+            help_text = infobox.get("help_text", "")
+            if classes and len(classes) == 1 and "in a Weapon or Armour " in help_text:
+                # The editor may have named the sole permitted equipment class.
+                name = game_id(classes[0])
+                article = "an" if name[0].lower() in "aeiou" else "a"
+                self._item_help = ItemHelp(
+                    expanded=help_text.replace("in a Weapon or Armour ", f"in {article} {name} ")
+                )
         if ordinary:
             infobox["augment_stat_text"] = parser.process_keywords("<br>".join(ordinary))
         if bonded:
@@ -740,7 +763,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             _type_liquid_emotion,
             _type_abyss_bones,
         ),
-        "SoulCore": (_type_currency, _type_soulcore),
+        "SoulCore": (_type_soulcore,),
         "Map": (_type_map,),
         "QuestItem": (_type_quest_item,),
     }

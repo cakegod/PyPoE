@@ -5,7 +5,7 @@ from types import MappingProxyType
 
 from PyPoE.export import render
 from PyPoE.export.catalog import RESOURCES
-from PyPoE.export.draft import Draft, ItemKey
+from PyPoE.export.draft import Draft, ItemHelp, ItemKey
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.game_id import data_title
@@ -79,7 +79,7 @@ class Record:
     alternatives: tuple[str, ...] = ()
     match_only: bool = False
     cleared: frozenset[str] = frozenset()
-    stack_hint: str = ""
+    item_help: ItemHelp = field(default_factory=ItemHelp)
 
     def emit(self, pages: ExporterResult, adapter: GameAdapter, options: BuilderOptions) -> None:
         resource = RESOURCES[self.kind]
@@ -123,7 +123,7 @@ class Record:
                 alternatives=tuple(self.alternatives),
                 match_only=self.match_only,
                 cleared=self.cleared,
-                stack_hint=self.stack_hint,
+                item_help=self.item_help,
                 local_only=self.local_only,
                 hold=". ".join(issues),
                 fields=MappingProxyType(dict(fields))

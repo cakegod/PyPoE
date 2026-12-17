@@ -956,18 +956,18 @@ def test_recognize_only_the_client_stack_hint_on_stackable_items(
     assert ("help_text" in tooltips.differences) == review
 
 
-def _augment(item_context, tmp_path, stats, values, csd):
+def _augment(item_context, tmp_path, stats, values, csd, *, category=None, **extra):
     base = item_row("Augment", "Augment", "SoulCore")
     context = item_context(base, patch="1.0.0.4.3")
     context.rr.add(
         "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 5000}
     )
-    [core] = context.rr.add("SoulCores.dat64", {"BaseItemType": 0, "RequiredLevel": 10})
+    [core] = context.rr.add("SoulCores.dat64", {"BaseItemType": 0, "RequiredLevel": 10, **extra})
     context.rr.add(
         "SoulCoreStats.dat64",
         {
             "SoulCore": core,
-            "StatCategory": {"Display": "Armour"},
+            "StatCategory": category or {"Display": "Armour"},
             "Stats": [{"Id": key, "IsPublic": False} for key in stats],
             "StatsValues": values,
         },
@@ -1049,3 +1049,69 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
     )
     [source] = _item_projections(context)
     assert reason in source.hold
+
+
+@pytest.mark.parametrize("directions", [True, False])
+def test_ancient_augment_requires_its_own_directions_instead_of_currency(
+    item_context, tmp_path, directions
+):
+    context = _augment(
+        item_context,
+        tmp_path,
+        ["resist"],
+        [15],
+        'description\n 1 resist\n 1\n # "Resist {0}"\n',
+        Limit={"Id": "AncientAugment", "Text": "{0} Ancient Augment", "Limit": 1},
+        Description={"Text": "Use on Armour."} if directions else None,
+    )
+    context.rr.add("CurrencyItems.dat64")
+    context.rr.add("ClientStrings.dat64", {"Id": "General", "Text": "Use on a Weapon or Armour."})
+    path = tmp_path / "Metadata/Items/Test/Base.it"
+    path.write_text(
+        'version 1\nextends "nothing"\nBase\n{\n description_text = "General"\n}\n',
+        encoding="utf-16",
+    )
+    [source] = _item_projections(context)
+    if not directions:
+        assert "CurrencyItems" in source.hold
+        return
+    assert not source.hold
+    fields = article_fields(source.text)
+    assert fields["help_text"] == "Use on Armour."
+    assert "stack_size" not in fields
+    assert fields["augment_stat_text"] == "Armour: Resist 15"
+    old = source.text.replace("Use on Armour.", "Use on a Weapon or Armour.")
+    base = Snapshot(source.title, 5, 6, old, "now")
+    assert merge(source, base) == source.text
+    custom = old.replace("Weapon", "custom Weapon")
+    review = TooltipReview()
+    assert merge(source, replace(base, text=custom), tooltips=review) == custom
+    assert review.differences.keys() == {"help_text"}
+
+
+def test_augment_may_name_only_its_single_target_in_directions(item_context, tmp_path):
+    context = _augment(
+        item_context,
+        tmp_path,
+        ["bolt"],
+        [1],
+        'description\n 1 bolt\n 1\n # "Bolt"\n',
+        category={"Display": "Crossbows", "TargetItemClasses": [{"Id": "Crossbow"}]},
+    )
+    context.rr.add("Words.dat64")
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {
+            "BaseItemType": 0,
+            "StackSize": 1,
+            "CurrencyTab_StackSize": 5000,
+            "Directions": "Place in a Weapon or Armour to apply.",
+        },
+    )
+    [source] = _item_projections(context)
+    for name in ("Crossbow", "Bow"):
+        review = TooltipReview()
+        old = source.text.replace("Weapon or Armour", name)
+        base = Snapshot(source.title, 5, 6, old, "now")
+        assert merge(source, base, tooltips=review) == old
+        assert ("help_text" in review.differences) == (name != "Crossbow")

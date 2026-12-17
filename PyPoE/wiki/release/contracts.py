@@ -400,7 +400,7 @@ def merge(
         owned.update(numbers)
         if not poe1:
             owned.update(
-                (tooltips or TooltipReview()).updates(before, after, stack_hint=draft.stack_hint)
+                (tooltips or TooltipReview()).updates(before, after, item_help=draft.item_help)
             )
     if fields:
         owned = _poe1_selection(fields, owned, after, draft.cleared)

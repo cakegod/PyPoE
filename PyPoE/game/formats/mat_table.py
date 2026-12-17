@@ -4,7 +4,7 @@ The two sorted sections have different layouts. Preserve their order and
 numeric keys without assuming what the keys or their payloads represent.
 """
 
-from struct import Struct
+from struct import Struct, unpack_from
 
 from PyPoE.game.schemas.fields import Field, TableSpec
 
@@ -66,7 +66,7 @@ def read_mat_table(raw: bytes) -> list[tuple]:
             raise ValueError("Unordered mat_table span keys")
         if start != cursor or (start + size) * _WORD.size > len(words):
             raise ValueError("Invalid mat_table span")
-        values = tuple(v for (v,) in _WORD.iter_unpack(words[start * 2 : (start + size) * 2]))
+        values = unpack_from(f"<{size}H", words, start * _WORD.size)
         records.append((2, key, None, start, values))
         previous = key
         cursor += size

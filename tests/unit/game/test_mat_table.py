@@ -47,3 +47,19 @@ def test_rejects_invalid_structure(offset, value, error):
     struct.pack_into("<Q" if offset == 58 else "<H", raw, offset, value)
     with pytest.raises(ValueError, match=error):
         read_mat_table(bytes(raw))
+
+
+def test_mixed_spans_match_individually_decoded_words():
+    sizes = [1, 0, 7, 65535, 2]
+    spans = bytearray()
+    words = bytearray()
+    expected = []
+    for key, size in enumerate(sizes):
+        start = len(words) // 2
+        spans.extend(struct.pack("<QIH", key, start, size))
+        chunk = bytes(range(256)) * (size // 128 + 1)
+        words.extend(chunk[: size * 2])
+        values = tuple(n for (n,) in struct.iter_unpack("<H", chunk[: size * 2]))
+        expected.append((2, key, None, start, values))
+    raw = struct.pack("<III", 2, 0, len(sizes)) + spans + struct.pack("<I", len(words) // 2) + words
+    assert read_mat_table(raw) == expected

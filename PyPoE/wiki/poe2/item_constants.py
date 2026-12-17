@@ -132,11 +132,6 @@ _CLASSES = {
     "Microtransaction",
     "GiftBox",
     "ConventionTreasure",
-    # Retired classes replaced by stackable items
-    "PinnacleKey_OLD",
-    "UncutSkillGem_OLD",
-    "UncutSupportGem_OLD",
-    "UncutReservationGem_OLD",
     # Unreleased equipment
     "Dagger",
     "Claw",
@@ -167,7 +162,6 @@ _PATTERNS = {
         CurrencyVaalFragment CurrencyElderFragment CurrencyShaperFragment
         CurrencyProphecyFragment CurrencyUberElderFragment CurrencySirusFragment
     """.split(),
-    "MiscMapItem": ("Maven/MavenMap",),
     "Breachstone": ("CurrencyBreachFragment.+",),
     "QuestItem": """
         SkillBooks/Book-a Heist/QuestItems Heist/QuestContracts ShaperMemoryFragments
@@ -177,66 +171,37 @@ _PATTERNS = {
 
 
 _EXCLUDED = (
-    # Amulets
+    # Unreleased equipment. Only these members of each family are excluded.
     "Amulets/FourAmuletDelirium1",
-    # Rings
-    "Rings/RingDemigods1",
-    # Belts
-    "Belts/BeltDemigods1",
-    # Charms
     "Flasks/FourCharm13",
-    # Body armours
-    "Armours/BodyArmours/BodyDemigods1",
-    "Armours/BodyArmours/FourBodyDemigod",
     *family("Armours/BodyArmours/FourBodyDexInt", range(8, 14)),
-    "Armours/BodyArmours/FourBodyStrDex10",
-    *family("Armours/BodyArmours/FourBodyStrInt", (10, 11, 13)),
-    *family("Armours/BodyArmours/FourBodyStr", (11, 13, 15)),
-    "Armours/BodyArmours/FourBodyInt11",
-    *family("Armours/BodyArmours/FourBodyDex", range(12, 15)),
-    "Armours/BodyArmours/FourBodyStrDex13",
-    # Helmets
-    *family("Armours/Helmets/", "HelmetWreath1 HelmetDemigods1"),
-    *family("Armours/Helmets/FourHelmet", "DexInt7 StrInt7 StrDex8 StrInt8"),
-    *family("Armours/Helmets/FourHelmetStr", range(9, 12)),
-    *family("Armours/Helmets/FourHelmet", "Int9 Int10"),
-    # Gloves
-    "Armours/Gloves/GlovesDemigods1",
-    *family("Armours/Gloves/FourGloves", "Demigod StrInt5 StrInt6 Dex7 Dex8 Str8 Int8"),
-    # Boots
-    "Armours/Boots/BootsDemigods1",
     *family(
-        "Armours/Boots/FourBoots",
+        "Armours/BodyArmours/FourBody",
         """
-            Demigod StrDex5 StrInt5 StrDex6 DexInt6 StrInt6 Dex7 Str7 Int7 Dex8 Str8 Int8
+            Demigod StrDex10 StrDex13 StrInt10 StrInt11 StrInt13
+            Str11 Str13 Str15 Int11 Dex12 Dex13 Dex14
         """,
     ),
-    # Shields
-    "Armours/Shields/ShieldDemigods",
-    "Armours/Shields/FourShieldDemigod",
-    *family("Armours/Shields/FourShieldStrDex", range(9, 12)),
-    *family("Armours/Shields/FourShieldStrInt", range(9, 12)),
-    *family("Armours/Shields/FourShield", "Str11 Str12"),
-    # Bucklers
-    "Armours/Shields/FourShieldDex13",
-    # Foci
+    *family(
+        "Armours/Helmets/FourHelmet",
+        "DexInt7 StrInt7 StrDex8 StrInt8 Str9 Str10 Str11 Int9 Int10",
+    ),
+    *family("Armours/Gloves/FourGloves", "Demigod StrInt5 StrInt6 Dex7 Dex8 Str8 Int8"),
+    *family(
+        "Armours/Boots/FourBoots",
+        "Demigod StrDex5 StrInt5 StrDex6 DexInt6 StrInt6 Dex7 Str7 Int7 Dex8 Str8 Int8",
+    ),
+    *family("Armours/Shields/FourShield", "StrDex StrInt", tiers=range(9, 12)),
+    *family("Armours/Shields/FourShield", "Demigod Str11 Str12 Dex13"),
     *family("Armours/Focii/FourFocus", range(11, 14)),
-    # Bows
-    *family("Weapons/TwoHandWeapons/Bows/Four", "Bow9Endgame Bow11 Bow12"),
-    # Crossbows
+    *family("Weapons/TwoHandWeapons/Bows/FourBow", "9Endgame 11 12"),
     *family("Weapons/TwoHandWeapons/Crossbows/FourCrossbow", range(11, 14)),
-    # Quarterstaves
-    *family("Weapons/TwoHandWeapons/Staves/Four", "Quarterstaff11 Quarterstaff12"),
-    # Staves
+    *family("Weapons/TwoHandWeapons/Staves/FourQuarterstaff", (11, 12)),
     *family("Weapons/TwoHandWeapons/Staves/FourStaff", (4, 7, 9, 13, 14)),
-    # Wands
+    *family("Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace", (11, 12)),
     *family("Weapons/OneHandWeapons/Wands/FourWand", range(9, 13)),
-    # Sceptres
     *family("Weapons/OneHandWeapons/Sceptres/FourSceptre", (3, 5, 7, 8, 9, 11, 12, 13)),
-    # Maces
     "Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace11",
-    *family("Weapons/TwoHandWeapons/TwoHandMaces/Four", "TwoHandMace11 TwoHandMace12"),
-    # Fishing rods
     "Weapons/TwoHandWeapon/FishingRods/FishingRod1",
     # Currency items
     *family(
@@ -253,23 +218,15 @@ _EXCLUDED = (
             ItemiseCapturedMonster ItemisedCapturedMonster
             UpgradeToRareAndSetSockets UpgradeToRareAndSetSocketsShard
             ConflictOrb UpgradeInfluenceMod SilverCoin RitualSplinter RitualStone
-        """,
-    ),
-    "MapFragments/CurrencyHarvestBossKey",
-    "Heist/HeistCoin",
-    *family("Currency/CurrencyHeist", "ArmourEnchant WeaponEnchant"),
-    *family("AtlasExiles/AddModToRare", "Crusader Hunter Redeemer Warlord"),
-    "AtlasExiles/ApplyInfluence",
-    *family(
-        "Currency/Currency",
-        """
+            HeistArmourEnchant HeistWeaponEnchant IncursionExtractAllSocketablesBench
             MapQuality ItemisedProphecy PerandusCoin ItemiseSextantModifier RespecShapersOrb
             ToucanFeather KiwiFeather VultureFeather PeacockFeather SkillGemToken IncursionCorrupt1
         """,
     ),
-    # New 0.4.0
-    "Currency/CurrencyIncursionExtractAllSocketablesBench",
-    # SoulCores
+    "MapFragments/CurrencyHarvestBossKey",
+    "Heist/HeistCoin",
+    *family("AtlasExiles/AddModToRare", "Crusader Hunter Redeemer Warlord"),
+    "AtlasExiles/ApplyInfluence",
     # Tempered runes
     *family("SoulCores/", "RunePhysicalLesser RunePhysical RunePhysicalGreater"),
     # Vault key items
@@ -289,10 +246,12 @@ _EXCLUDED = (
             Act1/FinnsPotion Act2/BurningHeart Act2/DjinnFlaskEmpty Act2/DjinnFlaskFull
             Act2/MaggotHusk Act3/BogWitchSkillBook Act4/PrisonerRegeneratingLiver
             Act4/HalfDigestedSulphite Act4/ScourgeOfTheSkiesTalons
+            Act3/VaalKeyGemMedium2 Act3/VaalKeyGemMedium3 Act4/PrisonKey Act4/Shovel
             Interlude/QimarWaterVial_02 Interlude/QimarWaterVial_03
         """,
     ),
-    # Old from PoE1
+    *family("QuestItems/Gallows/Act3/VaalKeyGem", range(2, 6)),
+    # Legacy PoE 1 books and map devices
     *family(
         "QuestItems/SkillBooks/",
         """
@@ -301,23 +260,13 @@ _EXCLUDED = (
         """,
     ),
     *family("QuestItems/SkillBooks/Descent2_", range(1, 5)),
-    "QuestItems/Act11/MavenMapDeviceAlteration",
-    "QuestItems/Act11/TangleMapDeviceAlteration",
-    "QuestItems/Act11/CleansingFireMapDeviceAlteration",
-    "QuestItems/Sentinel/Controller",
-    # Instance items
-    *family("QuestItems/Gallows/Act4/", "PrisonKey Shovel"),
-    # Misc
-    # New in PoE2
+    *family(
+        "QuestItems/Act11/",
+        "MavenMapDeviceAlteration TangleMapDeviceAlteration CleansingFireMapDeviceAlteration",
+    ),
+    # Map keys and fragments
     "Ultimatum/UltimatumKeySpecial",
     *family("Sanctum/", "SanctumBronzeKeyDrop SanctumSilverKeyDrop SanctumGoldKeyDrop"),
-    *family("QuestItems/Gallows/Act3/", "VaalKeyGemMedium2 VaalKeyGemMedium3"),
-    *family("QuestItems/Gallows/Act3/VaalKeyGem", range(2, 6)),
-    # Old from PoE1
-    "Weapons/OneHandWeapons/OneHandSwords/StormBladeOneHand",
-    "Weapons/TwoHandWeapons/TwoHandSwords/StormBladeTwoHand",
-    "Weapons/OneHandWeapons/Daggers/EtherealBlade1",
-    "Metadata/items/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordDemigods1",
     "Classic/MysteryLeaguestone",
     *family("MapFragments/Currency", "FragmentPantheonFlask MavenKey MavenKeyFragment"),
     "MapFragments/RitualFragment",
@@ -326,11 +275,7 @@ _EXCLUDED = (
 
 RULES, EXCLUSIONS = item_rules(_TITLES, excluded=_EXCLUDED, classes=_CLASSES, patterns=_PATTERNS)
 
-IGNORE_DROP_LEVEL_CLASSES = (
-    "Active Skill Gem",
-    "Meta Skill Gem",
-    "InstanceLocalItem",
-)
+IGNORE_DROP_LEVEL_CLASSES = ("Active Skill Gem", "Meta Skill Gem", "InstanceLocalItem")
 
 # For some reason these items have different drop level in game and in BaseItemTypes.dat
 DROP_LEVEL_BY_ID = {

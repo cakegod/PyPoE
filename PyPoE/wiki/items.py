@@ -22,7 +22,7 @@ from PyPoE.wiki.item_rules import DEFAULT, ItemRule
 from PyPoE.wiki.model import POE1, POE2, Record
 from PyPoE.wiki.numeric import OMITTED_ZERO
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import ItemExclusions, Row, TableSelection, filter_ids
+from PyPoE.wiki.selection import Row, TableSelection, filter_ids
 
 
 def _component(
@@ -118,12 +118,9 @@ class ItemBuilder(TableSelection, WikiParser):
 
     num_processed: int
     table_name = "BaseItemTypes.dat64"
-    _exclusions: ItemExclusions
 
     def _in_skip_list(self, item: Row) -> bool:
-        return bool(item) and self._exclusions.matches(
-            game_id(item), game_id(item[self.schema.item_class])
-        )
+        raise NotImplementedError
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
         table = reader[self.table_name]

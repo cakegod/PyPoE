@@ -1036,6 +1036,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                     continue
                 if spec.key and included is not None and name not in included:
                     continue
+                self.specification.validate_relation(file_name, spec)
                 index = reader.table_columns[name]["index"]
                 if self._defer_relations:
                     reader.deferred_relations[index] = partial(

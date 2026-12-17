@@ -12,17 +12,17 @@ from PyPoE.wiki.job_api import CHANNEL
 from PyPoE.wiki.sites import POE2
 
 
-def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monkeypatch):
+async def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monkeypatch):
     spoof = tmp_path / "PyPoE"
     spoof.mkdir()
     (spoof / "__main__.py").write_text("raise SystemExit(51)")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
-    result = asyncio.run(runner.run_cli(("--version",)))
+    result = await runner.run_cli(("--version",))
     assert result.returncode == 0 and result.stdout.startswith(b"PyPoE ")
 
 
-def test_process_gets_literal_argv_and_bounded_separate_streams(monkeypatch):
+async def test_process_gets_literal_argv_and_bounded_separate_streams(monkeypatch):
     spawn = asyncio.create_subprocess_exec
     operand = "--it's [literal]; $HOME"
     program = """
@@ -40,37 +40,36 @@ sys.exit(2)
         return await spawn(sys.executable, "-B", "-c", program, args[-1], **kwargs)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-    result = asyncio.run(runner.run_cli(("find-test", "--", operand)))
+    result = await runner.run_cli(("find-test", "--", operand))
     assert result.returncode == 2
     assert result.stdout == operand.encode().ljust(runner.LIMIT + 1, b"O")
     assert result.stderr == b"E" * (runner.LIMIT + 1)
 
 
-def test_cancel_reaps_the_child(monkeypatch):
+async def test_cancel_reaps_the_child(monkeypatch):
     spawn = asyncio.create_subprocess_exec
     children = []
 
-    async def exercise():
-        started = asyncio.Event()
+    started = asyncio.Event()
 
-        async def child(*args, **kwargs):
-            process = await spawn(sys.executable, "-c", "import time; time.sleep(20)", **kwargs)
-            children.append(process)
-            started.set()
-            return process
+    async def child(*args, **kwargs):
+        process = await spawn(sys.executable, "-c", "import time; time.sleep(20)", **kwargs)
+        children.append(process)
+        started.set()
+        return process
 
-        monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-        job = asyncio.create_task(runner.run_cli(("find-test",)))
-        await asyncio.wait_for(started.wait(), timeout=5)
-        job.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await asyncio.wait_for(job, timeout=5)
-        assert children[0].returncode is not None
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    job = asyncio.create_task(runner.run_cli(("find-test",)))
+    await asyncio.wait_for(started.wait(), timeout=5)
+    job.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(job, timeout=5)
+    assert children[0].returncode is not None
 
 
-def test_bundled_child_has_no_credentials_or_profile_and_data_overrides(monkeypatch, tmp_path):
+async def test_bundled_child_has_no_credentials_or_profile_and_data_overrides(
+    monkeypatch, tmp_path
+):
     blocked = (
         "PYPOE_BOT_USER",
         "PYPOE_BOT_PASSWORD",
@@ -100,10 +99,10 @@ assert not any(key in os.environ for key in sys.argv[2:])
         )
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-    assert asyncio.run(runner.run_cli(("find-test",))) == runner.Result(0, b"", b"")
+    assert (await runner.run_cli(("find-test",))) == runner.Result(0, b"", b"")
 
 
-def test_cancel_waits_for_a_durable_child_to_finish(monkeypatch, tmp_path):
+async def test_cancel_waits_for_a_durable_child_to_finish(monkeypatch, tmp_path):
     target = tmp_path / "completed"
     spawn = asyncio.create_subprocess_exec
     program = """
@@ -114,69 +113,60 @@ assert sys.stdin.buffer.read() == b"finish"
 Path(sys.argv[1]).write_bytes(b"complete")
 """
 
-    async def exercise():
-        started = asyncio.Event()
-        children = []
+    started = asyncio.Event()
+    children = []
 
-        async def child(*args, **kwargs):
-            kwargs["stdin"] = asyncio.subprocess.PIPE
-            process = await spawn(sys.executable, "-B", "-c", program, str(target), **kwargs)
-            children.append(process)
-            started.set()
-            return process
+    async def child(*args, **kwargs):
+        kwargs["stdin"] = asyncio.subprocess.PIPE
+        process = await spawn(sys.executable, "-B", "-c", program, str(target), **kwargs)
+        children.append(process)
+        started.set()
+        return process
 
-        monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-        job = asyncio.create_task(runner.run_cli(("save-test",), durable=True))
-        await asyncio.wait_for(started.wait(), timeout=5)
-        job.cancel()
-        await asyncio.sleep(0)
-        process = children[0]
-        process.stdin.write(b"finish")
-        process.stdin.close()
-        with pytest.raises(asyncio.CancelledError):
-            await asyncio.wait_for(job, timeout=5)
-        assert process.returncode == 0 and target.read_bytes() == b"complete"
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    job = asyncio.create_task(runner.run_cli(("save-test",), durable=True))
+    await asyncio.wait_for(started.wait(), timeout=5)
+    job.cancel()
+    await asyncio.sleep(0)
+    process = children[0]
+    process.stdin.write(b"finish")
+    process.stdin.close()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(job, timeout=5)
+    assert process.returncode == 0 and target.read_bytes() == b"complete"
 
 
-def test_progress_survives_fragmentation_and_full_diagnostics():
-    async def exercise():
-        stream = asyncio.StreamReader()
-        events = []
-        token = runner.progress_listener.set(events.append)
-        try:
-            job = asyncio.create_task(runner._diagnostics(stream, 8, "test"))
-            for char in b'warning!!\x1etest:{"phase":"Checking","done":4,"total":5}\r\n':
-                stream.feed_data(bytes([char]))
-                await asyncio.sleep(0)
-            stream.feed_eof()
-            assert await job == b"warning!!"
-            assert events == [runner.Progress("Checking", 4, 5)]
-        finally:
-            runner.progress_listener.reset(token)
-
-    asyncio.run(exercise())
+async def test_progress_survives_fragmentation_and_full_diagnostics():
+    stream = asyncio.StreamReader()
+    events = []
+    token = runner.progress_listener.set(events.append)
+    try:
+        job = asyncio.create_task(runner._diagnostics(stream, 8, "test"))
+        for char in b'warning!!\x1etest:{"phase":"Checking","done":4,"total":5}\r\n':
+            stream.feed_data(bytes([char]))
+            await asyncio.sleep(0)
+        stream.feed_eof()
+        assert await job == b"warning!!"
+        assert events == [runner.Progress("Checking", 4, 5)]
+    finally:
+        runner.progress_listener.reset(token)
 
 
-def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path):
-    async def exercise():
-        events = []
-        token = runner.progress_listener.set(events.append)
-        try:
-            result = await runner.run_cli(
-                ("build", "verify", "--offline", "--patch", "1.2.3", "--cache-dir", str(tmp_path))
-            )
-            assert result.returncode and b"incomplete" in result.stderr
-            assert b"\x1e" not in result.stderr
-            assert runner.Progress("Reading manifest") in events
-        finally:
-            runner.progress_listener.reset(token)
-
-    asyncio.run(exercise())
+async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path):
+    events = []
+    token = runner.progress_listener.set(events.append)
+    try:
+        result = await runner.run_cli(
+            ("build", "verify", "--offline", "--patch", "1.2.3", "--cache-dir", str(tmp_path))
+        )
+        assert result.returncode and b"incomplete" in result.stderr
+        assert b"\x1e" not in result.stderr
+        assert runner.Progress("Reading manifest") in events
+    finally:
+        runner.progress_listener.reset(token)
 
 
-def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypatch):
+async def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypatch):
     async def record(argv, durable, environment):
         assert "PYPOE_BOT_PASSWORD" not in environment
         assert "PYPOE_READ_PASSWORD" not in environment
@@ -184,13 +174,13 @@ def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypat
 
     monkeypatch.setattr(runner, "_run", record)
     args = ("wiki", "compare", "--live")
-    assert asyncio.run(runner.run_cli(args)).returncode == 0
+    assert (await runner.run_cli(args)).returncode == 0
     with pytest.raises(ValueError, match="Wiki account"):
-        asyncio.run(runner.run_cli((*args, "--login-reader")))
-    assert asyncio.run(runner.run_cli(("find-test", "--login-reader"))).returncode == 0
+        (await runner.run_cli((*args, "--login-reader")))
+    assert (await runner.run_cli(("find-test", "--login-reader"))).returncode == 0
 
 
-def test_explicit_stop_reaps_unresponsive_durable_preview(monkeypatch, tmp_path):
+async def test_explicit_stop_reaps_unresponsive_durable_preview(monkeypatch, tmp_path):
     spawn = asyncio.create_subprocess_exec
     ready = tmp_path / "ready"
     children = []
@@ -208,22 +198,19 @@ time.sleep(30)
         children.append(process)
         return process
 
-    async def exercise():
-        monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
-        job = asyncio.create_task(runner.run_cli(("wiki", "compare", "--live"), durable=True))
-        async with asyncio.timeout(5):
-            while not ready.exists():
-                await asyncio.sleep(0.01)
-        runner.stop_progress(job)
-        runner.stop_progress(job)
-        with pytest.raises(asyncio.CancelledError):
-            await asyncio.wait_for(job, timeout=5)
-        assert children[0].returncode is not None
-
-    asyncio.run(exercise())
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
+    job = asyncio.create_task(runner.run_cli(("wiki", "compare", "--live"), durable=True))
+    async with asyncio.timeout(5):
+        while not ready.exists():
+            await asyncio.sleep(0.01)
+    runner.stop_progress(job)
+    runner.stop_progress(job)
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(job, timeout=5)
+    assert children[0].returncode is not None
 
 
-def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
+async def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
     from PyPoE.tui.session import ReaderLogin
 
     spawn = asyncio.create_subprocess_exec
@@ -241,20 +228,20 @@ def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     live = ("wiki", "compare", "--live")
-    asyncio.run(runner.run_cli((*live, "--login-reader"), reader=reader))
-    asyncio.run(runner.run_cli(live, reader=reader))
-    asyncio.run(runner.run_cli(("wiki", "publish"), reader=reader))
+    (await runner.run_cli((*live, "--login-reader"), reader=reader))
+    (await runner.run_cli(live, reader=reader))
+    (await runner.run_cli(("wiki", "publish"), reader=reader))
     audit = ("wiki", "audit", "--live", "--login-reader")
-    asyncio.run(runner.run_cli(audit, reader=reader))
-    asyncio.run(runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader))
-    asyncio.run(runner.run_cli((*audit, "--offline"), reader=reader))
+    (await runner.run_cli(audit, reader=reader))
+    (await runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader))
+    (await runner.run_cli((*audit, "--offline"), reader=reader))
     verify = ("wiki", "verify", "publication", "--login-reader")
-    asyncio.run(runner.run_cli(verify, reader=reader))
-    asyncio.run(runner.run_cli((*verify, "--offline"), reader=reader))
+    (await runner.run_cli(verify, reader=reader))
+    (await runner.run_cli((*verify, "--offline"), reader=reader))
     assert seen == [True, False, False, True, False, False, True, False]
 
 
-def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
+async def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
 
     from PyPoE.cli.contract import release_preview
     from PyPoE.tui.session import PublisherLogin, ReaderLogin
@@ -335,10 +322,10 @@ else:
         {"query": {"userinfo": {"name": "Test"}, "tokens": {"csrftoken": "local-only"}}},
         WikiRefusal("editconflict", "Changed"),
     ]
-    result = asyncio.run(runner.run_publication(request, publisher))
+    result = await runner.run_publication(request, publisher)
     assert result.returncode == 0, result.stderr
     assert api._request.call_count == 3
     assert api._request.call_args.kwargs.get("token") == "local-only"
     approved.write_bytes(b" " + approved.read_bytes())
     with pytest.raises(ValueError, match="SHA-256"):
-        asyncio.run(runner.run_publication(request, publisher))
+        (await runner.run_publication(request, publisher))

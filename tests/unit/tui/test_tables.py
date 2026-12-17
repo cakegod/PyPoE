@@ -1,6 +1,5 @@
 """Local table browse, selection and row navigation, independent of CLI spellings."""
 
-import asyncio
 import json
 from io import StringIO
 from pathlib import Path
@@ -127,7 +126,7 @@ def test_table_sample_preserves_whole_rows_and_exact_limit(ui):
             ui._decode(TABLE, _response([[1]], preview_total=invalid))
 
 
-def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp_path):
+async def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp_path):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.save import SaveNew
     from PyPoE.tui.session import Session, Source
@@ -149,31 +148,28 @@ def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp_path)
             return Result(1, b"", b"Missing data")
         return Result(0, _response([[1]], preview_total=3), b"")
 
-    async def exercise():
-        session = Session(offline=True)
-        session.source = Source(2, tmp_path, "1.0.0.2.8")
-        app = Shell(session=session, runner=run, initial="table")
-        async with app.run_test(size=(102, 30)) as pilot:
-            await app.workers.wait_for_complete()
-            await pilot.press(*"item", "down", "down", "enter")
-            browser = app.screen
-            await app.workers.wait_for_complete()
-            assert isinstance(browser, Browser)
-            assert browser.preview_failed and not browser.ready
-            assert highlighted(browser.actions).id == "preview"
-            await pilot.press("enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert browser.search.value == "item" and browser.current == ("table", TABLE)
-            assert browser.ready and "Sample 1/1" in str(browser.status.content)
-            assert browser.actions.has_focus
-            assert "Save as…" in str(highlighted(browser.actions).prompt)
-            await pilot.press("enter")
-            assert isinstance(app.screen, SaveNew)
-            assert "all rows" in app.screen.spec.effect
-            app.screen.destination.value = str(output)
-            await pilot.press("enter", "down", "enter")
-            assert calls[-1] == (session.source.export("table", TABLE, output), True)
-            assert len(ui._decode(TABLE, output.read_bytes()).rows) == 3
-
-    asyncio.run(exercise())
+    session = Session(offline=True)
+    session.source = Source(2, tmp_path, "1.0.0.2.8")
+    app = Shell(session=session, runner=run, initial="table")
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.workers.wait_for_complete()
+        await pilot.press(*"item", "down", "down", "enter")
+        browser = app.screen
+        await app.workers.wait_for_complete()
+        assert isinstance(browser, Browser)
+        assert browser.preview_failed and not browser.ready
+        assert highlighted(browser.actions).id == "preview"
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert browser.search.value == "item" and browser.current == ("table", TABLE)
+        assert browser.ready and "Sample 1/1" in str(browser.status.content)
+        assert browser.actions.has_focus
+        assert "Save as…" in str(highlighted(browser.actions).prompt)
+        await pilot.press("enter")
+        assert isinstance(app.screen, SaveNew)
+        assert "all rows" in app.screen.spec.effect
+        app.screen.destination.value = str(output)
+        await pilot.press("enter", "down", "enter")
+        assert calls[-1] == (session.source.export("table", TABLE, output), True)
+        assert len(ui._decode(TABLE, output.read_bytes()).rows) == 3

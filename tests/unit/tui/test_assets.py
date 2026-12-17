@@ -1,6 +1,5 @@
 """Exercise live asset navigation with a simulated account and local PNGs only."""
 
-import asyncio
 import hashlib
 import json
 import shutil
@@ -191,7 +190,7 @@ def live_screen(app, folder):
 
 
 @pytest.mark.parametrize("both", [False, True])
-def test_one_step_live_check_and_reviewed_confirmation(editor, folder, both):
+async def test_one_step_live_check_and_reviewed_confirmation(editor, folder, both):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
@@ -199,45 +198,42 @@ def test_one_step_live_check_and_reviewed_confirmation(editor, folder, both):
     app, api = editor
     calls = simulate(app, folder)
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press(*"artwork", "enter")
-            form = app.screen
-            assert isinstance(form, Artwork)
-            form.titles.value = "Key | Key"
-            await pilot.press("enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            screen = app.screen
-            assert isinstance(screen, ReviewScreen) and screen.selectable
-            [(argv, drafts)] = calls
-            assert not drafts and "--allow-download" not in argv and argv.count("--page") == 1
-            assert len(screen.entries) == 2 and len(screen.review.references) == 1
-            await pilot.press("space")
-            if both:
-                await pilot.press("down", "space")
-            await pilot.press("tab", "enter")
-            assert isinstance(app.screen, PublishBatch) and len(calls) == 1
-            assert app.screen.actions.highlighted == 0
-            await pilot.press("down", "enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            assert calls[1][1] == (["Key.png", "Orb.png"] if both else ["Key.png"])
-            assert app.screen.publication
-            assert any(row.status == "Artwork verified" for row in app.screen.entries)
-            await pilot.press("escape")
-            assert app.screen is screen
-            assert [r.title for r in screen.chosen] == (["File:Orb.png"] if both else [])
-            assert [r.title for r in screen.remaining] == ["File:Orb.png"]
-            api.enable_edits.assert_not_called()
-            api.upload_png.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*"artwork", "enter")
+        form = app.screen
+        assert isinstance(form, Artwork)
+        form.titles.value = "Key | Key"
+        await pilot.press("enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        screen = app.screen
+        assert isinstance(screen, ReviewScreen) and screen.selectable
+        [(argv, drafts)] = calls
+        assert not drafts and "--allow-download" not in argv and argv.count("--page") == 1
+        assert len(screen.entries) == 2 and len(screen.review.references) == 1
+        await pilot.press("space")
+        if both:
+            await pilot.press("down", "space")
+        await pilot.press("tab", "enter")
+        assert isinstance(app.screen, PublishBatch) and len(calls) == 1
+        assert app.screen.actions.highlighted == 0
+        await pilot.press("down", "enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        assert calls[1][1] == (["Key.png", "Orb.png"] if both else ["Key.png"])
+        assert app.screen.publication
+        assert any(row.status == "Artwork verified" for row in app.screen.entries)
+        await pilot.press("escape")
+        assert app.screen is screen
+        assert [r.title for r in screen.chosen] == (["File:Orb.png"] if both else [])
+        assert [r.title for r in screen.remaining] == ["File:Orb.png"]
+        api.enable_edits.assert_not_called()
+        api.upload_png.assert_not_called()
 
 
-def test_duplicate_names_and_current_files_never_bulk_uploaded(editor, folder):
+async def test_duplicate_names_and_current_files_never_bulk_uploaded(editor, folder):
     app, _ = editor
     path = folder / "plan.json"
     plan = json.loads(path.read_text())
@@ -247,24 +243,21 @@ def test_duplicate_names_and_current_files_never_bulk_uploaded(editor, folder):
     other["status"] = "pixel_match"
     path.write_text(json.dumps(plan))
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            screen = live_screen(app, folder)
-            await app.push_screen(screen)
-            await pilot.pause()
-            screen.action_mark_filtered()
-            assert not screen.chosen
-            await pilot.press("space", "down", "space")
-            assert [row.title for row in screen.chosen] == ["File:Orb.png"]
-            screen.switch("all")
-            await pilot.press("end", "space")
-            assert [row.title for row in screen.chosen] == ["File:Orb.png"]
-            assert "Same pixels" in screen.entries[-1].detail()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        screen = live_screen(app, folder)
+        await app.push_screen(screen)
+        await pilot.pause()
+        screen.action_mark_filtered()
+        assert not screen.chosen
+        await pilot.press("space", "down", "space")
+        assert [row.title for row in screen.chosen] == ["File:Orb.png"]
+        screen.switch("all")
+        await pilot.press("end", "space")
+        assert [row.title for row in screen.chosen] == ["File:Orb.png"]
+        assert "Same pixels" in screen.entries[-1].detail()
 
 
-def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
+async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.picture import Picture
     from PyPoE.tui.readout import Readout
@@ -276,52 +269,46 @@ def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
         json.dumps(json.loads(plan.read_text()) | {"issues": [["Example", "Check the mapping"]]})
     )
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            form = Artwork()
-            await app.push_screen(form)
-            form.open_saved(folder)
-            await pilot.pause()
-            screen = app.screen
-            assert not screen.selectable and screen.entries[0].detail() == "Check the mapping"
-            await pilot.press("down", "space", "enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert not screen.chosen and isinstance(app.screen, Readout)
-            assert "Art/Icon.dds" in app.screen.data and "Example" in app.screen.data
-            assert "10 x 8" in str(app.screen.query_one(Picture).content)
-            await pilot.press("escape")
-            (folder / "images" / "Key.png").write_bytes(b"tamper")
-            await pilot.press("enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert "changed since preview" in str(app.screen.query_one(Picture).content)
-            api.upload_png.assert_not_called()
-            api.file_states.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        form = Artwork()
+        await app.push_screen(form)
+        form.open_saved(folder)
+        await pilot.pause()
+        screen = app.screen
+        assert not screen.selectable and screen.entries[0].detail() == "Check the mapping"
+        await pilot.press("down", "space", "enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert not screen.chosen and isinstance(app.screen, Readout)
+        assert "Art/Icon.dds" in app.screen.data and "Example" in app.screen.data
+        assert "10 x 8" in str(app.screen.query_one(Picture).content)
+        await pilot.press("escape")
+        (folder / "images" / "Key.png").write_bytes(b"tamper")
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert "changed since preview" in str(app.screen.query_one(Picture).content)
+        api.upload_png.assert_not_called()
+        api.file_states.assert_not_called()
 
 
-def test_new_draft_check_needs_no_live_article(editor, folder):
+async def test_new_draft_check_needs_no_live_article(editor, folder):
     from PyPoE.tui.artwork import Artwork
 
     app, _ = editor
     calls = simulate(app, folder)
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            await app.push_screen(Artwork(title="New item", draft="{{Item}}"))
-            await pilot.pause()
-            if app.write_task:
-                await app.write_task
-            [(argv, drafts)] = calls
-            assert "--page" not in argv and drafts[0]["text"] == "{{Item}}"
-            assert not Path(argv[argv.index("--draft") + 1]).exists()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.push_screen(Artwork(title="New item", draft="{{Item}}"))
+        await pilot.pause()
+        if app.write_task:
+            await app.write_task
+        [(argv, drafts)] = calls
+        assert "--page" not in argv and drafts[0]["text"] == "{{Item}}"
+        assert not Path(argv[argv.index("--draft") + 1]).exists()
 
 
-def test_wiki_artwork_saved_offline(editor, folder):
+async def test_wiki_artwork_saved_offline(editor, folder):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.shell import destinations
@@ -329,31 +316,28 @@ def test_wiki_artwork_saved_offline(editor, folder):
     app, api = editor
     app.session.offline = True
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            app.navigate("wiki")
-            await pilot.pause()
-            assert ("artwork", "Open saved artwork") in [
-                (k, label) for k, label, _ in destinations(app.session)
-            ]
-            await pilot.press("slash", *"saved artwork")
-            assert app.screen.actions.highlighted_option.id == "artwork"
-            await pilot.press("enter")
-            assert isinstance(app.screen, Artwork)
-            form = app.screen
-            form.output.value = str(folder)
-            await pilot.press("ctrl+r")
-            assert "Offline" in str(form.status.content)
-            assert not form.controls.display
-            await pilot.press("enter")
-            assert isinstance(app.screen, ReviewScreen)
-            api.snapshots.assert_not_called()
-            api.file_states.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        app.navigate("wiki")
+        await pilot.pause()
+        assert ("artwork", "Open saved artwork") in [
+            (k, label) for k, label, _ in destinations(app.session)
+        ]
+        await pilot.press("slash", *"saved artwork")
+        assert app.screen.actions.highlighted_option.id == "artwork"
+        await pilot.press("enter")
+        assert isinstance(app.screen, Artwork)
+        form = app.screen
+        form.output.value = str(folder)
+        await pilot.press("ctrl+r")
+        assert "Offline" in str(form.status.content)
+        assert not form.controls.display
+        await pilot.press("enter")
+        assert isinstance(app.screen, ReviewScreen)
+        api.snapshots.assert_not_called()
+        api.file_states.assert_not_called()
 
 
-def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, monkeypatch):
+async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, monkeypatch):
     from PyPoE.tui import artwork
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.release.review import Decision, Review
@@ -380,77 +364,70 @@ def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, mon
             )
             file.write(line)
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            screen = ReviewScreen(review, 0, history=True, marked={review.changes[1]})
-            await app.push_screen(screen)
-            await pilot.pause()
-            actions = screen.batch_actions
-            await pilot.press("tab", "down", "down", "enter")
-            assert len(screen.chosen) == 2 and action_label(actions) == "Unmark all"
-            await pilot.press("enter")
-            assert not screen.chosen and action_label(actions) == "Mark all"
-            await pilot.press("up", *"unmatched")
-            assert "artwork" not in {o.id for o in actions.options}
-            await pilot.press("tab")
-            assert actions.has_focus and not highlighted(actions).disabled
-            await pilot.press("up")
-            assert screen.search.has_focus
-            await pilot.press("escape", "tab", *"ice upda")
-            assert screen.search.has_focus and screen.entries == [review.changes[0]]
-            await pilot.press("escape", "down", "space", *"Ice")
-            assert action_label(actions, "show") == "Show 1 hidden mark"
-            assert action_label(actions, "artwork").endswith("all marks")
-            await pilot.press("tab", "end", "up")
-            assert actions.has_focus and highlighted(actions).id == "artwork"
-            assert "Local bundles only" in str(actions.get_option("artwork").prompt)
-            await pilot.press("f2")
-            app.screen.actions.restore("artwork_bundles")
-            await pilot.press("enter", "end", "enter")
-            assert app.screen is screen and actions.highlighted_option is actions.get_option(
-                "artwork"
-            )
-            assert "Download missing bundles" in str(actions.get_option("artwork").prompt)
-            await pilot.press("enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            assert isinstance(app.screen, ReviewScreen)
-            [(argv, drafts)] = calls
-            assert "--allow-download" in argv
-            assert [(r["title"], r["text"]) for r in drafts] == [("Fire", "new Fire")]
-            await pilot.press("escape")
-            assert app.screen is screen and actions.has_focus
-            assert screen.search.value == "Ice" and actions.highlighted_option.id == "artwork"
-            original = path.read_bytes()
-            path.write_text("changed")
-            await pilot.press("enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            assert isinstance(app.screen, artwork.Artwork)
-            assert "changed" in str(app.screen.status.content)
-            assert len(calls) == 1
-            assert app.screen.controls.has_focus
-            assert (
-                app.screen.controls.highlighted_option.prompt.label == "Retry artwork check online"
-            )
-            path.write_bytes(original)
-            await pilot.press("enter")
-            if app.write_task:
-                await app.write_task
-            await pilot.pause()
-            assert isinstance(app.screen, ReviewScreen)
-            assert len(calls) == 2
-            await pilot.press("escape")
-            assert app.screen is screen and actions.highlighted_option.id == "artwork"
-            api.upload_png.assert_not_called()
-            api.snapshots.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        screen = ReviewScreen(review, 0, history=True, marked={review.changes[1]})
+        await app.push_screen(screen)
+        await pilot.pause()
+        actions = screen.batch_actions
+        await pilot.press("tab", "down", "down", "enter")
+        assert len(screen.chosen) == 2 and action_label(actions) == "Unmark all"
+        await pilot.press("enter")
+        assert not screen.chosen and action_label(actions) == "Mark all"
+        await pilot.press("up", *"unmatched")
+        assert "artwork" not in {o.id for o in actions.options}
+        await pilot.press("tab")
+        assert actions.has_focus and not highlighted(actions).disabled
+        await pilot.press("up")
+        assert screen.search.has_focus
+        await pilot.press("escape", "tab", *"ice upda")
+        assert screen.search.has_focus and screen.entries == [review.changes[0]]
+        await pilot.press("escape", "down", "space", *"Ice")
+        assert action_label(actions, "show") == "Show 1 hidden mark"
+        assert action_label(actions, "artwork").endswith("all marks")
+        await pilot.press("tab", "end", "up")
+        assert actions.has_focus and highlighted(actions).id == "artwork"
+        assert "Local bundles only" in str(actions.get_option("artwork").prompt)
+        await pilot.press("f2")
+        app.screen.actions.restore("artwork_bundles")
+        await pilot.press("enter", "end", "enter")
+        assert app.screen is screen and actions.highlighted_option is actions.get_option("artwork")
+        assert "Download missing bundles" in str(actions.get_option("artwork").prompt)
+        await pilot.press("enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        assert isinstance(app.screen, ReviewScreen)
+        [(argv, drafts)] = calls
+        assert "--allow-download" in argv
+        assert [(r["title"], r["text"]) for r in drafts] == [("Fire", "new Fire")]
+        await pilot.press("escape")
+        assert app.screen is screen and actions.has_focus
+        assert screen.search.value == "Ice" and actions.highlighted_option.id == "artwork"
+        original = path.read_bytes()
+        path.write_text("changed")
+        await pilot.press("enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        assert isinstance(app.screen, artwork.Artwork)
+        assert "changed" in str(app.screen.status.content)
+        assert len(calls) == 1
+        assert app.screen.controls.has_focus
+        assert app.screen.controls.highlighted_option.prompt.label == "Retry artwork check online"
+        path.write_bytes(original)
+        await pilot.press("enter")
+        if app.write_task:
+            await app.write_task
+        await pilot.pause()
+        assert isinstance(app.screen, ReviewScreen)
+        assert len(calls) == 2
+        await pilot.press("escape")
+        assert app.screen is screen and actions.highlighted_option.id == "artwork"
+        api.upload_png.assert_not_called()
+        api.snapshots.assert_not_called()
 
 
-def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
+async def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.session import Session
 
@@ -458,44 +435,39 @@ def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
     session = app.session
     session.path.write_text("[Config]\nlanguage = French\n[Terminal]\nicons = minimal\n")
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            session.theme = "contrast"  # Pre-existing session change outside Settings
-            form = Artwork()
-            await app.push_screen(form)
-            await pilot.pause()
-            assert [o.id for o in form.controls.options] == ["check", "open"]
-            for previous in [False, True]:
-                assert session.artwork_download is previous
-                assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
-                await pilot.press("f2")
-                settings = app.screen
-                settings.actions.restore("artwork_bundles")
-                await pilot.press("enter", "escape")
-                assert session.artwork_download is previous
-                assert app.screen is form
-                await pilot.press("f2")
-                settings = app.screen
-                settings.actions.restore("artwork_bundles")
-                await pilot.press("enter")
-                assert session.artwork_bundle_label in str(
-                    settings.actions.highlighted_option.prompt
-                )
-                await pilot.press("end", "enter")
-                assert app.screen is form and form.titles.has_focus
-                assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
-                restored = Session(session.path)
-                restored.discover()
-                assert restored.artwork_download is not previous
-                assert restored.icons == "minimal" and restored.source.language == "French"
-                assert restored.theme == "wraeclast" and "theme" in session.changed_preferences()
-                assert "poe2_data_dir" not in session.path.read_text()
-            api.snapshots.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        session.theme = "contrast"  # Pre-existing session change outside Settings
+        form = Artwork()
+        await app.push_screen(form)
+        await pilot.pause()
+        assert [o.id for o in form.controls.options] == ["check", "open"]
+        for previous in [False, True]:
+            assert session.artwork_download is previous
+            assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
+            await pilot.press("f2")
+            settings = app.screen
+            settings.actions.restore("artwork_bundles")
+            await pilot.press("enter", "escape")
+            assert session.artwork_download is previous
+            assert app.screen is form
+            await pilot.press("f2")
+            settings = app.screen
+            settings.actions.restore("artwork_bundles")
+            await pilot.press("enter")
+            assert session.artwork_bundle_label in str(settings.actions.highlighted_option.prompt)
+            await pilot.press("end", "enter")
+            assert app.screen is form and form.titles.has_focus
+            assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
+            restored = Session(session.path)
+            restored.discover()
+            assert restored.artwork_download is not previous
+            assert restored.icons == "minimal" and restored.source.language == "French"
+            assert restored.theme == "wraeclast" and "theme" in session.changed_preferences()
+            assert "poe2_data_dir" not in session.path.read_text()
+        api.snapshots.assert_not_called()
 
 
-def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
+async def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
@@ -513,57 +485,52 @@ def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
         session.names[(session.source, kind)] = ["Ice Nova", "Ice Crash"] if kind == "gem" else []
     screen = Browser("all")
 
-    async def exercise():
-        async with app.run_test(size=(120, 36)) as pilot:
-            await app.push_screen(screen)
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            await pilot.press("i", "c", "e")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            await pilot.press("down", "down")
-            await pilot.pause()
-            selected = screen.filtered.index(("gem", "Ice Crash"))
-            assert screen.matches.highlighted == selected
-            await pilot.press("enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert screen.search.value == "ice"
-            assert screen.current == ("gem", "Ice Crash")
+    async with app.run_test(size=(120, 36)) as pilot:
+        await app.push_screen(screen)
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        await pilot.press("i", "c", "e")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        await pilot.press("down", "down")
+        await pilot.pause()
+        selected = screen.filtered.index(("gem", "Ice Crash"))
+        assert screen.matches.highlighted == selected
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert screen.search.value == "ice"
+        assert screen.current == ("gem", "Ice Crash")
 
-            def colors():
-                return (
-                    rendered_color(screen, "All resources", icon_slot("all")),
-                    rendered_color(screen, "Save as…", "Save as…"),
-                )
-
-            before = colors()
-            assert before == (semantic_color("all"), semantic_color("save"))
-            await toggle_setting(app, pilot, "theme")
-            assert app.screen is screen and session.theme == "contrast"
-            assert screen.search.value == "ice"
-            assert screen.current == ("gem", "Ice Crash")
-            assert screen.matches.highlighted == selected
-            after = colors()
-            assert after == (semantic_color("all"), semantic_color("save"))
-            assert after != before
-            await pilot.press("escape")
-            await pilot.pause()
-            assert screen.matches.display and screen.search.display
-            assert screen.search.value == "ice"
-            assert screen.matches.highlighted == selected
-            row = next(
-                line for line in screen._compositor.render_strips() if "Ice Crash" in line.text
+        def colors():
+            return (
+                rendered_color(screen, "All resources", icon_slot("all")),
+                rendered_color(screen, "Save as…", "Save as…"),
             )
-            badge = next(item for item in row if icon_slot("gem") in item.text)
-            assert badge.style is not None and badge.style.color is not None
-            assert badge.style.color.get_truecolor().hex == semantic_color("gem")
 
-    asyncio.run(exercise())
+        before = colors()
+        assert before == (semantic_color("all"), semantic_color("save"))
+        await toggle_setting(app, pilot, "theme")
+        assert app.screen is screen and session.theme == "contrast"
+        assert screen.search.value == "ice"
+        assert screen.current == ("gem", "Ice Crash")
+        assert screen.matches.highlighted == selected
+        after = colors()
+        assert after == (semantic_color("all"), semantic_color("save"))
+        assert after != before
+        await pilot.press("escape")
+        await pilot.pause()
+        assert screen.matches.display and screen.search.display
+        assert screen.search.value == "ice"
+        assert screen.matches.highlighted == selected
+        row = next(line for line in screen._compositor.render_strips() if "Ice Crash" in line.text)
+        badge = next(item for item in row if icon_slot("gem") in item.text)
+        assert badge.style is not None and badge.style.color is not None
+        assert badge.style.color.get_truecolor().hex == semantic_color("gem")
     api.snapshots.assert_not_called()
 
 
-def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder):
+async def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
@@ -571,82 +538,69 @@ def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder
     app, _ = editor
     app.session.offline = True
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            artwork = Artwork()
-            await app.push_screen(artwork)
-            await pilot.pause()
-            before = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
-            await toggle_setting(app, pilot, "theme")
-            assert app.screen is artwork and app.session.theme == "contrast"
-            after = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
-            assert after == semantic_color("wiki") and after != before
-            await pilot.press("escape")
-            await pilot.pause()
-            assert app.screen is not artwork
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        artwork = Artwork()
+        await app.push_screen(artwork)
+        await pilot.pause()
+        before = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
+        await toggle_setting(app, pilot, "theme")
+        assert app.screen is artwork and app.session.theme == "contrast"
+        after = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
+        assert after == semantic_color("wiki") and after != before
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.screen is not artwork
 
 
-def test_theme_and_icon_change_refresh_proposed_artwork_retry(editor):
+async def test_theme_and_icon_change_refresh_proposed_artwork_retry(editor):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
 
     app, _ = editor
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            artwork = Artwork(title="New item", draft="{{Item}}", build="other")
-            await app.push_screen(artwork)
-            await pilot.pause()
-            assert artwork.controls.display
-            assert action_label(artwork.controls) == "Retry artwork check online"
-            before = rendered_color(
-                artwork, "Retry artwork check online", "Retry artwork check online"
-            )
-            old_icon = icon_slot("run")
-            await toggle_setting(app, pilot, "theme")
-            assert app.screen is artwork and app.session.theme == "contrast"
-            after = rendered_color(
-                artwork, "Retry artwork check online", "Retry artwork check online"
-            )
-            assert after == semantic_color("run") and after != before
-            await toggle_setting(app, pilot, "icons", presses=2)
-            assert app.screen is artwork and app.session.icons == "minimal"
-            line = next(
-                line
-                for line in artwork._compositor.render_strips()
-                if "Retry artwork check online" in line.text
-            )
-            assert old_icon not in line.text
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        artwork = Artwork(title="New item", draft="{{Item}}", build="other")
+        await app.push_screen(artwork)
+        await pilot.pause()
+        assert artwork.controls.display
+        assert action_label(artwork.controls) == "Retry artwork check online"
+        before = rendered_color(artwork, "Retry artwork check online", "Retry artwork check online")
+        old_icon = icon_slot("run")
+        await toggle_setting(app, pilot, "theme")
+        assert app.screen is artwork and app.session.theme == "contrast"
+        after = rendered_color(artwork, "Retry artwork check online", "Retry artwork check online")
+        assert after == semantic_color("run") and after != before
+        await toggle_setting(app, pilot, "icons", presses=2)
+        assert app.screen is artwork and app.session.icons == "minimal"
+        line = next(
+            line
+            for line in artwork._compositor.render_strips()
+            if "Retry artwork check online" in line.text
+        )
+        assert old_icon not in line.text
 
 
-def test_proposed_artwork_check_runs_after_returning_from_settings(editor):
+async def test_proposed_artwork_check_runs_after_returning_from_settings(editor):
     from PyPoE.tui.artwork import Artwork
 
     app, _ = editor
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            artwork = Artwork(title="New item", draft="{{Item}}", build="other")
-            await app.push_screen(artwork)
-            await pilot.press("f2")
-            assert app.screen is not artwork
-            await pilot.pause()
-            await pilot.press("escape")
-            await pilot.pause()
-            assert app.screen is artwork
-            assert artwork.controls.display
-            assert action_label(artwork.controls) == "Retry artwork check online"
-            assert "matching PoE 2 build" in str(artwork.status.content)
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        artwork = Artwork(title="New item", draft="{{Item}}", build="other")
+        await app.push_screen(artwork)
+        await pilot.press("f2")
+        assert app.screen is not artwork
+        await pilot.pause()
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.screen is artwork
+        assert artwork.controls.display
+        assert action_label(artwork.controls) == "Retry artwork check online"
+        assert "matching PoE 2 build" in str(artwork.status.content)
 
 
-def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
+async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import LIMIT, Result
 
@@ -661,32 +615,29 @@ def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
 
     app.runner = run
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            menu = Browser("gem")
-            await app.push_screen(menu)
-            await pilot.press("enter")
-            await app.workers.wait_for_complete()
-            assert menu.current == ("gem", "Ice Nova")
-            for diagnostics, reason in (
-                (hold, "Missing field"),
-                (b"x" * 19000 + b"\n" + hold, "Missing field"),
-                (b"x" * LIMIT, "truncated"),
-            ):
-                menu._display_preview(menu.current, Result(0, draft, diagnostics), None)
-                assert reason in menu.review_warning
-                keys = {action.key for action in menu.available_actions()}
-                assert {"draft", "save"} <= keys and "artwork" not in keys
-                menu.action_artwork()
-                assert app.screen is menu
-            menu._display_preview(menu.current, Result(0, draft, b"Informational"), None)
-            assert "artwork" in {action.key for action in menu.available_actions()}
-            api.file_states.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        menu = Browser("gem")
+        await app.push_screen(menu)
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        assert menu.current == ("gem", "Ice Nova")
+        for diagnostics, reason in (
+            (hold, "Missing field"),
+            (b"x" * 19000 + b"\n" + hold, "Missing field"),
+            (b"x" * LIMIT, "truncated"),
+        ):
+            menu._display_preview(menu.current, Result(0, draft, diagnostics), None)
+            assert reason in menu.review_warning
+            keys = {action.key for action in menu.available_actions()}
+            assert {"draft", "save"} <= keys and "artwork" not in keys
+            menu.action_artwork()
+            assert app.screen is menu
+        menu._display_preview(menu.current, Result(0, draft, b"Informational"), None)
+        assert "artwork" in {action.key for action in menu.available_actions()}
+        api.file_states.assert_not_called()
 
 
-def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
+async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import Result
     from PyPoE.tui.shell import destinations
@@ -700,71 +651,65 @@ def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
     app.gems = None
     app.session.names[app.session.source, "gem"] = ["Ice Nova"]
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            menu = Browser("gem")
-            await app.push_screen(menu)
-            await pilot.press("enter")
-            await app.workers.wait_for_complete()
-            await pilot.press("down", "down", "f2")
-            settings = app.screen
-            ids = [row.id for row in settings.actions.options if row.id not in {"cancel", "save"}]
-            indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
-            assert indexed == [f"setting:{key}" for key in ids]
-            settings.actions.restore("artwork_bundles")
-            await pilot.press("enter", "end", "enter")
-            assert app.screen is menu and menu.actions.highlighted_option.id == "artwork"
-            assert app.session.artwork_download and "Download missing" in str(
-                menu.actions.highlighted_option.prompt
-            )
-            app.session.offline = True
-            assert not any(
-                key in {"setting:account", "setting:artwork_bundles"}
-                for key, _, _ in destinations(app.session)
-            )
-            api.file_states.assert_not_called()
-            api.snapshots.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        menu = Browser("gem")
+        await app.push_screen(menu)
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        await pilot.press("down", "down", "f2")
+        settings = app.screen
+        ids = [row.id for row in settings.actions.options if row.id not in {"cancel", "save"}]
+        indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
+        assert indexed == [f"setting:{key}" for key in ids]
+        settings.actions.restore("artwork_bundles")
+        await pilot.press("enter", "end", "enter")
+        assert app.screen is menu and menu.actions.highlighted_option.id == "artwork"
+        assert app.session.artwork_download and "Download missing" in str(
+            menu.actions.highlighted_option.prompt
+        )
+        app.session.offline = True
+        assert not any(
+            key in {"setting:account", "setting:artwork_bundles"}
+            for key, _, _ in destinations(app.session)
+        )
+        api.file_states.assert_not_called()
+        api.snapshots.assert_not_called()
 
 
-def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(editor, folder):
+async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(editor, folder):
     from PyPoE.tui.controls import Confirm
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.release.review import Review
 
     app, api = editor
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            articles = ReviewScreen(Review(folder), 0)
-            await app.push_screen(articles)
-            articles.chosen.add(Mock())
-            art = live_screen(app, folder)
-            await app.push_screen(art)
-            await pilot.press("space", "ctrl+q")
-            dialog = app.screen
-            assert isinstance(dialog, Confirm) and dialog.actions.highlighted == 0
-            assert "article marks" in dialog.message and "file marks" in dialog.message
-            await pilot.press("ctrl+q")
-            assert app.screen is dialog
-            await pilot.press("enter")
-            assert (
-                app.screen is art
-                and [d.title for d in art.chosen] == ["File:Key.png"]
-                and articles.chosen
-            )
-            await pilot.press("escape")
-            assert "article marks" not in app.screen.message
-            await pilot.press("down", "enter")
-            assert app.screen is articles and articles.chosen
-            api.upload_png.assert_not_called()
-
-    asyncio.run(exercise())
+    async with app.run_test(size=(102, 30)) as pilot:
+        articles = ReviewScreen(Review(folder), 0)
+        await app.push_screen(articles)
+        articles.chosen.add(Mock())
+        art = live_screen(app, folder)
+        await app.push_screen(art)
+        await pilot.press("space", "ctrl+q")
+        dialog = app.screen
+        assert isinstance(dialog, Confirm) and dialog.actions.highlighted == 0
+        assert "article marks" in dialog.message and "file marks" in dialog.message
+        await pilot.press("ctrl+q")
+        assert app.screen is dialog
+        await pilot.press("enter")
+        assert (
+            app.screen is art
+            and [d.title for d in art.chosen] == ["File:Key.png"]
+            and articles.chosen
+        )
+        await pilot.press("escape")
+        assert "article marks" not in app.screen.message
+        await pilot.press("down", "enter")
+        assert app.screen is articles and articles.chosen
+        api.upload_png.assert_not_called()
 
 
 @pytest.mark.parametrize("offline", [True, False])
-def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offline):
+async def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offline):
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.choices import LocalPath
     from PyPoE.tui.controls import SingleInput
@@ -773,36 +718,29 @@ def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offlin
     app, api = editor
     app.session.offline = offline
 
-    async def exercise():
-        async with app.run_test(size=(102, 30)) as pilot:
-            form = Artwork()
-            await app.push_screen(form)
-            await pilot.pause()
-            if offline:
-                assert list(form.query(SingleInput)) == [form.output]
-                assert form.output.has_focus and not form.output.value
-                assert "Enter Open saved" in str(form.hint.content)
-                await pilot.press("enter")
-                assert form.status.has_class("error") and "Choose a local" in str(
-                    form.status.content
-                )
-            else:
-                assert form.titles.has_focus and "Enter Check artwork online" in str(
-                    form.hint.content
-                )
-                form.titles.value = "Do not check this page"
-                await pilot.press("shift+tab", "down")
-                assert form.controls.highlighted_option is form.controls.get_option("open")
-                await pilot.press("enter")
-                assert isinstance(app.screen, LocalPath)
-            app.focused.value = f'"{folder / "plan.json"}"'
+    async with app.run_test(size=(102, 30)) as pilot:
+        form = Artwork()
+        await app.push_screen(form)
+        await pilot.pause()
+        if offline:
+            assert list(form.query(SingleInput)) == [form.output]
+            assert form.output.has_focus and not form.output.value
+            assert "Enter Open saved" in str(form.hint.content)
             await pilot.press("enter")
-            assert isinstance(app.screen, ReviewScreen) and app.screen.review.directory == folder
-            await pilot.pause()
-            assert app.screen.history and not app.screen.selectable
-            assert "read-only" in app.screen.help_text
-            assert app.screen.review.report["build"] == DEFAULT_BUILD.value
-            api.snapshots.assert_not_called()
-            api.file_states.assert_not_called()
-
-    asyncio.run(exercise())
+            assert form.status.has_class("error") and "Choose a local" in str(form.status.content)
+        else:
+            assert form.titles.has_focus and "Enter Check artwork online" in str(form.hint.content)
+            form.titles.value = "Do not check this page"
+            await pilot.press("shift+tab", "down")
+            assert form.controls.highlighted_option is form.controls.get_option("open")
+            await pilot.press("enter")
+            assert isinstance(app.screen, LocalPath)
+        app.focused.value = f'"{folder / "plan.json"}"'
+        await pilot.press("enter")
+        assert isinstance(app.screen, ReviewScreen) and app.screen.review.directory == folder
+        await pilot.pause()
+        assert app.screen.history and not app.screen.selectable
+        assert "read-only" in app.screen.help_text
+        assert app.screen.review.report["build"] == DEFAULT_BUILD.value
+        api.snapshots.assert_not_called()
+        api.file_states.assert_not_called()

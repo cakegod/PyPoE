@@ -43,7 +43,9 @@ def _compete_at_publication(monkeypatch, tmp_path, snapshot=""):
 
 
 @pytest.mark.parametrize("kind", ["unique", "table"])
-def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(kind, tmp_path, monkeypatch):
+async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
+    kind, tmp_path, monkeypatch
+):
     pytest.importorskip("textual")
     from PyPoE.tui.preview import save_result
     from PyPoE.tui.session import Source
@@ -74,17 +76,17 @@ def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(kind, tmp_p
         return await save_result(run_cli, target, source.export(kind, name, target))
 
     occupied = tmp_path / ("occupied" + suffix)
-    error, _ = asyncio.run(save(occupied))
+    error, _ = await save(occupied)
     assert "already exists" in error and occupied.read_bytes() == b"manual edits"
     target = tmp_path / "drafts" / ("Fábio's export" + suffix)
     if kind == "unique":
         row["flavour_text"] = "new text" + row["flavour_text"]
         refresh()
-        assert not asyncio.run(save(target))[0]
+        assert not (await save(target))[0]
         assert b"new text" in target.read_bytes() and target.stat().st_size > LIMIT
     else:
         shadow = alias / "Data" / "French" / "ItemClasses.dat" / "nested.json"
-        assert "shadow game data" in asyncio.run(save(shadow.resolve()))[0]
+        assert "shadow game data" in (await save(shadow.resolve()))[0]
         dat = root / "Data" / "ItemClasses.datc64"
         original = dat.read_bytes()
         localized = dat.parent / "French" / dat.name
@@ -92,7 +94,7 @@ def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(kind, tmp_p
         localized.write_bytes(
             original.replace("ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le"))
         )
-        assert not asyncio.run(save(target))[0]
+        assert not (await save(target))[0]
         assert b"TestFlask" in target.read_bytes() and dat.read_bytes() == original
         assert len(json.loads(target.read_bytes())[0]["data"]) == 105
         alias.unlink()
@@ -102,7 +104,7 @@ def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(kind, tmp_p
     assert not list(tmp_path.rglob("*.part"))
 
 
-def test_interrupted_or_unverified_save_is_an_error(tmp_path):
+async def test_interrupted_or_unverified_save_is_an_error(tmp_path):
     pytest.importorskip("textual")
     from PyPoE.tui.preview import save_result
 
@@ -115,5 +117,5 @@ def test_interrupted_or_unverified_save_is_an_error(tmp_path):
             raise asyncio.CancelledError
         return Result(0, b"", b"")
 
-    assert "interrupted" in asyncio.run(save_result(run, target, ("save",)))[0]
-    assert "verified" in asyncio.run(save_result(run, target, ()))[0]
+    assert "interrupted" in (await save_result(run, target, ("save",)))[0]
+    assert "verified" in (await save_result(run, target, ()))[0]

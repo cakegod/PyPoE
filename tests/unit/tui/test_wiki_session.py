@@ -79,8 +79,7 @@ def test_no_replay_of_publication_or_unrelated_refusal(reader, method, publishin
     api.login_reader.assert_called_once()
 
 
-def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
-    import asyncio
+async def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
     import json
 
     import requests
@@ -131,36 +130,33 @@ def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_path):
     output = tmp_path / "download"
     events = []
 
-    async def exercise():
-        progress_listener.set(events.append)
-        for _ in range(2):
-            job = release_preview(
-                "todo",
-                patch="1.0.0.2.8",
-                data_dir=tmp_path,
-                state_dir=tmp_path,
-                live=True,
-                login_reader=True,
-                cache_file=cache,
-            )
-            result = await run_cli(job.argv, reader=reader)
-            assert result.returncode == 0, result
-        result = await run_cli(
-            (
-                "wiki",
-                "audit",
-                "--live",
-                "--login-reader",
-                "--cache-file",
-                str(cache),
-                "--output-dir",
-                str(output),
-            ),
-            reader=reader,
+    progress_listener.set(events.append)
+    for _ in range(2):
+        job = release_preview(
+            "todo",
+            patch="1.0.0.2.8",
+            data_dir=tmp_path,
+            state_dir=tmp_path,
+            live=True,
+            login_reader=True,
+            cache_file=cache,
         )
+        result = await run_cli(job.argv, reader=reader)
         assert result.returncode == 0, result
-
-    asyncio.run(exercise())
+    result = await run_cli(
+        (
+            "wiki",
+            "audit",
+            "--live",
+            "--login-reader",
+            "--cache-file",
+            str(cache),
+            "--output-dir",
+            str(output),
+        ),
+        reader=reader,
+    )
+    assert result.returncode == 0, result
     report = json.loads((output / "report.json").read_text())
     assert report["pages"] == 1 and report["read_batch_limit"] == 500
     assert logins == ["Alice@Wiki"]
@@ -208,7 +204,7 @@ def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(reader)
     reader.api.enable_edits.assert_not_called()
 
 
-def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, tmp_path):
+async def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, tmp_path):
     import asyncio
     from threading import Event
 
@@ -228,37 +224,34 @@ def test_stop_interrupts_backoff_without_poisoning_shared_session(monkeypatch, t
     request = Mock(side_effect=rate_limited)
     monkeypatch.setattr(api.session, "request", request)
 
-    async def exercise():
-        job = asyncio.create_task(
-            run_cli(
-                (
-                    "wiki",
-                    "audit",
-                    "--live",
-                    "--login-reader",
-                    "--cache-file",
-                    str(tmp_path / "cache"),
-                    "--output-dir",
-                    str(tmp_path / "out"),
-                ),
-                reader=reader,
-                durable=True,
-            )
+    job = asyncio.create_task(
+        run_cli(
+            (
+                "wiki",
+                "audit",
+                "--live",
+                "--login-reader",
+                "--cache-file",
+                str(tmp_path / "cache"),
+                "--output-dir",
+                str(tmp_path / "out"),
+            ),
+            reader=reader,
+            durable=True,
         )
-        assert await asyncio.to_thread(blocked.wait, 6)
-        stop_progress(job)
-        with pytest.raises(asyncio.CancelledError):
-            await asyncio.wait_for(job, 5)
-        request.assert_called_once()
-        api.next_query = 0
-        request.side_effect = None
-        request.return_value = Mock(status_code=200, headers={}, json=lambda: {"query": {}})
-        answer = await asyncio.wait_for(
-            asyncio.to_thread(reader.request, "GET", {"action": "query"}, publishing=False), 3
-        )
-        assert answer == {"query": {}}
-
-    asyncio.run(exercise())
+    )
+    assert await asyncio.to_thread(blocked.wait, 6)
+    stop_progress(job)
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(job, 5)
+    request.assert_called_once()
+    api.next_query = 0
+    request.side_effect = None
+    request.return_value = Mock(status_code=200, headers={}, json=lambda: {"query": {}})
+    answer = await asyncio.wait_for(
+        asyncio.to_thread(reader.request, "GET", {"action": "query"}, publishing=False), 3
+    )
+    assert answer == {"query": {}}
     reader.close()
 
 

@@ -37,51 +37,45 @@ def test_progress_never_guesses_a_total_or_shows_stale_throughput():
 
 
 @pytest.mark.parametrize("size", [(102, 30), (110, 31), (120, 36), (140, 38), (120, 40)])
-def test_focus_and_key_pairs(size):
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=size) as pilot:
-            text = screen_text(app)
-            row = next(line for line in text.splitlines() if "Browse" in line)
-            assert icon("focus") in row and "Enter Open" in row
-            assert text.count("Enter Open") == 1 and "Ctrl+Q Quit" in text
-            assert app.row_actions.region.height == 0
-            await pilot.press("tab")
-            assert app.search.has_focus
-            text = screen_text(app)
-            assert "PyPoE" in text.splitlines()[0]
-            assert icon("selected") in text and icon("focus") not in text
-            assert app.query_one("#keys").region.bottom <= size[1]
-
-    asyncio.run(exercise())
+async def test_focus_and_key_pairs(size):
+    app = Shell(session=Session())
+    async with app.run_test(size=size) as pilot:
+        text = screen_text(app)
+        row = next(line for line in text.splitlines() if "Browse" in line)
+        assert icon("focus") in row and "Enter Open" in row
+        assert text.count("Enter Open") == 1 and "Ctrl+Q Quit" in text
+        assert app.row_actions.region.height == 0
+        await pilot.press("tab")
+        assert app.search.has_focus
+        text = screen_text(app)
+        assert "PyPoE" in text.splitlines()[0]
+        assert icon("selected") in text and icon("focus") not in text
+        assert app.query_one("#keys").region.bottom <= size[1]
 
 
-def test_first_run_palette_and_settings(tmp_path):
+async def test_first_run_palette_and_settings(tmp_path):
     path = tmp_path / "preferences.toml"
     session = Session(path)
 
-    async def exercise():
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            assert "Choose Game data" in screen_text(app)
-            await pilot.press(*"zzz")
-            assert "All resources" in screen_text(app) and "Enter Open" in screen_text(app)
-            await pilot.press("escape", *"settings", "enter")
-            menu = app.screen
-            assert isinstance(menu, Manage)
-            menu.actions.highlighted = menu.actions.get_option_index("theme")
-            await pilot.press("enter")
-            assert "Unsaved changes" in screen_text(app) and not path.exists()
-            await pilot.press("end", "enter")
-            assert not session.changed_preferences()
-
-    asyncio.run(exercise())
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        assert "Choose Game data" in screen_text(app)
+        await pilot.press(*"zzz")
+        assert "All resources" in screen_text(app) and "Enter Open" in screen_text(app)
+        await pilot.press("escape", *"settings", "enter")
+        menu = app.screen
+        assert isinstance(menu, Manage)
+        menu.actions.highlighted = menu.actions.get_option_index("theme")
+        await pilot.press("enter")
+        assert "Unsaved changes" in screen_text(app) and not path.exists()
+        await pilot.press("end", "enter")
+        assert not session.changed_preferences()
     restored = Session(path)
     restored.discover()
     assert restored.theme == "contrast"
 
 
-def test_compact_search_scope_and_failed_preview():
+async def test_compact_search_scope_and_failed_preview():
     from PyPoE.tui.runner import Result
 
     async def runner(argv, **kwargs):
@@ -89,87 +83,79 @@ def test_compact_search_scope_and_failed_preview():
             return Result(1, b"", b"Test failure")
         return Result(0, b"Alpha\nBeta\n", b"")
 
-    async def exercise():
-        app = Shell(session=Session(), runner=runner)
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press(*"zzz", "enter")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            text = screen_text(app)
-            assert "Unique items and tables only" in text and "Game data" in text
-            assert "Enter" not in text and text.count("No matches") == 1
-            await pilot.press("enter")
-            assert isinstance(app.screen, Browser) and app.screen.search.has_focus
-            await pilot.press("escape", "a")
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            text = screen_text(app)
-            assert (
-                "Preview failed" in text
-                and text.count("Test failure") == 1
-                and "Enter Actions" in text
-            )
-            assert isinstance(app.screen, Browser) and app.screen.details.display
-            await pilot.press("enter")
-            text = screen_text(app)
-            assert "Scroll" not in text and "Retry preview" in text and "Technical details" in text
-
-    asyncio.run(exercise())
+    app = Shell(session=Session(), runner=runner)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*"zzz", "enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        text = screen_text(app)
+        assert "Unique items and tables only" in text and "Game data" in text
+        assert "Enter" not in text and text.count("No matches") == 1
+        await pilot.press("enter")
+        assert isinstance(app.screen, Browser) and app.screen.search.has_focus
+        await pilot.press("escape", "a")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        text = screen_text(app)
+        assert (
+            "Preview failed" in text and text.count("Test failure") == 1 and "Enter Actions" in text
+        )
+        assert isinstance(app.screen, Browser) and app.screen.details.display
+        await pilot.press("enter")
+        text = screen_text(app)
+        assert "Scroll" not in text and "Retry preview" in text and "Technical details" in text
 
 
-def test_transfer_feedback_is_visible_during_protected_write():
+async def test_transfer_feedback_is_visible_during_protected_write():
     from PyPoE.tui.runner import Result, progress_listener
 
-    async def exercise():
-        finish = asyncio.Event()
+    finish = asyncio.Event()
 
-        async def runner(argv, *, durable=False):
-            assert durable
-            report = progress_listener.get()
-            assert report is not None
-            report(Progress("Requesting bundle", 2, 5, "files"))
-            report(Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024))
-            await finish.wait()
-            return Result(1, b"", b"Test interrupted transfer")
+    async def runner(argv, *, durable=False):
+        assert durable
+        report = progress_listener.get()
+        assert report is not None
+        report(Progress("Requesting bundle", 2, 5, "files"))
+        report(Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024))
+        await finish.wait()
+        return Result(1, b"", b"Test interrupted transfer")
 
-        app = Shell(session=Session(), runner=runner)
-        async with app.run_test(size=(102, 30)) as pilot:
-            try:
-                await pilot.press(*"build", "enter", "end", "enter", "enter", "down", "enter")
-                await pilot.pause()
-                text = screen_text(app)
-                for label in (
-                    "Downloading file 3/5",
-                    "50%",
-                    "index.bin",
-                    "KiB/s",
-                    "ETA 2s",
-                    "quit locked",
-                ):
-                    assert label in text, text
-                assert text.count("quit locked") == 1
-                assert "Not started" not in text
-                assert "quit locked" in next(
-                    line for line in text.splitlines() if "Downloading file" in line
-                )
-                await pilot.resize_terminal(250, 48)
-                await pilot.pause(0.35)
-                assert "[#####-----]" in screen_text(app)
-                assert isinstance(app.screen, Manage)
-                assert app.screen.message.region.width <= 96
-                line = next(
-                    line for line in screen_text(app).splitlines() if "Downloading file" in line
-                )
-                assert line.index("quit locked") < 96
-            finally:
-                finish.set()
-                await pilot.pause()
-            assert "Test interrupted transfer" in screen_text(app)
-
-    asyncio.run(exercise())
+    app = Shell(session=Session(), runner=runner)
+    async with app.run_test(size=(102, 30)) as pilot:
+        try:
+            await pilot.press(*"build", "enter", "end", "enter", "enter", "down", "enter")
+            await pilot.pause()
+            text = screen_text(app)
+            for label in (
+                "Downloading file 3/5",
+                "50%",
+                "index.bin",
+                "KiB/s",
+                "ETA 2s",
+                "quit locked",
+            ):
+                assert label in text, text
+            assert text.count("quit locked") == 1
+            assert "Not started" not in text
+            assert "quit locked" in next(
+                line for line in text.splitlines() if "Downloading file" in line
+            )
+            await pilot.resize_terminal(250, 48)
+            await pilot.pause(0.35)
+            assert "[#####-----]" in screen_text(app)
+            assert isinstance(app.screen, Manage)
+            assert app.screen.message.region.width <= 96
+            line = next(
+                line for line in screen_text(app).splitlines() if "Downloading file" in line
+            )
+            assert line.index("quit locked") < 96
+        finally:
+            finish.set()
+            await pilot.pause()
+        assert "Test interrupted transfer" in screen_text(app)
 
 
-def test_topic_badges_match_home_in_wiki_tools():
+async def test_topic_badges_match_home_in_wiki_tools():
     from rich.cells import cell_len
 
     from PyPoE.tui.chrome import RESOURCE_COLORS
@@ -185,180 +171,161 @@ def test_topic_badges_match_home_in_wiki_tools():
             assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS[kind]
         return column
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press("enter")
-            column = check(app, 0, "gem", "Gems")
-            assert check(app, 1, "item", "Base items") == column
-            await pilot.press("escape")
-            await pilot.press(*"wiki tools", "enter", "enter")
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press("enter")
+        column = check(app, 0, "gem", "Gems")
+        assert check(app, 1, "item", "Base items") == column
+        await pilot.press("escape")
+        await pilot.press(*"wiki tools", "enter", "enter")
 
-            for i, (kind, label) in enumerate(
-                [
-                    ("gem", "Gems"),
-                    ("item", "Base items"),
-                    ("mod", "Modifiers"),
-                    ("mod", "Missing item modifiers"),
-                    ("passive", "Passive skills"),
-                    ("area", "Areas"),
-                    ("ascendancy", "Ascendancies"),
-                ]
-            ):
-                assert check(app, i, kind, label) == column
-            await pilot.press("escape", "escape", "up", "enter")
-            assert check(app, 0, "gem", "Gems") == column
-            await pilot.press("escape", "down", "enter", *"compare gem")
-            assert check(app, 0, "gem", "Compare gems") == column
-
-    asyncio.run(exercise())
+        for i, (kind, label) in enumerate(
+            [
+                ("gem", "Gems"),
+                ("item", "Base items"),
+                ("mod", "Modifiers"),
+                ("mod", "Missing item modifiers"),
+                ("passive", "Passive skills"),
+                ("area", "Areas"),
+                ("ascendancy", "Ascendancies"),
+            ]
+        ):
+            assert check(app, i, kind, label) == column
+        await pilot.press("escape", "escape", "up", "enter")
+        assert check(app, 0, "gem", "Gems") == column
+        await pilot.press("escape", "down", "enter", *"compare gem")
+        assert check(app, 0, "gem", "Compare gems") == column
 
 
 @pytest.mark.parametrize("mono", [False, True])
-def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
+async def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
     if mono:
         monkeypatch.setenv("NO_COLOR", "1")
     else:
         monkeypatch.delenv("NO_COLOR", raising=False)
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(120, 34)) as pilot:
-            app.home.highlighted = app.home.get_option_index("settings")
-            await pilot.pause()
-            row = next(
-                line for line in app.screen._compositor.render_strips() if "Settings" in line.text
-            )
-            assert icon("settings") in row.text and ord(icon("settings")) >= 0xF0000
-            segments = [
-                s
-                for s in row.crop(row.text.index(icon("focus")))
-                if s.text.strip() and s.text != "│"
-            ]
-            assert len({s.style.bgcolor for s in segments if s.style}) == 1
-            focus = segments[0].style
-            label = next(s.style for s in segments if "Settings" in s.text)
-            hint = segments[-1].style
-            assert focus and focus.color
-            if mono:
-                assert len(set(focus.color.get_truecolor())) == 1
-            else:
-                assert focus.color.get_truecolor().hex == "#67d8ef"
-            assert label and label.bold
-            assert hint and not hint.bold
-
-    asyncio.run(exercise())
+    app = Shell(session=Session())
+    async with app.run_test(size=(120, 34)) as pilot:
+        app.home.highlighted = app.home.get_option_index("settings")
+        await pilot.pause()
+        row = next(
+            line for line in app.screen._compositor.render_strips() if "Settings" in line.text
+        )
+        assert icon("settings") in row.text and ord(icon("settings")) >= 0xF0000
+        segments = [
+            s for s in row.crop(row.text.index(icon("focus"))) if s.text.strip() and s.text != "│"
+        ]
+        assert len({s.style.bgcolor for s in segments if s.style}) == 1
+        focus = segments[0].style
+        label = next(s.style for s in segments if "Settings" in s.text)
+        hint = segments[-1].style
+        assert focus and focus.color
+        if mono:
+            assert len(set(focus.color.get_truecolor())) == 1
+        else:
+            assert focus.color.get_truecolor().hex == "#67d8ef"
+        assert label and label.bold
+        assert hint and not hint.bold
 
 
-def test_home_sections_reclaim_space_before_scrolling():
+async def test_home_sections_reclaim_space_before_scrolling():
     session = Session()
     session.recent = ["unique"]
 
-    async def exercise():
-        app = Shell(session=session)
-        async with app.run_test(size=(140, 38)) as pilot:
-            assert [o.id for o in app.home.options] == [
-                "browse",
-                "export",
-                "wiki",
-                "data",
-                "settings",
-            ]
-            await pilot.press("end")
-            for size in [(128, 40), (102, 30), (120, 36)]:
-                await pilot.resize_terminal(*size)
-                await pilot.pause()
-                assert app.home.highlighted_option and app.home.highlighted_option.id == "settings"
-                assert "Settings" in screen_text(app)
-                if size[1] >= 22:
-                    assert app.home.virtual_size.height <= app.home.size.height
-                    assert "Export" in screen_text(app)
-            await pilot.press(*"offline wiki copies")
-            assert app.home.highlighted_option and app.home.highlighted_option.id == "copies"
-
-    asyncio.run(exercise())
+    app = Shell(session=session)
+    async with app.run_test(size=(140, 38)) as pilot:
+        assert [o.id for o in app.home.options] == [
+            "browse",
+            "export",
+            "wiki",
+            "data",
+            "settings",
+        ]
+        await pilot.press("end")
+        for size in [(128, 40), (102, 30), (120, 36)]:
+            await pilot.resize_terminal(*size)
+            await pilot.pause()
+            assert app.home.highlighted_option and app.home.highlighted_option.id == "settings"
+            assert "Settings" in screen_text(app)
+            if size[1] >= 22:
+                assert app.home.virtual_size.height <= app.home.size.height
+                assert "Export" in screen_text(app)
+        await pilot.press(*"offline wiki copies")
+        assert app.home.highlighted_option and app.home.highlighted_option.id == "copies"
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 34)])
-def test_navigation_keeps_absolute_label_columns(size):
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=size) as pilot:
+async def test_navigation_keeps_absolute_label_columns(size):
+    app = Shell(session=Session())
+    async with app.run_test(size=size) as pilot:
 
-            def position(label):
-                lines = app.screen._compositor.render_strips()
-                return next(line.text.index(label) for line in lines if label in line.text)
+        def position(label):
+            lines = app.screen._compositor.render_strips()
+            return next(line.text.index(label) for line in lines if label in line.text)
 
-            title = position("Home")
-            column = position("Browse")
-            await pilot.press(*"wiki tools", "enter")
-            assert position("Wiki") == title
-            assert position("Compare pages") == column
-            await pilot.press("escape", *"compare gem", "enter")
-            assert position("Compare gems") == title
-            assert position("Article matching") == column
-
-    asyncio.run(exercise())
+        title = position("Home")
+        column = position("Browse")
+        await pilot.press(*"wiki tools", "enter")
+        assert position("Wiki") == title
+        assert position("Compare pages") == column
+        await pilot.press("escape", *"compare gem", "enter")
+        assert position("Compare gems") == title
+        assert position("Article matching") == column
 
 
-def test_wiki_control_types_and_resize(tmp_path):
+async def test_wiki_control_types_and_resize(tmp_path):
     from PyPoE.tui.choices import LocalPath
     from PyPoE.tui.session import Source
 
-    async def exercise():
-        session = Session()
-        session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
-        app = Shell(session=session)
-        async with app.run_test(size=(120, 36)) as pilot:
-            await pilot.press(*"wiki", "enter")
-            assert "Compare pages" in screen_text(app)
-            await pilot.press("escape", *"compare gem", "enter")
-            form = app.screen
-            assert isinstance(form, WikiTask) and form.create
-            text = screen_text(app)
-            assert "Compare gems" in text
-            context = "English · No wiki edits"
-            assert "Live PoE2Wiki · Requires approval" in text
-            assert text.splitlines()[form.info.region.y].strip() == context
-            assert form.info.region.bottom <= form.actions.region.y
-            assert text.count("Live PoE2Wiki") == 1 and not form.status.display
-            await pilot.press("home")
-            assert "Enter Change source" in screen_text(app)
-            await pilot.press("down")
-            assert "Enter Change matching" in screen_text(app)
-            await pilot.press("down", "down")
-            assert screen_text(app).count(
-                "Enter Toggle"
-            ) == 1 and "Space Toggle" not in screen_text(app)
-            assert icon("on") in screen_text(app)
-            await pilot.press("space")
-            assert form.create
-            await pilot.press("enter")
-            assert not form.create and icon("off") in screen_text(app)
-            await pilot.resize_terminal(102, 30)
-            await pilot.pause()
-            assert (
-                form.actions.highlighted_option and form.actions.highlighted_option.id == "create"
-            )
-            assert screen_text(app).count(
-                "Enter Toggle"
-            ) == 1 and "Space Toggle" not in screen_text(app)
-            assert "Include new pages" in screen_text(app)
-            await pilot.press("enter", "down")
-            assert form.create and "Enter Edit path" in screen_text(app)
-            assert icon("edit") in screen_text(app)
-            await pilot.press("enter")
-            assert isinstance(app.screen, LocalPath)
-            await pilot.press("escape", "end", "space")
-            assert app.screen is form and not app.write_task
-            assert form.actions.highlighted_option and form.actions.highlighted_option.id == "run"
-            assert "Compare" in screen_text(app)
-
-    asyncio.run(exercise())
+    session = Session()
+    session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
+    app = Shell(session=session)
+    async with app.run_test(size=(120, 36)) as pilot:
+        await pilot.press(*"wiki", "enter")
+        assert "Compare pages" in screen_text(app)
+        await pilot.press("escape", *"compare gem", "enter")
+        form = app.screen
+        assert isinstance(form, WikiTask) and form.create
+        text = screen_text(app)
+        assert "Compare gems" in text
+        context = "English · No wiki edits"
+        assert "Live PoE2Wiki · Requires approval" in text
+        assert text.splitlines()[form.info.region.y].strip() == context
+        assert form.info.region.bottom <= form.actions.region.y
+        assert text.count("Live PoE2Wiki") == 1 and not form.status.display
+        await pilot.press("home")
+        assert "Enter Change source" in screen_text(app)
+        await pilot.press("down")
+        assert "Enter Change matching" in screen_text(app)
+        await pilot.press("down", "down")
+        assert screen_text(app).count("Enter Toggle") == 1 and "Space Toggle" not in screen_text(
+            app
+        )
+        assert icon("on") in screen_text(app)
+        await pilot.press("space")
+        assert form.create
+        await pilot.press("enter")
+        assert not form.create and icon("off") in screen_text(app)
+        await pilot.resize_terminal(102, 30)
+        await pilot.pause()
+        assert form.actions.highlighted_option and form.actions.highlighted_option.id == "create"
+        assert screen_text(app).count("Enter Toggle") == 1 and "Space Toggle" not in screen_text(
+            app
+        )
+        assert "Include new pages" in screen_text(app)
+        await pilot.press("enter", "down")
+        assert form.create and "Enter Edit path" in screen_text(app)
+        assert icon("edit") in screen_text(app)
+        await pilot.press("enter")
+        assert isinstance(app.screen, LocalPath)
+        await pilot.press("escape", "end", "space")
+        assert app.screen is form and not app.write_task
+        assert form.actions.highlighted_option and form.actions.highlighted_option.id == "run"
+        assert "Compare" in screen_text(app)
 
 
 @pytest.mark.parametrize("theme", ["wraeclast", "contrast"])
-def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
+async def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
     from textual.color import Color
 
     from PyPoE.tui.chrome import semantic_color
@@ -372,28 +339,23 @@ def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
 
         return sum(linear(v) * w for v, w in zip(rgb, (0.2126, 0.7152, 0.0722), strict=True))
 
-    async def exercise():
-        session = Session()
-        session.theme = theme
-        session.icons = "unicode"
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)):
-            assert all(ord(icon(k)) < 0xE000 for k in ICONS)
-            assert semantic_color("success") != semantic_color("run")
-            assert semantic_color("error") != semantic_color("live")
-            assert semantic_color("publish") == semantic_color("warning")
-            assert semantic_color("delete") == semantic_color("error")
-            assert icon("retry") != icon("action")
-            assert semantic_color("warning") == app.current_theme.warning
-            for role in ["focus", "secondary", "error", "success", "warning", "new", "changed"]:
-                assert (luminance(semantic_color(role)) + 0.05) / (
-                    luminance("#123952") + 0.05
-                ) >= 4.5
-
-    asyncio.run(exercise())
+    session = Session()
+    session.theme = theme
+    session.icons = "unicode"
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)):
+        assert all(ord(icon(k)) < 0xE000 for k in ICONS)
+        assert semantic_color("success") != semantic_color("run")
+        assert semantic_color("error") != semantic_color("live")
+        assert semantic_color("publish") == semantic_color("warning")
+        assert semantic_color("delete") == semantic_color("error")
+        assert icon("retry") != icon("action")
+        assert semantic_color("warning") == app.current_theme.warning
+        for role in ["focus", "secondary", "error", "success", "warning", "new", "changed"]:
+            assert (luminance(semantic_color(role)) + 0.05) / (luminance("#123952") + 0.05) >= 4.5
 
 
-def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
+async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
     from rich.cells import cell_len
 
     for nerd, fallback in ICONS.values():
@@ -401,179 +363,164 @@ def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
         assert cell_len(nerd) == cell_len(fallback) == 1
     path = tmp_path / "settings.toml"
 
-    async def exercise():
-        app = Shell(session=Session(path))
-        async with app.run_test(size=(102, 30)) as pilot:
+    app = Shell(session=Session(path))
+    async with app.run_test(size=(102, 30)) as pilot:
 
-            def columns():
-                for i, (kind, label) in enumerate(
-                    (
-                        ("browse", "Browse"),
-                        ("export", "Export"),
-                        ("wiki", "Wiki"),
-                        ("data", "Game data"),
-                        ("settings", "Settings"),
-                    )
-                ):
-                    row = app.home.render_line(i).text
-                    assert row[2:5] == icon_slot(kind) + " "
-                    assert row.index(label) == 5
+        def columns():
+            for i, (kind, label) in enumerate(
+                (
+                    ("browse", "Browse"),
+                    ("export", "Export"),
+                    ("wiki", "Wiki"),
+                    ("data", "Game data"),
+                    ("settings", "Settings"),
+                )
+            ):
+                row = app.home.render_line(i).text
+                assert row[2:5] == icon_slot(kind) + " "
+                assert row.index(label) == 5
 
+        columns()
+        for save in (False, True):
+            await pilot.press(*"settings", "enter")
+            menu = app.screen
+            assert isinstance(menu, Manage)
+            rows = [menu.actions.render_line(i).text for i in range(4)]
+            assert (
+                len(
+                    {
+                        row.index(value)
+                        for row, value in zip(
+                            rows,
+                            ("English", "Off", "Signed out", "Nerd Font"),
+                            strict=True,
+                        )
+                    }
+                )
+                == 1
+            )
+            assert all(icon("open") not in row for row in rows)
+            menu.actions.highlighted = menu.actions.get_option_index("icons")
+            await pilot.press("enter")
+            assert "Unicode" in screen_text(app) and not any(
+                ord(c) >= 0xF0000 for c in screen_text(app)
+            )
+            if save:
+                await pilot.press("end", "enter")
+            else:
+                await pilot.press("escape")
+            assert app.session.icons == ("unicode" if save else "nerd")
             columns()
-            for save in (False, True):
-                await pilot.press(*"settings", "enter")
-                menu = app.screen
-                assert isinstance(menu, Manage)
-                rows = [menu.actions.render_line(i).text for i in range(4)]
-                assert (
-                    len(
-                        {
-                            row.index(value)
-                            for row, value in zip(
-                                rows,
-                                ("English", "Off", "Signed out", "Nerd Font"),
-                                strict=True,
-                            )
-                        }
-                    )
-                    == 1
-                )
-                assert all(icon("open") not in row for row in rows)
-                menu.actions.highlighted = menu.actions.get_option_index("icons")
-                await pilot.press("enter")
-                assert "Unicode" in screen_text(app) and not any(
-                    ord(c) >= 0xF0000 for c in screen_text(app)
-                )
-                if save:
-                    await pilot.press("end", "enter")
-                else:
-                    await pilot.press("escape")
-                assert app.session.icons == ("unicode" if save else "nerd")
-                columns()
-                assert icon("home") in screen_text(app)
-
-    asyncio.run(exercise())
+            assert icon("home") in screen_text(app)
     restored = Session(path)
     restored.discover()
     assert restored.icons == "unicode"
 
 
-def test_source_and_menu_titles_fit_across_resizes(tmp_path):
+async def test_source_and_menu_titles_fit_across_resizes(tmp_path):
     from PyPoE.tui.session import Source
 
-    async def exercise():
-        session = Session()
-        session.source = Source(2, tmp_path, "1.0.0.2.8")
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press(*"settings", "enter")
-            text = screen_text(app)
-            assert text.count("Settings") == 1
-            assert session.source.build_label in text.splitlines()[0]
-            assert text.count(session.source.language) == 1
-            for width in (140, 102, 120):
-                await pilot.resize_terminal(width, 30)
-                await pilot.pause()
-                top = screen_text(app).splitlines()[0]
-                assert "Settings" in top and "…" not in top
-                assert "PyPoE" in top and session.source.build_label in top
-                assert screen_text(app).count(session.source.language) == 1
-            await pilot.press("enter")
-            text = screen_text(app)
-            assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
-
-    asyncio.run(exercise())
+    session = Session()
+    session.source = Source(2, tmp_path, "1.0.0.2.8")
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*"settings", "enter")
+        text = screen_text(app)
+        assert text.count("Settings") == 1
+        assert session.source.build_label in text.splitlines()[0]
+        assert text.count(session.source.language) == 1
+        for width in (140, 102, 120):
+            await pilot.resize_terminal(width, 30)
+            await pilot.pause()
+            top = screen_text(app).splitlines()[0]
+            assert "Settings" in top and "…" not in top
+            assert "PyPoE" in top and session.source.build_label in top
+            assert screen_text(app).count(session.source.language) == 1
+        await pilot.press("enter")
+        text = screen_text(app)
+        assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
 
 
-def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
+async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
     from textual.events import Paste
 
     from PyPoE.tui.controls import Confirm
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press(*"game")
-            await pilot.resize_terminal(101, 30)
-            await pilot.pause()
-            assert "Resize to 102x30" in screen_text(app)
-            app.post_message(Paste("settings"))
-            await pilot.press("down", "enter", "x")
-            assert app.focused is app.search and app.search.value == "game"
-            await pilot.resize_terminal(102, 30)
-            await pilot.pause()
-            assert "Resize" not in screen_text(app)
-            decisions = []
-            dialog = Confirm("Replace", "Existing data", "Replace")
-            await app.push_screen(dialog, decisions.append)
-            await pilot.press("down")
-            assert dialog.actions.highlighted == 1
-            row = dialog.actions.render_line(1).text
-            assert row.count("Replace") == 1 and row.rstrip().endswith("Enter")
-            assert "[" not in row and "]" not in row
-            assert dialog.actions.region.y < 10
-            await pilot.resize_terminal(102, 29)
-            await pilot.press("down", "enter")
-            assert not decisions
-            await pilot.resize_terminal(102, 30)
-            await pilot.press("enter")
-            assert decisions == [False]
-
-    asyncio.run(exercise())
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*"game")
+        await pilot.resize_terminal(101, 30)
+        await pilot.pause()
+        assert "Resize to 102x30" in screen_text(app)
+        app.post_message(Paste("settings"))
+        await pilot.press("down", "enter", "x")
+        assert app.focused is app.search and app.search.value == "game"
+        await pilot.resize_terminal(102, 30)
+        await pilot.pause()
+        assert "Resize" not in screen_text(app)
+        decisions = []
+        dialog = Confirm("Replace", "Existing data", "Replace")
+        await app.push_screen(dialog, decisions.append)
+        await pilot.press("down")
+        assert dialog.actions.highlighted == 1
+        row = dialog.actions.render_line(1).text
+        assert row.count("Replace") == 1 and row.rstrip().endswith("Enter")
+        assert "[" not in row and "]" not in row
+        assert dialog.actions.region.y < 10
+        await pilot.resize_terminal(102, 29)
+        await pilot.press("down", "enter")
+        assert not decisions
+        await pilot.resize_terminal(102, 30)
+        await pilot.press("enter")
+        assert decisions == [False]
 
 
-def test_document_pins_end_through_reflow_until_manual_scroll():
+async def test_document_pins_end_through_reflow_until_manual_scroll():
     from PyPoE.tui.readout import Readout
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(102, 30)) as pilot:
-            await app.push_screen(Readout("Guide", "First " + "Long paragraph " * 600 + "Last"))
-            await pilot.press("end")
-            for width in (132, 102):
-                await pilot.resize_terminal(width, 30)
-                await pilot.pause()
-                assert "Last" in screen_text(app)
-            await pilot.press("home")
-            await pilot.pause(0.35)
-            await pilot.resize_terminal(120, 34)
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.push_screen(Readout("Guide", "First " + "Long paragraph " * 600 + "Last"))
+        await pilot.press("end")
+        for width in (132, 102):
+            await pilot.resize_terminal(width, 30)
             await pilot.pause()
-            assert "First" in screen_text(app) and "Last" not in screen_text(app)
+            assert "Last" in screen_text(app)
+        await pilot.press("home")
+        await pilot.pause(0.35)
+        await pilot.resize_terminal(120, 34)
+        await pilot.pause()
+        assert "First" in screen_text(app) and "Last" not in screen_text(app)
 
-    asyncio.run(exercise())
 
-
-def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatch):
+async def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatch):
     from PyPoE.tui import manage
     from PyPoE.tui.readout import Readout
 
     monkeypatch.setattr(manage, "cached_roots", lambda **_: ())
 
-    async def exercise():
-        session = Session(tmp_path / "empty.conf", offline=True)
-        session.source_warning = (
-            "No game data found. Open Game data to add a folder or download a build."
-        )
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            for name in ("game", "settings"):
-                await pilot.press(*name, "enter")
-                menu = app.screen
-                assert isinstance(menu, Manage)
-                if name == "game":
-                    assert "Add game or build folder" in screen_text(app)
-                await pilot.press("down")
-                selected = menu.actions.highlighted_option
-                await pilot.press("f1")
-                assert isinstance(app.screen, Readout)
-                await pilot.press("escape")
-                assert app.screen is menu and menu.actions.highlighted_option is selected
-                await pilot.press("escape")
-
-    asyncio.run(exercise())
+    session = Session(tmp_path / "empty.conf", offline=True)
+    session.source_warning = (
+        "No game data found. Open Game data to add a folder or download a build."
+    )
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        for name in ("game", "settings"):
+            await pilot.press(*name, "enter")
+            menu = app.screen
+            assert isinstance(menu, Manage)
+            if name == "game":
+                assert "Add game or build folder" in screen_text(app)
+            await pilot.press("down")
+            selected = menu.actions.highlighted_option
+            await pilot.press("f1")
+            assert isinstance(app.screen, Readout)
+            await pilot.press("escape")
+            assert app.screen is menu and menu.actions.highlighted_option is selected
+            await pilot.press("escape")
 
 
-def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(monkeypatch):
+async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(monkeypatch):
     from contextlib import nullcontext
     from threading import Event
     from unittest.mock import Mock
@@ -595,43 +542,40 @@ def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(monkey
 
     vault.delete_password.side_effect = delete
 
-    async def exercise():
-        session = Session()
-        session.reader = ReaderLogin("Preview@Reader", "fake", 500)
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            setup = ReaderSetup()
-            await app.push_screen(setup)
-            for stale in (None, '["Replacement@Reader","fake"]', '["Preview@Reader","rotated"]'):
-                vault.get_password.return_value = saved
-                await pilot.press("end", "enter")
-                await app.workers.wait_for_complete()
-                assert "initial-secret" not in screen_text(app)
-                vault.get_password.return_value = stale
-                await pilot.press("down", "enter")
-                await app.workers.wait_for_complete()
-                assert app.screen is setup and session.reader
-                assert "Nothing deleted" in str(setup.status.content)
-                vault.delete_password.assert_not_called()
+    session = Session()
+    session.reader = ReaderLogin("Preview@Reader", "fake", 500)
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        setup = ReaderSetup()
+        await app.push_screen(setup)
+        for stale in (None, '["Replacement@Reader","fake"]', '["Preview@Reader","rotated"]'):
             vault.get_password.return_value = saved
             await pilot.press("end", "enter")
             await app.workers.wait_for_complete()
-            try:
-                await pilot.press("down", "enter")
-                assert await asyncio.to_thread(pending.wait, 1)
-                await pilot.press("escape", "ctrl+q")
-                assert app.is_running and app.screen is setup and setup.writing
-            finally:
-                proceed.set()
+            assert "initial-secret" not in screen_text(app)
+            vault.get_password.return_value = stale
+            await pilot.press("down", "enter")
             await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert not session.reader
-            vault.delete_password.assert_called_once()
+            assert app.screen is setup and session.reader
+            assert "Nothing deleted" in str(setup.status.content)
+            vault.delete_password.assert_not_called()
+        vault.get_password.return_value = saved
+        await pilot.press("end", "enter")
+        await app.workers.wait_for_complete()
+        try:
+            await pilot.press("down", "enter")
+            assert await asyncio.to_thread(pending.wait, 1)
+            await pilot.press("escape", "ctrl+q")
+            assert app.is_running and app.screen is setup and setup.writing
+        finally:
+            proceed.set()
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert not session.reader
+        vault.delete_password.assert_called_once()
 
-    asyncio.run(exercise())
 
-
-def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_path):
+async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_path):
     profile = tmp_path / "settings.conf"
     profile.write_text(
         "[Terminal]\ngame = 1\nfolder1 = absent\nlanguage = Broken\nicons = unicode\nload_cards = off\n"
@@ -646,33 +590,30 @@ def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_
     explicit.persist(only={"theme"})
     assert "language = Broken" in profile.read_text() and "folder1 = absent" in profile.read_text()
 
-    async def exercise():
-        session = Session(profile, offline=True)
-        session.discover()
-        assert session.source.language == "English" and "absent" in session.warning
-        assert session.language_warning and session.theme == "contrast"
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press(*"settings", "enter", "enter", "enter")
-            broken = tmp_path / "directory"
-            broken.mkdir()
-            session.path = broken
-            await pilot.press("end", "enter")
-            assert "Save failed" in screen_text(app) and session.language_warning
-            await pilot.press("f1")
-            assert isinstance(app.screen, Readout)
-            assert "settings file" in str(app.screen.content_text.content)
-            session.path = profile
-            await pilot.press("escape", "enter")
-            assert not session.language_warning and "absent" in session.warning
-            assert "language = English" in profile.read_text()
-            assert "Preferences saved." in screen_text(app)
-            assert "absent" in str(app.warning.content)
-
-    asyncio.run(exercise())
+    session = Session(profile, offline=True)
+    session.discover()
+    assert session.source.language == "English" and "absent" in session.warning
+    assert session.language_warning and session.theme == "contrast"
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*"settings", "enter", "enter", "enter")
+        broken = tmp_path / "directory"
+        broken.mkdir()
+        session.path = broken
+        await pilot.press("end", "enter")
+        assert "Save failed" in screen_text(app) and session.language_warning
+        await pilot.press("f1")
+        assert isinstance(app.screen, Readout)
+        assert "settings file" in str(app.screen.content_text.content)
+        session.path = profile
+        await pilot.press("escape", "enter")
+        assert not session.language_warning and "absent" in session.warning
+        assert "language = English" in profile.read_text()
+        assert "Preferences saved." in screen_text(app)
+        assert "absent" in str(app.warning.content)
 
 
-def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, monkeypatch):
+async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, monkeypatch):
     from textual import events
 
     from PyPoE.tui.save import SaveNew, SaveSpec
@@ -681,41 +622,38 @@ def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, m
     (tmp_path / "taken").mkdir()
     writes = []
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(102, 30)) as pilot:
-            dialog = SaveNew(SaveSpec("Draft", "A long source path " * 4, "Save"), writes.append)
-            await app.push_screen(dialog)
-            await pilot.press(*"old")
-            for key in ("terminal", "clipboard"):
-                if key == "terminal":
-                    app.post_message(events.Paste("one\ntwo"))
-                else:
-                    app.copy_to_clipboard("one\ntwo")
-                    await pilot.press("ctrl+v")
-                await pilot.press("enter")
-                assert dialog.destination.value == "old" and "Paste one" in screen_text(app)
-                assert dialog.destination.has_focus and not writes
-            await pilot.press("backspace", "d", "enter")
-            assert dialog._phase == "review"
-            assert not writes
-            await pilot.press("escape")
-            dialog.destination.value = "taken"
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        dialog = SaveNew(SaveSpec("Draft", "A long source path " * 4, "Save"), writes.append)
+        await app.push_screen(dialog)
+        await pilot.press(*"old")
+        for key in ("terminal", "clipboard"):
+            if key == "terminal":
+                app.post_message(events.Paste("one\ntwo"))
+            else:
+                app.copy_to_clipboard("one\ntwo")
+                await pilot.press("ctrl+v")
             await pilot.press("enter")
-            assert "already exists" in str(dialog.text.content) and not writes
-            assert dialog.destination.has_focus and dialog.destination.value == "taken"
-            dialog.destination.value = '  "clean.wiki"  '
-            await pilot.pause()
-            assert not dialog.status.has_class("error")
-            await pilot.press("enter")
-            assert "clean.wiki" in screen_text(app)
-            await pilot.press("down", "enter")
-            assert writes == [tmp_path / "clean.wiki"]
+            assert dialog.destination.value == "old" and "Paste one" in screen_text(app)
+            assert dialog.destination.has_focus and not writes
+        await pilot.press("backspace", "d", "enter")
+        assert dialog._phase == "review"
+        assert not writes
+        await pilot.press("escape")
+        dialog.destination.value = "taken"
+        await pilot.press("enter")
+        assert "already exists" in str(dialog.text.content) and not writes
+        assert dialog.destination.has_focus and dialog.destination.value == "taken"
+        dialog.destination.value = '  "clean.wiki"  '
+        await pilot.pause()
+        assert not dialog.status.has_class("error")
+        await pilot.press("enter")
+        assert "clean.wiki" in screen_text(app)
+        await pilot.press("down", "enter")
+        assert writes == [tmp_path / "clean.wiki"]
 
-    asyncio.run(exercise())
 
-
-def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
+async def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
     from PyPoE.tui.wiki_library import WikiCopies
 
     folder = tmp_path / "bundle"
@@ -724,80 +662,73 @@ def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
     copy = folder / "pages.jsonl.gz"
     copy.touch()
 
-    async def exercise():
-        session = Session(offline=True)
-        session.wiki_cache = tmp_path / "revisions.sqlite"
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press(*"offline copies", "enter")
-            assert isinstance(app.screen, WikiCopies) and not session.wiki_copy
-            await pilot.press("enter")
-            assert session.wiki_copy == copy and app.screen is app.home.screen
-            assert "Offline copy selected." in screen_text(app)
-            assert "Choose Game data" in str(app.warning.content)
-            await pilot.press(*"settings", "enter")
-            assert "Offline copy selected." not in screen_text(app)
-            await pilot.press("escape")
-            assert not app.notice.display and app.warning.display
-
-    asyncio.run(exercise())
+    session = Session(offline=True)
+    session.wiki_cache = tmp_path / "revisions.sqlite"
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press(*"offline copies", "enter")
+        assert isinstance(app.screen, WikiCopies) and not session.wiki_copy
+        await pilot.press("enter")
+        assert session.wiki_copy == copy and app.screen is app.home.screen
+        assert "Offline copy selected." in screen_text(app)
+        assert "Choose Game data" in str(app.warning.content)
+        await pilot.press(*"settings", "enter")
+        assert "Offline copy selected." not in screen_text(app)
+        await pilot.press("escape")
+        assert not app.notice.display and app.warning.display
 
 
-def test_help_keeps_search_actions_out_of_selected_item():
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(120, 36)) as pilot:
-            await pilot.press("tab")
-            assert app.search.has_focus
-            await pilot.press("f1")
-            assert isinstance(app.screen, Readout)
-            navigation, global_keys = str(app.screen.data).split("\n\n")[:2]
-            assert navigation == "Navigation\nEnter Open\n↓ List\nEsc Back"
-            assert "Selected item" not in str(app.screen.data)
-            assert global_keys == "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit"
-
-    asyncio.run(exercise())
+async def test_help_keeps_search_actions_out_of_selected_item():
+    app = Shell(session=Session())
+    async with app.run_test(size=(120, 36)) as pilot:
+        await pilot.press("tab")
+        assert app.search.has_focus
+        await pilot.press("f1")
+        assert isinstance(app.screen, Readout)
+        navigation, global_keys = str(app.screen.data).split("\n\n")[:2]
+        assert navigation == "Navigation\nEnter Open\n↓ List\nEsc Back"
+        assert "Selected item" not in str(app.screen.data)
+        assert global_keys == "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit"
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 36)])
-def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
+async def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
     from PyPoE.tui.readout import Readout
     from PyPoE.tui.session import Source
 
-    async def exercise():
-        session = Session()
-        session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
-        app = Shell(session=session)
-        async with app.run_test(size=size) as pilot:
-            await pilot.press(*"wiki", "enter")
-            await pilot.press(*"compare gem", "enter")
-            form = app.screen
-            assert isinstance(form, WikiTask)
-            await pilot.press("home")
-            footer = str(form.keys.content)
-            footer_region = form.keys.region
-            action_region = form.row_actions.region
-            first = str(form.row_actions.content)
-            await pilot.press("down", "down")
-            second = str(form.row_actions.content)
-            assert first and second and first != second
-            assert str(form.keys.content) == footer
-            assert form.keys.region == footer_region
-            assert form.row_actions.region == action_region
-            await pilot.press("up", "up")
-            assert str(form.keys.content) == footer
-            await pilot.press("f1")
-            assert isinstance(app.screen, Readout)
-            help_text = str(app.screen.data)
-            selected = "\n".join(first.split("  "))
-            assert "Navigation\n↑↓ Move\nEsc Back" in help_text
-            assert f"Selected item\n{selected}" in help_text
-            assert "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit" in help_text
-
-    asyncio.run(exercise())
+    session = Session()
+    session.source = Source(2, tmp_path, "1.0.0.2.8", "English")
+    app = Shell(session=session)
+    async with app.run_test(size=size) as pilot:
+        await pilot.press(*"wiki", "enter")
+        await pilot.press(*"compare gem", "enter")
+        form = app.screen
+        assert isinstance(form, WikiTask)
+        await pilot.press("home")
+        footer = str(form.keys.content)
+        footer_region = form.keys.region
+        action_region = form.row_actions.region
+        first = str(form.row_actions.content)
+        await pilot.press("down", "down")
+        second = str(form.row_actions.content)
+        assert first and second and first != second
+        assert str(form.keys.content) == footer
+        assert form.keys.region == footer_region
+        assert form.row_actions.region == action_region
+        await pilot.press("up", "up")
+        assert str(form.keys.content) == footer
+        await pilot.press("f1")
+        assert isinstance(app.screen, Readout)
+        help_text = str(app.screen.data)
+        selected = "\n".join(first.split("  "))
+        assert "Navigation\n↑↓ Move\nEsc Back" in help_text
+        assert f"Selected item\n{selected}" in help_text
+        assert "Global\nF1 Help\nF2 Settings\nCtrl+Q Quit" in help_text
 
 
-def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_path, monkeypatch):
+async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(
+    tmp_path, monkeypatch
+):
     from textual import events
 
     from PyPoE.tui.runner import Result
@@ -814,30 +745,27 @@ def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(tmp_p
         issue = "Rechecked" if durable else "Unverified"
         return Result(0, b"" if durable else draft, f"Review Mjölner · {issue}".encode())
 
-    async def exercise():
-        app = Shell(session=Session(offline=True), initial="unique", runner=run)
-        async with app.run_test(size=(102, 30)) as pilot:
-            await app.workers.wait_for_complete()
-            await pilot.press(*"mjolnex")
-            for key, char in (("backspace", "\x7f"), ("r", "r"), ("enter", "\r")):
-                app.post_message(events.Key(key, char))
-            await pilot.pause()
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert isinstance(app.screen, Browser)
-            assert app.screen.actions.has_focus and app.screen.current == ("unique", "Mjölner")
-            assert "Needs review" in screen_text(app) and "Unverified" in screen_text(app)
-            await pilot.press("enter")
-            assert isinstance(app.screen, SaveNew)
-            app.screen.destination.value = "saved.wiki"
-            await pilot.press("enter", "down", "enter")
-            assert "Needs review" in screen_text(app) and "Rechecked" in screen_text(app)
-            assert (tmp_path / "saved.wiki").read_bytes() == draft
-
-    asyncio.run(exercise())
+    app = Shell(session=Session(offline=True), initial="unique", runner=run)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.workers.wait_for_complete()
+        await pilot.press(*"mjolnex")
+        for key, char in (("backspace", "\x7f"), ("r", "r"), ("enter", "\r")):
+            app.post_message(events.Key(key, char))
+        await pilot.pause()
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(app.screen, Browser)
+        assert app.screen.actions.has_focus and app.screen.current == ("unique", "Mjölner")
+        assert "Needs review" in screen_text(app) and "Unverified" in screen_text(app)
+        await pilot.press("enter")
+        assert isinstance(app.screen, SaveNew)
+        app.screen.destination.value = "saved.wiki"
+        await pilot.press("enter", "down", "enter")
+        assert "Needs review" in screen_text(app) and "Rechecked" in screen_text(app)
+        assert (tmp_path / "saved.wiki").read_bytes() == draft
 
 
-def test_settings_theme_change_refreshes_choices_headers(tmp_path):
+async def test_settings_theme_change_refreshes_choices_headers(tmp_path):
     from PyPoE.tui.choices import ActionMenu
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.wiki_updates import WikiUpdates
@@ -854,125 +782,115 @@ def test_settings_theme_change_refreshes_choices_headers(tmp_path):
             after = rendered_color(screen, heading, icon_slot(kind))
             assert after == semantic_color(kind) and after != before
 
-    asyncio.run(
-        check(
+    (
+        await check(
             lambda: ActionMenu("Choose action", [("save", "Save", "save")]),
             "Choose action",
             "action",
         )
     )
-    asyncio.run(check(lambda: WikiUpdates("compare"), "Compare pages", "compare"))
+    (await check(lambda: WikiUpdates("compare"), "Compare pages", "compare"))
 
 
-def test_topic_shortcuts_follow_labels_not_terminal_edges():
+async def test_topic_shortcuts_follow_labels_not_terminal_edges():
     from PyPoE.tui.wiki_updates import WikiUpdates
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(102, 30)) as pilot:
-            screen = WikiUpdates("compare")
-            await app.push_screen(screen)
-            columns = set()
-            for size in [(102, 30), (120, 36), (144, 40), (190, 48), (250, 50)]:
-                await pilot.resize_terminal(*size)
-                await pilot.press("down")
-                text = screen_text(app)
-                assert text.index("Source: Live PoE2Wiki") < text.index("Choose a topic")
-                assert text.count("Enter Configure") == 1
-                assert "↑↓ Move  Type to filter" in text.splitlines()[-1]
-                assert icon("open") not in text
-                row = next(line for line in text.splitlines() if icon("focus") in line)
-                columns.add(row.index("Enter Configure"))
-                assert screen.actions.region.width <= 55
-            assert len(columns) == 1 and columns.pop() < 36
-            await pilot.press("f1")
-            assert isinstance(app.screen, Readout)
-            assert "Selected item\nEnter Configure" in app.screen.data
-
-    asyncio.run(exercise())
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        screen = WikiUpdates("compare")
+        await app.push_screen(screen)
+        columns = set()
+        for size in [(102, 30), (120, 36), (144, 40), (190, 48), (250, 50)]:
+            await pilot.resize_terminal(*size)
+            await pilot.press("down")
+            text = screen_text(app)
+            assert text.index("Source: Live PoE2Wiki") < text.index("Choose a topic")
+            assert text.count("Enter Configure") == 1
+            assert "↑↓ Move  Type to filter" in text.splitlines()[-1]
+            assert icon("open") not in text
+            row = next(line for line in text.splitlines() if icon("focus") in line)
+            columns.add(row.index("Enter Configure"))
+            assert screen.actions.region.width <= 55
+        assert len(columns) == 1 and columns.pop() < 36
+        await pilot.press("f1")
+        assert isinstance(app.screen, Readout)
+        assert "Selected item\nEnter Configure" in app.screen.data
 
 
-def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path):
+async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path):
     path = tmp_path / "preferences.toml"
 
-    async def exercise():
-        app = Shell(session=Session(path))
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press("f2")
-            menu = app.screen
-            assert isinstance(menu, Manage)
-            menu.actions.highlighted = menu.actions.get_option_index("icons")
-            await pilot.press("enter", "enter")
-            assert "Minimal" in screen_text(app)
-            assert icon("gem") == icon("unrecognized") == " "
-            assert icon("on") == "☑" and icon("warning") == "!"
-            await pilot.press("end", "enter")
-            assert app.home.render_line(0).text[2:5] == "   "
-            assert "Enter Open" in screen_text(app)
-            await pilot.press("f2")
-            menu = app.screen
-            assert isinstance(menu, Manage)
-            menu.actions.highlighted = menu.actions.get_option_index("icons")
-            await pilot.press("enter")
-            assert "Nerd Font" in screen_text(app)
-            await pilot.press("escape")
-            assert app.session.icons == "minimal"
-
-    asyncio.run(exercise())
+    app = Shell(session=Session(path))
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press("f2")
+        menu = app.screen
+        assert isinstance(menu, Manage)
+        menu.actions.highlighted = menu.actions.get_option_index("icons")
+        await pilot.press("enter", "enter")
+        assert "Minimal" in screen_text(app)
+        assert icon("gem") == icon("unrecognized") == " "
+        assert icon("on") == "☑" and icon("warning") == "!"
+        await pilot.press("end", "enter")
+        assert app.home.render_line(0).text[2:5] == "   "
+        assert "Enter Open" in screen_text(app)
+        await pilot.press("f2")
+        menu = app.screen
+        assert isinstance(menu, Manage)
+        menu.actions.highlighted = menu.actions.get_option_index("icons")
+        await pilot.press("enter")
+        assert "Nerd Font" in screen_text(app)
+        await pilot.press("escape")
+        assert app.session.icons == "minimal"
     restored = Session(path)
     restored.discover()
     assert restored.icons == "minimal"
 
 
-def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path):
-    async def exercise():
-        app = Shell(session=Session(tmp_path / "preferences.toml"))
-        async with app.run_test(size=(102, 30)) as pilot:
+async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path):
+    app = Shell(session=Session(tmp_path / "preferences.toml"))
+    async with app.run_test(size=(102, 30)) as pilot:
 
-            def notice_line():
-                return next(
-                    line for line in screen_text(app).splitlines() if "Preferences saved." in line
-                )
+        def notice_line():
+            return next(
+                line for line in screen_text(app).splitlines() if "Preferences saved." in line
+            )
 
-            await toggle_setting(app, pilot, "icons", presses=2)
-            assert app.session.icons == "minimal"
-            assert icon_slot("success") in notice_line()
-            await toggle_setting(app, pilot, "icons")
-            assert app.session.icons == "nerd"
-            assert icon_slot("success") in notice_line()
-
-    asyncio.run(exercise())
+        await toggle_setting(app, pilot, "icons", presses=2)
+        assert app.session.icons == "minimal"
+        assert icon_slot("success") in notice_line()
+        await toggle_setting(app, pilot, "icons")
+        assert app.session.icons == "nerd"
+        assert icon_slot("success") in notice_line()
 
 
-def test_filtered_command_labels_have_one_effect_and_a_local_key():
+async def test_filtered_command_labels_have_one_effect_and_a_local_key():
     from PyPoE.tui.choices import ActionMenu
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(250, 48)) as pilot:
-            label = "Save selected articles for a later comparison"
-            menu = ActionMenu("Review options", [("save", label, ""), ("retry", "Retry", "")])
-            await app.push_screen(menu)
-            await pilot.pause()
-            row = menu.actions.render_line(0)
-            assert row.text.count(label) == 1 and row.text.rstrip().endswith("Enter")
-            assert "[" not in row.text and "]" not in row.text
-            assert row.text.index("Enter") - row.text.index(label) <= len(label) + 5
-            assert len({seg.style.bgcolor for seg in row if seg.style}) == 1
-            await pilot.press("r", "e", "t", "down")
-            assert menu.search.region.width <= 66
-            assert "Type to filter" not in screen_text(app)
-            assert "Enter" not in str(menu.keys.content)
-            row = menu.actions.render_line(0).text
-            assert row.count("Retry") == 1 and row.index("Enter") < 40
-            await pilot.press("f1")
-            assert isinstance(app.screen, Readout)
-            assert "Selected item\nEnter Retry" in app.screen.data
-
-    asyncio.run(exercise())
+    app = Shell(session=Session())
+    async with app.run_test(size=(250, 48)) as pilot:
+        label = "Save selected articles for a later comparison"
+        menu = ActionMenu("Review options", [("save", label, ""), ("retry", "Retry", "")])
+        await app.push_screen(menu)
+        await pilot.pause()
+        row = menu.actions.render_line(0)
+        assert row.text.count(label) == 1 and row.text.rstrip().endswith("Enter")
+        assert "[" not in row.text and "]" not in row.text
+        assert row.text.index("Enter") - row.text.index(label) <= len(label) + 5
+        assert len({seg.style.bgcolor for seg in row if seg.style}) == 1
+        await pilot.press("r", "e", "t", "down")
+        assert menu.search.region.width <= 66
+        assert "Type to filter" not in screen_text(app)
+        assert "Enter" not in str(menu.keys.content)
+        row = menu.actions.render_line(0).text
+        assert row.count("Retry") == 1 and row.index("Enter") < 40
+        await pilot.press("f1")
+        assert isinstance(app.screen, Readout)
+        assert "Selected item\nEnter Retry" in app.screen.data
 
 
-def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_result(monkeypatch):
+async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_result(
+    monkeypatch,
+):
     from threading import Event
 
     from PyPoE.support.bot_login import BotLogin
@@ -992,33 +910,30 @@ def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_re
     monkeypatch.setattr(BotLogin, "load", lambda _: None)
     monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(102, 30)) as pilot:
-            setup = ReaderSetup()
-            await app.push_screen(setup)
-            setup.user.value = "Example@Reader"
-            setup.password.value = "test-secret"
-            try:
-                await pilot.press("enter", "enter", "down", "enter")
-                assert await asyncio.to_thread(started.wait, 1)
-                await pilot.press("enter", "down", "enter")
-                text = screen_text(app)
-                assert "Signing in to PoE2Wiki" in text and "Example@Reader" in text
-                assert "Sign in…" not in text and "Remember login" not in text
-                assert "Esc Cancel" in text and not setup.password.value
-                assert not setup.actions.display and not setup.user.display
-                await pilot.press("escape")
-            finally:
-                release.set()
-            await pilot.pause()
-            assert app.screen is app.home.screen and not app.session.reader
-            assert checks == ["Example@Reader"]
-
-    asyncio.run(exercise())
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        setup = ReaderSetup()
+        await app.push_screen(setup)
+        setup.user.value = "Example@Reader"
+        setup.password.value = "test-secret"
+        try:
+            await pilot.press("enter", "enter", "down", "enter")
+            assert await asyncio.to_thread(started.wait, 1)
+            await pilot.press("enter", "down", "enter")
+            text = screen_text(app)
+            assert "Signing in to PoE2Wiki" in text and "Example@Reader" in text
+            assert "Sign in…" not in text and "Remember login" not in text
+            assert "Esc Cancel" in text and not setup.password.value
+            assert not setup.actions.display and not setup.user.display
+            await pilot.press("escape")
+        finally:
+            release.set()
+        await pilot.pause()
+        assert app.screen is app.home.screen and not app.session.reader
+        assert checks == ["Example@Reader"]
 
 
-def test_remembered_account_restores_once_without_blocking_navigation(monkeypatch):
+async def test_remembered_account_restores_once_without_blocking_navigation(monkeypatch):
     from threading import Event
 
     from PyPoE.support.bot_login import BotLogin
@@ -1042,33 +957,30 @@ def test_remembered_account_restores_once_without_blocking_navigation(monkeypatc
     )
     monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
-    async def exercise():
-        app = Shell(session=Session())
-        async with app.run_test(size=(102, 30)) as pilot:
-            try:
-                assert await asyncio.to_thread(started.wait, 1)
-                await pilot.pause()
-                assert "Signing in to PoE2Wiki" in screen_text(app)
-                await pilot.press(*"login", "enter")
-                assert isinstance(app.screen, ReaderSetup)
-                assert "Restoring saved" in screen_text(app) and not app.screen.actions.display
-            finally:
-                release.set()
-            await app.workers.wait_for_complete()
+    app = Shell(session=Session())
+    async with app.run_test(size=(102, 30)) as pilot:
+        try:
+            assert await asyncio.to_thread(started.wait, 1)
             await pilot.pause()
-            assert app.session.reader.user == "Example@Reader"
-            assert "Edit" in screen_text(app) and "test-secret" not in screen_text(app)
-            await pilot.press("down", "down", "enter")
-            assert app.session.reader is None
-            await pilot.press("enter")
-            assert "Saved account" in screen_text(app)
-            assert checks == ["Example@Reader"]
-
-    asyncio.run(exercise())
+            assert "Signing in to PoE2Wiki" in screen_text(app)
+            await pilot.press(*"login", "enter")
+            assert isinstance(app.screen, ReaderSetup)
+            assert "Restoring saved" in screen_text(app) and not app.screen.actions.display
+        finally:
+            release.set()
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert app.session.reader.user == "Example@Reader"
+        assert "Edit" in screen_text(app) and "test-secret" not in screen_text(app)
+        await pilot.press("down", "down", "enter")
+        assert app.session.reader is None
+        await pilot.press("enter")
+        assert "Saved account" in screen_text(app)
+        assert checks == ["Example@Reader"]
 
 
 @pytest.mark.parametrize("mode", ["offline", "active", "empty", "locked", "failed"])
-def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeypatch, mode):
+async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeypatch, mode):
     from PyPoE.support.bot_login import BotLogin
     from PyPoE.tui.session import ReaderLogin
 
@@ -1090,62 +1002,56 @@ def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeyp
     monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "test-secret")
 
-    async def exercise():
-        session = Session(offline=mode == "offline")
-        if mode == "active":
-            session.reader = ReaderLogin("Active@Reader", "test-secret", 500)
-        original = session.reader
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            await app.workers.wait_for_complete()
-            await pilot.pause()
-            assert loads == ([] if mode in ("offline", "active") else [BotLogin.READER])
-            assert checks == (["Example@Reader"] if mode == "failed" else [])
-            assert session.reader is original and not app.restoring_reader
-            text = screen_text(app)
-            assert "test-secret" not in text
-            assert ("Wiki sign-in failed" in text) == (mode == "failed")
-
-    asyncio.run(exercise())
+    session = Session(offline=mode == "offline")
+    if mode == "active":
+        session.reader = ReaderLogin("Active@Reader", "test-secret", 500)
+    original = session.reader
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert loads == ([] if mode in ("offline", "active") else [BotLogin.READER])
+        assert checks == (["Example@Reader"] if mode == "failed" else [])
+        assert session.reader is original and not app.restoring_reader
+        text = screen_text(app)
+        assert "test-secret" not in text
+        assert ("Wiki sign-in failed" in text) == (mode == "failed")
 
 
-def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(tmp_path):
+async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(tmp_path):
     from PyPoE.tui.readout import Readout
 
-    async def exercise():
-        app = Shell(session=Session(offline=True))
-        async with app.run_test(size=(102, 30)) as pilot:
-            await pilot.press("f1")
-            help_view = app.screen
-            assert isinstance(help_view, Readout)
-            assert "Page" not in screen_text(app)
-            assert str(help_view.keys.content) == "Esc Back  Ctrl+Q Quit"
-            await pilot.press("escape")
-            document = Readout("Test", "Line\n" * 46)
-            await app.push_screen(document)
-            await pilot.pause()
-            assert "↑↓ Scroll" in str(document.keys.content)
-            assert "Page" not in str(document.keys.content)
-            await pilot.resize_terminal(110, 64)
-            await pilot.pause()
-            assert "Scroll" not in str(document.keys.content)
-            path = tmp_path / "utf8.txt"
-            path.write_text("é" * Readout.SIZE + "雪")
-            file = Readout(path.name, path)
-            await app.push_screen(file)
-            await pilot.pause()
-            assert "←→ Page" in str(file.keys.content)
-            await pilot.press("right")
-            assert str(file.content_text.content) == "雪"
-            assert "Scroll" not in str(file.keys.content)
-            await pilot.press("left")
-            assert str(file.content_text.content) == "é" * Readout.SIZE
-            assert "↑↓ Scroll" in str(file.keys.content)
-
-    asyncio.run(exercise())
+    app = Shell(session=Session(offline=True))
+    async with app.run_test(size=(102, 30)) as pilot:
+        await pilot.press("f1")
+        help_view = app.screen
+        assert isinstance(help_view, Readout)
+        assert "Page" not in screen_text(app)
+        assert str(help_view.keys.content) == "Esc Back  Ctrl+Q Quit"
+        await pilot.press("escape")
+        document = Readout("Test", "Line\n" * 46)
+        await app.push_screen(document)
+        await pilot.pause()
+        assert "↑↓ Scroll" in str(document.keys.content)
+        assert "Page" not in str(document.keys.content)
+        await pilot.resize_terminal(110, 64)
+        await pilot.pause()
+        assert "Scroll" not in str(document.keys.content)
+        path = tmp_path / "utf8.txt"
+        path.write_text("é" * Readout.SIZE + "雪")
+        file = Readout(path.name, path)
+        await app.push_screen(file)
+        await pilot.pause()
+        assert "←→ Page" in str(file.keys.content)
+        await pilot.press("right")
+        assert str(file.content_text.content) == "雪"
+        assert "Scroll" not in str(file.keys.content)
+        await pilot.press("left")
+        assert str(file.content_text.content) == "é" * Readout.SIZE
+        assert "↑↓ Scroll" in str(file.keys.content)
 
 
-def test_poe1_reader_restoration_disposes_a_late_login_after_switching_games(monkeypatch):
+async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_games(monkeypatch):
     from threading import Event
 
     from PyPoE.support.bot_login import BotLogin
@@ -1167,27 +1073,24 @@ def test_poe1_reader_restoration_disposes_a_late_login_after_switching_games(mon
     )
     monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
 
-    async def exercise():
-        session = Session()
+    session = Session()
+    session.source = Source(game=1)
+    app = Shell(session=session)
+    async with app.run_test(size=(102, 30)) as pilot:
+        try:
+            assert await asyncio.to_thread(started.wait, 1)
+            await pilot.pause()
+            assert "Signing in to PoEWiki" in screen_text(app)
+            session.source = Source(game=2)
+        finally:
+            release.set()
+        await app.workers.wait_for_complete()
+        assert result.closed and not result.password and not session.reader
         session.source = Source(game=1)
-        app = Shell(session=session)
-        async with app.run_test(size=(102, 30)) as pilot:
-            try:
-                assert await asyncio.to_thread(started.wait, 1)
-                await pilot.pause()
-                assert "Signing in to PoEWiki" in screen_text(app)
-                session.source = Source(game=2)
-            finally:
-                release.set()
-            await app.workers.wait_for_complete()
-            assert result.closed and not result.password and not session.reader
-            session.source = Source(game=1)
-            assert not session.reader
-
-    asyncio.run(exercise())
+        assert not session.reader
 
 
-def test_settings_only_offers_credentials_for_the_active_site(monkeypatch):
+async def test_settings_only_offers_credentials_for_the_active_site(monkeypatch):
     from PyPoE.support.bot_login import BotLogin
     from PyPoE.tui.reader_login import ReaderSetup
     from PyPoE.tui.session import ReaderLogin, Source
@@ -1204,29 +1107,26 @@ def test_settings_only_offers_credentials_for_the_active_site(monkeypatch):
         monkeypatch.setenv(prefix + "_READ_USER", prefix + "@Read")
         monkeypatch.setenv(prefix + "_READ_PASSWORD", prefix + "-secret")
 
-    async def exercise():
-        session = Session()
-        session.source = Source(game=1)
-        app = Shell(session=session)
-        urls = []
-        monkeypatch.setattr(app, "confirm_browser", urls.append)
-        async with app.run_test(size=(102, 30)) as pilot:
-            await app.workers.wait_for_complete()
-            setup = ReaderSetup()
-            await app.push_screen(setup)
-            await pilot.pause()
-            assert setup.keyring == BotLogin.READER_ONE
-            setup.action_create_password()
-            assert urls == ["https://www.poewiki.net/wiki/Special:BotPasswords"]
-            text = screen_text(app)
-            assert "PYPOE1@Read" in text and "PYPOE@Read" not in text and "-secret" not in text
-            setup.actions.restore("READ")
-            setup.actions.focus()
-            await pilot.press("enter")
-            assert "www.poewiki.net" in screen_text(app) and not logins
-            await pilot.press("down", "enter")
-            await app.workers.wait_for_complete()
-            assert logins == [("PYPOE1@Read", "PYPOE1-secret", 1)]
-            assert session.reader and session.reader.game == 1
-
-    asyncio.run(exercise())
+    session = Session()
+    session.source = Source(game=1)
+    app = Shell(session=session)
+    urls = []
+    monkeypatch.setattr(app, "confirm_browser", urls.append)
+    async with app.run_test(size=(102, 30)) as pilot:
+        await app.workers.wait_for_complete()
+        setup = ReaderSetup()
+        await app.push_screen(setup)
+        await pilot.pause()
+        assert setup.keyring == BotLogin.READER_ONE
+        setup.action_create_password()
+        assert urls == ["https://www.poewiki.net/wiki/Special:BotPasswords"]
+        text = screen_text(app)
+        assert "PYPOE1@Read" in text and "PYPOE@Read" not in text and "-secret" not in text
+        setup.actions.restore("READ")
+        setup.actions.focus()
+        await pilot.press("enter")
+        assert "www.poewiki.net" in screen_text(app) and not logins
+        await pilot.press("down", "enter")
+        await app.workers.wait_for_complete()
+        assert logins == [("PYPOE1@Read", "PYPOE1-secret", 1)]
+        assert session.reader and session.reader.game == 1

@@ -69,32 +69,29 @@ def shell(tmp_path, monkeypatch):
     return Shell(session=session, runner=unexpected)
 
 
-def test_compare_options_are_on_the_task_form(shell):
+async def test_compare_options_are_on_the_task_form(shell):
     from PyPoE.tui.wiki_updates import WikiTask
 
     session = shell.session
     session.wiki_copy = wiki_copy(session)
     form = WikiTask(session.source, "area", export=False)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(form)
-            await pilot.pause()
-            assert [o.id for o in form.actions.options] == [
-                "copies",
-                "create",
-                "folder",
-                "details",
-                "run",
-            ]
-            assert form.create and "--create" in form.request().argv
-            await pilot.press("home", "down", "enter")
-            assert not form.create and "--create" not in form.request().argv
-            await pilot.press("enter")
-            assert form.create and "--create" in form.request().argv
-            assert not hasattr(session, "wiki_options")
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(form)
+        await pilot.pause()
+        assert [o.id for o in form.actions.options] == [
+            "copies",
+            "create",
+            "folder",
+            "details",
+            "run",
+        ]
+        assert form.create and "--create" in form.request().argv
+        await pilot.press("home", "down", "enter")
+        assert not form.create and "--create" not in form.request().argv
+        await pilot.press("enter")
+        assert form.create and "--create" in form.request().argv
+        assert not hasattr(session, "wiki_options")
 
 
 @pytest.mark.parametrize("bad_count", [True, -1, 0.3, "1", None, []])
@@ -115,7 +112,7 @@ def test_bad_history_filters_cannot_expand_a_recheck(tmp_path, bad):
     assert review.errors and not review.completed
 
 
-def test_damaged_history_is_not_a_clean_comparison(shell):
+async def test_damaged_history_is_not_a_clean_comparison(shell):
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.wiki_library import History
 
@@ -126,24 +123,21 @@ def test_damaged_history_is_not_a_clean_comparison(shell):
     unreadable = comparison(root, "broken")
     (unreadable / "report.json").write_text("[" * 1200 + "]" * 1200)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            history = History()
-            await shell.push_screen(history)
-            for name in ("bad", "short", "ok"):
-                key = next(k for k, (f, _) in history.files.items() if f.name == name)
-                history.actions.restore(key)
-                await pilot.pause()
-                await pilot.press("enter")
-                await shell.workers.wait_for_complete()
-                await pilot.pause()
-                view = shell.screen
-                assert isinstance(view, ReviewScreen)
-                assert ("up to date" in str(view.status.content)) == (name == "ok")
-                assert view.status.has_class("success" if name == "ok" else "error")
-                await pilot.press("escape")
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        history = History()
+        await shell.push_screen(history)
+        for name in ("bad", "short", "ok"):
+            key = next(k for k, (f, _) in history.files.items() if f.name == name)
+            history.actions.restore(key)
+            await pilot.pause()
+            await pilot.press("enter")
+            await shell.workers.wait_for_complete()
+            await pilot.pause()
+            view = shell.screen
+            assert isinstance(view, ReviewScreen)
+            assert ("up to date" in str(view.status.content)) == (name == "ok")
+            assert view.status.has_class("success" if name == "ok" else "error")
+            await pilot.press("escape")
 
 
 @pytest.mark.parametrize(
@@ -197,7 +191,7 @@ def test_every_publication_status_has_an_explicit_glyph():
 
 @pytest.mark.parametrize("icons", ["nerd", "minimal"])
 @pytest.mark.parametrize("status", list(PublicationStatus))
-def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, icons, status):
+async def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, icons, status):
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import ICONS, icon_slot
     from PyPoE.tui.review import row_glyph
@@ -215,10 +209,10 @@ def test_outcome_row_renders_status_glyph_and_color(shell, tmp_path, icons, stat
             segment = next(segment for segment in line if text in segment.text)
             assert segment.style.color.get_truecolor().hex == semantic_color(glyph)
 
-    review_view(shell, tmp_path, check, status=status)
+    await review_view(shell, tmp_path, check, status=status)
 
 
-def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
+async def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
     from PyPoE.tui.icons import icon_slot
     from PyPoE.tui.review import row_glyph
 
@@ -238,10 +232,10 @@ def test_icon_change_refreshes_outcome_row_glyph(shell, tmp_path):
         assert minimal != nerd
         assert minimal in screen.results.render_line(0).text and minimal in status_line()
 
-    review_view(shell, tmp_path, check, status=PublicationStatus.PUBLISHED)
+    await review_view(shell, tmp_path, check, status=PublicationStatus.PUBLISHED)
 
 
-def test_theme_change_refreshes_outcome_row_and_action_colors(shell, tmp_path):
+async def test_theme_change_refreshes_outcome_row_and_action_colors(shell, tmp_path):
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
     from PyPoE.tui.review import row_glyph
@@ -278,7 +272,7 @@ def test_theme_change_refreshes_outcome_row_and_action_colors(shell, tmp_path):
         assert actions_after == {key: semantic_color(key) for key in ("back", "files")}
         assert after != before and actions_after != actions_before
 
-    review_view(shell, tmp_path, check, status=status)
+    await review_view(shell, tmp_path, check, status=status)
 
 
 def test_bad_plan_does_not_hide_earlier_diffs(tmp_path):
@@ -291,7 +285,7 @@ def test_bad_plan_does_not_hide_earlier_diffs(tmp_path):
     assert len(review.changes) == 1 and "+new 0" in review.changes[0].detail()
 
 
-def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
+async def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
     from PyPoE.tui.wiki_library import History
 
     root = shell.session.reports
@@ -301,33 +295,30 @@ def test_history_orders_instants_and_numbers_and_preserves_selection(shell):
     for number in ("", "-9", "-10", "-11"):
         (last / f"reviewed{number}.jsonl").touch()
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            history = History()
-            await shell.push_screen(history)
-            await pilot.pause()
-            assert [folder for folder, _ in history.files.values()] == [last] * 5 + [first, older]
-            assert [path.stem for _, path in history.files.values() if path] == [
-                "reviewed-11",
-                "reviewed-10",
-                "reviewed-9",
-                "reviewed",
-            ]
-            assert len({label for _, label, _ in history.rows}) == len(history.rows)
-            await pilot.press("down", "down")
-            key = highlighted(history.actions).id
-            path = history.files[key][1]
-            assert path and path.stem == "reviewed-10"
-            await pilot.press(*"mods", "escape")
-            (last / "reviewed-12.jsonl").touch()
-            history.scan()
-            await pilot.pause()
-            assert history.files[highlighted(history.actions).id][1] == path
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        history = History()
+        await shell.push_screen(history)
+        await pilot.pause()
+        assert [folder for folder, _ in history.files.values()] == [last] * 5 + [first, older]
+        assert [path.stem for _, path in history.files.values() if path] == [
+            "reviewed-11",
+            "reviewed-10",
+            "reviewed-9",
+            "reviewed",
+        ]
+        assert len({label for _, label, _ in history.rows}) == len(history.rows)
+        await pilot.press("down", "down")
+        key = highlighted(history.actions).id
+        path = history.files[key][1]
+        assert path and path.stem == "reviewed-10"
+        await pilot.press(*"mods", "escape")
+        (last / "reviewed-12.jsonl").touch()
+        history.scan()
+        await pilot.pause()
+        assert history.files[highlighted(history.actions).id][1] == path
 
 
-def test_history_rejects_symlinked_reports_root(shell, tmp_path):
+async def test_history_rejects_symlinked_reports_root(shell, tmp_path):
     from textual.widgets import Input
 
     from PyPoE.tui.wiki_library import History
@@ -340,30 +331,27 @@ def test_history_rejects_symlinked_reports_root(shell, tmp_path):
     link.symlink_to(target, target_is_directory=True)
     history = History()
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(history)
-            await pilot.pause()
-            assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
-            await pilot.press("end", "enter")
-            shell.screen.query_one(Input).value = str(link)
-            await pilot.press("enter")
-            await pilot.pause()
-            assert shell.screen is history and history.root == root
-            assert history.status.has_class("error") and "not a link" in str(history.status.content)
-            assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
-            moved = tmp_path / "moved reports"
-            root.rename(moved)
-            root.symlink_to(target, target_is_directory=True)
-            history.scan()
-            await pilot.pause()
-            assert not history.files and not history.rows
-            assert history.actions.option_count == 1
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(history)
+        await pilot.pause()
+        assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
+        await pilot.press("end", "enter")
+        shell.screen.query_one(Input).value = str(link)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert shell.screen is history and history.root == root
+        assert history.status.has_class("error") and "not a link" in str(history.status.content)
+        assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
+        moved = tmp_path / "moved reports"
+        root.rename(moved)
+        root.symlink_to(target, target_is_directory=True)
+        history.scan()
+        await pilot.pause()
+        assert not history.files and not history.rows
+        assert history.actions.option_count == 1
 
 
-def test_history_rejects_file_as_reports_root(shell, tmp_path):
+async def test_history_rejects_file_as_reports_root(shell, tmp_path):
     from PyPoE.tui.wiki_library import History
 
     comparison(shell.session.reports, "original")
@@ -371,20 +359,17 @@ def test_history_rejects_file_as_reports_root(shell, tmp_path):
     path.write_text("x")
     history = History()
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(history)
-            await pilot.pause()
-            history.set_root(path)
-            assert history.root == shell.session.reports
-            assert history.status.has_class("error")
-            assert "game versions" in str(history.status.content)
-            assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(history)
+        await pilot.pause()
+        history.set_root(path)
+        assert history.root == shell.session.reports
+        assert history.status.has_class("error")
+        assert "game versions" in str(history.status.content)
+        assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
 
 
-def test_theme_change_refreshes_history_cached_labels(shell):
+async def test_theme_change_refreshes_history_cached_labels(shell):
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
     from PyPoE.tui.wiki_library import History
@@ -392,35 +377,32 @@ def test_theme_change_refreshes_history_cached_labels(shell):
     comparison(shell.session.reports, "theme", topics=["custom"])
     history = History()
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(history)
-            await pilot.pause()
-            keys = set(history.labels)
-            labels_before = {key: history.labels[key] for key in keys}
-            assert "root" in labels_before and len(labels_before) >= 2
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(history)
+        await pilot.pause()
+        keys = set(history.labels)
+        labels_before = {key: history.labels[key] for key in keys}
+        assert "root" in labels_before and len(labels_before) >= 2
 
-            def colors():
-                return (
-                    rendered_color(
-                        history,
-                        "Choose another reports folder…",
-                        "Choose another reports folder…",
-                    ),
-                    rendered_color(history, "custom ·", icon_slot("history")),
-                )
+        def colors():
+            return (
+                rendered_color(
+                    history,
+                    "Choose another reports folder…",
+                    "Choose another reports folder…",
+                ),
+                rendered_color(history, "custom ·", icon_slot("history")),
+            )
 
-            before = colors()
-            assert before == (semantic_color("folder"), semantic_color("history"))
-            await toggle_setting(shell, pilot, "theme")
-            assert shell.screen is history and shell.session.theme == "contrast"
-            assert set(history.labels) == keys
-            assert all(history.labels[key] is not label for key, label in labels_before.items())
-            after = colors()
-            assert after == (semantic_color("folder"), semantic_color("history"))
-            assert all(new != old for new, old in zip(after, before, strict=True))
-
-    asyncio.run(exercise())
+        before = colors()
+        assert before == (semantic_color("folder"), semantic_color("history"))
+        await toggle_setting(shell, pilot, "theme")
+        assert shell.screen is history and shell.session.theme == "contrast"
+        assert set(history.labels) == keys
+        assert all(history.labels[key] is not label for key, label in labels_before.items())
+        after = colors()
+        assert after == (semantic_color("folder"), semantic_color("history"))
+        assert all(new != old for new, old in zip(after, before, strict=True))
 
 
 def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path):
@@ -432,7 +414,7 @@ def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path):
     assert "different wiki" in review.errors[0]
 
 
-def test_history_only_opens_reviews_from_the_selected_site(shell):
+async def test_history_only_opens_reviews_from_the_selected_site(shell):
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.wiki_library import History
 
@@ -444,23 +426,20 @@ def test_history_only_opens_reviews_from_the_selected_site(shell):
     comparison(root, "foreign", game=1, site=POE2.api)
     comparison(session.reports, "other", game=2, site=POE2.api)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            history = History()
-            await shell.push_screen(history)
-            assert history.root == root
-            assert list(history.files.values()) == [(expected, None)]
-            await pilot.press("enter")
-            await shell.workers.wait_for_complete()
-            assert isinstance(shell.screen, ReviewScreen)
-            assert shell.screen.selectable
-            assert shell.screen.review.directory == expected
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        history = History()
+        await shell.push_screen(history)
+        assert history.root == root
+        assert list(history.files.values()) == [(expected, None)]
+        await pilot.press("enter")
+        await shell.workers.wait_for_complete()
+        assert isinstance(shell.screen, ReviewScreen)
+        assert shell.screen.selectable
+        assert shell.screen.review.directory == expected
 
 
 @pytest.mark.parametrize("site", [POE1, POE2])
-def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell, site):
+async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell, site):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
@@ -484,32 +463,29 @@ def test_publish_scope_and_titles_stay_visible_and_resize_disarms(shell, site):
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, preview=job, marked=set(review.changes))
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            screen.start_selection(publish=True)
-            await pilot.pause()
-            dialog = shell.screen
-            assert isinstance(dialog, PublishBatch)
-            visible = "\n".join(s.text for s in dialog._compositor.render_strips())
-            for expected in (f"www.{site.domain}", "Test@Bot", BUILD, "40 articles", "Mod 000"):
-                assert expected in visible
-            await pilot.press("pagedown")
-            await pilot.pause()
-            assert dialog.actions.highlighted == 0 and dialog.messages.scroll_y > 0
-            await pilot.press("down")
-            assert dialog.actions.highlighted == 1
-            await pilot.resize_terminal(102, 29)
-            await pilot.press("down", "enter")
-            await pilot.resize_terminal(102, 30)
-            assert dialog.actions.highlighted == 0
-            await pilot.press("enter")
-            assert shell.screen is screen and not list(folder.glob("reviewed*"))
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        screen.start_selection(publish=True)
+        await pilot.pause()
+        dialog = shell.screen
+        assert isinstance(dialog, PublishBatch)
+        visible = "\n".join(s.text for s in dialog._compositor.render_strips())
+        for expected in (f"www.{site.domain}", "Test@Bot", BUILD, "40 articles", "Mod 000"):
+            assert expected in visible
+        await pilot.press("pagedown")
+        await pilot.pause()
+        assert dialog.actions.highlighted == 0 and dialog.messages.scroll_y > 0
+        await pilot.press("down")
+        assert dialog.actions.highlighted == 1
+        await pilot.resize_terminal(102, 29)
+        await pilot.press("down", "enter")
+        await pilot.resize_terminal(102, 30)
+        assert dialog.actions.highlighted == 0
+        await pilot.press("enter")
+        assert shell.screen is screen and not list(folder.glob("reviewed*"))
 
 
-def test_mark_only_visible_rows_restore_search_and_warning_positions(shell):
+async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell):
     from PyPoE.tui.review import ReviewScreen
 
     review = Review.read(comparison(shell.session.reports, count=225, warnings=2, snapshot="copy"))
@@ -519,35 +495,32 @@ def test_mark_only_visible_rows_restore_search_and_warning_positions(shell):
         assert screen.results.highlighted is not None
         return screen.entries[screen.start + screen.results.highlighted].title
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.press("right", "down")
-            assert title() == "Mod 101"
-            screen.results.scroll_to(y=60, animate=False)
-            await pilot.pause()
-            assert screen.results.scroll_y > 50
-            await pilot.press("space")
-            assert not screen.chosen and screen.results.scroll_y <= 1
-            await pilot.press("space")
-            assert screen.chosen == {review.changes[101]}
-            await pilot.press(*"Mod 020")
-            assert title() == "Mod 020"
-            assert "Mod 020" in "\n".join(s.text for s in screen._compositor.render_strips())
-            await pilot.press("escape")
-            assert title() == "Mod 101"
-            await pilot.press("tab", "down", "enter", "down")
-            assert title() == "Check 1"
-            await pilot.press("escape")
-            assert title() == "Mod 101" and screen.results.has_focus
-            await pilot.press("tab", "down", "enter")
-            assert title() == "Check 1"
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("right", "down")
+        assert title() == "Mod 101"
+        screen.results.scroll_to(y=60, animate=False)
+        await pilot.pause()
+        assert screen.results.scroll_y > 50
+        await pilot.press("space")
+        assert not screen.chosen and screen.results.scroll_y <= 1
+        await pilot.press("space")
+        assert screen.chosen == {review.changes[101]}
+        await pilot.press(*"Mod 020")
+        assert title() == "Mod 020"
+        assert "Mod 020" in "\n".join(s.text for s in screen._compositor.render_strips())
+        await pilot.press("escape")
+        assert title() == "Mod 101"
+        await pilot.press("tab", "down", "enter", "down")
+        assert title() == "Check 1"
+        await pilot.press("escape")
+        assert title() == "Mod 101" and screen.results.has_focus
+        await pilot.press("tab", "down", "enter")
+        assert title() == "Check 1"
 
 
 @pytest.mark.parametrize("route", ["save", "resume", "publish"])
-def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
+async def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
     from PyPoE.cli import contract
     from PyPoE.tui.review import ReviewScreen
 
@@ -566,29 +539,26 @@ def test_hidden_marks_must_be_revealed_before_batch_actions(shell, route):
         review, 0, preview=job if route == "publish" else None, history=route != "publish"
     )
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.press("space", "right", "down", "space")
-            assert highlighted(screen.batch_actions).id == route
-            await pilot.press(*"000", "down")
-            assert highlighted(screen.batch_actions).id == "show"
-            await pilot.press("tab", "enter")
-            assert screen.results.has_focus and not screen.search.display
-            assert screen.results.highlighted is not None
-            assert screen.entries[screen.start + screen.results.highlighted].title == "Mod 101"
-            await pilot.press("x", "down", "enter")
-            assert not screen.results.option_count and screen.search.has_focus
-            assert highlighted(screen.batch_actions).id == "show"
-            assert shell.screen is screen and not shell.write_task
-            assert not list(folder.glob("reviewed*"))
-            await pilot.press("tab", "enter")
-            assert screen.results.has_focus and not screen.search.display
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("space", "right", "down", "space")
+        assert highlighted(screen.batch_actions).id == route
+        await pilot.press(*"000", "down")
+        assert highlighted(screen.batch_actions).id == "show"
+        await pilot.press("tab", "enter")
+        assert screen.results.has_focus and not screen.search.display
+        assert screen.results.highlighted is not None
+        assert screen.entries[screen.start + screen.results.highlighted].title == "Mod 101"
+        await pilot.press("x", "down", "enter")
+        assert not screen.results.option_count and screen.search.has_focus
+        assert highlighted(screen.batch_actions).id == "show"
+        assert shell.screen is screen and not shell.write_task
+        assert not list(folder.glob("reviewed*"))
+        await pilot.press("tab", "enter")
+        assert screen.results.has_focus and not screen.search.display
 
 
-def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(shell):
+async def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(shell):
     from PyPoE.tui.review import ReviewScreen
 
     folder = comparison(
@@ -604,48 +574,42 @@ def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(shell):
     def actions():
         return [o.id for o in screen.batch_actions.options]
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            assert actions() == ["warnings", "all", "files"]
-            await pilot.press("space")
-            assert actions() == ["save", "warnings", "all", "files"]
-            await pilot.press("tab", "down", "enter")
-            assert actions() == ["show", "files"]
-            assert [r.status for r in screen.entries] == ["missing", "review"]
-            await pilot.press(*"missing")
-            assert [r.title for r in screen.entries] == ["Check 0"]
-            assert "Space" not in str(screen.row_actions.content)
-            await pilot.press("escape", "escape", "tab", "down", "down", "enter")
-            assert [r.title for r in screen.entries] == ["Check 0", "Check 1", "Mod 000"]
-            assert actions() == ["save", "files"]
-            await pilot.press("escape")
-            assert screen.results.has_focus and screen.chosen == {screen.entries[0]}
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        assert actions() == ["warnings", "all", "files"]
+        await pilot.press("space")
+        assert actions() == ["save", "warnings", "all", "files"]
+        await pilot.press("tab", "down", "enter")
+        assert actions() == ["show", "files"]
+        assert [r.status for r in screen.entries] == ["missing", "review"]
+        await pilot.press(*"missing")
+        assert [r.title for r in screen.entries] == ["Check 0"]
+        assert "Space" not in str(screen.row_actions.content)
+        await pilot.press("escape", "escape", "tab", "down", "down", "enter")
+        assert [r.title for r in screen.entries] == ["Check 0", "Check 1", "Mod 000"]
+        assert actions() == ["save", "files"]
+        await pilot.press("escape")
+        assert screen.results.has_focus and screen.chosen == {screen.entries[0]}
 
 
-def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
+async def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell):
     from PyPoE.tui.readout import Readout
 
-    async def exercise():
-        async with shell.run_test(size=(156, 42)) as pilot:
-            screen = Readout("Article diff", "+long line of text\n" * 800)
-            await shell.push_screen(screen)
-            await pilot.pause()
-            await pilot.press("end")
-            assert screen.panel.scroll_y > 0
-            await pilot.resize_terminal(102, 30)
-            await pilot.pause()
-            assert screen.panel.scroll_y == screen.panel.max_scroll_y > 0
-            await pilot.press("right")
-            await pilot.pause()
-            assert screen.index == 1 and screen.panel.scroll_y == 0
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(156, 42)) as pilot:
+        screen = Readout("Article diff", "+long line of text\n" * 800)
+        await shell.push_screen(screen)
+        await pilot.pause()
+        await pilot.press("end")
+        assert screen.panel.scroll_y > 0
+        await pilot.resize_terminal(102, 30)
+        await pilot.pause()
+        assert screen.panel.scroll_y == screen.panel.max_scroll_y > 0
+        await pilot.press("right")
+        await pilot.pause()
+        assert screen.index == 1 and screen.panel.scroll_y == 0
 
 
-def test_save_restores_article_and_rejects_replaced_file(shell):
+async def test_save_restores_article_and_rejects_replaced_file(shell):
     from PyPoE.tui.controls import Confirm
     from PyPoE.tui.publish import SavedReview
     from PyPoE.tui.readout import Readout
@@ -656,52 +620,49 @@ def test_save_restores_article_and_rejects_replaced_file(shell):
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, history=True)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.press("down", "space", "escape")
-            assert isinstance(shell.screen, Confirm) and shell.screen.actions.highlighted == 0
-            await pilot.press("enter", "ctrl+q")
-            assert isinstance(shell.screen, Confirm) and shell.screen.actions.highlighted == 0
-            await pilot.press("escape", "tab", "enter")
-            if shell.write_task:
-                await shell.write_task
-            await pilot.pause()
-            assert isinstance(shell.screen, SavedReview)
-            saved = screen.saved
-            assert saved and screen.chosen == {review.changes[1]}
-            await pilot.press("enter", "enter")
-            await shell.workers.wait_for_complete()
-            await pilot.pause()
-            assert isinstance(shell.screen, Readout) and "+new 1" in shell.screen.data
-            await pilot.press("escape", "tab", "enter")
-            if shell.write_task:
-                await shell.write_task
-            await pilot.pause()
-            assert isinstance(shell.screen, SavedReview)
-            assert list(folder.glob("reviewed*")) == [saved.path]
-            saved.path.write_text((folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
-            await pilot.press("down", "enter")
-            await shell.workers.wait_for_complete()
-            await pilot.pause()
-            assert isinstance(shell.screen, SavedReview)
-            assert shell.screen.status.has_class("error")
-            assert screen.chosen == {review.changes[1]} and screen.saved is None
-            with pytest.raises(ValueError, match="changed"):
-                Recheck(review, tuple(screen.chosen), saved).prepare()
-            await pilot.press("escape", "tab", "enter")
-            if shell.write_task:
-                await shell.write_task
-            await pilot.pause()
-            assert screen.saved and screen.saved != saved
-            assert json.loads(screen.saved.path.read_bytes())["title"] == "Mod 001"
-            await pilot.press("escape", "escape")
-            assert not isinstance(shell.screen, (ReviewScreen, Confirm))
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("down", "space", "escape")
+        assert isinstance(shell.screen, Confirm) and shell.screen.actions.highlighted == 0
+        await pilot.press("enter", "ctrl+q")
+        assert isinstance(shell.screen, Confirm) and shell.screen.actions.highlighted == 0
+        await pilot.press("escape", "tab", "enter")
+        if shell.write_task:
+            await shell.write_task
+        await pilot.pause()
+        assert isinstance(shell.screen, SavedReview)
+        saved = screen.saved
+        assert saved and screen.chosen == {review.changes[1]}
+        await pilot.press("enter", "enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(shell.screen, Readout) and "+new 1" in shell.screen.data
+        await pilot.press("escape", "tab", "enter")
+        if shell.write_task:
+            await shell.write_task
+        await pilot.pause()
+        assert isinstance(shell.screen, SavedReview)
+        assert list(folder.glob("reviewed*")) == [saved.path]
+        saved.path.write_text((folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
+        await pilot.press("down", "enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(shell.screen, SavedReview)
+        assert shell.screen.status.has_class("error")
+        assert screen.chosen == {review.changes[1]} and screen.saved is None
+        with pytest.raises(ValueError, match="changed"):
+            Recheck(review, tuple(screen.chosen), saved).prepare()
+        await pilot.press("escape", "tab", "enter")
+        if shell.write_task:
+            await shell.write_task
+        await pilot.pause()
+        assert screen.saved and screen.saved != saved
+        assert json.loads(screen.saved.path.read_bytes())["title"] == "Mod 001"
+        await pilot.press("escape", "escape")
+        assert not isinstance(shell.screen, (ReviewScreen, Confirm))
 
 
-def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
+async def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
     from threading import Event
 
     from PyPoE.tui.review import ReviewScreen
@@ -718,23 +679,20 @@ def test_slow_diff_cannot_open_after_navigation(shell, monkeypatch):
     review = Review.read(comparison(shell.session.reports))
     screen = ReviewScreen(review, 0, history=True)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
-            try:
-                await pilot.press("enter")
-                assert await asyncio.to_thread(started.wait, 2)
-                assert screen.status.has_class("working")
-                await pilot.press("down", "up")
-                assert not screen.status.has_class("working")
-            finally:
-                release.set()
-            await shell.workers.wait_for_complete()
-            await pilot.pause()
-            assert shell.screen is screen and not screen.status.display
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        try:
+            await pilot.press("enter")
+            assert await asyncio.to_thread(started.wait, 2)
+            assert screen.status.has_class("working")
+            await pilot.press("down", "up")
+            assert not screen.status.has_class("working")
+        finally:
+            release.set()
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert shell.screen is screen and not screen.status.display
 
 
 def wiki_copy(session, name="saved"):
@@ -747,7 +705,7 @@ def wiki_copy(session, name="saved"):
 
 
 @pytest.mark.parametrize("damage", ["deleted", "symlink", "symlinked-parent", "symlinked-root"])
-def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, damage):
+async def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, damage):
     from PyPoE.tui.controls import Confirm
     from PyPoE.tui.wiki_library import WikiCopies
     from PyPoE.tui.wiki_updates import WikiTask
@@ -759,64 +717,58 @@ def test_compare_recovers_from_a_copy_that_changed_after_selection(shell, damage
     session.wiki_copy = original
     form = WikiTask(session.source, "area", export=False)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(form)
-            await pilot.pause()
-            assert highlighted(form.actions).id == "run"
-            if damage in {"symlinked-parent", "symlinked-root"}:
-                directory = (
-                    original.parent if damage == "symlinked-parent" else session.wiki_cache.parent
-                )
-                moved = directory.with_name("moved")
-                directory.rename(moved)
-                directory.symlink_to(moved, target_is_directory=True)
-            else:
-                original.unlink()
-                if damage == "symlink":
-                    original.symlink_to(replacement)
-            await pilot.press("enter")
-            assert highlighted(form.actions).id == "copies"
-            assert "unavailable" in str(form.status.content)
-            assert not form.live and not shell.write_task
-            await pilot.press("enter", "escape")
-            assert shell.screen is form and not form.live
-            assert form.snapshot == original and session.wiki_copy == original
-            await pilot.press("enter")
-            assert isinstance(shell.screen, WikiCopies)
-            assert original not in shell.screen.files.values()
-            await pilot.press(*"use live wiki", "enter")
-            assert shell.screen is form and form.live and not shell.write_task
-            assert not form.snapshot and session.wiki_copy == original
-            await pilot.press("enter")
-            assert isinstance(shell.screen, Confirm) and not shell.write_task
-            assert "Read pages from www.poe2wiki.net" in shell.screen.message
-            await pilot.press("escape")
-            assert shell.screen is form and form.live
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(form)
+        await pilot.pause()
+        assert highlighted(form.actions).id == "run"
+        if damage in {"symlinked-parent", "symlinked-root"}:
+            directory = (
+                original.parent if damage == "symlinked-parent" else session.wiki_cache.parent
+            )
+            moved = directory.with_name("moved")
+            directory.rename(moved)
+            directory.symlink_to(moved, target_is_directory=True)
+        else:
+            original.unlink()
+            if damage == "symlink":
+                original.symlink_to(replacement)
+        await pilot.press("enter")
+        assert highlighted(form.actions).id == "copies"
+        assert "unavailable" in str(form.status.content)
+        assert not form.live and not shell.write_task
+        await pilot.press("enter", "escape")
+        assert shell.screen is form and not form.live
+        assert form.snapshot == original and session.wiki_copy == original
+        await pilot.press("enter")
+        assert isinstance(shell.screen, WikiCopies)
+        assert original not in shell.screen.files.values()
+        await pilot.press(*"use live wiki", "enter")
+        assert shell.screen is form and form.live and not shell.write_task
+        assert not form.snapshot and session.wiki_copy == original
+        await pilot.press("enter")
+        assert isinstance(shell.screen, Confirm) and not shell.write_task
+        assert "Read pages from www.poe2wiki.net" in shell.screen.message
+        await pilot.press("escape")
+        assert shell.screen is form and form.live
 
 
-def test_chooser_does_not_select_stale_row(shell):
+async def test_chooser_does_not_select_stale_row(shell):
     from PyPoE.tui.wiki_library import WikiCopies
 
     original = wiki_copy(shell.session)
     copies = WikiCopies()
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(copies)
-            await pilot.pause()
-            original.unlink()
-            await pilot.press("enter")
-            assert shell.screen is copies and not copies.files and not shell.session.wiki_copy
-            assert copies.actions.highlighted_option.id == "import"
-            assert "Copy unavailable" in str(copies.status.content)
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(copies)
+        await pilot.pause()
+        original.unlink()
+        await pilot.press("enter")
+        assert shell.screen is copies and not copies.files and not shell.session.wiki_copy
+        assert copies.actions.highlighted_option.id == "import"
+        assert "Copy unavailable" in str(copies.status.content)
 
 
-def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
+async def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
     from textual.widgets import Input
 
     from PyPoE.tui.readout import Readout
@@ -843,38 +795,35 @@ def test_import_retry_keeps_path_and_full_error_in_help(shell, tmp_path):
 
     shell.runner = audit
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(copies)
-            await pilot.pause()
-            await pilot.press("enter")
-            shell.screen.query_one(Input).value = str(path)
-            await pilot.press("enter")
-            if shell.write_task:
-                await shell.write_task
-            await pilot.pause()
-            displayed = "\n".join(line.text for line in copies._compositor.render_strips())
-            assert "Import failed" in displayed and "Import a wiki" in displayed
-            await pilot.press("f1")
-            assert isinstance(shell.screen, Readout) and error in shell.screen.data
-            await pilot.press("escape", "enter")
-            field = shell.screen.query_one(Input)
-            assert field.value == str(path) and field.has_focus
-            await pilot.press("escape", "enter", "enter")
-            if shell.write_task:
-                await shell.write_task
-            await pilot.pause()
-            assert len(calls) == 2 and not copies.import_path and not copies.copy_error
-            assert copies.status.has_class("success")
-            assert not shell.session.wiki_copy
-            await pilot.press("enter")
-            assert shell.session.wiki_copy and shell.session.wiki_copy.is_file()
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(copies)
+        await pilot.pause()
+        await pilot.press("enter")
+        shell.screen.query_one(Input).value = str(path)
+        await pilot.press("enter")
+        if shell.write_task:
+            await shell.write_task
+        await pilot.pause()
+        displayed = "\n".join(line.text for line in copies._compositor.render_strips())
+        assert "Import failed" in displayed and "Import a wiki" in displayed
+        await pilot.press("f1")
+        assert isinstance(shell.screen, Readout) and error in shell.screen.data
+        await pilot.press("escape", "enter")
+        field = shell.screen.query_one(Input)
+        assert field.value == str(path) and field.has_focus
+        await pilot.press("escape", "enter", "enter")
+        if shell.write_task:
+            await shell.write_task
+        await pilot.pause()
+        assert len(calls) == 2 and not copies.import_path and not copies.copy_error
+        assert copies.status.has_class("success")
+        assert not shell.session.wiki_copy
+        await pilot.press("enter")
+        assert shell.session.wiki_copy and shell.session.wiki_copy.is_file()
 
 
 @pytest.mark.parametrize("kind", ["comparison", "saved-review"])
-def test_slow_review_read_cannot_open_over_the_next_screen(shell, monkeypatch, kind):
+async def test_slow_review_read_cannot_open_over_the_next_screen(shell, monkeypatch, kind):
     from threading import Event
 
     from PyPoE.tui.publish import SavedReview
@@ -900,37 +849,34 @@ def test_slow_review_read_cannot_open_over_the_next_screen(shell, monkeypatch, k
     else:
         monkeypatch.setattr(History, "open_review", staticmethod(lambda *_: delayed()))
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            if kind == "saved-review":
-                owner = ReviewScreen(review, 0, history=True, marked=marked, saved=selection)
-                await shell.push_screen(owner)
-                screen = SavedReview(selection, owner)
-                await shell.push_screen(screen)
-                await pilot.press("down")
-            else:
-                screen = History()
-                await shell.push_screen(screen)
-            await pilot.pause()
-            try:
-                await pilot.press("enter")
-                assert await asyncio.to_thread(started.wait, 2)
-                assert screen.status.has_class("working")
-                await pilot.press("f1")
-                help_page = shell.screen
-                assert isinstance(help_page, Readout) and help_page.heading == "Help"
-                await pilot.press("escape")
-                assert shell.screen is screen and not screen.status.has_class("working")
-            finally:
-                release.set()
-            await shell.workers.wait_for_complete()
-            await pilot.pause()
-            assert shell.screen is screen
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        if kind == "saved-review":
+            owner = ReviewScreen(review, 0, history=True, marked=marked, saved=selection)
+            await shell.push_screen(owner)
+            screen = SavedReview(selection, owner)
+            await shell.push_screen(screen)
+            await pilot.press("down")
+        else:
+            screen = History()
+            await shell.push_screen(screen)
+        await pilot.pause()
+        try:
+            await pilot.press("enter")
+            assert await asyncio.to_thread(started.wait, 2)
+            assert screen.status.has_class("working")
+            await pilot.press("f1")
+            help_page = shell.screen
+            assert isinstance(help_page, Readout) and help_page.heading == "Help"
+            await pilot.press("escape")
+            assert shell.screen is screen and not screen.status.has_class("working")
+        finally:
+            release.set()
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert shell.screen is screen
 
 
-def test_replacement_copy_only_applies_to_the_current_comparison(shell):
+async def test_replacement_copy_only_applies_to_the_current_comparison(shell):
     from PyPoE.tui.wiki_updates import WikiTask
 
     session = shell.session
@@ -939,53 +885,47 @@ def test_replacement_copy_only_applies_to_the_current_comparison(shell):
     replacement = wiki_copy(session, "another")
     form = WikiTask(session.source, "area", export=False)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(form)
-            await pilot.press("enter", "enter")
-            assert shell.screen is form and session.wiki_copy == original
-            assert form.snapshot == replacement and not form.live and not shell.write_task
-            assert "--offline" in form.request().argv
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(form)
+        await pilot.press("enter", "enter")
+        assert shell.screen is form and session.wiki_copy == original
+        assert form.snapshot == replacement and not form.live and not shell.write_task
+        assert "--offline" in form.request().argv
 
 
-def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
+async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(shell):
     from PyPoE.tui.readout import Readout
     from PyPoE.tui.review import ReviewScreen
 
     folder = comparison(shell.session.reports, count=102, warnings=1, discovery="quick")
     screen = ReviewScreen(Review.read(folder), 0, history=True)
 
-    async def exercise():
-        async with shell.run_test(size=(120, 36)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.press("space", "tab", "down", "right")
-            assert screen.start == 0
-            assert highlighted(screen.batch_actions).id == "warnings"
-            await pilot.press("enter")
-            assert screen.mode == "warnings"
-            await pilot.press("escape")
-            await pilot.resize_terminal(102, 30)
-            await pilot.press("slash", "0", "down")
-            lines = [line.text for line in screen._compositor.render_strips()]
-            assert any("Mod 000" in line and "▌" in line for line in lines), lines
-            assert "Esc Clear" in str(screen.keys.content)
-            assert any("Saved comparison" in row for row in lines)
-            assert "Check artwork online" not in screen.help_text
-            await pilot.press("tab")
-            assert "Esc Clear" in str(screen.keys.content)
-            await pilot.press("up", "down", "space")
-            assert len(screen.chosen) == 2
-            await pilot.press("enter")
-            await shell.workers.wait_for_complete()
-            await pilot.pause()
-            assert isinstance(shell.screen, Readout)
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(120, 36)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("space", "tab", "down", "right")
+        assert screen.start == 0
+        assert highlighted(screen.batch_actions).id == "warnings"
+        await pilot.press("enter")
+        assert screen.mode == "warnings"
+        await pilot.press("escape")
+        await pilot.resize_terminal(102, 30)
+        await pilot.press("slash", "0", "down")
+        lines = [line.text for line in screen._compositor.render_strips()]
+        assert any("Mod 000" in line and "▌" in line for line in lines), lines
+        assert "Esc Clear" in str(screen.keys.content)
+        assert any("Saved comparison" in row for row in lines)
+        assert "Check artwork online" not in screen.help_text
+        await pilot.press("tab")
+        assert "Esc Clear" in str(screen.keys.content)
+        await pilot.press("up", "down", "space")
+        assert len(screen.chosen) == 2
+        await pilot.press("enter")
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(shell.screen, Readout)
 
 
-def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
+async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
     from PyPoE.tui.review import ReviewScreen
 
     folder = comparison(shell.session.reports)
@@ -994,28 +934,25 @@ def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell):
     plan.write_text(plan.read_text().replace("Mod 001", title))
     screen = ReviewScreen(Review.read(folder), 0, history=True)
 
-    async def exercise():
-        async with shell.run_test(size=(250, 40)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
-            row = screen.results.render_line(0).text
-            assert screen.results.region.width > 220
-            assert row.index("Enter View diff") < 60 and "Space Mark" in row
-            await pilot.press("down")
-            row = screen.results.render_line(1).text
-            assert title in row and "Enter View diff" in row
-            await pilot.resize_terminal(102, 30)
-            await pilot.pause()
-            rendered = "\n".join(line.text for line in screen._compositor.render_strips())
-            assert rendered.count("測") == rendered.count("試") == 40
-            assert "Enter View diff" in rendered and "Space Mark" in rendered
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(250, 40)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        row = screen.results.render_line(0).text
+        assert screen.results.region.width > 220
+        assert row.index("Enter View diff") < 60 and "Space Mark" in row
+        await pilot.press("down")
+        row = screen.results.render_line(1).text
+        assert title in row and "Enter View diff" in row
+        await pilot.resize_terminal(102, 30)
+        await pilot.pause()
+        rendered = "\n".join(line.text for line in screen._compositor.render_strips())
+        assert rendered.count("測") == rendered.count("試") == 40
+        assert "Enter View diff" in rendered and "Space Mark" in rendered
 
 
 @pytest.mark.parametrize("size", [(102, 30), (144, 40)])
 @pytest.mark.parametrize("offline", [True, False])
-def test_marking_keeps_review_borders_and_selected_title_stationary(shell, size, offline):
+async def test_marking_keeps_review_borders_and_selected_title_stationary(shell, size, offline):
     from PyPoE.tui.review import ReviewScreen
 
     shell.session.offline = offline
@@ -1027,21 +964,18 @@ def test_marking_keeps_review_borders_and_selected_title_stationary(shell, size,
         selected = next(i for i, line in enumerate(rows) if "Mod 099" in line.text)
         return selected, screen.results.region, screen.batch_actions.region, screen.keys.region
 
-    async def exercise():
-        async with shell.run_test(size=size) as pilot:
-            await shell.push_screen(screen)
-            await pilot.press("end")
-            before = geometry()
-            for count in (1, 0):
-                await pilot.press("space")
-                assert f"{count} marked" in str(screen.results.border_title)
-                assert geometry() == before
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=size) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("end")
+        before = geometry()
+        for count in (1, 0):
+            await pilot.press("space")
+            assert f"{count} marked" in str(screen.results.border_title)
+            assert geometry() == before
 
 
 @pytest.mark.parametrize("icons", ["nerd", "minimal"])
-def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, icons):
+async def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, icons):
     from PyPoE.tui.readout import Readout
     from PyPoE.tui.review import ReviewScreen
 
@@ -1049,27 +983,26 @@ def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(shell, i
     review = Review.read(comparison(shell.session.reports))
     screen = ReviewScreen(review, 0, history=True)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
-            for symbol, expected in [("[ ]", {review.changes[1]}), ("[x]", set())]:
-                y, line = next(
-                    (y, row.text)
-                    for y, row in enumerate(screen._compositor.render_strips())
-                    if "Mod 001" in row.text
-                )
-                await pilot.click(offset=(line.index(symbol), y))
-                assert shell.screen is screen and screen.chosen == expected
-            await pilot.click(offset=(line.index("Mod 001"), y))
-            await shell.workers.wait_for_complete()
-            await pilot.pause()
-            assert isinstance(shell.screen, Readout) and "+new 1" in shell.screen.data
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        for symbol, expected in [("[ ]", {review.changes[1]}), ("[x]", set())]:
+            y, line = next(
+                (y, row.text)
+                for y, row in enumerate(screen._compositor.render_strips())
+                if "Mod 001" in row.text
+            )
+            await pilot.click(offset=(line.index(symbol), y))
+            assert shell.screen is screen and screen.chosen == expected
+        await pilot.click(offset=(line.index("Mod 001"), y))
+        await shell.workers.wait_for_complete()
+        await pilot.pause()
+        assert isinstance(shell.screen, Readout) and "+new 1" in shell.screen.data
 
 
-def test_comparison_source_picker_preserves_other_choices_and_session_default(shell, tmp_path):
+async def test_comparison_source_picker_preserves_other_choices_and_session_default(
+    shell, tmp_path
+):
     from PyPoE.tui.controls import Confirm
     from PyPoE.tui.wiki_library import WikiCopies
     from PyPoE.tui.wiki_updates import WikiTask
@@ -1079,34 +1012,31 @@ def test_comparison_source_picker_preserves_other_choices_and_session_default(sh
     saved = wiki_copy(session)
     form = WikiTask(session.source, "gem", export=False, create=False)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(form)
-            form.set_folder(tmp_path / "custom")
-            await pilot.press("home", "enter")
-            copies = shell.screen
-            assert isinstance(copies, WikiCopies) and copies.for_comparison
-            assert copies.actions.highlighted_option is copies.actions.get_option("live")
-            await pilot.press("escape")
-            assert form.actions.highlighted_option is form.actions.get_option("copies")
-            assert form.live and not shell.write_task
-            await pilot.press("enter", "home", "enter")
-            assert shell.screen is form and form.snapshot == saved and not session.wiki_copy
-            assert not form.live and not form.create and form.output == tmp_path / "custom"
-            assert "--offline" in form.request().argv
-            assert not {"seed", "discovery"}.intersection(o.id for o in form.actions.options)
-            await pilot.press("home", "enter")
-            assert "Current" in str(shell.screen.actions.highlighted_option.prompt)
-            await pilot.press(*"live", "enter")
-            assert shell.screen is form and form.live and not form.snapshot
-            assert not form.create and form.output == tmp_path / "custom"
-            await pilot.press("enter")
-            assert isinstance(shell.screen, Confirm) and not shell.write_task
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(form)
+        form.set_folder(tmp_path / "custom")
+        await pilot.press("home", "enter")
+        copies = shell.screen
+        assert isinstance(copies, WikiCopies) and copies.for_comparison
+        assert copies.actions.highlighted_option is copies.actions.get_option("live")
+        await pilot.press("escape")
+        assert form.actions.highlighted_option is form.actions.get_option("copies")
+        assert form.live and not shell.write_task
+        await pilot.press("enter", "home", "enter")
+        assert shell.screen is form and form.snapshot == saved and not session.wiki_copy
+        assert not form.live and not form.create and form.output == tmp_path / "custom"
+        assert "--offline" in form.request().argv
+        assert not {"seed", "discovery"}.intersection(o.id for o in form.actions.options)
+        await pilot.press("home", "enter")
+        assert "Current" in str(shell.screen.actions.highlighted_option.prompt)
+        await pilot.press(*"live", "enter")
+        assert shell.screen is form and form.live and not form.snapshot
+        assert not form.create and form.output == tmp_path / "custom"
+        await pilot.press("enter")
+        assert isinstance(shell.screen, Confirm) and not shell.write_task
 
 
-def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(shell):
+async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(shell):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
@@ -1138,25 +1068,22 @@ def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
     plan.write_text("".join(json.dumps(row) + "\n" for row in rows))
     screen = ReviewScreen(Review.read(folder), 0, preview=job)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.press("space", "down", "space", "tab")
-            assert "artwork" not in [o.id for o in screen.batch_actions.options]
-            assert action_label(screen.batch_actions) == "Publish 1 article and upload 1 PNG…"
-            await pilot.press("enter")
-            dialog = shell.screen
-            assert isinstance(dialog, PublishBatch) and dialog.actions.highlighted == 0
-            visible = "\n".join(line.text for line in dialog._compositor.render_strips())
-            assert visible.count("Town.png") == 1 and "Mod 000" in visible and "Mod 001" in visible
-            await pilot.press("enter")
-            assert (
-                shell.screen is screen
-                and len(screen.chosen) == 2
-                and not list(folder.glob("reviewed*"))
-            )
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("space", "down", "space", "tab")
+        assert "artwork" not in [o.id for o in screen.batch_actions.options]
+        assert action_label(screen.batch_actions) == "Publish 1 article and upload 1 PNG…"
+        await pilot.press("enter")
+        dialog = shell.screen
+        assert isinstance(dialog, PublishBatch) and dialog.actions.highlighted == 0
+        visible = "\n".join(line.text for line in dialog._compositor.render_strips())
+        assert visible.count("Town.png") == 1 and "Mod 000" in visible and "Mod 001" in visible
+        await pilot.press("enter")
+        assert (
+            shell.screen is screen
+            and len(screen.chosen) == 2
+            and not list(folder.glob("reviewed*"))
+        )
 
 
 def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path):
@@ -1194,7 +1121,7 @@ def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path):
     }
 
 
-def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
+async def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.release.selection import Upload
 
@@ -1218,22 +1145,19 @@ def test_partial_publication_refreshes_shared_icon_group(shell, tmp_path):
         replace(second, status="Unverified", outcome="Check the page."),
     ]
 
-    async def exercise():
-        async with shell.run_test(size=(120, 36)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
-            assert "Shared icon" in screen.artwork_label(second)
-            screen.apply_publication([first, second], results)
-            await pilot.pause()
-            assert screen.remaining == [second]
-            assert screen.shared == {}
-            assert "Shared icon" not in screen.artwork_label(second)
-            assert "1 PNG to upload" in screen.artwork_label(second)
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(120, 36)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        assert "Shared icon" in screen.artwork_label(second)
+        screen.apply_publication([first, second], results)
+        await pilot.pause()
+        assert screen.remaining == [second]
+        assert screen.shared == {}
+        assert "Shared icon" not in screen.artwork_label(second)
+        assert "1 PNG to upload" in screen.artwork_label(second)
 
 
-def review_view(
+async def review_view(
     shell,
     tmp_path,
     check,
@@ -1260,17 +1184,14 @@ def review_view(
         outcomes=rows,
     )
 
-    async def exercise():
-        async with shell.run_test(size=(120, 36)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.pause()
-            await check(pilot, screen)
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(120, 36)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        await check(pilot, screen)
 
 
 @pytest.mark.parametrize("status", ["Saved with errors", "Failed"])
-def test_outcome_detail_keeps_error_glyph_and_color(shell, tmp_path, status):
+async def test_outcome_detail_keeps_error_glyph_and_color(shell, tmp_path, status):
     from textual.color import Color
 
     from PyPoE.tui.chrome import semantic_color
@@ -1286,17 +1207,17 @@ def test_outcome_detail_keeps_error_glyph_and_color(shell, tmp_path, status):
         view = detail.heading_bar.query_one(".view")
         assert view.styles.color == Color.parse(semantic_color("error"))
 
-    review_view(shell, tmp_path, check, status=status)
+    await review_view(shell, tmp_path, check, status=status)
 
 
 @pytest.mark.parametrize("status", ["Failed", "Saved with errors"])
-def test_outcome_detail_shows_when_stderr_is_empty(shell, tmp_path, status):
+async def test_outcome_detail_shows_when_stderr_is_empty(shell, tmp_path, status):
     from textual.widgets import Static
 
     async def check(pilot, screen):
         assert screen.query_one("#warning", Static).content == "Saved revision 102."
 
-    review_view(
+    await review_view(
         shell,
         tmp_path,
         check,
@@ -1306,11 +1227,11 @@ def test_outcome_detail_shows_when_stderr_is_empty(shell, tmp_path, status):
     )
 
 
-def test_empty_stderr_without_outcome_issue_has_no_warning(shell, tmp_path):
+async def test_empty_stderr_without_outcome_issue_has_no_warning(shell, tmp_path):
     async def check(pilot, screen):
         assert not list(screen.query("#warning"))
 
-    review_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
+    await review_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
 
 
 @pytest.mark.parametrize(
@@ -1327,7 +1248,7 @@ def test_empty_stderr_without_outcome_issue_has_no_warning(shell, tmp_path):
         (None, 1, "CLI failed.", (), True, None),
     ],
 )
-def test_warning_priority(
+async def test_warning_priority(
     shell, tmp_path, status, exit_code, error, errors, with_problems, expected
 ):
     from textual.widgets import Static
@@ -1338,7 +1259,7 @@ def test_warning_priority(
         else:
             assert screen.query_one("#warning", Static).content == expected
 
-    review_view(
+    await review_view(
         shell,
         tmp_path,
         check,
@@ -1350,7 +1271,7 @@ def test_warning_priority(
     )
 
 
-def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(shell):
+async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(shell):
     from PyPoE.cli import contract
     from PyPoE.tui.publish import PublishBatch, SharedIconPicker
     from PyPoE.tui.review import ReviewScreen
@@ -1395,35 +1316,32 @@ def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(shell
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, preview=job)
 
-    async def exercise():
-        async with shell.run_test(size=(102, 30)) as pilot:
-            await shell.push_screen(screen)
-            await pilot.press("space", "tab", "enter")
-            assert isinstance(shell.screen, PublishBatch)
-            assert [d.title for d in shell.screen.changes] == ["Strawberry"]
-            await pilot.press("escape")
-            screen.results.focus()
-            await pilot.press("down", "space", "tab", "enter")
-            picker = shell.screen
-            assert isinstance(picker, SharedIconPicker) and "2 marked" in str(picker.status.content)
-            await pilot.press("down", "enter")
-            dialog = shell.screen
-            assert isinstance(dialog, PublishBatch) and dialog.files == [
-                "Strawberry inventory icon.png"
-            ]
-            assert dialog.actions.highlighted == 0 and not dialog.artwork_only
-            assert "Potato · inventory_icon = Strawberry" in "\n".join(
-                s.text for s in dialog._compositor.render_strips()
-            )
-            await pilot.press("escape", "enter")
-            picker = shell.screen
-            borders = picker.actions.region, picker.custom.region
-            await pilot.press(*"Vault Key")
-            assert borders == (picker.actions.region, picker.custom.region)
-            await pilot.press("enter")
-            assert shell.screen.files == ["Vault Key inventory icon.png"]
-            await pilot.press("escape")
-            assert shell.screen is screen and screen.chosen == set(review.changes)
-            assert not list(folder.glob("approval*"))
-
-    asyncio.run(exercise())
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.press("space", "tab", "enter")
+        assert isinstance(shell.screen, PublishBatch)
+        assert [d.title for d in shell.screen.changes] == ["Strawberry"]
+        await pilot.press("escape")
+        screen.results.focus()
+        await pilot.press("down", "space", "tab", "enter")
+        picker = shell.screen
+        assert isinstance(picker, SharedIconPicker) and "2 marked" in str(picker.status.content)
+        await pilot.press("down", "enter")
+        dialog = shell.screen
+        assert isinstance(dialog, PublishBatch) and dialog.files == [
+            "Strawberry inventory icon.png"
+        ]
+        assert dialog.actions.highlighted == 0 and not dialog.artwork_only
+        assert "Potato · inventory_icon = Strawberry" in "\n".join(
+            s.text for s in dialog._compositor.render_strips()
+        )
+        await pilot.press("escape", "enter")
+        picker = shell.screen
+        borders = picker.actions.region, picker.custom.region
+        await pilot.press(*"Vault Key")
+        assert borders == (picker.actions.region, picker.custom.region)
+        await pilot.press("enter")
+        assert shell.screen.files == ["Vault Key inventory icon.png"]
+        await pilot.press("escape")
+        assert shell.screen is screen and screen.chosen == set(review.changes)
+        assert not list(folder.glob("approval*"))

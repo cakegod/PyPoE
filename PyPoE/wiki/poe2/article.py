@@ -1,10 +1,12 @@
 """Merge generated template arguments without reserializing an editor's article."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 
-from mwparserfromhell import parse
+from mwparserfromhell import parse, parser
 from mwparserfromhell.nodes import Template
 from mwparserfromhell.nodes.extras import Parameter
+from mwparserfromhell.parser import tokens
 from mwparserfromhell.wikicode import Wikicode
 
 
@@ -95,3 +97,76 @@ def replace_value(param: Parameter, value: str) -> None:
 
 def article_fields(text: str) -> dict[str, str]:
     return ArticleTemplate.read(text).fields
+
+
+def _named_fields(text: str, name: str, generated: bool) -> dict[str, str] | None:
+    """Project a leading infobox using the same tokenizer as the editable tree.
+
+    Most parameters are one literal token. Build only structured values, leave
+    article prose alone and fall back for any non-standard template or key.
+    """
+    if not parser.use_c or parser.CTokenizer is None or not text.startswith("{{" + name):
+        return None
+    stream = parser.CTokenizer().tokenize(text)
+    if len(stream) < 3 or type(stream[0]) is not tokens.TemplateOpen:
+        return None
+    values = {}
+    depth = 0
+    key = ""
+    start = end = 0
+    for i, token in enumerate(stream):
+        kind = type(token)
+        if kind is tokens.TemplateOpen:
+            # A second match even inside another template is ambiguous.
+            if (
+                i + 2 >= len(stream)
+                or type(stream[i + 1]) is not tokens.Text
+                or type(stream[i + 2]) not in (tokens.TemplateParamSeparator, tokens.TemplateClose)
+            ):
+                return None
+            title = stream[i + 1]["text"].strip().replace("_", " ")
+            title = title[:1].upper() + title[1:]
+            if (title in (name, f"Template:{name}")) != (i == 0):
+                return None
+            depth += 1
+        elif not end and kind in (tokens.TemplateParamSeparator, tokens.TemplateClose):
+            if depth == 1:
+                if key:
+                    value = stream[start:i]
+                    if len(value) == 1 and type(value[0]) is tokens.Text:
+                        values[key] = value[0]["text"].strip()
+                    else:
+                        values[key] = str(parser.Builder().build(value)).strip()
+                if kind is tokens.TemplateClose:
+                    end = i + 1
+                else:
+                    if (
+                        i + 2 >= len(stream)
+                        or type(stream[i + 1]) is not tokens.Text
+                        or type(stream[i + 2]) is not tokens.TemplateParamEquals
+                    ):
+                        return None
+                    key = stream[i + 1]["text"].strip()
+                    if not key or key in values:
+                        return None
+                    start = i + 3
+            if kind is tokens.TemplateClose:
+                depth -= 1
+    if not end or (
+        generated and any(type(t) is not tokens.Text or t["text"].strip() for t in stream[end:])
+    ):
+        return None
+    return values
+
+
+@lru_cache(maxsize=8192)
+def _comparison_fields(text: str, name: str, generated: bool) -> dict[str, str]:
+    if (values := _named_fields(text, name, generated)) is not None:
+        return values
+    read = ArticleTemplate.generated if generated else ArticleTemplate.read
+    return read(text, name).fields
+
+
+def comparison_fields(text: str, name: str = "Item", *, generated: bool = False) -> dict[str, str]:
+    """Share only exact-text read results. Editors always get a fresh tree."""
+    return _comparison_fields(text, name, generated).copy()

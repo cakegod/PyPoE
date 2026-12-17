@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from PyPoE.export.catalog import ARTICLE_TOPICS
 from PyPoE.wiki.api import WikiAPI, _batches
 from PyPoE.wiki.game_id import data_title
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
 from PyPoE.wiki.poe2.site.tags import tag_rows
 from PyPoE.wiki.release.contracts import family_for
@@ -147,7 +147,7 @@ def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
         ):
             continue
         try:
-            fields = ArticleTemplate.read(page.text, "Skill").fields
+            fields = comparison_fields(page.text, "Skill")
         except ValueError:
             continue
         if (
@@ -192,7 +192,7 @@ def dependency_issues(api: WikiAPI, changes: list[Change]) -> dict[str, str]:
         elif topic != "items" and not (topic == "mods" and change.base.missing):
             continue
         template = family_for(api.site.game, topic).template
-        fields = ArticleTemplate.read(change.text, template).fields
+        fields = comparison_fields(change.text, template)
         if topic == "mods" and change.base.missing:
             creating[title] = fields["id"]
         if template == "Item":

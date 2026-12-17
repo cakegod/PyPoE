@@ -9,7 +9,7 @@ from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.numeric import item_update
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from PyPoE.wiki.poe2.article import ArticleTemplate, comparison_fields
 from PyPoE.wiki.release.contracts import FAMILIES
 from PyPoE.wiki.release.tooltips import TOOLTIPS
 
@@ -65,7 +65,7 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     """
     article = ArticleTemplate.read(page.text)
     before = article.fields
-    after = ArticleTemplate.generated(source.text).fields
+    after = comparison_fields(source.text, generated=True)
     released = before.get("release_version", "")
     removed = before.get("removal_version", "")
     if not all(re.fullmatch(r"[0-9]{1,4}(?:\.[0-9]{1,4}){2}", v) for v in (released, removed)):

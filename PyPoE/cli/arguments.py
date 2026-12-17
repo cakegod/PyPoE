@@ -1,4 +1,13 @@
-"""Shared command-line conventions for PyPoE."""
+"""Shared command-line conventions for PyPoE.
+
+Supported Python range: CPython 3.11-3.15 (the CI matrix). argparse has no
+public hooks for the custom usage grouping, duplicate-option detection,
+negative-number lookahead, hidden-flag checks or completion metadata used
+below, so CommandParser checks the required private hooks when it is created.
+A different argparse implementation fails there with a clear RuntimeError.
+"""
+
+from __future__ import annotations
 
 import argparse
 import codecs
@@ -22,8 +31,49 @@ from PyPoE.support.diagnostics import console
 _seen_options: ContextVar[set[str] | None] = ContextVar("seen_options", default=None)
 
 
+# argparse's default negative-number pattern, kept locally instead of reading
+# the private parser attribute during option validation.
+_NEGATIVE_NUMBER = re.compile(r"^-\d+$|^-\d*\.\d+$")
+
+
 class UsageError(ValueError):
     """The operands or options conflict, before any work can begin."""
+
+
+def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
+    """Fail clearly when a different argparse lacks hooks used by this module."""
+    missing = [
+        f"ArgumentParser.{name}"
+        for name in (
+            "_actions",
+            "_action_groups",
+            "_option_string_actions",
+            "_optionals",
+            "_positionals",
+        )
+        if not hasattr(parser, name)
+    ]
+    for name, attributes in (
+        ("_ActionsContainer", ()),
+        ("_SubParsersAction", ("_get_subactions",)),
+        ("_AppendAction", ()),
+    ):
+        cls = getattr(argparse, name, None)
+        if cls is None:
+            missing.append(f"argparse.{name}")
+        else:
+            missing.extend(
+                f"argparse.{name}.{attribute}"
+                for attribute in attributes
+                if not hasattr(cls, attribute)
+            )
+    if not hasattr(argparse.HelpFormatter, "_format_args"):
+        missing.append("HelpFormatter._format_args")
+    if missing:
+        raise RuntimeError(
+            "Unsupported argparse implementation for PyPoE CLI "
+            "(supported: CPython 3.11-3.15): missing " + ", ".join(missing)
+        )
 
 
 def add_flag(parser: argparse._ActionsContainer, name: str, help_text: str) -> None:
@@ -263,7 +313,7 @@ class CommandParser(argparse.ArgumentParser):
         description: str | None = None,
         epilog: str | None = None,
         color: bool = True,
-        configure: Callable[["CommandParser"], None] | None = None,
+        configure: Callable[[CommandParser], None] | None = None,
     ) -> None:
         super().__init__(
             prog=prog,
@@ -274,6 +324,7 @@ class CommandParser(argparse.ArgumentParser):
             formatter_class=HelpFormatter,
             add_help=False,
         )
+        _require_argparse_hooks(self)
         # Python 3.14+ propagates this option to each subparser.
         if sys.version_info >= (3, 14):
             self.color = color
@@ -393,7 +444,7 @@ class CommandParser(argparse.ArgumentParser):
             if not word.startswith("--"):
                 if self._commands and not word.startswith("-"):
                     break
-                if word.startswith("-") and not self._negative_number_matcher.match(word):
+                if word.startswith("-") and not _NEGATIVE_NUMBER.match(word):
                     # In -qoFILE, q is a switch and FILE is a value. An unknown
                     # switch in -qwVALUE must not expose the rest of the token.
                     for char in word[1:]:
@@ -444,11 +495,11 @@ class CommandParser(argparse.ArgumentParser):
         return super().format_help()
 
     @property
-    def children(self) -> Mapping[str, "CommandParser"]:
+    def children(self) -> Mapping[str, CommandParser]:
         self._load()
         return self._commands.choices if self._commands else {}
 
-    def command_index(self) -> Iterable[tuple["CommandParser", str]]:
+    def command_index(self) -> Iterable[tuple[CommandParser, str]]:
         """Expose the CLI's actual routes and summaries without configuring leaf commands."""
 
         def summaries(parent: CommandParser) -> Iterable[tuple[CommandParser, str]]:
@@ -462,7 +513,7 @@ class CommandParser(argparse.ArgumentParser):
                         yield parent.children[name], titles[name]
 
         for resource, summary in summaries(self):
-            if "func" in resource._defaults:
+            if callable(resource.get_default("func")):
                 yield resource, summary
             yield from summaries(resource)
 

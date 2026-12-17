@@ -199,18 +199,20 @@ def test_pinned_item_release(client, tmp_path, game_build):
     assert len(emotions) == 26
     for title, description in emotions.items():
         intro, _, outcomes = description.partition("<br><br>")
-        assert intro and outcomes.startswith(("Ruby: ", "Any Jewel: ")), title
+        assert intro and outcomes.startswith(
+            ("Ruby Prefix: ", "Ruby Suffix: ", "Any Jewel Prefix: ", "Any Jewel Suffix: ")
+        ), title
         assert ("{{c|fractured|" in outcomes) == title.endswith("Contempt")
         assert "[" not in outcomes and "]" not in outcomes
     if game_build == "1.0.0.4.3":
-        assert "Ruby: (12-18)% increased Armour" in emotions["Diluted Liquid Ire"]
+        assert "Ruby Prefix: (12-18)% increased Armour" in emotions["Diluted Liquid Ire"]
         assert "Notable Passive Skills in Radius also grant" in emotions["Ancient Liquid Despair"]
         assert "25% reduced Effect of" in emotions["Ancient Potent Liquid Melancholy"]
-        assert "Diamond: +1% to" in emotions["Concentrated Liquid Isolation"]
+        assert "Diamond Suffix: +1% to" in emotions["Concentrated Liquid Isolation"]
         fear = emotions["Concentrated Liquid Fear"]
         assert fear.count("(12-18)% increased Critical Damage Bonus") == 3
-        assert "Diamond:" not in fear and "Any Jewel:" not in fear
-        assert "<br>OR: {{c|fractured|" in emotions["Potent Liquid Contempt"]
+        assert "Diamond" not in fear and "Any Jewel" not in fear
+        assert "<br>OR Suffix: {{c|fractured|" in emotions["Potent Liquid Contempt"]
     rings = [p for p in pages if p.title.startswith("Two-Stone Ring (")]
     assert len(rings) == 3 and all(p.match_only for p in rings)
     ring = items["Two-Stone Ring (Fire and Cold)"]

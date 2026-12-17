@@ -423,7 +423,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         lines = []
         for jewel, pair in choices.items():
             heading = jewel
-            for mod in pair:
+            for slot, mod in zip(("Prefix", "Suffix"), pair, strict=True):
                 if mod is None:
                     continue
                 stats = self._get_stats(
@@ -447,7 +447,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 text = parser.strip_keywords(text)
                 if fractured:
                     text = "{{c|fractured|" + text + "}}"
-                lines.append(f"{label(heading)}: {text}")
+                # Contempt mentions the opposite affix in its effect. Use the
+                # outcome slot itself, including when the first slot is empty.
+                affix = label("UnifiedCraftingCategory" + slot)
+                lines.append(f"{label(heading)} {affix}: {text}")
                 heading = "LiquidEmotionAllGemsEitherMod"
         if not lines:
             raise ValueError("no jewel modifiers")

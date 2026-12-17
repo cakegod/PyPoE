@@ -593,6 +593,8 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(item_co
         "LiquidEmotionInt": "Sapphire",
         "LiquidEmotionDex": "Emerald",
         "LiquidEmotionAllGemsEitherMod": "OR",
+        "UnifiedCraftingCategoryPrefix": "Prefix",
+        "UnifiedCraftingCategorySuffix": "Suffix",
         "ModStatJewelAddToNotable": "Notables grant {0}",
     }
     context.rr.add("ClientStrings.dat64", *({"Id": k, "Text": v} for k, v in labels.items()))
@@ -608,8 +610,8 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(item_co
     [page] = source.by_rowid(args)
     assert not page.hold
     expected = "<br>".join(
-        jewel + ": {{c|fractured|Notables grant (12-18)% increased Armour}}"
-        "<br>OR: {{c|fractured|+1% to Fire Resistance}}"
+        jewel + " Prefix: {{c|fractured|Notables grant (12-18)% increased Armour}}"
+        "<br>OR Suffix: {{c|fractured|+1% to Fire Resistance}}"
         for jewel in jewels
     )
     assert article_fields(page.text)["description"] == "Intro<br><br>" + expected

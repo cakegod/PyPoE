@@ -209,22 +209,31 @@ def _render(context, art):
     return buf.getvalue(), image.size
 
 
-def _compare_png(api, url, remote, data):
-    # File digests also cover compression and metadata, not just the artwork.
-    if not url:
-        raise ValueError("Wiki image URL unavailable")
-    raw = api.image_bytes(url, remote)
+def pixel_change(data: bytes, raw: bytes) -> str:
+    """Classify visible RGBA differences without a tolerance for small changes."""
     with (
         Image.open(BytesIO(raw), formats=["PNG"]) as wiki,
         Image.open(BytesIO(data), formats=["PNG"]) as client,
     ):
-        if getattr(wiki, "is_animated", False) or wiki.width * wiki.height > 8_388_608:
+        if any(
+            getattr(im, "is_animated", False) or im.width * im.height > 8_388_608
+            for im in (wiki, client)
+        ):
             raise ValueError("Cannot compare an animated or oversized image")
-        matches = (
-            wiki.size == client.size
-            and wiki.convert("RGBA").tobytes() == client.convert("RGBA").tobytes()
-        )
-        return matches, raw
+        if wiki.size != client.size:
+            return "size"
+        a, b = wiki.convert("RGBA"), client.convert("RGBA")
+        if a.tobytes() == b.tobytes():
+            return ""
+        x, y = a.getchannel("A"), b.getchannel("A")
+        hidden = [255] + [0] * 255
+        mask = x.point(hidden)
+        if x.tobytes() != y.tobytes():
+            return "opacity" if mask.tobytes() == y.point(hidden).tobytes() else "outline"
+        # Palette PNGs often assign arbitrary RGB to fully transparent pixels.
+        a.paste((0, 0, 0, 0), mask=mask)
+        b.paste((0, 0, 0, 0), mask=mask)
+        return "color" if a.tobytes() != b.tobytes() else ""
 
 
 def _stage(
@@ -352,15 +361,19 @@ def _stage(
             status = "missing" if remote is None else "identical"
             if remote and remote != sha1:
                 try:
-                    matches, original = _compare_png(api, urls.get(name), remote, data)
+                    if not (url := urls.get(name)):
+                        raise ValueError("Wiki image URL unavailable")
+                    original = api.image_bytes(url, remote)
+                    difference = pixel_change(data, original)
                 except (OSError, ValueError, Image.DecompressionBombError) as exc:
                     # The files differ. A failed pixel check proves neither a match
                     # nor a visual change and cannot authorize replacing the file.
                     status = "different"
                     row["error"] = f"Pixels not compared: {exc}"
                 else:
-                    status = "pixel_match" if matches else "pixel_mismatch"
-                    if not matches:
+                    status = "pixel_mismatch" if difference else "pixel_match"
+                    if difference:
+                        row["pixel_change"] = difference
                         originals = folder / "wiki" / "images"
                         originals.mkdir(parents=True, exist_ok=True)
                         (originals / name).write_bytes(original)

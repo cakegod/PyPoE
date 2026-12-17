@@ -11,6 +11,7 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.artwork import check_uploads, read_image, stage_assets
 from PyPoE.wiki.assets import Artwork
+from PyPoE.wiki.release.diagnostics import IMAGE_CHANGES
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
 from PyPoE.wiki.release.shared_icons import icon_filename, link_icon
@@ -19,7 +20,12 @@ from PyPoE.wiki.release.writer import ReleaseWriter
 
 def note_difference(log: ReleaseLog, row: dict, *, saved: bool = False) -> None:
     if row["status"] == "pixel_mismatch":
-        reason = "The wiki and client artwork have different pixels or dimensions."
+        reason = IMAGE_CHANGES.get(row.get("pixel_change", ""), "Pixels or dimensions differ")
+        reason = (
+            "Pixels differ · "
+            + reason
+            + ". Compare the wiki and client images before replacing the file."
+        )
     else:
         reason = "The wiki and client files have different hashes. " + (
             row.get("error") or "Pixels could not be verified."
@@ -30,6 +36,7 @@ def note_difference(log: ReleaseLog, row: dict, *, saved: bool = False) -> None:
         "File:" + row["name"],
         ("Saved artwork check · " if saved else "") + reason,
         reason_code=row["status"],
+        pixel_change=row.get("pixel_change", ""),
     )
 
 
@@ -266,6 +273,9 @@ class ReleaseArtwork:
         for row in plan["files"]:
             name = row["name"]
             title = "File:" + name
+            if row["status"] in {"pixel_mismatch", "different"}:
+                note_difference(log, row)
+                continue
             if row["status"] != "missing":
                 log.note(
                     "artwork",
@@ -275,12 +285,7 @@ class ReleaseArtwork:
                     if row["status"] in {"identical", "pixel_match"}
                     else "review",
                     title,
-                    row.get("error")
-                    or (
-                        "The client and wiki images have different pixels or dimensions."
-                        if row["status"] == "pixel_mismatch"
-                        else row["status"]
-                    ),
+                    row.get("error") or row["status"],
                 )
                 continue
             if match := existing.get(row["sha1"]):

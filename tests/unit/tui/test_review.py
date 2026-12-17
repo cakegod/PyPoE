@@ -162,6 +162,10 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert "Client · " + name in visible()
         assert ("Wiki · " + name in visible()) == confirmed
         await pilot.press("escape")
+        assert action_label(screen.batch_actions, "images") == "Artwork (1)"
+        screen.switch("images")
+        await pilot.pause()
+        assert [row.title for row in screen.entries] == ["File:" + name]
         screen.switch("warnings")
         await pilot.pause()
         assert "Quest data" in visible()

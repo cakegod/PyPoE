@@ -1,8 +1,6 @@
 """Build PoE Wiki item infoboxes from PoE 1 records."""
 
 import math
-import os
-import posixpath
 import re
 import warnings
 from collections import OrderedDict
@@ -12,14 +10,13 @@ from typing import Protocol, runtime_checkable
 from PIL import Image
 from PIL.Image import Image as PILImage
 
-from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, joined_ids, name_of, positive, project, text_of
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon, resize_icon
+from PyPoE.wiki.images import SHADE_LUT, _shade_gem, decode_dds, flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, equipment, poe1_component
 from PyPoE.wiki.poe1 import GEM_CLASSES, parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
@@ -1024,25 +1021,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                     continue
             yield item
 
-    def _image_init(self, parsed_args: BuilderOptions) -> None:
-        super()._image_init(parsed_args)
-        if not parsed_args.store_images:
-            return
-
-        def process(img: PILImage) -> PILImage:
-            img = img.crop((0, 0, 78, 78))
-            return img
-
-        for file_path in GEM_OVERLAYS.values():
-            file_name = posixpath.basename(file_path)
-            ico = os.path.join(self._img_path, file_name)
-            self._write_dds(
-                data=self.file_system.get_file(file_path),
-                out_path=ico,
-                parsed_args=parsed_args,
-                process=process,
-            )
-
     def _get_icon_process(
         self, infobox: MutableMapping[str, object], base_item_type: Row
     ) -> Callable[[PILImage], PILImage] | None:
@@ -1056,8 +1034,6 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             return None
 
         def overlay(path: str) -> PILImage:
-            filename = posixpath.basename(path).replace(".dds", ".png")
-            with Image.open(os.path.join(self._img_path, filename)) as image:
-                return image.copy()
+            return decode_dds(self.file_system.dds(path)).convert("RGBA")
 
         return lambda image: gem_icon(image, comp, attr.abbr_lower, style, overlay)

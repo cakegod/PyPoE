@@ -174,7 +174,7 @@ def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, engl
     source.lang = Language("French")
     item = item_data.rr[source.table_name][0]
     art = {"DDSFile": "icon.dds", "Composition": None}
-    item.update(Name="Sceptre:Étoilé", ItemVisualIdentity=art, ItemVisualIdentityKey=art)
+    item.update(Name="Sceptre:Étoilé", ItemVisualIdentity=art)
     source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
     source._titles = ItemTitles(suffixes={}, pages={"English": {item["Id"]: "Star:Staff"}})
     (tmp_path / "icon.dds").write_bytes(b"fixture")

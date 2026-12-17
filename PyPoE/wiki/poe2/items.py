@@ -10,9 +10,7 @@ from PIL.Image import Image
 
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
-from PyPoE.game.formats.it import ITFile
 from PyPoE.game.formats.translations import collect_partial_inputs
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.support.diagnostics import Msg, console
@@ -46,6 +44,7 @@ from PyPoE.wiki.poe2.item_constants import (
     WEAPON_CLASSES,
 )
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
+from PyPoE.wiki.selection import ItemSchema
 
 
 def _visible_items(items, exclusions, *, exclude_gems: bool, inventory: bool = False):
@@ -127,15 +126,16 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
 
 
 class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
-    _CLASS_KEY = "ItemClass"
+    _IGNORE_DROP_LEVEL_CLASSES = IGNORE_DROP_LEVEL_CLASSES
 
+    schema = ItemSchema(2, "ItemClass", "FlavourText", "Implicit_Mods", "ItemVisualIdentity")
+    _keywords = staticmethod(parser.process_keywords)
     _titles = TITLES
     _exclusions = EXCLUSIONS
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._parsed_args = None
-        self._base_it_by_inherits: dict[str, ITFile] = {}
         # Keep gems out of bulk runs, but allow an explicitly requested gem's Item template.
         if getattr(kwargs.get("parsed_args"), "include_gems", False):
             self._exclusions = self._exclusions.allowing(GEM_CLASSES)
@@ -761,102 +761,21 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         "MiscMapItem": _conflict_name,
     }
 
-    def _load_base_it(self, inherits: str):
-        """Read one base .it file per run and reuse it for later items."""
-        cache = self._base_it_by_inherits
-        if inherits in cache:
-            return cache[inherits]
+    def _flavour_text(self, text: str) -> str:
+        return parser.parse_and_handle_description_tags(rr=self.rr, text=text)
 
-        base = ITFile(parent_or_file_system=self.file_system)
-        base.read(self.file_system.get_file(inherits + ".it"))
-        cache[inherits] = base
-        return base
-
-    def _definition(self, name: str, *, inherited: bool) -> ITFile | None:
-        """Only the item-specific file itself is optional, not its dependencies."""
-        try:
-            if inherited:
-                return self._load_base_it(name)
-            try:
-                raw = self.file_system.get_file(name + ".it")
-            except FileNotFoundError:
-                return None
-            definition = ITFile(parent_or_file_system=self.file_system)
-            definition.read(raw)
-            return definition
-        except MissingBundleError:
-            raise
-        except (OSError, KeyError, ParserError, UnicodeError) as exc:
-            if self.page_issues is None:
-                raise
-            self.page_issues.append(f"Incomplete item definition {name}.it: {exc}")
-            return None
-
-    def _process_base_item_type(self, base_item_type, infobox):
-        m_id = game_id(base_item_type)
-        class_id = game_id(base_item_type["ItemClass"])
-
-        infobox["rarity_id"] = "normal"
-
-        # BaseItemTypes.dat
-        infobox["name"] = base_item_type["Name"]
-        infobox["class_id"] = class_id
-        infobox["size_x"] = base_item_type["Width"]
-        infobox["size_y"] = base_item_type["Height"]
-        if base_item_type["FlavourText"]:
-            infobox["flavour_text"] = parser.parse_and_handle_description_tags(
-                rr=self.rr,
-                text=base_item_type["FlavourText"]["Text"],
-            )
-
-        if class_id not in IGNORE_DROP_LEVEL_CLASSES:
-            level = base_item_type["DropLevel"]
-            infobox["drop_level"] = level
-            if m_id in DROP_LEVEL_BY_ID and DROP_LEVEL_BY_ID[m_id] != level:
-                self._item_issue(
-                    f"Client drop level {level} conflicts with manual value {DROP_LEVEL_BY_ID[m_id]}"
-                )
-
-        base = self._definition(base_item_type["InheritsFrom"], inherited=True)
-        ot = self._definition(m_id, inherited=False)
-        if ot is None:
-            ot = base
-        elif base is not None:
-            ot.merge(base)
-
-        if ot is not None and "enable_rarity" in ot.get("Mods", {}):
-            infobox["drop_rarities_ids"] = ", ".join(ot["Mods"]["enable_rarity"])
-
-        tags = [game_id(t) for t in base_item_type["TagsKeys"]]
-        if ot is not None:
-            tags += list(ot.get("Base", {}).get("tag", []))
-        infobox["tags"] = ", ".join(tags)
-        infobox["metadata_id"] = m_id
-
-        description = ot.get("Stack", {}).get("function_text") if ot is not None else None
-        if description:
-            infobox["description"] = parser.process_keywords(
-                self.rr["ClientStrings.dat64"].index["Id"][description]["Text"]
-            )
-
-        help_text = ot.get("Base", {}).get("description_text") if ot is not None else None
-        if help_text:
-            infobox["help_text"] = parser.process_keywords(
-                "<br>".join(
-                    self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"].splitlines()
-                )
-            )
-
-        # Existence in Mods is not evidence that a specific belt rolls that tier.
-        # Do not silently add a charm roll or remove a wiki-maintained one.
-        implicits = [game_id(mod) for mod in base_item_type["Implicit_Mods"]]
-        if class_id == "Belt" and not any(
-            i.startswith("BeltImplicitCharmSlots") for i in implicits
+    def _process_base_item_type(self, item, fields):
+        definition = super()._process_base_item_type(item, fields)
+        level = fields.get("drop_level")
+        manual = DROP_LEVEL_BY_ID.get(fields["metadata_id"], level)
+        if level is not None and manual != level:
+            self._item_issue(f"Client drop level {level} conflicts with manual value {manual}")
+        # Only an explicit implicit proves which charm tier this belt rolls.
+        if fields["class_id"] == "Belt" and not any(
+            game_id(mod).startswith("BeltImplicitCharmSlots") for mod in item[self.schema.implicits]
         ):
             self._item_issue("No explicit charm-slot implicit on this belt in BaseItemTypes")
-        for i, mod in enumerate(implicits, 1):
-            infobox[f"implicit{i}"] = mod
-        return ot
+        return definition
 
     @cached_property
     def _choices(self):
@@ -1000,7 +919,7 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         return pages
 
     def _get_icon_process(self, base_item_type):
-        comp = base_item_type["ItemVisualIdentityKey"]["Composition"]
+        comp = base_item_type[self.schema.visual]["Composition"]
 
         def process(img: Image):
             if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:

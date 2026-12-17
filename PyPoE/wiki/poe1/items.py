@@ -15,7 +15,6 @@ from PIL.Image import Image as PILImage
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.it import ITFile
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki import item_fields
@@ -25,7 +24,7 @@ from PyPoE.wiki.images import SHADE_LUT, _shade_gem, flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, poe1_component
 from PyPoE.wiki.poe1 import GEM_CLASSES, parser
 from PyPoE.wiki.poe1.item_constants import EXCLUSIONS, TITLES
-from PyPoE.wiki.selection import Row
+from PyPoE.wiki.selection import ItemSchema, Row
 
 GEM_OVERLAYS = {
     constants.GEM_STYLES.TRARTHAN: "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
@@ -90,6 +89,10 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         "InstanceLocalItem",
     )
 
+    schema = ItemSchema(
+        1, "ItemClassesKey", "FlavourTextKey", "Implicit_ModsKeys", "ItemVisualIdentityKey"
+    )
+    _keywords = staticmethod(parser.process_keywords)
     _titles = TITLES
     _exclusions = EXCLUSIONS
 
@@ -1042,59 +1045,14 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
         "Tincture": _conflict_tincture,
     }
 
-    def _process_base_item_type(self, base_item_type, infobox):
-        m_id = game_id(base_item_type)
+    def _flavour_text(self, text: str) -> str:
+        return "<br>".join(self._format_description_tags(text).splitlines())
 
-        infobox["rarity_id"] = "normal"
-
-        # BaseItemTypes.dat
-        infobox["name"] = base_item_type["Name"]
-        infobox["class_id"] = game_id(base_item_type["ItemClassesKey"])
-        infobox["size_x"] = base_item_type["Width"]
-        infobox["size_y"] = base_item_type["Height"]
-        if base_item_type["FlavourTextKey"]:
-            infobox["flavour_text"] = "<br>".join(
-                self._format_description_tags(base_item_type["FlavourTextKey"]["Text"]).splitlines()
-            )
-
-        if game_id(base_item_type["ItemClassesKey"]) not in self._IGNORE_DROP_LEVEL_CLASSES:
-            infobox["drop_level"] = base_item_type["DropLevel"]
-
-        base_ot = ITFile(parent_or_file_system=self.file_system)
-        base_ot.read(self.file_system.get_file(base_item_type["InheritsFrom"] + ".it"))
-        try:
-            ot = self.it[m_id + ".it"]
-        except FileNotFoundError:
-            # If we couldn't find an ot for the specific item, use the base ot.
-            ot = base_ot
-        else:
-            # If we did find an ot for the specific item, use it and add things from the base to it.
-            ot.merge(base_ot)
-
-        if "enable_rarity" in ot["Mods"]:
-            infobox["drop_rarities_ids"] = ", ".join(ot["Mods"]["enable_rarity"])
-
-        tags = [game_id(t) for t in base_item_type["TagsKeys"]]
-        infobox["tags"] = ", ".join(tags + list(ot["Base"]["tag"]))
-        infobox["metadata_id"] = m_id
-
-        description = ot["Stack"].get("function_text")
-        if description:
-            infobox["description"] = self.rr["ClientStrings.dat64"].index["Id"][description]["Text"]
-
-        help_text = ot["Base"].get("description_text")
-        if help_text:
-            infobox["help_text"] = parser.process_keywords(
-                "<br>".join(
-                    self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"].splitlines()
-                )
-            )
-
-        for i, mod in enumerate(base_item_type["Implicit_ModsKeys"]):
-            infobox["implicit%s" % (i + 1)] = game_id(mod)
-
-        for i, mod in enumerate(base_item_type["TalismanEnchants"]):
-            infobox["enchantment%s" % (i + 1)] = game_id(mod)
+    def _process_base_item_type(self, item, fields):
+        definition = super()._process_base_item_type(item, fields)
+        for i, mod in enumerate(item["TalismanEnchants"], 1):
+            fields[f"enchantment{i}"] = game_id(mod)
+        return definition
 
     def export(self, parsed_args: BuilderOptions, items: Sequence[Row], /) -> ExporterResult:
         self.parsed_args = parsed_args

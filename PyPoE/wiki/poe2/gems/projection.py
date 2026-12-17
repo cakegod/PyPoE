@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from PyPoE import __version__
 from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft
+from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.poe2 import GEM_STYLES
@@ -84,22 +84,22 @@ def check_gem_page(
         raise ValueError("Expected the compact gem format")
     if not arguments.get("name"):
         raise ValueError(f"Missing gem name for {metadata}")
-    effect = arguments.get("skill_id")
-    identity = arguments.get("metadata_id") or arguments.get("base_item_id")
+    key = ItemKey.from_fields(arguments)
+    effect = key.skill or None
     findings: list[dict[str, object]] = []
     if page.hold:
         findings.append({"severity": "review", "check": "draft_hold", "message": page.hold})
     if changed := missing_fields(packed, arguments):
         findings.append({"severity": "error", "check": "wikitext_round_trip", "fields": changed})
-    if identity != metadata or arguments.get("class_id") != cls:
-        findings.append({"severity": "error", "check": "wrong_identity", "actual": identity})
+    if key.metadata != metadata or arguments.get("class_id") != cls:
+        findings.append({"severity": "error", "check": "wrong_identity", "actual": key.metadata})
     variant_id = None
     internal = None
     decoded = None
     if cls in GEM_CLASSES:
         if effect is None:
             raise ValueError("Missing skill_id")
-        variant_id = arguments.get("gem_effect_id")
+        variant_id = key.variant
         if not variant_id or variant_id not in variants:
             raise ValueError(f"Unknown gem variant {variant_id!r} for {metadata}")
         gem, variant = variants[variant_id]

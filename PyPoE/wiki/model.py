@@ -92,14 +92,7 @@ class Record:
         item_key = None
         try:
             if self.kind in {"item", "gem"}:
-                ids = [fields[k] for k in ("metadata_id", "base_item_id") if k in fields]
-                if ids != [self.key]:
-                    raise ValueError(f"Item fields do not identify {self.key!r}")
-                item_key = ItemKey(
-                    self.key,
-                    str(fields.get("skill_id") or ""),
-                    str(fields.get("gem_effect_id") or ""),
-                )
+                item_key = ItemKey.from_export(fields, self.key)
             text = render.render(adapter.game, self.kind, fields, options.format)
         except (ValueError, LookupError, TypeError) as exc:
             pages.failures.append((title, f"{type(exc).__name__}: {exc}"))

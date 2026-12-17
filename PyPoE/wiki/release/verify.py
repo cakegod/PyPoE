@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 from PyPoE.export.catalog import ARTICLE_TOPICS
-from PyPoE.export.draft import item_identity
+from PyPoE.export.draft import ItemKey
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import SCRIPT_ERRORS, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
@@ -132,10 +132,11 @@ def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str
             family = family_for(api.site.game, topic)
             if field := family.cargo:
                 fields = ArticleTemplate.read(page.text, family.template).fields
-                if api.site.game == 1 and topic == "gems" and "base_item_id" in fields:
-                    field = "items.base_item_id"
-                key = field.split(".")[1]
-                identity = item_identity(fields) if family.template == "Item" else fields[key]
+                if family.template == "Item":
+                    item = ItemKey.from_fields(fields)
+                    field, identity = "items." + item.column, item.metadata
+                else:
+                    identity = fields[field.split(".")[1]]
                 if not identity:
                     raise ValueError("Missing identity for the Cargo check.")
                 tables[field][page.page_id] = (page.title, identity)

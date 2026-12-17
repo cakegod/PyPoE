@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 from PyPoE.export.context import DataContext
-from PyPoE.export.draft import item_identity
+from PyPoE.export.draft import ItemKey
 from PyPoE.game.constants.poe1 import GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import Artwork, by_id, decode_dds
@@ -48,7 +48,8 @@ def _gem(rr, item, skill):
 
 def item_art(context: DataContext, fields) -> Iterator[Artwork]:
     rr = context.rr
-    key = item_identity(fields)
+    parsed = ItemKey.from_fields(fields)
+    key = parsed.metadata
     item = by_id(rr, "BaseItemTypes", key)
     kind = game_id(item["ItemClassesKey"])
     if fields.get("rarity_id", "normal") != "normal" or fields.get("class_id") != kind:
@@ -63,9 +64,9 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
     name = item["Name"]
     identity = ""
     if kind in GEM_CLASSES:
-        skill = fields.get("skill_id")
+        skill = parsed.skill
         effect = _gem(rr, item, skill)
-        if bool(effect["Name"]) != ("base_item_id" in fields):
+        if bool(effect["Name"]) != (parsed.column == "base_item_id"):
             raise ValueError("The gem variant does not match the article")
         yield from skill_art(effect["GrantedEffect"], fields, name)
         name = effect["Name"] or name

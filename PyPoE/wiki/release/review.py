@@ -573,6 +573,16 @@ class Review:
             review.changes = [entry for entry, _ in review._records("plan.jsonl")]
         if mode in ("publish", "verify") and review.report:
             review._coverage()
+        if mode == "preview" and (
+            count := review.report.get("counts", {}).get("items", {}).get("historical")
+        ):
+            review.references.extend(
+                entry
+                for entry, _ in review._records("coverage.jsonl")
+                if entry.topic == "items" and entry.status == "historical"
+            )
+            if len(review.references) != count:
+                review.errors.append("Historical item checks do not match the report.")
         if (
             mode == "preview"
             and review.report.get("topics") == ["artwork"]

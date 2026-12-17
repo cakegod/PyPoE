@@ -15,11 +15,12 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.audit import discover, tasks
 from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.poe2.publishing.article_review import article_diff
+from PyPoE.wiki.poe2.publishing.article_review import UnavailableItem, article_diff
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE
 from PyPoE.wiki.poe2.site.tags import merge_tags
 from PyPoE.wiki.release.contracts import DATA_NAMESPACES, ItemIndex, Match, merge
 from PyPoE.wiki.release.dependencies import dependency_issues
+from PyPoE.wiki.release.history import check_retired_item
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.shared_icons import link_icon
@@ -202,6 +203,25 @@ def _compare(
         ):
             proposed = link_icon(proposed, icon)
     except ValueError as exc:
+        if (
+            isinstance(exc, UnavailableItem)
+            and not selection
+            and not fields
+            and not log.publish
+            and source.game == 2
+            and topic == "items"
+            and (history := check_retired_item(source, page, log.build))
+        ):
+            log.note(
+                topic,
+                "historical",
+                page.title,
+                history.reason,
+                revision=page.revision,
+                game_id=source.identity[1],
+                checked_fields=history.fields,
+            )
+            return None
         log.note(
             topic,
             "review",

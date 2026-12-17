@@ -1659,3 +1659,101 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
                 assert image.region.bottom < detail.content_text.region.y
             lines = shell.screen._compositor.render_strips()
             assert note in lines[detail.content_text.region.y].text
+
+
+@pytest.mark.parametrize("live", [False, True])
+async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(shell, tmp_path, live):
+    from PyPoE.cli.contract import release_preview
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.runner import Result
+
+    shell.session.offline = not live
+    copy = tmp_path / "pages.jsonl"
+    copy.write_text("first")
+    root = tmp_path / "work"
+    data = tmp_path / "game"
+    data.mkdir()
+
+    def task():
+        return release_preview(
+            "mod",
+            patch=BUILD,
+            data_dir=data,
+            state_dir=root,
+            snapshot=None if live else copy,
+            live=live,
+        )
+
+    sent = []
+
+    async def compare(argv, **kwargs):
+        sent.append(argv)
+        comparison(
+            root,
+            argv[argv.index("--run-id") + 1],
+            site=POE2.api,
+            game=2,
+            **({} if live else {"snapshot": str(copy)}),
+        )
+        return Result(0, b"", b"")
+
+    shell.runner = compare
+    async with shell.run_test(size=(110, 31)) as pilot:
+        first = await ReviewScreen.compare(shell, task())
+        screen = await ReviewScreen.compare(shell, task())
+        await shell.push_screen(screen)
+        await pilot.pause()
+        assert len(sent) == 1
+        assert first.review.directory == screen.review.directory
+        assert "0 requests" in str(screen.status.content)
+        assert "F5" in str(screen.status.content)
+        await pilot.press("0", "0", "1", "f5")
+        await pilot.pause()
+        if shell.write_task:
+            await shell.write_task
+        await pilot.pause()
+        assert len(sent) == 2
+        assert (
+            isinstance(shell.screen, ReviewScreen)
+            and shell.screen.review.directory != first.review.directory
+        )
+        assert shell.screen.search.value == "001"
+        if live:
+            (data / "manifest.json").write_text("new data")
+        else:
+            copy.write_text("new snapshot")
+        changed = await ReviewScreen.compare(shell, task())
+        assert len(sent) == 3
+        (changed.review.directory / "plan.jsonl").write_text("tampered")
+        await ReviewScreen.compare(shell, task())
+        assert len(sent) == 4
+
+
+def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechecks(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from PyPoE.cli.contract import release_preview
+    from PyPoE.tui.comparison_cache import ComparisonCache
+
+    cache = ComparisonCache()
+    request = release_preview(
+        "mod", patch=BUILD, data_dir=tmp_path, state_dir=tmp_path, live=True, login_reader=True
+    )
+    reader = SimpleNamespace(user="Me")
+    key = cache.key(request, reader)
+    assert key and key != cache.key(request, SimpleNamespace(user="Other"))
+    assert (
+        cache.key(replace(request, argv=(*request.argv, "--marks", "marks.json")), reader) is None
+    )
+    clock = [100]
+    monkeypatch.setattr("PyPoE.tui.comparison_cache.monotonic", lambda: clock[0])
+    review = Review.read(comparison(tmp_path, request.directory.name))
+    cache.remember(key, request, review, 0)
+    clock[0] += 299
+    assert cache.find(key)
+    clock[0] += 1
+    assert cache.find(key) is None
+    cache.remember(key, request, review, 2)
+    assert cache.find(key) is None

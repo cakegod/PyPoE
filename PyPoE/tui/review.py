@@ -20,6 +20,7 @@ from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, semantic_color
+from PyPoE.tui.comparison_cache import fresh_request
 from PyPoE.tui.controls import (
     Confirm,
     DiscardMarks,
@@ -230,6 +231,11 @@ class ReviewScreen(AppearanceScreen[None]):
                 )
                 + ". Reopening this report makes no requests.\n\n"
             )
+        if self.cached_age is not None:
+            network = (
+                "Reopened without any requests. F5 runs a fresh comparison. "
+                "Live previews can be reused for five minutes. Publishing always rechecks the wiki.\n\n"
+            )
         text = network + (
             "Filter by title, status, field or warning. Enter opens the evidence and next step.\n\n"
             "Search includes current articles. Text OK only covers the article fields. "
@@ -256,6 +262,7 @@ class ReviewScreen(AppearanceScreen[None]):
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
     BINDINGS = [
+        ("f5", "compare_again", "Refresh"),
         ("escape", "back", "Back"),
         ("down", "browse", "Browse"),
         ("space", "mark", "Mark change"),
@@ -266,9 +273,23 @@ class ReviewScreen(AppearanceScreen[None]):
 
     @classmethod
     async def compare(
-        cls, app: Shell, request: ReleasePreview, reviewed: tuple[Decision, ...] | None = None
+        cls,
+        app: Shell,
+        request: ReleasePreview,
+        reviewed: tuple[Decision, ...] | None = None,
+        *,
+        refresh: bool = False,
     ) -> ReviewScreen:
-        """Run any comparison, including artwork, and load only its own report."""
+        """Only unmarked previews can reopen a recent, unmodified report."""
+        if app.session.offline and request.live:
+            raise ValueError("Wiki access is disabled offline.")
+        cache = app.comparisons
+        key = cache.key(request, app.session.reader) if reviewed is None else None
+        if key:
+            if refresh:
+                cache.entries.pop(key, None)
+            elif hit := await asyncio.to_thread(cache.find, key):
+                return cls(hit.review, hit.code, preview=hit.request, cached_age=hit.age)
         result = await app.run_wiki_task(request.argv)
         error = _literal(result.stderr)
         if not request.directory.is_dir():
@@ -286,6 +307,8 @@ class ReviewScreen(AppearanceScreen[None]):
             if any((row.topic, row.title) not in expected for row in review.changes):
                 raise ValueError("Recheck returned unexpected pages. Open the comparison again.")
             marked = set(review.changes)
+        if key:
+            await asyncio.to_thread(cache.remember, key, request, review, result.returncode)
         return cls(review, result.returncode, error, preview=request, marked=marked)
 
     def __init__(
@@ -295,6 +318,7 @@ class ReviewScreen(AppearanceScreen[None]):
         error: str = "",
         *,
         preview: ReleasePreview | None = None,
+        cached_age: int | None = None,
         history: bool = False,
         saved: SavedSelection | None = None,
         marked: set[Decision] | None = None,
@@ -302,6 +326,8 @@ class ReviewScreen(AppearanceScreen[None]):
     ):
         super().__init__()
         self.review = review
+        self.cached_age = cached_age
+        self.refreshing = False
         self.artwork = review.report.get("topics") == ["artwork"]
         self.noun = review_noun(review.report.get("topics", ()))
         self.duplicates = (
@@ -399,6 +425,8 @@ class ReviewScreen(AppearanceScreen[None]):
         )
         if self.history and "snapshot" not in report:
             mode = "Not refreshed"
+        if self.cached_age is not None:
+            mode = "Cached wiki" if self.preview and self.preview.live else "Cached copy"
         title = (
             "Verification results"
             if self.run_mode == "verify"
@@ -498,16 +526,22 @@ class ReviewScreen(AppearanceScreen[None]):
                     info += f"\n{art['checked']:,} existing images checked"
             if n := art.get("unavailable"):
                 info += f" · {n:,} unavailable"
-            if "image_requests" in art and "cached" in art:
+            if self.cached_age is None and "image_requests" in art and "cached" in art:
                 info += f"\nImages · {art['cached']:,} checks reused · {art['image_requests']:,} requested"
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
-        elif isinstance(index := report.get("item_index"), dict) and index:
+        elif (
+            self.cached_age is None
+            and isinstance(index := report.get("item_index"), dict)
+            and index
+        ):
             info += "\n" + plain_text(
                 f"{report.get('discovery')} · {index.get('candidates')} candidates · {index.get('cached')} cached · {index.get('downloads')} fetched"
             )
         if "snapshot" in report:
             info += "\nCopies may omit pages."
+        if self.cached_age is not None:
+            info = f"Cached · {self.cached_age}s old when opened · 0 requests · F5 Refresh\n" + info
         self.status = StatusLine(
             info.lstrip(),
             id="status",
@@ -533,13 +567,14 @@ class ReviewScreen(AppearanceScreen[None]):
         self.batch_actions = ReviewActions(id="batch", markup=False)
         yield self.batch_actions
         self.search = Input(
+            value=self.query_text,
             placeholder="Filter by filename, article or status"
             if self.artwork
             else "Filter by title, status, field or warning",
             id="query",
             select_on_focus=False,
         )
-        self.search.display = False
+        self.search.display = bool(self.query_text)
         self.results.search_field = self.batch_actions.search_field = self.search
         yield self.search
         self.row_actions = RowActions(id="row-actions")
@@ -615,7 +650,7 @@ class ReviewScreen(AppearanceScreen[None]):
 
     def action_back(self) -> None:
         if self.app.write_task:
-            if self.verifying:
+            if self.verifying or self.refreshing:
                 from PyPoE.tui.runner import stop_progress
 
                 stop_progress(self.app.write_task)
@@ -631,6 +666,43 @@ class ReviewScreen(AppearanceScreen[None]):
             DiscardMarks.leave(self, self.unsaved_marks)
         else:
             self.dismiss()
+
+    def action_compare_again(self) -> None:
+        if self.app.write_task or not self.preview or self.cached_age is None:
+            return
+        if self.chosen or self.unsaved_marks:
+            self.status.show("Save or clear the marked changes before refreshing.", "warning")
+            return
+        if self.preview.game != self.app.session.source.game or (
+            self.preview.live
+            and (
+                self.app.session.offline
+                or ("--login-reader" in self.preview.argv) != bool(self.app.session.reader)
+            )
+        ):
+            self.status.show("Wiki settings changed. Start a new comparison.", "warning")
+            return
+        self.refreshing = True
+        self.keys.update("Esc Stop")
+        self.app.write_task = asyncio.create_task(self.compare_again(self.preview))
+
+    async def compare_again(self, preview: ReleasePreview) -> None:
+        try:
+            with self.status.activity("Refreshing comparison", keys=self.keys):
+                new = await self.compare(self.app, fresh_request(preview), refresh=True)
+            if self.search.value:
+                new.query_text = self.search.value
+            if self.mode in {"all", "images", "warnings", "changes"}:
+                new.mode = self.mode
+            self.app.switch_screen(new)
+        except asyncio.CancelledError:
+            self.status.show("Refresh stopped · Cached results · F5 Refresh", "warning")
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.status.show(plain_text(str(exc)) + " · Cached results · F5 Refresh", "error")
+        finally:
+            self.refreshing = False
+            self.app.write_task = None
+            self.update_keys()
 
     @property
     def unsaved_marks(self) -> str:

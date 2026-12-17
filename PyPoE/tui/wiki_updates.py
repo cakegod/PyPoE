@@ -939,9 +939,13 @@ class WikiTask(AppearanceScreen[str | None]):
                     rows = self.reviewed.rows if self.reviewed else None
                     screen = await ReviewScreen.compare(self.app, request, rows)
                     failed = bool(screen.exit_code) or not screen.review.completed
-                    message = ("Check reports in " if failed else "Reports saved in ") + str(
-                        request.directory
-                    )
+                    message = (
+                        "Cached comparison in "
+                        if screen.cached_age is not None
+                        else "Check reports in "
+                        if failed
+                        else "Reports saved in "
+                    ) + str(screen.review.directory)
                     if self.direct:
                         self.app.switch_screen(screen)
                     else:

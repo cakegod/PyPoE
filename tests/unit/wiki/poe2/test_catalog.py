@@ -202,3 +202,29 @@ def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path):
             catalog.build,
             "5d467c0d5931f7c1703657437953725f7f6ec0f40a424e2b371f60562202c7a4",
         )
+
+
+@pytest.mark.parametrize("damage", ["missing", "extra", "modified", "deleted"])
+def test_release_requires_exactly_the_reachable_verified_shards(tmp_path, damage):
+    draft = Catalog(tmp_path, "1.2", 1600, expected=frozenset({"Records"}))
+    root = draft.add("Records", records())
+    release = CatalogRelease(draft, {}, draft.build, "a" * 64)
+    assert release.shards == draft.shards
+    child = next(digest for digest in draft.shards if digest != root.digest)
+    if damage == "missing":
+        del draft.shards[child]
+    elif damage == "extra":
+        draft.store("42")
+    elif damage == "modified":
+        draft.shards[child].write_bytes(b"return {}")
+    else:
+        draft.shards[child].unlink()
+    with pytest.raises(ValueError, match="shard"):
+        CatalogRelease(draft, {}, draft.build, "a" * 64)
+
+
+def test_partial_table_cannot_claim_a_complete_dataset(tmp_path):
+    source = records()
+    source.table_data.pop()
+    with pytest.raises(ValueError, match="row count"):
+        Catalog(tmp_path, "1.2").add("Records", source)

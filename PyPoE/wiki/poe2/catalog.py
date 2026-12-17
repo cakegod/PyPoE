@@ -9,6 +9,7 @@ import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from hashlib import sha256
 from pathlib import Path
 from types import MappingProxyType
 
@@ -136,6 +137,8 @@ class Catalog:
             raise ValueError(
                 f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
             )
+        if table.table_rows != len(table.table_data):
+            raise ValueError(f"{name}: decoded row count differs from the DAT header")
         return self.add_rows(name, table.specification, table.table_data)
 
     def add_rows(self, name: str, spec: TableSpec, records: Sequence[Sequence[object]]) -> Dataset:
@@ -222,6 +225,8 @@ class CatalogCoverage:
     absent: int
     rows: int
     shards: int
+    unindexed_tables: int
+    unindexed_rows: int
 
 
 # Index and coverage from docs/plans/wiki-data-audit.md. Layout from 764fc468.
@@ -229,7 +234,14 @@ _AUDITED = {
     "1.0.0.4.3": (
         "5d467c0d5931f7c1703657437953725f7f6ec0f40a424e2b371f60562202c7a4",
         "a25e84d616406cb4d0f52c897b090c58c663d80b78d2a57718d7f1eeb080c1b9",
-        CatalogCoverage(tables=1107, absent=302, rows=1_019_943, shards=2130),
+        CatalogCoverage(
+            tables=1107,
+            absent=302,
+            rows=1_019_943,
+            shards=2130,
+            unindexed_tables=18,
+            unindexed_rows=5402,
+        ),
     ),
 }
 
@@ -273,17 +285,38 @@ class CatalogRelease:
                 absent=sum(v is TableIssue.ABSENT for v in outcomes.values()),
                 rows=sum(t.count for t in tables.values()),
                 shards=len(draft.shards),
+                unindexed_tables=len(draft.unindexed),
+                unindexed_rows=sum(
+                    len(rows) for groups in draft.unindexed.values() for rows in groups.values()
+                ),
             )
             if actual != expected:
                 raise ValueError(
                     f"Incomplete catalog for {build}: expected {expected}, found {actual}"
                 )
+        shards = draft.shards.copy()
+        roots = {table.digest: table.count for table in tables.values()}
+        required = set(roots)
+        for digest, path in shards.items():
+            try:
+                payload = path.read_bytes()
+            except OSError as exc:
+                raise ValueError(f"Unreadable catalog shard {digest}") from exc
+            if sha256(payload).hexdigest() != digest:
+                raise ValueError(f"Corrupt catalog shard {digest}")
+            if digest in roots:
+                required.update(referenced_shards(payload.decode("utf-8"), roots[digest]))
+        if required != shards.keys():
+            raise ValueError(
+                f"Missing or unreferenced catalog shards: {sorted(required ^ shards.keys())}"
+            )
+
         text = draft.manifest(previous)
         if read_manifest(text) != {**retained, **tables}:
             raise ValueError("Catalog manifest failed its round trip")
         object.__setattr__(self, "text", text)
         object.__setattr__(self, "retained", MappingProxyType(retained))
-        object.__setattr__(self, "shards", MappingProxyType(draft.shards.copy()))
+        object.__setattr__(self, "shards", MappingProxyType(shards))
 
 
 _VERSION = r"[0-9]+(?:\.[0-9]+)+"

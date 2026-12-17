@@ -10,6 +10,15 @@ from PyPoE.wiki.poe1.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
 
+def test_excluded_classes_never_enter_item_builders(tmp_path):
+    options = BuilderOptions(game=1, data_dir=str(tmp_path))
+    parser = ItemsParser(tmp_path, options)
+    for kind in ("HideoutDoodad", "Microtransaction", "NecropolisPack"):
+        item = {"Id": "Metadata/Items/Test", "ItemClassesKey": {"Id": kind}}
+        assert not list(parser._visible([item], options))
+    assert parser._exclusions.classes.isdisjoint(parser._cls_map)
+
+
 @pytest.mark.parametrize("language", ["English", "French"])
 def test_opening_an_item_export_does_not_preload_game_files(tmp_path, monkeypatch, language):
     monkeypatch.setattr(parser, "get_language", lambda: language)

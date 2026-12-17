@@ -1114,3 +1114,17 @@ def test_no_matching_branch_keeps_input_and_does_not_shift_markers():
     assert shown.output and shown.output.markers == {"custom_hidden"}
     assert result.lines == ["Other 4"]
     assert result.missing == [("unknown", 9)]
+
+
+def test_negated_bounds_and_implicit_slots_keep_client_order():
+    source = """description
+    2 a b
+    3
+    !1|3 # "outside {0:+d} {}"
+    1|3 !#|0 "inside {1} {0} {}"
+    # # "fallback"
+    """
+    file = translations.TranslationFile(source.encode("utf-16"))
+    assert file.get_translation(["a", "b"], [4, 5]).lines == ["outside +4 5"]
+    assert file.get_translation(["a", "b"], [3, 5]).lines == ["inside 5 3 5"]
+    assert file.get_translation(["a", "b"], [1, -1]).lines == ["fallback"]

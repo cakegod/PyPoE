@@ -10,17 +10,17 @@ import io
 import os
 import re
 import warnings
-from collections import Counter, OrderedDict, defaultdict
+from collections import Counter
 from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import IntEnum
 from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
-from typing import Generic, NamedTuple, NewType, TypeAlias, TypeVar
+from typing import ClassVar, NamedTuple, NewType, TypeAlias
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -28,7 +28,6 @@ from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.formats.dat import DatRecord, RelationalReader, Table
 from PyPoE.game.formats.identity import TranslationId
 from PyPoE.support.decorators import doc
-from PyPoE.support.mixins import ReprMixin
 
 __all__ = [
     "CUSTOM_HIDDEN",
@@ -153,86 +152,20 @@ class DuplicateIdentifierWarning(TranslationWarning):
     pass
 
 
-ParentT = TypeVar("ParentT")
+@dataclass(slots=True)
+class Translation:
+    """One description. File position and ownership are not part of its content."""
 
-
-class TranslationReprMixin(ReprMixin, Generic[ParentT]):
-    _REPR_ARGUMENTS_TO_ATTRIBUTES = {
-        "parent": "_parent_repr",
-    }
-
-    parent: ParentT
-    """Instance this instance belongs to; declared by every concrete subclass."""
-
-    @property
-    def _parent_repr(self) -> str:
-        return "%s<%s>" % (self.parent.__class__.__name__, hex(id(self.parent)))
-
-
-class Translation(TranslationReprMixin["TranslationFile"]):
-    """
-    Representation of a single translation.
-
-    A translation has at least one id and at least the English language (along
-    with the respective strings).
-
-    Attributes
-    ----------
-    languages
-        List of TranslationLanguage instances for this
-        Translation
-    ids
-        List of ids associated with this translation
-    identifier
-        Identifier if present else None
-    tf_index
-        Index within the translation file
-    """
-
-    __slots__ = ["languages", "ids", "identifier", "tf_index", "quality_only", "_localization_hash"]
-
-    _REPR_EXTRA_ATTRIBUTES = OrderedDict((("ids", None),))
-
-    parent: "TranslationFile"
-
-    def __init__(self, identifier: str | None, tf_index: int, parent: "TranslationFile") -> None:
-        self.languages: list[TranslationLanguage] = []
-        self.ids: list[TranslationId] = []
-        self.identifier: str | None = identifier
-        self.tf_index: int = tf_index
-        self.quality_only = False
-        self._localization_hash: int | None = None
-        self.parent = parent
-
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, Translation) and (
-            self.ids,
-            self.languages,
-            self.identifier,
-        ) == (other.ids, other.languages, other.identifier)
-
-    def __hash__(self) -> int:
-        return hash((tuple(self.languages), tuple(self.ids)))
+    identifier: str | None
+    tf_index: int = field(compare=False)
+    parent: "TranslationFile" = field(compare=False, repr=False)
+    ids: list[TranslationId]
+    languages: list["TranslationLanguage"] = field(default_factory=list)
+    quality_only: bool = field(default=False, compare=False)
+    _localization_hash: int | None = field(default=None, compare=False)
 
     def get_language(self, language: str | None = "English") -> "TranslationLanguage | None":
-        """
-        Returns the TranslationLanguage record for the specified
-        language.
-
-        As a fallback if the language is not found, the English
-        TranslationLanguage record will be returned.
-
-        Parameters
-        ----------
-        language : str
-            The language to get.
-
-
-        Returns
-        -------
-            Returns the TranslationLanguage record for the specified
-            language or the English one if not found
-        """
+        """Use English when the requested language is absent."""
         etr = None
         for tr in self.languages:
             if tr.language == language:
@@ -271,102 +204,31 @@ class TranslationStringFormatResult:
     markers: frozenset[MarkerKind] = frozenset()
 
 
-class TranslationStringMatch(NamedTuple):
-    """
-    A TranslationString that matched a set of values.
-
-    Attributes
-    ----------
-    string
-        The TranslationString that should be used for formatting
-    values
-        The values to format it with; ranges are kept as a single value
-    is_range
-        Whether the value at the same index is a range
-    """
-
-    string: "TranslationString"
-    values: list[StatInput]
-    is_range: list[bool]
-
-
-class TranslationLanguage(TranslationReprMixin[Translation]):
-    """
-    Representation of a language in the translation file. Each language has
-    one or multiple strings.
-
-    Attributes
-    ----------
-    parent : Translation
-        The parent Translation instance
-    language : str
-        the language of this instance
-    strings : list[TranslationString]
-        List of TranslationString instances for this language
-    """
-
-    __slots__ = ["parent", "language", "strings"]
-
-    parent: Translation
+@dataclass(slots=True)
+class TranslationLanguage:
     language: str
-    strings: list["TranslationString"]
-
-    def __init__(self, language: str, parent: Translation) -> None:
-        parent.languages.append(self)
-        self.parent = parent
-        self.language = language
-        self.strings: list[TranslationString] = []
-
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, TranslationLanguage) and (self.language, self.strings) == (
-            other.language,
-            other.strings,
-        )
-
-    def __hash__(self) -> int:
-        return hash((self.language, tuple(self.strings)))
+    strings: list["TranslationString"] = field(default_factory=list)
 
     def get_string(
         self,
         values: Sequence[StatInput],
         restriction: str | None,
-    ) -> "TranslationStringMatch | None":
-        """
-        Selects the TranslationString that best matches the given
-        values and returns it together with the values to format it with.
-
-        Parameters
-        ----------
-        values
-            A list of values to be used for substitution
-        restriction
-            Restriction to look for in translation lines
-
-        Returns
-        -------
-        TranslationStringMatch or None
-            the matching string with the values to format it with, or None if
-            no translation string matched the given values
-        """
-        # Support for ranges
-        is_range: list[bool] = []
+    ) -> "tuple[TranslationString, list[StatInput]] | None":
+        """Match on the upper endpoint (lower if zero), collapsing constant ranges."""
         test_values: list[StatNumber] = []
         short_values: list[StatInput] = []
         for item in values:
             if isinstance(item, (int, float)):
                 test_values.append(item)
                 short_values.append(item)
-                is_range.append(False)
             else:
                 lower, upper = item
                 # Use the greater value unless it is zero.
                 test_values.append(upper or lower)
                 if lower == upper:
                     short_values.append(lower)
-                    is_range.append(False)
                 else:
                     short_values.append(StatRange(lower, upper))
-                    is_range.append(True)
 
         # A matching quality line takes precedence over ordinary wording.
         # Keep the first equally specific line in client order.
@@ -384,7 +246,7 @@ class TranslationLanguage(TranslationReprMixin[Translation]):
         if chosen is None:
             return None
 
-        return TranslationStringMatch(string=chosen, values=short_values, is_range=is_range)
+        return chosen, short_values
 
 
 def _show_plus(spec: str, value: QuantifiedScalar) -> bool:
@@ -404,153 +266,71 @@ class _ClientRange:
         return "+" + self.text if _show_plus(spec, self.upper) else self.text
 
 
-class TranslationString(TranslationReprMixin[TranslationLanguage]):
-    """
-    Representation of a single translation string. Each string comes with
-    it's own quantifiers and acceptable range.
+@dataclass(slots=True)
+class TranslationString:
+    """One branch, compiled into (literal prefix, stat index, format) slots and a tail."""
 
-    Attributes
-    ----------
-    parent
-        parent TranslationLanguage instance
-    quantifier
-        the associated TranslationQuantifierHandler instance for this
-        translation string
-    range
-        list of TranslationRange instances containing the acceptable
-        ranges for this translation as a list of instances for each index
-    strings
-        translation string broken down into segments
-    tags
-        tags for value replacement between segments
-    tags_types
-        list of tag types
-    """
-
-    __slots__ = ["parent", "quantifier", "range", "strings", "tags", "tags_types"]
-
-    _REPR_EXTRA_ATTRIBUTES = OrderedDict((("string", None),))
+    ids: list[TranslationId] = field(compare=False, repr=False)
+    restrictions: list[str]
+    range: list["TranslationRange"] = field(default_factory=list)
+    slots: list[tuple[str, int, str]] = field(default_factory=list)
+    tail: str = ""
+    quantifier: "TranslationQuantifierHandler | None" = None
 
     # A numeric slot can start a colour span, e.g. <enchanted>{{{0}% increased Pack size}}.
     _re_split = re.compile(r"\{(?P<id>[0-9]*)(?P<type>:[^{}]*|[+-]?[d%]?)\}")
 
-    parent: TranslationLanguage
-    translation: Translation
-    quantifier: "TranslationQuantifierHandler"
-    range: list["TranslationRange"]
-    tags: list[int]
-    tags_types: list[str]
-    strings: list[str]
-    restrictions: list[str]
-
-    def __init__(self, parent: TranslationLanguage) -> None:
-        parent.strings.append(self)
-        self.parent: TranslationLanguage = parent
-        self.translation = parent.parent
-        self.quantifier: TranslationQuantifierHandler = TranslationQuantifierHandler()
-        self.range: list[TranslationRange] = []
-        self.tags: list[int] = []
-        self.tags_types: list[str] = []
-        self.strings: list[str] = []
-        self.restrictions: list[str] = []
-
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, TranslationString) and (
-            self.quantifier,
-            self.range,
-            self.string,
-            self.restrictions,
-        ) == (other.quantifier, other.range, other.string, other.restrictions)
-
-    def __hash__(self) -> int:
-        return hash((self.string, tuple(self.range), self.quantifier, tuple(self.restrictions)))
-
     def _set_string(self, string: str) -> None:
         string = string.replace("%%", "%").replace("\\n", "\n")
-
-        start = 0
+        start = index = 0
         for match in self._re_split.finditer(string):
-            self.strings.append(string[start : match.start()])
-            number = match["id"]
-            if number:
-                self.tags.append(int(number))
-            else:
-                self.tags.append(self.tags[-1] + 1 if self.tags else 0)
-            self.tags_types.append(match["type"].removeprefix(":"))
+            if match["id"]:
+                index = int(match["id"])
+            self.slots.append(
+                (string[start : match.start()], index, match["type"].removeprefix(":"))
+            )
+            index += 1
             start = match.end()
-        self.strings.append(string[start:])
+        self.tail = string[start:]
 
     @property
     def string(self) -> str:
-        """
-        Reconstructed original string that would be used for translation
-
-        Returns
-        -------
-            the original string
-        """
-        s = []
-        for i, tag in enumerate(self.tags):
-            s.append(self.strings[i])
-            if self.tags_types[i]:
-                s.append("{%s:%s}" % (tag, self.tags_types[i]))
-            else:
-                s.append("{%s}" % tag)
-        s.append(self.strings[-1])
-        return "".join(s)
+        return (
+            "".join(
+                f"{prefix}{{{index}{':' + spec if spec else ''}}}"
+                for prefix, index, spec in self.slots
+            )
+            + self.tail
+        )
 
     def format_string(
         self,
         values: Sequence[StatInput],
-        is_range: Sequence[bool],
+        is_range: Sequence[bool] | None = None,
         use_placeholder: bool | Callable[[int], str] | None = False,
         custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
     ) -> TranslationStringFormatResult:
+        """Render values or placeholders. Range flags are accepted for older callers;
+        the values themselves determine which slots contain ranges.
         """
-        Formats the string for the given values.
-
-        Optionally use_placeholder can be specified to return a string formatted
-        with a placeholder in place of the real value. It will use lowercase
-        ASCII starting at x. For indexes > 3, it will use uppercase ASCII.
-
-        Parameters
-        ----------
-        values
-            List of values to use for the formatting
-        is_range
-            List of bools representing whether the values at the list index is
-            a range or not
-        use_placeholder
-            If true, Instead of values in the translations a placeholder (i.e.
-            x, y, z) will be used. Values are still required however to find
-            the "correct" wording of the translation.
-            If a callable is specified, it will call the function with
-            the index as first parameter. The callable should return a
-            string to use as placeholder.
-
-        Returns
-        -------
-            Returns a TranslationStringFormatResult dataclass
-        """
-
-        quantified, extra_strings, markers, formats = self.quantifier.handle(values, is_range)
+        quantified, extra_strings, markers, formats = (self.quantifier or _PLAIN).handle(values)
 
         pieces: list[str] = []
         formatted_values: list[tuple[str, str] | None] = [None] * len(quantified)
         used: set[int] = set()
-        for i, tagid in enumerate(self.tags):
+        for i, (prefix, tagid, spec) in enumerate(self.slots):
             try:
                 value = quantified[tagid]
             except IndexError:
                 warnings.warn(
-                    f"error getting {tagid} from {quantified} for stats {self.translation.ids}",
+                    f"error getting {tagid} from {quantified} for stats {self.ids}",
                     TranslationWarning,
                 )
                 raise
 
-            pieces.append(self.strings[i])
+            pieces.append(prefix)
             signed_value = value[1] if isinstance(value, tuple) else value
-            if _show_plus(self.tags_types[i], signed_value):
+            if _show_plus(spec, signed_value):
                 pieces.append("+")
 
             if use_placeholder is True:
@@ -568,7 +348,8 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
             used.add(tagid)
 
         unused = [value for i, value in enumerate(quantified) if i not in used]
-        string = "".join([*pieces, self.strings[-1]])
+        pieces.append(self.tail)
+        string = "".join(pieces)
 
         # In custom descriptions files, a special translation quantifier
         # allows us to use a client string for the stat description.
@@ -595,119 +376,28 @@ class TranslationString(TranslationReprMixin[TranslationLanguage]):
         )
 
     def match_range(self, values: Sequence[StatNumber]) -> int:
-        """
-        Returns the accumulative range rating of the specified values.
-
-        Parameters
-        ----------
-        values
-            List of values
-
-        Returns
-        -------
-            Sum of the ratings
-        """
         rating = 0
         for i, value in enumerate(values):
-            rating += self.range[i].in_range(value)
+            score = self.range[i].in_range(value)
+            if score < 0:
+                return score
+            rating += score
         return rating
 
 
-class TranslationRange(TranslationReprMixin[TranslationString]):
-    """
-    Object to represent the acceptable range of a translation.
-
-    Many translation strings only apply to a given minimum or maximum number.
-    In some cases there are also special strings for specific conditions.
-
-    For example, 100 for freeze turns into "Always Freeze" whereas less is
-    "chance to freeze".
-
-    Attributes
-    ----------
-    parent
-        parent TranslationString instance
-    min
-        minimum range
-    max
-        maximum range
-    negated
-        Whether the value is negated
-    """
-
-    __slots__ = ["parent", "min", "max", "negated"]
-
-    parent: TranslationString
+class TranslationRange(NamedTuple):
     min: StatNumber | None
     max: StatNumber | None
     negated: bool
 
-    def __init__(
-        self,
-        min: StatNumber | None,
-        max: StatNumber | None,
-        parent: TranslationString,
-        negated: bool = False,
-    ) -> None:
-        parent.range.append(self)
-        self.parent: TranslationString = parent
-        self.min: StatNumber | None = min
-        self.max: StatNumber | None = max
-        self.negated: bool = negated
-
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, TranslationRange) and (self.min, self.max, self.negated) == (
-            other.min,
-            other.max,
-            other.negated,
-        )
-
-    def __hash__(self) -> int:
-        return hash((self.min, self.max))
-
     def in_range(self, value: StatNumber) -> int:
-        """
-        Checks whether the value is in range and returns the rating/accuracy
-        of the check performed.
-
-        Parameters
-        ----------
-        value
-            Value to check
-
-
-        Returns
-        -------
-            Returns the rating of the value
-            -10000 if mismatch (out of range)
-            -100 if no match
-            1 if any range is accepted
-            2 if either minimum or maximum is specified
-            3 if both minimum and maximum is specified
-        """
-        # Any range is accepted
+        """A wildcard scores one; each bound adds one point. Negation excludes the interval."""
         if self.min is None and self.max is None:
             return 1
-
-        def f_comp(left: StatNumber, right: StatNumber) -> bool:
-            return left > right if self.negated else left <= right
-
-        def f_and(left: bool, right: bool) -> bool:
-            return left or right if self.negated else left and right
-
-        min_value = self.min
-        max_value = self.max
-        if min_value is None:
-            if max_value is not None and f_comp(value, max_value):
-                return 2
+        inside = (self.min is None or self.min <= value) and (self.max is None or value <= self.max)
+        if inside == self.negated:
             return -10000
-        if max_value is None:
-            if f_comp(min_value, value):
-                return 2
-            return -10000
-        if f_and(f_comp(min_value, value), f_comp(value, max_value)):
-            return 3
-        return -10000
+        return 2 if self.min is None or self.max is None else 3
 
 
 _PARTIAL_INPUTS: ContextVar[set[str] | None] = ContextVar("partial_stat_inputs", default=None)
@@ -741,58 +431,14 @@ def use_translation_quantifiers(
         _QUANTIFIER_OVERRIDES.reset(token)
 
 
-class TranslationQuantifierHandler(TranslationReprMixin[object]):
-    """
-    Class to represent and handle translation quantifiers.
+@dataclass(slots=True)
+class TranslationQuantifierHandler:
+    """Parsed arguments only. Resolve handlers in the current export context at render time."""
 
-    In the GGG files often there are qualifiers specified to adjust the output
-    of the values; for example, a value might be negated (i.e so that it would
-    show "5% reduced Damage" instead of "-5% reduced Damage").
-
-    Attributes
-    ----------
-    index_handlers : dict[str, list[int]]
-        Mapping of the name of registered handlers to the ids they apply to
-
-    handlers : dict[str, TranslationQuantifier]
-        Class variable. Installed handlers
-    """
-
-    _REPR_EXTRA_ATTRIBUTES = OrderedDict(
-        (
-            ("index_handlers", None),
-            ("string_handlers", None),
-            ("marker_handlers", None),
-        )
-    )
-
-    handlers: dict[str, "TranslationQuantifier"] = {}
-
-    __slots__ = ["index_handlers", "string_handlers", "marker_handlers"]
-
-    def __init__(self):
-        self.index_handlers: dict[str, list[int]] = defaultdict(list)
-        self.string_handlers: dict[str, list[str]] = defaultdict(list)
-        self.marker_handlers: dict[MarkerKind, list[str]] = defaultdict(list)
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, TranslationQuantifierHandler):
-            return False
-
-        return (
-            self.index_handlers == other.index_handlers
-            and self.string_handlers == other.string_handlers
-            and self.marker_handlers == other.marker_handlers
-        )
-
-    def __hash__(self) -> int:
-        return hash(
-            (
-                tuple(self.index_handlers),
-                tuple(self.string_handlers),
-                tuple(self.marker_handlers),
-            )
-        )
+    handlers: ClassVar[dict[str, "TranslationQuantifier"]] = {}
+    index_handlers: dict[str, list[int]] = field(default_factory=dict)
+    string_handlers: dict[str, list[str]] = field(default_factory=dict)
+    marker_handlers: dict[MarkerKind, list[str]] = field(default_factory=dict)
 
     def _whole_float_to_int(self, value: QuantifiedScalar) -> QuantifiedScalar:
         if isinstance(value, float) and value.is_integer():
@@ -840,7 +486,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                 args = args[: handler.arg_size]
             if handler.type == TranslationQuantifier.QuantifierTypes.INT:
                 try:
-                    self.index_handlers[handler.id].extend([int(x) for x in args])
+                    self.index_handlers.setdefault(handler.id, []).extend([int(x) for x in args])
                 except ValueError as exc:
                     warnings.warn(
                         f'Broken quantifier "{string}" - Error: {exc}', TranslationWarning
@@ -851,34 +497,15 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
                 self.marker_handlers[MarkerKind(handler.id)] = args
 
     def handle(
-        self, values: Sequence[StatInput], is_range: Sequence[bool]
+        self, values: Sequence[StatInput], is_range: Sequence[bool] | None = None
     ) -> tuple[
         list[QuantifiedValue],
         dict[str, str],
         frozenset[MarkerKind],
         list["TranslationQuantifier"],
     ]:
-        """
-        Handle the given values based on the registered quantifiers.
-
-        Parameters
-        ----------
-        values
-            list of values
-        is_range
-            specifies whether the value at the index is a range or not. Must be
-            the same length as values.
-
-        Returns
-        -------
-            Returns a handled list of values, a dictionary of handled
-            strings, a set of marker ids and the format strings for each value
-
-            The keys of the dictionary refer to the translation quantifier
-            string used
-        """
         quantified: list[QuantifiedValue] = list(values)
-        formats = [noop_quantifier] * len(is_range)
+        formats = [noop_quantifier] * len(values)
         for handler_name, indices in self.index_handlers.items():
             quantifier = self._lookup_quantifier(handler_name)
             if quantifier.handler is None:
@@ -901,7 +528,7 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
             else:
                 quantified[i] = self._whole_float_to_int(value)
 
-        strings: dict[str, str] = OrderedDict()
+        strings: dict[str, str] = {}
         for handler_name, args in self.string_handlers.items():
             quantifier = self._lookup_quantifier(handler_name)
             if quantifier.handler is None:
@@ -914,63 +541,27 @@ class TranslationQuantifierHandler(TranslationReprMixin[object]):
         return quantified, strings, frozenset(self.marker_handlers), formats
 
 
-class TranslationQuantifier(TranslationReprMixin[object]):
-    """
-    Attributes
-    ----------
-    id
-        string identifier of the handler
-    arg_size
-        number of arguments this handler accepts (excluding self)
-    type
-        type of the quantifier
-    handler
-        function that handles the values, if any
-    """
+_PLAIN = TranslationQuantifierHandler()
+
+
+@dataclass(slots=True, eq=False)
+class TranslationQuantifier:
+    """One client operation, registered globally or for the current export."""
 
     class QuantifierTypes(IntEnum):
         INT = 1
         STRING = 2
         MARKER = 3
 
-    __slots__ = [
-        "id",
-        "arg_size",
-        "type",
-        "handler",
-    ]
+    id: str
+    arg_size: int = 1
+    type: QuantifierTypes = QuantifierTypes.INT
+    handler: Callable[..., QuantifiedScalar] | None = None
+    format: Callable[[QuantifiedScalar], str] = str
 
-    def __init__(
-        self,
-        id: str,
-        arg_size: int = 1,
-        type: QuantifierTypes = QuantifierTypes.INT,
-        handler: Callable[..., QuantifiedScalar] | None = None,
-        format: Callable[[QuantifiedScalar], str] = str,
-    ):
-        """
-        Parameters
-        ----------
-        id
-            string identifier of the handler
-        arg_size
-            number of arguments this handler accepts (excluding self)
-        type
-            type of the quantifier
-        handler
-            function that handles the values, if any
-        format
-            function that converts the value to a string
-        range_format
-            function that converts two values to a range string
-        """
-        self.id: str = id
-        self.arg_size: int = arg_size
-        if not isinstance(type, self.QuantifierTypes):
+    def __post_init__(self) -> None:
+        if not isinstance(self.type, self.QuantifierTypes):
             raise ValueError("Type must be a QuantifierTypes instance")
-        self.type: TranslationQuantifier.QuantifierTypes = type
-        self.handler = handler
-        self.format = format
         TranslationQuantifierHandler.install_quantifier(self)
 
     def range_format(
@@ -1013,14 +604,14 @@ class TQNumberFormat(TranslationQuantifier):
         self.fixed = fixed
         super().__init__(
             id=id,
-            format=self.format,
+            format=self._format_number,
             handler=self.handle,
         )
 
     def handle(self, v):
         return v**self.exponent * self.multiplier / self.divisor + self.addend
 
-    def format(self, v):
+    def _format_number(self, v):
         if self.dp is None:
             return f"{v:n}"
         elif self.dp == 0:
@@ -1247,7 +838,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
     def __init__(
         self,
-        file_path: Iterable[str] | str | None = None,
+        file_path: Iterable[str] | str | bytes | io.BytesIO | None = None,
         base_dir: str | None = None,
         parent: "TranslationFileCache | None" = None,
     ):
@@ -1311,20 +902,21 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 self.merge(TranslationFile(path))
 
     @staticmethod
-    def _read_strings(data: str, offset: int, end: int, language: TranslationLanguage) -> None:
+    def _read_strings(
+        data: str, offset: int, end: int, language: TranslationLanguage, ids: list[TranslationId]
+    ) -> None:
         count = regex_int.search(data, offset, end)
         if count is None:
             raise ParserError(f"Missing translation string count near offset {offset}")
         offset = count.end()
-        ids = language.parent.ids
         for _ in range(int(count.group())):
             match = regex_translation_string.search(data, offset, end)
             if not match:
                 line = data.count("\n", 0, offset) + 1
                 raise ParserError(f"Malformed translation string near line {line} for {ids}")
             offset = match.end()
-            text = TranslationString(parent=language)
-            text.restrictions = match["restriction"].split()
+            text = TranslationString(ids, match["restriction"].split())
+            language.strings.append(text)
             limits = match["minmax"].split()
             if len(limits) < len(ids):
                 raise ParserError(f"Missing translation range for {ids} at offset {match.start()}")
@@ -1340,11 +932,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
                             f"Malformed translation range {limit!r} for {ids}. Assuming # instead.",
                             TranslationWarning,
                         )
-                TranslationRange(minimum, maximum, parent=text, negated=limit.startswith("!"))
+                text.range.append(TranslationRange(minimum, maximum, limit.startswith("!")))
 
             # Physical line breaks are for readability. Escaped newlines belong to the text.
             text._set_string("".join(line.strip() for line in match["description"].splitlines()))
             if match["quantifier"]:
+                text.quantifier = TranslationQuantifierHandler()
                 text.quantifier.register_from_string(match["quantifier"])
 
     def _read_description(
@@ -1353,8 +946,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         ids = regex_ids.search(data, header.end(), end)
         if ids is None:
             raise ValueError(f"Missing translation IDs near offset {header.end()}")
-        translation = Translation(identifier=header["identifier"], tf_index=index, parent=self)
-        translation.ids = [TranslationId(value) for value in ids[2].split()]
+        translation = Translation(
+            header["identifier"], index, self, [TranslationId(value) for value in ids[2].split()]
+        )
         if len(translation.ids) != int(ids[1]):
             raise ValueError(
                 f"Expected {ids[1]} translation IDs at offset {ids.start()}, got {translation.ids}"
@@ -1372,8 +966,11 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if selected and language == "English" and following:
                 translation._localization_hash = hash(data[following.start() : end].strip())
             if selected is None or language in ("English", selected):
-                group = TranslationLanguage(language, parent=translation)
-                self._read_strings(data, offset, following.start() if following else end, group)
+                group = TranslationLanguage(language)
+                translation.languages.append(group)
+                self._read_strings(
+                    data, offset, following.start() if following else end, group, translation.ids
+                )
                 if language == "English" and all(text.restrictions for text in group.strings):
                     # Some files add just the gem_quality description for a
                     # stat whose ordinary translation lives in a shared include.
@@ -1664,22 +1261,23 @@ class TranslationFile(AbstractFileReadOnly[None]):
             numbers = [0 if (number := values.get(key)) is None else number for key in tr.ids]
             language = tr.get_language(lang)
             match = language.get_string(numbers, restriction) if language else None
-            if (
-                standalone
-                and omitted
-                and match
-                and any(tr.ids[i] in omitted for i in match.string.tags)
-            ):
-                match = None
             output = None
+            branch = None
             if match:
-                output = match.string.format_string(match.values, match.is_range, use_placeholder)
+                candidate, inputs = match
+                if not (
+                    standalone
+                    and omitted
+                    and any(tr.ids[i] in omitted for _, i, _ in candidate.slots)
+                ):
+                    branch = candidate
+                    output = branch.format_string(inputs, use_placeholder=use_placeholder)
             results.append(
                 TranslationMatch(
                     tr,
                     numbers,
                     () if standalone else omitted,
-                    match.string if match else None,
+                    branch,
                     output,
                 )
             )

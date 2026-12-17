@@ -294,9 +294,9 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
 class _RoundedRate(TQNumberFormat):
     """Use decimal ties for client time units (117/min -> 2/s, 725ms -> 0.73s)."""
 
-    def format(self, v):
+    def _format_number(self, v):
         if not self.dp:
-            return super().format(v)
+            return super()._format_number(v)
         rounded = Decimal(str(v)).quantize(Decimal(1).scaleb(-self.dp), rounding=ROUND_HALF_UP)
         text = format(rounded, "f")
         return text if self.fixed else text.rstrip("0").rstrip(".")

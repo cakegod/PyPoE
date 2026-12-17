@@ -1,15 +1,17 @@
+from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
 from PyPoE.game.schemas.fields import Alias, VirtualField, Zip
 
 _STAT_VALUES = ("Stat1Value", "Stat2Value", "Stat3Value", "Stat4Value", "Stat5Value")
 
-_MOD_STATS = {
-    "Stat1Zip": ("StatsKey1", "Stat1Min", "Stat1Max"),
-    "Stat2Zip": ("StatsKey2", "Stat2Min", "Stat2Max"),
-    "Stat3Zip": ("StatsKey3", "Stat3Min", "Stat3Max"),
-    "Stat4Zip": ("StatsKey4", "Stat4Min", "Stat4Max"),
-    "Stat5Zip": ("StatsKey5", "Stat5Min", "Stat5Max"),
-    "Stat6Zip": ("StatsKey6", "Stat6Min", "Stat6Max"),
-}
+
+def _mod_stats(game: int):
+    for key, stat, low, high in MOD_STAT_COLUMNS:
+        inputs = (key, low, high)
+        yield Alias(key, stat) if game == 2 else VirtualField(stat, inputs)
+        yield VirtualField(f"{stat}Zip", inputs)
+    yield VirtualField("StatsKeys", tuple(key for key, *_ in MOD_STAT_COLUMNS))
+    yield VirtualField("Stats", tuple(f"{stat}Zip" for _, stat, *_ in MOD_STAT_COLUMNS))
+
 
 VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
     1: {
@@ -97,9 +99,7 @@ VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
         "Mods": [
             Alias("BuffTemplate", "BuffTemplate1"),
             Zip("SpawnWeight", ("SpawnWeight_TagsKeys", "SpawnWeight_Values")),
-            *(VirtualField(name=name, fields=fields) for name, fields in _MOD_STATS.items()),
-            VirtualField(name="StatsKeys", fields=tuple(key for key, _, _ in _MOD_STATS.values())),
-            VirtualField(name="Stats", fields=tuple(_MOD_STATS)),
+            *_mod_stats(1),
             Zip("GenerationWeight", ("GenerationWeight_TagsKeys", "GenerationWeight_Values")),
         ],
         "MonsterTypes": [Alias("MonsterResistancesKey", "Resistances")],
@@ -163,6 +163,7 @@ VIRTUAL_FIELDS: dict[int, dict[str, list[VirtualField]]] = {
             Alias("QuestFlags1", "QuestFlagsStart"),
             Alias("QuestFlags2", "QuestFlagsEnd"),
         ],
+        "Mods": [*_mod_stats(2)],
         "MinionStats": [Alias("Stat", "MinionStat")],
         "MonsterPacks": [Alias("Formation", "PackFormation"), Alias("TagsKeys", "Tags")],
         "NPCTextAudio": [Alias("NPCs", "NPCPortrait")],

@@ -13,10 +13,33 @@ from PyPoE.wiki.wikitext import find_template
 def test_excluded_classes_never_enter_item_builders(tmp_path):
     options = BuilderOptions(game=1, data_dir=str(tmp_path))
     parser = ItemsParser(tmp_path, options)
-    for kind in ("HideoutDoodad", "Microtransaction", "NecropolisPack"):
+    for kind in (
+        "HideoutDoodad",
+        "Microtransaction",
+        "NecropolisPack",
+        "Incubator",
+        "DelveSocketableCurrency",
+    ):
         item = {"Id": "Metadata/Items/Test", "ItemClassesKey": {"Id": kind}}
         assert not list(parser._visible([item], options))
     assert parser._exclusions.classes.isdisjoint(parser._cls_map)
+
+
+def test_scarabs_and_invocations_use_client_tags_and_actions(tmp_path, monkeypatch):
+    parser = ItemsParser(tmp_path, BuilderOptions(game=1, data_dir=str(tmp_path)))
+    fragment = {"ItemClassesKey": {"Id": "MapFragment"}, "Id": "Metadata/Items/Scarabs/New"}
+    assert parser._in_skip_list(dict(fragment, TagsKeys=[{"Id": "scarab"}]))
+    assert not parser._in_skip_list(dict(fragment, TagsKeys=[]))
+
+    class Currency(dict):
+        rowid = 1
+
+    item = Currency(ItemClassesKey={"Id": "StackableCurrency"}, Id="Metadata/Items/Currency/New")
+    currency = {"Action": "corrupt_relic"}
+    monkeypatch.setattr(parser, "_index_for", lambda *_: {1: currency})
+    assert parser._in_skip_list(item)
+    currency["Action"] = "other"
+    assert not parser._in_skip_list(item)
 
 
 @pytest.mark.parametrize("language", ["English", "French"])

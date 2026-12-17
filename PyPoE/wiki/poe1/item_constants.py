@@ -115,10 +115,6 @@ def _map_quest_items(prefix: str):
         yield from family(f"QuestItems/{prefix}{tier}_", range(1, count + 1))
 
 
-def _scarabs(count: int, kinds: str):
-    return family("Scarabs/Scarab", kinds, tiers=range(1, count + 1))
-
-
 _EXCLUDED = (
     # Skill Gems
     *family(
@@ -170,18 +166,6 @@ _EXCLUDED = (
         """,
     ),
     "Deepwater/DeepwaterAtlasEncounterCurrency",
-    # Non-stackable resonators from before 3.8.0
-    *family("Delve/DelveSocketableCurrency", "Upgrade Reroll", tiers=range(1, 5)),
-    # Non-stackable incubators from before 3.16.0
-    *family(
-        "Currency/CurrencyIncubation",
-        """
-            Essence Currency Uniques Maps UniqueMaps Abyss Fragments Scarabs EssenceHigh
-            Fossils Perandus Divination Talismans LabyrinthHelm Armour6Linked CurrencyMid
-            UniqueLeague ArmourShaperElder WeaponShaperElder TrinketShaperElder MapElder
-            Breach HarbingerShard Gem Generic GemLow Bestiary Blight Metamorph Delirium
-        """,
-    ),
     *LEGACY_ITEMS,
     # Watchstones (removed from the game in 3.17.0)
     "AtlasUpgrades/AtlasRegionUpgradeFinal",
@@ -199,49 +183,9 @@ _EXCLUDED = (
         for tier in range(1, 6)
     ),
     *family("MapFragments/Maven/MavenMapVoid", range(1, 7)),
-    # Invocations (only present for sanctum league)
-    *family(
-        "Currency/SanctumCurrency",
-        """
-            Acrobatics AncestralBond ArrowDancing AvatarOfFire BloodMagic CallToArms Conduit
-            CrimsonDance DivineShield EldritchBattery ElementalEquilibrium ElementalOverload
-            EternalYouth GhostDance GhostReaver GlancingBlows Doomsday ImbalancedGuard
-            IronGrip IronReflexes IronWill LetheShade Magebane MindoverMatter
-            MinionInstability PainAttunement PerfectAgony PointBlank PreciseTechnique
-            ResoluteTechnique Runebinder Solipsism SupremeEgo TheAgnostic TheImpaler
-            UnwaveringStance VaalPact VersatileCombatant WickedWard WindDancer ZealotsOath
-        """,
-    ),
-    # Old Sanctum relics, maybe?
+    # Original Sanctum relics
     *family("Relics/Relic1x", range(2, 5)),
     *family("Relics/", "Relic2x1 Relic2x2 Relic3x1 Relic4x1"),
-    # Old scarabs (removed from the game in 3.24.0)
-    *_scarabs(
-        4,
-        """
-            Breach Maps Uniques Beasts ShaperRares ElderRares Sulphite DivinationCards
-            Torment Strongbox Harbinger Perandus Legion Metamorph Blight Abyss
-        """,
-    ),
-    # New scarabs (removed from the game in 3.30.0)
-    *_scarabs(3, "UniquesNew SulphiteNew DivinationCardsNew Harvest"),
-    *_scarabs(
-        4,
-        """
-            BeastsNew InfluenceNew TormentNew HarbingerNew Anarchy Domination Ritual
-            Incursion Betrayal Settlers Mercenaries
-        """,
-    ),
-    *_scarabs(
-        5,
-        """
-            MapsNew StrongboxNew Expedition LegionNew AbyssNew Essence Beyond Ultimatum
-            Delirium BlightNew
-        """,
-    ),
-    *_scarabs(6, "BreachNew"),
-    *_scarabs(7, "Uber"),
-    *_scarabs(11, "Misc"),
     "Currency/CurrencyStackedScarab",
     # Map fragments
     *family(
@@ -297,6 +241,9 @@ RULES, EXCLUSIONS = item_rules(
         "HideoutDoodad",
         "Microtransaction",
         "GiftBox",
+        # Only the newer stackable classes are in use.
+        "Incubator",
+        "DelveSocketableCurrency",
     },
     patterns={
         "Active Skill Gem": (

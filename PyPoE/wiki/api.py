@@ -675,13 +675,37 @@ class WikiAPI:
     def listings(self, kind: str, **values: str | int) -> Iterator[dict]:
         """Follow both MediaWiki continuation keys, including empty intermediate pages."""
         more: dict = {}
+        seen: set[tuple[tuple[str, str | int], ...]] = set()
         while True:
             result = self._request("GET", action="query", list=kind, **values, **more)
-            listing = result["query"][kind]
-            yield from listing["results"] if kind == "querypage" else listing
-            more = result.get("continue", {})
-            if not more:
+            query = result.get("query")
+            if "warnings" in result or not isinstance(query, dict) or kind not in query:
+                raise ValueError("Incomplete wiki listing response. Run again.")
+            listing = query[kind]
+            if kind == "querypage":
+                if not isinstance(listing, dict):
+                    raise ValueError("Incomplete wiki listing response. Run again.")
+                listing = listing.get("results")
+            if not isinstance(listing, list) or not all(isinstance(row, dict) for row in listing):
+                raise ValueError("Incomplete wiki listing response. Run again.")
+            yield from listing
+            if "continue" not in result:
                 return
+            more = result["continue"]
+            if (
+                not isinstance(more, dict)
+                or not more
+                or not all(isinstance(key, str) for key in more)
+                or not all(
+                    key == "continue" or key.endswith(("continue", "offset")) for key in more
+                )
+                or not all(isinstance(v, str) or type(v) is int for v in more.values())
+            ):
+                raise ValueError("Invalid wiki continuation. Run again.")
+            token = tuple(sorted(more.items()))
+            if token in seen:
+                raise ValueError("Wiki pagination did not advance. Run again.")
+            seen.add(token)
 
     def _authenticate(self, username: str, password: str) -> None:
         self._reset_login()

@@ -339,7 +339,9 @@ class Review:
             ):
                 # A recovered upload has a file checksum, never a page revision.
                 status, detail = PublicationStatus.ARTWORK_VERIFIED, "Reviewed PNG"
-            elif self.report.get("publisher_login_failed"):
+            elif self.report.get("publisher_login_failed") or self.report.get(
+                "reader_login_failed"
+            ):
                 status, detail = (
                     PublicationStatus.BLOCKED,
                     "Sign-in failed. Check Settings → Wiki account. No edits attempted.",

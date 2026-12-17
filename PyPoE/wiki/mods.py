@@ -32,11 +32,11 @@ class ModBuilder(TableSelection, WikiParser):
         return self.export(parsed_args, mods)
 
     def _grants(self, mod, fields, skills):
-        extra = mod.get("BuffTemplate2", ())
+        extra = mod.get("BuffTemplate2") or ()
         buffs = [buff for buff in (mod["BuffTemplate"], *extra) if buff is not None]
         if len(buffs) > 1 and self.page_issues is not None:
             self.page_issues.append("Multiple granted buffs cannot share one wiki field")
-        elif buffs and (definition := buffs[0][self.schema.buff_definition]):
+        if buffs and (definition := buffs[0][self.schema.buff_definition]):
             fields["granted_buff_id"] = game_id(definition)
             fields["granted_buff_value"] = buffs[0]["AuraRadius"]
         if skills:
@@ -58,6 +58,7 @@ class ModBuilder(TableSelection, WikiParser):
         prices = {}
         for mod in mods:
             record = Record("mod", game_id(mod), project(mod, self._COPY_KEYS))
+            self.page_issues = record.issues
             self._effects(mod, record)
             self._weights(mod, record.fields, prices)
             record.emit(pages, self.schema, parsed_args)

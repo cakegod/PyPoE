@@ -133,7 +133,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
                     msg=Msg.warning,
                 )
             infobox[prefix + "level_requirement"] = requirement
-            self._write_block(infobox, block, prefix)
+            self._write_block(infobox, block, prefix, support=gra_eff["IsSupport"])
 
         if act_skill:
             skill_name, icon_name = self._export_skill_icon(

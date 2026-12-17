@@ -102,11 +102,16 @@ def _gem_checks(folder, patch, game, digest):
         path = folder / name
         if not path.is_file():
             continue
-        report = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{path}: malformed gem export metadata") from exc
         package = name == "manifest.json"
         marker = "gem_format" if package else "audit_version"
-        if not isinstance(report, dict) or marker not in report:
-            continue
+        if not isinstance(report, dict):
+            raise ValueError(f"{path}: expected a gem export object")
+        if marker not in report:
+            raise ValueError(f"{path}: missing {marker}; regenerate with pypoe gem package")
         if (
             game != 2
             or report.get("build") != patch.value

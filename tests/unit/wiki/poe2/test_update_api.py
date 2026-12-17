@@ -136,6 +136,42 @@ def test_list_continuation_includes_empty_responses(monkeypatch):
     )
 
 
+@pytest.mark.parametrize(
+    "response",
+    [
+        {"warnings": {}, "query": {"embeddedin": []}},
+        {"query": {}},
+        {"query": {"embeddedin": "bad"}},
+        {"query": {"querypage": []}},
+        {"query": {"embeddedin": []}, "continue": "bad"},
+        {"query": {"embeddedin": []}, "continue": {"other": "x"}},
+        {"query": {"embeddedin": []}, "continue": {"eicontinue": True}},
+    ],
+)
+def test_listing_rejects_warnings_and_malformed_responses(monkeypatch, response):
+    api = WikiAPI()
+    monkeypatch.setattr(api, "_request", Mock(return_value=response))
+    with pytest.raises(ValueError, match=r"wiki (?:listing response|continuation)"):
+        list(api.listings("embeddedin", eititle="Template:Item"))
+
+
+def test_listing_rejects_a_repeated_continuation_token(monkeypatch):
+    api = WikiAPI()
+    token = {"continue": "-||", "eicontinue": "top"}
+    monkeypatch.setattr(
+        api,
+        "_request",
+        Mock(
+            side_effect=[
+                {"query": {"embeddedin": []}, "continue": token},
+                {"query": {"embeddedin": []}, "continue": token},
+            ]
+        ),
+    )
+    with pytest.raises(ValueError, match="did not advance"):
+        list(api.listings("embeddedin", eititle="Template:Item"))
+
+
 def response(body=None, *, status=200, headers=None):
     reply = requests.Response()
     reply.status_code = status

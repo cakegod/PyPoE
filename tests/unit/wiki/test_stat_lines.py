@@ -88,6 +88,26 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(module):
     assert parser._get_stats(["x"], [(1, 2)], translation_file="mods.csd") == ["Different (1-2)"]
 
 
+@pytest.mark.parametrize("module", [poe1, poe2])
+def test_monster_comparison_keeps_multiple_game_only_lines_in_order(module):
+    parser = object.__new__(module.BaseParser)
+    parser.lang = "English"
+    parser.tc = {
+        "stat_descriptions.csd": _translations(x="Original {0}"),
+        "mods.csd": _translations(x="Different {0}", b="Extra B {0}", a="Extra A {0}"),
+    }
+    mod = {
+        "Id": "Test",
+        "Domain": module.constants.MOD_DOMAIN.MONSTER,
+        "GrantedEffectsPerLevelKeys": [],
+    }
+    assert parser._get_stats(["x", "b", "a"], [(1, 1), 2, 3], mod, "mods.csd") == [
+        '<span class="tooltip" title="Original 1">Different 1</span>',
+        "Extra B 2",
+        "Extra A 3",
+    ]
+
+
 @pytest.mark.parametrize(
     ("game", "column", "orb", "spectrum", "corrupted"),
     [

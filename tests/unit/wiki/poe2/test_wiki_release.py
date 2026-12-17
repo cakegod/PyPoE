@@ -1353,6 +1353,16 @@ def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(wik
     assert wiki._request.call_args.kwargs["offset"] == 3
 
 
+def test_reader_login_failure_is_blocked_not_an_uncertain_edit(tmp_path):
+    from PyPoE.wiki.release.review import Decision, PublicationStatus, Review
+
+    change = Decision("Area:Town", "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
+    review = Review(tmp_path, report={"reader_login_failed": True})
+    [outcome] = review.publication_results([change])
+    assert outcome.status == PublicationStatus.BLOCKED
+    assert "Sign-in failed" in outcome.outcome and "may have reached" not in outcome.outcome
+
+
 def test_reader_failure_signals_setup_without_logging_credentials(wiki, tmp_path, monkeypatch):
     monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
     monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)

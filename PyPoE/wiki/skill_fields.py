@@ -83,10 +83,10 @@ class SkillColumns:
             value = fields.get(column.source)
             if value is None:
                 continue
+            if column.support_only and not support:
+                continue
             condition = column.when
             if prefix is None:
-                if column.support_only and not support:
-                    continue
                 condition = column.static_when or condition
             if condition is None or condition(value):
                 output[(prefix or "static_") + column.target] = (

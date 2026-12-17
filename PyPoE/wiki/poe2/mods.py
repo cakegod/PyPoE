@@ -138,7 +138,6 @@ class ModParser(ModBuilder, parser.BaseParser):
 
     def _effects(self, mod, record):
         infobox = record.fields
-        self.page_issues = record.issues
         domain = mod["Domain"]
         # In 1.0, several old domain numbers changed meaning. Keep the
         # raw client number, and label it only on pages using the new IDs.

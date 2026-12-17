@@ -147,6 +147,10 @@ def audit_command(args) -> int:
             if api and args.login_reader and job is None:
                 sign_in_reader(api)
             summary = _write_audit(args, staged, site, api)
+        if api and site.game == 2:
+            from PyPoE.wiki.release.indexes import prepare_snapshot
+
+            prepare_snapshot(staged / "pages.jsonl.gz", site)
         names = ("issues.jsonl", "report.json", "pages.jsonl.gz")
         if any((output / name).exists() for name in names):
             raise ValueError(f"Audit output files already exist in {output}")

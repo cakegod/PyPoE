@@ -301,6 +301,10 @@ class SnapshotWiki(WikiAPI):
     def open(cls, path: Path, site: Site = POE2) -> "SnapshotWiki":
         """Only an intact live audit proves absence across its captured namespaces."""
         info = snapshot_report(path, site)
+        return cls.from_report(read_snapshot(path, site), site, info)
+
+    @classmethod
+    def from_report(cls, pages: Iterable[Snapshot], site: Site, info: dict) -> "SnapshotWiki":
         complete = ()
         if info.get("snapshot_sha256") and info.get("source") == "live":
             complete = info.get("complete_namespaces")
@@ -308,7 +312,7 @@ class SnapshotWiki(WikiAPI):
                 type(ns) is int and ns in site.namespaces for ns in complete
             ):
                 raise ValueError("Invalid snapshot namespace coverage.")
-        wiki = cls(read_snapshot(path, site), site=site, complete=complete)
+        wiki = cls(pages, site=site, complete=complete)
         if complete and len(wiki.pages) != info.get("pages"):
             raise ValueError("Incomplete audit snapshot. Capture it again.")
         return wiki

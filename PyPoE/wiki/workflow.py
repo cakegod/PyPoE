@@ -165,6 +165,11 @@ def _compare(
     )
     if scope:
         log.metadata["scope"] = scope
+    prepared = None
+    if opts.snapshot and topics in ({"items"}, {"gems"}) and not (opts.marks or approval):
+        from PyPoE.wiki.release.prepare import start_snapshot
+
+        prepared = start_snapshot(log, opts.snapshot, site)
     root, digest = Path("."), ""
     if topics - {"uniques", "todos"}:
         root = (
@@ -192,9 +197,28 @@ def _compare(
     if approval:
         log.metadata["reviewed"] = approval.reference
         log.report(False)
+    context = DataContext(str(root), Language("English"), opts.build, game=site.game)
+
+    def generate(data, targets=None):
+        return build_inventory(
+            data,
+            {scope} if scope else topics,
+            log.directory,
+            digest,
+            opts.debug,
+            targets=targets,
+            series_id=opts.series_id,
+            modules=opts.modules,
+        )
+
+    inventory = None
     if opts.snapshot:
         log.metadata["snapshot"] = str(opts.snapshot)
-        api = SnapshotWiki.open(opts.snapshot, site)
+        if prepared:
+            inventory = generate(context)
+            api = prepared()
+        else:
+            api = SnapshotWiki.open(opts.snapshot, site)
     else:
         api = _connect(log, login_reader=opts.login_reader)
 
@@ -249,17 +273,8 @@ def _compare(
                 targets = None
                 break
             targets.setdefault(edit.topic, set()).add(edit.identity)
-    context = DataContext(str(root), Language("English"), opts.build, game=site.game)
-    inventory = build_inventory(
-        context,
-        {scope} if scope else topics,
-        log.directory,
-        digest,
-        opts.debug,
-        targets=targets,
-        series_id=opts.series_id,
-        modules=opts.modules,
-    )
+    if inventory is None:
+        inventory = generate(context, targets)
     saved_artwork = None
     if isinstance(api, SnapshotWiki) and topics & ARTWORK_TOPICS[site.game]:
         from PyPoE.wiki.release.snapshot_artwork import check_saved_artwork

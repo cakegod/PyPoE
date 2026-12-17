@@ -299,3 +299,34 @@ def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(tables, draf
     assert "Pathfinder" in (folder / "todos.jsonl").read_text()
     del tables["Ascendancy.dat"]
     assert "Ascendancy" in drafts("ascendancy", success=False)
+
+
+def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(tmp_path, monkeypatch):
+    from contextlib import ExitStack
+
+    from PyPoE.wiki.poe2.article import comparison_fields, prepared_items
+    from PyPoE.wiki.release.prepare import start_snapshot
+    from PyPoE.wiki.sites import POE2
+
+    monkeypatch.setattr("os.cpu_count", lambda: 2)
+    path = tmp_path / "pages.jsonl"
+    item = "{{Item\n|name = Ring\n}}"
+    invalid = "{{Item|x=1|x=2}}"
+    pages = [
+        Snapshot("Ring", 1, 2, item, "now"),
+        Snapshot("Other", 2, 3, invalid, "now"),
+        Snapshot("File:Ring.png", 3, 4, "a" * 1_000_000, "now", namespace=6),
+    ]
+    path.write_text("".join(json.dumps(asdict(page)) + "\n" for page in pages))
+    with ExitStack() as stack:
+        ready = start_snapshot(stack, path, POE2)
+        assert ready is not None
+        wiki = ready()
+        assert list(wiki.pages.values()) == pages
+        assert wiki.complete == frozenset()
+        assert prepared_items.get() == {item: {"name": "Ring"}}
+        assert comparison_fields(item)["name"] == "Ring"
+        with pytest.raises(ValueError, match="Ambiguous"):
+            comparison_fields(invalid)
+        assert comparison_fields(item.replace("Ring", "Other"))["name"] == "Other"
+    assert prepared_items.get() is None

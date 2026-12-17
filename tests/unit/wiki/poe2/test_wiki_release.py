@@ -975,11 +975,12 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki, tmp_path):
     assert len(wiki.writes) == 2
 
 
-def make_catalog(wiki, root, build=_TEST_CATALOG_BUILD, *, issues=None, split=False):
+def make_catalog(wiki, root, build=_TEST_CATALOG_BUILD, *, issues=None, split=False, extra=0):
     issues = issues or {}
-    expected = frozenset({"One", "Two", *issues})
+    names = ("One", "Two", *(f"Table{i}" for i in range(extra)))
+    expected = frozenset((*names, *issues))
     catalog = Catalog(root / "datasets", build, expected=expected)
-    for name in ("One", "Two"):
+    for name in names:
         if name in issues:
             continue
         if split and name == "Two":
@@ -1574,9 +1575,7 @@ def test_first_catalog_fast_path_requires_explicit_empty_prefix(wiki, tmp_path, 
 
 
 def test_catalog_publication_never_assumes_empty_prefix(wiki, tmp_path):
-    catalog = make_catalog(wiki, tmp_path)
-    for number in range(21):
-        catalog.store(str(number))
+    catalog = make_catalog(wiki, tmp_path, extra=21)
     title = DATA_ROOT + next(iter(catalog.shards))
     wiki.pages[title] = Snapshot(title, 1, 1, "unexpected", "now", 828, "Scribunto")
     assert run(tmp_path, "rollout", "--topic", "data", "--create") == 1

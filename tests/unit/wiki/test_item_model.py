@@ -66,3 +66,15 @@ def test_child_does_not_change_inherited_fields(parser):
             "implicit1": "First",
             "implicit2": "Second",
         }
+
+
+def test_rejected_variant_does_not_discard_later_siblings(parser):
+    item = {"Name": "Example", parser.schema.item_class: {"Id": "ExampleClass"}}
+
+    def expand(builder, fields, row):
+        return [{"level": level} for level in (1, 2, 3)]
+
+    def keep(builder, fields, row):
+        return fields["level"] != 2
+
+    assert parser._item_variants({}, item, [expand, keep]) == [{"level": 1}, {"level": 3}]

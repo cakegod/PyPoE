@@ -253,7 +253,7 @@ class ItemBuilder(ItemSelection[ExporterResult], ParserPrimitives):
                         f'"{game_id(item[self.schema.item_class])}" not found. Skipping.',
                         msg=Msg.warning,
                     )
-                    break
+                    continue
                 if result is True:
                     expanded.append(variant)
                 else:

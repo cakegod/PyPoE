@@ -399,7 +399,9 @@ def merge(
     if draft.topic == "items":
         owned.update(numbers)
         if not poe1:
-            owned.update((tooltips or TooltipReview()).updates(before, after))
+            owned.update(
+                (tooltips or TooltipReview()).updates(before, after, stack_hint=draft.stack_hint)
+            )
     if fields:
         owned = _poe1_selection(fields, owned, after, draft.cleared)
     return target.merge(source, owned)

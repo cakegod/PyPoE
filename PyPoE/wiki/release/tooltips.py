@@ -34,11 +34,15 @@ class TooltipReview:
     confirmed: dict[str, str] = field(default_factory=dict)
     differences: dict[str, str] = field(default_factory=dict)
 
-    def updates(self, before: dict[str, str], after: dict[str, str]) -> set[str]:
+    def updates(
+        self, before: dict[str, str], after: dict[str, str], *, stack_hint: str = ""
+    ) -> set[str]:
         owned = set()
         for key in TOOLTIPS:
             old, new = before.get(key), after.get(key)
             if not old or not new or old == new or _visible(old) == _visible(new):
+                continue
+            if key == "help_text" and stack_hint and old == f"{new} {stack_hint}":
                 continue
             if (
                 key == "description"

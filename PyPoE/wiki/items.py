@@ -166,6 +166,7 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _begin_item(self) -> None:
         self.page_issues = []
+        self._stack_hint = ""
         self._source_numbers: dict[str, int] = {}
 
     def _cleared(self, fields: Mapping[str, object]) -> frozenset[str]:
@@ -463,6 +464,7 @@ class ItemBuilder(TableSelection, WikiParser):
             title=label,
             match_only=not page,
             cleared=self._cleared(rendered),
+            stack_hint=self._stack_hint,
         ).emit(pages, self.schema, options)
         if options.store_images:
             if not dds:

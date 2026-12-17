@@ -20,6 +20,7 @@ from PyPoE.wiki.item_rules import ItemRule
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.release.contracts import merge
+from PyPoE.wiki.release.tooltips import TooltipReview
 
 
 class ItemRow(dict):
@@ -919,3 +920,37 @@ def test_missing_forgemark_row_cannot_clear_a_level(item_context):
     [source] = _item_projections(context)
     assert "No matching ConquerorsCurrencyTypes" in source.hold
     assert not {"crafting_item_level_max", "crafting_mod_level_min"} & source.cleared
+
+
+@pytest.mark.parametrize(
+    ("stack", "suffix", "review"),
+    [
+        (20, " Split the stack.", False),
+        (1, " Split the stack.", True),
+        (20, " Split the stack. Note", True),
+        (20, " Other.", True),
+    ],
+)
+def test_recognize_only_the_client_stack_hint_on_stackable_items(
+    item_context, stack, suffix, review
+):
+    context, _ = _stackable_currency(item_context, "use")
+    context.rr.add(
+        "ClientStrings.dat64", {"Id": "ItemDisplayStackDescription", "Text": "Split the stack."}
+    )
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {
+            "BaseItemType": 0,
+            "StackSize": stack,
+            "CurrencyTab_StackSize": 5000,
+            "Directions": "Apply to a ring.",
+        },
+    )
+    [source] = _item_projections(context)
+    existing = source.text.replace("Apply to a ring.", "Apply to a ring." + suffix)
+    tooltips = TooltipReview()
+    assert (
+        merge(source, Snapshot(source.title, 5, 6, existing, "now"), tooltips=tooltips) == existing
+    )
+    assert ("help_text" in tooltips.differences) == review

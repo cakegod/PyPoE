@@ -6,14 +6,13 @@ import posixpath
 import re
 import warnings
 from collections import OrderedDict
-from collections.abc import Callable, MutableMapping, Sequence
+from collections.abc import Callable, MutableMapping
 from typing import Protocol, runtime_checkable
 
 from PIL import Image
 from PIL.Image import Image as PILImage
 
 from PyPoE.export.options import BuilderOptions
-from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.simulation.poe1_formulas import GemTypes, gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
@@ -82,7 +81,7 @@ class GemAttribute(Protocol):
     abbr_lower: str
 
 
-class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
+class ItemsParser(ItemBuilder, parser.BaseParser):
     _IGNORE_DROP_LEVEL_CLASSES = (
         "HideoutDoodad",
         "Microtransaction",
@@ -1054,95 +1053,19 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
             fields[f"enchantment{i}"] = game_id(mod)
         return definition
 
-    def export(self, parsed_args: BuilderOptions, items: Sequence[Row], /) -> ExporterResult:
-        self.parsed_args = parsed_args
-        console("Found %s items. Removing disabled items..." % len(items))
-        items = [
-            base_item_type for base_item_type in items if not self._in_skip_list(base_item_type)
-        ]
-        if parsed_args.exclude_gems or parsed_args.gem_inventory:
-            items = [
-                row
-                for row in items
-                if (game_id(row["ItemClassesKey"]) in GEM_CLASSES) == parsed_args.gem_inventory
-            ]
-            if not items:
-                return ExporterResult()
-        console("%s items left for processing." % len(items))
+    _gem_classes = GEM_CLASSES
 
-        console("Loading additional files - this may take a while...")
-        self._image_init(parsed_args)
-        # Some gems require overlay images to be added to their inventory icons
-        self._make_gem_overlays(parsed_args)
-
-        r = ExporterResult()
-        self.rr["BaseItemTypes.dat64"].ensure_index("Name")
-
-        if self.lang != "English" and parsed_args.english_file_link:
-            self.english_reader["BaseItemTypes.dat64"].ensure_index("Name")
-
-        console("Processing item information...")
-        self.num_processed = 0
-
-        for base_item_type in items:
-            cls_id = game_id(base_item_type["ItemClassesKey"])
-
-            self._print_item_rowid(len(items), base_item_type)
-
-            self._begin_item()
-            base_fields = OrderedDict()
-            self._process_base_item_type(base_item_type, base_fields)
-
-            components = self._cls_map.get(cls_id, ())
-            for infobox in self._item_variants(base_fields, base_item_type, components):
-                # handle items with duplicate name entries
-                page = self._process_name_conflicts(infobox, base_item_type, self.lang)
-                if page is None:
+    def _visible(self, items, options):
+        for item in items:
+            if self._in_skip_list(item):
+                continue
+            if options.exclude_gems or options.gem_inventory:
+                if (game_id(item[self.schema.item_class]) in GEM_CLASSES) != options.gem_inventory:
                     continue
-                icon_name = self._inventory_icon_name(
-                    infobox, base_item_type, cls_id, page, parsed_args
-                )
+            yield item
 
-                alternatives = []
-                if infobox.get("cosmetic_type") == "Armour Skin" and "Armour" not in page:
-                    alternatives.append(page + " Armour")
-
-                ddsfile = base_item_type["ItemVisualIdentityKey"]["DDSFile"]
-                if ddsfile and ddsfile in self._PLACEHOLDER_IMAGES:
-                    warnings.warn(
-                        'Item "%s" has placeholder icon art. Skipping.' % base_item_type["Name"]
-                    )
-                    continue
-
-                r.add_template(
-                    1,
-                    "gem" if cls_id in GEM_CLASSES else "item",
-                    infobox,
-                    parsed_args,
-                    title=page,
-                    alternatives=alternatives,
-                    cleared=self._cleared(infobox),
-                    hold=". ".join(self.page_issues or ()),
-                    out_file="item_%s.txt" % page,
-                )
-
-                if parsed_args.store_images:
-                    if not ddsfile:
-                        warnings.warn(
-                            'Missing 2d art inventory icon for item "%s"' % base_item_type["Name"]
-                        )
-                        continue
-
-                    self._write_dds(
-                        data=self.file_system.get_file(ddsfile),
-                        out_path=os.path.join(self._img_path, icon_name + " inventory icon.dds"),
-                        parsed_args=parsed_args,
-                        process=self._get_icon_process(infobox, base_item_type),
-                    )
-
-        return r
-
-    def _make_gem_overlays(self, parsed_args: BuilderOptions) -> None:
+    def _image_init(self, parsed_args: BuilderOptions) -> None:
+        super()._image_init(parsed_args)
         if not parsed_args.store_images:
             return
 
@@ -1163,7 +1086,7 @@ class ItemsParser(ItemBuilder[ExporterResult], parser.BaseParser):
     def _get_icon_process(
         self, infobox: MutableMapping[str, object], base_item_type: Row
     ) -> Callable[[PILImage], PILImage] | None:
-        comp = base_item_type["ItemVisualIdentityKey"]["Composition"]
+        comp = base_item_type[self.schema.visual]["Composition"]
         flask = comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK
         if flask or game_id(base_item_type["ItemClassesKey"]) not in GEM_CLASSES:
             return lambda image: inventory_icon(image, flask)

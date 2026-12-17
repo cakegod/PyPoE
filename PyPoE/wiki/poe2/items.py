@@ -1,19 +1,14 @@
 """Build PoE2Wiki item infoboxes from PoE 2 records."""
 
 import math
-import os
-import warnings
 from collections import Counter, OrderedDict, defaultdict
 from functools import cached_property
 
 from PIL.Image import Image
 
-from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.translations import collect_partial_inputs
-from PyPoE.game.storage.filesystem import MissingBundleError
-from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names, id_words
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, positive, present
@@ -125,7 +120,7 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
     return choices
 
 
-class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
+class ItemsParser(ItemBuilder, SkillParserShared):
     _IGNORE_DROP_LEVEL_CLASSES = IGNORE_DROP_LEVEL_CLASSES
 
     schema = ItemSchema(2, "ItemClass", "FlavourText", "Implicit_Mods", "ItemVisualIdentity")
@@ -794,131 +789,47 @@ class ItemsParser(ItemBuilder[ExporterResult], SkillParserShared):
         )
         return self.export(parsed_args, [choices[name] for name in names])
 
-    def export(self, parsed_args, items):
-        self._parsed_args = parsed_args
-        gem_inventory = getattr(parsed_args, "gem_inventory", False)
-        items = list(
-            _visible_items(
-                items,
-                self._exclusions,
-                exclude_gems=getattr(parsed_args, "exclude_gems", False),
-                inventory=gem_inventory,
-            )
+    _gem_classes = GEM_CLASSES
+    _inventory_classes = UNCUT_GEM_CLASSES
+
+    def _compact_gem(self, fields):
+        return compact_gem(fields)
+
+    def _visible(self, items, options):
+        return _visible_items(
+            items,
+            self._exclusions,
+            exclude_gems=options.exclude_gems,
+            inventory=options.gem_inventory,
         )
-        self._image_init(parsed_args)
 
-        pages = ExporterResult()
-        self.num_processed = 0
+    def _components(self, kind, definition):
+        components = self._cls_map.get(kind, ())
+        alternative = {
+            "InstanceLocalItem": "Quest",
+            "BrequelFruit": "BrequelFruit",
+            "Currency": "Usable",
+        }.get(kind)
+        if (
+            alternative
+            and definition is not None
+            and alternative in definition
+            and "Stack" not in definition
+            and not self.page_issues
+        ):
+            components = tuple(
+                type(self)._optional_currency if fn is type(self)._type_currency else fn
+                for fn in components
+            )
+        if getattr(self.specification, "poe2_patch", None) and kind in (
+            "Sceptre",
+            "Wand",
+            "Staff",
+        ):
+            components = (*components, type(self)._type_attribute)
+        return components
 
-        for base_item_type in items:
-            name = base_item_type["Name"]
-            cls_id = game_id(base_item_type["ItemClass"])
-            # The gem inventory includes every uncut level, even without a SkillGems row.
-            # Local bulk item exports keep their ordinary, consolidated uncut pages.
-            gem = cls_id in GEM_CLASSES or (gem_inventory and cls_id in UNCUT_GEM_CLASSES)
-            if gem and parsed_args.format != "template":
-                raise ValueError(
-                    "PoE 2 gems export only as compact Item wikitext; omit --format lua"
-                )
-            m_id = game_id(base_item_type)
-            if not name:
-                pages.skipped.append((m_id, "The client has no item name"))
-                console(
-                    f'ITEM_SKIP id="{m_id}" class="{cls_id}": empty item name',
-                    msg=Msg.warning,
-                )
-                continue
-
-            if not gem_inventory or getattr(parsed_args, "debug", False):
-                self._print_item_rowid(len(items), base_item_type)
-
-            base_fields = OrderedDict()
-            self._begin_item()
-            try:
-                definition = self._process_base_item_type(base_item_type, base_fields)
-            except MissingBundleError as exc:
-                raise MissingBundleError(f'Cannot export "{name}": {exc}') from exc
-
-            components = self._cls_map.get(cls_id, ())
-            alternative = {
-                "InstanceLocalItem": "Quest",
-                "BrequelFruit": "BrequelFruit",
-                "Currency": "Usable",
-            }.get(cls_id)
-            if (
-                alternative
-                and definition is not None
-                and alternative in definition
-                and "Stack" not in definition
-                and not self.page_issues
-            ):
-                components = tuple(
-                    type(self)._optional_currency if fn is type(self)._type_currency else fn
-                    for fn in components
-                )
-            if getattr(self.specification, "poe2_patch", None) and cls_id in (
-                "Sceptre",
-                "Wand",
-                "Staff",
-            ):
-                components = (*components, type(self)._type_attribute)
-            variants = self._item_variants(base_fields, base_item_type, components, strict=gem)
-            reason = ". ".join(self.page_issues or ())
-            if reason:
-                console(f"{name}: {reason}", msg=Msg.warning)
-            if not variants:
-                reason = reason or f"Missing required {cls_id} data"
-                pages.skipped.append((name, f"{reason} for {m_id}"))
-            for infobox in variants:
-                page = (
-                    infobox["name"]
-                    if gem_inventory
-                    else self._process_name_conflicts(infobox, base_item_type, self.lang)
-                )
-                # Picker labels distinguish local files, never automatic wiki targets.
-                label = page
-                if not page and getattr(parsed_args, "exclude_gems", False):
-                    label = self._draft_names.get(m_id)
-                if not label:
-                    pages.skipped.append((name, f"No unambiguous draft name for {m_id}"))
-                    continue
-                icon_name = self._inventory_icon_name(
-                    infobox, base_item_type, cls_id, label, parsed_args
-                )
-
-                fields = compact_gem(infobox) if gem else infobox
-                pages.add_template(
-                    2,
-                    "gem" if gem else "item",
-                    fields,
-                    parsed_args,
-                    title=label,
-                    match_only=not page,
-                    out_file=f"item_{label}.txt",
-                    hold=reason,
-                    cleared=self._cleared(fields),
-                )
-
-                if parsed_args.store_images:
-                    ddsfile = base_item_type["ItemVisualIdentity"]["DDSFile"]
-                    if not ddsfile:
-                        warnings.warn(
-                            'Missing 2d art inventory icon for item "%s"' % base_item_type["Name"]
-                        )
-                        continue
-
-                    self._write_dds(
-                        data=self.file_system.get_file(ddsfile),
-                        out_path=os.path.join(self._img_path, icon_name + " inventory icon.dds"),
-                        parsed_args=parsed_args,
-                        process=self._get_icon_process(base_item_type),
-                    )
-
-                infobox.pop("gem_style", None)
-
-        return pages
-
-    def _get_icon_process(self, base_item_type):
+    def _get_icon_process(self, fields, base_item_type):
         comp = base_item_type[self.schema.visual]["Composition"]
 
         def process(img: Image):

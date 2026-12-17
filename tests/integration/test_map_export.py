@@ -53,7 +53,7 @@ def map_patch(poe1_tables):
         (5, 2, null, 4, 3),
     )
     # The Necropolis tier is 12, unlike the base tier of 9.
-    table("MapSeriesTiers", "Q84xi24x", (0, 12))
+    table("MapSeriesTiers", "Q8xi72xi4xi16x", (0, 0, 12, 0))
     table("WorldAreas", "Q30xi604x", ("Temple", 68), ("UniqueTemple", 85), ("Arcade", 60))
     return root.name
 
@@ -82,7 +82,9 @@ def test_map_export_joins_the_selected_series_and_tier(
     assert (fields["map_tier"], fields["map_area_level"]) == (tier, level)
 
 
-def test_zero_tier_worlds_keep_series_specific_exceptions(map_patch, poe1_tables, exporter_cli):
+def test_off_atlas_tiers_come_from_series_columns_and_carry_forward(
+    map_patch, poe1_tables, exporter_cli
+):
     _, table = poe1_tables
     worlds = ("Sanctuary", "HarbingerMid", "Hydra", "Trialmaster", "CourtyardOfWasting", "Beach")
     prefix = "Metadata/Items/Maps/MapWorlds"
@@ -93,7 +95,22 @@ def test_zero_tier_worlds_keep_series_specific_exceptions(map_patch, poe1_tables
         *((prefix + name, 1, 1, 1, name, "Base", 70, null) for name in worlds),
     )
     table("Maps", "Q8xQ8xQ56xi36xi3x", *((i, 0, null, 9, 4) for i in range(len(worlds))))
-    table("MapSeriesTiers", "Q112x", *((i,) for i in range(len(worlds))))
+    tiers = (
+        (0, 17, 0),  # Sanctuary enters at Necropolis.
+        (10, 0, 0),  # Harbinger and old guardians enter at MapWorlds.
+        (16, 0, 0),
+        (16, 0, 0),
+        (0, 0, 16),  # Memory maps enter at Mercenaries.
+        (0, 0, 0),  # Ordinary Beach is not exported with a zero tier.
+    )
+    table(
+        "MapSeriesTiers",
+        "Q8xi72xi4xi16x",
+        *(
+            (i, map_worlds, necropolis, mercenaries)
+            for i, (map_worlds, necropolis, mercenaries) in enumerate(tiers)
+        ),
+    )
 
     def exported(series):
         result = exporter_cli("map", "export", "--all", "--patch", map_patch, "--series-id", series)
@@ -103,10 +120,11 @@ def test_zero_tier_worlds_keep_series_specific_exceptions(map_patch, poe1_tables
             for item in parse(result.stdout).filter_templates()
         ]
 
-    # Ordinary Beach is excluded. Memory maps only exist from Mercenaries onward.
-    assert exported("Necropolis") == [(prefix + name, 0) for name in worlds[:4]]
+    assert exported("Necropolis") == [
+        (prefix + name, tier) for name, tier in zip(worlds[:4], (17, 10, 16, 16), strict=True)
+    ]
     assert exported("Mercenaries") == [
-        (prefix + name, tier) for name, tier in zip(worlds[:5], (17, 10, 16, 16, 0), strict=True)
+        (prefix + name, tier) for name, tier in zip(worlds[:5], (17, 10, 16, 16, 16), strict=True)
     ]
 
 

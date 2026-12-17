@@ -107,16 +107,8 @@ class MapsParser(ItemsParser):
         "Metadata/Items/Maps/MapKeyVaalTemple",
     }
 
-    # These Mercenaries rows have a zero tier but should still be exported.
-    _MAP_SERIES_TIERS_OVERRIDE = {
-        "Mercenaries": {
-            **dict.fromkeys(_GUARDIANS, 16),
-            _VAAL_TEMPLE: 16,
-            **_HARBINGER_TIERS,
-            _TRIALMASTER: 16,
-            **dict.fromkeys(_NIGHTMARE_WORLDS, 17),
-        },
-    }
+    # The Atlas moved from Maps to MapKeys when the Mirage tier column was added.
+    _MAP_KEYS_TIER_COLUMN = "MirageTier"
 
     _type_map = poe1_component(
         "Maps",
@@ -228,6 +220,30 @@ class MapsParser(ItemsParser):
                 )
         return False
 
+    def _series_tier_columns(self) -> tuple[str, ...]:
+        spec = self.rr["MapSeriesTiers.dat64"].specification
+        return tuple(name for name in spec.fields if name.endswith("Tier"))
+
+    def _series_tier_column(self, series_id: str) -> str:
+        column = f"{series_id}Tier"
+        spec = self.rr["MapSeriesTiers.dat64"].specification
+        virtual = spec.virtual_fields.get(column)
+        if virtual is not None and virtual.alias:
+            return virtual.fields[0]
+        return column
+
+    def _series_uses_map_keys(self, map_series: Row, table=None) -> bool:
+        table = table if table is not None else self.rr[self._MAPSERIES_FILE_NAME]
+        boundary = next(
+            (
+                row.rowid
+                for row in table
+                if self._series_tier_column(game_id(row)) == self._MAP_KEYS_TIER_COLUMN
+            ),
+            None,
+        )
+        return boundary is not None and map_series.rowid >= boundary
+
     def _get_maps_in_series(self, map_series: Row) -> list[DatRecord]:
         parsed_args = self.parsed_args
         series_id = game_id(map_series)
@@ -244,24 +260,7 @@ class MapsParser(ItemsParser):
             # Only include named maps, if filtering by name
             if names and item["Name"] not in names:
                 continue
-            # T17/Nightmare maps did not exist before Necropolis series
-            series = self.rr[self._MAPSERIES_FILE_NAME].index["Id"]
-            if (
-                map_series.rowid < series["Necropolis"].rowid
-                and game_id(item) in self._MAPS_NIGHTMARE
-            ):
-                continue
-            # Uber memory maps did not exist before Mercenaries series
-            if (
-                map_series.rowid < series["Mercenaries"].rowid
-                and game_id(item) in self._MAPS_UBER_MEMORY
-            ):
-                continue
-            if (
-                legacy
-                or self._get_map_series_tier(map_data, map_series) > 0
-                or game_id(item) in self._MAPS_OFF_ATLAS
-            ):
+            if legacy or self._get_map_series_tier(map_data, map_series) > 0:
                 maps.append(map_data)
         return maps
 
@@ -269,13 +268,24 @@ class MapsParser(ItemsParser):
         tiers = self._index_for("MapSeriesTiers.dat64", "MapsKey").get(map_data.rowid)
         if tiers is None:
             return 0
-        series_id = game_id(map_series)
-        overrides = self._MAP_SERIES_TIERS_OVERRIDE.get(series_id)
-        if overrides is not None:
-            override = overrides.get(game_id(map_data["BaseItemTypesKey"]))
-            if override is not None:
-                return override
-        return tiers[f"{series_id}Tier"]
+        column = self._series_tier_column(game_id(map_series))
+        tier = tiers[column]
+        if tier:
+            return tier
+        item = map_data.get("BaseItemTypesKey")
+        if item is None or game_id(item) not in self._MAPS_OFF_ATLAS:
+            return 0
+        # Off-atlas maps can lose their tier in a later column; carry the last
+        # known tier forward instead of dropping the special map's colour tier.
+        columns = self._series_tier_columns()
+        try:
+            index = columns.index(column)
+        except ValueError:
+            return 0
+        for earlier in reversed(columns[:index]):
+            if earlier_tier := tiers.get(earlier, 0):
+                return earlier_tier
+        return 0
 
     _PLATES = {
         "Base": "BaseIcon_DDSFile",
@@ -291,13 +301,15 @@ class MapsParser(ItemsParser):
             file = map_series[column]
             if file:
                 raw = self.file_system.get_file(file)
+                image = crop_map_icon(decode_dds(self.file_system.extract_dds(raw)))
                 self._write_dds(
                     data=raw,
                     out_path=os.path.join(self._img_path, f"{name}.dds"),
                     parsed_args=parsed_args,
                     process=crop_map_icon,
+                    image=image,
                 )
-                images[name] = crop_map_icon(decode_dds(self.file_system.extract_dds(raw)))
+                images[name] = image
             else:
                 images[name] = None
         return images
@@ -378,7 +390,6 @@ class MapsParser(ItemsParser):
         """Disambiguate recurring series labels using the actual map generation."""
         table = self.rr["MapSeries.dat64"]
         table.ensure_index("Name")
-        mirage = table.one("Id", "Faridun")
         keys = game_id(item["ItemClassesKey"]) == "MapKey"
         generation = (
             None
@@ -388,7 +399,7 @@ class MapsParser(ItemsParser):
         matches = [
             row
             for row in table.index["Name"].get(fields.get("map_series"), ())
-            if (row.rowid >= mirage.rowid) == keys
+            if self._series_uses_map_keys(row, table) == keys
             and (keys or self._get_map_generation(game_id(row)) == generation)
         ]
         if len(matches) != 1:
@@ -533,13 +544,9 @@ class MapsParser(ItemsParser):
     def export_maps(self, parsed_args):
         self._parsed_args = parsed_args
         map_series = self._get_map_series()
-
-        # Path of Exile: Mirage significantly changed the Atlas system
-        mirage_series = self.rr[self._MAPSERIES_FILE_NAME].one("Id", "Faridun")
-        if map_series.rowid < mirage_series.rowid:  # Before Mirage
-            return self._export_legacy_maps(map_series)
-        else:  # After Mirage
+        if self._series_uses_map_keys(map_series):
             return self._export_map_keys(map_series)
+        return self._export_legacy_maps(map_series)
 
     def export_map_series(self, parsed_args):
         tiers = [

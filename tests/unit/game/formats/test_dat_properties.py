@@ -128,10 +128,18 @@ def test_alias_and_field_share_an_index_until_the_next_read():
     assert set(table.index["Score"]) == {7}
 
 
-def test_list_index_returns_each_matching_row_once_without_changing_the_list():
+@pytest.mark.parametrize("policy", [True, "lazy"])
+def test_list_index_returns_each_matching_row_once_without_changing_the_list(policy):
     field = Field("ref|list|uint", name="Values", unique=True)
     spec = Specification(1, {_TABLE: TableSpec([field])})
-    table = Table(_TABLE, specification=spec, x64=True, use_dat_value=False)
+    table = Table(
+        _TABLE,
+        specification=spec,
+        x64=True,
+        use_dat_value=False,
+        auto_build_index=policy,
+        defer_cells=policy == "lazy",
+    )
     # A key may occur twice in one row or belong to two genuinely different rows.
     rows = struct.pack("<I6Q", 3, 4, 8, 0, 0, 3, 24)
     values = struct.pack("<7I", 17, 0, 17, 0, 17, 42, 42)

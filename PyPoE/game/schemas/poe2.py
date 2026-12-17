@@ -7,8 +7,8 @@ from PyPoE.game.schemas.fields import (
     NAME,
     UNIQUE_ID,
     Alias,
+    ColumnLayout,
     Specification,
-    TableSpec,
     VirtualField,
     Zip,
     file,
@@ -19,7 +19,7 @@ from PyPoE.game.schemas.shared import shared_tables
 
 
 @cache
-def for_patch(patch):
+def for_patch(patch: tuple[int, ...] | None) -> Specification:
     tables = shared_tables() | {
         "AbyssAtlasPatterns.dat": table(
             ID,
@@ -6464,23 +6464,44 @@ def for_patch(patch):
         ),
     }
 
-    def edit(name, *edits):
-        previous = tables[name]
-        fields = list(previous.fields.values())
-        for start, end, *columns in edits:
-            fields[start:end] = table(*columns).fields.values()
-        tables[name] = TableSpec(fields, tuple(previous.virtual_fields.values()))
+    def edit(
+        name: str,
+        start: int,
+        expected: tuple[ColumnLayout, ...],
+        replacement: tuple[ColumnLayout, ...] = (),
+    ) -> None:
+        tables[name] = tables[name].replace_groups(start, expected, replacement)
 
     if patch is None:
-        edit("Achievements.dat", (18, 21))
-        edit("ActiveSkills.dat", (40, 44))
-        edit("Acts.dat", (17, 23))
-        edit("AddBuffToTargetVarieties.dat", (10, 11))
+        edit(
+            "Achievements.dat",
+            10,
+            (numbered("ref|string", "Unknown", 6, start=1),),
+            (("ref|string", "Unknown1", "Unknown2", "Unknown3"),),
+        )
+        edit(
+            "ActiveSkills.dat",
+            34,
+            (("int", "Unknown2"), ("bool", "Flag7", "Flag8"), ("int", "Unknown3")),
+        )
+        edit(
+            "Acts.dat",
+            15,
+            (
+                ("ref|string", "Unknown4", "Unknown5"),
+                ("int", "Unknown6"),
+                ("bool", "Flag1"),
+                ("uint", "Unknown7"),
+                ("bool", "Flag2"),
+            ),
+        )
+        edit("AddBuffToTargetVarieties.dat", 7, (("bool", "Flag0", "Flag1"),), (("bool", "Flag0"),))
         edit(
             "AlternateSkillTargetingBehaviours.dat",
+            2,
+            (("ref", "ClientStrings"),),
             (
-                3,
-                3,
+                ("ref", "ClientStrings"),
                 (
                     "int",
                     "MaxMineTargetingDistance",
@@ -6489,104 +6510,371 @@ def for_patch(patch):
                 ),
             ),
         )
-        edit("Animation.dat", (16, 17))
-        edit("ArchnemesisMods.dat", (7, 8))
-        edit("AreaInfluenceDoodads.dat", (8, 9))
-        edit("AtlasPassiveSkillSubTrees.dat", (14, 15))
-        edit("AudioCharacterClass.dat", (1, 2))
-        edit("AwardDisplay.dat", (13, 14))
-        edit("BaseItemTypes.dat", (34, 36))
-        edit("BetrayalUpgrades.dat", (6, 7, ("ref|list|int", "Data0")))
-        edit("BeyondFactions.dat", (2, 6))
-        edit("BrequelItemResourceValues.dat", (1, 2))
-        edit("BuffDefinitions.dat", (55, 56))
-        edit("BuffTemplates.dat", (15, 16))
-        edit("BuffVisuals.dat", (31, 32))
-        edit("CharacterAudioEvents.dat", (18, 22))
-        edit("CharacterMeleeSkills.dat", (3, 3, ("bool", "Flag0")))
-        edit("Characters.dat", (50, 52))
-        edit("CompletionNotifications.dat", (12, 13))
-        edit("CoreLeagues.dat", (24, 25))
-        edit("CurrencyItems.dat", (24, 25))
-        edit("DamageCalculationTypes.dat", (49, 55))
-        edit("DestructiveDamageEffects.dat", (8, 12))
+        edit("Animation.dat", 14, (("ref|generic", "Unknown2", {"key": "Animation.dat"}),))
+        edit("ArchnemesisMods.dat", 5, (("int", "Unknown0"),))
+        edit("AreaInfluenceDoodads.dat", 8, (("bool", "Flag1"),))
+        edit(
+            "AtlasPassiveSkillSubTrees.dat",
+            6,
+            (("ref|string", "Description", "Unknown3"),),
+            (("ref|string", "Description"),),
+        )
+        edit("AudioCharacterClass.dat", 1, (("bool", "Flag0"),))
+        edit("AwardDisplay.dat", 9, (("float", "Unknown6"),))
+        edit("BaseItemTypes.dat", 29, (("int", "Unknown1"), ("bool", "Flag2")))
+        edit(
+            "BetrayalUpgrades.dat",
+            5,
+            (("ref|list|ref|out", "Keys0"),),
+            (("ref|list|int", "Data0"),),
+        )
+        edit("BeyondFactions.dat", 2, (("ref|out", "Key0", "Key1", "Key2"), ("bool", "Flag0")))
+        edit(
+            "BrequelItemResourceValues.dat",
+            0,
+            (
+                ("int", "FleshgraftLevel"),
+                ("ref", "BrequelFruitRewardTypes", "Reward"),
+                ("int", "GraftbloodStorage"),
+            ),
+            (("int", "FleshgraftLevel", "GraftbloodStorage"),),
+        )
+        edit("BuffDefinitions.dat", 38, (("ref|out", "Key1"),))
+        edit("BuffTemplates.dat", 13, (("ref", "Stats", "Key1"),))
+        edit("BuffVisuals.dat", 25, (("bool", "Flag6"),))
+        edit(
+            "CharacterAudioEvents.dat",
+            14,
+            (
+                ("refs", "QuestFlags", "Keys0"),
+                ("bool", "Flag3"),
+                ("ref|generic", "Unknown7", {"key": "CharacterAudioEvents.dat"}),
+                ("ref|list|ref|string", "Data0"),
+            ),
+        )
+        edit(
+            "CharacterMeleeSkills.dat",
+            1,
+            (("refs", "SkillGems"),),
+            (("refs", "SkillGems"), ("bool", "Flag0")),
+        )
+        edit(
+            "Characters.dat",
+            31,
+            (
+                (
+                    "ref",
+                    "MonsterVarieties",
+                    "MirageWarrior",
+                    "DoubleTwo",
+                    "DarkExile",
+                    "DeadRinger",
+                    "Reflection",
+                ),
+            ),
+            (("ref", "MonsterVarieties", "MirageWarrior", "DoubleTwo", "DarkExile"),),
+        )
+        edit(
+            "CompletionNotifications.dat",
+            7,
+            (("int", "Unknown1", "Unknown2", "Unknown3"),),
+            (("int", "Unknown1", "Unknown2"),),
+        )
+        edit("CoreLeagues.dat", 20, (("ref", "Stats", "Key7"),))
+        edit("CurrencyItems.dat", 18, (("ref", "QuestFlags", "Key0"),))
+        edit(
+            "DamageCalculationTypes.dat",
+            14,
+            (
+                (
+                    "ref",
+                    "Stats",
+                    "AccuracyRatingStat",
+                    "AccuracyRatingIncreasedStat",
+                    "AccuracyOverrideFromMinionParentStat",
+                    "AccuracyRatingFinalStat",
+                    "AccuracyUnaffectedByDistanceStat",
+                    "AlwaysHitStat",
+                    "CanEvadeStat",
+                    "EventualCritStat",
+                    "Key0",
+                ),
+                ("refs", "Stats", "Keys0", "Keys1", "Keys2", "Keys3", "Keys4"),
+            ),
+            (
+                (
+                    "ref",
+                    "Stats",
+                    "AccuracyRatingStat",
+                    "AccuracyRatingIncreasedStat",
+                    "AccuracyOverrideFromMinionParentStat",
+                    "AccuracyRatingFinalStat",
+                    "AccuracyUnaffectedByDistanceStat",
+                    "AlwaysHitStat",
+                    "CanEvadeStat",
+                    "EventualCritStat",
+                ),
+            ),
+        )
+        edit(
+            "DestructiveDamageEffects.dat",
+            8,
+            (
+                ("refs", "BuffDefinitions", "Keys0"),
+                ("ref", "Stats", "Key0", "Key1"),
+                ("ref", "MiscEffectPacks", "Key2"),
+            ),
+        )
         edit(
             "DivinationCardArt.dat",
-            (2, 8, ("ref|out", "Key0")),
-            (1, 1, ("ref|string", "VirtualFile")),
+            2,
+            (("ref", "MiscAnimated", "Key0"), numbered("ref|string", "Unknown", 5)),
+            (("ref|out", "Key0"),),
+        )
+        edit(
+            "DivinationCardArt.dat",
+            0,
+            (("ref", "BaseItemTypes", "BaseItemTypesKey"),),
+            (("ref", "BaseItemTypes", "BaseItemTypesKey"), ("ref|string", "VirtualFile")),
+        )
+        edit("EndgameMapAtlas.dat", 23, (("int", "Unknown10"),), (("int", "Unknown9"),))
+        edit(
+            "EndgameMapAtlas.dat",
+            20,
+            (("int", "Unknown8", "Unknown9"),),
+            (("int", "Unknown7", "Unknown8"),),
         )
         edit(
             "EndgameMapAtlas.dat",
-            (30, 31, ("int", "Unknown9")),
-            (26, 27),
-            (25, 25, ("int", "Unknown7")),
-            (19, 21, ("ref|generic", "Unknown6", {"key": "EndgameMapAtlas.dat"})),
+            15,
+            (
+                ("int", "Unknown5", "Unknown6"),
+                ("ref|generic", "Unknown7", {"key": "EndgameMapAtlas.dat"}),
+            ),
+            (("int", "Unknown5"), ("ref|generic", "Unknown6", {"key": "EndgameMapAtlas.dat"})),
         )
-        edit("EndgameMapBiomes.dat", (17, 18))
-        edit("EndgameMapContent.dat", (9, 10))
-        edit("EndgameMapContentAddition.dat", (15, 20))
-        edit("EndgameMapContentVisualIdentity.dat", (4, 7))
-        edit("EndgameMapPins.dat", (13, 15))
-        edit("EndgameMaps.dat", (29, 31))
-        edit("EndgameQuickTravelHubs.dat", (9, 10))
-        edit("EssenceMods.dat", (7, 8))
-        edit("Expedition2OlrothsLegacyRuneClient.dat", (3, 4))
-        edit("Expedition2Runes.dat", (9, 11))
-        edit("FixedHideoutDoodadTypes.dat", (8, 9))
-        edit("GameObjectTasksFromStats.dat", (8, 9))
-        edit("GemEffects.dat", (15, 16), (12, 13, ("ref|list|int", "Data0")))
-        edit("GenericSkillIndicator.dat", (9, 10))
-        edit("GeometryAttack.dat", (67, 68))
-        edit("GeometryProjectiles.dat", (22, 26))
-        edit("GrantedEffectStatSets.dat", (9, 13, ("bool", "Flag0")))
-        edit("GrantedEffectStatSetsPerLevel.dat", (7, 7, ("bool", "Flag0"), ("int", "Unknown0")))
-        edit("GrantedEffects.dat", (4, 5))
-        edit("GrantedEffectsPerLevel.dat", (22, 24, ("int", "EffectOnPlayer")))
-        edit("GraphicalItemReceptacle.dat", (19, 20))
-        edit("GroundEffects.dat", (24, 26))
-        edit("HideoutDoodads.dat", (20, 21), (9, 10, ("ref", "Hideouts", "Hideout")))
-        edit("HideoutSalvageBenchInterfaceVisuals.dat", (8, 10))
-        edit("HudManaVisuals.dat", (7, 9))
-        edit("HudVisualsFromStat.dat", (4, 5), (2, 3))
-        edit("Incubators.dat", (8, 10), (5, 6, ("bool", "Flag0")))
+        edit("EndgameMapBiomes.dat", 9, (("int", "Unknown8"),))
+        edit("EndgameMapContent.dat", 8, (("int", "Unknown1"),))
+        edit(
+            "EndgameMapContentAddition.dat",
+            10,
+            (
+                ("ref|list|int", "Data1", "Data2"),
+                ("bool", "Flag6"),
+                ("int", "Unknown2"),
+                ("bool", "Flag7"),
+            ),
+        )
+        edit(
+            "EndgameMapContentVisualIdentity.dat",
+            3,
+            (("ubyte", "Unknown0", "Unknown1", "Unknown2"),),
+        )
+        edit("EndgameMapPins.dat", 6, (("ref", "SoundEffects", "Key1", "Key2"),))
+        edit("EndgameMaps.dat", 21, (("int", "Unknown10", "Unknown11"),))
+        edit("EndgameQuickTravelHubs.dat", 8, (("bool", "Flag0"),))
+        edit("EssenceMods.dat", 6, (("bool", "Flag0"),))
+        edit("Expedition2OlrothsLegacyRuneClient.dat", 3, (("ref|list|ref|out", "Keys0"),))
+        edit("Expedition2Runes.dat", 6, (("ref|out", "Key1"), ("int", "Unknown0")))
+        edit("FixedHideoutDoodadTypes.dat", 7, (("bool", "Flag1"),))
+        edit(
+            "GameObjectTasksFromStats.dat",
+            3,
+            (numbered("bool", "Flag", 6),),
+            (numbered("bool", "Flag", 5),),
+        )
+        edit(
+            "GemEffects.dat",
+            10,
+            (
+                ("ref|list|int", "GrantedEffectDisplayOrder"),
+                ("int", "Unknown0", "Unknown1", "Unknown2"),
+            ),
+            (("ref|list|int", "Data0"), ("int", "Unknown0", "Unknown1")),
+        )
+        edit("GenericSkillIndicator.dat", 7, (("ref", "MiscEffectPacks", "Key0"),))
+        edit("GeometryAttack.dat", 37, (("int", "Unknown28"),))
+        edit(
+            "GeometryProjectiles.dat",
+            16,
+            (
+                ("int", "Unknown9", "Unknown10"),
+                ("ref|string", "Unknown11", "Unknown12", "Unknown13"),
+            ),
+            (("int", "Unknown9"),),
+        )
+        edit(
+            "GrantedEffectStatSets.dat",
+            6,
+            (("bool", "UseSetAttackMulti"), ("ref|string", "Unknown0", "Unknown1", "Unknown2")),
+            (("bool", "Flag0"),),
+        )
+        edit(
+            "GrantedEffectStatSetsPerLevel.dat",
+            3,
+            (("refs", "GrantedEffects"),),
+            (("refs", "GrantedEffects"), ("bool", "Flag0"), ("int", "Unknown0")),
+        )
+        edit("GrantedEffects.dat", 4, (("bool", "Unknown7"),))
+        edit(
+            "GrantedEffectsPerLevel.dat",
+            4,
+            (("int", "ReservationMultiplier", "Unknown6"),),
+            (("int", "EffectOnPlayer"),),
+        )
+        edit("GraphicalItemReceptacle.dat", 14, (("bool", "Flag3"),))
+        edit("GroundEffects.dat", 17, (("bool", "Flag7", "Flag8"),))
+        edit(
+            "HideoutDoodads.dat",
+            17,
+            (("bool", "Flag5", "Flag6", "Flag7"),),
+            (("bool", "Flag5", "Flag6"),),
+        )
+        edit(
+            "HideoutDoodads.dat",
+            8,
+            (("refs", "Hideouts", "Hideout"),),
+            (("ref", "Hideouts", "Hideout"),),
+        )
+        edit("HideoutSalvageBenchInterfaceVisuals.dat", 3, (("bool", "Flag0", "Flag1"),))
+        edit("HudManaVisuals.dat", 3, (("ref|string", "Unknown1", "Unknown2"),))
+        edit("HudVisualsFromStat.dat", 4, (("bool", "Flag0"),))
+        edit("HudVisualsFromStat.dat", 2, (("ref", "HudManaVisuals", "HudManaVisual"),))
+        edit("Incubators.dat", 8, (("int", "Unknown2", "Unknown3"),))
+        edit("Incubators.dat", 5, (("int", "Unknown1"),), (("bool", "Flag0"),))
         edit(
             "IndicatorConditions.dat",
-            (9, 12, ("ref|list|int", "Data0"), ("int", "Unknown2", "Unknown3")),
+            7,
+            (("ref|list|ref|out", "Keys0"), ("ref|out", "Key0", "Key1")),
+            (("ref|list|int", "Data0"), ("int", "Unknown2", "Unknown3")),
         )
-        edit("ItemToggleable.dat", (2, 3))
-        edit("ItemVisualEffect.dat", (25, 27))
-        edit("ItemVisualIdentity.dat", (90, 98))
-        edit("ItemVisualsReplacedWithStat.dat", (3, 4))
-        edit("KillstreakThresholds.dat", (3, 6))
-        edit("MapConnections.dat", (8, 10), (3, 3, ("ref|string", "RestrictedAreaText")))
-        edit("MapDevices.dat", (14, 15))
-        edit("MapPins.dat", (21, 23))
-        edit("MicrotransactionCategory.dat", (8, 12))
+        edit("ItemToggleable.dat", 2, (("bool", "Flag0"),))
+        edit("ItemVisualEffect.dat", 9, (("ref|string", "Unknown8", "Unknown9"),))
+        edit(
+            "ItemVisualIdentity.dat",
+            34,
+            (
+                ("bool", "Flag2", "Flag3"),
+                ("ref", "CharacterAudioEvents", "Key0"),
+                numbered("ref|string", "Unknown", 6, start=29),
+            ),
+            (("bool", "Flag2"),),
+        )
+        edit(
+            "ItemVisualsReplacedWithStat.dat",
+            2,
+            (("ref", "ItemVisualIdentity", "VisualIdentity", "Key0"),),
+            (("ref", "ItemVisualIdentity", "VisualIdentity"),),
+        )
+        edit(
+            "KillstreakThresholds.dat",
+            3,
+            (("refs", "Stats"), ("ref|list|int", "StatValues"), ("refs", "BuffTemplates", "Keys0")),
+        )
+        edit("MapConnections.dat", 5, (("ref", "QuestFlags", "Key2", "Key3"),))
+        edit(
+            "MapConnections.dat",
+            1,
+            (("ref", "QuestFlags", "QuestFlagStart", "QuestFlagEnd"),),
+            (
+                ("ref", "QuestFlags", "QuestFlagStart"),
+                ("ref|string", "RestrictedAreaText"),
+                ("ref", "QuestFlags", "QuestFlagEnd"),
+            ),
+        )
+        edit("MapDevices.dat", 11, (("ref", "MicrotransactionPortalVariations", "Key0"),))
+        edit("MapPins.dat", 18, (("ref|string", "Unknown5"), ("ref|out", "Key0")))
+        edit(
+            "MicrotransactionCategory.dat",
+            6,
+            (
+                ("ref|string", "Description", "Unknown3"),
+                ("refs", "WieldableClasses", "Keys0", "Keys1"),
+                ("ref|list|ref|out", "Keys2"),
+            ),
+            (("ref|string", "Description"),),
+        )
         edit(
             "MicrotransactionPortalVariations.dat",
-            (13, 14, ("ref", "MiscObjects", "MiscObjectDummy")),
+            11,
+            (("int", "Unknown5"),),
+            (("ref", "MiscObjects", "MiscObjectDummy"),),
         )
-        edit("MinionType.dat", (22, 24))
-        edit("MiscBeams.dat", (5, 6))
-        edit("MiscEffectPacks.dat", (9, 10))
-        edit("Mods.dat", (8, 9, ("int", "Domain", {"enum": "MOD_DOMAIN_0_5"})))
-        edit("MonsterVarieties.dat", (127, 128))
-        edit("MysteryBoxes.dat", (4, 6))
-        edit("NPCAudio.dat", (8, 16))
-        edit("NPCTalk.dat", (40, 46), (26, 27, ("ref", "WorldAreas", "WorldArea1")))
-        edit("NPCTalkDialogueTextAudio.dat", (20, 22), (9, 11, ("ref|list|byte", "Data0")))
-        edit("NPCs.dat", (18, 20))
-        edit("OngoingBuffVariations.dat", (7, 8))
-        edit("PassiveJewelRadii.dat", (4, 5))
+        edit("MinionType.dat", 7, (("ref", "Stats", "Key1", "Key2"),))
+        edit("MiscBeams.dat", 5, (("uint", "Unknown2"),))
+        edit("MiscEffectPacks.dat", 7, (("uint", "Unknown3"),))
+        edit(
+            "Mods.dat",
+            5,
+            (("int", "Domain", {"enum": "MOD_DOMAIN"}),),
+            (("int", "Domain", {"enum": "MOD_DOMAIN_0_5"}),),
+        )
+        edit("MonsterVarieties.dat", 91, (("ref|list|ref|out", "Keys3"),))
+        edit(
+            "MysteryBoxes.dat",
+            2,
+            (("ref|string", "BoxId", "BundleId", "Unknown0", "Unknown1"),),
+            (("ref|string", "BoxId", "BundleId"),),
+        )
+        edit(
+            "NPCAudio.dat",
+            6,
+            (
+                numbered("ref|list|ref|out", "Keys", 4),
+                ("ref|list|int", "Data3"),
+                ("ref|list|byte", "Data4", "Data5", "Data6"),
+            ),
+        )
+        edit(
+            "NPCTalk.dat",
+            35,
+            (
+                ("ref|out", "Key0"),
+                ("int", "Unknown7"),
+                ("ref|out", "Key1"),
+                ("int", "Unknown8", "Unknown9"),
+                ("ref|list|ref|out", "Keys3"),
+            ),
+        )
+        edit(
+            "NPCTalk.dat",
+            21,
+            (("refs", "WorldAreas", "WorldArea1"),),
+            (("ref", "WorldAreas", "WorldArea1"),),
+        )
+        edit(
+            "NPCTalkDialogueTextAudio.dat",
+            15,
+            (("ref|list|ref|out", "Keys0"), ("refs", "Ascendancy", "Keys1")),
+        )
+        edit(
+            "NPCTalkDialogueTextAudio.dat",
+            8,
+            (("ref|list|int", "Data0"), ("ref|list|byte", "Data1")),
+            (("ref|list|byte", "Data0"),),
+        )
+        edit("NPCs.dat", 17, (("refs", "QuestFlags", "Keys0"), ("ref|string", "Unknown2")))
+        edit(
+            "OngoingBuffVariations.dat",
+            6,
+            (("refs", "Stats", "BuffDefinition2Stats", "Keys0"),),
+            (("refs", "Stats", "BuffDefinition2Stats"),),
+        )
+        edit("PassiveJewelRadii.dat", 2, (("ref", "ClientStrings", "Key0"),))
         edit(
             "PassiveSkillFilterOptions.dat",
-            (3, 4, numbered("bool", "Flag", 4), ("ref", "KeywordPopups", "KeywordPopup")),
+            1,
             (
-                1,
-                2,
+                ("ref", "PassiveSkillFilterCatagories", "FilterCatagory"),
+                ("ref|string", "Name", "Unknown0"),
+            ),
+            (
                 ("ref|string", "Filters"),
                 ("ref", "PassiveSkillFilterGroups", "FilterGroup"),
                 ("int", "Unknown0"),
+                NAME,
+                numbered("bool", "Flag", 4),
+                ("ref", "KeywordPopups", "KeywordPopup"),
             ),
         )
         tables["PassiveSkills.dat"] = table(
@@ -6661,45 +6949,137 @@ def for_patch(patch):
                 Alias("PassiveSkillBuffsKeys", "PassiveSkillBuffs"),
             ),
         )
-        edit("PreloadFromStats.dat", (7, 9))
-        edit("QuestItems.dat", (16, 17))
-        edit("QuestRewardOffers.dat", (15, 16))
-        edit("QuestRewards.dat", (22, 25))
-        edit("QuestStates.dat", (21, 23))
-        edit("Shrines.dat", (28, 29))
-        edit("SkillArtVariations.dat", (19, 21))
+        edit(
+            "PreloadFromStats.dat",
+            7,
+            (("refs", "SkillWeaponEffects", "Keys0"), ("ref|list|ref|out", "Keys1")),
+        )
+        edit("QuestItems.dat", 13, (("int", "Unknown2"),))
+        edit("QuestRewardOffers.dat", 9, (("int", "Unknown1", "Unknown2"),), (("int", "Unknown1"),))
+        edit(
+            "QuestRewards.dat",
+            19,
+            (("bool", "Flag2", "Flag3"), ("ref|out", "Key1"), ("ref", "QuestFlags", "QuestFlag")),
+            (("bool", "Flag2"),),
+        )
+        edit(
+            "QuestStates.dat",
+            17,
+            (("bool", "Flag2", "Flag3", "Flag4"), ("ref", "EndgameMapAtlas", "Key0")),
+            (("bool", "Flag2", "Flag3"),),
+        )
+        edit("Shrines.dat", 20, (("ref|string", "Unknown3"),))
+        edit("SkillArtVariations.dat", 19, (("ref|list|ref|out", "Keys0", "Keys1"),))
         edit(
             "SkillMorphDisplay.dat",
-            (9, 9, ("ref", "ActiveSkills", "ActiveSkill"), ("bool", "Flag2")),
+            7,
+            (("bool", "Flag0", "Flag1"),),
+            (("bool", "Flag0", "Flag1"), ("ref", "ActiveSkills", "ActiveSkill"), ("bool", "Flag2")),
         )
-        edit("SkillSurgeEffects.dat", (21, 22))
-        edit("SkillWeaponEffects.dat", (5, 6))
+        edit("SkillSurgeEffects.dat", 10, (("bool", "Flag11"),))
+        edit("SkillWeaponEffects.dat", 4, (("bool", "Flag1"),))
         edit(
             "SkillWeaponEffectsArtVariations.dat",
-            (2, 4, ("ref|generic", "Unknown0", {"key": "SkillWeaponEffectsArtVariations.dat"})),
+            2,
+            (("int", "Unknown0", "Unknown1"),),
+            (("ref|generic", "Unknown0", {"key": "SkillWeaponEffectsArtVariations.dat"}),),
         )
-        edit("StatDescriptionFunctions.dat", (2, 3))
+        edit("StatDescriptionFunctions.dat", 2, (("bool", "Flag0"),))
         edit(
             "TencentAutoLootPetCurrencies.dat",
-            (0, 3, ("ref", "BaseItemTypes", "BaseItemTypesKey"), ("bool", "Flag0")),
+            0,
+            (UNIQUE_ID, ("refs", "CurrencyItems"), ("int", "Unknown0")),
+            (("ref", "BaseItemTypes", "BaseItemTypesKey"), ("bool", "Flag0")),
         )
         edit(
             "TencentAutoLootPetCurrenciesExcludable.dat",
-            (0, 6, ("ref", "BaseItemTypes", "BaseItemTypesKey")),
+            0,
+            (
+                UNIQUE_ID,
+                ("refs", "TencentAutoLootPetCurrencies"),
+                ("bool", "Flag0"),
+                file(".dds", "Icon"),
+                NAME,
+                ("int", "Unknown0"),
+            ),
+            (("ref", "BaseItemTypes", "BaseItemTypesKey"),),
         )
-        edit("Topologies.dat", (9, 10))
-        edit("TormentSpirits.dat", (30, 31))
-        edit("Tutorial.dat", (13, 14))
-        edit("UniqueChests.dat", (17, 18))
-        edit("VirtualStatContextFlags.dat", (2, 3))
-        edit("VisualPinProperties.dat", (13, 17))
-        edit("WieldableClasses.dat", (28, 29))
-        edit("WorldAreaLeagueChances.dat", (23, 24))
-        edit("WorldDescriptionButton.dat", (7, 8))
-        edit("WorldScreenMapPinDialogue.dat", (3, 4))
+        edit("Topologies.dat", 5, (("bool", "Flag0"),))
+        edit("TormentSpirits.dat", 23, (("int", "Unknown4"),))
+        edit("Tutorial.dat", 11, (("bool", "Flag2", "Flag3"),), (("bool", "Flag2"),))
+        edit("UniqueChests.dat", 16, (("ref|list|ref|out", "Keys0"),))
+        edit(
+            "VirtualStatContextFlags.dat",
+            2,
+            (("ref|list|ref|generic", "Data0", {"key": "VirtualStatContextFlags.dat"}),),
+        )
+        edit(
+            "VisualPinProperties.dat",
+            6,
+            (numbered("bool", "Flag", 5, start=2),),
+            (("bool", "Flag2"),),
+        )
+        edit("WieldableClasses.dat", 4, (("int", "Unknown0", "Unknown1"),), (("int", "Unknown0"),))
+        edit(
+            "WorldAreaLeagueChances.dat",
+            3,
+            (
+                (
+                    "int",
+                    "Unknown3",
+                    "Unknown4",
+                    "Unknown5",
+                    "Unknown6",
+                    "Unknown7",
+                    "Unknown8",
+                    "Unknown9",
+                    "Unknown10",
+                    "AbyssChance",
+                    "Unknown11",
+                    "Unknown12",
+                    "Unknown13",
+                    "Unknown14",
+                    "Unknown15",
+                    "Unknown16",
+                    "Unknown17",
+                    "StoneCirclesChance",
+                    "VaalTempleChance",
+                    "Unknown18",
+                    "ExpeditionChance",
+                    "RitualChance",
+                ),
+            ),
+            (
+                (
+                    "int",
+                    "Unknown3",
+                    "Unknown4",
+                    "Unknown5",
+                    "Unknown6",
+                    "Unknown7",
+                    "Unknown8",
+                    "Unknown9",
+                    "Unknown10",
+                    "AbyssChance",
+                    "Unknown11",
+                    "Unknown12",
+                    "Unknown13",
+                    "Unknown14",
+                    "Unknown15",
+                    "Unknown16",
+                    "Unknown17",
+                    "StoneCirclesChance",
+                    "VaalTempleChance",
+                    "ExpeditionChance",
+                    "RitualChance",
+                ),
+            ),
+        )
+        edit("WorldDescriptionButton.dat", 5, (("bool", "Flag1"),))
+        edit("WorldScreenMapPinDialogue.dat", 3, (("bool", "Flag0"),))
     elif patch == (1, 0, 0, 1):
-        edit("QuestRewards.dat", (24, 25))
-        edit("PassiveSkillQuestStaticRewards.dat", (7, 8))
+        edit("QuestRewards.dat", 21, (("ref", "QuestFlags", "QuestFlag"),))
+        edit("PassiveSkillQuestStaticRewards.dat", 7, (("ref", "PassiveSkills", "PassiveSkill2"),))
 
     # Original tables precede 1.0 additions, including restored and shared tables.
     schema = Specification(2, sorted(tables.items()))

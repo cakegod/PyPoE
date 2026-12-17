@@ -73,7 +73,7 @@ def test_virtual_column_views_are_independent_and_keep_disk_order():
 
 def test_generated_layout_is_lazy_and_caches_the_same_fields():
     table = TableSpec(layout=(("int", "Id", {"unique": True}), ("ref|string", "Name")))
-    assert "fields" not in vars(table)
+    assert isinstance(table._physical, tuple)
     assert "virtual_fields" not in vars(table)
     assert list(table.columns_unique) == ["Id"]
     assert table.fields["Id"] is table.fields["Id"]
@@ -140,3 +140,21 @@ def test_virtual_operations_are_exclusive(flags):
 def test_virtual_inputs_cannot_split_a_column_name_into_characters():
     with pytest.raises(TypeError, match="sequence"):
         Zip("Pair", "Id")
+
+
+def test_historical_edit_checks_name_type_target_and_order_before_decoding():
+    original = (("int", "Min", "Max"), ("ref", "Mods", "Key"))
+    table = TableSpec(layout=original)
+    for wrong in (
+        (("int", "Max", "Min"), original[1]),
+        (("uint", "Min", "Max"), original[1]),
+        (original[0], ("ref", "Tags", "Key")),
+    ):
+        with pytest.raises(ValueError, match="Stale schema"):
+            table.replace_groups(0, wrong, ())
+    previous = table.replace_groups(0, original, (("int", "Value"),))
+    assert isinstance(previous._physical, tuple) and isinstance(table._physical, tuple)
+    assert list(previous.fields) == ["Value"]
+    assert list(table.fields) == ["Min", "Max", "Key"]
+    with pytest.raises(ValueError, match="Stale schema"):
+        table.replace_groups(0, original, ())

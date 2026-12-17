@@ -179,6 +179,29 @@ def test_an_interrupted_download_offers_to_resume_before_search(start, monkeypat
     assert calls[1][:2] == ["item", "export"]
 
 
+def test_checkout_relative_partial_cache_offers_resume(start, tmp_path, monkeypatch):
+    from PyPoE.game.source import discovery
+
+    checkout = tmp_path / "checkout"
+    monkeypatch.setattr(discovery, "DIR", str(checkout / "PyPoE"))
+    monkeypatch.setattr(guide, "DIR", str(checkout / "PyPoE"))
+    cache = checkout / ".cache/pypoe2" / DEFAULT_BUILD.value
+    (cache / "Bundles2").mkdir(parents=True)
+    (cache / "Bundles2/_.index.bin").write_bytes(b"index only")
+    calls = []
+
+    def execute(args):
+        calls.append(args)
+        return 0
+
+    monkeypatch.setattr(fetch, "fetch", lambda request, **_: execute(request))
+    monkeypatch.setattr("PyPoE.cli.frontend.main_cli", execute)
+    monkeypatch.setattr(data, "available_names", lambda *args: {"Crude Bow"})
+    result = start("2\nn\nq\n")
+    assert "Resume downloading" in result.err
+    assert str(cache) in result.err and not calls
+
+
 @pytest.mark.parametrize("interactive", [False, True])
 def test_bare_command_only_prompts_in_a_terminal(interactive, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["pypoe"])

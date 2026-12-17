@@ -66,7 +66,7 @@ _ROUTES = {
     "gem check": f"{_SOURCE} --format -o/--output --baseline --fail-on-change:0",
     "gem inspect": f"{_GEM} --language -o/--output --article --base-revision",
     "gem export": f"{_GEM} --all:0 --effect --language {_OUTPUT}",
-    "gem package": f"{_GEM} --effect --output-dir! --allow-download:0",
+    "gem package": f"{_GEM} --effect --language --output-dir! --allow-download:0",
     "wiki login": "--forget:0 --game",
     "wiki compare": "--game --patch --data-dir --live:0 --login-reader:0 --wiki-snapshot --cache-file --discovery --seed-dump --allow-download:0 --state-dir --run-id --topic[] --module[] --series-id --all:0 --create:0 --marks --marks-sha256 --page[] --field[] --draft[] --mapping[] --check-existing:0",
     "wiki review": "run --diff:0 --page --approve[] --approve-all:0 --approve-marks --icon[]",
@@ -392,6 +392,54 @@ def test_invalid_arguments_fail_before_launch():
         unique_find("bad\x00query")
     with pytest.raises(ValueError, match="NUL"):
         unique_export("Widowhail", output=Path("bad\x00path"))
+
+
+@pytest.mark.parametrize("flag", ["--domain", "--generation-type", "--game-mode"])
+@pytest.mark.parametrize("value", ["", "   "])
+def test_blank_mod_filters_are_rejected(flag, value):
+    with pytest.raises(SystemExit) as exc:
+        _parser().parse_args(["mod", "export", "--all", flag, value])
+    assert exc.value.code == 2
+
+
+def test_local_file_options_expand_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    args = _parser().parse_args(["gem", "inspect", "Ice Nova", "--article", "~/article.txt"])
+    assert args.article == tmp_path / "article.txt"
+    output = _parser().parse_args(["gem", "inspect", "Ice Nova", "-o", "~/report.json"])
+    assert output.output == tmp_path / "report.json"
+
+
+def test_existing_destinations_fail_before_game_data_reads(tmp_path, exporter_cli, monkeypatch):
+    from argparse import Namespace
+
+    from PyPoE.cli.commands import gem_audit, gem_review, tables
+    from PyPoE.cli.frontend import _parser as parser
+    from PyPoE.table_export.plan import DatExportError
+
+    existing = tmp_path / "report.json"
+    existing.write_text("old")
+    result = exporter_cli("gem", "inspect", "Ice Nova", "-o", existing)
+    assert result.returncode == 1 and "already exists" in result.stderr
+
+    def no_data(*args, **kwargs):
+        raise AssertionError("game data read before destination check")
+
+    monkeypatch.setattr(gem_audit, "gem_source", no_data)
+    args = Namespace(output=existing, format="json", baseline=None, fail_on_change=False)
+    with pytest.raises(ValueError, match="already exists"):
+        gem_audit.audit(args)
+    monkeypatch.setattr(gem_review, "gem_source", no_data)
+    args = parser().parse_args(["gem", "inspect", "Ice Nova", "-o", str(existing)])
+    with pytest.raises(ValueError, match="already exists"):
+        gem_review.review(args)
+    table = parser().parse_args(["table", "export", "--all", "-o", str(existing)])
+    table.target = table.output
+    with pytest.raises(DatExportError, match="already exists"):
+        tables.export_json(table)
+    monkeypatch.setattr("PyPoE.cli.commands.export._options", no_data)
+    result = exporter_cli("item", "export", "Crude Bow", "-o", existing)
+    assert result.returncode == 1 and "already exists" in result.stderr
 
 
 def test_build_verification_freezes_the_callers_parent_and_filters(tmp_path, monkeypatch):

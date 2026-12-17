@@ -19,6 +19,7 @@ from PyPoE.cli.arguments import (
     add_text,
     file_or_stdout,
     new_directory,
+    nonblank_path,
     page_filename,
     require_new,
     write_output,
@@ -120,6 +121,8 @@ def _pattern(value: str) -> str:
 
 
 def _enum_name(value: str) -> str:
+    if not value.strip():
+        raise argparse.ArgumentTypeError("expected a non-blank value")
     return re.sub(r"[\s-]+", "_", value.strip().upper())
 
 
@@ -364,7 +367,9 @@ def _batch(parser: argparse.ArgumentParser) -> None:
     add_game(parser)
     add_data_arguments(parser)
     parser.add_argument(
-        "--wiki-titles", type=Path, help="JSON title snapshot for new/existing counts"
+        "--wiki-titles",
+        type=nonblank_path,
+        help="JSON title snapshot for new/existing counts",
     )
     add_flag(parser, "--fail-fast", "Stop at the first builder or render failure")
     add_output_dir(parser, "Write pages and a manifest here (default: summary only)")
@@ -565,6 +570,8 @@ def _pages(args: argparse.Namespace) -> int:
         if args.unique_file is not None:
             snapshots.add(args.unique_file.expanduser().resolve())
         _protect_snapshots(target, snapshots)
+    if target is not None:
+        require_new(target)
     image_dir = getattr(args, "images", None)
     options = _options(args, image_dir)
     lua_records = options.format == "module"
@@ -591,8 +598,6 @@ def _pages(args: argparse.Namespace) -> int:
         held = check_pages(pages, options)
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
-        if target:
-            require_new(target)
         files = _split_files(pages, lua_records) if split else {}
     if not split:
         write_output(page_text(pages), target, overwrite=False)

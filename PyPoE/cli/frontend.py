@@ -92,12 +92,18 @@ def _execute(argv: Sequence[str]) -> int:
         task.print_help()
         return 0
 
-    if args.offline and (
+    needs_network = (
         getattr(args, "live", False)
         or getattr(args, "allow_download", False)
         or getattr(args, "upstream", False)
         or (args.task == "schema" and "://" in (args.source or ""))
-    ):
+        or (
+            args.task == "wiki"
+            and getattr(args, "action", None) == "login"
+            and not getattr(args, "forget", False)
+        )
+    )
+    if args.offline and needs_network:
         task.error("This operation needs network access and cannot run with --offline.")
     if (
         args.task != "wiki"

@@ -41,6 +41,24 @@ def test_falling_thunder_legacy_round_trip_and_selective_update():
     assert "-Manually maintained prose." not in result.diff
 
 
+def test_inspect_article_report_has_differences_but_no_edit_proposal():
+    from PyPoE.cli.commands.gem_review import _article_comparison
+
+    original = FIXTURE.read_text(encoding="utf-8")
+    generated = candidate(original) | {"stat_text": "Changed"}
+    report = _article_comparison(original, "generated text", generated, FALLING_THUNDER, 123)
+    assert set(report) == {
+        "base_revision",
+        "source_sha256",
+        "generated_sha256",
+        "field_differences",
+    }
+    assert report["base_revision"] == 123
+    differences = report["field_differences"]
+    assert isinstance(differences, list)
+    assert any(isinstance(row, dict) and row.get("field") == "stat_text" for row in differences)
+
+
 @pytest.mark.parametrize(
     ("alter", "error"),
     [

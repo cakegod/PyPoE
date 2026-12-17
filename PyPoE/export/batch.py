@@ -32,7 +32,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
-from PyPoE.wiki.sites import normalize_title
+from PyPoE.wiki.sites import SITES, Site
 
 __all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
 
@@ -145,11 +145,16 @@ class MemorySampler:
         self._thread.join(timeout=1)
 
 
+def _peak_mb(value: float, platform: str = sys.platform) -> float:
+    """Normalize ru_maxrss: macOS reports bytes, Linux reports KiB."""
+    return value / (1048576.0 if platform == "darwin" else 1024.0)
+
+
 class Batch:
     def __init__(self, jobs: Sequence[BatchJob]) -> None:
         self.jobs = jobs
 
-    def _existing_titles(self, path: Path | None) -> set[str] | None:
+    def _existing_titles(self, path: Path | None, site: Site = SITES[2]) -> set[str] | None:
         if not path:
             return None
         try:
@@ -158,27 +163,29 @@ class Batch:
         except (OSError, ValueError) as exc:
             raise ValueError("could not read --wiki-titles %s: %s" % (path, exc)) from exc
         if isinstance(data, list):
-            return {self._title_key(str(title)) for title in data}
+            return {self._title_key(str(title), site) for title in data}
         if not isinstance(data, dict):
             raise ValueError("--wiki-titles must contain a JSON object or list")
         titles = set()
         for values in data.values():
             if isinstance(values, str):
-                titles.add(self._title_key(values))
+                titles.add(self._title_key(values, site))
             elif isinstance(values, list):
-                titles.update(self._title_key(str(title)) for title in values)
+                titles.update(self._title_key(str(title), site) for title in values)
         return titles
 
     @staticmethod
-    def _title_key(title: str) -> str:
-        return normalize_title(title)[0]
+    def _title_key(title: str, site: Site = SITES[2]) -> str:
+        return site.normalize(title)[0]
 
     def _render_result(
         self,
         result: Iterable[Draft],
         titles: Set[str] | None,
         files: PageFiles | None = None,
+        site: Site | None = None,
     ) -> PageCounts:
+        site = site or SITES[2]
         counts = PageCounts(
             skipped=len(getattr(result, "skipped", ())),
             failures=len(getattr(result, "failures", ())),
@@ -203,7 +210,7 @@ class Batch:
                 elif row.game == 2 and title.startswith(("Skill:", "Monster:")):
                     counts.blocked += 1
                 elif titles is not None:
-                    if self._title_key(title) in titles:
+                    if self._title_key(title, site) in titles:
                         counts.updated += 1
                     else:
                         counts.created += 1
@@ -220,6 +227,7 @@ class Batch:
         fail_fast: bool,
         files: PageFiles | None,
         sampler: MemorySampler | None,
+        site: Site,
     ) -> str | None:
         source, args = job.open(
             data, item_scope="items" if data.game == 2 and job.name == "items" else None
@@ -238,6 +246,7 @@ class Batch:
                     job.command.build(source, replace(args, start=start, end=end)),
                     titles,
                     files,
+                    site,
                 )
             )
             if counts.failures and fail_fast:
@@ -255,7 +264,8 @@ class Batch:
         fail_fast: bool = False,
         debug: bool = False,
     ) -> int:
-        titles = self._existing_titles(title_snapshot)
+        site = SITES[game]
+        titles = self._existing_titles(title_snapshot, site)
         base_path = str(resolve_data_root(poe2=game == 2, data_dir=data_dir, patch=patch))
         console(f"PoE {game} data: {base_path}")
         data = export_context.DataContext(base_path, get_language(), patch, game=game)
@@ -301,7 +311,7 @@ class Batch:
 
                 reason = None
                 try:
-                    reason = self._build(job, data, counts, titles, fail_fast, files, sampler)
+                    reason = self._build(job, data, counts, titles, fail_fast, files, sampler, site)
                 except Exception as exc:
                     counts.failures += 1
                     if debug:
@@ -335,7 +345,7 @@ class Batch:
         gc.collect()
         total_time = time.perf_counter() - started
         if resource is not None:
-            peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+            peak = _peak_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
         else:
             peak = 0.0
         failed = any(row.counts.failures for row in results)

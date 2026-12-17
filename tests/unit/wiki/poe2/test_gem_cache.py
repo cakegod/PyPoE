@@ -54,27 +54,44 @@ def test_fingerprint_tracks_client_and_exporter(tmp_path, monkeypatch):
     critical.write_text("second", encoding="utf-8")
     edited = fingerprint()
     assert edited and edited != changed
+    dependency = source / "resources/poe2/poe2db_uniques.json"
+    dependency.parent.mkdir(parents=True)
+    dependency.write_text("{}", encoding="utf-8")
+    with_dependency = fingerprint()
+    assert with_dependency and with_dependency != edited
     critical.unlink()
-    assert fingerprint() != edited
+    assert fingerprint() != with_dependency
     critical.symlink_to(tmp_path / "outside.py")
     assert fingerprint() is None
     index.write_bytes(b"new index")
     assert edited != fingerprint()
 
 
-def test_exporter_stamp_ignores_unrelated_files_and_rejects_links(tmp_path):
+def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path):
     root = tmp_path / "pkg"
     root.mkdir()
     initial = gem_cache.exporter_stamp(root)
     (root / "unrelated.py").touch()
     assert gem_cache.exporter_stamp(root) == initial
+    for relative in (
+        "wiki/poe2/gems/projection.py",
+        "wiki/poe2/uniques.py",
+        "resources/poe2/poe2db_uniques.json",
+        "table_export/json.py",
+        "game/storage/ggpk.py",
+        "tui/gem_reader.py",
+    ):
+        before = gem_cache.exporter_stamp(root)
+        dependency = root / relative
+        dependency.parent.mkdir(parents=True, exist_ok=True)
+        dependency.write_text(relative, encoding="utf-8")
+        assert gem_cache.exporter_stamp(root) != before
     critical = root / "wiki/poe2/gems/projection.py"
-    critical.parent.mkdir(parents=True)
-    critical.write_text("first", encoding="utf-8")
-    changed = gem_cache.exporter_stamp(root)
-    assert changed != initial
     critical.write_text("second", encoding="utf-8")
+    changed = gem_cache.exporter_stamp(root)
+    critical.write_text("third", encoding="utf-8")
     assert gem_cache.exporter_stamp(root) != changed
+    critical.write_text("fourth", encoding="utf-8")
     critical.unlink()
     critical.symlink_to(tmp_path / "outside.py")
     with pytest.raises(OSError, match="linked"):

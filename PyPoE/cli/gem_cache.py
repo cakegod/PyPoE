@@ -13,48 +13,23 @@ from PyPoE.game.source.manifest import load_manifest
 from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 
-# The gem renderer is small; unrelated tools and TUI modules must not invalidate
-# cached gem text. Update these roots/files when the export import path changes.
-_EXPORTER_DIRECTORIES = ("export", "game/formats", "game/schemas", "wiki/poe2/gems")
+# Hash production exporter and preview roots only. A narrower hand-maintained
+# import list let cached previews and gem text survive dependency changes.
+_EXPORTER_DIRECTORIES = (
+    "export",
+    "game",
+    "resources",
+    "support",
+    "table_export",
+    "wiki",
+)
 _EXPORTER_FILES = (
+    "cli/commands/gem_audit.py",
     "cli/commands/gem_package.py",
-    "game/constants/poe2.py",
-    "game/constants/shared.py",
-    "game/simulation/mods.py",
-    "game/simulation/poe2_formulas.py",
-    "game/text.py",
-    "support/decorators.py",
-    "support/diagnostics.py",
-    "support/names.py",
-    "wiki/columns.py",
-    "wiki/description_tags.py",
-    "wiki/game_id.py",
-    "wiki/images.py",
-    "wiki/item_fields.py",
-    "wiki/item_rules.py",
-    "wiki/items.py",
-    "wiki/lua_modules.py",
-    "wiki/lua_tokens.py",
-    "wiki/model.py",
-    "wiki/numeric.py",
-    "wiki/parser_base.py",
-    "wiki/poe2/article.py",
-    "wiki/poe2/card_art.py",
-    "wiki/poe2/catalog.py",
-    "wiki/poe2/item_constants.py",
-    "wiki/poe2/item_infobox.py",
-    "wiki/poe2/items.py",
-    "wiki/poe2/keyword_links.py",
-    "wiki/poe2/minion_commands.py",
-    "wiki/poe2/parser.py",
-    "wiki/poe2/skill_properties.py",
-    "wiki/poe2/skill_stats.py",
-    "wiki/poe2/skills.py",
-    "wiki/selection.py",
-    "wiki/skill_effects.py",
-    "wiki/skill_fields.py",
-    "wiki/skill_progression.py",
-    "wiki/wikitext.py",
+    "cli/commands/gem_review.py",
+    "cli/data_paths.py",
+    "cli/gem_cache.py",
+    "tui/gem_reader.py",
 )
 
 

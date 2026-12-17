@@ -1,17 +1,16 @@
-"""Tests for PyPoE.game.simulation.poe1_formulas."""
+"""Attribute requirements estimated from client rows in both games."""
 
 import pytest
 
 from PyPoE.game.simulation import poe1_formulas as poe1formula
-
-# Test Data
+from PyPoE.game.simulation import poe2_formulas
 
 gems = {
-    "Herald of Ice": {
-        "gtype": poe1formula.GemTypes.active,
-        "multi": [60, 40],
+    "Herald of Ice": (
+        poe1formula.GemTypes.active,
+        [60, 40],
         # gem level, level requirement, dex, int
-        "result": [
+        [
             [20, 70, 98, 68],
             [19, 68, 95, 66],
             [18, 66, 92, 64],
@@ -33,12 +32,12 @@ gems = {
             [2, 20, 31, 22],
             [1, 16, 26, 18],
         ],
-    },
-    "Freezing Pulse": {
-        "gtype": poe1formula.GemTypes.active,
-        "multi": [100],
+    ),
+    "Freezing Pulse": (
+        poe1formula.GemTypes.active,
+        [100],
         # gem level, level requirement, int
-        "result": [
+        [
             [20, 70, 155],
             [19, 67, 148],
             [18, 64, 142],
@@ -60,12 +59,12 @@ gems = {
             [2, 2, 0],
             [1, 1, 0],
         ],
-    },
-    "Additional Accuracy": {
-        "gtype": poe1formula.GemTypes.support,
-        "multi": [40, 60],
+    ),
+    "Additional Accuracy": (
+        poe1formula.GemTypes.support,
+        [40, 60],
         # gem level, level requirement, str, dex
-        "result": [
+        [
             [21, 72, 50, 72],
             [20, 70, 48, 70],
             [19, 67, 46, 67],
@@ -88,12 +87,12 @@ gems = {
             [2, 10, 0, 0],
             [1, 8, 0, 0],
         ],
-    },
-    "Stun": {
-        "gtype": poe1formula.GemTypes.support,
-        "multi": [100],
+    ),
+    "Stun": (
+        poe1formula.GemTypes.support,
+        [100],
         # gem level, level requirement, str
-        "result": [
+        [
             [21, 72, 114],
             [20, 70, 111],
             [19, 67, 106],
@@ -116,33 +115,21 @@ gems = {
             [2, 10, 21],
             [1, 8, 18],
         ],
-    },
+    ),
 }
 
-#
-# Format data
-#
 
-cmp_tests = []
-for gem in gems:
-    # if gem != 'Freezing Pulse': continue
-
-    g = gems[gem]
-    multis = g["multi"]
-    results = g["result"]
-    assert isinstance(multis, list)
-    assert isinstance(results, list)
-    for i, multi in enumerate(multis):
-        for row in results:
-            assert isinstance(row, list)
-            cmp_tests.append((row[1], g["gtype"], multi, row[2 + i]))
-
-
-@pytest.mark.parametrize(("lvl", "gtype", "multi", "result"), cmp_tests)
-def test_stat_requirement(lvl, gtype, multi, result):
-    r = poe1formula.gem_stat_requirement(level=lvl, gtype=gtype, multi=multi)
-    assert r == result, 'Result mismatch "%s" vs expected "%s"' % (r, result)
-    # print("%s %.2f (%d) %s" % (round(r)==result, r, round(r), result))
+@pytest.mark.parametrize(
+    ("level", "gtype", "multi", "expected"),
+    [
+        (level, gtype, weight, expected)
+        for gtype, weights, rows in gems.values()
+        for _, level, *values in rows
+        for weight, expected in zip(weights, values, strict=True)
+    ],
+)
+def test_stat_requirement(level, gtype, multi, expected):
+    assert poe1formula.gem_stat_requirement(level, gtype, multi) == expected
 
 
 def test_stat_requirement_invalid_gtype():
@@ -155,18 +142,6 @@ def test_stat_requirement_invalid_multi():
         poe1formula.gem_stat_requirement(1, poe1formula.GemTypes.active, -1)
 
 
-"""import numpy
-
-for gem in gems:
-    x = []
-    y = [list() for i in range(0, len(gems[gem]['multi']))]
-    for row in gems[gem]['result']:
-        x.append(row[1])
-
-
-        for i, multi in enumerate(gems[gem]['multi']):
-            y[i].append(row[2+i])
-
-    A = numpy.vstack([x, numpy.ones(len(x))]).T
-    for y0 in y:
-        print(gem, numpy.linalg.lstsq(A, y0)[0])"""
+@pytest.mark.parametrize(("level", "expected"), [(2, 0), (3, 9), (8, 18), (18, 35)])
+def test_poe2_rounds_half_up_before_threshold(level, expected):
+    assert poe2_formulas.gem_stat_requirement(level) == expected

@@ -416,6 +416,52 @@ def test_reject_untrusted_or_changed_images():
     api.session.get.return_value = nullcontext(response)
     with pytest.raises(ValueError, match="changed"):
         api.image_bytes("https://www.poe2wiki.net/images/x.png", "0" * 40)
+
+
+def test_bulk_pixels_use_the_index_and_defer_uncached_originals(tmp_path, monkeypatch):
+    from PyPoE.wiki.release.artwork_cache import PreviewPixels
+
+    log = Mock(directory=tmp_path / "build" / "test")
+    checks = PreviewPixels(log, bulk=True)
+    api = Mock(spec=WikiAPI, title_limit=1)
+    api.image_index.return_value = {"Bow.png": "a" * 40, "Club.png": "b" * 40}
+    monkeypatch.setattr(assets, "_render", lambda *_: (b"rendered", (12, 12)))
+    mapping = tmp_path / "map.json"
+    mapping.write_text('{"Bow.png":"Art/Bow.dds","Club.png":"Art/Club.dds"}')
+    rows, _ = assets._stage(
+        tmp_path, api, Mock(), [], [], [mapping], True, links=set(), previous=checks, image_index={}
+    )
+    assert checks.deferred == 2 and checks.requests == 0
+    assert all(r["status"] == "different" and "Pixels not compared" in r["error"] for r in rows)
+    api.image_index.assert_called_once_with(preview=True)
+    api.file_states.assert_not_called()
+    api.image_bytes.assert_not_called()
+
+
+def test_image_rate_limit_pauses_further_transfers(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+
+    from PyPoE.wiki import api as module
+    from PyPoE.wiki.release.artwork_cache import PreviewPixels
+
+    checks = PreviewPixels(Mock(directory=tmp_path / "build" / "test"), bulk=False)
+    api = WikiAPI()
+    api.session = Mock()
+    monkeypatch.setattr(module.time, "monotonic", lambda: 10)
+    waits = Mock()
+    monkeypatch.setattr(module, "_wait", waits)
+    api.next_query = 11
+    api.session.get.return_value = nullcontext(
+        Mock(status_code=429, headers={"Retry-After": "120"})
+    )
+    url = "https://www.poe2wiki.net/images/Icon.png"
+    with pytest.raises(module.WikiRefusal, match="ratelimited"):
+        checks.compare("Icon.png", "0" * 40, b"", api, url)
+    with pytest.raises(LookupError, match="rate limit"):
+        checks.compare("Orb.png", "1" * 40, b"", api, url)
+    waits.assert_called_once_with(1)
+    assert api.next_query == 130 and api.request_stats["images"] == 1
+    assert api.session.get.call_count == 1
     assert not api.session.get.call_args.kwargs["allow_redirects"]
 
 

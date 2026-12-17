@@ -855,7 +855,7 @@ class WikiTask(AppearanceScreen[str | None]):
             )
 
             if self.check_artwork:
-                message += f"\nCheck existing and missing artwork · {self.app.session.artwork_bundle_label}. No uploads."
+                message += f"\nCheck artwork hashes and reuse saved images · {self.app.session.artwork_bundle_label}. No uploads."
             if self.live_items:
                 message += " Checks the item index for renamed or duplicate articles."
             elif self.topic == "data":

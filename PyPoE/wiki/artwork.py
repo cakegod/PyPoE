@@ -250,6 +250,7 @@ def _stage(
     links=None,
     supplied=(),
     attachments=None,
+    previous=None,
     report_empty=True,
 ):
     shared_icons = shared_icons or {}
@@ -311,12 +312,15 @@ def _stage(
     urls = {}
     # A missing index entry can still be a redirect or reserved File: page.
     states = {}
-    if image_index is not None and not check_existing and len(owners) > api.title_limit:
+    bulk = previous is not None and previous.bulk
+    if image_index is not None and (not check_existing or bulk) and len(owners) > api.title_limit:
         image_index.update(api.image_index(preview=True))
         states.update((name, image_index[name]) for name in owners if name in image_index)
     unresolved = sorted(owners.keys() - states.keys())
     if unresolved:
-        states.update(api.file_states(unresolved, urls=urls if check_existing else None))
+        states.update(
+            api.file_states(unresolved, urls=urls if check_existing and not bulk else None)
+        )
     images = folder / "images"
     images.mkdir()
     files = []
@@ -361,15 +365,22 @@ def _stage(
             status = "missing" if remote is None else "identical"
             if remote and remote != sha1:
                 try:
-                    if not (url := urls.get(name)):
-                        raise ValueError("Wiki image URL unavailable")
-                    original = api.image_bytes(url, remote)
-                    difference = pixel_change(data, original)
-                except (OSError, ValueError, Image.DecompressionBombError) as exc:
+                    if previous is not None:
+                        difference, original = previous.compare(
+                            name, remote, data, api, urls.get(name)
+                        )
+                    else:
+                        if not (url := urls.get(name)):
+                            raise ValueError("Wiki image URL unavailable")
+                        original = api.image_bytes(url, remote)
+                        difference = pixel_change(data, original)
+                except (OSError, ValueError, LookupError, Image.DecompressionBombError) as exc:
                     # The files differ. A failed pixel check proves neither a match
                     # nor a visual change and cannot authorize replacing the file.
                     status = "different"
-                    row["error"] = f"Pixels not compared: {exc}"
+                    row["error"] = "Pixels not compared: " + str(exc).removeprefix(
+                        "Pixels not compared: "
+                    )
                 else:
                     status = "pixel_mismatch" if difference else "pixel_match"
                     if difference:
@@ -408,6 +419,7 @@ def stage_assets(
     links=None,
     supplied=(),
     attachments=None,
+    previous=None,
     report_empty=True,
     log=print,
 ):
@@ -434,6 +446,7 @@ def stage_assets(
             links,
             supplied,
             attachments,
+            previous=previous,
             report_empty=report_empty,
         )
         plan = {

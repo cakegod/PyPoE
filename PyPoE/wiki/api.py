@@ -551,6 +551,12 @@ class WikiAPI:
         if not url.startswith(self.site.origin + "/images/"):
             raise ValueError("No trusted wiki image URL")
         data = bytearray()
+        if (pause := self.next_query - time.monotonic()) > 0:
+            _wait(pause)
+        if (stop := read_stop.get()) is not None and stop.is_set():
+            raise ValueError("Wiki read stopped.")
+        self.next_query = time.monotonic() + 2.25
+        self.request_stats["images"] = self.request_stats.get("images", 0) + 1
         try:
             with self.session.get(
                 url,
@@ -559,6 +565,11 @@ class WikiAPI:
                 stream=True,
                 headers={"Accept": "image/png", "Cache-Control": "no-transform"},
             ) as response:
+                if response.status_code == 429:
+                    retry = response.headers.get("Retry-After", "")
+                    wait = max(60, int(retry)) if retry.isdecimal() else 60
+                    self.next_query = time.monotonic() + wait
+                    raise WikiRefusal("ratelimited", "Image requests paused. Try again later.")
                 if response.status_code != 200:
                     raise ValueError("Wiki image download failed")
                 for block in response.iter_content(64 * 1024):

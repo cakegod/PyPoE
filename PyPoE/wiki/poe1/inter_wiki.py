@@ -17,9 +17,18 @@ def _plural(title: str) -> tuple[str, str]:
     return f"{title}(?:|s)", title
 
 
-def _gem_tags(tags: str) -> Iterator[tuple[str, str]]:
+def _plurals(names: str) -> Iterator[tuple[str, str]]:
+    return map(_plural, _titles(names))
+
+
+def _of(item: str, kinds: str) -> Iterator[tuple[str, str]]:
+    for kind in kinds.split():
+        yield f"{item}(?:|s) of {kind}", f"{item} of {kind}"
+
+
+def _gem_tags(tags: str, target: str = "{} (gem tag)") -> Iterator[tuple[str, str]]:
     for tag in tags.split():
-        yield f"{tag} (?:Skill|Gem)(?:|s)", f"{tag} (gem tag)"
+        yield f"{tag} (?:Skill|Gem)(?:|s)", target.format(tag)
 
 
 def _scarabs(kinds: str) -> Iterator[tuple[str, str]]:
@@ -33,11 +42,12 @@ def _scarabs(kinds: str) -> Iterator[tuple[str, str]]:
 Rule = str | tuple[str, str]
 _PASSES: tuple[tuple[Rule, ...], ...] = (
     (
-        ("(?<=ll is )Adrenaline", "Adrenaline (passive skill)"),
-        ("(?<=ll is )Blacksmith", "Blacksmith (passive skill)"),
-        ("(?<=ll is )Eye of the Storm", "Eye of the Storm (passive skill)"),
-        ("(?<=ll is )Feast of Flesh", "Feast of Flesh (passive skill)"),
-        ("(?<=ll is )Intensity", "Intensity (passive skill)"),
+        *(
+            (f"(?<=ll is ){name}", f"{name} (passive skill)")
+            for name in _titles(
+                "Adrenaline, Blacksmith, Eye of the Storm, Feast of Flesh, Intensity"
+            )
+        ),
         ("(?<=ll is )(?!a Jewel).+", "{text}"),
         # Crucible notables
         ("(?<=Allocates ).+", "{text}"),
@@ -45,22 +55,9 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         *(
             f"{rank} of {effect}"
             for rank in ("Commandment", "Decree", "Edict", "Word")
-            for effect in (
-                "Blades",
-                "Flames",
-                "Force",
-                "Frost",
-                "Fury",
-                "Inferno",
-                "Ire",
-                "Light",
-                "Reflection",
-                "Spite",
-                "Thunder",
-                "War",
-                "Winter",
-                "the Grave",
-                "the Tempest",
+            for effect in _titles(
+                "Blades, Flames, Force, Frost, Fury, Inferno, Ire, Light, Reflection, Spite, "
+                "Thunder, War, Winter, the Grave, the Tempest"
             )
         ),
         # Vaal Skills
@@ -87,11 +84,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             prefix="Vaal ",
         ),
         # Skills
-        "Alchemist's Mark",
-        "Ancestral Cry",
-        "Ancestral Protector",
-        "Ancestral Warchief",
-        "Anger",
+        *_titles("Alchemist's Mark, Ancestral Cry, Ancestral Protector, Ancestral Warchief, Anger"),
         ("Animate(?:|d) Guardian(?!'s Weapon)", "Animate Guardian"),
         ("Animate(?:|d) Weapon(?:|s)", "Animate Weapon"),
         *_titles(
@@ -162,17 +155,13 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             Stormbind, Stormblast Mine
             """
         ),
-        ("Summon(?:|ed) Carrion Golem(?:|s)", "Summon Carrion Golem"),
-        ("Summon(?:|ed) Chaos Golem(?:|s)", "Summon Chaos Golem"),
-        ("Summon(?:|ed) Flame Golem(?:|s)", "Summon Flame Golem"),
-        ("Summon(?:|ed) Holy Relic(?:|s)", "Summon Holy Relic"),
-        ("Summon(?:|ed) Ice Golem(?:|s)", "Summon Ice Golem"),
-        ("Summon(?:|ed) Lightning Golem(?:|s)", "Summon Lightning Golem"),
-        ("Summon(?:|ed) Raging Spirit(?:|s)", "Summon Raging Spirit"),
-        ("Summon(?:|ed) Reaper(?:|s)", "Summon Reaper"),
-        ("Summon(?:|ed) Skeleton(?:|s)", "Summon Skeletons"),
-        ("Summon(?:|ed) Skitterbot(?:|s)", "Summon Skitterbots"),
-        ("Summon(?:|ed) Stone Golem(?:|s)", "Summon Stone Golem"),
+        *(
+            (f"Summon(?:|ed) {minion.removesuffix('s')}(?:|s)", f"Summon {minion}")
+            for minion in _titles(
+                "Carrion Golem, Chaos Golem, Flame Golem, Holy Relic, Ice Golem, Lightning Golem, "
+                "Raging Spirit, Reaper, Skeletons, Skitterbots, Stone Golem"
+            )
+        ),
         *_titles(
             """
             Sunder, Swordstorm, Tectonic Slam, Tempest Shield, Temporal Chains,
@@ -211,11 +200,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             """
         ),
         ("Raise(?:|d) Spider(?:|s)", "Raise Spiders"),
-        "Ravenous",
-        "Savage Barnacle",
-        "Shade Form",
-        "Shield Shatter",
-        "Shock Ground",
+        *_titles("Ravenous, Savage Barnacle, Shade Form, Shield Shatter, Shock Ground"),
         ("Shockwave", "Shockwave (skill)"),
         *_titles(
             """
@@ -224,10 +209,9 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             """
         ),
         ("Summon(?:|ed) Arbalist(?:|s)", "Summon Arbalists"),
-        "Summon Bestial Rhoa",
-        "Summon Bestial Snake",
-        "Summon Bestial Ursa",
-        "Summon Doedre's Effigy",
+        *_titles(
+            "Summon Bestial Rhoa, Summon Bestial Snake, Summon Bestial Ursa, Summon Doedre's Effigy"
+        ),
     ),
     (
         "Summon Elemental Relic",
@@ -236,17 +220,13 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             for kind in ("Greater Harbinger", "Harbinger")
             for effect in ("Brutality", "Directions", "Focus", "Storms", "the Arcane", "Time")
         ),
-        "Summon Phantasm",
-        "Summon Sentinel of Radiance",
-        "Summon Shaper Memory",
+        *_titles("Summon Phantasm, Summon Sentinel of Radiance, Summon Shaper Memory"),
         ("Summon(?:|ed) Spectral (?:Wolf|Wolves)", "Summon Spectral Wolf"),
         *(
             f"Summon Spirit of {name}"
             for name in "Ahuana Akoya Ikiaho Kahuturoa Kaom Kiloava Maata Rakiata Tawhanuku Utula".split()
         ),
-        "Summon Taunting Contraption",
-        "Summon Triggerbots",
-        "Summon Void Spawn",
+        *_titles("Summon Taunting Contraption, Summon Triggerbots, Summon Void Spawn"),
         ("(?:Summon )?Volatile Anomaly", "Volatile Anomaly"),
         *_titles(
             """
@@ -257,10 +237,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ),
         # Minions
         "Agony Crawler",
-        ("Sentinel(?:|s) of Absolution", "Sentinel of Absolution"),
-        ("Sentinel(?:|s) of Dominance", "Sentinel of Dominance"),
-        ("Sentinel(?:|s) of Purity", "Sentinel of Purity"),
-        ("Sentinel(?:|s) of Radiance", "Sentinel of Radiance"),
+        *_of("Sentinel", "Absolution Dominance Purity Radiance"),
         ("Summoned Golem(?:|s)", "Golem"),
         ("Summoned Phantasm(?:|s)", "Summon Phantasm Support"),
         # Passive skills
@@ -285,12 +262,10 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ),
     ),
     (
-        "Vaal Pact",
-        "Versatile Combatant",
-        "Voracious Flame",
-        "Wicked Ward",
-        "Wind Dancer",
-        "Zealot's Oath",
+        *_titles(
+            "Vaal Pact, Versatile Combatant, Voracious Flame, Wicked Ward, Wind Dancer, "
+            "Zealot's Oath"
+        ),
         # Timeless jewel keystones
         *_titles(
             """
@@ -347,29 +322,17 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("Cover Enemies in Ash", "Covered in Ash"),
         "Covered in Frost",
         ("Cover Enemies in Frost", "Covered in Frost"),
-        "Fire Exposure",
-        "Cold Exposure",
-        "Lightning Exposure",
-        "Exposure",
+        *_titles("Fire Exposure, Cold Exposure, Lightning Exposure, Exposure"),
         ("Taunt(?:|s|ed)", "Taunt"),
-        "Withered",
-        "Grasping Vines",
-        "Malediction",
-        "Debilitate",
+        *_titles("Withered, Grasping Vines, Malediction, Debilitate"),
         ("Impale(?:|s|d)", "Impale"),
         "Corrosion",
         "Corrupted Blood",
     ),
     (
-        "Mana Burn",
-        "Marked for Death",
-        "Malignant Madness",
-        "Cinderflame",
-        "Hallowing Flame",
+        *_titles("Mana Burn, Marked for Death, Malignant Madness, Cinderflame, Hallowing Flame"),
         # Ground effects
-        "Burning Ground",
-        "Desecrated Ground",
-        "Caustic Ground",
+        *_titles("Burning Ground, Desecrated Ground, Caustic Ground"),
         ("Spreads Tar", "Tarred Ground"),
         *_titles(
             """
@@ -378,28 +341,22 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             """
         ),
         # Stats
-        "Accuracy Rating",
-        "Accuracy",
-        "Attack Speed",
-        "Cast Speed",
-        "Critical Strike Chance",
-        "Critical Strike Multiplier",
+        *_titles(
+            "Accuracy Rating, Accuracy, Attack Speed, Cast Speed, Critical Strike Chance, "
+            "Critical Strike Multiplier"
+        ),
         _plural("Critical Strike"),
         "Movement Speed",
         ("Leech(?:|ed|ing)", "Leech"),
         ("Recoup(?:|ed)", "Recoup"),
-        "Low Life",
-        "Full Life",
-        "Low Mana",
-        "Full Mana",
+        *_titles("Low Life, Full Life, Low Mana, Full Mana"),
         ("Reservation|Reserve(?:|d)", "Reservation"),
         ("Regeneration|Regenerate(?:|d)", "Regeneration"),
         *(
             _plural(f"{kind} Resistance")
             for kind in ("Chaos", "Cold", "Fire", "Lightning", "Elemental")
         ),
-        _plural("Resistance"),
-        _plural("Flask Charge"),
+        *_plurals("Resistance, Flask Charge"),
         ("(?<!are |ain | to )Charge(?:|s)(?! Duration)", "Flask Charge"),
         *_titles(
             """
@@ -415,36 +372,26 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("level \\d+ Stun(?![A-Za-z ])", "Stun Support"),
         ("level \\d+ Faster Casting(?![A-Za-z ])", "Faster Casting Support"),
         ("Stun(?:|s|ned|ning)", "Stun"),
-        "Soul Gain Prevention",
-        "Hex Reflection",
-        "Physical Damage Reduction",
-        "Elemental Damage Reduction",
-        "Damage Reduction",
+        *_titles(
+            "Soul Gain Prevention, Hex Reflection, Physical Damage Reduction, "
+            "Elemental Damage Reduction, Damage Reduction"
+        ),
         ("Item Quantity|Quantity of Items", "IIQ"),
         ("Item Rarity|Rarity of Items", "IIR"),
-        *_titles(
-            """
-            Cooldown, Rage, Armour Rating, Energy Shield, Evasion Rating, Evasion, Ward
-            """
-        ),
+        *_titles("Cooldown, Rage, Armour Rating, Energy Shield, Evasion Rating, Evasion, Ward"),
         ("Block(?:|ed)", "Block"),
         "Dodge",
         ("Suppress(?:|ed)", "Suppress"),
         "Avoid",
         ("Defence(?:|s)", "Defences"),
-        _plural("Double Damage"),
-        _plural("Triple Damage"),
-        "Omniscience",
-        "Light Radius",
-        "Hexproof",
-        "Transfiguration of Body",
-        "Transfiguration of Mind",
-        "Transfiguration of Soul",
+        *_plurals("Double Damage, Triple Damage"),
+        *_titles(
+            "Omniscience, Light Radius, Hexproof, Transfiguration of Body, "
+            "Transfiguration of Mind, Transfiguration of Soul"
+        ),
         # Grouped skills
         # Attribute
-        ("Strength (?:Skill|Gem)(?:|s)", "Strength Gems"),
-        ("Dexterity (?:Skill|Gem)(?:|s)", "Dexterity Gems"),
-        ("Intelligence (?:Skill|Gem)(?:|s)", "Intelligence Gems"),
+        *_gem_tags("Strength Dexterity Intelligence", "{} Gems"),
         # Gem tag
         *_gem_tags("AoE Arcane Attack Aura Blessing Blink Bow Brand Chaining Channelling Chaos"),
     ),
@@ -458,11 +405,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         *_gem_tags("Vaal Warcry"),
         # Damage
         # Base types
-        "Chaos Damage",
-        "Cold Damage",
-        "Fire Damage",
-        "Lightning Damage",
-        "Physical Damage",
+        *_titles("Chaos Damage, Cold Damage, Fire Damage, Lightning Damage, Physical Damage"),
         # Mixed and special
         *_titles(
             """
@@ -471,42 +414,33 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             Totem Damage, Damage
             """
         ),
-        # Attibutes
+        # Attributes
         _plural("Attribute"),
-        "Dexterity",
-        "Intelligence",
-        "Strength",
+        *_titles("Dexterity, Intelligence, Strength"),
         # Item types
         # Armour
         _plural("Body Armour"),
         "Boots",
         "Gloves",
-        _plural("Helmet"),
-        _plural("Shield"),
+        *_plurals("Helmet, Shield"),
         # Weapon
-        *map(_plural, ("Axe", "Bow", "Claw", "Dagger", "Fishing Rod", "Mace", "Sceptre")),
+        *_plurals("Axe, Bow, Claw, Dagger, Fishing Rod, Mace, Sceptre"),
         ("Staff|Staves", "Staff"),
-        _plural("Sword"),
-        _plural("Wand"),
-        _plural("One Handed Melee Weapon"),
-        _plural("Two Handed Melee Weapon"),
-        _plural("Melee Weapon"),
-        _plural("Ranged Weapon"),
-        _plural("Weapon"),
+        *_plurals(
+            "Sword, Wand, One Handed Melee Weapon, Two Handed Melee Weapon, Melee Weapon, "
+            "Ranged Weapon, Weapon"
+        ),
         # Jewellery
-        _plural("Amulet"),
-        _plural("Belt"),
+        *_plurals("Amulet, Belt"),
         ("(?<!small |edium |large |ssive )Ring(?:|s)", "Ring"),
         "Jewellery",
         # Flasks
-        *map(_plural, ("Life Flask", "Mana Flask", "Utility Flask", "Flask")),
+        *_plurals("Life Flask, Mana Flask, Utility Flask, Flask"),
         # Jewels
-        _plural("Murderous Eye Jewel"),
-        _plural("Ghastly Eye Jewel"),
-        _plural("Searching Eye Jewel"),
-        _plural("Hypnotic Eye Jewel"),
-        _plural("Abyss Jewel"),
-        _plural("Jewel"),
+        *_plurals(
+            "Murderous Eye Jewel, Ghastly Eye Jewel, Searching Eye Jewel, Hypnotic Eye Jewel, "
+            "Abyss Jewel, Jewel"
+        ),
         # Scarabs
         *_scarabs("Abyss Ambush Anarchy Bestiary Betrayal Beyond Blight Breach Cartography"),
     ),
@@ -516,32 +450,23 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             "Incursion Influencing Kalguuran Legion Ritual Titanic Torment Trarthan "
             "Ultimatum"
         ),
-        _plural("Horned Scarab"),
-        _plural("Scarab"),
+        *_plurals("Horned Scarab, Scarab"),
         # Currency items
         "Lifeforce",
-        ("Remnant(?:|s) of Corruption", "Remnant of Corruption"),
+        *_of("Remnant", "Corruption"),
         "Dead Man's Sulphur",
-        _plural("Cartographer's Chisel"),
-        _plural("Glassblower's Bauble"),
-        _plural("Gemcutter's Prism"),
-        _plural("Eldritch Chaos Orb"),
-        ("Eldritch Orb(?:|s) of Annulment", "Eldritch Orb of Annulment"),
-        *map(
-            _plural, ("Eldritch Exalted Orb", "Divine Orb", "Exalted Orb", "Regal Orb", "Chaos Orb")
+        *_plurals(
+            "Cartographer's Chisel, Glassblower's Bauble, Gemcutter's Prism, Eldritch Chaos Orb"
         ),
-        ("Orb(?:|s) of Alteration", "Orb of Alteration"),
-        ("Orb(?:|s) of Scouring", "Orb of Scouring"),
-        _plural("Blessed Orb"),
-        _plural("Chromatic Orb"),
-        ("Orb(?:|s) of Fusing", "Orb of Fusing"),
+        *_of("Eldritch Orb", "Annulment"),
+        *_plurals("Eldritch Exalted Orb, Divine Orb, Exalted Orb, Regal Orb, Chaos Orb"),
+        *_of("Orb", "Alteration Scouring"),
+        *_plurals("Blessed Orb, Chromatic Orb"),
+        *_of("Orb", "Fusing"),
         _plural("Jeweller's Orb"),
-        ("Orb(?:|s) of Horizons", "Orb of Horizons"),
-        ("Orb(?:|s) of Binding", "Orb of Binding"),
-        ("Orb(?:|s) of Unmaking", "Orb of Unmaking"),
-        ("Orb(?:|s) of Annulment", "Orb of Annulment"),
-        *map(_plural, ("Vaal Orb", "Instilling Orb", "Enkindling Orb")),
-        ("Orb(?:|s) of Regret", "Orb of Regret"),
+        *_of("Orb", "Horizons Binding Unmaking Annulment"),
+        *_plurals("Vaal Orb, Instilling Orb, Enkindling Orb"),
+        *_of("Orb", "Regret"),
         _plural("Stacked Deck"),
         *(
             _plural(f"{tier} Eldritch {item}")
@@ -551,24 +476,21 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("Basic Currency(?: Item(?:|s))?", "Basic Currency"),
         ("Currency(?: Item(?:|s))?", "Currency"),
         # Other
-        _plural("Quiver"),
-        _plural("Tincture"),
+        *_plurals("Quiver, Tincture"),
         ("Blight(?:|ed) Map(?:|s)", "Blighted Map"),
-        *map(_plural, ("Blight-Ravaged Map", "Map", "Breach Splinter", "Breachstone")),
+        *_plurals("Blight-Ravaged Map, Map, Breach Splinter, Breachstone"),
         ("Rogue(?:|'s) Marker(?:|s)", "Rogue's Marker"),
-        *map(_plural, ("Contract", "Blueprint", "Inscribed Ultimatum")),
+        *_plurals("Contract, Blueprint, Inscribed Ultimatum"),
         ("Maven(?:|'s) Chisel(?:|s)", "Maven's Chisel"),
-        _plural("Simulacrum Splinter"),
-        _plural("Delirium Orb"),
-        _plural("Divine Vessel"),
-        _plural("Divination Card"),
-        _plural("Support Gem"),
-        _plural("Skill Gem"),
+        *_plurals(
+            "Simulacrum Splinter, Delirium Orb, Divine Vessel, Divination Card, Support Gem, "
+            "Skill Gem"
+        ),
         "Improved Offering to the Goddess",
         "Offering to the Goddess",
         _plural("Forbidden Tome"),
         # Ailments
-        *map(_plural, ("Elemental Ailment", "Cold Ailment", "Fire Ailment", "Lightning Ailment")),
+        *_plurals("Elemental Ailment, Cold Ailment, Fire Ailment, Lightning Ailment"),
         _plural("Ailment"),
         ("Bleed(?:|ing)", "Bleeding"),
         "Brittle",
@@ -580,16 +502,13 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("Scorch(?:|ed)", "Scorch"),
         ("Shock(?:|s|ed)", "Shock"),
         # Area, content, monsters, masters
-        _plural("Imprisoned Monster"),
-        _plural("Monster"),
+        *_plurals("Imprisoned Monster, Monster"),
         ("Boss(?:|es)", "Boss"),
         ("Abyss(?:|es)", "Abyss"),
         _plural("Incursion"),
     ),
     (
-        "Alva",
-        "Beyond Demon",
-        "Beyond",
+        *_titles("Alva, Beyond Demon, Beyond"),
         ("Breach(?:|es)", "Breach"),
         _plural("Blight Encounter"),
         ("Blight(?:|ed)(?= Ches| Mons| Towe| Boss| Enem)", "Blight Encounter"),
@@ -603,11 +522,10 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("(?:Immortal )?Syndicate", "Immortal Syndicate"),
         ("Legion(?: Encounter(?:|s))?", "Legion"),
         ("Delirium(?: Encounter(?:|s))?", "Delirium"),
-        *map(_plural, ("Essence", "Ore Deposit", "Ritual", "Ritual Altar", "Rogue Exile")),
+        *_plurals("Essence, Ore Deposit, Ritual, Ritual Altar, Rogue Exile"),
         "The Sacred Grove",
         ("Harvest(?:|ed)", "Harvest"),
-        _plural("Shrine"),
-        _plural("Smuggler's Cache"),
+        *_plurals("Shrine, Smuggler's Cache"),
         ("Ultimatum(?: Encounter(?:|s))?", "Ultimatum"),
         ("Strongbox(?:|es)", "Strongbox"),
         _plural("Tormented Spirit"),
@@ -617,7 +535,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("(?:Eldritch|Searing Exarch|Eater of Worlds) Altar(?:|s)", "Eldritch Altar"),
         ("(?:The )?Searing Exarch", "The Searing Exarch"),
         ("(?:The )?Eater of Worlds", "The Eater of Worlds"),
-        *map(_plural, ("Vaal Side Area", "Vaal Vessel", "Tempest", "Labyrinth Trial", "Area")),
+        *_plurals("Vaal Side Area, Vaal Vessel, Tempest, Labyrinth Trial, Area"),
         # Other game mechanics
         "Experience",
         _plural("Aura"),
@@ -625,7 +543,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("Curse(?:|s|d)", "Curse"),
         ("Hex(?:|es|ed)", "Hex"),
         ("Mark(?:|s|ed)", "Mark"),
-        *map(_plural, ("Spell", "Attack", "Minion", "Corpse", "Mine", "Totem", "Trap")),
+        *_plurals("Spell, Attack, Minion, Corpse, Mine, Totem, Trap"),
         ("Warcry|Warcries", "Warcry"),
         _plural("Brand"),
         ("(?:Melee )?Strike(?:|s)", "Strike"),
@@ -647,28 +565,17 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         "Unencumbered",
         _plural("Hit"),
         ("Kill(?:|s|ed|ing)", "Kill"),
-        "Lucky",
-        "Unlucky",
-        "Stationary",
-        "Recently",
-        "Range",
-        "Nearby",
+        *_titles("Lucky, Unlucky, Stationary, Recently, Range, Nearby"),
         ("in your Presence", "In your Presence"),
         ("Shatter(?:|ed)", "Shatter"),
         ("Socket(?:|s|ed)", "Item socket"),
-        _plural("Skill"),
-        _plural("Buff"),
+        *_plurals("Skill, Buff"),
         "Duration",
-        _plural("Implicit Modifier"),
-        _plural("Modifier"),
+        *_plurals("Implicit Modifier, Modifier"),
         "Corrupted",
         ("Reflect(?:|s|ed)", "Reflect"),
         _plural("Penetrate"),
-        *_titles(
-            """
-            PvP, Quality, Fractured, Foulborn, Vestigial, Mercenary, Battlemage
-            """
-        ),
+        *_titles("PvP, Quality, Fractured, Foulborn, Vestigial, Mercenary, Battlemage"),
     ),
     (
         "Arcane Might",
@@ -676,23 +583,17 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         "Absolution",
         ("Affliction", "Affliction (skill)"),
         ("(?<!ng in )Ambush", "Ambush"),
-        *_titles(
-            """
-            Arc, Blight, Dash, Reap, Focus, Focused, Frenzy, Reflection, Armour
-            """
-        ),
+        *_titles("Arc, Blight, Dash, Reap, Focus, Focused, Frenzy, Reflection, Armour"),
         ("(?<! to )Charge(?:|s)", "Charge"),
         ("Crush(?:|ed)", "Crushed"),
-        "Life",
-        "Mana",
-        "Gold",
+        *_titles("Life, Mana, Gold"),
     ),
 )
 
 
 def _compile(rules: tuple[Rule, ...]):
-    # A cheap lookahead groups literal names by initial. Only likely matches
-    # pay the cost of tracking a capture for each rule in its original order.
+    # Probe by initial before trying the ordered captures. A literal stem is
+    # enough for regular suffixes. Keep other regexes (e.g. A|B) intact.
     by_initial: dict[str, list[str]] = defaultdict(list)
     patterns = []
     titles = []
@@ -700,10 +601,13 @@ def _compile(rules: tuple[Rule, ...]):
         if isinstance(rule, str):
             pattern, title = re.escape(rule), rule
             initial = re.escape(rule[0])
-            by_initial[initial].append(pattern[len(initial) :])
+            stem = pattern
         else:
             pattern, title = rule
-            by_initial[""].append(pattern)
+            literal = re.fullmatch(r"([A-Za-z][\w '-]+)(?:\(\?:[a-zA-Z| ]+\)[\w '-]*)*", pattern)
+            stem = literal[1] if literal else pattern
+            initial = stem[0] if literal else ""
+        by_initial[initial].append(stem[len(initial) :])
         patterns.append(f"({pattern})")
         titles.append(title)
 

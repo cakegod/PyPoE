@@ -244,7 +244,8 @@ class Session:
         self.offline = offline
         self.artwork_download = False
         self._copies: dict[int, Path | None] = {}
-        self.wiki_cache = Path("wiki-copies/revisions.sqlite").absolute()
+        self._default_wiki_cache = Path("wiki-copies/revisions.sqlite").absolute()
+        self._wiki_cache: Path | None = None
         self._readers: dict[int, ReaderLogin] = {}
         self.reports = Path("releases").absolute()
         self.source = Source()
@@ -259,8 +260,20 @@ class Session:
         self.positions: dict[tuple[Source, str], tuple[str, int]] = {}
 
     @property
+    def wiki_cache(self) -> Path:
+        if self._wiki_cache is not None:
+            return self._wiki_cache
+        return (
+            self.source.site.state(self._default_wiki_cache.parent) / self._default_wiki_cache.name
+        )
+
+    @wiki_cache.setter
+    def wiki_cache(self, path: Path) -> None:
+        self._wiki_cache = path
+
+    @property
     def copies_root(self) -> Path:
-        return self.source.site.state(self.wiki_cache.parent)
+        return self.wiki_cache.parent
 
     @property
     def wiki_copy(self) -> Path | None:

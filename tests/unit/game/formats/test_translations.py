@@ -1271,3 +1271,14 @@ def test_number_formatting_is_locale_independent():
     assert handlers["divide_by_three"].format(1234567) == "1234567"
     assert handlers["divide_by_three"].format(10 / 3) == "3.33333"
     assert handlers["divide_by_two_0dp"].format(2.6) == "2"
+
+
+def test_negative_modifier_roll_orders_display_magnitudes_not_progression():
+    tf = translations.TranslationFile(
+        'description\n 1 penalty\n 1\n # "{0}% reduced" negate 1\n'.encode("utf-16")
+    )
+    inputs = {"penalty": translations.StatRange(-15, -10)}
+    result = tf.get_translation(["penalty"], inputs, standalone=True)
+    assert result.lines == ["(10-15)% reduced"]
+    assert result.matches[0].inputs == [(-15, -10)]
+    assert tf.get_translation(["penalty"], inputs).lines == ["(15-10)% reduced"]

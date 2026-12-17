@@ -304,11 +304,21 @@ class TranslationString:
         is_range: Sequence[bool] | None = None,
         use_placeholder: bool | Callable[[int], str] | None = False,
         custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
+        *,
+        standalone: bool = False,
     ) -> TranslationStringFormatResult:
         """Render values or placeholders. Range flags are accepted for older callers;
         the values themselves determine which slots contain ranges.
         """
         quantified, extra_strings, markers, formats = (self.quantifier or _PLAIN).handle(values)
+        # A standalone roll has no progression direction. Negating its
+        # bounds can reverse the displayed magnitude (e.g. -15..-10 gives
+        # 10-15% reduced). Never reorder correlated multi-roll descriptions.
+        if standalone and sum(isinstance(v, tuple) for v in values) == 1:
+            for i, pair in enumerate(quantified):
+                if isinstance(pair, tuple) and all(isinstance(n, (int, float)) for n in pair):
+                    if pair[0] > pair[1] >= 0:
+                        quantified[i] = pair[::-1]
 
         pieces: list[str] = []
         formatted_values: list[tuple[str, str] | None] = [None] * len(quantified)
@@ -1088,7 +1098,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     and any(tr.ids[i] in omitted for _, i, _ in candidate.slots)
                 ):
                     branch = candidate
-                    output = branch.format_string(inputs, use_placeholder=use_placeholder)
+                    output = branch.format_string(
+                        inputs, use_placeholder=use_placeholder, standalone=standalone
+                    )
             results.append(
                 TranslationMatch(
                     tr,

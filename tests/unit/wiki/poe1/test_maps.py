@@ -40,6 +40,32 @@ def test_map_tablet_images_decode_dds_for_non_png_conversion(parser, tmp_path):
     assert (tmp_path / "Base.md5sum").is_file()
 
 
+def test_map_tablet_images_decode_once_for_png_conversion(parser, tmp_path):
+    parser.parsed_args = BuilderOptions(game=1, store_images=True, convert_images=".png")
+    parser.lang = "English"
+    parser._img_path = tmp_path
+    original = Image.new("RGBA", (80, 80), (10, 20, 30, 40))
+    original.putpixel((1, 2), (1, 2, 3, 4))
+    buffer = BytesIO()
+    original.save(buffer, format="DDS")
+    data = buffer.getvalue()
+    calls = []
+
+    def extract(raw):
+        calls.append(raw)
+        return raw
+
+    parser.file_system = SimpleNamespace(get_file=lambda path: data, extract_dds=extract)
+    row = dict.fromkeys(parser._PLATES.values())
+    row[parser._PLATES["Base"]] = "base.dds"
+    images = parser._get_map_tablet_images(row)
+    assert calls == [data]
+    assert images["Base"].size == (78, 78)
+    assert images["Base"].getpixel((1, 2)) == (1, 2, 3, 4)
+    with Image.open(tmp_path / "Base.png") as exported:
+        assert exported.tobytes() == images["Base"].tobytes()
+
+
 @pytest.mark.parametrize(
     ("mode", "item_id", "tier", "color", "composite"),
     [
@@ -162,12 +188,19 @@ def test_map_export(
     ]
 
 
-def test_map_series_tier_checks_index_and_reads_base_item_only_for_overrides(parser, monkeypatch):
+def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(parser, monkeypatch):
     class Row(dict):
         rowid = 42
 
-    monkeypatch.setattr(parser, "_MAP_SERIES_TIERS_OVERRIDE", {"Override": {"example": 0}})
-    index = {42: {"OrdinaryTier": 0, "OverrideTier": 12}}
+    class Spec:
+        fields = {"MapsKey": None, "EarlierTier": None, "SelectedTier": None}
+        virtual_fields = {}
+
+    class Table:
+        specification = Spec()
+
+    parser.rr = {"MapSeriesTiers.dat64": Table()}
+    index = {42: {"EarlierTier": 16, "SelectedTier": 0}}
     lookups = []
 
     def index_for(table, column):
@@ -176,18 +209,14 @@ def test_map_series_tier_checks_index_and_reads_base_item_only_for_overrides(par
 
     monkeypatch.setattr(parser, "_index_for", index_for)
 
-    assert parser._get_map_series_tier(Row(), {"Id": "Ordinary"}) == 0
-    assert (
-        parser._get_map_series_tier(Row(BaseItemTypesKey={"Id": "example"}), {"Id": "Override"})
-        == 0
-    )
-    assert (
-        parser._get_map_series_tier(Row(BaseItemTypesKey={"Id": "other"}), {"Id": "Override"}) == 12
-    )
-    # A missing row wins even if a series would override its tier.
+    assert parser._get_map_series_tier(Row(), {"Id": "Selected"}) == 0
+    sanctuary = {"Id": "Metadata/Items/Maps/MapWorldsSanctuary"}
+    assert parser._get_map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == 16
+    beach = {"Id": "Metadata/Items/Maps/MapWorldsBeach"}
+    assert parser._get_map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"}) == 0
+    index[42]["SelectedTier"] = 12
+    assert parser._get_map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"}) == 12
+    # A missing row wins even for an off-atlas map.
     index.clear()
-    assert (
-        parser._get_map_series_tier(Row(BaseItemTypesKey={"Id": "example"}), {"Id": "Override"})
-        == 0
-    )
-    assert lookups == [("MapSeriesTiers.dat64", "MapsKey")] * 4
+    assert parser._get_map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == 0
+    assert lookups == [("MapSeriesTiers.dat64", "MapsKey")] * 5

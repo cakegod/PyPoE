@@ -318,7 +318,9 @@ class WikiParser:
         out_path: str | os.PathLike[str],
         parsed_args: BuilderOptions,
         process: Callable[[Image], Image] | None = None,
+        image: Image | None = None,
     ) -> None:
+        """Write a DDS or converted image. ``image`` is an already-processed decode."""
         path = Path(out_path)
         filename = path.name.replace('"', "'", 2).replace("\t", "").replace(":", "_")
         path = path.with_name(filename)
@@ -326,9 +328,11 @@ class WikiParser:
             with open(path.with_suffix(".md5sum"), "w") as f:
                 f.write(md5(data, usedforsecurity=False).hexdigest())
         elif parsed_args.convert_images:
-            out_img = decode_dds(self.file_system.extract_dds(data))
-            if process:
-                out_img = process(out_img)
+            out_img = image
+            if out_img is None:
+                out_img = decode_dds(self.file_system.extract_dds(data))
+                if process:
+                    out_img = process(out_img)
             if out_img:
                 suffix = parsed_args.convert_images
                 out_img.save(path.with_suffix(suffix))

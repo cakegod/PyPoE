@@ -12,7 +12,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 
-from PyPoE.cli.contract import ReleasePublication
+from PyPoE.cli.contract import ReleasePreview, ReleasePublication
 from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.browser import Browser
@@ -33,11 +33,13 @@ from PyPoE.tui.preview import Runner, save_result
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.reference import CLIReference
+from PyPoE.tui.review import ReviewScreen
 from PyPoE.tui.runner import Result, run_cli, run_publication
 from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import PublisherLogin, Session
 from PyPoE.tui.wiki_card import GemRenderer
 from PyPoE.tui.wiki_updates import open_wiki, task_verb, wiki_destinations
+from PyPoE.wiki.release.review import Decision, Review, SavedSelection
 
 HOME = {
     "browse": ("Browse", "Local game resources", "search resources"),
@@ -390,6 +392,44 @@ class Shell(TerminalApp):
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)
+
+    def recheck(
+        self, review: Review, topic: str, rows: tuple[Decision, ...], saved: SavedSelection | None
+    ) -> None:
+        from PyPoE.tui.wiki_updates import Recheck, WikiTask
+
+        self.push_screen(
+            WikiTask(
+                self.session.source,
+                topic,
+                export=False,
+                direct=True,
+                selection=Recheck(review, rows, saved),
+                create=any(row.status == "Create" for row in rows),
+                build=review.report["build"],
+            )
+        )
+
+    def confirm_changes(
+        self, owner: ReviewScreen, preview: ReleasePreview, changes: list[Decision]
+    ) -> None:
+        from PyPoE.tui.publish import PublishBatch, SharedIconPicker
+        from PyPoE.wiki.release.shared_icons import shared_icons
+
+        if groups := shared_icons(changes):
+            self.push_screen(SharedIconPicker(preview, owner, changes, groups))
+        else:
+            self.push_screen(PublishBatch(preview, owner, changes))
+
+    def show_saved(self, owner: ReviewScreen, saved: SavedSelection) -> None:
+        from PyPoE.tui.publish import SavedReview
+
+        self.push_screen(SavedReview(saved, owner))
+
+    def check_artwork(self, decisions: list[Decision], build: str) -> None:
+        from PyPoE.tui.artwork import Artwork
+
+        self.push_screen(Artwork(decisions=decisions, build=build))
 
     def confirm_browser(self, url: str) -> None:
         if not self.session.offline:

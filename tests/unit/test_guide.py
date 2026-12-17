@@ -144,7 +144,7 @@ def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
     monkeypatch.setattr(fetch, "fetch", lambda request, **_: execute(request))
-    monkeypatch.setattr(guide, "main_cli", execute)
+    monkeypatch.setattr("PyPoE.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", search)
     start("3\nyes\nice\n\n")
     download, export = calls
@@ -170,7 +170,7 @@ def test_an_interrupted_download_offers_to_resume_before_search(start, monkeypat
         return 0
 
     monkeypatch.setattr(fetch, "fetch", lambda request, **_: execute(request))
-    monkeypatch.setattr(guide, "main_cli", execute)
+    monkeypatch.setattr("PyPoE.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", lambda *args: {"Crude Bow"})
     assert "Resume downloading" in start("2\nn\nq\n").err
     assert not calls

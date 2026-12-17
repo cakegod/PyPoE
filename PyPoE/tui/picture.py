@@ -10,7 +10,7 @@ from PIL import Image
 from rich.text import Text
 from textual.widgets import Static
 
-from PyPoE.tui.readout import plain_text
+from PyPoE.tui.runner import plain_text
 from PyPoE.wiki.artwork import read_image
 
 if TYPE_CHECKING:

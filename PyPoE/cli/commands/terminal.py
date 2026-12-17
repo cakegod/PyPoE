@@ -4,56 +4,6 @@ import argparse
 import sys
 from importlib.util import find_spec
 
-from PyPoE.cli.arguments import nonblank
-from PyPoE.cli.commands.data import add_game
-
-
-def _display_value(value: str) -> str:
-    if not value.isprintable():
-        raise argparse.ArgumentTypeError("choose a value without control characters")
-    return nonblank(value)
-
-
-def add_tui(commands: argparse._SubParsersAction) -> None:
-    example = "  pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data"
-    tui = commands.add_parser(
-        "tui",
-        usage="%(prog)s [table --data-dir DIR [OPTIONS]]",
-        help="Browse gems, items, uniques and tables in a terminal",
-        description=(
-            "Browse local data or bundled uniques. Graphics terminals load wiki cards and gem artwork online; use --offline for local previews only. Choose Game data on Home to manage builds. "
-            "Esc goes back, Ctrl+Q quits. "
-            "Requires the optional tui extra."
-        ),
-        epilog=f"Examples (second from the checkout):\n  pypoe tui\n{example}",
-    )
-    tui.set_defaults(func=launch)
-    table = tui.commands("view").add_parser(
-        "table",
-        help="Preview local DAT rows or save a new JSON file",
-        description=(
-            "Search bundled schema names, then preview a table from the directory you supply. "
-            "Saved display and language preferences apply; no installation discovery or downloads. Not all tables may be present. "
-            "Esc returns to Home."
-        ),
-        epilog=f"Example from the checkout:\n{example}",
-    )
-    add_game(table)
-    table.add_argument(
-        "--data-dir",
-        type=_display_value,
-        required=True,
-        metavar="DIR",
-        help="Local game or build folder",
-    )
-    table.add_argument(
-        "--language",
-        type=_display_value,
-        metavar="NAME",
-        help="Table language (default: saved language or English)",
-    )
-    table.set_defaults(func=launch)
-
 
 def _interactive() -> bool:
     # Textual reads the original stdin and uses the original stderr on Linux

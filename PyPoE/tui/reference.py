@@ -2,7 +2,7 @@
 
 from textual.content import Content
 
-from PyPoE.cli.frontend import _parser
+from PyPoE.cli.commands import command_tree
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import NavigationLabel, command_kind, navigation_label
 from PyPoE.tui.readout import Readout
@@ -16,7 +16,7 @@ class CLIReference(Choices):
 
     def __init__(self) -> None:
         super().__init__()
-        root = _parser(color=False)
+        root = command_tree(color=False)
         self.commands = {"pypoe": root}
         self.rows = [("pypoe", "Global options", "Options shared by all commands")]
         for command, summary in root.command_index():

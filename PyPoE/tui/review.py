@@ -625,8 +625,6 @@ class ReviewScreen(AppearanceScreen[None]):
 
     def resume_review(self) -> None:
         if self.can_resume and self.chosen and not self.app.write_task and not self.reveal_hidden():
-            from PyPoE.tui.wiki_updates import Recheck, WikiTask
-
             source = self.app.session.source
             if not source.site.owns_report(self.review.report):
                 self.status.display = True
@@ -642,17 +640,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 self.status.display = True
                 self.status.show("This saved topic is unavailable for the selected game.", "error")
                 return
-            self.app.push_screen(
-                WikiTask(
-                    source,
-                    topic,
-                    export=False,
-                    direct=True,
-                    selection=Recheck(self.review, rows, saved),
-                    create=any(row.status == "Create" for row in rows),
-                    build=self.review.report["build"],
-                )
-            )
+            self.app.recheck(self.review, topic, rows, saved)
 
     @property
     def can_verify(self) -> bool:
@@ -726,13 +714,9 @@ class ReviewScreen(AppearanceScreen[None]):
             self.app.notify("Mark a change with Space first.")
             return
         if publish and self.can_publish and self.preview:
-            from PyPoE.tui.publish import PublishBatch, SharedIconPicker
-
-            changes = [r for r in self.remaining if r in self.chosen]
-            if groups := shared_icons(changes):
-                self.app.push_screen(SharedIconPicker(self.preview, self, changes, groups))
-            else:
-                self.app.push_screen(PublishBatch(self.preview, self, changes))
+            self.app.confirm_changes(
+                self, self.preview, [r for r in self.remaining if r in self.chosen]
+            )
         else:
             self.app.write_task = asyncio.create_task(self.save_selection())
 
@@ -742,8 +726,6 @@ class ReviewScreen(AppearanceScreen[None]):
         return self.review.save_selection(chosen)
 
     async def save_selection(self) -> None:
-        from PyPoE.tui.publish import SavedReview
-
         self.status.display = True
         try:
             chosen = frozenset(self.chosen)
@@ -756,7 +738,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 self.results.focus()
                 if not self.can_publish:
                     self.return_to_articles = True
-                    self.app.push_screen(SavedReview(saved, self))
+                    self.app.show_saved(self, saved)
         except (OSError, RuntimeError, ValueError) as exc:
             self.status.show("Selection not saved", "error")
             self.app.push_screen(Readout("Could not save selection", str(exc)))
@@ -983,17 +965,13 @@ class ReviewScreen(AppearanceScreen[None]):
         )
 
     def action_artwork(self) -> None:
-        from PyPoE.tui.artwork import Artwork
-
         if self.selectable and not self.app.write_task:
             # Filters change the visible rows, not the scope of a marked artwork check.
             decisions = [row for row in self.remaining if row in self.chosen]
             if not self.chosen and (row := self.highlighted_change()):
                 decisions.append(row)
             if decisions:
-                self.app.push_screen(
-                    Artwork(decisions=decisions, build=self.review.report["build"])
-                )
+                self.app.check_artwork(decisions, self.review.report["build"])
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if not self.is_active or self.app.write_task:

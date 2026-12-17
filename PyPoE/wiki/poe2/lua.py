@@ -3,7 +3,7 @@
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.columns import lua_column
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.lua_tables import MinimapIcons, MonsterPacks, MonsterTables, ObjectStats, monster
+from PyPoE.wiki.lua_tables import LuaTables, monster
 from PyPoE.wiki.lua_tables import indexed_rows as _indexed_rows
 from PyPoE.wiki.lua_tables import unique_key as _unique
 from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
@@ -13,17 +13,14 @@ from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
 LuaFormatter = BaseParser.schema.lua
 
 
-class MinimapIconsParser(MinimapIcons, BaseParser):
-    pass
+_RENAMED_KEYWORDS = {
+    "HitDamage": ("Hit", "Hit Damage"),
+    "SurpassChance": ("Surpassing", "Surpassing Chance"),
+}
 
 
-class OTStatsParser(ObjectStats, BaseParser):
+class Lua(LuaTables, BaseParser):
     lowercase = True
-
-
-class MonsterParser(MonsterTables, BaseParser):
-    """Extract monster information"""
-
     _TYPES = (
         lua_column("Id", "id"),
         lua_column("Armour", "armour_multiplier", lambda v: v / 100),
@@ -45,10 +42,6 @@ class MonsterParser(MonsterTables, BaseParser):
 
     required = True
     life = "MonsterLife"
-
-
-class MonsterPackParser(MonsterPacks, BaseParser):
-    """Extract monster pack information"""
 
     _DATA = (
         lua_column("Id", "id"),
@@ -99,23 +92,13 @@ class MonsterPackParser(MonsterPacks, BaseParser):
                 member["count"] = count
         data["additional_monsters"] = additional
 
-
-_RENAMED_KEYWORDS = {
-    "HitDamage": ("Hit", "Hit Damage"),
-    "SurpassChance": ("Surpassing", "Surpassing Chance"),
-}
-
-
-class KeywordParser(BaseParser):
-    """Extract keywords information"""
-
     _COLUMNS = (
         lua_column("Id", "id"),
         lua_column("Term", "title"),
         lua_column("Definition", "desc"),
     )
 
-    def main(self, parsed_args):
+    def keywords(self, parsed_args):
         keywords, lookup = _indexed_rows(self.rr["KeywordPopups.dat64"], self._COLUMNS)
         skipped = []
         for key, links in _KEYWORD_LINK_MAP.items():
@@ -133,22 +116,14 @@ class KeywordParser(BaseParser):
         result.skipped.extend(skipped)
         return result
 
-
-class TagsParser(BaseParser):
-    """Extract tags"""
-
-    def main(self, parsed_args):
+    def tags(self, parsed_args):
         tags = {}
         for row in self.rr["Tags.dat64"]:
             name = row["DisplayString"]
             tags[_unique(game_id(row), tags, "tag ID")] = {"name": name} if name else {}
         return LuaFormatter.modules({"tags": tags}, "Game")
 
-
-class GemTagsParser(BaseParser):
-    """Extract gem tags"""
-
-    def main(self, parsed_args):
+    def gemtags(self, parsed_args):
         tags = {}
         lookup = {}
         for row in self.rr["GemTags.dat64"]:

@@ -12,13 +12,13 @@ from PyPoE.wiki.parser_base import WikiParser
 OT_NAMES = ("Character", "Monster")
 
 
-def ot_stats(builder, name: str) -> list[dict[str, object]]:
+def ot_stats(builder, name: str, translations) -> list[dict[str, object]]:
     """Only nonzero object-template stats have a translation in the module."""
     stats = []
     for stat, value in builder.data_context.ot[f"Metadata/{name}s/{name}.ot"]["Stats"].items():
         if value == 0:
             continue
-        translation = builder.tc["stat_descriptions.csd"].get_translation(
+        translation = translations["stat_descriptions.csd"].get_translation(
             tags=[stat], values=[value]
         )
         stats.append(
@@ -70,10 +70,14 @@ def indexed_rows(table, columns: ColumnMap, *, source_ids=False):
     return rows, lookup
 
 
-class MinimapIcons(WikiParser):
+def monster(row):
+    return {"monster_id": game_id(row), "name": row["Name"]}
+
+
+class LuaTables(WikiParser):
     source_ids = False
 
-    def main(self, parsed_args):
+    def minimap(self, parsed_args):
         column = Column if self.source_ids else lua_column
         icons, lookup = indexed_rows(
             self.rr["MinimapIcons.dat64"], (column("Id", "id"),), source_ids=self.source_ids
@@ -82,27 +86,23 @@ class MinimapIcons(WikiParser):
             {"minimap_icons": icons, "minimap_icons_lookup": lookup}, "Minimap"
         )
 
-
-class ObjectStats(WikiParser):
-    _merge_custom_translations = True
     lowercase = False
 
-    def main(self, parsed_args):
+    def ot(self, parsed_args):
+        translations = self.data_context.translation_cache(merge_with_custom_file=True)
         tables = {
-            f"{name.lower() if self.lowercase else name}_stats": ot_stats(self, name)
+            f"{name.lower() if self.lowercase else name}_stats": ot_stats(self, name, translations)
             for name in OT_NAMES
         }
         return self.schema.lua.modules(tables, "Data tables")
 
-
-class MonsterTables(WikiParser):
     _TYPES: ColumnMap
     _RESISTANCES: ColumnMap
     _LIFE_SCALING = None
     life = "Life"
     required = False
 
-    def main(self, parsed_args):
+    def monster(self, parsed_args):
         column = lua_column if self.required else Column
         base = (
             column("DisplayLevel", "level", int),
@@ -134,12 +134,6 @@ class MonsterTables(WikiParser):
             )
         return self.schema.lua.modules(tables, "Monster")
 
-
-def monster(row):
-    return {"monster_id": game_id(row), "name": row["Name"]}
-
-
-class MonsterPacks(WikiParser):
     _DATA: ColumnMap
 
     def _members(self, pack, entries, data, result):
@@ -148,7 +142,7 @@ class MonsterPacks(WikiParser):
     def _extra_packs(self, result):
         pass
 
-    def main(self, parsed_args):
+    def packs(self, parsed_args):
         result = ExporterResult()
         packs = {}
         entries = self._index_for("MonsterPackEntries.dat64", "MonsterPacksKey")

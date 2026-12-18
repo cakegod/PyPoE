@@ -88,6 +88,7 @@ select = [
 ignore = [
     "D", "DOC",                    # docstring style and section rules are too noisy for this codebase
     "missing-trailing-comma", "single-line-implicit-string-concatenation", "line-too-long", "whitespace-before-punctuation",  # formatter decides layout and trailing commas
+    "missing-copyright-notice",     # copyright headers are out of scope per maintainer decision
 ]
 
 [tool.ruff.lint.per-file-ignores]

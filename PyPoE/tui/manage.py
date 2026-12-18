@@ -122,9 +122,7 @@ class Manage(ModalScreen[None]):
         self.original_source = self.session.source
         self.original_settings = self.session.settings()
         warning = (
-            self.session.settings_repair_warning
-            if self.settings
-            else self.session.source_warning
+            self.session.settings_repair_warning if self.settings else self.session.source_warning
         )
         if warning.startswith("No game data found."):
             warning = ""  # The folder action is already the first option.
@@ -137,9 +135,7 @@ class Manage(ModalScreen[None]):
 
     def edited_settings(self) -> set[str]:
         settings = self.session.settings()
-        changed = {
-            key for key, value in settings.items() if value != self.original_settings[key]
-        }
+        changed = {key for key, value in settings.items() if value != self.original_settings[key]}
         changed.update(self.session.repair_settings.intersection(settings))
         return changed
 
@@ -194,13 +190,9 @@ class Manage(ModalScreen[None]):
             rows = settings_rows()
             self.labels = {key: title for key, title, _ in rows}
             self.column = max(map(len, self.labels.values())) + 2
-            options = [
-                Option(self.setting_label(key), id=key) for key, _, _ in PREFERENCES
-            ]
+            options = [Option(self.setting_label(key), id=key) for key, _, _ in PREFERENCES]
             options.append(None)
-            options.extend(
-                Option(self.setting_label(key), id=key) for key, _, _ in ACTIONS
-            )
+            options.extend(Option(self.setting_label(key), id=key) for key, _, _ in ACTIONS)
             if dirty:
                 options.append(None)
                 options.append(

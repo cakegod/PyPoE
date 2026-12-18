@@ -398,9 +398,11 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                 line = next(line for line in lines if label in line and value in line)
                 positions.add(line.index(value))
             assert len(positions) == 1
-            assert all(icon("open") not in line for line in lines if any(
-                label in line for label in menu.labels.values()
-            ))
+            assert all(
+                icon("open") not in line
+                for line in lines
+                if any(label in line for label in menu.labels.values())
+            )
             await pick_setting(app, pilot, "icons", "unicode")
             assert "Unicode" in screen_text(app) and not any(
                 ord(c) >= 0xF0000 for c in screen_text(app)

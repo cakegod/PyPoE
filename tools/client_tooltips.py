@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, TypedDict
 
 import msgspec
 
-from PyPoE.tui.infobox import _gem_properties, _text
+from PyPoE.tui.infobox import gem_properties, text_value
 from tools.gem_parity import unpack
 
 if TYPE_CHECKING:
@@ -67,15 +67,15 @@ class _Options(argparse.Namespace):
 
 
 def _local_fields(args: dict[str, str], level: int) -> dict[str, list[str] | str]:
-    properties = [f"{k}: {v}" for k, v in _gem_properties(args, level=level)]
+    properties = [f"{k}: {v}" for k, v in gem_properties(args, level=level)]
     # Match the card's support-last order, preserving repeated names.
     sections = [k[:-5] for k in args if re.fullmatch(r"skill_section\d+_text", k)]
     sections.sort(key=lambda k: args.get(k + "_kind") == "support")
     return {
-        "tabs": [_text(args[k + "_name"]) for k in sections if args.get(k + "_name")],
+        "tabs": [text_value(args[k + "_name"]) for k in sections if args.get(k + "_name")],
         "properties": properties,
         "tags": [s.strip() for s in args.get("gem_tags", "").split(",") if s.strip()],
-        "description": _text(args.get("gem_description", "")),
+        "description": text_value(args.get("gem_description", "")),
     }
 
 

@@ -125,8 +125,7 @@ def test_folder_settings_clear_only_their_own_saved_build(tmp_path):
     second.mkdir()
     profile = tmp_path / "profile.conf"
     profile.write_text(
-        f"[Config]\npoe2_data_dir = {first}\nbuild2 = 2.0.0\n"
-        f"ggpk_path = {first}\nbuild1 = 1.0.0\n",
+        f"[Config]\npoe2_data_dir = {first}\nbuild2 = 2.0.0\nggpk_path = {first}\nbuild1 = 1.0.0\n",
         encoding="utf-8",
     )
     settings = Settings()
@@ -135,3 +134,84 @@ def test_folder_settings_clear_only_their_own_saved_build(tmp_path):
     assert "build2" not in settings.option and settings.get("build1") == "1.0.0"
     settings.set("ggpk_path", str(second))
     assert "build1" not in settings.option
+
+
+def test_legacy_build_requires_the_same_canonical_folder(tmp_path):
+    canonical = tmp_path / "canonical"
+    legacy = tmp_path / "legacy"
+    canonical.mkdir()
+    legacy.mkdir()
+    profile = tmp_path / "profile.conf"
+
+    profile.write_text(
+        f"[Config]\npoe2_data_dir = {canonical}\n[Terminal]\nfolder2 = {legacy}\nbuild2 = 2.0.0\n",
+        encoding="utf-8",
+    )
+    settings = Settings()
+    settings.load(profile)
+    assert settings.get("poe2_data_dir") == str(canonical)
+    assert "build2" not in settings.option
+
+    profile.write_text(
+        f"[Config]\npoe2_data_dir = {canonical}\n[Terminal]\nbuild2 = 2.0.0\n",
+        encoding="utf-8",
+    )
+    settings.load(profile)
+    assert "build2" not in settings.option
+
+    profile.write_text(
+        f"[Config]\npoe2_data_dir = {canonical}\n"
+        f"[Terminal]\nfolder2 = {canonical}\nbuild2 = 2.0.0\n",
+        encoding="utf-8",
+    )
+    settings.load(profile)
+    assert settings.get("build2") == "2.0.0"
+
+
+def test_setting_the_same_folder_keeps_the_saved_build(tmp_path):
+    folder = tmp_path / "data"
+    other = tmp_path / "other"
+    folder.mkdir()
+    other.mkdir()
+    profile = tmp_path / "profile.conf"
+    profile.write_text(
+        f"[Config]\npoe2_data_dir = {folder}\nbuild2 = 2.0.0\n"
+        f"ggpk_path = {folder}\nbuild1 = 1.0.0\n",
+        encoding="utf-8",
+    )
+    settings = Settings()
+    settings.load(profile)
+    assert settings.set("poe2_data_dir", str(folder) + "/") == str(folder)
+    assert settings.get("build2") == "2.0.0"
+    assert settings.set("ggpk_path", str(folder)) == str(folder)
+    assert settings.get("build1") == "1.0.0"
+    settings.set("poe2_data_dir", str(other))
+    assert "build2" not in settings.option
+    settings.set("ggpk_path", "")
+    assert "build1" not in settings.option
+
+
+def test_persist_saves_a_supported_custom_language(tmp_path):
+    folder = tmp_path / "data"
+    (folder / "Data" / "Balance" / "CustomLang").mkdir(parents=True)
+    profile = tmp_path / "profile.conf"
+    session = Session(profile, offline=True)
+    session.discover(2, folder=str(folder), language="CustomLang")
+    assert session.source.language == "CustomLang"
+
+    session.persist(only={"language"})
+    saved = Settings()
+    saved.load(profile)
+    assert saved.option["language"] == "CustomLang"
+    with pytest.raises(ValueError, match="Invalid language"):
+        saved.set("language", "CustomLang")
+
+    session.persist()
+    saved.load(profile)
+    assert saved.option["language"] == "CustomLang"
+    assert saved.get("poe2_data_dir") == str(folder)
+
+    restored = Session(profile, offline=True)
+    restored.discover()
+    assert restored.source.language == "CustomLang"
+    assert "language" not in restored.setting_warnings

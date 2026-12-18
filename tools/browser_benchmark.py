@@ -197,7 +197,7 @@ def main():
     for _ in range(args.runs):
         with tempfile.TemporaryDirectory() as cache:
             for phase in ("cold", "reopen"):
-                output = subprocess.check_output(  # noqa: S603
+                output = subprocess.check_output(
                     [sys.executable, "-m", "tools.browser_benchmark", *sys.argv[1:], "--child"],
                     env={**os.environ, "XDG_CACHE_HOME": cache},
                 )

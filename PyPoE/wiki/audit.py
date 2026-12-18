@@ -40,7 +40,9 @@ _TASK = re.compile(
     r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
     re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
-_MAIN = re.compile(r"\{\{\s*(?:Template:)?(" + "|".join(MAIN_TEMPLATES) + r")\s*[|}]", re.I)
+_MAIN = re.compile(
+    r"\{\{\s*(?:Template:)?(" + "|".join(MAIN_TEMPLATES) + r")\s*[|}]", re.IGNORECASE
+)
 _NAMES = {name.casefold(): name for name in MAIN_TEMPLATES}
 
 

@@ -123,7 +123,7 @@ class MemorySampler:
     @staticmethod
     def _rss_mb() -> float:
         try:
-            with open("/proc/self/statm", encoding="ascii") as handle:
+            with Path("/proc/self/statm").open(encoding="ascii") as handle:
                 pages = int(handle.read().split()[1])
             return pages * os.sysconf("SC_PAGE_SIZE") / 1024.0 / 1024.0
         except (OSError, ValueError, IndexError):
@@ -158,7 +158,7 @@ class Batch:
         if not path:
             return None
         try:
-            with open(path, encoding="utf-8") as handle:
+            with Path(path).open(encoding="utf-8") as handle:
                 data: object = json.load(handle)
         except (OSError, ValueError) as exc:
             raise ValueError("could not read --wiki-titles %s: %s" % (path, exc)) from exc

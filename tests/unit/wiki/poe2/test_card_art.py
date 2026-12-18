@@ -24,12 +24,12 @@ def test_card_art_prefers_indexed_high_res_icon_and_optional_cover():
     )
     index = Assets.fromkeys((icon.casefold(), high.casefold(), cover.casefold()), True)
     metadata = "Metadata/Items/Gems/SkillGemFallingThunder"
-    assert card_images(cast(Index, index), metadata, "Falling Thunder", icon) == (
+    assert card_images(cast("Index", index), metadata, "Falling Thunder", icon) == (
         CardImage(high, "Falling Thunder skill icon.png", "skill_card_icon"),
         CardImage(cover, "Falling Thunder skill cover.png", "skill_card_cover"),
     )
     del index[high.casefold()], index[cover.casefold()]
-    assert card_images(cast(Index, index), metadata, "Falling Thunder", icon) == (
+    assert card_images(cast("Index", index), metadata, "Falling Thunder", icon) == (
         CardImage(icon, "Falling Thunder skill icon.png", "skill_card_icon"),
     )
 
@@ -56,7 +56,7 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(tmp_path, monk
     cdn = "https://patch-poe2.poecdn.com/1.0.0.1/Bundles2"
     fs = object.__new__(command.CdnFileSystem)
     fs.fallback = None
-    fs.index = cast(Index, records)
+    fs.index = cast("Index", records)
     fs.root_path = str(tmp_path)
     fs.ggpk = None
     fs.temp = tmp_path / "temp"

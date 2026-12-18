@@ -154,23 +154,46 @@ _CLASSES = {
 }
 
 _PATTERNS = {
-    "StackableCurrency": """
-        CurrencyEldritch ScoutingReports CurrencySealMap CurrencyItemisedSextant
-        CurrencyHellscape HarvestSeed CurrencyLegion CurrencyIncursionVial
-        CurrencyDelveCrafting CurrencyBreach[^S] CurrencyHarbinger SentinelCurrency
-        BestiaryNet RandomFossilOutcome CurrencyAddAtlasMod
-    """.split(),
+    "StackableCurrency": [
+        "CurrencyEldritch",
+        "ScoutingReports",
+        "CurrencySealMap",
+        "CurrencyItemisedSextant",
+        "CurrencyHellscape",
+        "HarvestSeed",
+        "CurrencyLegion",
+        "CurrencyIncursionVial",
+        "CurrencyDelveCrafting",
+        "CurrencyBreach[^S]",
+        "CurrencyHarbinger",
+        "SentinelCurrency",
+        "BestiaryNet",
+        "RandomFossilOutcome",
+        "CurrencyAddAtlasMod",
+    ],
     "IncubatorStackable": ("CurrencyIncubation",),
-    "MapFragment": """
-        Scarabs CurrencyOfferingToTheGoddess CurrencyLegion Maven/MavenMap
-        CurrencyVaalFragment CurrencyElderFragment CurrencyShaperFragment
-        CurrencyProphecyFragment CurrencyUberElderFragment CurrencySirusFragment
-    """.split(),
+    "MapFragment": [
+        "Scarabs",
+        "CurrencyOfferingToTheGoddess",
+        "CurrencyLegion",
+        "Maven/MavenMap",
+        "CurrencyVaalFragment",
+        "CurrencyElderFragment",
+        "CurrencyShaperFragment",
+        "CurrencyProphecyFragment",
+        "CurrencyUberElderFragment",
+        "CurrencySirusFragment",
+    ],
     "Breachstone": ("CurrencyBreachFragment.+",),
-    "QuestItem": """
-        SkillBooks/Book-a Heist/QuestItems Heist/QuestContracts ShaperMemoryFragments
-        MapUpgrades Maven/MavenMap MapFragments/Primordial/Quest
-    """.split(),
+    "QuestItem": [
+        "SkillBooks/Book-a",
+        "Heist/QuestItems",
+        "Heist/QuestContracts",
+        "ShaperMemoryFragments",
+        "MapUpgrades",
+        "Maven/MavenMap",
+        "MapFragments/Primordial/Quest",
+    ],
 }
 
 

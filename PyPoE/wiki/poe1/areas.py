@@ -21,10 +21,30 @@ __all__ = []
 
 class AreaParser(AreaBuilder, parser.BaseParser):
     _SKIP_AREAS_BY_ID = frozenset(
-        """NULL AncestralTrialTest AnyAfflictionEndgameArea
-        AnyCorruptedSideArea AnyUberTabTrial BetrayalTest BlackTest CharacterSelect Delve_Empty
-        Design DGRMulti GuildHideout__ HideoutTencentApocalypse HideoutYaochi InvasionBoss
-        Kitavafilming PersonalHideout PetFlats Programming Programming_Lite TGRMulti VFXTest""".split()
+        [
+            "NULL",
+            "AncestralTrialTest",
+            "AnyAfflictionEndgameArea",
+            "AnyCorruptedSideArea",
+            "AnyUberTabTrial",
+            "BetrayalTest",
+            "BlackTest",
+            "CharacterSelect",
+            "Delve_Empty",
+            "Design",
+            "DGRMulti",
+            "GuildHideout__",
+            "HideoutTencentApocalypse",
+            "HideoutYaochi",
+            "InvasionBoss",
+            "Kitavafilming",
+            "PersonalHideout",
+            "PetFlats",
+            "Programming",
+            "Programming_Lite",
+            "TGRMulti",
+            "VFXTest",
+        ]
     )
 
     _COPY_KEYS: ColumnMap = (

@@ -325,7 +325,7 @@ class WikiParser:
         filename = path.name.replace('"', "'", 2).replace("\t", "").replace(":", "_")
         path = path.with_name(filename)
         if parsed_args.convert_images == "md5sum":
-            with open(path.with_suffix(".md5sum"), "w") as f:
+            with Path(path.with_suffix(".md5sum")).open("w") as f:
                 f.write(md5(data, usedforsecurity=False).hexdigest())
         elif parsed_args.convert_images:
             out_img = image
@@ -340,6 +340,6 @@ class WikiParser:
         else:
             # A missing alias target or failed decompression must not truncate an old icon.
             texture = self.file_system.extract_dds(data)
-            with open(path, "wb") as f:
+            with Path(path).open("wb") as f:
                 f.write(texture)
                 console('Wrote "%s"' % path)

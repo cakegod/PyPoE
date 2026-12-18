@@ -119,7 +119,16 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
 def test_cutover_accounts_for_every_runnable_route_and_local_argument():
     expected = {key: sorted(row.split()) for key, row in _ROUTES.items()}
     expected["pypoe"] = sorted(
-        "-h/--help:0 --config --debug:0 -q/--quiet:0 --mem --offline:0 -V/--version:0 --completion".split()
+        [
+            "-h/--help:0",
+            "--config",
+            "--debug:0",
+            "-q/--quiet:0",
+            "--mem",
+            "--offline:0",
+            "-V/--version:0",
+            "--completion",
+        ]
     )
     assert _inventory(_parser()) == expected
     assert len(_ROUTES) == 40
@@ -483,12 +492,10 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path):
     existing = tmp_path / "report.json"
     existing.write_text("old", encoding="utf-8")
     destination = Destination(existing, kind="file")
-    with pytest.raises(ValueError, match="semantic"):
-        with destination.after_validation():
-            raise ValueError("semantic")
-    with pytest.raises(ValueError, match="already exists"):
-        with destination.after_validation():
-            pass
+    with pytest.raises(ValueError, match="semantic"), destination.after_validation():
+        raise ValueError("semantic")
+    with pytest.raises(ValueError, match="already exists"), destination.after_validation():
+        pass
     with pytest.raises(DatExportError, match="already exists"):
         Destination(existing, kind="file", error=DatExportError).before_work()
     assert existing.read_text(encoding="utf-8") == "old"
@@ -717,9 +724,9 @@ def test_table_requests_keep_names_and_sources_literal():
     with pytest.raises(ValueError, match="patch"):
         table_find("", game=1, patch="1.2")
     with pytest.raises(ValueError, match="table"):
-        table_export(" ", game=1, data_dir=Path("."), language="English")
+        table_export(" ", game=1, data_dir=Path(), language="English")
     with pytest.raises(ValueError, match="An explicit layout requires PoE 2"):
-        table_export("Stats", game=1, data_dir=Path("."), language="English", patch="1.2")
+        table_export("Stats", game=1, data_dir=Path(), language="English", patch="1.2")
 
 
 @pytest.mark.parametrize(

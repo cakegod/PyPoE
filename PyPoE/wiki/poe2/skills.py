@@ -50,13 +50,36 @@ def _display_sections(groups, order):
 # explicit, but read the speed from the selected build rather than a wiki page.
 _PROJECTILE_IDS = {
     f"{name}Player": f"Metadata/Projectiles/{name}"
-    for name in """
-    ArohonguiBloodMoon ClusterGrenade CobraLash ElectrocutingArrow EscapeShot EtherealKnives
-    ExplosiveGrenade Fireball FlashGrenade FreezingSalvo FreezingShards FrostDarts IceShot
-    LightningArrow MagneticSalvo MaligarosPerfection MoltenBlast OilGrenade PestilentVolley
-    PoisonBurstArrow RainOfArrows ShockGrenade Soulrend SpiralVolley ToxicGrenade
-    TriggeredDeadlyCurrent Twister WhirlingBlades
-    """.split()
+    for name in [
+        "ArohonguiBloodMoon",
+        "ClusterGrenade",
+        "CobraLash",
+        "ElectrocutingArrow",
+        "EscapeShot",
+        "EtherealKnives",
+        "ExplosiveGrenade",
+        "Fireball",
+        "FlashGrenade",
+        "FreezingSalvo",
+        "FreezingShards",
+        "FrostDarts",
+        "IceShot",
+        "LightningArrow",
+        "MagneticSalvo",
+        "MaligarosPerfection",
+        "MoltenBlast",
+        "OilGrenade",
+        "PestilentVolley",
+        "PoisonBurstArrow",
+        "RainOfArrows",
+        "ShockGrenade",
+        "Soulrend",
+        "SpiralVolley",
+        "ToxicGrenade",
+        "TriggeredDeadlyCurrent",
+        "Twister",
+        "WhirlingBlades",
+    ]
 } | {
     skill: f"Metadata/Projectiles/{projectile}"
     # Each projectile can supply several effects, including triggered variants.

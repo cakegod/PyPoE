@@ -375,11 +375,12 @@ class TerminalApp(App[None]):
                     for choices in screen.query(Confirmation):
                         if choices.option_count:
                             choices.highlighted = 0
-        elif isinstance(event, (events.InputEvent, events.Paste)) and not usable(
-            self.size, self.minimum_size
+        elif (
+            isinstance(event, (events.InputEvent, events.Paste))
+            and not usable(self.size, self.minimum_size)
+            and (not isinstance(event, events.Key) or event.key not in {"escape", "ctrl+q"})
         ):
-            if not isinstance(event, events.Key) or event.key not in {"escape", "ctrl+q"}:
-                return
+            return
 
         if isinstance(event, (events.Key, events.Paste)) and not event.is_forwarded:
             if self._editing is self.screen:

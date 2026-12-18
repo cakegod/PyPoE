@@ -224,7 +224,18 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("Summon(?:|ed) Spectral (?:Wolf|Wolves)", "Summon Spectral Wolf"),
         *(
             f"Summon Spirit of {name}"
-            for name in "Ahuana Akoya Ikiaho Kahuturoa Kaom Kiloava Maata Rakiata Tawhanuku Utula".split()
+            for name in [
+                "Ahuana",
+                "Akoya",
+                "Ikiaho",
+                "Kahuturoa",
+                "Kaom",
+                "Kiloava",
+                "Maata",
+                "Rakiata",
+                "Tawhanuku",
+                "Utula",
+            ]
         ),
         *_titles("Summon Taunting Contraption, Summon Triggerbots, Summon Void Spawn"),
         ("(?:Summon )?Volatile Anomaly", "Volatile Anomaly"),
@@ -292,10 +303,21 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ),
         *(
             _plural(f"{kind} Charge")
-            for kind in (
-                "Endurance Frenzy Power Brutal Affliction Absorption Spirit "
-                "Divine Void Siphoning Fanatic Inspiration Blood"
-            ).split()
+            for kind in [
+                "Endurance",
+                "Frenzy",
+                "Power",
+                "Brutal",
+                "Affliction",
+                "Absorption",
+                "Spirit",
+                "Divine",
+                "Void",
+                "Siphoning",
+                "Fanatic",
+                "Inspiration",
+                "Blood",
+            ]
         ),
         # Status effects
         # Buffs

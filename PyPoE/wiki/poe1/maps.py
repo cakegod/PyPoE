@@ -560,7 +560,7 @@ class MapsParser(ItemsParser):
     def _process_atlas_nodes_old(self, map_series: Row) -> list[dict[str, object]]:
         console(
             f"{map_series['Name']} is not the current map series. "
-            + "The export will not be able to include all Atlas node data.",
+            "The export will not be able to include all Atlas node data.",
             msg=Msg.warning,
         )
         maps = self._get_maps_in_series(map_series)

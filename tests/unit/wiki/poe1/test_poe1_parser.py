@@ -176,7 +176,6 @@ mdata = (
             "+(8-12) to [[Strength]]",
         ],
     ),
-    #
     (
         "MonsterCriticals1",
         [
@@ -237,7 +236,6 @@ iwdata = (
         "Socketed Gems are supported by level 6 Stun",
         "[[Item socket|Socketed]] Gems are supported by [[Stun Support|level 6 Stun]]",
     ),
-    #
     (
         "Socketed Gems are Supported by level 10 Faster Casting",
         (

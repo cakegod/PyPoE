@@ -169,7 +169,7 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(monkeypatch, tmp_pa
         for title, rev in plan["revisions"].items()
     }
     wiki = SnapshotWiki([Snapshot("File:" + name, 12, 31, "Summary", "now", 6)], site=POE2)
-    log = cast(ReleaseLog, None)
+    log = cast("ReleaseLog", None)
     monkeypatch.setattr(snapshot_artwork, "saved_plans", lambda log: [("now", tmp_path, plan)])
     assert list(snapshot_artwork._evidence(log, wiki, articles)) == [
         ("now", tmp_path, row, {"Bow"})

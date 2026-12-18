@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import pathlib
 from dataclasses import dataclass
 
 import brotli
@@ -38,7 +39,7 @@ class FileSystem:
         self.root_path = os.fspath(root_path)
         self.ggpk: GGPKFile | None = None
         ggpk_path = os.path.join(root_path, "Content.ggpk")
-        if os.path.exists(ggpk_path):
+        if pathlib.Path(ggpk_path).exists():
             self.ggpk = GGPKFile()
             self.ggpk.read(ggpk_path, lazy=True)
 
@@ -80,7 +81,7 @@ class FileSystem:
                 pass
 
         try:
-            with open(self._local(path), "rb") as f:
+            with pathlib.Path(self._local(path)).open("rb") as f:
                 return f.read()
         except FileNotFoundError:
             raise FileNotFoundError(

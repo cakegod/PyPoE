@@ -7,7 +7,7 @@ from PyPoE.export.draft import ItemHelp
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 
 TOOLTIPS = ("description", "help_text", "flavour_text")
-_BREAK = re.compile(r"<br\s*/?>|\r?\n", re.I)
+_BREAK = re.compile(r"<br\s*/?>|\r?\n", re.IGNORECASE)
 _ROLL = re.compile(r"\(\d+(?:\.\d+)?[-\u2013\u2014]\d+(?:\.\d+)?\)")
 
 
@@ -19,13 +19,13 @@ def _visible(text: str) -> str:
 
 
 _OUTCOME_LABEL = re.compile(
-    r"(?:Ruby|Sapphire|Emerald|Diamond|Any Jewel|OR)(?: (?:Prefix|Suffix))?:\s*", re.I
+    r"(?:Ruby|Sapphire|Emerald|Diamond|Any Jewel|OR)(?: (?:Prefix|Suffix))?:\s*", re.IGNORECASE
 )
 
 
 def _outcome_effects(text: str) -> list[str]:
     """Compare normalized outcome content, ignoring old labels and wrappers."""
-    text = re.sub(r"\{\{c\|[^|}]+\|([^{}]*)\}\}", r"\1", text, flags=re.I)
+    text = re.sub(r"\{\{c\|[^|}]+\|([^{}]*)\}\}", r"\1", text, flags=re.IGNORECASE)
     effects: list[str] = []
     for raw in _BREAK.split(text):
         line = " ".join(raw.split())

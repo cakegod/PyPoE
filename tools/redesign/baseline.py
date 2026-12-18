@@ -32,7 +32,7 @@ def measure(root, args, runs):
     hashes = set()
     for _ in range(runs):
         start = time.perf_counter()
-        result = subprocess.run(  # noqa: S603 - fixed CLI cases in a trusted checkout
+        result = subprocess.run(
             [sys.executable, "-B", "-E", "-m", "PyPoE", "--offline", "--quiet", *args],
             cwd=root,
             capture_output=True,
@@ -56,7 +56,7 @@ if __name__ == "__main__":
     failed = False
     for ref in options.refs:
         with tempfile.TemporaryDirectory() as directory:
-            archive = subprocess.check_output(["git", "archive", "--", ref, "PyPoE"])  # noqa: S603, S607 - trusted local Git revisions
+            archive = subprocess.check_output(["git", "archive", "--", ref, "PyPoE"])
             with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
                 tree.extractall(directory, filter="data")
             for args in cases():

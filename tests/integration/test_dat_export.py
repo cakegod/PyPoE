@@ -50,7 +50,7 @@ def test_json_export_path(tmp_path, exporter_cli):
     result = exporter_cli("table", "export", TABLE, "--game", "1", "-o", target)
     assert result.returncode == 0, result.stdout + result.stderr
 
-    with open(target, encoding="utf-8") as handle:
+    with Path(target).open(encoding="utf-8") as handle:
         output = json.load(handle)
 
     assert len(output) == 1

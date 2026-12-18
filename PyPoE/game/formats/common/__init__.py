@@ -25,7 +25,7 @@ class ParserWarning(UserWarning):
 class ReadBuffer(Protocol):
     def read(self, size: int = -1, /) -> bytes: ...
     def readline(self, size: int = -1, /) -> bytes: ...
-    def seek(self, offset: int, whence: int = 0, /) -> int: ...  # noqa: ARG002, F841 - protocol signature
+    def seek(self, offset: int, whence: int = 0, /) -> int: ...
 
     def tell(self) -> int: ...
 
@@ -47,7 +47,7 @@ def read_buffer(source: FileSource) -> Generator[ReadBuffer, None, None]:
         with BytesIO(source) as stream:
             yield stream
     elif isinstance(source, (str, Path)):
-        with open(source, "rb") as file:
+        with Path(source).open("rb") as file:
             yield file
     else:
         raise TypeError("Expected a file path, bytes or BytesIO")
@@ -70,7 +70,7 @@ class AbstractFile(AbstractFileReadOnly[None]):
         if isinstance(file_path_or_raw, BytesIO):
             self._write(file_path_or_raw)
         elif isinstance(file_path_or_raw, (str, Path)):
-            with open(file_path_or_raw, "wb") as file:
+            with Path(file_path_or_raw).open("wb") as file:
                 self._write(file)
         else:
             raise TypeError("Expected a file path or a writable BytesIO")

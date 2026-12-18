@@ -1,6 +1,7 @@
 """Tests for PyPoE.game.formats.idl."""
 
 import os
+import pathlib
 from tempfile import TemporaryDirectory
 
 import pytest
@@ -122,8 +123,8 @@ class TestIDLFile:
             tmp_path = os.path.join(d, "test_write.idl")
             idl_file.write(tmp_path)
 
-            with open(tmp_path, "rb") as f1:
-                with open(idl_path_result, "rb") as f2:
+            with pathlib.Path(tmp_path).open("rb") as f1:
+                with pathlib.Path(idl_path_result).open("rb") as f2:
                     assert f1.read() == f2.read(), (
                         "Written file should be equal to the write test file."
                     )

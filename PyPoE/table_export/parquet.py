@@ -33,7 +33,7 @@ def _arrow_type(cell: Cast) -> DataType:
 
 def write_table(target: Path, reader: Table) -> None:
     import pyarrow as pa
-    import pyarrow.parquet as parquet
+    from pyarrow import parquet
 
     fields = reader.specification.fields
     if "_rowid" in fields:

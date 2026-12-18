@@ -17,7 +17,7 @@ from PyPoE.wiki.api import Snapshot, WikiAPI, page_queries
 from PyPoE.wiki.sites import POE2, Site
 
 # Keep redirects to distinguish missing articles from alternative titles.
-_REDIRECT = re.compile(r"^\s*#redirect\s*:?\s*\[\[\s*([^#|\]]+)", re.I)
+_REDIRECT = re.compile(r"^\s*#redirect\s*:?\s*\[\[\s*([^#|\]]+)", re.IGNORECASE)
 
 
 def snapshot_report(path: Path, site: Site) -> dict:
@@ -327,7 +327,7 @@ class SnapshotWiki(WikiAPI):
         elif kind == "embeddedin":
             ns = values["einamespace"]
             name = re.escape(str(values["eititle"]).removeprefix("Template:"))
-            template = re.compile(r"\{\{\s*(?:Template:)?" + name + r"\s*[|}]", re.I)
+            template = re.compile(r"\{\{\s*(?:Template:)?" + name + r"\s*[|}]", re.IGNORECASE)
         else:
             raise ValueError(f"Cannot query {kind} in a saved wiki snapshot")
         for page in self.pages.values():

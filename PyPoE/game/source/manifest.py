@@ -53,7 +53,7 @@ class CacheManifest:
 
 
 def sha256(path: str | Path) -> str:
-    with open(path, "rb") as handle:
+    with Path(path).open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
@@ -71,7 +71,7 @@ def bundle_path(name: str) -> PurePosixPath:
 
 def load_manifest(path: Path) -> CacheManifest | None:
     try:
-        with open(path, encoding="utf-8") as handle:
+        with Path(path).open(encoding="utf-8") as handle:
             manifest: object = json.load(handle)
     except (FileNotFoundError, ValueError):
         return None

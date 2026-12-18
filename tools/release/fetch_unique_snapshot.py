@@ -166,11 +166,11 @@ def fetch(url, cache_path, delay):
 
     if not _item_link(url):
         raise ValueError("Expected an HTTPS PoE2DB item URL")
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310 - HTTPS only.
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     for attempt in range(1, 4):
         time.sleep(delay)
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - HTTPS only.
+            with urllib.request.urlopen(request, timeout=30) as response:
                 body = response.read()
                 content_type = response.headers.get("content-type", "")
         except urllib.error.HTTPError as exc:
@@ -363,7 +363,7 @@ def category_class(category):
     for category_name, class_id in CLASS_BY_CATEGORY.items():
         if category == category_name or category.endswith(" " + category_name):
             return class_id
-    return category[:-1] if category.endswith("s") else category
+    return category.removesuffix("s")
 
 
 def parse_number(value):

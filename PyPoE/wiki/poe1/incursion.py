@@ -83,7 +83,7 @@ class IncursionRoomParser(TableSelection, parser.BaseParser):
             if "TEMPLATE" in game_id(incursion_room):
                 console('Skipping template room "%s"' % game_id(incursion_room), msg=Msg.warning)
                 continue
-            elif not incursion_room["Name"]:
+            if not incursion_room["Name"]:
                 console(
                     'Skipping incursion room "%s" without a name' % game_id(incursion_room),
                     msg=Msg.warning,

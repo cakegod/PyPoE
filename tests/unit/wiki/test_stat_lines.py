@@ -128,7 +128,7 @@ def test_description_tags_use_each_games_item_links(game, column, orb, spectrum,
         "ItemClassCategories.dat64": [],
     }
     if game is poe1:
-        harvest = HarvestTagHandler(cast(RelationalReader, reader))
+        harvest = HarvestTagHandler(cast("RelationalReader", reader))
         assert (
             harvest.render("<white>{Orb} <whiteitem>{Orb}")
             == "{{c|white|Orb}} {{c|white|{{iil|Orb}}}}"

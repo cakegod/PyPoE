@@ -36,7 +36,7 @@ def _tooltip_int(fields: dict[str, str], key: str, default: int, *, minimum: int
 
 def _text(value: str) -> str:
     # Let the wiki parser handle nested links, display aliases and entities.
-    value = re.sub(r"<br\s*/?>\s*", "\n", value, flags=re.I).replace("{{!}}", "|")
+    value = re.sub(r"<br\s*/?>\s*", "\n", value, flags=re.IGNORECASE).replace("{{!}}", "|")
     text = parse(value).strip_code()
     return plain_text("\n".join(line.strip() for line in text.splitlines()).strip())
 

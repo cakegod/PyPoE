@@ -706,7 +706,11 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(edito
         await app.workers.wait_for_complete()
         await pilot.press("down", "down", "f2")
         settings = app.screen
-        ids = [row.id for row in settings.actions.options if row.id and row.id not in {"cancel", "save"}]
+        ids = [
+            row.id
+            for row in settings.actions.options
+            if row.id and row.id not in {"cancel", "save"}
+        ]
         indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
         assert indexed == [f"setting:{key}" for key in ids]
         await pick_setting(app, pilot, "artwork_bundles", "download")

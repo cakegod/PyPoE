@@ -155,8 +155,9 @@ def _migrate_legacy(document: ConfigObj) -> None:
         if not _nonempty(config.get(build_key)) and _nonempty(legacy_build):
             # Keep a build only when it belonged to the folder that is now canonical.
             canonical_folder = config.get(path_key)
-            if not _nonempty(legacy_folder) or (
-                _nonempty(canonical_folder)
+            if (
+                _nonempty(legacy_folder)
+                and _nonempty(canonical_folder)
                 and str(canonical_folder).strip() == str(legacy_folder).strip()
             ):
                 config[build_key] = legacy_build
@@ -203,11 +204,19 @@ class Settings:
 
     def set(self, key: str, value: str) -> str:
         normalized = validate(key, value)
-        self.option[key] = normalized
-        if key == "poe2_data_dir":
-            self.option.pop("build2", None)
-        elif key == "ggpk_path":
-            self.option.pop("build1", None)
+        if key in {"poe2_data_dir", "ggpk_path"}:
+            previous = self.option.get(key)
+            same = False
+            if isinstance(previous, str) and normalized:
+                try:
+                    same = validate(key, previous) == normalized
+                except ValueError:
+                    same = False
+            self.option[key] = normalized
+            if not same:
+                self.option.pop("build2" if key == "poe2_data_dir" else "build1", None)
+        else:
+            self.option[key] = normalized
         return normalized
 
     def unset(self, key: str) -> None:

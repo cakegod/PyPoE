@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Lock
 from typing import Literal
@@ -21,6 +21,7 @@ from PyPoE.game.source.discovery import cached_roots, resolve_data_root
 from PyPoE.game.source.manifest import client_build
 from PyPoE.support.settings import (
     DEFAULT_LABELS,
+    LANGUAGES,
     PREFERENCE_KEYS,
     SETTING_LABELS,
     SETTINGS,
@@ -330,8 +331,7 @@ class Session:
             return ""
         labels = ", ".join(SETTING_LABELS[key] for key in keys)
         return (
-            f"Saved preferences need repair: {labels}. "
-            "Save changes to use the values shown here."
+            f"Saved preferences need repair: {labels}. Save changes to use the values shown here."
         )
 
     @property
@@ -384,6 +384,17 @@ class Session:
             self.repair_settings.add(key)
             return SETTINGS[key].default
 
+    def _resolve_language(self, config: Settings, game: int, language: str) -> str:
+        from PyPoE.table_export.plan import table_language
+
+        try:
+            actual = table_language(self.source.directory(), game, language)
+        except ValueError:
+            return self._load_preference(config, "language")
+        self.setting_warnings.pop("language", None)
+        self.repair_settings.discard("language")
+        return actual
+
     def changed_preferences(self) -> list[str]:
         return [k for k, value in self.preferences().items() if value != self._saved[k]]
 
@@ -420,6 +431,7 @@ class Session:
     ) -> None:
         """Keep the CLI's priorities. Never silently replace an explicit broken path."""
         switching = game is not None and folder is None
+        pending_language: str | None = None
         config = Settings()
         self.source_warning = ""
         try:
@@ -433,16 +445,24 @@ class Session:
             self.repair_settings = set()
             self.theme = self._load_preference(config, "theme")
             self.icons = self._load_preference(config, "icons")
-            self.artwork_download = (
-                self._load_preference(config, "artwork_bundles") == "download"
-            )
+            self.artwork_download = self._load_preference(config, "artwork_bundles") == "download"
             raw_recent = config.option.get("recent", "")
             recent_tokens = raw_recent.split() if isinstance(raw_recent, str) else []
-            self.recent = self.recent or [
-                key for key in recent_tokens if key in RESOURCES or key == "all"
-            ][:3]
+            self.recent = (
+                self.recent
+                or [key for key in recent_tokens if key in RESOURCES or key == "all"][:3]
+            )
             if language is None:
-                language = self._load_preference(config, "language")
+                raw_language = config.option.get("language", SETTINGS["language"].default)
+                try:
+                    language = validate("language", raw_language)
+                except ValueError:
+                    pending_language = (
+                        raw_language.strip()
+                        if isinstance(raw_language, str) and raw_language.strip()
+                        else SETTINGS["language"].default
+                    )
+                    language = SETTINGS["language"].default
             else:
                 self.setting_warnings.pop("language", None)
                 self.repair_settings.discard("language")
@@ -454,14 +474,15 @@ class Session:
         self.source = Source(game, language=language or self.source.language)
         if folder is not None:
             # Command-line locations must never silently fall back to a saved source.
-            from dataclasses import replace
-
             from PyPoE.table_export.plan import table_language
 
             warning = self.source_warning
             self.select(folder)
             self.source_warning = warning
-            actual = table_language(self.source.directory(), game, self.source.language)
+            if pending_language is not None:
+                actual = self._resolve_language(config, game, pending_language)
+            else:
+                actual = table_language(self.source.directory(), game, self.source.language)
             self.source = replace(self.source, language=actual)
             self._saved = self.preferences()
             return
@@ -471,14 +492,17 @@ class Session:
             if isinstance(configured, str) and configured.strip():
                 folder = configured
                 raw_build = config.option.get(f"build{game}", "")
-                build = (
-                    str(raw_build) if isinstance(raw_build, str) and raw_build.strip() else None
-                )
+                build = str(raw_build) if isinstance(raw_build, str) and raw_build.strip() else None
             else:
                 folder = None
                 build = None
             if (game != 2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
                 self.select(str(folder), build)
+                if pending_language is not None:
+                    self.source = replace(
+                        self.source,
+                        language=self._resolve_language(config, game, pending_language),
+                    )
                 return
             try:
                 root = resolve_data_root(poe2=game == 2, settings=config)
@@ -498,10 +522,25 @@ class Session:
                     self.source_warning = (
                         "No game data found. Open Game data to add a folder or download a build."
                     )
+                    if pending_language is not None:
+                        self.source = replace(
+                            self.source,
+                            language=self._load_preference(config, "language"),
+                        )
                     return
             self.select(str(root))
+            if pending_language is not None:
+                self.source = replace(
+                    self.source,
+                    language=self._resolve_language(config, game, pending_language),
+                )
         except (ValueError, RuntimeError, OSError) as exc:
             self.source_warning = str(exc)
+            if pending_language is not None:
+                self.source = replace(
+                    self.source,
+                    language=self._load_preference(config, "language"),
+                )
         finally:
             if not switching:
                 self._saved = self.preferences()
@@ -528,6 +567,18 @@ class Session:
         settings = self.settings()
         edited = settings if only is None else {key: settings[key] for key in only}
         for key, value in edited.items():
+            if key == "language" and value not in LANGUAGES:
+                from PyPoE.table_export.plan import table_language
+
+                if source.root is None:
+                    profile.set(key, value)
+                else:
+                    actual = table_language(source.directory(), source.game, value)
+                    if actual in LANGUAGES:
+                        profile.set(key, actual)
+                    else:
+                        profile.option[key] = actual
+                continue
             profile.set(key, value)
         profile.save()
         for key in edited:

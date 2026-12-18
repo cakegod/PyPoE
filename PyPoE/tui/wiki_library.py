@@ -147,7 +147,7 @@ class WikiCopies(_LibraryChoices[Path]):
 
     def show_error(self, summary: str, details: str) -> None:
         self.copy_error = plain_text(details)
-        self.status.show(f"{summary} · F1 Details", "error")
+        self.status.show(summary, "error")
 
     def on_mount(self) -> None:
         self.site = self.app.session.source.site

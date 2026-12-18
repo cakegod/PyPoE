@@ -359,6 +359,7 @@ class WikiTask(AppearanceScreen[str | None]):
         self.reviewed = selection
         self.required_build = build
         self.busy = False
+        self.series_worker = None
 
     def compose(self) -> ComposeResult:
         session = self.app.session
@@ -441,7 +442,7 @@ class WikiTask(AppearanceScreen[str | None]):
         if not self.export or self.topic in SERIES_TOPICS:
             lines.append(self.scope_label())
         lines.extend(["New folder" if self.export else "Reports folder", str(self.output)])
-        self.app.push_screen(Readout("Task details", "\n".join(lines)))
+        self.app.push_screen(Readout("Task details", "\n".join(lines), kind="info"))
 
     def update_header(self) -> None:
         context = "Included snapshot" if self.bundled else self.source.build_label
@@ -669,8 +670,8 @@ class WikiTask(AppearanceScreen[str | None]):
                 self.set_folder,
             )
         elif key == "series":
-            if not self.app.write_task:
-                self.run_worker(self.choose_series(), exclusive=True)
+            if not self.busy and not self.app.write_task:
+                self.series_worker = self.run_worker(self.choose_series(), exclusive=True)
         elif key == "module":
             groups = [("all", "All groups", "")]
             groups.extend(
@@ -711,8 +712,11 @@ class WikiTask(AppearanceScreen[str | None]):
             return
         from PyPoE.wiki.poe1.maps import MapsParser
 
-        self.busy = True
+        self.busy = self.actions.disabled = True
+        self.row_actions.update("")
+        self.keys.update("Esc Cancel")
         self.status.display = True
+        opened = False
         try:
             with self.status.activity("Reading map series"):
                 options = await asyncio.to_thread(
@@ -728,16 +732,29 @@ class WikiTask(AppearanceScreen[str | None]):
                     ActionMenu("Map series", rows, kind="area", initial=self.series_id or "latest"),
                     self.set_series,
                 )
+                opened = True
+        except asyncio.CancelledError:
+            if self.is_active:
+                self.status.show("Map series lookup cancelled.", "warning")
+            raise
         except Exception as exc:
             if self.is_active:
                 self.status.show(plain_text(f"Unable to read map series. {exc}"), "error")
         finally:
             self.busy = False
+            self.actions.disabled = False
+            self.series_worker = None
+            if self.is_active and not opened:
+                self.keys.update(f"↑↓ Move  Esc Back  {GLOBAL_KEYS}")
+                self.update_keys()
+                self.actions.focus()
 
     def set_series(self, key: str | None) -> None:
         if key:
             self.series_id = None if key == "latest" else key
             self.refresh_mode("series")
+        elif self.is_active:
+            self.actions.focus()
 
     def set_module(self, name: str | None) -> None:
         if name:
@@ -769,11 +786,15 @@ class WikiTask(AppearanceScreen[str | None]):
             self.refresh_mode()
 
     def action_back(self) -> None:
-        if not self.busy:
-            self.dismiss()
-        elif self.app.write_task:
-            self.keys.update("Stopping…")
-            stop_progress(self.app.write_task)
+        if self.busy:
+            if self.app.write_task:
+                self.keys.update("Stopping…")
+                stop_progress(self.app.write_task)
+            elif self.series_worker is not None:
+                self.keys.update("Cancelling…")
+                self.series_worker.cancel()
+            return
+        self.dismiss()
 
     def request(
         self, reviewed: tuple[Path, str] | None = None

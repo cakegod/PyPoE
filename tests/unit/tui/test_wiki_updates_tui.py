@@ -1102,6 +1102,7 @@ async def test_reader_login_keyring_controls(editor, monkeypatch):
         form = app.screen
         await pilot.press("enter")
         setup = app.screen
+        assert "Ctrl+Q Quit" in str(setup.keys.content)
         setup.user.value = "Reader@Preview"
         setup.password.value = "invalid"
         assert "Space" not in str(setup.row_actions.content)
@@ -1543,14 +1544,57 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(editor, tmp_path
         try:
             while not started.is_set():
                 await asyncio.sleep(0.01)
-            assert form.busy
+            assert form.busy and form.actions.disabled
+            assert not str(form.row_actions.content)
+            assert "Esc Cancel" in str(form.keys.content)
             form.action_start()
             assert not app.write_task
             release.set()
             await app.workers.wait_for_complete()
             await pilot.pause()
             assert isinstance(app.screen, ActionMenu)
-            assert not form.busy
+            assert not form.busy and not form.actions.disabled
         finally:
             release.set()
             await worker.wait()
+
+
+async def test_map_series_lookup_can_be_cancelled(editor, tmp_path, monkeypatch):
+    import threading
+
+    from PyPoE.tui.wiki_updates import WikiTask
+    from PyPoE.wiki.poe1.maps import MapsParser
+
+    app, _ = editor
+    app.session.source = Source(1, tmp_path.resolve(), "3.25.0", "English")
+    started, release = threading.Event(), threading.Event()
+
+    def series_options(*args, **kwargs):
+        started.set()
+        release.wait(5)
+        return [("Test", "Test Series")]
+
+    monkeypatch.setattr(
+        MapsParser, "series_options", classmethod(lambda cls, *a, **k: series_options())
+    )
+    form = WikiTask(app.session.source, "atlas", export=True)
+    async with app.run_test(size=(102, 30)) as pilot:
+        try:
+            await app.push_screen(form)
+            await pilot.pause()
+            form.actions.restore("series")
+            await pilot.pause()
+            await pilot.press("enter")
+            assert await asyncio.to_thread(started.wait, 1)
+            await pilot.pause()
+            assert form.busy and form.actions.disabled
+            assert "Esc Cancel" in str(form.keys.content)
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is form and not form.busy and not form.actions.disabled
+            assert "cancelled" in str(form.status.content).lower()
+            assert "Esc Back" in str(form.keys.content)
+        finally:
+            release.set()
+            await app.workers.wait_for_complete()
+            await pilot.pause()

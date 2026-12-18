@@ -35,7 +35,7 @@ class SharedIconPicker(ModalScreen[None]):
 
     app: Shell
     AUTO_FOCUS = "#actions"
-    BINDINGS = [("escape", "back", "Back"), ("down", "names", "Names")]
+    BINDINGS = [("escape", "back", "Back"), ("down", "names", "Names"), ("f1", "help", "Help")]
     DEFAULT_CSS = """
     SharedIconPicker #status { height: 2; }
     SharedIconPicker #actions { width: 100%; max-width: 100%; }
@@ -80,6 +80,9 @@ class SharedIconPicker(ModalScreen[None]):
 
     def on_mount(self) -> None:
         self.show_group()
+
+    def action_help(self) -> None:
+        self.app.action_context_help()
 
     def show_group(self) -> None:
         digest, names = self.groups[self.index]
@@ -273,7 +276,9 @@ class PublishBatch(ModalScreen[None]):
         )
 
     def check_source(self) -> None:
-        if self.app.session.offline or not self.preview.live:
+        if self.app.session.offline:
+            raise ValueError("Publishing is disabled offline.")
+        if not self.preview.live:
             raise ValueError("Publishing requires a live comparison.")
         if set(self.originals) != self.owner.chosen:
             raise ValueError("The marks changed. Review them again before publishing.")

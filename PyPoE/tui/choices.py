@@ -63,7 +63,7 @@ class LocalPath(ModalScreen[Path | None]):
         yield SingleInput(self.value, placeholder=self.label)
         self.status = StatusLine(id="status", markup=False, classes="error")
         yield self.status
-        yield KeyBar("Enter Use path   Esc Cancel", id="keys")
+        yield KeyBar("Enter Use path  Esc Cancel  Ctrl+Q Quit", id="keys")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
@@ -84,6 +84,7 @@ class ChoiceList(Matches):
     """Filtered commands keep their selection across edits and resets."""
 
     before_search: str | None = None
+    movement_label = "Results"
 
     def populate(self, options: list[Option], title: str = "", initial: str | None = None) -> None:
         search = self.search_field
@@ -106,7 +107,7 @@ class ChoiceList(Matches):
         if not self.option_count:
             return "", ""
         move = (
-            "↓ Results"
+            f"↓ {self.movement_label}"
             if search and search.has_focus
             else "↑↓ Move"
             if self.option_count > 1
@@ -116,7 +117,7 @@ class ChoiceList(Matches):
             move += "  Type to filter"
         option = self.highlighted_option
         if option and isinstance(option.prompt, CommandLabel):
-            hint = f"Enter {option.prompt.label}" if search and search.has_focus else "Enter"
+            hint = "Enter"
         else:
             hint = f"Enter {verb}" if option else ""
         return hint, move.strip()
@@ -209,7 +210,7 @@ class Choices(AppearanceScreen):
         self.update_keys()
 
     def enter_verb(self, key: str) -> str:
-        if self.kind in PREFERENCE_KEYS:
+        if self.kind in PREFERENCE_KEYS or self.kind in {"module", "area"}:
             return "Select"
         return {
             "history": "Resume",

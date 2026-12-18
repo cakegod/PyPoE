@@ -11,7 +11,7 @@ import os
 import re
 import warnings
 from collections import Counter
-from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
@@ -20,6 +20,7 @@ from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
 from typing import ClassVar, NamedTuple, NewType
+
 from typing_extensions import override
 
 from PyPoE import DATA_DIR
@@ -72,7 +73,7 @@ regex_tokens = re.compile(
 )
 
 
-def _preview_tokens(data: str):
+def _preview_tokens(data: str) -> Iterator[re.Match[str]]:
     """Jump between candidate line starts rather than scanning localized prose."""
     end = 0
     if first := regex_tokens.match(data):
@@ -88,7 +89,8 @@ def _decode_descriptions(raw: bytes) -> str:
     # Even-length UTF-8 can decode as unrelated UTF-16 text, losing every stat.
     # ASCII directives in real UTF-16 contain NULs, even without a byte-order mark.
     if b"\0" not in raw and (b"description" in raw or b'include "' in raw):
-        raise UnicodeError("Expected UTF-16 stat descriptions, found single-byte directives")
+        msg = "Expected UTF-16 stat descriptions, found single-byte directives"
+        raise UnicodeError(msg)
     return raw.decode("utf-16")
 
 
@@ -125,11 +127,13 @@ def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -
     so the enum type is only known at runtime.
     """
     enum_type = getattr(namespace, enum_name, None)
-    if enum_type is None:
-        raise TypeError(f"Constants namespace is missing {enum_name}")
+    if not (isinstance(enum_type, type) and issubclass(enum_type, IntEnum)):
+        msg = f"Constants namespace is missing {enum_name}"
+        raise TypeError(msg)
     member = enum_type.__members__.get(member_name)
     if member is None:
-        raise TypeError(f"{enum_name} is missing {member_name}")
+        msg = f"{enum_name} is missing {member_name}"
+        raise TypeError(msg)
     return int(member.value)
 
 
@@ -256,9 +260,11 @@ class _ClientRange:
     text: str
     upper: QuantifiedScalar
 
+    @override
     def __format__(self, spec: str) -> str:
         if spec not in ("", "d", "+", "+d"):
-            raise ValueError(f"Unsupported ClientStrings range format: {spec!r}")
+            msg = f"Unsupported ClientStrings range format: {spec!r}"
+            raise ValueError(msg)
         return "+" + self.text if _show_plus(spec, self.upper) else self.text
 
 
@@ -274,7 +280,9 @@ class TranslationString:
     quantifier: "TranslationQuantifierHandler | None" = None
 
     # A numeric slot can start a colour span, e.g. <enchanted>{{{0}% increased Pack size}}.
-    _re_split = re.compile(r"\{(?P<id>[0-9]*)(?P<type>:[^{}]*|[+-]?[d%]?)\}")
+    _re_split: ClassVar[re.Pattern[str]] = re.compile(
+        r"\{(?P<id>[0-9]*)(?P<type>:[^{}]*|[+-]?[d%]?)\}"
+    )
 
     def _set_string(self, string: str) -> None:
         string = string.replace("%%", "%").replace("\\n", "\n")
@@ -481,9 +489,8 @@ class TranslationQuantifierHandler:
         try:
             return self.handlers[name]
         except KeyError:
-            raise TypeError(
-                f'Encountered unrecognized quantifier "{name}" while reading translation file.'
-            ) from None
+            msg = f'Encountered unrecognized quantifier "{name}" while reading translation file.'
+            raise TypeError(msg) from None
 
     def register_from_string(self, string: str) -> None:
         """Read client names and their arguments. A marker takes no argument."""
@@ -541,13 +548,15 @@ class TranslationQuantifierHandler:
                 for start in range(0, len(indices), size):
                     slots = indices[start : start + size]
                     if len(slots) != size or any(not 1 <= i <= len(values) for i in slots):
-                        raise ValueError(f"Invalid stat positions for {handler_name}: {slots}")
+                        msg = f"Invalid stat positions for {handler_name}: {slots}"
+                        raise ValueError(msg)
                     target = slots[0] - 1
                     quantified[target] = quantifier.handler(*(values[i - 1] for i in slots))
                     formats[target] = quantifier
                 continue
             if invalid := [position for position in indices if not 1 <= position <= len(values)]:
-                raise ValueError(f"Invalid stat positions for {handler_name}: {invalid}")
+                msg = f"Invalid stat positions for {handler_name}: {invalid}"
+                raise ValueError(msg)
             for position in indices:
                 index = position - 1
                 value = quantified[index]
@@ -573,7 +582,8 @@ class TranslationQuantifierHandler:
                 continue
             value = quantifier.handler(*args)
             if not isinstance(value, str):
-                raise TypeError(f"Translation quantifier {handler_name!r} did not return text")
+                msg = f"Translation quantifier {handler_name!r} did not return text"
+                raise TypeError(msg)
             strings[handler_name] = value
 
         return quantified, strings, frozenset(self.marker_handlers), formats
@@ -599,7 +609,8 @@ class TranslationQuantifier:
 
     def __post_init__(self) -> None:
         if not isinstance(self.type, self.QuantifierTypes):
-            raise ValueError("Type must be a QuantifierTypes instance")
+            msg = "Type must be a QuantifierTypes instance"
+            raise ValueError(msg)
         TranslationQuantifierHandler.install_quantifier(self)
 
     def range_format(
@@ -649,7 +660,8 @@ class TQNumberFormat(TranslationQuantifier):
 
     def handle(self, v: StatInput) -> QuantifiedScalar:
         if not isinstance(v, (int, float)):
-            raise TypeError("Numeric quantifier requires a scalar input")
+            msg = "Numeric quantifier requires a scalar input"
+            raise TypeError(msg)
         return v**self.exponent * self.multiplier / self.divisor + self.addend
 
     def _format_number(self, v: QuantifiedScalar) -> str:
@@ -664,6 +676,16 @@ class TQNumberFormat(TranslationQuantifier):
 
 
 class TQRelationalData(TranslationQuantifier):
+    _reader: RelationalReader
+    _table_name: str
+    index_column: str | None
+    value_column: str
+    predicate: tuple[str, object] | None
+    placeholder: str | None
+    convert_type: str | None
+    format_value: Callable[[object], str]
+    index_start: int
+
     def __init__(
         self,
         id: str,
@@ -724,7 +746,8 @@ class TQRelationalData(TranslationQuantifier):
                 column, expected = self.predicate
                 rows = [row for row in rows if row[column] == expected]
             if len(rows) > 1:
-                raise ValueError(f"{self.id}: ambiguous {self._table_name} lookup")
+                msg = f"{self.id}: ambiguous {self._table_name} lookup"
+                raise ValueError(msg)
             row = rows[0] if rows else None
         else:
             # A missing one-based ID must not select Python's last row.
@@ -733,7 +756,8 @@ class TQRelationalData(TranslationQuantifier):
             return self.format_value(row[self.value_column])
         if self.placeholder is not None:
             return self.placeholder
-        raise ValueError(f"{self.id}: no {self._table_name} entry for {key}")
+        msg = f"{self.id}: no {self._table_name} entry for {key}"
+        raise ValueError(msg)
 
 
 @dataclass(slots=True)
@@ -810,9 +834,11 @@ class TranslationFile(AbstractFileReadOnly[None]):
 
         if parent is not None:
             if not isinstance(parent, TranslationFileCache):
-                raise TypeError("Parent must be a TranslationFileCache.")
+                msg = "Parent must be a TranslationFileCache."
+                raise TypeError(msg)
             if base_dir is not None:
-                raise ValueError("Set either parent or base_dir, but not both.")
+                msg = "Set either parent or base_dir, but not both."
+                raise ValueError(msg)
 
         self._parent: TranslationFileCache | None = parent
 
@@ -829,19 +855,22 @@ class TranslationFile(AbstractFileReadOnly[None]):
     ) -> None:
         count = regex_int.search(data, offset, end)
         if count is None:
-            raise ParserError(f"Missing translation string count near offset {offset}")
+            msg = f"Missing translation string count near offset {offset}"
+            raise ParserError(msg)
         offset = count.end()
         for _ in range(int(count.group())):
             match = regex_translation_string.search(data, offset, end)
             if not match:
                 line = data.count("\n", 0, offset) + 1
-                raise ParserError(f"Malformed translation string near line {line} for {ids}")
+                msg = f"Malformed translation string near line {line} for {ids}"
+                raise ParserError(msg)
             offset = match.end()
             text = TranslationString(ids, match["restriction"].split())
             language.strings.append(text)
             limits = match["minmax"].split()
             if len(limits) < len(ids):
-                raise ParserError(f"Missing translation range for {ids} at offset {match.start()}")
+                msg = f"Missing translation range for {ids} at offset {match.start()}"
+                raise ParserError(msg)
             for limit in limits[: len(ids)]:
                 low, separator, high = limit.removeprefix("!").partition("|")
                 minimum = int(low) if regex_isnumber.match(low) else None
@@ -867,14 +896,16 @@ class TranslationFile(AbstractFileReadOnly[None]):
     ) -> Translation | None:
         ids = regex_ids.search(data, header.end(), end)
         if ids is None:
-            raise ValueError(f"Missing translation IDs near offset {header.end()}")
+            msg = f"Missing translation IDs near offset {header.end()}"
+            raise ValueError(msg)
         translation = Translation(
             header["identifier"], index, [TranslationId(value) for value in ids[2].split()]
         )
         if len(translation.ids) != int(ids[1]):
-            raise ValueError(
+            msg = (
                 f"Expected {ids[1]} translation IDs at offset {ids.start()}, got {translation.ids}"
             )
+            raise ValueError(msg)
 
         # Every block starts in English. Stop once we have the requested language
         # and its fallback instead of scanning the remaining localizations.
@@ -1048,7 +1079,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def merge(self, other: "TranslationFile") -> None:
         """Append descriptions, counting even the slots of hidden or replaced entries."""
         if not isinstance(other, TranslationFile):
-            raise TypeError("Expected a TranslationFile")
+            msg = "Expected a TranslationFile"
+            raise TypeError(msg)
         for key in other._suppressed:
             if other.suppresses(key):
                 self._suppress(key)
@@ -1186,7 +1218,8 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         elif merge_with_custom_file is None or merge_with_custom_file is False:
             self._custom_file = None
         else:
-            raise TypeError("Expected a TranslationFile or a boolean")
+            msg = "Expected a TranslationFile or a boolean"
+            raise TypeError(msg)
         # Preloading uses the options set above.
         super().__init__(*args, **kwargs)
 
@@ -1205,7 +1238,8 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         try:
             tf = super()._create_instance(file_name)
         except UnicodeError as exc:
-            raise ValueError(f"{file_name}: {exc}") from exc
+            msg = f"{file_name}: {exc}"
+            raise ValueError(msg) from exc
         if self._custom_file:
             tf.merge(self._custom_file)
         return tf

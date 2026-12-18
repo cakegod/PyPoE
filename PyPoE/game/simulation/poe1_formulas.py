@@ -20,10 +20,12 @@ _FITS = {
 def gem_stat_requirement(level, gtype=GemTypes.support, multi=100):
     """Estimate the displayed requirement. The client hides values below 14."""
     if not isinstance(gtype, GemTypes):
-        raise ValueError(f"Invalid gtype {gtype!r}")
+        msg = f"Invalid gtype {gtype!r}"
+        raise ValueError(msg)
     try:
         slope, intercept = _FITS[gtype][multi]
     except KeyError:
-        raise ValueError(f"Unsupported multi '{multi}'") from None
+        msg = f"Unsupported multi '{multi}'"
+        raise ValueError(msg) from None
     result = round(level * slope + intercept) if level is not None else 0
     return result if result >= 14 else 0

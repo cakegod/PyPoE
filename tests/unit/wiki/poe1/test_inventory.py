@@ -1,5 +1,11 @@
 """PoE 1 wiki comparisons must use the same local builders as offline exports."""
 
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Protocol
+
 import pytest
 
 from PyPoE.cli.contract import bulk_export
@@ -7,14 +13,35 @@ from PyPoE.cli.frontend import main_cli
 from PyPoE.export.context import DataContext
 from PyPoE.export.inventory import build_inventory
 from PyPoE.game.constants.poe1 import GEM_STYLES
+from PyPoE.game.formats.dat import DatRecord, Table
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.schemas.fields import Specification
+from PyPoE.wiki.poe1.skills import SkillParser
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 
 
-def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, monkeypatch):
+class _TestTables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+    def __getitem__(self, key: str) -> Table: ...
+    def __setitem__(self, key: str, value: Table) -> None: ...
+
+
+def _context_factory(data: DataContext) -> Callable[..., DataContext]:
+    def factory(*_args: object, **_kwargs: object) -> DataContext:
+        return data
+
+    return factory
+
+
+def test_gems_share_the_item_pass_but_keep_their_own_ids(
+    tmp_path: Path,
+    dat_tables: Callable[[Specification], _TestTables],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
     data.quantifiers = {}
-    data.rr = rows = dat_tables(data.specification)
+    rows = dat_tables(data.specification)
+    data.rr = rows
     (tmp_path / "Base.it").write_text(
         'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
     )
@@ -26,7 +53,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, m
         *({"Id": name} for name in ("Active Skill Gem", "Support Skill Gem", "Other")),
     )
 
-    def item(name, key, kind="Active Skill Gem"):
+    def item(name: str, key: str, kind: str = "Active Skill Gem") -> dict[str, object]:
         return {
             "Id": key,
             "Name": name,
@@ -63,7 +90,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, m
         "ItemExperiencePerLevel.dat64",
         {"ItemExperienceType": 1, "Experience": 5, "ItemCurrentLevel": 1},
     )
-    base = {
+    base: dict[str, object] = {
         "Name": "",
         "GemTags": [],
         "GrantedEffect": primary,
@@ -83,7 +110,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, m
         ),
         dict(base, GrantedEffect=vaal_skill, GrantedEffect2=primary),
     )
-    gem = {
+    gem: dict[str, object] = {
         "StrengthRequirementPercent": 40,
         "DexterityRequirementPercent": 60,
         "IntelligenceRequirementPercent": 100,
@@ -123,7 +150,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, m
     assert partial.pages == selected.pages
     assert [key for _, key, _ in partial.failures] == [missing]
 
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *args, **kw: data)
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", _context_factory(data))
     for topic in ("gem", "item"):
         request = bulk_export(
             topic,
@@ -140,11 +167,14 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(tmp_path, dat_tables, m
 
 
 def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
-    tmp_path, dat_tables, monkeypatch
-):
+    tmp_path: Path,
+    dat_tables: Callable[[Specification], _TestTables],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     data = DataContext(str(tmp_path), Language("English"), game=1)
     data.quantifiers = {}
-    data.rr = rows = dat_tables(data.specification)
+    rows = dat_tables(data.specification)
+    data.rr = rows
     folder = tmp_path / "Metadata" / "StatDescriptions"
     folder.mkdir(parents=True)
     (folder / "passive_skill_stat_descriptions.csd").write_text(
@@ -193,7 +223,7 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
         ArticleTemplate.read(alternate.text, "Passive skill").fields.items()
         >= {"alternate_tree": "Old", "stat1_min": "0", "stat1_max": "7"}.items()
     )
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *args, **kw: data)
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", _context_factory(data))
     for page in (main, alternate):
         job = bulk_export(
             "passive",
@@ -210,11 +240,15 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
 
 
 def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
-    tmp_path, dat_tables, monkeypatch, capsys
-):
+    tmp_path: Path,
+    dat_tables: Callable[[Specification], _TestTables],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     data = DataContext(str(tmp_path), Language("English"), game=1)
     data.quantifiers = {}
-    data.rr = rows = dat_tables(data.specification)
+    rows = dat_tables(data.specification)
+    data.rr = rows
     groups = rows.add(
         "PassiveSkillMasteryGroups.datc64",
         {"Id": "Missing", "Art": None, "MasteryEffects": []},
@@ -230,7 +264,7 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
             if group["Id"] != "Orphan"
         ),
     )
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *args, **kw: data)
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", _context_factory(data))
     job = bulk_export(
         "mastery",
         game=1,
@@ -258,21 +292,25 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
 
 
 def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
-    tmp_path, dat_tables, monkeypatch
-):
-    from PyPoE.wiki.poe1.skills import SkillParser
-
+    tmp_path: Path,
+    dat_tables: Callable[[Specification], _TestTables],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     data = DataContext(str(tmp_path), Language("English"), game=1)
     data.quantifiers = {}
-    data.rr = rows = dat_tables(data.specification)
+    rows = dat_tables(data.specification)
+    data.rr = rows
     rows.add("GrantedEffects.dat64", {"Id": "First"}, {"Id": "Next"})
     for table in ("SkillGems", "GemEffects", "ItemExperiencePerLevel"):
         rows.add(table + ".dat64")
 
-    def incomplete(self, gra_eff, infobox, **kwargs):
+    def incomplete(
+        _self: SkillParser, gra_eff: DatRecord, infobox: dict[str, object], **_kwargs: object
+    ) -> None:
         if gra_eff["Id"] == "First":
             infobox["skill_id"] = "First"
-        raise ValueError("Unresolved stats")
+        msg = "Unresolved stats"
+        raise ValueError(msg)
 
     monkeypatch.setattr(SkillParser, "_skill", incomplete)
     inventory = build_inventory(data, {"skills"}, tmp_path, "", debug=True)
@@ -282,9 +320,12 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     assert inventory.skipped == [("skills", "Next", "Incomplete skill Next: Unresolved stats")]
 
 
-def test_named_lua_job_ignores_tables_required_only_by_other_groups(tmp_path, dat_tables):
+def test_named_lua_job_ignores_tables_required_only_by_other_groups(
+    tmp_path: Path, dat_tables: Callable[[Specification], _TestTables]
+) -> None:
     data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
-    data.rr = rows = dat_tables(data.specification)
+    rows = dat_tables(data.specification)
+    data.rr = rows
     rows.add("MinimapIcons.dat64", {"Id": "Cave"})
     inventory = build_inventory(data, {"modules"}, tmp_path, "", modules=("minimap",), debug=True)
     assert not inventory.failures

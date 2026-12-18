@@ -2,18 +2,26 @@
 
 import re
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import lru_cache, partial
 
 
 def _titles(names: str, prefix: str = "") -> Iterator[str]:
-    """Ordered literal page names, separated by commas rather than regex syntax."""
+    """Ordered literal page names, separated by commas rather than regex syntax.
+
+    Yields:
+        Each trimmed, optionally prefixed literal page name.
+    """
     for name in names.split(","):
         yield prefix + name.strip()
 
 
 def _plural(title: str) -> tuple[str, str]:
-    """The singular title also matches the regular plural ending in s."""
+    """The singular title also matches the regular plural ending in s.
+
+    Returns:
+        The plural-aware pattern and the canonical title.
+    """
     return f"{title}(?:|s)", title
 
 
@@ -56,8 +64,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
             f"{rank} of {effect}"
             for rank in ("Commandment", "Decree", "Edict", "Word")
             for effect in _titles(
-                "Blades, Flames, Force, Frost, Fury, Inferno, Ire, Light, Reflection, Spite, "
-                "Thunder, War, Winter, the Grave, the Tempest"
+                "Blades, Flames, Force, Frost, Fury, Inferno, Ire, Light, Reflection, Spite, Thunder, War, Winter, the Grave, the Tempest"
             )
         ),
         # Vaal Skills
@@ -158,8 +165,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         *(
             (f"Summon(?:|ed) {minion.removesuffix('s')}(?:|s)", f"Summon {minion}")
             for minion in _titles(
-                "Carrion Golem, Chaos Golem, Flame Golem, Holy Relic, Ice Golem, Lightning Golem, "
-                "Raging Spirit, Reaper, Skeletons, Skitterbots, Stone Golem"
+                "Carrion Golem, Chaos Golem, Flame Golem, Holy Relic, Ice Golem, Lightning Golem, Raging Spirit, Reaper, Skeletons, Skitterbots, Stone Golem"
             )
         ),
         *_titles(
@@ -274,8 +280,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
     ),
     (
         *_titles(
-            "Vaal Pact, Versatile Combatant, Voracious Flame, Wicked Ward, Wind Dancer, "
-            "Zealot's Oath"
+            "Vaal Pact, Versatile Combatant, Voracious Flame, Wicked Ward, Wind Dancer, Zealot's Oath"
         ),
         # Timeless jewel keystones
         *_titles(
@@ -364,8 +369,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ),
         # Stats
         *_titles(
-            "Accuracy Rating, Accuracy, Attack Speed, Cast Speed, Critical Strike Chance, "
-            "Critical Strike Multiplier"
+            "Accuracy Rating, Accuracy, Attack Speed, Cast Speed, Critical Strike Chance, Critical Strike Multiplier"
         ),
         _plural("Critical Strike"),
         "Movement Speed",
@@ -395,8 +399,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("level \\d+ Faster Casting(?![A-Za-z ])", "Faster Casting Support"),
         ("Stun(?:|s|ned|ning)", "Stun"),
         *_titles(
-            "Soul Gain Prevention, Hex Reflection, Physical Damage Reduction, "
-            "Elemental Damage Reduction, Damage Reduction"
+            "Soul Gain Prevention, Hex Reflection, Physical Damage Reduction, Elemental Damage Reduction, Damage Reduction"
         ),
         ("Item Quantity|Quantity of Items", "IIQ"),
         ("Item Rarity|Rarity of Items", "IIR"),
@@ -408,8 +411,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         ("Defence(?:|s)", "Defences"),
         *_plurals("Double Damage, Triple Damage"),
         *_titles(
-            "Omniscience, Light Radius, Hexproof, Transfiguration of Body, "
-            "Transfiguration of Mind, Transfiguration of Soul"
+            "Omniscience, Light Radius, Hexproof, Transfiguration of Body, Transfiguration of Mind, Transfiguration of Soul"
         ),
         # Grouped skills
         # Attribute
@@ -419,9 +421,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
     ),
     (
         *_gem_tags(
-            "Cold Critical Curse Duration Fire Golem Guard Herald Hex Lightning Link Mark "
-            "Melee Mine Minion Movement Nova Orb Pact Physical Prismatic Projectile "
-            "Retaliation Slam Spell Stance Strike Totem Trap Travel"
+            "Cold Critical Curse Duration Fire Golem Guard Herald Hex Lightning Link Mark Melee Mine Minion Movement Nova Orb Pact Physical Prismatic Projectile Retaliation Slam Spell Stance Strike Totem Trap Travel"
         ),
         ("Trigger(?:|ed) (?:Skill|Gem)(?:|s)", "Trigger (gem tag)"),
         *_gem_tags("Vaal Warcry"),
@@ -449,8 +449,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         *_plurals("Axe, Bow, Claw, Dagger, Fishing Rod, Mace, Sceptre"),
         ("Staff|Staves", "Staff"),
         *_plurals(
-            "Sword, Wand, One Handed Melee Weapon, Two Handed Melee Weapon, Melee Weapon, "
-            "Ranged Weapon, Weapon"
+            "Sword, Wand, One Handed Melee Weapon, Two Handed Melee Weapon, Melee Weapon, Ranged Weapon, Weapon"
         ),
         # Jewellery
         *_plurals("Amulet, Belt"),
@@ -460,17 +459,14 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         *_plurals("Life Flask, Mana Flask, Utility Flask, Flask"),
         # Jewels
         *_plurals(
-            "Murderous Eye Jewel, Ghastly Eye Jewel, Searching Eye Jewel, Hypnotic Eye Jewel, "
-            "Abyss Jewel, Jewel"
+            "Murderous Eye Jewel, Ghastly Eye Jewel, Searching Eye Jewel, Hypnotic Eye Jewel, Abyss Jewel, Jewel"
         ),
         # Scarabs
         *_scarabs("Abyss Ambush Anarchy Bestiary Betrayal Beyond Blight Breach Cartography"),
     ),
     (
         *_scarabs(
-            "Delirium Sulphite Divination Domination Essence Expedition Harbinger Harvest "
-            "Incursion Influencing Kalguuran Legion Ritual Titanic Torment Trarthan "
-            "Ultimatum"
+            "Delirium Sulphite Divination Domination Essence Expedition Harbinger Harvest Incursion Influencing Kalguuran Legion Ritual Titanic Torment Trarthan Ultimatum"
         ),
         *_plurals("Horned Scarab, Scarab"),
         # Currency items
@@ -505,8 +501,7 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
         *_plurals("Contract, Blueprint, Inscribed Ultimatum"),
         ("Maven(?:|'s) Chisel(?:|s)", "Maven's Chisel"),
         *_plurals(
-            "Simulacrum Splinter, Delirium Orb, Divine Vessel, Divination Card, Support Gem, "
-            "Skill Gem"
+            "Simulacrum Splinter, Delirium Orb, Divine Vessel, Divination Card, Support Gem, Skill Gem"
         ),
         "Improved Offering to the Goddess",
         "Offering to the Goddess",
@@ -613,12 +608,12 @@ _PASSES: tuple[tuple[Rule, ...], ...] = (
 )
 
 
-def _compile(rules: tuple[Rule, ...]):
+def _compile(rules: tuple[Rule, ...]) -> Callable[[str], str]:
     # Probe by initial before trying the ordered captures. A literal stem is
     # enough for regular suffixes. Keep other regexes (e.g. A|B) intact.
     by_initial: dict[str, list[str]] = defaultdict(list)
-    patterns = []
-    titles = []
+    patterns: list[str] = []
+    titles: list[str] = []
     for rule in rules:
         if isinstance(rule, str):
             pattern, title = re.escape(rule), rule

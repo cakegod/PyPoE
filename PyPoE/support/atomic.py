@@ -22,7 +22,8 @@ def atomic_output(target: Path, *, overwrite: bool = True) -> Generator[Path]:
             try:
                 target.hardlink_to(temporary)
             except FileExistsError as exc:
-                raise ValueError(f"{target} already exists. Choose a new file.") from exc
+                msg = f"{target} already exists. Choose a new file."
+                raise ValueError(msg) from exc
             except OSError as exc:
                 if exc.errno in {errno.ENOTSUP, errno.EPERM, errno.ENOSYS}:
                     raise OSError(
@@ -37,7 +38,8 @@ def atomic_output(target: Path, *, overwrite: bool = True) -> Generator[Path]:
 
 def require_new(target: Path, label: str = "destination") -> None:
     if target.exists() or target.is_symlink():
-        raise ValueError(f"{target} already exists. Choose a new {label}.")
+        msg = f"{target} already exists. Choose a new {label}."
+        raise ValueError(msg)
 
 
 @contextmanager
@@ -52,6 +54,5 @@ def new_directory(target: Path) -> Generator[Path]:
             require_new(target)
             staged.rename(target)
     except OSError as exc:
-        raise ValueError(
-            f"Export incomplete. Could not save {target}. {exc.strerror or exc}"
-        ) from exc
+        msg = f"Export incomplete. Could not save {target}. {exc.strerror or exc}"
+        raise ValueError(msg) from exc

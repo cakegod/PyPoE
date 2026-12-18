@@ -141,7 +141,7 @@ def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) ->
             or not all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes)
         ):
             raise ValueError
-        PatchVersion(patch)
+        _ = PatchVersion(patch)
     except (ValueError, KeyError, TypeError, RecursionError) as exc:
         msg = "Expected one complete gem source report for this request."
         raise ValueError(msg) from exc

@@ -1,6 +1,9 @@
-import json
-from pathlib import Path
+from __future__ import annotations
 
+from pathlib import Path
+from typing import TypedDict
+
+import msgspec
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
@@ -11,6 +14,10 @@ from ._typing import ExporterCli
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"
 _EXPECTED_ITEM_CLASSES = 105
+
+
+class _JsonTable(TypedDict):
+    data: list[dict[str, object]]
 
 
 def test_parquet_cli_help_explains_the_required_output_directory(
@@ -25,15 +32,17 @@ def test_parquet_cli_help_explains_the_required_output_directory(
 def test_parquet_matches_all_json_columns_on_real_table(
     tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    pa = pytest.importorskip("pyarrow")
-    parquet = pytest.importorskip("pyarrow.parquet")
+    pytest.importorskip("pyarrow")
+    import pyarrow as pa
+    from pyarrow import parquet
+
     # Exercise multiple full batches and one short tail with just 105 real rows.
     monkeypatch.setattr(writer, "_BATCH_ROWS", 32)
     assert exporter_cli("config", "set", "ggpk_path", ROOT).returncode == 0
     json_target = tmp_path / "json"
     result = exporter_cli("table", "export", TABLE, "--game", "1", "-o", json_target, "--objects")
     assert result.returncode == 0, result.stdout + result.stderr
-    expected_rows = json.loads(json_target.read_text())[0]["data"]
+    expected_rows = msgspec.json.decode(json_target.read_bytes(), type=list[_JsonTable])[0]["data"]
 
     target = tmp_path / "table-exports"
     result = exporter_cli(
@@ -50,12 +59,14 @@ def test_parquet_matches_all_json_columns_on_real_table(
 
 
 def test_parquet_writes_typed_empty_tables(tmp_path: Path, exporter_cli: ExporterCli) -> None:
-    pa = pytest.importorskip("pyarrow")
-    parquet = pytest.importorskip("pyarrow.parquet")
+    pytest.importorskip("pyarrow")
+    import pyarrow as pa
+    from pyarrow import parquet
+
     root = tmp_path / "poe2"
     file = root / "Data" / "Balance" / "ItemClasses.datc64"
     file.parent.mkdir(parents=True)
-    file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    _ = file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
     assert exporter_cli("config", "set", "poe2_data_dir", root).returncode == 0
 
     target = tmp_path / "empty"
@@ -78,11 +89,13 @@ def test_parquet_writes_typed_empty_tables(tmp_path: Path, exporter_cli: Exporte
 def test_interrupted_parquet_export_preserves_previous_file(
     tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    parquet = pytest.importorskip("pyarrow.parquet")
+    pytest.importorskip("pyarrow.parquet")
+    from pyarrow import RecordBatch, parquet
+
     original_write = parquet.ParquetWriter.write_batch
 
-    def write_then_fail(self: object, batch: object, **kwargs: object) -> None:
-        original_write(self, batch, **kwargs)
+    def write_then_fail(self: parquet.ParquetWriter, batch: RecordBatch) -> None:
+        original_write(self, batch)
         message = "no space left after writing a row group"
         raise OSError(message)
 
@@ -90,7 +103,7 @@ def test_interrupted_parquet_export_preserves_previous_file(
     target = tmp_path / "exports"
     target.mkdir()
     existing = target / "ItemClasses.parquet"
-    existing.write_bytes(b"previous export")
+    _ = existing.write_bytes(b"previous export")
     result = exporter_cli(
         "table",
         "export",
@@ -113,11 +126,11 @@ def test_interrupted_parquet_export_preserves_previous_file(
 
 
 @pytest.fixture
-def parquet_batch(tmp_path: Path) -> tuple[str, ...]:
+def parquet_batch(tmp_path: Path) -> tuple[str | Path, ...]:
     pytest.importorskip("pyarrow.parquet")
     folder = tmp_path / "Data"
     folder.mkdir()
-    (folder / "ItemClasses.datc64").write_bytes((ROOT / "Data/ItemClasses.datc64").read_bytes())
+    _ = (folder / "ItemClasses.datc64").write_bytes((ROOT / "Data/ItemClasses.datc64").read_bytes())
     return (
         "table",
         "export",
@@ -136,18 +149,18 @@ def parquet_batch(tmp_path: Path) -> tuple[str, ...]:
 def test_late_parquet_failure_preserves_the_previous_batch(
     tmp_path: Path,
     exporter_cli: ExporterCli,
-    parquet_batch: tuple[str, ...],
+    parquet_batch: tuple[str | Path, ...],
     problem: str,
 ) -> None:
     target = tmp_path / "tables"
     target.mkdir()
     first, last = target / "ItemClasses.parquet", target / "Stats.parquet"
-    first.write_bytes(b"previous export")
+    _ = first.write_bytes(b"previous export")
     if problem == "directory":
-        (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+        _ = (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
         last.mkdir()
     elif problem == "truncated":
-        (tmp_path / "Data/Stats.datc64").write_bytes(b"bad")
+        _ = (tmp_path / "Data/Stats.datc64").write_bytes(b"bad")
 
     original = set(target.iterdir())
     result = exporter_cli(*parquet_batch, "--output-dir", target)
@@ -167,7 +180,7 @@ def test_late_parquet_failure_preserves_the_previous_batch(
 
 
 def test_failed_parquet_batch_leaves_no_new_directory(
-    tmp_path: Path, exporter_cli: ExporterCli, parquet_batch: tuple[str, ...]
+    tmp_path: Path, exporter_cli: ExporterCli, parquet_batch: tuple[str | Path, ...]
 ) -> None:
     original = set(tmp_path.iterdir())
     result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
@@ -180,20 +193,22 @@ def test_failed_parquet_batch_leaves_no_new_directory(
 def test_completed_parquet_batch_publishes_only_selected_tables(
     tmp_path: Path,
     exporter_cli: ExporterCli,
-    parquet_batch: tuple[str, ...],
+    parquet_batch: tuple[str | Path, ...],
     *,
     existing: bool,
 ) -> None:
-    parquet = pytest.importorskip("pyarrow.parquet")
+    pytest.importorskip("pyarrow.parquet")
+    from pyarrow import parquet
+
     target = tmp_path / "tables"
     first, last = target / "ItemClasses.parquet", target / "Stats.parquet"
     notes = target / "notes.txt"
     if existing:
         target.mkdir()
-        first.write_bytes(b"old")
-        last.write_bytes(b"old")
-        notes.write_text("keep")
-    (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+        _ = first.write_bytes(b"old")
+        _ = last.write_bytes(b"old")
+        _ = notes.write_text("keep")
+    _ = (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
 
     result = exporter_cli(*parquet_batch, "--output-dir", target)
     assert not result.stdout
@@ -212,22 +227,22 @@ def test_completed_parquet_batch_publishes_only_selected_tables(
 def test_parquet_releases_finished_rows_before_loading_next_table(
     tmp_path: Path,
     exporter_cli: ExporterCli,
-    parquet_batch: tuple[str, ...],
+    parquet_batch: tuple[str | Path, ...],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from weakref import WeakSet
 
     from PyPoE.game.formats.dat import Table
 
-    (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    readers = WeakSet()
-    retained = []
+    _ = (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    readers: WeakSet[Table] = WeakSet()
+    retained: list[tuple[str, int]] = []
     read = Table._load
 
-    def track(reader, raw):
+    def track(reader: Table, raw: bytes) -> None:
         retained.append((reader.file_name, sum(len(t.table_data) for t in readers)))
         readers.add(reader)
-        return read(reader, raw)
+        read(reader, raw)
 
     monkeypatch.setattr(Table, "_load", track)
     result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
@@ -239,8 +254,10 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
 def test_parquet_follows_the_binary_plan_through_nested_pointers(
     tmp_path: Path, *, x64: bool
 ) -> None:
-    pa = pytest.importorskip("pyarrow")
-    parquet = pytest.importorskip("pyarrow.parquet")
+    pytest.importorskip("pyarrow")
+    import pyarrow as pa
+    from pyarrow import parquet
+
     from PyPoE.game.formats.dat import Table
     from PyPoE.game.schemas.fields import Field, Specification, TableSpec
 
@@ -253,9 +270,9 @@ def test_parquet_follows_the_binary_plan_through_nested_pointers(
     table = Table(
         "Test.dat", specification=Specification(2, {"Test.dat": TableSpec(fields)}), x64=x64
     )
-    table.read(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    _ = table.read(bytes(4) + DAT_FILE_MAGIC_NUMBER)
     path = tmp_path / "test.parquet"
-    writer.write_table(path, table)
+    _ = writer.write_table(path, table)
     schema = parquet.read_schema(path)
     assert schema.types == [
         pa.int64(),

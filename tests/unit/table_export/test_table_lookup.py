@@ -1,6 +1,7 @@
 """Tests for the DAT export file resolution."""
 
 import struct
+from pathlib import Path
 
 import pytest
 
@@ -11,19 +12,19 @@ from PyPoE.table_export.plan import DatExportError, ExportPlan, TableRequest, it
 
 
 @pytest.fixture
-def spec():
+def spec() -> Specification:
     return Specification(1, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
 
 
 @pytest.fixture
-def data_root(tmp_path):
+def data_root(tmp_path: Path) -> Path:
     data_dir = tmp_path / "Data"
     data_dir.mkdir()
     (data_dir / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
     return tmp_path
 
 
-def test_export_plan_keeps_explicit_path_over_logical_name(spec) -> None:
+def test_export_plan_keeps_explicit_path_over_logical_name(spec: Specification) -> None:
     logical_name = "TestSpec.dat"
     exact_path = "Data/TestSpec.datc64"
     names = [logical_name, exact_path, exact_path, logical_name]
@@ -33,7 +34,7 @@ def test_export_plan_keeps_explicit_path_over_logical_name(spec) -> None:
     assert not ExportPlan.select(spec, None, Language("English")).require_all_tables
 
 
-def test_read_dat_files_keeps_zero_row_table(data_root, spec) -> None:
+def test_read_dat_files_keeps_zero_row_table(data_root: Path, spec: Specification) -> None:
     plan = ExportPlan.select(spec, ["TestSpec.dat"], Language("English"))
     (table,) = iter_dat_files(plan, data_root)
     assert table.request.key == "TestSpec.dat"
@@ -57,7 +58,7 @@ def test_missing_table_raises_with_candidates(data_root, spec) -> None:
 
 @pytest.mark.parametrize(("suffix", "x64"), [(".dat", False), (".dat64", True), (".datc64", True)])
 def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
-    tmp_path, suffix, x64
+    tmp_path: Path, suffix: str, x64: bool
 ) -> None:
     spec = Specification(2, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
     folder = tmp_path / "Data" / "Balance"
@@ -70,7 +71,9 @@ def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
     assert reader["TestSpec.dat"].x64 is x64
 
 
-def test_corrupt_localized_table_is_not_silently_replaced(tmp_path, spec) -> None:
+def test_corrupt_localized_table_is_not_silently_replaced(
+    tmp_path: Path, spec: Specification
+) -> None:
     localized = tmp_path / "Data" / "French"
     localized.mkdir(parents=True)
     (localized / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + b"bad header")
@@ -83,10 +86,9 @@ def test_corrupt_localized_table_is_not_silently_replaced(tmp_path, spec) -> Non
 
 
 def test_preview_only_decodes_the_visible_prefix(
-    data_root, spec, monkeypatch: pytest.MonkeyPatch
+    data_root: Path, spec: Specification, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import json
-    from types import SimpleNamespace
 
     from PyPoE.game.formats.dat import Table
     from PyPoE.game.storage.filesystem import FileSystem
@@ -95,16 +97,16 @@ def test_preview_only_decodes_the_visible_prefix(
     size = 10_000
     raw = struct.pack(f"<{size + 1}I", size, *range(size)) + DAT_FILE_MAGIC_NUMBER
     (data_root / "Data/TestSpec.datc64").write_bytes(raw)
-    source = SimpleNamespace(
-        base_path=data_root,
-        language="English",
-        specification=spec,
-        file_system=FileSystem(root_path=str(data_root)),
-    )
-    visited = []
+    from PyPoE.export.context import DataContext
+    from PyPoE.game.formats.identity import Language
+
+    source = DataContext(str(data_root), Language("English"))
+    source.__dict__["specification"] = spec
+    source.__dict__["file_system"] = FileSystem(root_path=str(data_root))
+    visited: list[int] = []
     original = Table.raw_cell
 
-    def read(table, row, column):
+    def read(table: Table, row: int, column: int) -> object:
         visited.append(row)
         return original(table, row, column)
 

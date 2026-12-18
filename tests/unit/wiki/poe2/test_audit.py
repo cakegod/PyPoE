@@ -89,7 +89,7 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     # The first page is valid. Even gzip's final checksum can fail after yielding pages.
     complete = gzip.compress(raw) if suffix == ".jsonl.gz" else raw
     broken = complete[:-8]
-    source.write_bytes(broken)
+    _ = source.write_bytes(broken)
     args = ("wiki", "audit", "--wiki-snapshot", source, "--output-dir", output)
     failed = exporter_cli(*args)
     assert failed.returncode == 1
@@ -98,7 +98,7 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     assert source.name in failed.stderr
     assert source.read_bytes() == broken
 
-    source.write_bytes(complete)
+    _ = source.write_bytes(complete)
     assert exporter_cli(*args).returncode == 0
     assert list(read_snapshot(output / "pages.jsonl.gz")) == records
     assert json.loads((output / "report.json").read_text())["pages"] == 2
@@ -169,7 +169,7 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(
 
 def test_no_publish_from_an_archive(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "saved.jsonl"
-    path.write_text(json.dumps(asdict(GEM)))
+    _ = path.write_text(json.dumps(asdict(GEM)))
     args = [
         "wiki",
         "compare",
@@ -185,13 +185,13 @@ def test_no_publish_from_an_archive(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "Snapshot preview only" in preview.out
     assert "--publish" not in preview.out
     with pytest.raises(SystemExit) as exc:
-        main_cli(
+        _ = main_cli(
             ["wiki", "publish", "approved.json", "--sha256", "a" * 64, "--wiki-snapshot", str(path)]
         )
     assert exc.value.code == 2
     assert "--wiki-snapshot" in capsys.readouterr().err
 
-    path.write_text("{")
+    _ = path.write_text("{")
     assert main_cli(args) == 1
     failed = capsys.readouterr()
     assert "line 1" in failed.err
@@ -266,16 +266,16 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
     <page><title>One</title><ns>0</ns><id>1</id><revision><id>4</id><text>Seed</text></revision></page>
     <page><title>Two</title><ns>0</ns><id>2</id><revision><id>2</id><text>Stale</text></revision></page>
     </mediawiki>"""
-    dump.write_bytes(gzip.compress(xml))
+    _ = dump.write_bytes(gzip.compress(xml))
     assert seed_dump(dump, cache) == 2
     for damaged in (
         xml.replace(b"www.poe2wiki.net", b"example.org"),
         xml[:-20],
         b"<!DOCTYPE test>" + xml,
     ):
-        dump.write_bytes(gzip.compress(damaged))
+        _ = dump.write_bytes(gzip.compress(damaged))
         with pytest.raises(ValueError, match=r"PoE2Wiki|XML dump|DTDForbidden"):
-            seed_dump(dump, cache)
+            _ = seed_dump(dump, cache)
 
     api = WikiAPI()
     downloads = []
@@ -379,7 +379,7 @@ def test_incomplete_or_contradictory_item_index_stops_the_import(
     monkeypatch.setattr(api, "_request", request)
     cache = tmp_path / "pages.db"
     with pytest.raises(ValueError, match=r"[Ww]iki|changed"):
-        list(import_wiki(api, cache, [0], items_only=True))
+        _ = list(import_wiki(api, cache, [0], items_only=True))
     request.side_effect = [response(row), response(page)]
     [restored] = import_wiki(api, cache, [0], items_only=True)
     assert restored.text == "{{Item}}"
@@ -394,7 +394,7 @@ def test_empty_allpages_namespace_is_not_an_incomplete_item_index(
     monkeypatch.setattr(api, "_request", Mock(return_value=empty))
     assert not list(import_wiki(api, tmp_path / "db", [0]))
     with pytest.raises(ValueError, match="Incomplete wiki"):
-        list(import_wiki(api, tmp_path / "db", [0], items_only=True))
+        _ = list(import_wiki(api, tmp_path / "db", [0], items_only=True))
 
 
 def test_cached_body_must_still_match_the_indexed_identity(
@@ -413,6 +413,6 @@ def test_cached_body_must_still_match_the_indexed_identity(
     cache = tmp_path / "pages.db"
     assert list(import_wiki(api, cache, [0], items_only=True)) == [GEM]
     with closing(sqlite3.connect(cache)) as db, db:
-        db.execute("UPDATE wiki SET data=?", (json.dumps(asdict(ALIAS)),))
+        _ = db.execute("UPDATE wiki SET data=?", (json.dumps(asdict(ALIAS)),))
     with pytest.raises(ValueError, match="cache mismatch"):
-        list(import_wiki(api, cache, [0], items_only=True))
+        _ = list(import_wiki(api, cache, [0], items_only=True))

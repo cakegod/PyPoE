@@ -140,7 +140,12 @@ class ItemBuilder(TableSelection, WikiParser):
     _cls_map: Mapping[str, Sequence[Callable]]
     _draft_names: Mapping[str, str] = {}
     _compact_gem: Callable[[Fields], Fields] | None = None
-    _get_icon_process: Callable[[Fields, Row], Callable[[PILImage], PILImage] | None]
+
+    def _get_icon_process(
+        self, fields: Fields, item: Row, /
+    ) -> Callable[[PILImage], PILImage] | None:
+        raise NotImplementedError
+
     _rules: Mapping[str, ItemRule]
 
     num_processed: int

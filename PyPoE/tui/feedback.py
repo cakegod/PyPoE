@@ -7,12 +7,15 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
 from time import monotonic
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from rich.cells import cell_len
 from textual.content import Content
 from textual.geometry import Size
+from textual.screen import Screen
+from textual.visual import VisualType
 from textual.widgets import OptionList, Static
+from typing_extensions import override
 
 from PyPoE.support.progress import Progress
 from PyPoE.tui.chrome import CommandLabel, NavigationLabel
@@ -40,13 +43,14 @@ def _action(key: str, label: str, accent: str | None) -> Content:
     return Content.assemble((key, f"bold {accent or ''}"), f" {label}" if label else "")
 
 
+@final
 class KeyBar(Static):
     """Keep whole key/action pairs, prioritizing escape and quit on overflow."""
 
     app: TerminalApp
     actions: RowActions | None = None
     activity: StatusLine | None = None
-    content_width = 0
+    content_width: int = 0
 
     DEFAULT_CSS = """
     KeyBar { height: 2; max-height: 2; background: $panel; color: $foreground; }
@@ -54,7 +58,7 @@ class KeyBar(Static):
     """
 
     def on_mount(self) -> None:
-        self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
+        _ = self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
         self.actions = next(iter(self.screen.query(RowActions)), None)
         if self.actions is not None:
             self.actions.bar = self
@@ -87,11 +91,13 @@ class KeyBar(Static):
         self.content_width = max(self.content_width, cell_len("  ".join(self.groups())))
         self.styles.height = 2 if width < max(76, self.content_width) else 1
 
-    def update(self, content="", *, layout: bool = False) -> None:
+    @override
+    def update(self, content: VisualType = "", *, layout: bool = False) -> None:
         super().update(content, layout=layout)
         if self.is_mounted:
             self.sync_height()
 
+    @override
     def render(self) -> Content:
         width = self.content_size.width or self.screen.size.width - 4
         if self.has_class("too-small"):
@@ -139,9 +145,10 @@ class KeyBar(Static):
 
     def on_resize(self) -> None:
         self.sync_height()
-        self.refresh(layout=True)
+        _ = self.refresh(layout=True)
 
 
+@final
 class RowActions(Static):
     """Show an action once, either on its row or in the fixed footer."""
 
@@ -175,20 +182,21 @@ class RowActions(Static):
             and cell_len(self.current(inline=True)) + 2
             <= target.get_component_styles("option-list--option").padding.right
         )
-        self.set_class(inline, "inlined")
-        if inline:
-            target.refresh()
+        _ = self.set_class(inline, "inlined")
+        if inline and isinstance(target, OptionList):
+            _ = target.refresh()
         if self.bar is not None:
             self.bar.sync_height()
-            self.bar.refresh()
+            _ = self.bar.refresh()
 
-    def update(self, content="", *, layout: bool = False) -> None:
+    @override
+    def update(self, content: VisualType = "", *, layout: bool = False) -> None:
         super().update(content, layout=layout)
         if self.is_mounted:
             self.place_hint()
 
 
-def shortcut_help(screen, description: str = "") -> str:
+def shortcut_help(screen: Screen[object], description: str = "") -> str:
     """Group the visible controls for F1 Help without a second key map."""
     selected: list[str] = []
     for widget in screen.query(RowActions):
@@ -225,7 +233,7 @@ def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
     """Use determinate progress only for counts with a known denominator."""
     phase = event.phase
     timer = f"{elapsed // 60:02}:{elapsed % 60:02}"
-    parts = []
+    parts: list[str] = []
     if event.unit == "bytes":
 
         def size(n: float) -> str:
@@ -256,6 +264,7 @@ def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
     return f"{timer}  {phase}" + ("\n" + "  ".join(parts) if parts else "")
 
 
+@final
 class StatusLine(Static):
     DEFAULT_CSS = """
     StatusLine { height: auto; max-height: 3; }
@@ -268,6 +277,7 @@ class StatusLine(Static):
     frame = 0
     activity_keys: KeyBar | None = None
 
+    @override
     def render(self) -> Content | NavigationLabel:
         if not self.content:
             return Content("")
@@ -283,8 +293,8 @@ class StatusLine(Static):
 
     def show(self, text: str | Content, kind: str = "info") -> None:
         if not self.has_class(kind):
-            self.remove_class(*self.kinds)
-            self.add_class(kind)
+            _ = self.remove_class(*self.kinds)
+            _ = self.add_class(kind)
         if self.content != text:
             self.update(text)
 
@@ -316,8 +326,8 @@ class StatusLine(Static):
         self.activity_keys = keys
         if keys is not None:
             keys.activity = self
-            keys.refresh()
-        self.add_class("activity")
+            _ = keys.refresh()
+        _ = self.add_class("activity")
         self.show("", "working")
         tick()
         timer = self.set_interval(0.25, tick)
@@ -330,6 +340,6 @@ class StatusLine(Static):
             self.activity_keys = None
             if keys is not None:
                 keys.activity = None
-                keys.refresh()
+                _ = keys.refresh()
             self.frame = 0
-            self.remove_class("working", "activity")
+            _ = self.remove_class("working", "activity")

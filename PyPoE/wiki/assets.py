@@ -1,13 +1,46 @@
 """Resolve client artwork from article identities, not localized search results."""
 
+from __future__ import annotations
+
 import posixpath
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 
 from PyPoE.export.context import DataContext
+from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.wiki.images import Artwork, by_id, passive_icon
 from PyPoE.wiki.images import file_name as file_name
+from PyPoE.wiki.poe1.incursion import room_icon
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
+
+
+def _field(row: object, key: str) -> object:
+    if isinstance(row, Mapping):
+        return row.get(key)
+    if isinstance(row, DatRecord):
+        return row[key]
+    if isinstance(row, IndexResult) and len(row) == 1:
+        return _field(row.only(), key)
+    return None
+
+
+def _text(value: object) -> str:
+    if isinstance(value, IndexResult) and len(value) == 1:
+        value = value.only()
+    return value if isinstance(value, str) else ""
+
+
+def _identity(fields: Mapping[str, object], key: str, table: str) -> str:
+    value = _text(fields.get(key))
+    return value
+
+
+def _rows(value: object) -> list[object]:
+    if isinstance(value, (list, IndexResult)):
+        return list(value)
+    if isinstance(value, DatRecord) and len(value) == 1:
+        return [value[0]]
+    return []
 
 
 def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
@@ -33,52 +66,60 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
         elif template == "Skill":
             from PyPoE.wiki.poe1.assets import skill_art
 
-            effect = by_id(rr, "GrantedEffects", fields.get("skill_id"))
-            yield from skill_art(effect, fields, fields["skill_id"])
+            effect = by_id(rr, "GrantedEffects", _identity(fields, "skill_id", "GrantedEffects"))
+            yield from skill_art(effect, fields, _text(fields.get("skill_id")))
         elif template == "Incursion room":
-            from PyPoE.wiki.poe1.incursion import room_icon
-
-            room = by_id(rr, "IncursionRooms", fields.get("id"))
-            if path := room["UIIcon"]:
-                stem = room_icon(path)
-                if fields.get("icon", stem) != stem:
+            room = by_id(rr, "IncursionRooms", _identity(fields, "id", "IncursionRooms"))
+            path = _text(_field(room, "UIIcon"))
+            if path:
+                stem = _text(room_icon(path))
+                if _text(fields.get("icon") or stem) != stem:
                     msg = "Incursion room icon differs from the client"
                     raise ValueError(msg)
                 source = context.ui_images[path].source
                 yield Artwork(stem + " incursion room icon.png", source, "incursion_icon", path)
         elif template == "Mastery":
-            group = by_id(rr, "PassiveSkillMasteryGroups", fields.get("id"))
-            if group["Art"] and (path := group["Art"]["InactiveIcon"]):
+            group = by_id(
+                rr,
+                "PassiveSkillMasteryGroups",
+                _identity(fields, "id", "PassiveSkillMasteryGroups"),
+            )
+            art = _field(group, "Art")
+            path = _text(_field(art, "InactiveIcon"))
+            if path:
                 stem = posixpath.basename(path).removesuffix(".dds")
-                if fields.get("icon", stem) != stem:
+                if _text(fields.get("icon") or stem) != stem:
                     msg = "Mastery icon differs from the client"
                     raise ValueError(msg)
                 yield Artwork(stem + " mastery icon.png", path, "mastery_icon")
         elif template == "Passive skill":
             table = "AlternatePassiveSkills" if fields.get("alternate_tree") else "PassiveSkills"
-            row = by_id(rr, table, fields.get("id"))
-            if path := row["Icon_DDSFile"]:
+            row = by_id(rr, table, _identity(fields, "id", table))
+            path = _text(_field(row, "Icon_DDSFile"))
+            if path:
                 stem = passive_icon(path)
-                if fields.get("icon", stem) != stem:
+                if _text(fields.get("icon") or stem) != stem:
                     msg = "Passive icon differs from the client"
                     raise ValueError(msg)
-                if context.game == 2:
+                if context.game == 2 and index is not None:
                     directory, filename = posixpath.split(path)
                     high = posixpath.join(directory, "4k", filename)
                     try:
-                        index.get_file_record(high)
+                        _ = index.get_file_record(high)
                     except FileNotFoundError:
                         pass
                     else:
                         path = high
                 yield Artwork(stem + " passive skill icon.png", path, "passive_icon")
         else:
-            row = by_id(rr, "WorldAreas", fields.get("id"))
-            if row["LoadingScreens"]:
-                path = row["LoadingScreens"][0]
-                stem = posixpath.basename(path).removesuffix(".dds")
-                if fields.get("loading_screen", stem) != stem:
-                    msg = "Area loading screen differs from the client"
-                    raise ValueError(msg)
-                yield Artwork(stem + " loading screen.png", path, "loading_screen")
+            row = by_id(rr, "WorldAreas", _identity(fields, "id", "WorldAreas"))
+            loading = _rows(_field(row, "LoadingScreens"))
+            if loading:
+                path = _text(loading[0])
+                if path:
+                    stem = posixpath.basename(path).removesuffix(".dds")
+                    if _text(fields.get("loading_screen") or stem) != stem:
+                        msg = "Area loading screen differs from the client"
+                        raise ValueError(msg)
+                    yield Artwork(stem + " loading screen.png", path, "loading_screen")
         return

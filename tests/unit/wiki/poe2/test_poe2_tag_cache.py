@@ -42,7 +42,7 @@ def test_tag_handler_keeps_existing_indexes() -> None:
     reader["BaseItemTypes.dat64"] = base_items
     reader["Words.dat64"] = words
 
-    parser._tag_handler_for(reader)
+    _ = parser._tag_handler_for(reader)
 
     assert base_items.built == []
     assert words.built == []

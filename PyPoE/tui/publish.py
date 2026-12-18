@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import asyncio
 from hashlib import sha256
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from textual.app import ComposeResult
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
+from typing_extensions import override
 
 from PyPoE.cli import contract
 from PyPoE.tui.choices import Choices
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
+@final
 class SharedIconPicker(ModalScreen[None]):
     """Choose one filename per shared PNG before the normal publication review."""
 
@@ -59,6 +61,7 @@ class SharedIconPicker(ModalScreen[None]):
         self.index = 0
         self.names: dict[str, str] = {}
 
+    @override
     def compose(self) -> ComposeResult:
         self.header = HeaderLine("Choose shared icon name", "artwork")
         yield self.header
@@ -89,12 +92,12 @@ class SharedIconPicker(ModalScreen[None]):
         if len(self.groups) > 1:
             self.header.context.update(f"Icon {self.index + 1} of {len(self.groups)}")
         selected = self.names.get(digest, "")
-        self.actions.set_options(
+        _ = self.actions.set_options(
             Option(navigation_label("file", name), id=str(i)) for i, name in enumerate(names)
         )
         self.actions.highlighted = names.index(selected) if selected in names else 0
         self.custom.value = selected.removesuffix(SUFFIX) if selected not in names else ""
-        (self.custom if self.custom.value else self.actions).focus()
+        _ = (self.custom if self.custom.value else self.actions).focus()
         self.update_choice()
 
     def update_choice(self) -> None:
@@ -127,15 +130,15 @@ class SharedIconPicker(ModalScreen[None]):
             self.update_choice()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+        _ = event.stop()
         if event.value and event.value == self.custom.value and self.custom.has_focus:
             self.choose(event.value)
 
     def action_names(self) -> None:
-        self.actions.focus()
+        _ = self.actions.focus()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        event.stop()
+        _ = event.stop()
         if self.actions.accepts(event):
             self.choose(self.groups[self.index][1][event.option_index])
 
@@ -159,19 +162,20 @@ class SharedIconPicker(ModalScreen[None]):
         except (ValueError, OSError, TypeError, KeyError) as exc:
             self.status.show(plain_text(str(exc)), "error")
             return
-        self.app.switch_screen(dialog)
+        _ = self.app.switch_screen(dialog)
 
     def action_back(self) -> None:
         if self.custom.has_focus and self.custom.value:
             self.custom.value = ""
-            self.actions.focus()
+            _ = self.actions.focus()
         elif self.index:
             self.index -= 1
             self.show_group()
         else:
-            self.dismiss()
+            _ = self.dismiss()
 
 
+@final
 class PublishBatch(ModalScreen[None]):
     """Only a confirmed batch produces a selection file or starts a release."""
 
@@ -200,6 +204,7 @@ class PublishBatch(ModalScreen[None]):
         self.files = sorted({file.name for row in changes for file in row.uploads})
         self.publisher: PublisherLogin | None = None
 
+    @override
     def compose(self) -> ComposeResult:
         yield HeaderLine(f"Publish to {self.site.label}", "live")
         self.status = StatusLine(id="status", markup=False)
@@ -241,7 +246,7 @@ class PublishBatch(ModalScreen[None]):
         self.configure()
 
     def configure(self) -> None:
-        self.actions.focus()
+        _ = self.actions.focus()
         self.row_actions.update(Confirmation.ROW)
         self.keys.update(Confirmation.HINT)
         self.publisher = None
@@ -269,7 +274,7 @@ class PublishBatch(ModalScreen[None]):
 
     def blocked(self, reason: str) -> None:
         self.status.show(plain_text(reason), "error")
-        self.actions.set_options([CommandLabel("back", "Back")])
+        _ = self.actions.set_options([CommandLabel("back", "Back")])
         self.actions.highlighted = 0
         self.row_actions.update("Enter Back")
         self.keys.update(
@@ -353,13 +358,13 @@ class PublishBatch(ModalScreen[None]):
                 report = Review(request.directory, errors=[error])
             results = await asyncio.to_thread(report.publication_results, self.changes)
             self.owner.apply_publication(self.originals, results)
-            self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results))
+            _ = self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results))
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None
             self.actions.disabled = False
-            self.actions.set_options([CommandLabel("back", "Back")])
+            _ = self.actions.set_options([CommandLabel("back", "Back")])
             self.actions.highlighted = 0
-            self.actions.focus()
+            _ = self.actions.focus()
             self.status.show(plain_text(str(exc)), "error")
             self.row_actions.update("Enter Back")
             self.keys.update("Esc Back · Check live pages before retrying")
@@ -369,9 +374,10 @@ class PublishBatch(ModalScreen[None]):
     def action_back(self) -> None:
         if self.app.write_task:
             return
-        self.dismiss()
+        _ = self.dismiss()
 
 
+@final
 class SavedReview(Choices):
     """The default action is always to return to the local review."""
 
@@ -384,17 +390,20 @@ class SavedReview(Choices):
         self.selection = selection
         self.owner = owner
 
+    @override
     def on_mount(self) -> None:
         self.reader = SelectionReader(self.actions, self.status)
 
+    @override
     def refresh_choices(self) -> None:
         self.info.update(f"Saved {count_text(self.selection.count, 'change')}. No wiki edits.")
         rows = [("back", "Continue reviewing", ""), ("file", "Open saved review file", "selection")]
         self.render_choices(rows, "Next steps")
 
+    @override
     def choose(self, key: str) -> None:
         if key == "back":
-            self.dismiss()
+            _ = self.dismiss()
         elif key == "file":
             self.reader.open(
                 "Opening saved review…",

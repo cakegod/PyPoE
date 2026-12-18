@@ -98,7 +98,7 @@ def test_failed_export_is_not_evidence_of_removal_and_new_findings_are_changes()
 
 def test_explicit_zero_counts_are_equivalent_to_omitting_unused_statuses() -> None:
     report = baseline(record()) | {"counts": {"checked": 1, "review": 0, "internal": 0, "error": 0}}
-    Baseline.parse(report, "English")
+    _ = Baseline.parse(report, "English")
 
 
 def test_bad_or_incompatible_baselines_fail_closed() -> None:
@@ -115,7 +115,7 @@ def test_bad_or_incompatible_baselines_fail_closed() -> None:
         {"audit_version": 1},
     ):
         with pytest.raises(ValueError, match=r"(?i)baseline|duplicate"):
-            Baseline.parse(report, "English")
+            _ = Baseline.parse(report, "English")
 
 
 def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> None:
@@ -126,7 +126,7 @@ def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> No
     internal = record()
     internal["status"] = "internal"
     internal["internal_reason"] = "Playtest skill"
-    Baseline.parse(baseline(internal), "English")
+    _ = Baseline.parse(baseline(internal), "English")
     result = compare_audits(Baseline.parse(baseline(prior), "English"), [internal])
     assert result["removed"] == []
     assert [r["previous_status"] for r in result["changed"]] == ["checked"]
@@ -162,7 +162,7 @@ def test_parsed_baseline_cannot_be_changed_by_mutating_the_input() -> None:
 )
 def test_baseline_requires_consistent_identity_and_findings(change: str) -> None:
     with pytest.raises(ValueError, match=r"(?i)baseline"):
-        Baseline.parse(baseline(record() | change), "English")
+        _ = Baseline.parse(baseline(record() | change), "English")
 
 
 def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals() -> None:
@@ -170,7 +170,7 @@ def test_a_filtered_baseline_cannot_hide_omissions_by_deleting_totals() -> None:
     raw["records"].pop()
     del raw["counts"]
     with pytest.raises(ValueError, match="baseline"):
-        Baseline.parse(raw, "English")
+        _ = Baseline.parse(raw, "English")
 
 
 def test_audit_and_artwork_share_the_same_variant_decision() -> None:
@@ -193,7 +193,7 @@ def test_targeted_release_is_not_a_full_baseline_even_when_its_counts_match() ->
     report = build.report("1.0.0.1", "English", "a" * 64)
     assert report["selected_metadata_ids"] == sorted(selected)
     with pytest.raises(ValueError, match="targeted gem export"):
-        Baseline.parse(report, "English")
+        _ = Baseline.parse(report, "English")
 
 
 def test_failed_projection_with_diagnostic_fields_is_not_evidence_of_a_removal() -> None:

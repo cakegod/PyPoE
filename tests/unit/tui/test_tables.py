@@ -1,5 +1,7 @@
 """Local table browse, selection and row navigation, independent of CLI spellings."""
 
+from __future__ import annotations
+
 import json
 from io import StringIO
 from pathlib import Path
@@ -12,18 +14,13 @@ from PyPoE.table_export.json import JsonOptions, write_tables
 from PyPoE.table_export.plan import ExportPlan, iter_dat_files
 from PyPoE.tui.runner import LIMIT, Result
 
+pytest.importorskip("textual")
+from PyPoE.tui import preview as ui
+
 TABLE = "ItemClasses.dat"
 
 
-@pytest.fixture
-def ui():
-    pytest.importorskip("textual")
-    from PyPoE.tui import preview
-
-    return preview
-
-
-def _response(rows, **changes):
+def _response(rows: object, **changes) -> bytes:
     table = {"filename": TABLE, "header": [{"rowid": 0, "name": "Id"}], "data": rows}
     return json.dumps([table | changes]).encode()
 
@@ -44,19 +41,19 @@ def _response(rows, **changes):
         _response([["a"]])[:-1] + b",{}]",
     ],
 )
-def test_incomplete_or_misaligned_json_is_not_a_preview(ui, payload):
+def test_incomplete_or_misaligned_json_is_not_a_preview(payload: bytes) -> None:
     with pytest.raises(ValueError, match="complete JSON table"):
-        ui.decode_table(TABLE, payload)
+        _ = ui.decode_table(TABLE, payload)
 
 
-def test_list_columns_keep_their_positions_even_if_labels_repeat(ui):
+def test_list_columns_keep_their_positions_even_if_labels_repeat() -> None:
     header = [{"name": "Id", "rowid": i} for i in range(2)]
     table = ui.decode_table(TABLE, _response([[5, 6]], header=header))
     assert table.columns == ["Id", "Id"]
     assert table.rows == [["5", "6"]]
 
 
-def test_displayed_unicode_cell_round_trips_as_json(ui):
+def test_displayed_unicode_cell_round_trips_as_json() -> None:
     value = "Épée\u00a0e\u0301\u202f\ufffd\u202e"
     text = ui.decode_table(TABLE, _response([[value]])).row_text(0)
     assert "Épée" in text
@@ -65,7 +62,7 @@ def test_displayed_unicode_cell_round_trips_as_json(ui):
     assert json.loads(text.removeprefix("Id: ")) == value
 
 
-def test_table_save_counts_formatted_labels_and_utf8_bytes_at_the_limit(ui):
+def test_table_save_counts_formatted_labels_and_utf8_bytes_at_the_limit() -> None:
     # Repeating the header for each row must neither clip nor miscount a multibyte label.
     labels = ["Épée", "Last"]
     size = len("Épée: \nLast: ".encode())
@@ -78,7 +75,7 @@ def test_table_save_counts_formatted_labels_and_utf8_bytes_at_the_limit(ui):
     assert table.row_text(1) is None
 
 
-def test_table_cells_keep_json_literals_and_escape_nonprinting_text(ui):
+def test_table_cells_keep_json_literals_and_escape_nonprinting_text() -> None:
     rows = [[[False, None, "Épée"]], [{"x": "a\u202fb"}], ["[red]\n"]]
     table = ui.decode_table(TABLE, _response(rows))
     assert table.row_text(0) == 'Id: [false, null, "Épée"]'
@@ -86,7 +83,9 @@ def test_table_cells_keep_json_literals_and_escape_nonprinting_text(ui):
     assert table.row_text(2) == r'Id: "[red]\n"'
 
 
-def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(monkeypatch):
+def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from types import SimpleNamespace
 
     from PyPoE.game.storage.filesystem import FileSystem
@@ -101,14 +100,14 @@ def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(monkeyp
     )
     expected = StringIO()
     plan = ExportPlan.select(context.specification, [TABLE], Language("English"))
-    write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
+    _ = write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
     assert gem_reader._table_preview(context, TABLE) == expected.getvalue() + "\n"
     monkeypatch.setattr(gem_reader, "LIMIT", 256)
     with pytest.raises(ValueError, match="No partial rows"):
-        gem_reader._table_preview(context, TABLE)
+        _ = gem_reader._table_preview(context, TABLE)
 
 
-def test_table_sample_preserves_whole_rows_and_exact_limit(ui):
+def test_table_sample_preserves_whole_rows_and_exact_limit() -> None:
     from PyPoE.table_export.json import preview_table
 
     root = Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data"
@@ -126,10 +125,10 @@ def test_table_sample_preserves_whole_rows_and_exact_limit(ui):
         assert (sample.columns, sample.rows) == (full.columns, full.rows[: len(sample.rows)])
     for invalid in (None, True, 0, 1, "8"):
         with pytest.raises(ValueError, match="complete JSON table"):
-            ui.decode_table(TABLE, _response([[1]], preview_total=invalid))
+            _ = ui.decode_table(TABLE, _response([[1]], preview_total=invalid))
 
 
-async def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp_path):
+async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_path: Path) -> None:
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.save import SaveNew
     from PyPoE.tui.session import Session, Source
@@ -140,12 +139,12 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp
     calls = []
     output = tmp_path / "complete.json"
 
-    async def run(argv, *, durable=False):
+    async def run(argv: tuple[str, ...], *, durable: bool = False):
         calls.append((argv, durable))
         if "find" in argv:
             return Result(0, b"AnotherItem.dat\nItemClasses.dat\n", b"")
         if durable:
-            output.write_bytes(_response([[1], [2], [3]]))
+            _ = output.write_bytes(_response([[1], [2], [3]]))
             return Result(0, b"", b"")
         if TABLE not in argv or calls.count((argv, durable)) == 1:
             return Result(1, b"", b"Missing data")

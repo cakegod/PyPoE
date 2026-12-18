@@ -1,6 +1,9 @@
 """A capture can prove absence only on the site that supplied every revision."""
 
+from __future__ import annotations
+
 import json
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -40,14 +43,16 @@ from PyPoE.wiki.snapshot import SnapshotWiki
     ],
 )
 def test_review_checks_the_poe1_identity_without_imposing_a_poe2_gem_layout(
-    namespace, text, topic, gap
-):
+    namespace: int, text: str, topic: str, gap: str
+) -> None:
     assert audit.review(Snapshot("Page", 1, 2, text, "now", namespace), POE1) == audit.Review(
         topic, (gap,)
     )
 
 
-def test_audit_identifies_masteries_and_rejects_relabelled_imports(tmp_path, monkeypatch):
+def test_audit_identifies_masteries_and_rejects_relabelled_imports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api = Mock(site=POE1, title_limit=50, list_limit=500)
     api.listings.return_value = []
     master = Snapshot("Mastery:Focus", 1, 2, "{{Mastery|id=Focus}} {{Todo}}", "now", 10000)
@@ -93,7 +98,9 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(tmp_path, mon
     assert not (tmp_path / "changed" / source.name).exists()
 
 
-def test_poe1_cache_path_keeps_explicit_and_namespaces_default(tmp_path, monkeypatch):
+def test_poe1_cache_path_keeps_explicit_and_namespaces_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.wiki.sites import DEFAULT_WIKI_CACHE
 
     monkeypatch.chdir(tmp_path)
@@ -107,7 +114,9 @@ def test_poe1_cache_path_keeps_explicit_and_namespaces_default(tmp_path, monkeyp
     assert POE2.cache_path(DEFAULT_WIKI_CACHE) == DEFAULT_WIKI_CACHE
 
 
-def test_poe1_audit_preserves_explicit_cache_path(tmp_path, monkeypatch):
+def test_poe1_audit_preserves_explicit_cache_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api = Mock(site=POE1, title_limit=50, list_limit=500)
     api.listings.return_value = []
     master = Snapshot("Mastery:Focus", 1, 2, "{{Mastery|id=Focus}}", "now", 10000)

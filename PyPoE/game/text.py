@@ -75,7 +75,8 @@ def parse_description_tags(text: str) -> Tag:
         return root
 
     def fail(message: str) -> NoReturn:
-        raise ValueError(f"{message} in description text: {text!r}")
+        msg = f"{message} in description text: {text!r}"
+        raise ValueError(msg)
 
     frames = [_Frame(root, root=True)]
     pos = 0

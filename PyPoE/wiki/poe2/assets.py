@@ -1,10 +1,13 @@
 """Resolve PoE 2 item textures, including skill cards and covers."""
 
+from __future__ import annotations
+
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import ItemKey
+from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import Artwork, by_id, file_name
 from PyPoE.wiki.item_rules import DEFAULT
@@ -14,12 +17,14 @@ from PyPoE.wiki.poe2.gems.source import gem_variants
 from PyPoE.wiki.poe2.item_constants import RULES
 
 
-def inventory_icons(rr):
+def inventory_icons(rr: RelationalReader) -> defaultdict[str, list[DatRecord]]:
     """Group candidate owners once per client, resolving textures only for requested names."""
     items = rr["BaseItemTypes.dat64"]
     items.ensure_index("Id")
-    owners = defaultdict(list)
+    owners: defaultdict[str, list[DatRecord]] = defaultdict(list)
     for key, rows in items.index["Id"].items():
+        if not isinstance(key, str):
+            continue
         rule = RULES.get(key, DEFAULT)
         for row in rows:
             name = rule.name or rule.page or row["Name"]
@@ -35,7 +40,9 @@ def inventory_icons(rr):
     return owners
 
 
-def _check_inventory_icon(context, base, filename, visual):
+def _check_inventory_icon(
+    context: DataContext, base: DatRecord, filename: str, visual: DatRecord
+) -> None:
     if context.inventory_icons is None:
         context.inventory_icons = inventory_icons(context.rr)
     owners = context.inventory_icons.get(file_name(filename), ())
@@ -52,7 +59,7 @@ def _check_inventory_icon(context, base, filename, visual):
             raise ValueError(msg)
 
 
-def item_art(context: DataContext, fields) -> Iterator[Artwork]:
+def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
     rr = context.rr
     if fields.get("rarity_id", "").lower() != "normal":
         msg = "Cannot infer variant or unique art from the base item"

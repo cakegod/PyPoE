@@ -1,15 +1,23 @@
 """A marked change needs the same live readers and references when it is rebuilt."""
 
+from __future__ import annotations
+
+from collections.abc import Iterable
 from dataclasses import replace
 from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.release.dependencies import GAME, TAGS, dependency_issues
+from PyPoE.wiki.release import dependencies as release_dependencies
+from PyPoE.wiki.release.dependencies import dependency_issues
 from PyPoE.wiki.release.log import Change
 from PyPoE.wiki.sites import POE1
 from PyPoE.wiki.snapshot import SnapshotWiki
+
+GAME = release_dependencies.GAME
+TAGS = release_dependencies.TAGS
+_SNAPSHOT_CALL_COUNT = 2
 
 GAME_PAGE = Snapshot(
     GAME,
@@ -33,14 +41,14 @@ GEM = Change(
 )
 
 
-def wiki(*pages, cargo=()):
+def wiki(*pages: Snapshot, cargo: Iterable[str] = ()) -> SnapshotWiki:
     api = SnapshotWiki(pages, site=POE1)
     api.snapshots = Mock(wraps=api.snapshots)
     api._request = Mock(return_value={"cargoquery": [{"title": {"mid": k}} for k in cargo]})
     return api
 
 
-def test_gem_variants_and_granted_levels_need_verified_skill_articles():
+def test_gem_variants_and_granted_levels_need_verified_skill_articles() -> None:
     api = wiki(GAME_PAGE, TAG_PAGE, SKILL)
     mod = Change(
         "mods",
@@ -48,7 +56,7 @@ def test_gem_variants_and_granted_levels_need_verified_skill_articles():
         "{{Mod|id=A|granted_skill=Cold_Wave|granted_effect1_id=Cold_Wave|granted_effect1_level=3}}",
     )
     assert not dependency_issues(api, [mod, GEM])
-    assert api.snapshots.call_count == 2
+    assert api.snapshots.call_count == _SNAPSHOT_CALL_COUNT
     assert list(api.snapshots.call_args.args[0]) == [SKILL.title]
     api._request.assert_not_called()
     wrong = replace(mod, text=mod.text.replace("level=3", "level=2"))
@@ -67,7 +75,7 @@ def test_gem_variants_and_granted_levels_need_verified_skill_articles():
         "graft_skill_id",
     ],
 )
-def test_secondary_grants_are_never_inferred_from_the_primary_skill(name):
+def test_secondary_grants_are_never_inferred_from_the_primary_skill(name: str) -> None:
     api = wiki(GAME_PAGE, TAG_PAGE, SKILL)
     draft = replace(GEM, text=GEM.text[:-2] + f"|{name}=Other" + "}}")
     assert "Other" in dependency_issues(api, [draft])[GEM.title]
@@ -83,12 +91,12 @@ def test_secondary_grants_are_never_inferred_from_the_primary_skill(name):
         {"namespace": 0},
     ],
 )
-def test_a_mismatched_skill_page_cannot_satisfy_a_grant(damage):
+def test_a_mismatched_skill_page_cannot_satisfy_a_grant(damage: dict[str, object]) -> None:
     api = wiki(GAME_PAGE, TAG_PAGE, replace(SKILL, **damage))
     assert "Cold_Wave" in dependency_issues(api, [GEM])[GEM.title]
 
 
-def test_unknown_game_readers_and_missing_or_duplicate_modifiers_are_held():
+def test_unknown_game_readers_and_missing_or_duplicate_modifiers_are_held() -> None:
     api = wiki(
         replace(GAME_PAGE, text="return load()"), TAG_PAGE, SKILL, cargo=["Dup", "Dup", "Found"]
     )

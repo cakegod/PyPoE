@@ -3,10 +3,12 @@
 import json
 import struct
 import sys
+from collections.abc import Callable
 from io import StringIO
 from pathlib import Path
-from typing import assert_type
+from typing import NotRequired, TypedDict, assert_type
 
+import msgspec
 import pytest
 
 from PyPoE.cli.contract import table_export, table_find
@@ -15,12 +17,33 @@ from PyPoE.game.formats import dat
 from PyPoE.game.schemas import load
 from PyPoE.game.source.builds import DEFAULT_CACHE_POE1
 from PyPoE.game.storage.filesystem import FileSystem
+from tests.conftest import CliResult
 
-from ._typing import ExporterCli, PoeTables
+from ._typing import ExporterCli, PoeTables, ProcessResult
 
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"
 FILE_PATH = "Data/ItemClasses.datc64"
+
+
+class _TableJson(TypedDict):
+    filename: str
+    data: list[object]
+    record_length: NotRequired[int]
+
+
+class _ObjectTableJson(TypedDict):
+    filename: str
+    data: list[dict[str, object]]
+    record_length: NotRequired[int]
+
+
+def _tables(text: str) -> list[_TableJson]:
+    return msgspec.json.decode(text, type=list[_TableJson])
+
+
+def _object_tables(text: str) -> list[_ObjectTableJson]:
+    return msgspec.json.decode(text, type=list[_ObjectTableJson])
 
 
 def test_item_classes_fixture_decodes_and_indexes_every_row() -> None:
@@ -39,9 +62,16 @@ def test_item_classes_fixture_decodes_and_indexes_every_row() -> None:
 
     reader.build_index("Id")
     lookup = reader.index["Id"]
-    assert set(lookup) == {row["Id"] for row in reader}
+    ids: set[str] = set()
     for row in reader:
-        assert lookup[row["Id"]].only() is row, row["Id"]
+        value = row["Id"]
+        assert isinstance(value, str)
+        ids.add(value)
+    assert set(lookup) == ids
+    for row in reader:
+        value = row["Id"]
+        assert isinstance(value, str)
+        assert lookup[value].only() is row, value
 
 
 def test_json_export_path(tmp_path: Path, exporter_cli: ExporterCli) -> None:
@@ -52,9 +82,7 @@ def test_json_export_path(tmp_path: Path, exporter_cli: ExporterCli) -> None:
     result = exporter_cli("table", "export", TABLE, "--game", "1", "-o", target)
     assert result.returncode == 0, result.stdout + result.stderr
 
-    with Path(target).open(encoding="utf-8") as handle:
-        output = json.load(handle)
-
+    output = msgspec.json.decode(target.read_bytes(), type=list[_TableJson])
     assert len(output) == 1
     assert output[0]["filename"] == TABLE
     assert len(output[0]["data"]) == 105
@@ -64,7 +92,7 @@ def test_json_export_path(tmp_path: Path, exporter_cli: ExporterCli) -> None:
 def poe1_cache(tmp_path: Path) -> Path:
     root = tmp_path / DEFAULT_CACHE_POE1 / "3.30.0.6"
     (root / "Data").mkdir(parents=True)
-    (root / FILE_PATH).write_bytes((ROOT / FILE_PATH).read_bytes())
+    _ = (root / FILE_PATH).write_bytes((ROOT / FILE_PATH).read_bytes())
     return root
 
 
@@ -86,7 +114,7 @@ def test_language_override_prefers_the_requested_loose_table(
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)[0]["data"][0]["Text"] == "localized"
     # A one-command override must not change the saved language.
-    assert json.loads(exporter_cli(*args).stdout)[0]["data"][0]["Text"] == "base"
+    assert _object_tables(exporter_cli(*args).stdout)[0]["data"][0]["Text"] == "base"
 
 
 @pytest.mark.parametrize("language", ["Frnech", ""])
@@ -94,7 +122,7 @@ def test_invalid_language_cannot_replace_a_table_with_english(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, language: str
 ) -> None:
     target = tmp_path / "items.json"
-    target.write_bytes(b"previous export")
+    _ = target.write_bytes(b"previous export")
     args = ("table", "export", TABLE, "--game", "1", "--data-dir", poe1_cache)
     result = exporter_cli(*args, "--language", language, "--quiet", "-o", target)
     assert result.returncode == 1
@@ -109,7 +137,7 @@ def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
 ) -> None:
     french = "Data/French/ItemClasses.datc64"
     (poe1_cache / french).parent.mkdir()
-    (poe1_cache / french).write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+    _ = (poe1_cache / french).write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
 
     target = previous = tmp_path / "items.json"
     if output_format == "parquet":
@@ -117,7 +145,7 @@ def test_two_exact_paths_for_one_table_cannot_replace_the_previous_export(
         target = tmp_path / "tables"
         target.mkdir()
         previous = target / "ItemClasses.parquet"
-    previous.write_bytes(b"previous export")
+    _ = previous.write_bytes(b"previous export")
 
     args = (
         "--game",
@@ -143,9 +171,9 @@ def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(
     args = ("table", "export", TABLE, "--game", "1", "--patch", poe1_cache.name)
     loose = exporter_cli(*args)
     assert loose.returncode == 0, loose.stderr
-    assert len(json.loads(loose.stdout)[0]["data"]) == 105
+    assert len(_tables(loose.stdout)[0]["data"]) == 105
 
-    (poe1_cache / "manifest.json").write_text(
+    _ = (poe1_cache / "manifest.json").write_text(
         json.dumps({"patch": poe1_cache.name, "tables": {}, "files": {}})
     )
     pinned = exporter_cli(*args)
@@ -159,11 +187,11 @@ def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(
 def test_poe1_patch_rejects_a_mislabeled_cache_before_export(
     poe1_cache: Path, exporter_cli: ExporterCli, tmp_path: Path, command: tuple[str, ...]
 ) -> None:
-    (poe1_cache / "manifest.json").write_text(
+    _ = (poe1_cache / "manifest.json").write_text(
         json.dumps({"patch": "3.30.0.5", "tables": {}, "files": {}})
     )
     target = tmp_path / "existing"
-    target.write_bytes(b"previous export")
+    _ = target.write_bytes(b"previous export")
     result = exporter_cli(
         command[0], "export", *command[1:], "--game", "1", "--patch", poe1_cache.name, "-o", target
     )
@@ -179,7 +207,7 @@ def test_poe1_patch_rejects_a_mislabeled_cache_before_export(
 def test_poe1_patch_does_not_treat_a_broken_manifest_as_absent(
     poe1_cache: Path, exporter_cli: ExporterCli, invalid: str
 ) -> None:
-    (poe1_cache / "manifest.json").write_text(invalid)
+    _ = (poe1_cache / "manifest.json").write_text(invalid)
     result = exporter_cli("table", "export", TABLE, "--game", "1", "--patch", poe1_cache.name)
     assert result.returncode == 1
     assert not result.stdout
@@ -219,10 +247,12 @@ def test_json_pipe_does_not_flush_partial_chunks(
 ) -> None:
     expected = {TABLE: 105}
     if extra:
-        (poe1_cache / "Data/BaseItemTypes.datc64").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+        _ = (poe1_cache / "Data/BaseItemTypes.datc64").write_bytes(
+            bytes(4) + dat.DAT_FILE_MAGIC_NUMBER
+        )
         expected["BaseItemTypes.dat"] = 0
     pipe = StringIO()
-    flushed = []
+    flushed: list[int] = []
     monkeypatch.setattr(pipe, "flush", lambda: flushed.append(pipe.tell()))
     monkeypatch.setattr(sys, "stdout", pipe)
     result = exporter_cli(
@@ -231,7 +261,7 @@ def test_json_pipe_does_not_flush_partial_chunks(
     assert result.returncode == 0, result.stderr
     output = pipe.getvalue()
     assert sys.stdout is pipe
-    assert {t["filename"]: len(t["data"]) for t in json.loads(output)} == expected
+    assert {t["filename"]: len(t["data"]) for t in _tables(output)} == expected
     assert not [position for position in flushed if 0 < position < len(output)]
 
 
@@ -239,7 +269,10 @@ def test_json_pipe_does_not_flush_partial_chunks(
     ("extra", "errors"), [((), "replace"), (("Stats",), "strict")], ids=["direct", "spooled"]
 )
 def test_json_pipe_preserves_unicode_across_legacy_encodings(
-    poe2_tables: PoeTables, ascii_pipe_cli: ExporterCli, extra: tuple[str, ...], errors: str
+    poe2_tables: PoeTables,
+    ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
+    extra: tuple[str, ...],
+    errors: str,
 ) -> None:
     root, table = poe2_tables
     text = "Maelström 雪 🌊"
@@ -257,19 +290,19 @@ def test_json_export_poe2_resolves_name_and_explicit_path(
     root = tmp_path / "poe2"
     client_path = "Data/Balance/ItemClasses.datc64"
     (root / client_path).parent.mkdir(parents=True)
-    (root / client_path).write_bytes(struct.pack("<I", 0) + dat.DAT_FILE_MAGIC_NUMBER)
+    _ = (root / client_path).write_bytes(struct.pack("<I", 0) + dat.DAT_FILE_MAGIC_NUMBER)
     result = exporter_cli("config", "set", "poe2_data_dir", root)
     assert result.returncode == 0, result.stdout + result.stderr
 
-    outputs = []
+    outputs: list[list[_TableJson]] = []
     for i, request in enumerate((TABLE, client_path)):
         target = tmp_path / f"items-{i}.json"
         result = exporter_cli("table", "export", request, "--record-length", "-o", target)
         assert result.returncode == 0, result.stdout + result.stderr
-        outputs.append(json.loads(target.read_text()))
+        outputs.append(_tables(target.read_text(encoding="utf-8")))
     assert outputs[0] == outputs[1]
     assert outputs[0][0]["data"] == []
-    assert outputs[0][0]["record_length"] == 0
+    assert outputs[0][0].get("record_length") == 0
 
     target = tmp_path / "missing.json"
     result = exporter_cli("table", "export", "Data/ItemClasses.datc64", "-o", target)
@@ -296,13 +329,13 @@ def test_reward_export_follows_manifest_not_folder_name(
     root = tmp_path / folder_name
     folder = root / "Data" / "Balance"
     folder.mkdir(parents=True)
-    (root / "manifest.json").write_text(
+    _ = (root / "manifest.json").write_text(
         json.dumps({"patch": build, "files": {}, "tables": {}}), encoding="utf-8"
     )
 
     # Encode independently of the schema. Foreign IDs occupy two words; the second
     # passive was added in 1.0.0.2.6. An older reader can silently ignore this tail.
-    def foreign(value):
+    def foreign(value: int) -> bytes:
         return struct.pack("<Q8x", value)
 
     empty_text = struct.pack("<Q", 8)
@@ -311,15 +344,15 @@ def test_reward_export_follows_manifest_not_folder_name(
     if has_second_passive:
         row += foreign(2**32 + 11)
     name = "PassiveSkillQuestStaticRewards"
-    (folder / f"{name}.datc64").write_bytes(
+    _ = (folder / f"{name}.datc64").write_bytes(
         struct.pack("<I", 1) + row + dat.DAT_FILE_MAGIC_NUMBER + bytes(4)
     )
 
     args = ("table", "export", name, "--data-dir", root, "--objects", "--record-length")
     result = exporter_cli(*args)
     assert result.returncode == 0, result.stderr
-    [table] = json.loads(result.stdout)
-    assert table["record_length"] == len(row)
+    [table] = _object_tables(result.stdout)
+    assert table.get("record_length") == len(row)
     [reward] = table["data"]
     assert reward["PassiveSkill1"] == 0
     assert reward["QuestFlag1"] == 17
@@ -372,19 +405,19 @@ def test_nonfinite_json_names_the_cell_before_writing(
     path = tmp_path / "Data/Balance" / f"{table}.datc64"
     path.parent.mkdir(parents=True)
     args = ("table", "export", table, "--data-dir", tmp_path, "--patch", "1.0.0.2.8")
-    path.write_bytes(_float_table(table, -2.5))
+    _ = path.write_bytes(_float_table(table, -2.5))
     valid = exporter_cli(*args, "--objects")
     assert valid.returncode == 0, valid.stderr
-    last = json.loads(valid.stdout)[0]["data"][1]
+    last = _object_tables(valid.stdout)[0]["data"][1]
     if table == "SurgeEffects":
         assert last["Id"] == "NaN"
         assert last[column] == [-2.5]
     else:
         assert last[column] == -2.5
 
-    path.write_bytes(_float_table(table, bad))
+    _ = path.write_bytes(_float_table(table, bad))
     target = tmp_path / "previous.json"
-    target.write_bytes(b"previous export")
+    _ = target.write_bytes(b"previous export")
     candidate = tmp_path / "candidate.json"
     for options in ((), ("--objects", "--compact", "-o", candidate)):
         result = exporter_cli(*args, *options)
@@ -403,10 +436,10 @@ def test_missing_later_table_leaves_no_partial_json(
 ) -> None:
     folder = tmp_path / "Data" / "Balance"
     folder.mkdir(parents=True)
-    (folder / "ItemClasses.datc64").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+    _ = (folder / "ItemClasses.datc64").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
     args = ("table", "export", "ItemClasses", "Stats", "--data-dir", tmp_path)
     target = tmp_path / "existing.json"
-    target.write_bytes(b"previous export")
+    _ = target.write_bytes(b"previous export")
     candidate = tmp_path / "candidate.json"
     for extra in ((), ("-o", candidate)):
         result = exporter_cli(*args, *extra)
@@ -424,19 +457,20 @@ def test_old_settings_cannot_override_the_current_game(
 ) -> None:
     config = tmp_path / "old.conf"
     original = f"[Config]\nversion = {old_version}\n"
-    config.write_text(original, encoding="utf-8")
+    _ = config.write_text(original, encoding="utf-8")
     result = exporter_cli(
         "--config", config, "table", "export", TABLE, "--game", "1", "--data-dir", ROOT
     )
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)[0]["data"]
+    assert _tables(result.stdout)[0]["data"]
     assert config.read_text(encoding="utf-8") == original
 
 
 def test_explicit_table_invocation_is_profile_free_and_byte_stable(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def unexpected(*args):
+    def unexpected(*args: object) -> None:
+        _ = args
         pytest.fail("An explicit table source and language must not require a default profile")
 
     monkeypatch.setattr("PyPoE.support.settings.config.load", unexpected)
@@ -444,7 +478,7 @@ def test_explicit_table_invocation_is_profile_free_and_byte_stable(
     assert found.returncode == 0
     assert TABLE in found.stdout.splitlines()
 
-    def run(output: Path | None = None):
+    def run(output: Path | None = None) -> ProcessResult:
         request = table_export(
             TABLE, game=1, data_dir=ROOT, language="English", compact=True, output=output
         )
@@ -452,7 +486,7 @@ def test_explicit_table_invocation_is_profile_free_and_byte_stable(
 
     printed = run()
     assert printed.returncode == 0
-    assert len(json.loads(printed.stdout)[0]["data"]) == 105
+    assert len(_tables(printed.stdout)[0]["data"]) == 105
     target = tmp_path / "fresh table.json"
     saved = run(target)
     assert saved.returncode == 0
@@ -482,7 +516,7 @@ def test_new_output_cannot_shadow_fallback_input_or_metadata(
     args = table_export("ItemClasses", game=1, data_dir=poe1_cache, language="French").argv
     before = exporter_cli(*args)
     assert before.returncode == 0
-    assert len(json.loads(before.stdout)[0]["data"]) == 105
+    assert len(_tables(before.stdout)[0]["data"]) == 105
 
     rejected = exporter_cli(*args, "-o", target)
     assert rejected.returncode == 1
@@ -541,7 +575,7 @@ def test_table_export_refuses_source_aliases_before_staging(
 ) -> None:
     input_path = poe1_cache / source
     if source == "manifest.json":
-        input_path.write_text('{"patch":"3.30.0.6","files":{},"tables":{}}', encoding="utf-8")
+        _ = input_path.write_text('{"patch":"3.30.0.6","files":{},"tables":{}}', encoding="utf-8")
     original = input_path.read_bytes()
     target = poe1_cache / "export.json"
     if alias == "same":
@@ -551,7 +585,8 @@ def test_table_export_refuses_source_aliases_before_staging(
     else:
         target.hardlink_to(input_path)
 
-    def unexpected(*args, **kwargs):
+    def unexpected(*args: object, **kwargs: object) -> None:
+        _ = args, kwargs
         pytest.fail("Source collision reached the file writer")
 
     monkeypatch.setattr("PyPoE.cli.commands.tables.atomic_output", unexpected)

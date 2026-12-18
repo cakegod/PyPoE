@@ -52,7 +52,7 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
     def is_read(self) -> bool:
         return bool(self.groups)
 
-    def _read(self, buffer: ReadBuffer) -> None:
+    def _read(self, buffer: ReadBuffer, *_args: object, **_kwargs: object) -> None:
         data = buffer.read()
         offset = 0
 
@@ -74,14 +74,14 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
         orbit_sizes = take(Struct(f"<{orbits}B"))
         (root_count,) = take(_COUNT)
         if root_count > 1000:
-            raise ValueError(f"root_length is unrealistically large at {root_count}")
+            msg = f"root_length is unrealistically large at {root_count}"
+            raise ValueError(msg)
         roots = []
         for _ in range(root_count):
             key, curvature = take(_ROOT)
             if curvature:
-                raise ValueError(
-                    f"Unknown extra value {curvature} set for root passive {key} at offset {offset - _ROOT.size}"
-                )
+                msg = f"Unknown extra value {curvature} set for root passive {key} at offset {offset - _ROOT.size}"
+                raise ValueError(msg)
             roots.append(resolve(key))
 
         groups = []
@@ -94,7 +94,8 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
                 node = GraphGroupNode(group, resolve(key), radius, position, [], [])
                 if count > 1000:
                     if offset + _EDGE.size * count > len(data):
-                        raise error(f"Truncated connections for passive {key}")
+                        msg = f"Truncated connections for passive {key}"
+                        raise error(msg)
                     warnings.warn(f"Skipping {count} connections for passive {key}")
                     offset += _EDGE.size * count
                 else:

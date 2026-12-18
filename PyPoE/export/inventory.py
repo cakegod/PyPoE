@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Literal
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft, ItemKey
@@ -20,7 +21,7 @@ from PyPoE.wiki.poe2.gems.projection import GemBuild, project_gems
 class Inventory:
     pages: dict[str, list[Draft]] = field(default_factory=lambda: defaultdict(list))
     failures: list[tuple[str, str, str]] = field(default_factory=list)
-    sources: dict[str, dict] = field(default_factory=dict)
+    sources: dict[str, dict[str, object]] = field(default_factory=dict)
     catalog: Catalog | None = None
     skipped: list[tuple[str, str, str]] = field(default_factory=list)
     audit: dict[str, object] = field(default_factory=dict)
@@ -62,14 +63,19 @@ def _build_job(
     shared_items = context.game == 1 and job.topic == "items"
     outputs = topics & {"items", "gems"} if shared_items else {job.topic}
     topic = "gems" if outputs == {"gems"} else job.topic
-    scope = topic if job.topic == "items" and len(outputs) == 1 else None
+    scope: Literal["items", "gems"] | None = None
+    if job.topic == "items" and len(outputs) == 1:
+        if topic == "items":
+            scope = "items"
+        elif topic == "gems":
+            scope = "gems"
     source, args = job.open(context, english_file_link=False, item_scope=scope)
     if topic in {"maps", "atlas-nodes"}:
         args = replace(args, map_series_id=series_id)
     if topic == "uniques":
         inventory.sources[topic] = {
-            "url": source.source,
-            "fetched_at": source.fetched_at,
+            "url": getattr(source, "source", ""),
+            "fetched_at": getattr(source, "fetched_at", ""),
             "reference_only": True,
         }
 
@@ -96,7 +102,11 @@ def _build_job(
                 from PyPoE.export.context import use_data_context
 
                 with use_data_context(context):
-                    pages = source.export(args, selected[start:end])
+                    export = getattr(source, "export", None)
+                    if not callable(export):
+                        msg = f"{job.name} source cannot export selected rows"
+                        raise AttributeError(msg)
+                    pages = export(args, selected[start:end])
         except Exception as exc:
             # One malformed record should not hide every good page in its window.
             if isinstance(exc, ValueError) and end is not None and end - start > 1:
@@ -133,14 +143,12 @@ def _build_job(
     else:
         for start, end in job.windows(source):
             yield from window(start, end)
-    if (
-        context.game == 2
-        and topic == "mods"
-        and (source.inactive_ranges or source.placeholder_names)
-    ):
+    inactive_ranges = getattr(source, "inactive_ranges", None)
+    placeholder_names = getattr(source, "placeholder_names", None)
+    if context.game == 2 and topic == "mods" and (inactive_ranges or placeholder_names):
         inventory.sources[topic] = {
-            "inactive_ranges": source.inactive_ranges,
-            "placeholder_names": source.placeholder_names,
+            "inactive_ranges": inactive_ranges,
+            "placeholder_names": placeholder_names,
         }
 
 

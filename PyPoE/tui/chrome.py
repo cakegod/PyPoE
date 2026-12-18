@@ -1,6 +1,7 @@
 """Compact styling shared by the terminal shell and its screens."""
 
 from dataclasses import replace
+from typing import final
 
 from rich.cells import cell_len
 from textual.app import ComposeResult, active_app
@@ -13,6 +14,7 @@ from textual.style import Style
 from textual.theme import Theme
 from textual.visual import Padding, RenderOptions
 from textual.widgets import Static
+from typing_extensions import override
 
 from PyPoE.tui.icons import ALIASES, icon_slot
 
@@ -134,6 +136,10 @@ def semantic_color(key: str) -> str:
 class NavigationLabel(Padding):
     """Keep the badge in its own column, even when the text wraps."""
 
+    badge: Content
+    text: Content
+    trailing: Content | None
+
     def __init__(self, badge: Content, text: Content, trailing: Content | None = None) -> None:
         self.badge = badge
         self.text = text
@@ -141,14 +147,17 @@ class NavigationLabel(Padding):
         right = trailing.cell_length + 1 if trailing else 0
         super().__init__(text, Spacing(0, right, 0, badge.cell_length + 1))
 
+    @override
     def __str__(self) -> str:
         return f"{self.badge} {self.text}"
 
+    @override
     def get_height(self, rules: RulesMap, width: int) -> int:
         # A tiny terminal can leave no cells between the two badges. Rich
         # cannot wrap a word at width zero, even for an off-screen option.
         return super().get_height(rules, max(width, self._spacing.width + 1))
 
+    @override
     def render_strips(
         self, width: int, height: int | None, style: Style, options: RenderOptions
     ) -> list[Strip]:
@@ -180,6 +189,7 @@ def navigation_label(
     )
 
 
+@final
 class CommandLabel(NavigationLabel):
     """An executable choice, visually distinct from fields even without color."""
 
@@ -195,9 +205,11 @@ class CommandLabel(NavigationLabel):
         super().__init__(Content.styled(icon_slot(kind), f"not bold {color}"), text)
 
 
+@final
 class SourceLabel(Static):
     """Drop whole fields on small terminals. A partial build looks like a different build."""
 
+    @override
     def render(self) -> Content:
         parts = str(self.content).split(" · ")
         while parts:
@@ -206,10 +218,11 @@ class SourceLabel(Static):
                 return Content(label)
             if len(parts) == 2 and cell_len(label) - 2 <= self.size.width:
                 return Content(" ".join(parts))
-            parts.pop()
+            _ = parts.pop()
         return Content("")
 
 
+@final
 class HeaderLine(Horizontal):
     """Two small labels with source context aligned to the far edge."""
 
@@ -232,6 +245,7 @@ HeaderLine .meta { width: 1fr; text-align: right; color: $secondary; height: 1; 
             self.view = navigation_label(self.kind, self.title_text + " ")
             self.query_one(".view", Static).update(self.view)
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(" PyPoE ", classes="brand")
         yield Static(self.view, classes="view", markup=False)

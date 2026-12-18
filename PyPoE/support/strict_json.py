@@ -7,17 +7,20 @@ def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError(f"Duplicate JSON key: {key!r}")
+            msg = f"Duplicate JSON key: {key!r}"
+            raise ValueError(msg)
         result[key] = value
     return result
 
 
 def _invalid_number(token: str) -> None:
-    raise ValueError(f"Invalid JSON number: {token}")
+    msg = f"Invalid JSON number: {token}"
+    raise ValueError(msg)
 
 
 def loads(data: str | bytes) -> dict:
     value = json.loads(data, object_pairs_hook=_object, parse_constant=_invalid_number)
     if not isinstance(value, dict):
-        raise ValueError("Expected a JSON object")
+        msg = "Expected a JSON object"
+        raise ValueError(msg)
     return value

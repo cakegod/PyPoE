@@ -6,13 +6,14 @@ import asyncio
 import shlex
 from dataclasses import replace
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
+from typing_extensions import override
 
 from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
@@ -54,6 +55,7 @@ def settings_rows() -> list[tuple[str, str, str]]:
     return [*PREFERENCES, *ACTIONS]
 
 
+@final
 class Manage(ModalScreen[None]):
     app: Shell
     BINDINGS = [
@@ -92,6 +94,7 @@ class Manage(ModalScreen[None]):
         self.saved = False
         self.save_error = ""
 
+    @override
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(
             "Settings" if self.settings else "Game data", "settings" if self.settings else "data"
@@ -140,7 +143,7 @@ class Manage(ModalScreen[None]):
         return changed
 
     def update_account(self) -> None:
-        self.actions.replace_option_prompt("account", self.setting_label("account"))
+        _ = self.actions.replace_option_prompt("account", self.setting_label("account"))
 
     def setting_value(self, key: str) -> str:
         reader = self.session.reader
@@ -172,7 +175,7 @@ class Manage(ModalScreen[None]):
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
         self.save_error = ""
-        self.remove_class("confirming")
+        _ = self.remove_class("confirming")
         self.mode = "menu"
         self.summary.scroll_home(animate=False)
         self.confirmation.display = False
@@ -253,16 +256,16 @@ class Manage(ModalScreen[None]):
                         command_option("specific", "Download specific build…", "download"),
                     ]
                 )
-            self.call_after_refresh(self.update_source_keys)
+            _ = self.call_after_refresh(self.update_source_keys)
         self.info.update(plain_text(info))
-        self.actions.set_options(options)
+        _ = self.actions.set_options(options)
         self.actions.restore(selected or None)
-        self.actions.focus()
+        _ = self.actions.focus()
         self.update_row_actions()
         self.message.show(plain_text(message), kind)
 
     def on_resize(self) -> None:
-        self.call_after_refresh(self.update_source_keys)
+        _ = self.call_after_refresh(self.update_source_keys)
 
     def on_descendant_focus(self) -> None:
         self.update_source_keys()
@@ -272,7 +275,7 @@ class Manage(ModalScreen[None]):
             return
         self.summary.can_focus = bool(self.summary.max_scroll_y)
         if self.summary.has_focus and not self.summary.can_focus:
-            self.actions.focus()
+            _ = self.actions.focus()
         if self.summary.has_focus:
             move = "↑↓ Scroll  Tab Actions"
         else:
@@ -313,7 +316,7 @@ class Manage(ModalScreen[None]):
         self.summary.can_focus = False
         self.field.border_title = hint
         self.field.display = True
-        self.field.focus()
+        _ = self.field.focus()
         self.message.show("")
         self.row_actions.update("")
         verb = {
@@ -347,14 +350,14 @@ class Manage(ModalScreen[None]):
                 if action == "reference":
                     from PyPoE.tui.reference import CLIReference
 
-                    self.app.push_screen(CLIReference())
+                    _ = self.app.push_screen(CLIReference())
                 elif action == "account":
                     self.open_account()
                 elif action in PREFERENCE_KEYS:
                     self.open_choice(action)
             elif action.startswith("cache"):
                 self.session.select(str(self.roots[event.option_index]))
-                self.dismiss()
+                _ = self.dismiss()
             elif action == "switch":
                 self.session.discover(3 - source.game)
                 warning = self.session.warning
@@ -364,7 +367,7 @@ class Manage(ModalScreen[None]):
             elif action == "verify":
                 self.verify(())
             elif action == "latest":
-                self.app.push_screen(
+                _ = self.app.push_screen(
                     Confirm(
                         "Check latest build?",
                         f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
@@ -384,7 +387,7 @@ class Manage(ModalScreen[None]):
             self.refresh_menu(str(exc), "error")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+        _ = event.stop()
         if not self.is_active or not self.field.has_focus:
             return
         try:
@@ -392,14 +395,14 @@ class Manage(ModalScreen[None]):
             if self.mode == "folder":
                 self.session.select(value)
                 if self.session.source.build:
-                    self.dismiss()
+                    _ = self.dismiss()
                 else:
                     self.refresh_menu(
                         "Folder selected. Build unknown.", "warning", selected="identify"
                     )
             elif self.mode == "identify":
                 self.session.select(str(self.session.source.directory()), PatchVersion(value).value)
-                self.dismiss()
+                _ = self.dismiss()
             elif self.mode == "specific":
                 self.confirm(PatchVersion(value).value)
             elif self.mode == "tables":
@@ -424,14 +427,14 @@ class Manage(ModalScreen[None]):
             game=source.game, patch=root.name, cache_dir=root.parent, tables=tables
         ).argv
         self.busy("Checking against the local manifest…")
-        self.run_worker(
+        _ = self.run_worker(
             self.run_build(argv, retry_tables=self.field.value if tables else ""), group="check"
         )
 
     def check_latest(self, approved: bool | None) -> None:
         if approved and self.is_active and not self.session.offline:
             self.busy("Looking up the live build…")
-            self.run_worker(self.latest, group="check")
+            _ = self.run_worker(self.latest, group="check")
 
     async def latest(self) -> None:
         from PyPoE.game.source.fetch import FetchGame, latest_build
@@ -458,7 +461,7 @@ class Manage(ModalScreen[None]):
                 f"Missing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
             )
         )
-        self.add_class("confirming")
+        _ = self.add_class("confirming")
         self.summary.can_focus = False
         self.confirmation.display = True
         self.confirmation.offer("Download build")
@@ -472,7 +475,7 @@ class Manage(ModalScreen[None]):
             return
         self.mode = "download"
         self.confirmation.display = False
-        self.remove_class("confirming")
+        _ = self.remove_class("confirming")
         self.info.update(
             f"PoE {self.session.source.game} · Installing {self.pending}\nDownload missing files and verify integrity"
         )
@@ -518,7 +521,7 @@ class Manage(ModalScreen[None]):
             self.prompt("tables", "Comma-separated table names", retry_tables)
         else:
             self.refresh_menu(title, "success" if success else "error")
-        self.app.push_screen(
+        _ = self.app.push_screen(
             Readout(
                 title,
                 plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))),
@@ -556,7 +559,7 @@ class Manage(ModalScreen[None]):
             (value, label + (" · Current" if value == current else ""), "")
             for value, label in options
         ]
-        self.app.push_screen(
+        _ = self.app.push_screen(
             ActionMenu(self.labels[key], rows, kind=key, initial=current),
             partial(self.set_choice, key),
         )
@@ -583,7 +586,7 @@ class Manage(ModalScreen[None]):
         if self.session.offline:
             self.message.show("Wiki account setup is unavailable offline.", "warning")
             return
-        self.app.push_screen(ReaderSetup(), self.account_changed)
+        _ = self.app.push_screen(ReaderSetup(), self.account_changed)
 
     def account_changed(self, changed: bool | None) -> None:
         if changed:
@@ -606,7 +609,7 @@ class Manage(ModalScreen[None]):
             try:
                 self.session.persist(only=self.edited_settings())
                 self.saved = True
-                self.dismiss()
+                _ = self.dismiss()
             except (ValueError, RuntimeError, OSError) as exc:
                 self.save_error = plain_text(str(exc))
                 self.message.show("Save failed. Your changes are still here.", "error")
@@ -624,8 +627,8 @@ class Manage(ModalScreen[None]):
                     self.original_settings["artwork_bundles"] == "download"
                 )
                 self.app.theme = self.session.theme
-            self.dismiss()
+            _ = self.dismiss()
         elif self.mode != "download":
-            self.workers.cancel_group(self, "check")
+            _ = self.workers.cancel_group(self, "check")
             previous = self.actions.highlighted_option
             self.refresh_menu(selected=previous.id if previous and previous.id else "")

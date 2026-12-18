@@ -52,6 +52,8 @@ class SearchArgs(Protocol):
 
 
 class GenerateArgs(Protocol):
+    game: int
+    output: str
     source: str | None
     upstream: bool
 
@@ -239,4 +241,11 @@ def _generate(args: GenerateArgs) -> None:
     if not args.upstream and not args.source:
         msg = "Give a local JSON file, an HTTP(S) URL, or --upstream."
         raise UsageError(msg)
-    import_schema.generate(args)
+    import_schema.generate(
+        argparse.Namespace(
+            source=args.source,
+            upstream=args.upstream,
+            output=args.output,
+            game=args.game,
+        )
+    )

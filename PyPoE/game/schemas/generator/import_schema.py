@@ -1,6 +1,7 @@
 """Generate a PyPoE schema module from poe-tool-dev/dat-schema JSON."""
 
 import re
+import string
 import urllib.request
 from argparse import ArgumentParser, Namespace
 from collections import Counter
@@ -88,16 +89,19 @@ def add_arguments(parser: ArgumentParser) -> None:
 def generate(args: Namespace) -> None:
     target = Path(args.output).expanduser()
     if target != Path("-") and target.is_dir():
-        raise ValueError(f"Expected an output file, found a directory: {target}")
+        msg = f"Expected an output file, found a directory: {target}"
+        raise ValueError(msg)
     origin = args.source or SCHEMA_URL
     if (
         "://" not in origin
         and target != Path("-")
         and Path(origin).expanduser().resolve() == target.resolve()
     ):
-        raise ValueError("Choose an output file separate from the schema source.")
+        msg = "Choose an output file separate from the schema source."
+        raise ValueError(msg)
     if "://" in origin and target != Path("-") and (target.exists() or target.is_symlink()):
-        raise ValueError(f"{target} already exists. Choose a new file before downloading.")
+        msg = f"{target} already exists. Choose a new file before downloading."
+        raise ValueError(msg)
     data = _read_schema(origin)
     text = _module(
         f"specification = Specification({args.game}, {_literal(_tables(data, args.game))})"
@@ -128,8 +132,9 @@ def _read_schema(source: str) -> tuple[_Table, ...]:
         text = Path(source).expanduser().read_text(encoding="utf-8")
     else:
         if urlsplit(source).scheme not in {"http", "https"}:
-            raise ValueError("Schema URL must use HTTP or HTTPS; pass local paths directly")
-        with urllib.request.urlopen(source, timeout=60) as response:  # noqa: S310 - Scheme validated above.
+            msg = "Schema URL must use HTTP or HTTPS; pass local paths directly"
+            raise ValueError(msg)
+        with urllib.request.urlopen(source, timeout=60) as response:  # ruff: ignore[suspicious-url-open-usage] - Scheme validated above.
             text = response.read().decode()
     return msgspec.convert(strict_json.loads(text), type=_Schema).tables
 
@@ -159,7 +164,8 @@ class _Column(msgspec.Struct, frozen=True):
 
     def __post_init__(self) -> None:
         if self.type != "array" and self.type not in _TYPE_MAP:
-            raise ValueError(f"unknown column type {self.type!r}")
+            msg = f"unknown column type {self.type!r}"
+            raise ValueError(msg)
 
     @property
     def prefix(self) -> str:
@@ -199,16 +205,16 @@ def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
         try:
             columns.append(msgspec.convert(item, type=_Column))
         except msgspec.ValidationError as exc:
-            raise ValueError(f"{table} column {i}: {exc}") from exc
+            msg = f"{table} column {i}: {exc}"
+            raise ValueError(msg) from exc
     # Reserve interval endpoints too, even when authored names occur later.
     owners: dict[str, int] = {}
     for index, col in enumerate(columns, 1):
         if col.name:
             for field in _expand(col.name, col.interval):
                 if field in owners:
-                    raise ValueError(
-                        f"{table}: columns {owners[field]} and {index} both define {field!r}."
-                    )
+                    msg = f"{table}: columns {owners[field]} and {index} both define {field!r}."
+                    raise ValueError(msg)
                 owners[field] = index
 
     counts: Counter[str] = Counter()
@@ -237,7 +243,8 @@ def _tables(data: tuple[_Table, ...], game: Game) -> dict[str, _Layout]:
         stem = table.name
         name = f"{stem}.dat"
         if name in candidate:
-            raise ValueError(f"{name}: duplicate table definition for game {game}.")
+            msg = f"{name}: duplicate table definition for game {game}."
+            raise ValueError(msg)
         columns = _physical(name, table.columns)
         virtual = _virtual_fields(stem, {c.name for c in columns if c.name}, schema)
         candidate[name] = TableSpec(columns, tuple(virtual.values()))
@@ -454,7 +461,7 @@ def bundled_modules(source: str | None = None) -> dict[str, str]:
 
 
 def _common_aliases(name: str) -> Iterator[str]:
-    base = name.rstrip("0123456789")
+    base = name.rstrip(string.digits)
     number = name[len(base) :]
     for suffix in ("Key", "Keys", "sKey", "sKeys", "esKey", "esKeys", "s"):
         if base.endswith(suffix):

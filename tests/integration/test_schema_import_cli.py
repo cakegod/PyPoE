@@ -11,14 +11,14 @@ from types import ModuleType
 
 import pytest
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, RelationalReader
+from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, RelationalReader
 from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.schemas.generator.import_schema import generate
 
 from ._typing import ExporterCli
 
 
-def _column(name: str, type_: str, **changes: object) -> dict[str, object]:
+def _column(name: str | None, type_: str, **changes: object) -> dict[str, object]:
     return {
         "name": name,
         "type": type_,
@@ -38,7 +38,7 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
     tmp_path: Path, sequel: int, suffix: str, width: str
 ) -> None:
     source = tmp_path / "schema.json"
-    source.write_text(
+    _ = source.write_text(
         json.dumps(
             {
                 "tables": [
@@ -85,14 +85,18 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
 
     folder = tmp_path / ("Data/Balance" if sequel == 2 else "Data")
     folder.mkdir(parents=True)
-    (folder / f"AtlasNode{suffix}").write_bytes(
+    _ = (folder / f"AtlasNode{suffix}").write_bytes(
         struct.pack(f"<I{width}{width}ii", 1, 0, 0, 2, 8) + DAT_FILE_MAGIC_NUMBER
     )
-    (folder / f"WorldAreas{suffix}").write_bytes(struct.pack("<Ii", 1, 42) + DAT_FILE_MAGIC_NUMBER)
+    _ = (folder / f"WorldAreas{suffix}").write_bytes(
+        struct.pack("<Ii", 1, 42) + DAT_FILE_MAGIC_NUMBER
+    )
     reader = RelationalReader(path_or_file_system=str(tmp_path), specification=spec)
     row = reader["AtlasNode.dat"][0]
-    assert row["Area1"]["Value"] == 42
-    assert row["WorldAreasKey"] is row["Area1"]
+    area = row["Area1"]
+    assert isinstance(area, DatRecord)
+    assert area["Value"] == 42
+    assert row["WorldAreasKey"] is area
     assert row["WeightMin"] == 2
     assert row["WeightMax"] == 8
 
@@ -110,7 +114,7 @@ def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_ta
         _column(None, "bool"),
     ]
     tables = [{"name": name, "validFor": 3, "columns": columns} for name in ("Z", "A")]
-    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    _ = source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
     generate(Namespace(source=str(source), output=output, game=1))
 
     spec = load(path=output)
@@ -132,17 +136,17 @@ def test_regenerated_schema_ignores_stale_timestamp_bytecode(
 ) -> None:
     source, output = tmp_path / "schema.json", tmp_path / "candidate.py"
 
-    def regenerate(hash_type, offset_type):
+    def regenerate(hash_type: str, offset_type: str) -> None:
         columns = [_column("Hash", hash_type), _column("Offset", offset_type)]
         table = {"name": "Sample", "validFor": 2, "columns": columns}
-        source.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
+        _ = source.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
         result = exporter_cli("schema", "generate", source, "--game", "2", "-o", output)
         assert result.returncode == 0, result.stderr
 
     regenerate("i32", "u32")
     stamp = output.stat()
     # Model two same-size generations in one second, even when Python runs with -B.
-    py_compile.compile(
+    _ = py_compile.compile(
         str(output), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP
     )
     output.unlink()  # A fresh export refuses to replace an existing file.
@@ -173,7 +177,7 @@ def test_schema_reserves_authored_names_without_moving_anonymous_fields(
         {"name": "Sample", "validFor": 1, "columns": [_column("Other", "u32")]},
         {"name": "Sample", "validFor": 2, "columns": columns},
     ]
-    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    _ = source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
     result = exporter_cli("schema", "generate", source, "--game", "2", "-o", output)
     assert result.returncode == 0, result.stderr
 
@@ -214,8 +218,8 @@ def test_schema_rejects_ambiguous_names_before_output(
 ) -> None:
     source, output = tmp_path / "schema.json", tmp_path / "candidate.py"
     tables = [{"name": "Sample", "validFor": 3, "columns": columns} for columns in layouts]
-    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
-    output.write_bytes(b"previous candidate")
+    _ = source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    _ = output.write_bytes(b"previous candidate")
     for destination in (output, "-"):
         result = exporter_cli(
             "--quiet", "schema", "generate", source, "--game", "2", "-o", destination
@@ -237,7 +241,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(
         {"name": name, "validFor": game, "columns": [_column(key, "i32") for key in keys]}
         for name, game, keys in [("Both", 3, "AB"), ("Local", 1, "AB"), ("Local", 2, "BA")]
     ]
-    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    _ = source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
     modules = bundled_modules(str(source))
     assert "Both.dat" in modules["shared.py"]
     assert "Local.dat" not in modules["shared.py"]
@@ -250,7 +254,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(
     shared = ModuleType("PyPoE.game.schemas.shared")
     monkeypatch.setitem(sys.modules, shared.__name__, shared)
     for name, source_text in modules.items():
-        (tmp_path / name).write_text(source_text, encoding="utf-8")
+        _ = (tmp_path / name).write_text(source_text, encoding="utf-8")
     vars(shared).update(runpy.run_path(str(tmp_path / "shared.py")))
     candidate = runpy.run_path(str(tmp_path / "poe2.py"))
     assert list(candidate["specification"]) == ["Both.dat", "Local.dat"]
@@ -282,7 +286,7 @@ def test_invalid_column_never_writes_a_candidate(
     source, output = tmp_path / "input.json", tmp_path / "candidate.py"
     column = _column("Power", "i32") | updates
     table = {"name": "Sample", "validFor": 1, "columns": [column]}
-    source.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
+    _ = source.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
     result = exporter_cli("schema", "generate", source, "--game", "1", "-o", output)
     assert result.returncode == 1
     assert "Sample.dat" in result.stderr
@@ -294,7 +298,7 @@ def test_invalid_column_never_writes_a_candidate(
 
 def test_duplicate_json_keys_cannot_silently_change_a_table_mask(tmp_path: Path) -> None:
     source = tmp_path / "schema.json"
-    source.write_text(
+    _ = source.write_text(
         '{"tables":[{"name":"Sample","columns":[],"validFor":1,"validFor":2}]}', encoding="utf-8"
     )
     with pytest.raises(ValueError, match="validFor"):
@@ -310,7 +314,7 @@ def test_foreign_key_must_exist_in_the_selected_game_before_output(
         {"name": "Both", "validFor": 3, "columns": [link]},
         {"name": "OnlyTwo", "validFor": 2, "columns": [_column("Id", "i32")]},
     ]
-    source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+    _ = source.write_text(json.dumps({"tables": tables}), encoding="utf-8")
     result = exporter_cli("schema", "generate", source, "--game", "1", "-o", output)
     assert result.returncode == 1
     assert "Both.dat" in result.stderr
@@ -334,7 +338,9 @@ def test_invalid_game_mask_cannot_select_or_hide_a_layout(
     tmp_path: Path, exporter_cli: ExporterCli, mask: object
 ) -> None:
     source, output = tmp_path / "schema.json", tmp_path / "candidate.py"
-    source.write_text(json.dumps({"tables": [{"name": "Sample", "validFor": mask, "columns": []}]}))
+    _ = source.write_text(
+        json.dumps({"tables": [{"name": "Sample", "validFor": mask, "columns": []}]})
+    )
     result = exporter_cli("schema", "generate", source, "--game", "2", "-o", output)
     assert result.returncode == 1
     assert "validFor" in result.stderr

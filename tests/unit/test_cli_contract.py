@@ -2,7 +2,9 @@
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -29,6 +31,7 @@ from PyPoE.cli.contract import (
 )
 from PyPoE.cli.frontend import _parser, main_cli
 from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS
+from tests.conftest import CliResult
 
 _SOURCE = "--data-dir --patch"
 _OUTPUT = "-o/--output --output-dir"
@@ -151,7 +154,9 @@ def test_cutover_accounts_for_every_runnable_route_and_local_argument() -> None:
         ("wiki publish", "--batch-size", range(1, 51), 25),
     ],
 )
-def test_choice_and_default_contract(route, flag, choices, default) -> None:
+def test_choice_and_default_contract(
+    route: str, flag: str, choices: object, default: object
+) -> None:
     parser = _parser()
     for word in route.split():
         parser = parser.children[word]
@@ -163,21 +168,21 @@ def test_choice_and_default_contract(route, flag, choices, default) -> None:
 
 @pytest.mark.parametrize(("resource", "flag"), [("item", "--class"), ("map", "--series")])
 def test_localized_export_links_and_exclusive_name_or_id(
-    resource, flag, capsys: pytest.CaptureFixture[str]
+    resource: str, flag: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     parser = _parser()
     route = [resource, "export"]
     assert parser.parse_args(route).english_file_link
     assert not parser.parse_args([*route, "--no-english-file-links"]).english_file_link
     with pytest.raises(SystemExit) as exc:
-        parser.parse_args([*route, flag, "A", f"{flag}-id=B"])
+        _ = parser.parse_args([*route, flag, "A", f"{flag}-id=B"])
     assert exc.value.code == 2
     assert f"argument {flag}-id: not allowed with argument {flag}" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("route", _ROUTES)
 def test_both_help_entry_points_show_the_same_command(
-    route, capsys: pytest.CaptureFixture[str]
+    route: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main_cli(["help", *route.split()]) == 0
     direct = capsys.readouterr()
@@ -190,7 +195,7 @@ def test_both_help_entry_points_show_the_same_command(
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, game) -> None:
+def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, game: int) -> None:
     parser = _parser()
     for topic, resource in RESOURCES.items():
         formats = bulk_formats(topic, game)
@@ -260,8 +265,8 @@ def test_bulk_export_uses_exact_local_files(
         {"output_dir": ""},
     ],
 )
-def test_bulk_export_refuses_invalid_sources_or_destinations(options) -> None:
-    defaults = {
+def test_bulk_export_refuses_invalid_sources_or_destinations(options: dict[str, object]) -> None:
+    defaults: dict[str, object] = {
         "topic": "gem",
         "game": 2,
         "patch": "1.2",
@@ -349,8 +354,10 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
         {"drafts": (Path("article"),)},
     ],
 )
-def test_release_preview_rejects_an_unsafe_or_incomplete_request(options) -> None:
-    defaults = {
+def test_release_preview_rejects_an_unsafe_or_incomplete_request(
+    options: dict[str, object],
+) -> None:
+    defaults: dict[str, object] = {
         "topic": "gem",
         "patch": "1.2",
         "data_dir": "client",
@@ -417,7 +424,7 @@ def test_export_distinguishes_snapshot_output_and_literal_name() -> None:
 
 
 @pytest.mark.parametrize("name", ["", " ", "\t"])
-def test_empty_exact_name_cannot_widen_to_all(name) -> None:
+def test_empty_exact_name_cannot_widen_to_all(name: str) -> None:
     with pytest.raises(ValueError, match="one unique name"):
         unique_export(name)
 
@@ -431,9 +438,9 @@ def test_invalid_arguments_fail_before_launch() -> None:
 
 @pytest.mark.parametrize("flag", ["--domain", "--generation-type", "--game-mode"])
 @pytest.mark.parametrize("value", ["", "   "])
-def test_blank_mod_filters_are_rejected(flag, value) -> None:
+def test_blank_mod_filters_are_rejected(flag: str, value: str) -> None:
     with pytest.raises(SystemExit) as exc:
-        _parser().parse_args(["mod", "export", "--all", flag, value])
+        _ = _parser().parse_args(["mod", "export", "--all", flag, value])
     assert exc.value.code == 2
 
 
@@ -446,7 +453,7 @@ def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 def test_existing_destinations_fail_before_export_work(
-    tmp_path: Path, exporter_cli: object, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from argparse import Namespace
 
@@ -460,7 +467,7 @@ def test_existing_destinations_fail_before_export_work(
     assert result.returncode == 1
     assert "already exists" in result.stderr
 
-    def no_data(*args, **kwargs):
+    def no_data(*args: object, **kwargs: object) -> NoReturn:
         raise AssertionError("game data read before destination check")
 
     monkeypatch.setattr(gem_audit, "gem_source", no_data)
@@ -492,7 +499,7 @@ def test_existing_destinations_fail_before_export_work(
     )
     table.target = table.output
     with pytest.raises(DatExportError, match="already exists"):
-        tables.export_json(table)
+        _ = tables.export_json(table)
     # Page exports still validate selected records and translations before a
     # destination conflict so semantic errors win; they never overwrite it.
     snapshot = tmp_path / "uniques.json"
@@ -594,14 +601,14 @@ def test_build_verification_freezes_the_callers_parent_and_filters(
     ],
 )
 def test_build_verification_never_defaults_missing_or_invalid_fields(
-    game, patch, cache_dir, tables, message
+    game: object, patch: str | None, cache_dir: str, tables: object, message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
         build_verify(game=game, patch=patch, cache_dir=cache_dir, tables=tables)
 
 
 def test_unresolvable_cache_parent_is_a_form_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    def no_home(_):
+    def no_home(_: str) -> str:
         raise RuntimeError("could not find home directory")
 
     monkeypatch.setattr(Path, "expanduser", no_home)
@@ -610,7 +617,7 @@ def test_unresolvable_cache_parent_is_a_form_error(monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.parametrize("char", ["\r", "\n", "\x1b", "\u202e", "\u200b", "\u2009"])
-def test_local_literals_still_reject_controls_and_other_hidden_spaces(char) -> None:
+def test_local_literals_still_reject_controls_and_other_hidden_spaces(char: str) -> None:
     with pytest.raises(ValueError, match="control"):
         gem_find(f"Gemme\u00a0{char}brute", data_dir=".", language="French")
     with pytest.raises(ValueError, match="control"):
@@ -685,7 +692,7 @@ def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
     ],
 )
 def test_invalid_local_reads_never_choose_defaults(
-    data_dir, language, patch, query, message
+    data_dir: str, language: str, patch: str | None, query: str, message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
         item_find(query, data_dir=data_dir, language=language, patch=patch)
@@ -702,7 +709,9 @@ def test_invalid_local_reads_never_choose_defaults(
         (None, "Metadata/"),
     ],
 )
-def test_local_drafts_and_inspection_require_one_typed_selector(name, gem_id) -> None:
+def test_local_drafts_and_inspection_require_one_typed_selector(
+    name: str | None, gem_id: str | None
+) -> None:
     with pytest.raises(ValueError, match="--id"):
         gem_inspect(name, gem_id=gem_id, data_dir=".", language="English")
     with pytest.raises(ValueError, match="--id"):
@@ -735,7 +744,7 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
 
 
 @pytest.mark.parametrize("effect", ["", "  ", "Effect\nID"])
-def test_invalid_effect_cannot_expand_a_gem_draft(effect) -> None:
+def test_invalid_effect_cannot_expand_a_gem_draft(effect: str) -> None:
     with pytest.raises(ValueError, match="granted-effect"):
         gem_export("Spark", effect=effect, data_dir=".", language="English")
 
@@ -792,7 +801,9 @@ def test_table_requests_keep_names_and_sources_literal() -> None:
         ("mastery", {}),
     ],
 )
-def test_poe1_preview_and_publish_share_the_site_directory(tmp_path: Path, topic, options) -> None:
+def test_poe1_preview_and_publish_share_the_site_directory(
+    tmp_path: Path, topic: str, options: dict[str, object]
+) -> None:
     job = release_preview(
         topic,
         patch="3.30.0.9.2",

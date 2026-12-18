@@ -1,5 +1,7 @@
 """PoE 1 item selection and naming exceptions, relative to Metadata/Items/."""
 
+from collections.abc import Iterator
+
 from PyPoE.wiki.item_rules import LEGACY_ITEMS, ItemRule, family, item_rules
 
 # Items that own the unqualified title even when other items share their name.
@@ -67,7 +69,7 @@ _TITLES = {
 }
 
 
-def _map_quest_items(prefix: str):
+def _map_quest_items(prefix: str) -> Iterator[str]:
     for tier, count in enumerate((1, 1, 1, 1, 1, 1, 1, 2, 3, 3), 1):
         yield from family(f"QuestItems/{prefix}{tier}_", range(1, count + 1))
 

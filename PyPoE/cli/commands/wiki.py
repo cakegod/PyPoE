@@ -22,7 +22,6 @@ from PyPoE.cli.arguments import (
     nonblank_path,
 )
 from PyPoE.cli.commands.data import add_game, add_patch_option
-from PyPoE.cli.contract import COMPARISON_FLAGS, COMPARISON_LISTS
 from PyPoE.export.catalog import comparisons
 from PyPoE.game.source.builds import DEFAULT_CACHE_POE2, PatchVersion
 from PyPoE.support.bot_login import BotLogin

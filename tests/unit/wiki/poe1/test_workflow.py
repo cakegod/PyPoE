@@ -1,10 +1,15 @@
 """Exercise publication against changing revisions without sending network requests."""
 
+from __future__ import annotations
+
 import json
 import shlex
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from hashlib import sha1
 from io import BytesIO
+from pathlib import Path
+from typing import Protocol
 from unittest.mock import Mock
 
 import pytest
@@ -16,22 +21,36 @@ from PyPoE.export.catalog import SCOPES, Scope
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.inventory import Inventory
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.identity import Language
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.wiki import workflow
 from PyPoE.wiki.api import Snapshot, WikiRefusal
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.release import Comparison
-from PyPoE.wiki.release.approval import approve
+from PyPoE.wiki.release.approval import Approval, approve
 from PyPoE.wiki.release.review import Review
-from PyPoE.wiki.sites import POE1, POE2
+from PyPoE.wiki.sites import POE1, POE2, Site
 from PyPoE.wiki.snapshot import SnapshotWiki
 
 BUILD = PatchVersion("3.30.0.9.2")
 
 
-def modifier(name):
+class _Unset:
+    """Distinguish an omitted compare option from an explicit None."""
+
+
+_UNSET = _Unset()
+
+
+class _TestTables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+    def __setitem__(self, key: str, value: object) -> None: ...
+
+
+def modifier(name: str) -> Draft:
     return Draft(
         "mods",
         "Modifier:" + name,
@@ -48,9 +67,32 @@ OLD = Snapshot(A.title, 1, 7, "Lead\n{{Mod|id=A|domain=1|required_level=1}}\nMan
 class Wiki:
     """Provide deterministic MediaWiki responses, including an independently delayed Cargo."""
 
-    title_limit, list_limit = 50, 500
+    title_limit: int = 50
+    list_limit: int = 500
 
-    def __init__(self, root):
+    pages: dict[str, Snapshot]
+    site: Site
+    request_stats: dict[str, int]
+    client: Path
+    index: Path
+    request: Comparison
+    directory: Path
+    drafts: list[Draft]
+    started: list[str]
+    saved: list[str]
+    previews: list[str]
+    rendered: list[str]
+    pending: set[str]
+    failure: str | None
+    login_reader: Mock
+    enable_edits: Mock
+    build: Mock
+    linked_images: Mock
+    file_states: Callable[..., Mapping[str, str | None]]
+    image_for_sha1: Callable[[str], str | None]
+    upload_png: Mock
+
+    def __init__(self, root: Path) -> None:
         self.pages = {OLD.title: OLD}
         self.site = POE1
         self.request_stats = {}
@@ -77,7 +119,19 @@ class Wiki:
         self.enable_edits = Mock()
         self.build = Mock(side_effect=self.inventory)
 
-    def inventory(self, context, topics, output, digest, debug, *, targets, series_id, modules):
+    def inventory(
+        self,
+        context: DataContext,
+        topics: set[str],
+        output: object,
+        digest: str,
+        debug: bool,
+        *,
+        targets: Mapping[str, set[str]] | None = None,
+        series_id: str | None = None,
+        modules: tuple[str, ...] = (),
+    ) -> Inventory:
+        del output, digest, debug, series_id, modules
         assert context.game == 1
         assert context.patch == BUILD
         result = Inventory()
@@ -86,25 +140,75 @@ class Wiki:
                 result.pages[d.topic].append(d)
         return result
 
-    def compare(self, **options):
-        request = replace(self.request, **options)
+    def compare(
+        self,
+        *,
+        topics: tuple[str, ...] | _Unset = _UNSET,
+        modules: tuple[str, ...] | _Unset = _UNSET,
+        series_id: str | _Unset | None = _UNSET,
+        patch: PatchVersion | _Unset | None = _UNSET,
+        data_dir: str | _Unset | None = _UNSET,
+        cache: Path | _Unset | None = _UNSET,
+        run_id: str | _Unset | None = _UNSET,
+        marks: Path | _Unset | None = _UNSET,
+        marks_digest: str | _Unset | None = _UNSET,
+    ) -> Review:
+        request = replace(
+            self.request,
+            topics=self.request.topics if isinstance(topics, _Unset) else topics,
+            modules=self.request.modules if isinstance(modules, _Unset) else modules,
+            series_id=self.request.series_id if isinstance(series_id, _Unset) else series_id,
+            patch=self.request.patch if isinstance(patch, _Unset) else patch,
+            data_dir=self.request.data_dir if isinstance(data_dir, _Unset) else data_dir,
+            cache=self.request.cache if isinstance(cache, _Unset) else cache,
+            run_id=self.request.run_id if isinstance(run_id, _Unset) else run_id,
+            marks=self.request.marks if isinstance(marks, _Unset) else marks,
+            marks_digest=self.request.marks_digest
+            if isinstance(marks_digest, _Unset)
+            else marks_digest,
+        )
         assert request.run_id
         assert workflow.compare(request) == 0
         return Review.read(self.directory / request.run_id)
 
-    def publish(self, approval, run_id="publish", **options):
-        def login(site):
+    def publish(
+        self,
+        approval: Approval,
+        run_id: str = "publish",
+        *,
+        limit: int | None = None,
+        batch_size: int = 25,
+    ) -> int:
+        def login(site: Site) -> tuple[str, str]:
             assert site == POE1
             return "publisher", "test-token"
 
-        return workflow.publish(approval.path, approval.digest, login, run_id=run_id, **options)
+        return workflow.publish(
+            approval.path,
+            approval.digest,
+            login,
+            run_id=run_id,
+            limit=limit,
+            batch_size=batch_size,
+        )
 
-    def snapshots(self, titles, *, script_errors=None):
+    def snapshots(
+        self, titles: Sequence[str], *, script_errors: set[str] | None = None
+    ) -> dict[str, Snapshot | None]:
+        del script_errors
         return SnapshotWiki(
             self.pages.values(), site=self.site, complete=self.site.namespaces
         ).snapshots(titles)
 
-    def save(self, base, text, build, *, summary, bot):
+    def save(
+        self,
+        base: Snapshot,
+        text: str,
+        build: str,
+        *,
+        summary: str,
+        bot: bool,
+    ) -> int:
         assert self.enable_edits.called
         assert bot
         assert build == BUILD.value
@@ -114,9 +218,11 @@ class Wiki:
         assert attempt["revision"] == base.revision
         self.started.append(base.title)
         if self.failure == "before":
-            raise ValueError("connection lost")
+            msg = "connection lost"
+            raise ValueError(msg)
         if self.failure == "conflict":
-            raise WikiRefusal("editconflict", "changed")
+            msg = "editconflict"
+            raise WikiRefusal(msg, "changed")
         if base.missing:
             assert base.title not in self.pages
         else:
@@ -127,10 +233,11 @@ class Wiki:
         )
         self.saved.append(base.title)
         if self.failure == "after":
-            raise ValueError("connection lost")
+            msg = "connection lost"
+            raise ValueError(msg)
         return revision
 
-    def _request(self, method, **params):
+    def _request(self, method: str, **params: object) -> dict[str, object]:
         if params["action"] == "parse":
             assert method == "POST"
             result = {"categories": [], "parsewarnings": [], "text": "<p>OK</p>"}
@@ -180,11 +287,11 @@ class Wiki:
 
 
 @pytest.fixture
-def wiki(tmp_path, monkeypatch):
+def wiki(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Wiki:
     wiki = Wiki(tmp_path)
 
     class FakeAPI:
-        def __new__(cls, game):
+        def __new__(cls, game: int) -> Wiki:
             assert game == 1
             return wiki
 
@@ -193,20 +300,22 @@ def wiki(tmp_path, monkeypatch):
     return wiki
 
 
-def test_direct_comparison_resolves_an_explicit_client_before_game_defaults(wiki, tmp_path):
+def test_direct_comparison_resolves_an_explicit_client_before_game_defaults(
+    wiki: Wiki, tmp_path: Path
+) -> None:
     folder = wiki.client.rename(tmp_path / BUILD.value)
     preview = wiki.compare(patch=None, data_dir=str(folder))
     assert preview.report["build"] == BUILD.value
     assert preview.completed
 
 
-def test_explicit_wiki_cache_path_is_not_relocated(wiki, tmp_path):
+def test_explicit_wiki_cache_path_is_not_relocated(wiki: Wiki, tmp_path: Path) -> None:
     cache = tmp_path / "custom" / "revisions.sqlite3"
     preview = wiki.compare(cache=cache, run_id="cache-path")
     assert preview.report["cache_file"] == str(cache.absolute())
 
 
-def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
+def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki: Wiki) -> None:
     review = wiki.compare()
     assert len(review.changes) == 2
     assert not wiki.login_reader.called
@@ -234,7 +343,9 @@ def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
 
 
 @pytest.mark.parametrize("key", ["game", "site", "build", "reviewed"])
-def test_verify_rejects_mismatched_publication_before_connecting(wiki, key, monkeypatch):
+def test_verify_rejects_mismatched_publication_before_connecting(
+    wiki: Wiki, key: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
     assert wiki.publish(approval) == 0
@@ -255,7 +366,7 @@ def test_verify_rejects_mismatched_publication_before_connecting(wiki, key, monk
 
 
 @pytest.mark.parametrize("failure", ["before", "after"])
-def test_restart_checks_the_attempt_before_retrying(wiki, failure):
+def test_restart_checks_the_attempt_before_retrying(wiki: Wiki, failure: str) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
     wiki.failure = failure
@@ -274,7 +385,7 @@ def test_restart_checks_the_attempt_before_retrying(wiki, failure):
 @pytest.mark.parametrize(
     "failure", ["missing", "warning", "parser", "revision", "conflict", "cargo"]
 )
-def test_failed_preflight_or_verification_stops_the_next_batch(wiki, failure):
+def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failure: str) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
     if failure == "cargo":
@@ -308,7 +419,7 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki, failure):
 
 
 @pytest.mark.parametrize("stale", ["revision", "content", "build", "site", "digest"])
-def test_stale_approval_blocks_every_write(wiki, stale):
+def test_stale_approval_blocks_every_write(wiki: Wiki, stale: str) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
     if stale == "revision":
@@ -331,7 +442,9 @@ def test_stale_approval_blocks_every_write(wiki, stale):
     assert not wiki.started
 
 
-def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_modules(wiki):
+def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_modules(
+    wiki: Wiki,
+) -> None:
     titles = [
         "Module:Atlas/map series",
         "Module:Atlas/nodes_Necropolis",
@@ -380,14 +493,35 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
     assert any(p.title == module and "maintainer" in p.detail() for p in followup.problems)
 
 
-def test_new_catalogue_scope_replays_without_implying_other_records_were_removed(wiki, monkeypatch):
+def test_new_catalogue_scope_replays_without_implying_other_records_were_removed(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch
+) -> None:
     initial = wiki.compare()
     assert wiki.publish(approve(initial, initial.changes)) == 0
     monkeypatch.setitem(SCOPES, "named", Scope("mod", "named modifiers", "by_name", games=(1,)))
 
-    def named(context, topics, *args, **kwargs):
+    def named(
+        context: DataContext,
+        topics: set[str],
+        output: object,
+        digest: str,
+        debug: bool,
+        *,
+        targets: Mapping[str, set[str]] | None = None,
+        series_id: str | None = None,
+        modules: tuple[str, ...] = (),
+    ) -> Inventory:
         assert topics == {"named"}
-        return wiki.inventory(context, {"mods"}, *args, **kwargs)
+        return wiki.inventory(
+            context,
+            {"mods"},
+            output,
+            digest,
+            debug,
+            targets=targets,
+            series_id=series_id,
+            modules=modules,
+        )
 
     wiki.build.side_effect = named
     wiki.drafts = [replace(A, text=A.text.replace("required_level=3", "required_level=4"))]
@@ -399,7 +533,7 @@ def test_new_catalogue_scope_replays_without_implying_other_records_were_removed
     assert wiki.saved == [A.title, B.title, A.title]
 
 
-def test_limited_batch_resumes_only_the_remaining_creation(wiki):
+def test_limited_batch_resumes_only_the_remaining_creation(wiki: Wiki) -> None:
     review = wiki.compare()
     approval = approve(review, review.changes)
     assert wiki.publish(approval, limit=1) == 0
@@ -410,7 +544,7 @@ def test_limited_batch_resumes_only_the_remaining_creation(wiki):
 
 
 @pytest.fixture
-def images(wiki, monkeypatch):
+def images(wiki: Wiki, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     fs = Mock(spec=CdnFileSystem)
     fs.index = Mock()
     monkeypatch.setattr(
@@ -421,7 +555,7 @@ def images(wiki, monkeypatch):
     wiki.file_states = lambda names, **kwargs: {n: files.get(n) for n in names}
     wiki.image_for_sha1 = lambda digest: next((k for k, v in files.items() if v == digest), None)
 
-    def upload(name, data, build):
+    def upload(name: str, data: bytes, build: str) -> None:
         assert wiki.enable_edits.called
         assert name not in files
         assert build == BUILD.value
@@ -431,9 +565,11 @@ def images(wiki, monkeypatch):
         files[name] = sha1(data, usedforsecurity=False).hexdigest()
         assert files[name] == attempt["sha1"]
         if wiki.failure == "upload":
-            raise ValueError("lost response")
+            msg = "lost response"
+            raise ValueError(msg)
 
-    def dds(path):
+    def dds(path: str) -> bytes:
+        del path
         image = Image.new("RGBA", (120, 110), "red" if wiki.failure == "texture" else "green")
         buffer = BytesIO()
         image.save(buffer, format="DDS")
@@ -445,8 +581,12 @@ def images(wiki, monkeypatch):
 
 
 def test_artwork_preview_reads_the_local_mastery_export(
-    wiki, images, tmp_path, dat_tables, monkeypatch
-):
+    wiki: Wiki,
+    images: dict[str, str],
+    tmp_path: Path,
+    dat_tables: Callable[[Specification], _TestTables],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     data = DataContext(str(tmp_path), Language("English"), BUILD, game=1)
     data.quantifiers = {}
     data.rr = rows = dat_tables(data.specification)
@@ -487,7 +627,9 @@ def test_artwork_preview_reads_the_local_mastery_export(
 
 
 @pytest.mark.parametrize("existing", [False, True])
-def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(wiki, images, existing):
+def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
+    wiki: Wiki, images: dict[str, str], existing: bool
+) -> None:
     draft = Draft(
         "atlas-nodes",
         "Module:Atlas/nodes_Faridun",
@@ -521,7 +663,9 @@ def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(wiki
 
 
 @pytest.mark.parametrize("failure", ["texture", "collision", "removed"])
-def test_changed_module_artwork_holds_the_entire_selection(wiki, images, failure):
+def test_changed_module_artwork_holds_the_entire_selection(
+    wiki: Wiki, images: dict[str, str], failure: str
+) -> None:
     draft = Draft(
         "modules",
         "Module:Mercenaries/skills",
@@ -553,8 +697,14 @@ def test_changed_module_artwork_holds_the_entire_selection(wiki, images, failure
     ],
 )
 async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
-    wiki, tmp_path, monkeypatch, key, options, topic, title
-):
+    wiki: Wiki,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    key: str,
+    options: dict[str, object],
+    topic: str,
+    title: str,
+) -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
@@ -618,8 +768,8 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
 
 @pytest.mark.parametrize("offline", [False, True])
 async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
-    wiki, tmp_path, offline
-):
+    wiki: Wiki, tmp_path: Path, offline: bool
+) -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin, Session, Source
@@ -636,7 +786,7 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     wiki.enable_edits.reset_mock()
     page = wiki.pages[A.title]
 
-    def read(method, **params):
+    def read(method: str, **params: object) -> dict[str, object]:
         if params["action"] != "query":
             return wiki._request(method, **params)
         assert method == "GET"
@@ -701,8 +851,11 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
 
 
 def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
-    wiki, tmp_path, capsys, monkeypatch
-):
+    wiki: Wiki,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     folder = wiki.client.rename(tmp_path / BUILD.value)
     for prefix in ("PYPOE", "PYPOE1"):
         monkeypatch.setenv(prefix + "_BOT_USER", prefix + "@Bot")
@@ -747,7 +900,9 @@ def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
     assert not any(b"-secret" in p.read_bytes() for p in wiki.directory.rglob("*.json*"))
 
 
-def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(monkeypatch, tmp_path):
+def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     args = ["wiki", "compare", "--game", "1", "--topic", "mod", "--live"]
     client = tmp_path / BUILD.value
     (client / "Bundles2").mkdir(parents=True)

@@ -66,7 +66,7 @@ def drafts(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
 def preview(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
     def run(topic: str, *pages, **options):
         snapshot = tmp_path / "saved pages.jsonl"
-        snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
+        _ = snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
         job = release_preview(
             topic, patch=BUILD, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot, **options
         )
@@ -149,7 +149,7 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
         ("atlas_variant", "water"),
         ("passive_skill", "resistance"),
     ):
-        (folder / f"{name}_stat_descriptions.csd").write_text(
+        _ = (folder / f"{name}_stat_descriptions.csd").write_text(
             f'description\n 1 {stat}\n 1\n # "{{0}} {stat}"\n', encoding="utf-16"
         )
     tables["PassiveSkillTrees.dat64"] = []
@@ -356,7 +356,7 @@ def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
         Snapshot("Other", 2, 3, invalid, "now"),
         Snapshot("File:Ring.png", 3, 4, "a" * 1_000_000, "now", namespace=6),
     ]
-    path.write_text("".join(json.dumps(asdict(page)) + "\n" for page in pages))
+    _ = path.write_text("".join(json.dumps(asdict(page)) + "\n" for page in pages))
     with ExitStack() as stack:
         ready = start_snapshot(stack, path, POE2)
         assert ready is not None
@@ -366,6 +366,6 @@ def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
         assert prepared_items.get() == {item: {"name": "Ring"}}
         assert comparison_fields(item)["name"] == "Ring"
         with pytest.raises(ValueError, match="Ambiguous"):
-            comparison_fields(invalid)
+            _ = comparison_fields(invalid)
         assert comparison_fields(item.replace("Ring", "Other"))["name"] == "Other"
     assert prepared_items.get() is None

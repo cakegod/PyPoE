@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Collection
 from contextlib import ExitStack
 from io import BytesIO
 from pathlib import Path
@@ -14,35 +15,50 @@ from PyPoE.cli.frontend import _parser
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki import artwork as assets
 from PyPoE.wiki.api import Snapshot, WikiAPI
+from PyPoE.wiki.release.shared_icons import Upload
 from PyPoE.wiki.sites import POE1, POE2
 
 
 def test_only_publish_accepts_approved_writes() -> None:
     for command in ("upload-assets", "apply", "publish"):
         with pytest.raises(SystemExit):
-            _parser().parse_args(["wiki", command, "review"])
+            _ = _parser().parse_args(["wiki", command, "review"])
 
 
-def publish_files(api, folder, names=None, *, batch_size=25, verified=None):
+def publish_files(
+    api: WikiAPI,
+    folder: Path,
+    names: Collection[str] | None = None,
+    *,
+    batch_size: int = 25,
+    verified: list[str] | None = None,
+) -> None:
     """Build a real file approval before exercising the post-regeneration checks."""
-    from pathlib import Path
     from tempfile import TemporaryDirectory
 
     from PyPoE.wiki.release.approval import approve
     from PyPoE.wiki.release.artwork import ReleaseArtwork
     from PyPoE.wiki.release.log import Change, ReleaseLog
     from PyPoE.wiki.release.review import Review
-    from PyPoE.wiki.release.selection import Upload
     from PyPoE.wiki.release.writer import ReleaseWriter
 
     plan, digest = assets.load_plan(folder)
     api.site = POE2
     api.title_limit = 500
-    api.login_reader.return_value = {"edit", "upload"}
-    changes = []
+    _ = api.login_reader.return_value = {"edit", "upload"}
+    changes: list[Change] = []
     for row in plan["files"]:
-        if row["status"] == "missing" and (names is None or row["name"] in names):
-            upload = Upload(row["name"], row["sha256"], row["sha1"])
+        file_name = row.get("name")
+        sha256 = row.get("sha256")
+        sha1 = row.get("sha1")
+        if (
+            row.get("status") == "missing"
+            and isinstance(file_name, str)
+            and isinstance(sha256, str)
+            and isinstance(sha1, str)
+            and (names is None or file_name in names)
+        ):
+            upload = Upload(file_name, sha256, sha1)
             changes.append(
                 Change(
                     "artwork",
@@ -63,25 +79,32 @@ def publish_files(api, folder, names=None, *, batch_size=25, verified=None):
             )
             for change in changes:
                 assert preview.propose(change)
-            preview.finish(True)
+            _ = preview.finish(True)
         review = Review.read(preview.directory)
         approval = approve(review, review.changes)
         with ReleaseLog(Path(root), DEFAULT_BUILD.value, True, approval=approval.digest) as log:
             writer = ReleaseWriter(
                 api, log, lambda: ("user", "password"), approval=approval, batch_size=batch_size
             )
-            writer.prepare(changes)
+            _ = writer.prepare(changes)
             art = ReleaseArtwork(writer, folder, DEFAULT_BUILD, allow_download=False)
             art.folder, art.digest = folder, digest
             try:
                 art.publish(changes)
             finally:
                 if verified is not None:
-                    verified.extend(
-                        json.loads(row)["title"][5:]
-                        for row in log.history.read_text().splitlines()
-                        if json.loads(row)["status"] == "verified"
-                    )
+                    for line in log.history.read_text().splitlines():
+                        event: object = json.loads(line)
+                        if (
+                            isinstance(event, dict)
+                            and event.get("status") == "verified"
+                            and isinstance(title := event.get("title"), str)
+                        ):
+                            verified.append(title[5:])
+
+
+def _zero_digest(*_: object) -> str:
+    return "0" * 64
 
 
 @pytest.fixture
@@ -92,7 +115,7 @@ def plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     fs.dds.return_value = buf.getvalue()
     monkeypatch.setattr(assets, "CdnFileSystem", Mock(return_value=fs))
     monkeypatch.setattr(assets, "DataContext", Mock())
-    monkeypatch.setattr(assets, "pinned_index_sha256", lambda *_: "0" * 64)
+    monkeypatch.setattr(assets, "pinned_index_sha256", _zero_digest)
     page = Snapshot("Other topic", 2, 123, "[[File:A.png]]", "timestamp")
     api = Mock(spec=WikiAPI, site=POE2)
     api.image_for_sha1.return_value = None
@@ -110,17 +133,32 @@ def plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     mapping.write_text(
         '{"A.png":"Art/A.dds","B.png":"Art/B.dds","C.png":"Art/C.dds","d.png":"Art/D.dds","D.png":"Art/Other.dds"}'
     )
-    assets.stage_assets(
+    _ = assets.stage_assets(
         api, tmp_path, DEFAULT_BUILD, folder, [page], mappings=[mapping], check_existing=True
     )
     api.login.assert_not_called()
     api.upload_png.assert_not_called()
     api.reset_mock()
-    data = json.loads((folder / "plan.json").read_text())
-    return api, folder, {r["name"]: r for r in data["files"]}
+    data: object = json.loads((folder / "plan.json").read_text())
+    assert isinstance(data, dict)
+    files = data.get("files")
+    assert isinstance(files, list)
+    rows: dict[str, dict[str, object]] = {}
+    for item in files:
+        assert isinstance(item, dict)
+        name = item.get("name")
+        assert isinstance(name, str)
+        row: dict[str, object] = {}
+        for key, value in item.items():
+            if isinstance(key, str):
+                row[key] = value
+        rows[name] = row
+    return api, folder, rows
 
 
-def test_review_and_upload_only_missing_and_verify(plan) -> None:
+def test_review_and_upload_only_missing_and_verify(
+    plan: tuple[Mock, Path, dict[str, dict[str, object]]],
+) -> None:
     api, folder, rows = plan
     assert {name: r["status"] for name, r in rows.items()} == {
         "A.png": "missing",
@@ -155,7 +193,9 @@ def test_review_and_upload_only_missing_and_verify(plan) -> None:
         ("symlink", "Refusing image symlink"),
     ],
 )
-def test_block_before_login(plan, reason, error) -> None:
+def test_block_before_login(
+    plan: tuple[Mock, Path, dict[str, dict[str, object]]], reason: str, error: str
+) -> None:
     api, folder, _ = plan
     image = folder / "images" / "A.png"
     selected = ["A.png"]
@@ -176,12 +216,14 @@ def test_block_before_login(plan, reason, error) -> None:
         image.symlink_to(folder / "images" / "B.png")
     _, digest = assets.load_plan(folder)
     with pytest.raises(ValueError, match=error):
-        assets.check_uploads(api, folder, selected, digest, DEFAULT_BUILD.value)
+        _ = assets.check_uploads(api, folder, selected, digest, DEFAULT_BUILD.value)
     api.login.assert_not_called()
     api.upload_png.assert_not_called()
 
 
-def test_upload_verification_failure_never_retries(plan) -> None:
+def test_upload_verification_failure_never_retries(
+    plan: tuple[Mock, Path, dict[str, dict[str, object]]],
+) -> None:
     api, folder, _ = plan
     api.file_states.return_value = {"A.png": None}
     with pytest.raises(ValueError, match="Cannot verify"):
@@ -210,7 +252,7 @@ def test_read_nested_wiki_and_same_build_jsonl(tmp_path: Path) -> None:
     ):
         batch.write_text(json.dumps(row | change))
         with pytest.raises(ValueError, match="expected an unheld draft"):
-            list(assets._drafts([batch], DEFAULT_BUILD))
+            _ = list(assets._drafts([batch], DEFAULT_BUILD))
 
 
 def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_path: Path) -> None:
@@ -227,7 +269,7 @@ def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_pat
         (str(file), file.stem) for file in (area, gem, article)
     ]
     with pytest.raises(ValueError, match="review"):
-        list(assets._drafts([nested / "area_Home - review.txt"], DEFAULT_BUILD))
+        _ = list(assets._drafts([nested / "area_Home - review.txt"], DEFAULT_BUILD))
 
 
 def test_artwork_rejects_malformed_gem_export_manifests(tmp_path: Path) -> None:
@@ -235,14 +277,14 @@ def test_artwork_rejects_malformed_gem_export_manifests(tmp_path: Path) -> None:
     manifest = tmp_path / "manifest.json"
     manifest.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError, match="expected a gem export object"):
-        list(assets._drafts([tmp_path], DEFAULT_BUILD))
-    manifest.write_text("{}", encoding="utf-8")
+        _ = list(assets._drafts([tmp_path], DEFAULT_BUILD))
+    _ = manifest.write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="missing gem_format"):
-        list(assets._drafts([tmp_path], DEFAULT_BUILD))
+        _ = list(assets._drafts([tmp_path], DEFAULT_BUILD))
     manifest.unlink()
-    (tmp_path / "gems.json").write_text("{}", encoding="utf-8")
+    _ = (tmp_path / "gems.json").write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="missing audit_version"):
-        list(assets._drafts([tmp_path], DEFAULT_BUILD))
+        _ = list(assets._drafts([tmp_path], DEFAULT_BUILD))
 
 
 def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path: Path) -> None:
@@ -260,11 +302,11 @@ def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path: Path) ->
             pages.write(draft.title if draft.titles else None, draft.text.encode(), draft)
     for path in (tmp_path, folder, *folder.iterdir()):
         with pytest.raises(ValueError, match=r"batch export.*--output-dir"):
-            list(assets._drafts([path], DEFAULT_BUILD))
+            _ = list(assets._drafts([path], DEFAULT_BUILD))
     (folder / "pages.stream").unlink()
     for path in (tmp_path, folder, *folder.glob("*.wiki")):
         with pytest.raises(ValueError, match="batch export"):
-            list(assets._drafts([path], DEFAULT_BUILD))
+            _ = list(assets._drafts([path], DEFAULT_BUILD))
 
 
 def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path: Path) -> None:
@@ -276,16 +318,18 @@ def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path: Path) -> None:
     except OSError:
         pytest.skip("File symlinks unavailable")
     with pytest.raises(ValueError, match="symlink"):
-        list(assets._drafts([link], DEFAULT_BUILD))
+        _ = list(assets._drafts([link], DEFAULT_BUILD))
 
 
-def test_bound_selection_cannot_follow_a_changed_plan(plan) -> None:
+def test_bound_selection_cannot_follow_a_changed_plan(
+    plan: tuple[Mock, Path, dict[str, dict[str, object]]],
+) -> None:
     api, folder, _ = plan
     _, digest = assets.load_plan(folder)
     path = folder / "plan.json"
     path.write_text(path.read_text() + "\n")
     with pytest.raises(ValueError, match="plan changed"):
-        assets.check_uploads(api, folder, ["A.png"], digest, DEFAULT_BUILD.value)
+        _ = assets.check_uploads(api, folder, ["A.png"], digest, DEFAULT_BUILD.value)
     api.enable_edits.assert_not_called()
     api.upload_png.assert_not_called()
 
@@ -300,11 +344,11 @@ def test_shared_filename_groups_references_and_uploads_once(
     Image.new("RGBA", (3, 5), "red").save(image, format="PNG")
     render = Mock(return_value=(image.getvalue(), (3, 5)))
     monkeypatch.setattr(assets, "_render", render)
-    monkeypatch.setattr(
-        assets,
-        "article_art",
-        lambda *_: [assets.Artwork("Common key.png", "Art/Key.dds", "inventory_icon")],
-    )
+
+    def fake_article_art(*_: object) -> list[assets.Artwork]:
+        return [assets.Artwork("Common key.png", "Art/Key.dds", "inventory_icon")]
+
+    monkeypatch.setattr(assets, "article_art", fake_article_art)
     rows, _ = assets._stage(
         tmp_path, api, Mock(), [], [("Key one", "a"), ("Key two", "b")], [], True
     )
@@ -329,7 +373,9 @@ def test_shared_filename_groups_references_and_uploads_once(
     api.upload_png.assert_called_once()
 
 
-def test_existing_remote_duplicate_blocks_before_login(plan) -> None:
+def test_existing_remote_duplicate_blocks_before_login(
+    plan: tuple[Mock, Path, dict[str, dict[str, object]]],
+) -> None:
     api, folder, rows = plan
     api.file_states.return_value = {"A.png": None}
     api.image_for_sha1.return_value = "Shared.png"
@@ -340,7 +386,9 @@ def test_existing_remote_duplicate_blocks_before_login(plan) -> None:
     api.upload_png.assert_not_called()
 
 
-def test_duplicate_batch_blocks_before_first_upload(plan) -> None:
+def test_duplicate_batch_blocks_before_first_upload(
+    plan: tuple[Mock, Path, dict[str, dict[str, object]]],
+) -> None:
     api, folder, rows = plan
     path = folder / "plan.json"
     data = json.loads(path.read_text())
@@ -359,24 +407,30 @@ def test_duplicate_batch_blocks_before_first_upload(plan) -> None:
     [("red", "pixel_match"), ("blue", "pixel_mismatch"), ((255, 0, 0, 100), "pixel_mismatch")],
 )
 def test_compare_pixel_values_instead_of_png_encoding(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, color, expected
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    color: str | tuple[int, int, int, int],
+    expected: str,
 ) -> None:
     api = Mock(spec=WikiAPI, site=POE2)
     api.linked_images.return_value = []
 
-    def lookup(names, *, urls):
+    def lookup(names: list[str], *, urls: dict[str, str]) -> dict[str, str | None]:
         urls["Rune.png"] = "https://www.poe2wiki.net/images/r.png"
         return {"Rune.png": "a" * 40}
 
     api.file_states.side_effect = lookup
 
-    def png(fill, level):
+    def png(fill: object, level: int) -> bytes:
         buf = BytesIO()
         Image.new("RGBA", (108, 108), fill).save(buf, format="PNG", compress_level=level)
         return buf.getvalue()
 
+    def render(*_: object) -> tuple[bytes, tuple[int, int]]:
+        return png("red", 0), (108, 108)
+
     api.image_bytes.return_value = png(color, 9)
-    monkeypatch.setattr(assets, "_render", lambda *_: (png("red", 0), (108, 108)))
+    monkeypatch.setattr(assets, "_render", render)
     mapping = tmp_path / "map.json"
     mapping.write_text('{"Rune.png":"Art/Rune.dds"}')
     rows, _ = assets._stage(tmp_path, api, Mock(), [], [], [mapping], True)
@@ -393,13 +447,15 @@ def test_compare_pixel_values_instead_of_png_encoding(
         ((0, 0, 0, 254), "opacity"),
     ],
 )
-def test_image_comparison_explains_every_visible_change(pixel, change) -> None:
+def test_image_comparison_explains_every_visible_change(
+    pixel: tuple[int, int, int, int], change: str
+) -> None:
     a = Image.new("RGBA", (3, 3), "black")
     a.putpixel((0, 0), (0, 0, 0, 0))
     b = a.copy()
     b.putpixel((0, 0) if pixel[3] < 2 else (1, 1), pixel)
 
-    def png(image):
+    def png(image: Image.Image) -> bytes:
         buf = BytesIO()
         image.save(buf, format="PNG")
         return buf.getvalue()
@@ -420,7 +476,7 @@ def test_reject_untrusted_or_changed_images() -> None:
     response.iter_content.return_value = [b"another file"]
     api.session.get.return_value = nullcontext(response)
     with pytest.raises(ValueError, match="changed"):
-        api.image_bytes("https://www.poe2wiki.net/images/x.png", "0" * 40)
+        _ = api.image_bytes("https://www.poe2wiki.net/images/x.png", "0" * 40)
 
 
 def test_bulk_pixels_use_the_index_and_defer_uncached_originals(
@@ -432,7 +488,11 @@ def test_bulk_pixels_use_the_index_and_defer_uncached_originals(
     checks = PreviewPixels(log, bulk=True)
     api = Mock(spec=WikiAPI, title_limit=1)
     api.image_index.return_value = {"Bow.png": "a" * 40, "Club.png": "b" * 40}
-    monkeypatch.setattr(assets, "_render", lambda *_: (b"rendered", (12, 12)))
+
+    def render(*_: object) -> tuple[bytes, tuple[int, int]]:
+        return b"rendered", (12, 12)
+
+    monkeypatch.setattr(assets, "_render", render)
     mapping = tmp_path / "map.json"
     mapping.write_text('{"Bow.png":"Art/Bow.dds","Club.png":"Art/Club.dds"}')
     rows, _ = assets._stage(
@@ -457,7 +517,11 @@ def test_image_rate_limit_pauses_further_transfers(
     checks = PreviewPixels(Mock(directory=tmp_path / "build" / "test"), bulk=False)
     api = WikiAPI()
     api.session = Mock()
-    monkeypatch.setattr(module.time, "monotonic", lambda: 10)
+
+    def monotonic() -> int:
+        return 10
+
+    monkeypatch.setattr(module.time, "monotonic", monotonic)
     waits = Mock()
     monkeypatch.setattr(module, "_wait", waits)
     api.next_query = 11
@@ -466,9 +530,9 @@ def test_image_rate_limit_pauses_further_transfers(
     )
     url = "https://www.poe2wiki.net/images/Icon.png"
     with pytest.raises(module.WikiRefusal, match="ratelimited"):
-        checks.compare("Icon.png", "0" * 40, b"", api, url)
+        _ = checks.compare("Icon.png", "0" * 40, b"", api, url)
     with pytest.raises(LookupError, match="rate limit"):
-        checks.compare("Orb.png", "1" * 40, b"", api, url)
+        _ = checks.compare("Orb.png", "1" * 40, b"", api, url)
     waits.assert_called_once_with(1)
     assert api.next_query == 130
     assert api.request_stats["images"] == 1
@@ -477,7 +541,9 @@ def test_image_rate_limit_pauses_further_transfers(
 
 
 @pytest.mark.parametrize("issue", [None, "duplicate", "interrupted", "mismatch"])
-def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, issue) -> None:
+def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(
+    plan: tuple[Mock, Path, dict[str, dict[str, object]]], issue: str | None
+) -> None:
     api, folder, rows = plan
     api.list_limit = 5000
     path = folder / "plan.json"
@@ -500,25 +566,26 @@ def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, iss
     api.image_index.return_value = {
         "Other.png": files[-1]["sha1"] if issue == "duplicate" else "b" * 40
     }
-    remote = {}
-    lookups = []
-    verified = []
+    remote: dict[str, str] = {}
+    lookups: list[int] = []
+    verified: list[str] = []
 
-    def upload(name, png, build):
+    def upload(name: str, png: bytes, build: str) -> None:
+        _ = build
         if issue == "interrupted" and len(remote) == 2:
             raise ValueError("interrupted")
         remote[name] = hashlib.sha1(png, usedforsecurity=False).hexdigest()
         if issue == "mismatch" and len(remote) == 2:
             remote[name] = "c" * 40
 
-    def lookup(names):
+    def lookup(names: list[str]) -> dict[str, str | None]:
         lookups.append(len(names))
         return {name: remote.get(name) for name in names}
 
     api.upload_png.side_effect = upload
     api.file_states.side_effect = lookup
 
-    def apply():
+    def apply() -> None:
         publish_files(api, folder, batch_size=4, verified=verified)
 
     names = [row["name"] for row in files]
@@ -558,7 +625,11 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
     bundles = Mock()
     monkeypatch.setattr(assets, "DataContext", context)
     monkeypatch.setattr(assets, "CdnFileSystem", bundles)
-    monkeypatch.setattr(assets, "pinned_index_sha256", lambda *_: "1" * 64)
+
+    def one_digest(*_: object) -> str:
+        return "1" * 64
+
+    monkeypatch.setattr(assets, "pinned_index_sha256", one_digest)
     api = Mock(spec=WikiAPI, site=POE1)
     api.linked_images.return_value = []
     api.file_states.return_value = {"Example.png": None}
@@ -576,12 +647,12 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
     assert plan["wiki"] == POE1.api
     assert plan["files"][0]["status"] == "missing"
     saved = Review(folder, report={"game": 1})
-    saved.load_artwork(folder, saved=True)
+    _ = saved.load_artwork(folder, saved=True)
     assert saved.report["site"] == POE1.api
     assert not saved.changes
     with pytest.raises(ValueError, match=r"poe2wiki\.net"):
-        assets.load_plan(folder, POE2)
+        _ = assets.load_plan(folder, POE2)
     api.site = POE2
     with pytest.raises(ValueError, match=r"poe2wiki\.net"):
-        assets.check_uploads(api, folder, ["Example.png"], digest, DEFAULT_BUILD_POE1.value)
+        _ = assets.check_uploads(api, folder, ["Example.png"], digest, DEFAULT_BUILD_POE1.value)
     api.upload_png.assert_not_called()

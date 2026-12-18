@@ -24,7 +24,8 @@ def read_languages(raw: bytes) -> list[tuple[int | str, ...]]:
     def number() -> int:
         nonlocal offset
         if offset + _UINT.size > len(raw):
-            raise ValueError("Truncated languages.dat integer")
+            msg = "Truncated languages.dat integer"
+            raise ValueError(msg)
         value = _UINT.unpack_from(raw, offset)[0]
         offset += _UINT.size
         return value
@@ -36,14 +37,17 @@ def read_languages(raw: bytes) -> list[tuple[int | str, ...]]:
             offset += 2
             if raw[offset - 2 : offset] == b"\x00\x00":
                 return raw[start : offset - 2].decode("utf-16-le")
-        raise ValueError("Unterminated languages.dat string")
+        msg = "Unterminated languages.dat string"
+        raise ValueError(msg)
 
     records = []
     for index in range(number()):
         key = number()
         if key != index:
-            raise ValueError(f"Unexpected language ID {key} at row {index}")
+            msg = f"Unexpected language ID {key} at row {index}"
+            raise ValueError(msg)
         records.append((key, text(), text(), text(), text(), number(), number(), number()))
     if offset != len(raw):
-        raise ValueError("Unexpected trailing languages.dat bytes")
+        msg = "Unexpected trailing languages.dat bytes"
+        raise ValueError(msg)
     return records

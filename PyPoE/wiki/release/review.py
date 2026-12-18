@@ -49,12 +49,30 @@ VERIFIED_STATUSES = frozenset(
 _REVIEW_ROWS = PROBLEMS | {"artwork", "create", "update"}
 
 
+def _row(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        msg = "Expected a JSON object"
+        raise ValueError(msg)
+    result: dict[str, object] = {}
+    for key, item in value.items():
+        if not isinstance(key, str):
+            msg = "Expected a JSON object"
+            raise ValueError(msg)
+        result[key] = item
+    return result
+
+
 def valid_counts(counts: object) -> bool:
     """Only non-negative integer counts can establish a clean comparison."""
-    return isinstance(counts, dict) and all(
-        isinstance(values, dict) and all(type(n) is int and n >= 0 for n in values.values())
-        for values in counts.values()
-    )
+    if not isinstance(counts, dict):
+        return False
+    for values_value in counts.values():
+        if not isinstance(values_value, dict):
+            return False
+        for n in _row(values_value).values():
+            if type(n) is not int or n < 0:
+                return False
+    return True
 
 
 def field_summary(before: str, after: str) -> str:
@@ -134,7 +152,7 @@ class Decision:
         if self.outcome:
             return self.outcome
         with self.path.open("rb") as stream:
-            row = strict_json.loads(self.line(stream))
+            row = _row(strict_json.loads(self.line(stream)))
         if self.path.name == "plan.jsonl":
             artwork = []
             if self.reuse_icon:
@@ -147,19 +165,18 @@ class Decision:
                 artwork.append("Article text is current. No page edit is needed.")
             if artwork:
                 artwork.append("")
+            before, after = row.get("before"), row.get("after")
+            before_text = before if isinstance(before, str) else ""
+            after_text = after if isinstance(after, str) else ""
             summary = (
-                field_summary(row["before"], row["after"])
+                field_summary(before_text, after_text)
                 if summarize and self.topic in ARTICLE_TOPICS
                 else ""
             )
             return (
                 "\n".join(artwork)
                 + summary
-                + (
-                    article_diff(row["before"], row["after"])
-                    if row["after"] != row["before"]
-                    else ""
-                )
+                + (article_diff(before_text, after_text) if after_text != before_text else "")
             )
         if self.status in {"review", "conflict"} and self.path.name == "todos.jsonl":
             return warning_detail(row)
@@ -168,8 +185,11 @@ class Decision:
             for key, value in row.items()
             if key not in {"title", "reason", "status", "diff"}
         )
-        diff = row.get("diff", "")
-        return "\n".join([row.get("reason", self.status), "", *extra, "", diff]).rstrip()
+        diff_value = row.get("diff", "")
+        reason_value = row.get("reason", self.status)
+        diff = diff_value if isinstance(diff_value, str) else ""
+        reason_text = reason_value if isinstance(reason_value, str) else str(reason_value)
+        return "\n".join([reason_text, "", *extra, "", diff]).rstrip()
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,7 +229,7 @@ class Review:
     verified_files: dict[str, str] = field(default_factory=dict)
     references: list[Decision] = field(default_factory=list)
     matched: list[Decision] = field(default_factory=list)
-    images: dict[str, dict] = field(default_factory=dict)
+    images: dict[str, dict[str, object]] = field(default_factory=dict)
     article_images: dict[str, list[str]] = field(default_factory=dict)
     image_folder: Path | None = None
 
@@ -242,50 +262,69 @@ class Review:
                 )
         known = {d.title for d in self.problems + self.changes}
         articles = not saved and self.report.get("topics") != ["artwork"]
-        for row in plan["files"]:
-            name = file_name(row["name"])
+        for raw_row in plan["files"]:
+            row = _row(raw_row)
+            raw_name = row.get("name")
+            name = file_name(raw_name)
             title = "File:" + name
+            owners_value = row.get("owners")
+            targets_value = row.get("targets", [])
+            sources_value = row.get("sources")
+            status_value = row.get("status")
+            valid_owners = isinstance(owners_value, list) and all(
+                isinstance(owner, str) for owner in owners_value
+            )
+            valid_targets = isinstance(targets_value, list) and all(
+                isinstance(owner, str) for owner in targets_value
+            )
+            valid_sources = isinstance(sources_value, list) and all(
+                isinstance(source, list)
+                and len(source) in (2, 3)
+                and all(isinstance(part, str) for part in source)
+                for source in sources_value
+            )
             if (
                 title in self.images
-                or name != row["name"]
-                or not isinstance(row["status"], str)
-                or not isinstance(row["owners"], list)
-                or not all(isinstance(owner, str) for owner in row["owners"])
-                or not isinstance(row.get("targets", []), list)
-                or any(owner not in row["owners"] for owner in row.get("targets", []))
-                or not all(
-                    isinstance(source, list)
-                    and len(source) in (2, 3)
-                    and all(isinstance(part, str) for part in source)
-                    for source in row["sources"]
+                or name != raw_name
+                or not isinstance(status_value, str)
+                or not valid_owners
+                or not valid_targets
+                or not valid_sources
+                or any(
+                    not isinstance(owner, str) or owner not in owners_value
+                    for owner in targets_value
                 )
             ):
                 msg = f"Invalid or repeated artwork entry for {name}."
                 raise ValueError(msg)
+            owners = [owner for owner in owners_value if isinstance(owner, str)]
+            targets = [target for target in targets_value if isinstance(target, str)]
+            sources = [source for source in sources_value if isinstance(source, list)]
             self.images[title] = row
             if articles:
                 # Transcluded links alone do not identify an article's client icon.
-                if row["sources"]:
-                    for target in row.get("targets", row["owners"]):
+                if sources:
+                    for target in targets or owners:
                         self.article_images.setdefault(target, []).append(title)
                 continue
             if title not in known:
-                state = row["status"]
+                state = status_value
                 # Older checks recorded a failed pixel comparison as 'present'.
                 # The two hashes and the saved client PNG still carry the evidence.
                 if (
                     state == "present"
                     and row.get("sha1")
                     and row.get("remote_sha1")
-                    and row["sha1"] != row["remote_sha1"]
+                    and row.get("sha1") != row.get("remote_sha1")
                 ):
                     state = "different"
+                    error_text = row.get("error")
                     evidence = {
                         "topic": "artwork",
                         "status": "review",
                         "reason_code": state,
                         "reason": "File hashes differ. "
-                        + (row.get("error") or "Pixels not compared."),
+                        + (error_text if isinstance(error_text, str) else "Pixels not compared."),
                     }
                     self.problems.append(
                         Decision(
@@ -302,6 +341,21 @@ class Review:
                         )
                     )
                     continue
+                fallback = row.get("error")
+                outcome = {
+                    "missing": "Missing at the time of this check. Compare online to upload.",
+                    "identical": "Exact file match. No upload needed.",
+                    "pixel_match": "Same pixels, different PNG encoding. No upload needed.",
+                    "pixel_mismatch": "Pixels or dimensions differ. Compare the previews.",
+                    "different": "File hashes differ. Pixels were not compared.",
+                    "present": "File exists. Pixels were not compared.",
+                }.get(state)
+                if outcome is None:
+                    outcome = (
+                        fallback
+                        if isinstance(fallback, str)
+                        else state.replace("_", " ").capitalize()
+                    )
                 self.references.append(
                     Decision(
                         title,
@@ -310,14 +364,7 @@ class Review:
                         0,
                         "artwork",
                         b"",
-                        outcome={
-                            "missing": "Missing at the time of this check. Compare online to upload.",
-                            "identical": "Exact file match. No upload needed.",
-                            "pixel_match": "Same pixels, different PNG encoding. No upload needed.",
-                            "pixel_mismatch": "Pixels or dimensions differ. Compare the previews.",
-                            "different": "File hashes differ. Pixels were not compared.",
-                            "present": "File exists. Pixels were not compared.",
-                        }.get(state, row.get("error") or state.replace("_", " ").capitalize()),
+                        outcome=outcome,
                     )
                 )
 
@@ -347,15 +394,22 @@ class Review:
                 if saved := image.get("saved_at"):
                     text += f"\nSaved artwork check · {saved}"
         if row := self.images.get(entry.title):
-            text += "\n" + "\n".join(
-                [
-                    *(f"Article · {owner}" for owner in row.get("targets", row["owners"])),
-                    *(
-                        f"{role.replace('_', ' ').capitalize()} · {path}"
-                        for path, role, *_ in row["sources"]
-                    ),
-                ]
-            )
+            owners_value = row.get("owners")
+            targets_value = row.get("targets", owners_value)
+            source_values = row.get("sources")
+            owners = owners_value if isinstance(owners_value, list) else []
+            targets = targets_value if isinstance(targets_value, list) else owners
+            sources = source_values if isinstance(source_values, list) else []
+            lines = [f"Article · {owner}" for owner in targets]
+            for source in sources:
+                if (
+                    isinstance(source, list)
+                    and len(source) >= 2
+                    and isinstance(source[0], str)
+                    and isinstance(source[1], str)
+                ):
+                    lines.append(f"{source[1].replace('_', ' ').capitalize()} · {source[0]}")
+            text += "\n" + "\n".join(lines)
         return text.strip()
 
     def picture_folder(self, row: dict) -> Path:
@@ -520,9 +574,9 @@ class Review:
                     f.sha256 in icons and is_shared_icon(decision.topic, f.name)
                     for f in decision.uploads
                 ):
-                    plan = PlanRow.read(strict_json.loads(decision.line(source)), self.site).choose(
-                        icons
-                    )
+                    plan = PlanRow.read(
+                        _row(strict_json.loads(decision.line(source))), self.site
+                    ).choose(icons)
                     decision = replace(
                         decision,
                         status=plan.status,
@@ -535,7 +589,8 @@ class Review:
 
     @property
     def site(self) -> Site:
-        return SITES[self.report.get("game", 2)]
+        game = self.report.get("game", 2)
+        return SITES[game] if type(game) is int else SITES[2]
 
     def selected(self, chosen: Collection[Decision]) -> list[Decision]:
         """Validate marks and keep the plan's order for both saving and approval."""
@@ -573,7 +628,7 @@ class Review:
             with path.open("rb") as stream:
                 offset = 0
                 for line in stream:
-                    row = strict_json.loads(line)
+                    row = _row(strict_json.loads(line))
                     title, topic = row["title"], row.get("topic", "")
                     digest = sha256(line).digest()
                     if not isinstance(title, str):
@@ -584,6 +639,7 @@ class Review:
                         if not isinstance(status, str):
                             msg = "Expected a decision."
                             raise ValueError(msg)
+                        reason_code = row.get("reason_code")
                         entry = Decision(
                             title,
                             status,
@@ -592,7 +648,7 @@ class Review:
                             str(topic),
                             digest,
                             bool(row.get("diff")),
-                            reason_code=row.get("reason_code", ""),
+                            reason_code=reason_code if isinstance(reason_code, str) else "",
                             summary=warning_summary(row),
                             search=warning_search(row),
                         )
@@ -663,12 +719,13 @@ class Review:
         """An interrupted run may still have usable rows before a truncated line."""
         review = cls(directory)
         try:
-            report = strict_json.loads((directory / "report.json").read_bytes())
+            report = _row(strict_json.loads((directory / "report.json").read_bytes()))
             if report.get("run_id") != directory.name:
                 msg = "The report belongs to a different run."
                 raise ValueError(msg)
             if mode is None:
-                mode = report.get("mode")
+                raw_mode = report.get("mode")
+                mode = raw_mode if isinstance(raw_mode, str) else None
             if mode not in ("preview", "publish", "verify") or report.get("mode") != mode:
                 msg = f"Expected a release {mode} report."
                 raise ValueError(msg)
@@ -686,10 +743,13 @@ class Review:
             if series is not None and (not isinstance(series, str) or not series.strip()):
                 msg = "Invalid map series ID."
                 raise ValueError(msg)
+            report_counts = _row(report.get("counts"))
             review.totals = "\n".join(
                 f"{topic.title()}   "
-                + " · ".join(f"{n:,} {status}" for status, n in counts.items())
-                for topic, counts in report["counts"].items()
+                + " · ".join(
+                    f"{n:,} {status}" for status, n in _row(counts_value).items() if type(n) is int
+                )
+                for topic, counts_value in report_counts.items()
             )
             review.report = report
         except (OSError, ValueError, RecursionError) as exc:
@@ -699,9 +759,13 @@ class Review:
             review.changes = [entry for entry, _ in review._records("plan.jsonl")]
         if mode in ("publish", "verify") and review.report:
             review._coverage()
-        counts = review.report.get("counts", {})
-        historical = counts.get("items", {}).get("historical", 0)
-        current = {topic: counts.get(topic, {}).get("current", 0) for topic in ARTICLE_TOPICS}
+        counts = _row(review.report.get("counts", {}))
+        historical_value = _row(counts.get("items", {})).get("historical", 0)
+        historical = historical_value if type(historical_value) is int else 0
+        current: dict[str, int] = {}
+        for topic in ARTICLE_TOPICS:
+            value = _row(counts.get(topic, {})).get("current", 0)
+            current[topic] = value if type(value) is int else 0
         coverage = directory / "coverage.jsonl"
         if (
             mode == "preview"
@@ -743,9 +807,9 @@ class Review:
                 for group in (review.changes, review.problems)
                 for entry in group
             )
-            for topic, counts in review.report["counts"].items():
-                for status, n in counts.items():
-                    if status in _REVIEW_ROWS and n > rows[topic, status]:
+            for topic, counts_value in _row(review.report.get("counts")).items():
+                for status, n in _row(counts_value).items():
+                    if type(n) is int and status in _REVIEW_ROWS and n > rows[topic, status]:
                         review.errors.append(f"Missing {status} records for {topic}.")
         review.problems.sort(
             key=lambda row: row.status not in {"error", "conflict", "blocked", "pending"}

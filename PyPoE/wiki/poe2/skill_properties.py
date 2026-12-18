@@ -1,139 +1,285 @@
 """Client-formatted properties for skills shown inside another gem's tooltip."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
-from PyPoE.game.formats.dat import DatRecord, IndexMap
+from PyPoE.game.formats.dat import IndexMap
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2.skill_stats import level_axis
+from PyPoE.wiki.poe2.skill_stats import (
+    Row,
+    as_records,
+    field,
+    level_axis,
+    record_list_field,
+    value_list,
+)
+
+_PERCENT = 100
 
 
 def _span(first: float, last: float) -> str:
     return f"{first:g}" if first == last else f"({first:g}-{last:g})"
 
 
+def _number(row: Row, key: str, default: float = 0) -> float:
+    value = field(row, key)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    if value is None:
+        return default
+    msg = f"Expected number in {key!r}, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _records(row: Row, key: str) -> list[Row]:
+    return record_list_field(row, key)
+
+
+def _record(row: Row, key: str) -> Row | None:
+    value = field(row, key)
+    if value is None:
+        return None
+    try:
+        records = as_records(value)
+    except TypeError:
+        return None
+    return records[0] if len(records) == 1 else None
+
+
+def _numbers(row: Row, key: str) -> list[float | None]:
+    return [
+        float(item) if isinstance(item, (int, float)) and not isinstance(item, bool) else None
+        for item in value_list(row, key)
+    ]
+
+
+def _text_cell(value: object) -> str:
+    if isinstance(value, str):
+        return value
+    msg = f"Expected text cell, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
 def _text(strings: IndexMap, key: str, *args: str) -> str:
     entry = strings.get(key)
     if not entry:
         return ""
-    text = entry.only()["Text"]
+    text = _text_cell(entry.only()["Text"])
     for i, value in enumerate(args):
         text = text.replace(f"{{{i}}}", value)
     return text
 
 
-def section_attack_damage(first: DatRecord, last: DatRecord, strings: IndexMap) -> str:
-    """Independent stat sets use their own level endpoints, not the primary skill's."""
+def section_attack_damage(first: Row, last: Row, strings: IndexMap) -> str:
+    """Compute independent stat-set damage effectiveness.
+
+    Returns:
+        The formatted attack damage line, or an empty string without a label.
+    """
     label = _text(strings, "ItemDisplaySkillGemAttackDamageEffectiveness")
-    amount = _span(100 + first["BaseMultiplier"] / 100, 100 + last["BaseMultiplier"] / 100)
+    amount = _span(
+        _PERCENT + _number(first, "BaseMultiplier") / _PERCENT,
+        _PERCENT + _number(last, "BaseMultiplier") / _PERCENT,
+    )
     return f"{label}: {amount}%" if label else ""
 
 
 def section_critical_chance(
-    rows: Sequence[DatRecord], parents: Sequence[DatRecord | None], strings: IndexMap
+    rows: Sequence[Row | None], parents: Sequence[Row | None], strings: IndexMap
 ) -> str:
-    """Child crit fields are offsets from the corresponding parent level."""
+    """Compute child critical chance offsets from parent levels.
+
+    Returns:
+        The formatted critical chance line, or an empty string when unavailable.
+    """
+    if not rows or rows[0] is None or rows[-1] is None:
+        return ""
     for key in ("SpellCritChance", "AttackCritChance"):
-        if not (rows[0].get(key) or rows[-1].get(key)):
+        if not (_number(rows[0], key) or _number(rows[-1], key)):
             continue
         label = _text(strings, "ItemDisplaySkillGemCriticalStrikeChance")
         if not label or not parents[0] or not parents[-1]:
             return ""
-        first = parents[0][key] + rows[0][key]
-        last = parents[-1][key] + rows[-1][key]
+        first = _number(parents[0], key) + _number(rows[0], key)
+        last = _number(parents[-1], key) + _number(rows[-1], key)
         if min(first, last) >= 0:
-            return f"{label}: {_span(first / 100, last / 100)}%"
+            return f"{label}: {_span(first / _PERCENT, last / _PERCENT)}%"
     return ""
 
 
-def effect_properties(
-    effect: DatRecord,
-    timing: Sequence[DatRecord],
-    rows: Sequence[DatRecord],
+def _cost_properties(
+    effect: Row,
+    low: Row | None,
+    high: Row | None,
     strings: IndexMap,
     *,
-    command: bool = False,
-    copied: bool = False,
-    parent_skill: DatRecord | None = None,
+    command: bool,
 ) -> list[str]:
-    """The player pays the command cost. Its target owns the action timings."""
-    lines = []
+    lines: list[str] = []
 
     def add(key: str, value: str) -> None:
         label = _text(strings, "ItemDisplaySkillGem" + key)
         if label and value:
             lines.append(f"{label}: {value}")
 
+    if not (low and high):
+        return lines
+    low_costs = _numbers(low, "CostAmounts")
+    high_costs = _numbers(high, "CostAmounts")
+    for i, cost in enumerate(_records(effect, "CostTypes")):
+        if i >= len(low_costs) or i >= len(high_costs):
+            continue
+        start, end = low_costs[i], high_costs[i]
+        divisor = _number(cost, "Divisor")
+        if start is not None and end is not None and divisor:
+            amount = _span(round(start / divisor, 2), round(end / divisor, 2))
+            add("ManaCost", _text_cell(field(cost, "FormatText")).replace("{0}", amount))
+    if command:
+        return lines
+    start = _number(low, "CostMultiplier", _PERCENT)
+    end = _number(high, "CostMultiplier", _PERCENT)
+    if start != _PERCENT or end != _PERCENT:
+        add("CostMultiplier", _span(start, end) + "%")
+    if _number(low, "Cooldown") or _number(high, "Cooldown"):
+        seconds = _span(_number(low, "Cooldown") / 1000, _number(high, "Cooldown") / 1000)
+        uses = _span(_number(low, "StoredUses"), _number(high, "StoredUses"))
+        value = (
+            _text(strings, "ItemDisplaySkillGemCooldownValueCount", seconds, uses)
+            if max(_number(low, "StoredUses"), _number(high, "StoredUses")) > 1
+            else _text(strings, "ItemDisplaySkillGemCooldownValue", seconds)
+        )
+        add("CooldownTime", value)
+    return lines
+
+
+@dataclass(frozen=True, slots=True)
+class _AttackContext:
+    effect: Row
+    active: Row
+    rows: Sequence[Row]
+    low: Row | None
+    high: Row | None
+    parent_skill: Row | None
+
+
+def _add_line(lines: list[str], strings: IndexMap, key: str, value: str) -> None:
+    label = _text(strings, "ItemDisplaySkillGem" + key)
+    if label and value:
+        lines.append(f"{label}: {value}")
+
+
+def _attack_hit_lines(context: _AttackContext, strings: IndexMap) -> list[str]:
+    lines: list[str] = []
+    first, last = context.rows[0], context.rows[-1]
+    low, high = context.low, context.high
+    if low and high and (_number(low, "AttackTime") or _number(high, "AttackTime")):
+        seconds = _span(_number(low, "AttackTime") / 1000, _number(high, "AttackTime") / 1000)
+        _add_line(
+            lines,
+            strings,
+            "AttackTimeOverride",
+            _text(strings, "ItemDisplaySkillGemCastTimeValue", seconds),
+        )
+    if (
+        low
+        and high
+        and (_number(low, "AttackSpeedMultiplier") or _number(high, "AttackSpeedMultiplier"))
+    ):
+        speed = _span(
+            _PERCENT + _number(low, "AttackSpeedMultiplier"),
+            _PERCENT + _number(high, "AttackSpeedMultiplier"),
+        )
+        _add_line(
+            lines, strings, "AttackSpeedMultiplier", _text(strings, "PercentageOfBase", speed)
+        )
+    if _number(first, "BaseMultiplier") or _number(last, "BaseMultiplier"):
+        damage = _span(
+            _PERCENT + _number(first, "BaseMultiplier") / _PERCENT,
+            _PERCENT + _number(last, "BaseMultiplier") / _PERCENT,
+        )
+        _add_line(
+            lines, strings, "AttackDamageEffectiveness", _text(strings, "PercentageOfBase", damage)
+        )
+    return lines
+
+
+def _crit_lines(first: Row, last: Row, strings: IndexMap) -> list[str]:
+    lines: list[str] = []
+    for key in ("SpellCritChance", "AttackCritChance"):
+        if _number(first, key) or _number(last, key):
+            _add_line(
+                lines,
+                strings,
+                "CriticalStrikeChance",
+                _span(_number(first, key) / _PERCENT, _number(last, key) / _PERCENT) + "%",
+            )
+            break
+    return lines
+
+
+def _attack_properties(context: _AttackContext, strings: IndexMap) -> list[str]:
+    lines: list[str] = []
+    kinds = {game_id(k) for k in _records(context.active, "ActiveSkillTypes")}
+    if "Attack" in kinds:
+        lines.extend(_attack_hit_lines(context, strings))
+    timing_kinds = kinds
+    if context.parent_skill and not kinds.intersection({"Spell", "Warcry"}):
+        timing_kinds = {game_id(k) for k in _records(context.parent_skill, "ActiveSkillTypes")}
+    if timing_kinds.intersection({"Spell", "Warcry"}) and _number(context.effect, "CastTime") >= 0:
+        cast_time = _number(context.effect, "CastTime")
+        value = (
+            _text(strings, "SkillIsInstant")
+            if cast_time == 0
+            else _text(strings, "ItemDisplaySkillGemCastTimeValue", f"{cast_time / 1000:g}")
+        )
+        _add_line(
+            lines,
+            strings,
+            "CastTime" if "Spell" in timing_kinds else "UseTime",
+            value,
+        )
+    lines.extend(_crit_lines(context.rows[0], context.rows[-1], strings))
+    return lines
+
+
+def effect_properties(
+    effect: Row,
+    timing: Sequence[Row],
+    rows: Sequence[Row],
+    strings: IndexMap,
+    *,
+    command: bool = False,
+    copied: bool = False,
+    parent_skill: Row | None = None,
+) -> list[str]:
+    """Render client-formatted properties for one skill effect.
+
+    Returns:
+        The ordered tooltip lines produced for the effect.
+    """
     if not rows:
         return []
     first, last = rows[0], rows[-1]
-    if copied:
-        label = _text(strings, "Level")
-        if label:
-            lines.append(f"{label}: {_span(first['GemLevel'], last['GemLevel'])}")
-        if hint := _text(strings, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"):
-            lines.append(hint)
     times = level_axis(timing, "Level")
-    low, high = times.get(first["GemLevel"]), times.get(last["GemLevel"])
-    if low and high:
-        for i, cost in enumerate(effect["CostTypes"]):
-            if i >= len(low["CostAmounts"]) or i >= len(high["CostAmounts"]):
-                continue
-            start, end = low["CostAmounts"][i], high["CostAmounts"][i]
-            if start is not None and end is not None and cost["Divisor"]:
-                amount = _span(round(start / cost["Divisor"], 2), round(end / cost["Divisor"], 2))
-                add("ManaCost", cost["FormatText"].replace("{0}", amount))
-        if command:
-            return lines
-        start, end = low.get("CostMultiplier", 100), high.get("CostMultiplier", 100)
-        if start != 100 or end != 100:
-            add("CostMultiplier", _span(start, end) + "%")
-        if low["Cooldown"] or high["Cooldown"]:
-            seconds = _span(low["Cooldown"] / 1000, high["Cooldown"] / 1000)
-            uses = _span(low["StoredUses"], high["StoredUses"])
-            value = (
-                _text(strings, "ItemDisplaySkillGemCooldownValueCount", seconds, uses)
-                if max(low["StoredUses"], high["StoredUses"]) > 1
-                else _text(strings, "ItemDisplaySkillGemCooldownValue", seconds)
-            )
-            add("CooldownTime", value)
+    low = times.get(int(_number(first, "GemLevel")))
+    high = times.get(int(_number(last, "GemLevel")))
+    lines = _cost_properties(effect, low, high, strings, command=command)
+    if copied:
+        lines = _copied_lines(first, last, strings) + lines
     if command:
         return lines
-    active = effect["ActiveSkill"]
+    active = _record(effect, "ActiveSkill")
     if active is not None:
-        kinds = {game_id(k) for k in active["ActiveSkillTypes"] if k is not None}
-        if "Attack" in kinds:
-            if low and high and (low.get("AttackTime") or high.get("AttackTime")):
-                seconds = _span(low["AttackTime"] / 1000, high["AttackTime"] / 1000)
-                add(
-                    "AttackTimeOverride",
-                    _text(strings, "ItemDisplaySkillGemCastTimeValue", seconds),
-                )
-            if low and high and (low["AttackSpeedMultiplier"] or high["AttackSpeedMultiplier"]):
-                speed = _span(
-                    100 + low["AttackSpeedMultiplier"], 100 + high["AttackSpeedMultiplier"]
-                )
-                add("AttackSpeedMultiplier", _text(strings, "PercentageOfBase", speed))
-            if first["BaseMultiplier"] or last["BaseMultiplier"]:
-                damage = _span(
-                    100 + first["BaseMultiplier"] / 100, 100 + last["BaseMultiplier"] / 100
-                )
-                add("AttackDamageEffectiveness", _text(strings, "PercentageOfBase", damage))
-        # The parent selects the tooltip timing label, but the triggered
-        # hit owns its duration. Ordinary weapon attacks have neither label.
-        timing_kinds = kinds
-        if parent_skill and not kinds.intersection({"Spell", "Warcry"}):
-            timing_kinds = {game_id(k) for k in parent_skill["ActiveSkillTypes"] if k}
-        if timing_kinds.intersection({"Spell", "Warcry"}) and effect["CastTime"] >= 0:
-            value = (
-                _text(strings, "SkillIsInstant")
-                if effect["CastTime"] == 0
-                else _text(
-                    strings, "ItemDisplaySkillGemCastTimeValue", f"{effect['CastTime'] / 1000:g}"
-                )
-            )
-            add("CastTime" if "Spell" in timing_kinds else "UseTime", value)
-        for key in ("SpellCritChance", "AttackCritChance"):
-            if first[key] or last[key]:
-                add("CriticalStrikeChance", _span(first[key] / 100, last[key] / 100) + "%")
-                break
+        context = _AttackContext(effect, active, rows, low, high, parent_skill)
+        lines.extend(_attack_properties(context, strings))
+    return lines
+
+
+def _copied_lines(first: Row, last: Row, strings: IndexMap) -> list[str]:
+    lines: list[str] = []
+    label = _text(strings, "Level")
+    if label:
+        lines.append(f"{label}: {_span(_number(first, 'GemLevel'), _number(last, 'GemLevel'))}")
+    if hint := _text(strings, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"):
+        lines.append(hint)
     return lines

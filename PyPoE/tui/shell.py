@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from typing import final
 
 from textual import events, work
 from textual.app import ComposeResult
@@ -11,6 +12,7 @@ from textual.reactive import reactive
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
+from typing_extensions import override
 
 from PyPoE.cli.contract import ReleasePreview, ReleasePublication
 from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
@@ -68,11 +70,13 @@ def destinations(session: Session, query: str = "") -> list[tuple[str, str, str]
     return rows
 
 
+@final
 class Destinations(Matches):
     """Search navigates to the same screens as the visible hierarchy."""
 
     app: Shell
 
+    @override
     def on_resize(self) -> None:
         self.populate()
         super().on_resize()
@@ -101,11 +105,14 @@ class Destinations(Matches):
                 options.append(Option(navigation_label(key, title.ljust(15), hint), id=key))
             selected = self.section
         self.active_query = query
-        self.set_options(options)
+        _ = self.set_options(options)
         self.restore(selected)
 
 
+@final
 class Shell(TerminalApp):
+    HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
+    VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
     restoring_reader = reactive(False)
     AUTO_FOCUS = "#home"
     BINDINGS = [("f1", "context_help", "Help"), ("f2", "open_settings", "Settings")]
@@ -155,6 +162,7 @@ class Shell(TerminalApp):
                 self.sixel_height = self.cell_height
             self.image_widget = widget.Image
 
+    @override
     def compose(self) -> ComposeResult:
         self.header = HeaderLine("Home", "home")
         self.context = self.header.context
@@ -186,7 +194,7 @@ class Shell(TerminalApp):
         self.update_home()
         if not self.session.offline and self.session.reader is None:
             self.restoring_reader = True
-            self.restore_reader()
+            _ = self.restore_reader()
         if self.initial:
             self.navigate(self.initial)
 
@@ -274,12 +282,12 @@ class Shell(TerminalApp):
         if self.screen is not self.home.screen:
             return
         if self.search.has_focus and event.key in ("up", "down"):
-            self.home.focus()
-            event.stop()
+            _ = self.home.focus()
+            _ = event.stop()
         elif (self.search.has_focus or self.search.value) and event.key == "escape":
             self.search.value = ""
-            self.home.focus()
-            event.stop()
+            _ = self.home.focus()
+            _ = event.stop()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input is self.search and self.screen is self.home.screen:
@@ -302,7 +310,7 @@ class Shell(TerminalApp):
             self.home.section = "settings"
         else:
             self.home.section = "browse" if key in RESOURCES or key == "all" else "wiki"
-        self.home.focus()
+        _ = self.home.focus()
         self.search.value = ""
         self.navigate(key)
 
@@ -323,7 +331,7 @@ class Shell(TerminalApp):
                 "Export saves local drafts. Wiki compares pages and opens reviews. Publishing needs separate approval. "
                 "Settings includes the CLI reference."
             )
-        self.push_screen(Readout("Help", shortcut_help(self.screen, text), kind="help"))
+        _ = self.push_screen(Readout("Help", shortcut_help(self.screen, text), kind="help"))
 
     @property
     def settings_open(self) -> bool:
@@ -334,11 +342,11 @@ class Shell(TerminalApp):
         if self.write_task or self.settings_open or isinstance(current, ModalScreen):
             return
         if current is self.home.screen:
-            self.home.focus()
+            _ = self.home.focus()
             self.search.value = ""
             self.home.section = "settings"
         menu = Manage(True)
-        self.push_screen(menu, lambda _: self.managed(menu))
+        _ = self.push_screen(menu, lambda _: self.managed(menu))
 
     def navigate(self, key: str | None) -> None:
         if not key or self.screen is not self.home.screen:
@@ -347,27 +355,29 @@ class Shell(TerminalApp):
         if key == "browse":
             rows = browse_rows()
             recent = self.session.recent
-            self.push_screen(
+            _ = self.push_screen(
                 ActionMenu("Browse", rows, kind="browse", initial=recent[0] if recent else None),
                 self.navigate,
             )
             return
         if key in ("data", "settings") or key.startswith("setting:"):
             settings = Manage(key != "data")
-            self.push_screen(settings, lambda _: self.managed(settings))
+            _ = self.push_screen(settings, lambda _: self.managed(settings))
             if key.startswith("setting:"):
-                settings.call_after_refresh(settings.locate, key.split(":")[1])
+                _ = settings.call_after_refresh(settings.locate, key.split(":")[1])
             return
         source = self.session.source
         if key in ("gem", "item") and (not source.root or source.game != 2):
             self.pending_resource = key
             setup = Manage()
-            self.push_screen(setup, self.managed)
-            setup.call_after_refresh(lambda: setup.message.show("Select local PoE 2 data first."))
+            _ = self.push_screen(setup, self.managed)
+            _ = setup.call_after_refresh(
+                lambda: setup.message.show("Select local PoE 2 data first.")
+            )
             return
         if key in RESOURCES or key == "all":
             self.session.recent = [key, *[k for k in self.session.recent if k != key]][:3]
-            self.push_screen(Browser(key))
+            _ = self.push_screen(Browser(key))
         else:
             open_wiki(self, key)
 
@@ -378,9 +388,9 @@ class Shell(TerminalApp):
         if self.gems and not self.session.names:
             self.gems.invalidate()
         self.update_home("Preferences saved." if menu and menu.saved else "")
-        self.notice.refresh()
-        self.warning.refresh()
-        self.login_status.refresh()
+        _ = self.notice.refresh()
+        _ = self.warning.refresh()
+        _ = self.login_status.refresh()
         pending, self.pending_resource = self.pending_resource, None
         if pending and self.session.source.root and self.session.source.game == 2:
             self.navigate(pending)
@@ -390,7 +400,7 @@ class Shell(TerminalApp):
     ) -> None:
         from PyPoE.tui.wiki_updates import Recheck, WikiTask
 
-        self.push_screen(
+        _ = self.push_screen(
             WikiTask(
                 self.session.source,
                 topic,
@@ -409,23 +419,23 @@ class Shell(TerminalApp):
         from PyPoE.wiki.release.shared_icons import shared_icons
 
         if groups := shared_icons(changes):
-            self.push_screen(SharedIconPicker(preview, owner, changes, groups))
+            _ = self.push_screen(SharedIconPicker(preview, owner, changes, groups))
         else:
-            self.push_screen(PublishBatch(preview, owner, changes))
+            _ = self.push_screen(PublishBatch(preview, owner, changes))
 
     def show_saved(self, owner: ReviewScreen, saved: SavedSelection) -> None:
         from PyPoE.tui.publish import SavedReview
 
-        self.push_screen(SavedReview(saved, owner))
+        _ = self.push_screen(SavedReview(saved, owner))
 
     def check_artwork(self, decisions: list[Decision], build: str) -> None:
         from PyPoE.tui.artwork import Artwork
 
-        self.push_screen(Artwork(decisions=decisions, build=build))
+        _ = self.push_screen(Artwork(decisions=decisions, build=build))
 
     def confirm_browser(self, url: str) -> None:
         if not self.session.offline:
-            self.push_screen(
+            _ = self.push_screen(
                 Confirm(
                     "Open external browser?",
                     f"Your browser will open:\n{url}",
@@ -469,6 +479,7 @@ class Shell(TerminalApp):
         finally:
             self.write_task = None
 
+    @override
     async def action_quit(self) -> None:
         if self.write_task:
             return
@@ -483,7 +494,7 @@ class Shell(TerminalApp):
             if guard and guard():
                 return
         if warnings:
-            self.push_screen(
+            _ = self.push_screen(
                 DiscardMarks("\n".join(warnings), quit_app=True),
                 lambda discard: self.exit() if discard else None,
             )

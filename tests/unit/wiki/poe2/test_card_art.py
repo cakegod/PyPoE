@@ -1,6 +1,5 @@
 from pathlib import Path
-from types import SimpleNamespace
-from typing import cast
+from typing import cast, final
 
 import pytest
 
@@ -9,11 +8,25 @@ from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2.card_art import CardImage, card_images
 
 
-class Assets(dict):
-    def get_file_record(self, path):
-        if path.casefold() not in self:
+class Assets(dict[str, object]):
+    def get_file_record(self, path: str) -> object:
+        key = path.casefold()
+        if key not in self:
             raise FileNotFoundError(path)
-        return self[path.casefold()]
+        return self[key]
+
+
+@final
+class _Entry:
+    bundle: object
+    _data: bytes
+
+    def __init__(self, bundle: object, data: bytes) -> None:
+        self.bundle = bundle
+        self._data = data
+
+    def get_file(self) -> bytes:
+        return self._data
 
 
 def test_card_art_prefers_indexed_high_res_icon_and_optional_cover() -> None:
@@ -39,10 +52,10 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Bundle:
-        file_name = "Streaming/UI.bundle.bin"
-        contents = None
+        file_name: str = "Streaming/UI.bundle.bin"
+        contents: bool | None = None
 
-        def read(self, source, *, decompress) -> None:
+        def read(self, source: str, *, decompress: bool) -> None:
             assert not decompress
             assert source.endswith(self.file_name)
             self.contents = True
@@ -50,12 +63,16 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     bundle = Bundle()
     records = Assets(
         {
-            "alias.dds": SimpleNamespace(bundle=bundle, get_file=lambda: b"*real.dds"),
-            "real.dds": SimpleNamespace(bundle=bundle, get_file=lambda: b"DDS example"),
+            "alias.dds": _Entry(bundle, b"*real.dds"),
+            "real.dds": _Entry(bundle, b"DDS example"),
         }
     )
-    fetched = []
-    monkeypatch.setattr(command, "download", lambda url, _path: fetched.append(url))
+    fetched: list[str] = []
+
+    def download(url: str, _path: str) -> None:
+        fetched.append(url)
+
+    monkeypatch.setattr(command, "download", download)
     cdn = "https://patch-poe2.poecdn.com/1.0.0.1/Bundles2"
     fs = object.__new__(command.CdnFileSystem)
     fs.fallback = None
@@ -64,9 +81,15 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
     fs.ggpk = None
     fs.temp = tmp_path / "temp"
     fs.cdn = None
-    monkeypatch.setattr(command.FileSystem, "get_file", lambda _, path: records[path].get_file())
+
+    def get_file(_: object, path: str) -> bytes:
+        entry = records[path]
+        assert isinstance(entry, _Entry)
+        return entry.get_file()
+
+    monkeypatch.setattr(command.FileSystem, "get_file", get_file)
     with pytest.raises(FileNotFoundError, match="--allow-download"):
-        fs.dds("alias.dds")
+        _ = fs.dds("alias.dds")
     assert not fetched
     assert not fs.temp.exists()
     fs.cdn = cdn

@@ -7,7 +7,15 @@ import warnings
 from collections import OrderedDict
 from typing import ClassVar, Generic, TypeVar
 
-from PyPoE.game.formats.common import AbstractFile, ParserError, ParserWarning
+from typing_extensions import override
+
+from PyPoE.game.formats.common import (
+    AbstractFile,
+    ParserError,
+    ParserWarning,
+    ReadBuffer,
+    WriteBuffer,
+)
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.storage.filesystem import FileSystem
 
@@ -18,7 +26,7 @@ _SECTION = re.compile(r"^(\w+)[\r\n]+^{([^}]*)^}", re.MULTILINE)
 _PAIR = re.compile(r'^\s*([^\s=]+)\s*=\s*("[^"]*"|\S+)\s*$', re.MULTILINE)
 
 
-def _value(text: str):
+def _value(text: str) -> object:
     value = text.strip('"')
     if value in ("true", "false"):
         return value == "true"
@@ -30,18 +38,35 @@ def _value(text: str):
     return value
 
 
-class Section(dict):
-    def __init__(self, parent: KeyValueFile, name: str):
+class Section(dict[str, object]):
+    parent: KeyValueFile
+    name: str
+
+    def __init__(self, parent: KeyValueFile, name: str) -> None:
         super().__init__()
         self.parent = parent
         self.name = name
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: str, value: object) -> None:
         field = self.name, key
         if field in self.parent.ORDERED and not isinstance(value, dict):
-            self.setdefault(key, OrderedDict())[value] = True
+            target = self.get(key)
+            if target is None:
+                target = OrderedDict()
+                super().__setitem__(key, target)
+            if not isinstance(target, OrderedDict):
+                msg = f"Ordered field {key!r} must be a mapping"
+                raise TypeError(msg)
+            target[value] = True
         elif field in self.parent.APPEND and not isinstance(value, list):
-            self.setdefault(key, []).append(value)
+            target = self.get(key)
+            if target is None:
+                target = []
+                super().__setitem__(key, target)
+            if not isinstance(target, list):
+                msg = f"Append field {key!r} must be a list"
+                raise TypeError(msg)
+            target.append(value)
         else:
             super().__setitem__(key, value)
 
@@ -49,9 +74,20 @@ class Section(dict):
         for key, value in parent.items():
             if isinstance(value, dict):
                 # Ordered sets keep the child's order, then unseen parent keys.
-                self.setdefault(key, OrderedDict()).update(value)
+                existing = self.get(key)
+                if existing is None:
+                    existing = OrderedDict()
+                    super().__setitem__(key, existing)
+                if not isinstance(existing, dict):
+                    msg = f"Inherited field {key!r} must be a mapping"
+                    raise TypeError(msg)
+                existing.update(value)
             elif isinstance(value, list):
-                self[key] = value + self.get(key, [])
+                current = self.get(key, [])
+                if not isinstance(current, list):
+                    msg = f"Inherited field {key!r} must be a list"
+                    raise TypeError(msg)
+                self[key] = value + current
             else:
                 self.setdefault(key, value)
 
@@ -78,10 +114,24 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         self[key] = section = Section(self, key)
         return section
 
-    def _read(self, buffer, *, ancestors: frozenset[str] = frozenset()):
+    @override
+    def _read(
+        self,
+        buffer: ReadBuffer,
+        *_args: object,
+        **_kwargs: object,
+    ) -> None:
+        raw_ancestors = _kwargs.get("ancestors", frozenset())
+        if not isinstance(raw_ancestors, frozenset) or not all(
+            isinstance(item, str) for item in raw_ancestors
+        ):
+            msg = "ancestors must be a frozenset of strings"
+            raise TypeError(msg)
+        ancestors: frozenset[str] = frozenset(raw_ancestors)
         text = buffer.read().decode("utf-16")
         if not (header := _HEADER.match(text)):
-            raise ParserError(f"File is not a valid {type(self).__name__} file.")
+            msg = f"File is not a valid {type(self).__name__} file."
+            raise ParserError(msg)
         self.clear()
         self.version = int(header["version"])
         self.abstract = header["abstract"] is not None
@@ -96,7 +146,8 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         if isinstance(self.parent, FileSystem):
             path = self.extends + self.EXTENSION
             if path.lower() in ancestors:
-                raise ParserError(f"Cyclic inheritance at {path}")
+                msg = f"Cyclic inheritance at {path}"
+                raise ParserError(msg)
             parent = type(self)(self.parent)
             parent.read(self.parent.get_file(path), ancestors=ancestors | {path.lower()})
         elif isinstance(self.parent, KeyValueFile):
@@ -104,16 +155,19 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
             if (name := getattr(parent, "name", self.extends)) != self.extends:
                 warnings.warn(f"Parent {name} differs from {self.extends}", ParserWarning)
         else:
-            raise ParserError(f'File extends "{self.extends}", but no parent was supplied.')
+            msg = f'File extends "{self.extends}", but no parent was supplied.'
+            raise ParserError(msg)
         self.merge(parent)
 
     def merge(self, parent: KeyValueFile) -> None:
         if not isinstance(parent, type(self)):
-            raise ValueError("Parent and child must have the same file type")
+            msg = "Parent and child must have the same file type"
+            raise ValueError(msg)
         for key, values in parent.items():
             self[key].inherit(values)
 
-    def _write(self, buffer):
+    @override
+    def _write(self, buffer: WriteBuffer) -> None:
         """Write effective settings as a standalone file, including inherited values."""
         lines = [f"version {self.version}"]
         if self.abstract:

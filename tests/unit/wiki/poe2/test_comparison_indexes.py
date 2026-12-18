@@ -17,7 +17,7 @@ from PyPoE.wiki.sites import POE2
 def snapshot(tmp_path: Path):
     path = tmp_path / "pages.jsonl.gz"
     page = Snapshot("Ring", 1, 2, "{{Item|name=Ring}}", "now")
-    path.write_bytes(gzip.compress((json.dumps(asdict(page)) + "\n").encode()))
+    _ = path.write_bytes(gzip.compress((json.dumps(asdict(page)) + "\n").encode()))
     report = {
         "wiki": POE2.api,
         "source": "live",
@@ -25,7 +25,7 @@ def snapshot(tmp_path: Path):
         "complete_namespaces": [0],
         "snapshot_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
     }
-    path.with_name("report.json").write_text(json.dumps(report))
+    _ = path.with_name("report.json").write_text(json.dumps(report))
     return path, page
 
 
@@ -36,7 +36,7 @@ def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(
 
     monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
     path, page = snapshot(tmp_path)
-    indexes.index_snapshot(path, POE2)
+    _ = indexes.index_snapshot(path, POE2)
     with ExitStack() as stack:
         wiki = indexes.indexed_snapshot(stack, path, POE2)
         assert wiki is not None
@@ -45,9 +45,9 @@ def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(
         assert prepared_items.get() == {page.text: {"name": "Ring"}}
         assert comparison_fields(page.text)["name"] == "Ring"
     assert prepared_items.get() is None
-    path.write_bytes(path.read_bytes() + b"changed")
+    _ = path.write_bytes(path.read_bytes() + b"changed")
     with ExitStack() as stack, pytest.raises(ValueError, match="changed"):
-        indexes.indexed_snapshot(stack, path, POE2)
+        _ = indexes.indexed_snapshot(stack, path, POE2)
 
 
 def test_tampered_index_never_supplies_a_page_or_a_generated_field(
@@ -57,9 +57,9 @@ def test_tampered_index_never_supplies_a_page_or_a_generated_field(
 
     monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
     path, _ = snapshot(tmp_path)
-    indexes.index_snapshot(path, POE2)
+    _ = indexes.index_snapshot(path, POE2)
     [stored] = indexes.CACHE.iterdir()
-    stored.write_bytes(stored.read_bytes()[:-2])
+    _ = stored.write_bytes(stored.read_bytes()[:-2])
     with ExitStack() as stack:
         assert indexes.indexed_snapshot(stack, path, POE2) is None
     assert prepared_items.get() is None
@@ -77,13 +77,13 @@ def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(
     manifest = tmp_path / "manifest.json"
     files = {}
     for name in ("_.index.bin", "Tiny.bundle.bin"):
-        (directory / name).write_bytes(b"test")
+        _ = (directory / name).write_bytes(b"test")
         files["Bundles2/" + name] = {"size": 4, "sha256": hashlib.sha256(b"test").hexdigest()}
-    manifest.write_text(json.dumps({"patch": patch.value, "tables": {}, "files": files}))
+    _ = manifest.write_text(json.dumps({"patch": patch.value, "tables": {}, "files": files}))
     original = client_key(tmp_path, patch)
     assert original
     assert original == client_key(tmp_path, patch)
-    (directory / "Tiny.bundle.bin").write_bytes(b"diff")
+    _ = (directory / "Tiny.bundle.bin").write_bytes(b"diff")
     assert original != client_key(tmp_path, patch)
     (directory / "_.index.bin").unlink()
     assert client_key(tmp_path, patch) is None
@@ -122,10 +122,10 @@ def test_saved_pixel_fingerprints_are_checked_for_each_file_and_never_blindly_re
     logged.assert_not_called()
     wrong = row | {"sha1": "a" * 40}
     with pytest.raises(ValueError, match="changed since preview"):
-        fresh.read(tmp_path, wrong)
-    path.write_bytes(b"X" + png[1:])
+        _ = fresh.read(tmp_path, wrong)
+    _ = path.write_bytes(b"X" + png[1:])
     with pytest.raises(ValueError, match="changed since preview"):
-        fresh.read(tmp_path, row)
+        _ = fresh.read(tmp_path, row)
 
 
 def test_pixel_comparison_is_exact_for_all_channels() -> None:
@@ -187,7 +187,7 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(
     ]
     row["file_revision"] = 32
     assert not list(snapshot_artwork._evidence(log, wiki, articles))
-    row.pop("file_revision")
+    _ = row.pop("file_revision")
     assert not list(snapshot_artwork._evidence(log, wiki, articles))
     row["file_revision"] = 31
     row["targets"] = ["Not an owner"]

@@ -20,7 +20,8 @@ class LocalSpan:
 
     def __post_init__(self):
         if self.start < 0 or self.length < 0:
-            raise ValueError("Invalid local file range")
+            msg = "Invalid local file range"
+            raise ValueError(msg)
 
     @classmethod
     def from_path(cls, source: str | Path | LocalSpan) -> LocalSpan:
@@ -31,7 +32,8 @@ class LocalSpan:
     @contextmanager
     def open(self, offset: int = 0) -> Generator[BinaryIO, None, None]:
         if not 0 <= offset <= self.length:
-            raise ValueError("Offset outside local file range")
+            msg = "Offset outside local file range"
+            raise ValueError(msg)
         with Path(self.path).open("rb") as stream:
             stream.seek(self.start + offset)
             yield stream

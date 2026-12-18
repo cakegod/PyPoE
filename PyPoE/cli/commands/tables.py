@@ -170,6 +170,9 @@ def export_parquet(args: TablesArgs) -> int:
 
     from PyPoE.table_export.parquet import write_table
 
+    if args.target is None:
+        msg = "Parquet needs a new directory: --output-dir DIR"
+        raise DatExportError(msg)
     target_dir: Path = args.target.expanduser()
     destination = Destination(target_dir, kind="directory", error=DatExportError)
     with destination.after_validation():

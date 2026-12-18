@@ -20,12 +20,12 @@ def test_client_index_key_tracks_support_and_release_code(
     files = {}
     for name in ("_.index.bin", "Tiny.bundle.bin"):
         data = b"test"
-        (bundles / name).write_bytes(data)
+        _ = (bundles / name).write_bytes(data)
         files["Bundles2/" + name] = {
             "size": len(data),
             "sha256": hashlib.sha256(data).hexdigest(),
         }
-    (root / "manifest.json").write_text(
+    _ = (root / "manifest.json").write_text(
         json.dumps({"patch": patch.value, "tables": {}, "files": files}),
         encoding="utf-8",
     )
@@ -41,7 +41,7 @@ def test_client_index_key_tracks_support_and_release_code(
     }
     for path, text in sources.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        _ = path.write_text(text, encoding="utf-8")
     monkeypatch.setattr(
         client_index, "__file__", str(package / "wiki" / "release" / "client_index.py")
     )
@@ -50,12 +50,14 @@ def test_client_index_key_tracks_support_and_release_code(
     assert original is not None
     assert original == client_index.client_key(root, patch)
 
-    (package / "support" / "murmur2.py").write_text("value = 222\n", encoding="utf-8")
+    _ = (package / "support" / "murmur2.py").write_text("value = 222\n", encoding="utf-8")
     changed_support = client_index.client_key(root, patch)
     assert changed_support is not None
     assert changed_support != original
 
-    (package / "wiki" / "release" / "indexes.py").write_text("value = 22222\n", encoding="utf-8")
+    _ = (package / "wiki" / "release" / "indexes.py").write_text(
+        "value = 22222\n", encoding="utf-8"
+    )
 
     changed_release = client_index.client_key(root, patch)
     assert changed_release is not None

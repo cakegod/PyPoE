@@ -1,5 +1,7 @@
 import sys
 from argparse import ArgumentParser, Namespace
+from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -9,7 +11,9 @@ from PyPoE.support import diagnostics
 from PyPoE.support.exit_codes import ExitCode
 
 
-def test_progress_uses_stderr_and_quiet_does_not_hide_errors(capsys):
+def test_progress_uses_stderr_and_quiet_does_not_hide_errors(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     diagnostics.console("Reading tables")
     with diagnostics.quiet_mode():
         diagnostics.console("Hidden progress")
@@ -20,7 +24,9 @@ def test_progress_uses_stderr_and_quiet_does_not_hide_errors(capsys):
     assert output.err == "Reading tables\nError: Missing file\nWarning: Skipped table\n"
 
 
-def test_terminal_colors_respect_no_color(monkeypatch, capsys):
+def test_terminal_colors_respect_no_color(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
     monkeypatch.setenv("TERM", "xterm")
     monkeypatch.setenv("NO_COLOR", "1")
@@ -29,33 +35,40 @@ def test_terminal_colors_respect_no_color(monkeypatch, capsys):
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="--mem is only supported on Linux")
-def test_memory_limit_restored_after_interruption(monkeypatch, capsys):
+def test_memory_limit_restored_after_interruption(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     import resource
 
     original = (resource.RLIM_INFINITY, resource.RLIM_INFINITY)
-    changes = []
+    changes: list[tuple[int, int]] = []
     monkeypatch.setattr(resource, "getrlimit", lambda _: original)
     monkeypatch.setattr(resource, "setrlimit", lambda _, values: changes.append(values))
 
-    def stop(_):
+    def stop(_: Namespace) -> NoReturn:
         raise KeyboardInterrupt
 
+    def prepare() -> None:
+        return None
+
     args = Namespace(quiet=False, mem=1024, func=stop)
-    result = run(ArgumentParser(), args, lambda: None)
+    result = run(ArgumentParser(), args, prepare)
     assert result == ExitCode.INTERRUPTED
     assert changes == [(1024**3, original[1]), original]
     assert "Interrupted" in capsys.readouterr().err
 
 
-def test_broken_pipe_at_shutdown_has_no_traceback(monkeypatch, capsys, tmp_path):
+def test_broken_pipe_at_shutdown_has_no_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     class ClosedReader:
-        def write(self, text):
+        def write(self, text: str) -> int:
             return len(text)
 
-        def flush(self):
+        def flush(self) -> NoReturn:
             raise BrokenPipeError
 
-        def close(self):
+        def close(self) -> NoReturn:
             raise BrokenPipeError
 
     with monkeypatch.context() as context:

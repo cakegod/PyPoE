@@ -14,7 +14,7 @@ from ._typing import ExporterCli
 
 def test_find_and_print_share_the_offline_source(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     bad = tmp_path / "bad.conf"
-    bad.write_text("[Config", encoding="utf-8")
+    _ = bad.write_text("[Config", encoding="utf-8")
     found = exporter_cli("--config", bad, *unique_find("hail").argv)
     assert found.returncode == 0
     assert not found.stderr
@@ -69,7 +69,7 @@ def test_missing_source_and_failed_exact_selection_are_not_empty_searches(
 def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) -> None:
     source = Path("-custom.json")
     rows = [{"name": name, "base_item": "Bow", "class_id": "Bow"} for name in ("--all", "Other")]
-    source.write_text(json.dumps({"uniques": rows}), encoding="utf-8")
+    _ = source.write_text(json.dumps({"uniques": rows}), encoding="utf-8")
     assert exporter_cli(*unique_find("--all", snapshot=source).argv).stdout == "--all\n"
     target = Path("-draft")
     saved = exporter_cli(*unique_export("--all", snapshot=source, output=target).argv)
@@ -98,7 +98,8 @@ def test_dash_prefixed_operands_are_data_not_flags(exporter_cli: ExporterCli) ->
 def test_invalid_arguments_never_open_a_snapshot(
     exporter_cli: ExporterCli, arguments: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def unexpected(*args, **kwargs):
+    def unexpected(*args: object, **kwargs: object) -> None:
+        _ = args, kwargs
         pytest.fail("A usage error reached the data reader")
 
     monkeypatch.setattr(uniques, "UniquesParser", unexpected)
@@ -119,7 +120,7 @@ def test_public_export_protects_the_snapshot_even_through_aliases(
 ) -> None:
     source = tmp_path / "source.json"
     original = uniques.DATA_FILE.read_bytes()
-    source.write_bytes(original)
+    _ = source.write_bytes(original)
     options = ["--unique-snapshot", source] if custom else []
     if not custom:
         monkeypatch.setattr(uniques, "DATA_FILE", source)
@@ -144,8 +145,8 @@ def test_save_refuses_new_and_existing_collisions(
     request = unique_export("Widowhail", output=target)
     link = Path.hardlink_to
 
-    def racing_link(path, temporary):
-        path.write_bytes(b"manual edits")
+    def racing_link(path: Path, temporary: Path) -> None:
+        _ = path.write_bytes(b"manual edits")
         link(path, temporary)
 
     monkeypatch.setattr(Path, "hardlink_to", racing_link)
@@ -199,7 +200,7 @@ def test_disk_full_does_not_leave_partial_drafts(
 def test_save_refuses_unsafe_fallback_on_filesystems_without_links(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def unsupported(*_):
+    def unsupported(*_: object) -> None:
         raise OSError(errno.ENOTSUP, "not supported")
 
     monkeypatch.setattr(Path, "hardlink_to", unsupported)
@@ -216,9 +217,11 @@ def test_review_notes_survive_quiet_exports_without_becoming_wikitext(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     source = tmp_path / "source.json"
-    rows = [{"name": name, "base_item": "Bow", "class_id": "Bow"} for name in ("Test", "Other")]
+    rows: list[dict[str, str]] = [
+        {"name": str(name), "base_item": "Bow", "class_id": "Bow"} for name in ("Test", "Other")
+    ]
     rows[0]["review_note"] = "Épreuve\nReview B\r\x1b[2J"
-    source.write_text(json.dumps({"uniques": rows}))
+    _ = source.write_text(json.dumps({"uniques": rows}))
     options = ["--unique-snapshot", source, "--quiet"]
     printed = exporter_cli("unique", "export", "--all", *options)
     assert printed.returncode == 0
@@ -240,8 +243,13 @@ def test_invalid_review_note_is_not_silently_discarded(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     source = tmp_path / "invalid.json"
-    row = {"name": "Test", "base_item": "Bow", "class_id": "Bow", "review_note": []}
-    source.write_text(json.dumps({"uniques": [row]}))
+    row: dict[str, object] = {
+        "name": "Test",
+        "base_item": "Bow",
+        "class_id": "Bow",
+        "review_note": [],
+    }
+    _ = source.write_text(json.dumps({"uniques": [row]}))
     result = exporter_cli("unique", "export", "Test", "--unique-snapshot", source)
     assert result.returncode == 1
     assert "review_note" in result.stderr

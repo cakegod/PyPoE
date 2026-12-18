@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 import ooz
 from numpy.typing import NDArray
+from typing_extensions import override
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, FileSource, ReadBuffer
 from PyPoE.game.storage import LocalSpan
@@ -80,6 +81,10 @@ _HEADER = struct.Struct("<IIIIIQQIIIIII")
 
 
 class Bundle(AbstractFileReadOnly[None]):
+    uncompressed_size: int
+    data_size: int
+    head_size: int
+
     def __init__(self) -> None:
         super().__init__()
         self.encoder: ENCODE_TYPES | None = None
@@ -102,9 +107,16 @@ class Bundle(AbstractFileReadOnly[None]):
     def is_decompressed(self) -> bool:
         return isinstance(self.data, bytes)
 
-    def _read(self, buffer: ReadBuffer) -> None:
+    @override
+    def _read(
+        self,
+        buffer: ReadBuffer,
+        *_args: object,
+        **_kwargs: object,
+    ) -> None:
         if self.is_decompressed:
-            raise ValueError("Bundle has been decompressed already")
+            msg = "Bundle has been decompressed already"
+            raise ValueError(msg)
 
         self._source = None
         self.data = dict(enumerate(self._chunks(buffer)))
@@ -118,7 +130,8 @@ class Bundle(AbstractFileReadOnly[None]):
     def _chunk(stream: ReadBuffer, size: int) -> bytes:
         raw = stream.read(size)
         if len(raw) != size:
-            raise struct.error("Truncated bundle chunk data")
+            msg = "Truncated bundle chunk data"
+            raise struct.error(msg)
         return raw
 
     def verify_file(self, path: str) -> int:
@@ -127,7 +140,8 @@ class Bundle(AbstractFileReadOnly[None]):
             chunks = self._chunks(stream, os.fstat(stream.fileno()).st_size)
             size = sum(len(self._unpack(i, raw)) for i, raw in enumerate(chunks))
         if not size or size != self.size_decompressed:
-            raise ValueError(f"Expected {self.size_decompressed} decoded bytes, got {size}")
+            msg = f"Expected {self.size_decompressed} decoded bytes, got {size}"
+            raise ValueError(msg)
         return size
 
     def _open_local(self, path: str | Path | LocalSpan) -> None:
@@ -139,7 +153,8 @@ class Bundle(AbstractFileReadOnly[None]):
 
     def _read_header(self, buffer: ReadBuffer, length: int | None = None) -> None:
         if length is not None and length < _HEADER.size:
-            raise struct.error("Truncated bundle header")
+            msg = "Truncated bundle header"
+            raise struct.error(msg)
         (
             self.uncompressed_size,
             self.data_size,
@@ -156,21 +171,27 @@ class Bundle(AbstractFileReadOnly[None]):
             self.unknown6,
         ) = _HEADER.unpack(buffer.read(_HEADER.size))
         self.encoder = ENCODE_TYPES(encoder)
+        if self.entry_count is None:
+            msg = "Bundle header has no entry count"
+            raise ValueError(msg)
         size = 4 * self.entry_count
         offset = _HEADER.size + size
         if length is not None and offset > length:
-            raise struct.error("Truncated bundle chunk table")
+            msg = "Truncated bundle chunk table"
+            raise struct.error(msg)
         self.chunks = struct.unpack(f"<{self.entry_count}I", buffer.read(size))
         self._offsets = list(accumulate(self.chunks, initial=offset))
         if length is not None and self._offsets[-1] > length:
-            raise struct.error("Truncated bundle chunk data")
+            msg = "Truncated bundle chunk data"
+            raise struct.error(msg)
         self._decoded_chunks.clear()
 
     def _unpack(self, index: int, raw: bytes) -> bytes:
         chunk = self.chunk_size or 0
         size = min(chunk, (self.size_decompressed or 0) - index * chunk)
         if size <= 0:
-            raise ValueError(f"Invalid decoded size for bundle chunk {index}")
+            msg = f"Invalid decoded size for bundle chunk {index}"
+            raise ValueError(msg)
         return bytes(ooz.decompress(raw, size))
 
     def extract(self, span: BundleSpan) -> bytes:
@@ -178,9 +199,11 @@ class Bundle(AbstractFileReadOnly[None]):
         if isinstance(self.data, bytes):
             return span.extract(self.data)
         if not self.chunk_size or self.size_decompressed is None:
-            raise ValueError("Bundle does not contain a loaded chunk table")
+            msg = "Bundle does not contain a loaded chunk table"
+            raise ValueError(msg)
         if span.end > self.size_decompressed:
-            raise ValueError("Indexed file extends past the unpacked bundle")
+            msg = "Indexed file extends past the unpacked bundle"
+            raise ValueError(msg)
         if not span.size:
             return b""
         first, offset = divmod(span.offset, self.chunk_size)
@@ -191,11 +214,13 @@ class Bundle(AbstractFileReadOnly[None]):
         """Return decoded chunks [start, end), opening a local source at most once."""
         sizes = self.chunks
         if not sizes or not self.chunk_size:
-            raise ValueError("Bundle does not contain a loaded chunk table")
+            msg = "Bundle does not contain a loaded chunk table"
+            raise ValueError(msg)
         if end is None:
             end = len(sizes)
         if not 0 <= start <= end <= len(sizes):
-            raise ValueError("Invalid bundle chunk range")
+            msg = "Invalid bundle chunk range"
+            raise ValueError(msg)
         chunks = self.data
         if isinstance(chunks, bytes):
             return chunks[start * self.chunk_size : end * self.chunk_size]
@@ -223,7 +248,8 @@ class Bundle(AbstractFileReadOnly[None]):
     def payload(self) -> bytes:
         data = self.data
         if not isinstance(data, bytes):
-            raise ValueError("Bundle has not been decompressed")
+            msg = "Bundle has not been decompressed"
+            raise ValueError(msg)
         return data
 
 
@@ -274,7 +300,8 @@ class BundleSpan:
 
     def __post_init__(self):
         if self.offset < 0 or self.size < 0:
-            raise ValueError("Invalid bundle span")
+            msg = "Invalid bundle span"
+            raise ValueError(msg)
 
     @property
     def end(self) -> int:
@@ -282,7 +309,8 @@ class BundleSpan:
 
     def extract(self, payload: bytes) -> bytes:
         if self.end > len(payload):
-            raise ValueError("Indexed file extends past the unpacked bundle")
+            msg = "Indexed file extends past the unpacked bundle"
+            raise ValueError(msg)
         return payload[self.offset : self.end]
 
 
@@ -302,7 +330,8 @@ class FileRecord(IndexRecord):
         try:
             self.bundle = parent.bundles[bundle]
         except KeyError:
-            raise ValueError(f"Unknown bundle {bundle} in file index") from None
+            msg = f"Unknown bundle {bundle} in file index"
+            raise ValueError(msg) from None
 
     @property
     def span(self) -> BundleSpan:
@@ -312,7 +341,8 @@ class FileRecord(IndexRecord):
         """Extract this file from its loaded bundle."""
         contents = self.bundle.contents
         if contents is None:
-            raise ValueError(f"Bundle {self.bundle.file_name!r} is not loaded")
+            msg = f"Bundle {self.bundle.file_name!r} is not loaded"
+            raise ValueError(msg)
         return contents.extract(self.span)
 
 
@@ -485,7 +515,8 @@ class Index(Bundle):
         if isinstance(path, str):
             path = path.encode()
         elif not isinstance(path, bytes):
-            raise TypeError("path must be a string or bytes")
+            msg = "path must be a string or bytes"
+            raise TypeError(msg)
         if path.endswith(b"/"):
             path = path.strip(b"/")
             if type is None:
@@ -496,19 +527,27 @@ class Index(Bundle):
             if type != PATH_TYPES.DIR:
                 path = path.lower()
             return fnv1a_64(path + b"++")
-        raise ValueError("Bundle index does not identify a path hash algorithm")
+        msg = "Bundle index does not identify a path hash algorithm"
+        raise ValueError(msg)
 
     def read_local(self, path: str | Path | LocalSpan) -> None:
         """Leave the packed path dictionary in the source until a directory walk."""
         if self._raw:
-            raise ValueError("Index bundle has been read already.")
+            msg = "Index bundle has been read already."
+            raise ValueError(msg)
         self._source = LocalSpan.from_path(path)
         with self._source.open() as stream:
             self._read(stream, self._source.length)
 
-    def _read(self, buffer: ReadBuffer, length: int | None = None) -> None:
+    def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> None:
+        length_value = args[0] if args else kwargs.get("length")
+        if length_value is not None and not isinstance(length_value, int):
+            msg = "Bundle length must be an integer"
+            raise TypeError(msg)
+        length: int | None = length_value
         if self._raw:
-            raise ValueError("Index bundle has been read already.")
+            msg = "Index bundle has been read already."
+            raise ValueError(msg)
         raw = self._raw
         chunks = enumerate(self._chunks(buffer, length))
 
@@ -518,7 +557,8 @@ class Index(Bundle):
                 try:
                     i, chunk = next(chunks)
                 except StopIteration:
-                    raise struct.error("Truncated bundle index") from None
+                    msg = "Truncated bundle index"
+                    raise struct.error(msg) from None
                 raw.extend(self._unpack(i, chunk))
 
         def count_at(offset: int) -> int:
@@ -594,7 +634,8 @@ class Index(Bundle):
 
             end_offset = raw.find(b"\x00", offset)
             if end_offset < 0:
-                raise ValueError("Unterminated path in bundle index")
+                msg = "Unterminated path in bundle index"
+                raise ValueError(msg)
             string = raw[offset:end_offset]
             offset = end_offset + 1
 

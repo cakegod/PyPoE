@@ -6,12 +6,20 @@ import os
 from dataclasses import dataclass, replace
 from pathlib import Path
 from time import monotonic
+from typing import TYPE_CHECKING, final
 
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.support import strict_json
 from PyPoE.support.file_version import file_version
 from PyPoE.wiki.release import new_run_name, run_name
 from PyPoE.wiki.release.review import Review
+
+if TYPE_CHECKING:
+    from PyPoE.tui.session import ReaderLogin
+
+InputSignature = tuple[tuple[int, int, int, int, int] | None, ...]
+VersionEntry = tuple[str, str, tuple[int, int, int, int, int] | None]
+CacheKey = tuple[tuple[str, int] | None, Path, tuple[str, ...], tuple[str, ...]]
 
 
 def _run_id(request: ReleasePreview) -> int:
@@ -39,7 +47,7 @@ def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
         plan = strict_json.loads(plan_path.read_bytes())
     except (OSError, ValueError, TypeError):
         return []
-    rows = plan.get("files") if isinstance(plan, dict) else None
+    rows = plan.get("files")
     if not isinstance(rows, list):
         return []
     paths: list[Path] = []
@@ -65,7 +73,7 @@ def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
     return paths
 
 
-def _inputs(request: ReleasePreview):
+def _inputs(request: ReleasePreview) -> tuple[InputSignature, tuple[VersionEntry, ...]]:
     """Cheap change detection for reopening only. Publishing still verifies bytes."""
     folder, root = request.directory, request.data_dir
     build = folder.parent
@@ -93,7 +101,7 @@ def _inputs(request: ReleasePreview):
         # A newer live preview may supply original PNGs to a downloaded copy.
         paths.append(build)
     # A cached installation may acquire or replace individual game bundles.
-    versions = []
+    versions: list[VersionEntry] = []
     if (root / "manifest.json").is_file() and (root / "Bundles2").is_dir():
         for directory, _, names in os.walk(root / "Bundles2"):
             versions.extend(
@@ -103,29 +111,31 @@ def _inputs(request: ReleasePreview):
     return tuple(file_version(path, missing_ok=True) for path in paths), tuple(versions)
 
 
+@final
 @dataclass(frozen=True)
 class RecentComparison:
     request: ReleasePreview
     review: Review
     code: int
     saved: float
-    inputs: tuple
+    inputs: tuple[InputSignature, tuple[VersionEntry, ...]]
 
     @property
     def age(self) -> int:
         return max(0, int(monotonic() - self.saved))
 
 
+@final
 class ComparisonCache:
     """Hold only a few in-memory references to completed reports. Never reuse marks."""
 
     def __init__(self) -> None:
-        self.entries: dict[tuple, RecentComparison] = {}
+        self.entries: dict[CacheKey, RecentComparison] = {}
 
     def clear(self) -> None:
         self.entries.clear()
 
-    def key(self, request: ReleasePreview, reader) -> tuple | None:
+    def key(self, request: ReleasePreview, reader: ReaderLogin | None) -> CacheKey | None:
         if request.topic == "artwork" or any(
             flag in request.argv for flag in ("--marks", "--seed-dump", "--draft", "--mapping")
         ):
@@ -137,7 +147,7 @@ class ComparisonCache:
         account = (reader.user, id(reader)) if request.live and reader else None
         return account, request.directory.parent, request.argv[:index], request.argv[index + 1 :]
 
-    def find(self, key: tuple) -> RecentComparison | None:
+    def find(self, key: CacheKey) -> RecentComparison | None:
         hit = self.entries.pop(key, None)
         if hit and (not hit.request.live or hit.age < 300):
             try:
@@ -148,7 +158,7 @@ class ComparisonCache:
                 pass
         return None
 
-    def remember(self, key: tuple, request: ReleasePreview, review: Review, code: int) -> None:
+    def remember(self, key: CacheKey, request: ReleasePreview, review: Review, code: int) -> None:
         if (
             not review.completed
             or code not in (0, 1)
@@ -161,5 +171,5 @@ class ComparisonCache:
         except OSError:
             return
         if len(self.entries) >= 4:
-            self.entries.pop(next(iter(self.entries)))
+            _ = self.entries.pop(next(iter(self.entries)))
         self.entries[key] = RecentComparison(request, review, code, monotonic(), inputs)

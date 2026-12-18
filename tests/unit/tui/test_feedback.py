@@ -1,6 +1,11 @@
 """User-visible feedback, including layout at the terminal's smallest supported size."""
 
+from __future__ import annotations
+
 import asyncio
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
@@ -14,6 +19,7 @@ from PyPoE.tui.feedback import activity_text
 from PyPoE.tui.icons import ICONS, icon, icon_slot
 from PyPoE.tui.manage import Manage
 from PyPoE.tui.readout import Readout
+from PyPoE.tui.runner import Result
 from PyPoE.tui.save import SaveNew
 from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
@@ -21,12 +27,17 @@ from PyPoE.tui.wiki_updates import WikiTask
 
 from . import pick_setting, rendered_color, toggle_setting
 
+if TYPE_CHECKING:
+    from textual.screen import Screen
 
-def screen_text(app):
+    from PyPoE.tui.session import ReaderLogin
+
+
+def screen_text(app: Shell) -> str:
     return "\n".join(line.text.rstrip() for line in app.screen._compositor.render_strips())
 
 
-def test_progress_never_guesses_a_total_or_shows_stale_throughput():
+def test_progress_never_guesses_a_total_or_shows_stale_throughput() -> None:
     job = Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024)
     text = activity_text(job, 66, 0, 80)
     assert "01:06" in text
@@ -43,7 +54,7 @@ def test_progress_never_guesses_a_total_or_shows_stale_throughput():
 
 
 @pytest.mark.parametrize("size", [(102, 30), (110, 31), (120, 36), (140, 38), (120, 40)])
-async def test_focus_and_key_pairs(size):
+async def test_focus_and_key_pairs(size: tuple[int, int]) -> None:
     app = Shell(session=Session())
     async with app.run_test(size=size) as pilot:
         text = screen_text(app)
@@ -62,7 +73,7 @@ async def test_focus_and_key_pairs(size):
         assert app.query_one("#keys").region.bottom <= size[1]
 
 
-async def test_first_run_palette_and_settings(tmp_path):
+async def test_first_run_palette_and_settings(tmp_path: Path) -> None:
     path = tmp_path / "preferences.toml"
     session = Session(path)
 
@@ -75,7 +86,7 @@ async def test_first_run_palette_and_settings(tmp_path):
         await pilot.press("escape", *"settings", "enter")
         menu = app.screen
         assert isinstance(menu, Manage)
-        await pick_setting(app, pilot, "theme", "contrast")
+        _ = await pick_setting(app, pilot, "theme", "contrast")
         assert "Unsaved changes" in screen_text(app)
         assert not path.exists()
         await pilot.press("end", "enter")
@@ -85,10 +96,11 @@ async def test_first_run_palette_and_settings(tmp_path):
     assert restored.theme == "contrast"
 
 
-async def test_compact_search_scope_and_failed_preview():
+async def test_compact_search_scope_and_failed_preview() -> None:
     from PyPoE.tui.runner import Result
 
-    async def runner(argv, **kwargs):
+    async def runner(argv: tuple[str, ...], **kwargs: object) -> Result:
+        _ = kwargs
         if "export" in argv:
             return Result(1, b"", b"Test failure")
         return Result(0, b"Alpha\nBeta\n", b"")
@@ -122,18 +134,19 @@ async def test_compact_search_scope_and_failed_preview():
         assert "Technical details" in text
 
 
-async def test_transfer_feedback_is_visible_during_protected_write():
+async def test_transfer_feedback_is_visible_during_protected_write() -> None:
     from PyPoE.tui.runner import Result, progress_listener
 
     finish = asyncio.Event()
 
-    async def runner(argv, *, durable=False):
+    async def runner(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = argv
         assert durable
         report = progress_listener.get()
         assert report is not None
         report(Progress("Requesting bundle", 2, 5, "files"))
         report(Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024))
-        await finish.wait()
+        _ = await finish.wait()
         return Result(1, b"", b"Test interrupted transfer")
 
     app = Shell(session=Session(), runner=runner)
@@ -171,19 +184,20 @@ async def test_transfer_feedback_is_visible_during_protected_write():
         assert "Test interrupted transfer" in screen_text(app)
 
 
-async def test_topic_badges_match_home_in_wiki_tools():
+async def test_topic_badges_match_home_in_wiki_tools() -> None:
     from rich.cells import cell_len
 
     from PyPoE.tui.chrome import RESOURCE_COLORS
 
     assert all(cell_len(icon(key)) == 1 for key in ICONS)
 
-    def check(app, index, kind, title):
+    def check(app: Shell, index: int, kind: str, title: str) -> int:
         line = app.screen.query_one("#actions", OptionList).render_line(index)
         column = line.text.index(title)
         assert line.text[column - 3 : column] == icon_slot(kind) + " "
         for text in (title, icon_slot(kind)):
             segment = next(s for s in line if text in s.text)
+            assert segment.style.color is not None
             assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS[kind]
         return column
 
@@ -214,7 +228,9 @@ async def test_topic_badges_match_home_in_wiki_tools():
 
 
 @pytest.mark.parametrize("mono", [False, True])
-async def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
+async def test_nerd_font_default_and_continuous_row(
+    monkeypatch: pytest.MonkeyPatch, mono: bool
+) -> None:
     if mono:
         monkeypatch.setenv("NO_COLOR", "1")
     else:
@@ -248,7 +264,7 @@ async def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
         assert not hint.bold
 
 
-async def test_home_sections_reclaim_space_before_scrolling():
+async def test_home_sections_reclaim_space_before_scrolling() -> None:
     session = Session()
     session.recent = ["unique"]
 
@@ -277,11 +293,11 @@ async def test_home_sections_reclaim_space_before_scrolling():
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 34)])
-async def test_navigation_keeps_absolute_label_columns(size):
+async def test_navigation_keeps_absolute_label_columns(size: tuple[int, int]) -> None:
     app = Shell(session=Session())
     async with app.run_test(size=size) as pilot:
 
-        def position(label):
+        def position(label: str):
             lines = app.screen._compositor.render_strips()
             return next(line.text.index(label) for line in lines if label in line.text)
 
@@ -299,7 +315,7 @@ async def test_navigation_keeps_absolute_label_columns(size):
         assert position("Article matching") == column
 
 
-async def test_wiki_control_types_and_resize(tmp_path):
+async def test_wiki_control_types_and_resize(tmp_path: Path) -> None:
     from PyPoE.tui.choices import LocalPath
     from PyPoE.tui.session import Source
 
@@ -359,15 +375,15 @@ async def test_wiki_control_types_and_resize(tmp_path):
 
 
 @pytest.mark.parametrize("theme", ["wraeclast", "contrast"])
-async def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme):
+async def test_semantic_colors_contrast_and_navigation_without_private_fonts(theme: str) -> None:
     from textual.color import Color
 
     from PyPoE.tui.chrome import semantic_color
 
-    def luminance(code):
+    def luminance(code: str) -> float:
         rgb = Color.parse(code).rgb
 
-        def linear(channel):
+        def linear(channel: int) -> float:
             value = channel / 255
             return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
 
@@ -389,7 +405,7 @@ async def test_semantic_colors_contrast_and_navigation_without_private_fonts(the
             assert (luminance(semantic_color(role)) + 0.05) / (luminance("#123952") + 0.05) >= 4.5
 
 
-async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
+async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: Path) -> None:
     from rich.cells import cell_len
 
     for nerd, fallback in ICONS.values():
@@ -431,7 +447,7 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                 for line in lines
                 if any(label in line for label in menu.labels.values())
             )
-            await pick_setting(app, pilot, "icons", "unicode")
+            _ = await pick_setting(app, pilot, "icons", "unicode")
             assert "Unicode" in screen_text(app)
             assert not any(ord(c) >= 0xF0000 for c in screen_text(app))
             if save:
@@ -446,7 +462,7 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
     assert restored.icons == "unicode"
 
 
-async def test_source_and_menu_titles_fit_across_resizes(tmp_path):
+async def test_source_and_menu_titles_fit_across_resizes(tmp_path: Path) -> None:
     from PyPoE.tui.session import Source
 
     session = Session()
@@ -473,7 +489,7 @@ async def test_source_and_menu_titles_fit_across_resizes(tmp_path):
         assert icon("language") in text.splitlines()[0]
 
 
-async def test_confirm_rejects_a_queued_selection_after_the_control_changes():
+async def test_confirm_rejects_a_queued_selection_after_the_control_changes() -> None:
     from PyPoE.tui.controls import Confirm
 
     app = Shell(session=Session())
@@ -493,14 +509,14 @@ async def test_confirm_rejects_a_queued_selection_after_the_control_changes():
         actions.disabled = False
         actions.offer("Another action")
         actions.highlighted = 1
-        prompt.post_message(pending)
+        _ = prompt.post_message(pending)
         await pilot.pause()
         assert app.screen is prompt
         await pilot.press("enter")
         assert app.screen is not prompt
 
 
-async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations():
+async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmations() -> None:
     from textual.events import Paste
 
     from PyPoE.tui.controls import Confirm
@@ -511,7 +527,7 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         await pilot.resize_terminal(101, 30)
         await pilot.pause()
         assert "Resize to 102x30" in screen_text(app)
-        app.post_message(Paste("settings"))
+        _ = app.post_message(Paste("settings"))
         await pilot.press("down", "enter", "x")
         assert app.focused is app.search
         assert app.search.value == "game"
@@ -537,7 +553,7 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         assert decisions == [False]
 
 
-async def test_document_pins_end_through_reflow_until_manual_scroll():
+async def test_document_pins_end_through_reflow_until_manual_scroll() -> None:
     from PyPoE.tui.readout import Readout
 
     app = Shell(session=Session())
@@ -556,7 +572,9 @@ async def test_document_pins_end_through_reflow_until_manual_scroll():
         assert "Last" not in screen_text(app)
 
 
-async def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatch):
+async def test_first_run_actions_and_context_help_at_minimum_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.tui import manage
     from PyPoE.tui.readout import Readout
 
@@ -584,7 +602,9 @@ async def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monk
             await pilot.press("escape")
 
 
-async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(monkeypatch):
+async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from contextlib import nullcontext
     from threading import Event
     from unittest.mock import Mock
@@ -600,7 +620,7 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
     saved = '["Preview@Reader","initial-secret"]'
     vault.get_password.return_value = saved
 
-    def delete(*args):
+    def delete(*_args: object) -> None:
         pending.set()
         assert proceed.wait(5)
 
@@ -642,9 +662,11 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
         vault.delete_password.assert_called_once()
 
 
-async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(tmp_path):
+async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_source(
+    tmp_path: Path,
+) -> None:
     profile = tmp_path / "settings.conf"
-    profile.write_text(
+    _ = profile.write_text(
         "[Terminal]\ngame = 1\nfolder1 = absent\nlanguage = Broken\nicons = unicode\nload_cards = off\n"
     )
     folder = tmp_path / "data"
@@ -692,7 +714,9 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
         assert "absent" in str(app.warning.content)
 
 
-async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_path, monkeypatch):
+async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from textual import events
 
     from PyPoE.tui.save import SaveNew, SaveSpec
@@ -708,7 +732,7 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_p
         await pilot.press(*"old")
         for key in ("terminal", "clipboard"):
             if key == "terminal":
-                app.post_message(events.Paste("one\ntwo"))
+                _ = app.post_message(events.Paste("one\ntwo"))
             else:
                 app.copy_to_clipboard("one\ntwo")
                 await pilot.press("ctrl+v")
@@ -736,12 +760,12 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_p
         assert writes == [tmp_path / "clean.wiki"]
 
 
-async def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
+async def test_offline_copy_selection_shows_feedback_on_home(tmp_path: Path) -> None:
     from PyPoE.tui.wiki_library import WikiCopies
 
     folder = tmp_path / "bundle"
     folder.mkdir()
-    (folder / "report.json").write_text('{"pages":1,"source":"offline"}')
+    _ = (folder / "report.json").write_text('{"pages":1,"source":"offline"}')
     copy = folder / "pages.jsonl.gz"
     copy.touch()
 
@@ -764,7 +788,7 @@ async def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
         assert app.warning.display
 
 
-async def test_help_keeps_search_actions_out_of_selected_item():
+async def test_help_keeps_search_actions_out_of_selected_item() -> None:
     app = Shell(session=Session())
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press("tab")
@@ -778,7 +802,9 @@ async def test_help_keeps_search_actions_out_of_selected_item():
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 36)])
-async def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, size):
+async def test_footer_stays_fixed_and_help_groups_selected_actions(
+    tmp_path: Path, size: tuple[int, int]
+) -> None:
     from PyPoE.tui.readout import Readout
     from PyPoE.tui.session import Source
 
@@ -815,8 +841,8 @@ async def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, siz
 
 
 async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion(
-    tmp_path, monkeypatch
-):
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from textual import events
 
     from PyPoE.tui.runner import Result
@@ -824,12 +850,12 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
     monkeypatch.chdir(tmp_path)
     draft = b"{{Item\n|name = Mjolner\n}}"
 
-    async def run(argv, *, durable=False):
+    async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         if "find" in argv:
             return Result(0, "Other Mjölner\nMjölner\n".encode(), b"")
         if durable:
             assert "Mjölner" in argv
-            (tmp_path / "saved.wiki").write_bytes(draft)
+            _ = (tmp_path / "saved.wiki").write_bytes(draft)
         issue = "Rechecked" if durable else "Unverified"
         return Result(0, b"" if durable else draft, f"Review Mjölner · {issue}".encode())
 
@@ -838,7 +864,7 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
         await app.workers.wait_for_complete()
         await pilot.press(*"mjolnex")
         for key, char in (("backspace", "\x7f"), ("r", "r"), ("enter", "\r")):
-            app.post_message(events.Key(key, char))
+            _ = app.post_message(events.Key(key, char))
         await pilot.pause()
         await app.workers.wait_for_complete()
         await pilot.pause()
@@ -856,12 +882,12 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
         assert (tmp_path / "saved.wiki").read_bytes() == draft
 
 
-async def test_settings_theme_change_refreshes_choices_headers(tmp_path):
+async def test_settings_theme_change_refreshes_choices_headers(tmp_path: Path) -> None:
     from PyPoE.tui.choices import ActionMenu
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.wiki_updates import WikiUpdates
 
-    async def check(make, heading, kind):
+    async def check(make: Callable[[], Screen[object]], heading: str, kind: str) -> None:
         app = Shell(session=Session(tmp_path / f"{kind}.conf"))
         async with app.run_test(size=(102, 30)) as pilot:
             screen = make()
@@ -885,7 +911,7 @@ async def test_settings_theme_change_refreshes_choices_headers(tmp_path):
     (await check(lambda: WikiUpdates("compare"), "Compare pages", "compare"))
 
 
-async def test_topic_shortcuts_follow_labels_not_terminal_edges():
+async def test_topic_shortcuts_follow_labels_not_terminal_edges() -> None:
     from PyPoE.tui.wiki_updates import WikiUpdates
 
     app = Shell(session=Session())
@@ -911,7 +937,9 @@ async def test_topic_shortcuts_follow_labels_not_terminal_edges():
         assert "Selected item\nEnter Configure" in app.screen.data
 
 
-async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tmp_path):
+async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(
+    tmp_path: Path,
+) -> None:
     path = tmp_path / "preferences.toml"
 
     app = Shell(session=Session(path))
@@ -919,7 +947,7 @@ async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tm
         await pilot.press("f2")
         menu = app.screen
         assert isinstance(menu, Manage)
-        await pick_setting(app, pilot, "icons", "minimal")
+        _ = await pick_setting(app, pilot, "icons", "minimal")
         assert "Minimal" in screen_text(app)
         assert icon("gem") == icon("unrecognized") == " "
         assert icon("on") == "☑"
@@ -943,7 +971,7 @@ async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tm
     assert restored.icons == "minimal"
 
 
-async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path):
+async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path: Path) -> None:
     app = Shell(session=Session(tmp_path / "preferences.toml"))
     async with app.run_test(size=(102, 30)) as pilot:
 
@@ -960,7 +988,7 @@ async def test_repeated_icon_change_refreshes_home_notice_glyph(tmp_path):
         assert icon_slot("success") in notice_line()
 
 
-async def test_filtered_command_labels_have_one_effect_and_a_local_key():
+async def test_filtered_command_labels_have_one_effect_and_a_local_key() -> None:
     from PyPoE.tui.choices import ActionMenu
 
     app = Shell(session=Session())
@@ -989,8 +1017,8 @@ async def test_filtered_command_labels_have_one_effect_and_a_local_key():
 
 
 async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_late_result(
-    monkeypatch,
-):
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from threading import Event
 
     from PyPoE.support.bot_login import BotLogin
@@ -1000,7 +1028,7 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
     started, release = Event(), Event()
     checks = []
 
-    def check(user, password, game):
+    def check(user: str, password: str, game: int) -> ReaderLogin:
         assert game == 2
         checks.append(user)
         started.set()
@@ -1038,7 +1066,9 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
         assert checks == ["Example@Reader"]
 
 
-async def test_remembered_account_restores_once_without_blocking_navigation(monkeypatch):
+async def test_remembered_account_restores_once_without_blocking_navigation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from threading import Event
 
     from PyPoE.support.bot_login import BotLogin
@@ -1048,7 +1078,7 @@ async def test_remembered_account_restores_once_without_blocking_navigation(monk
     started, release = Event(), Event()
     checks = []
 
-    def check(user, password, game):
+    def check(user: str, password: str, game: int) -> ReaderLogin:
         assert game == 2
         checks.append(user)
         started.set()
@@ -1094,19 +1124,21 @@ async def test_remembered_account_restores_once_without_blocking_navigation(monk
 
 
 @pytest.mark.parametrize("mode", ["offline", "active", "empty", "locked", "failed"])
-async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(monkeypatch, mode):
+async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(
+    monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
     from PyPoE.support.bot_login import BotLogin
     from PyPoE.tui.session import ReaderLogin
 
     loads, checks = [], []
 
-    def load(role):
+    def load(role: str) -> tuple[str, str] | None:
         loads.append(role)
         if mode == "locked":
             raise ValueError("test-secret")
         return None if mode == "empty" else ("Example@Reader", "test-secret")
 
-    def check(user, password, game):
+    def check(user: str, password: str, game: int) -> NoReturn:
         assert game == 2
         checks.append(user)
         raise ValueError(password)
@@ -1133,7 +1165,9 @@ async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(m
         assert ("Wiki sign-in failed" in text) == (mode == "failed")
 
 
-async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(tmp_path):
+async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries(
+    tmp_path: Path,
+) -> None:
     from PyPoE.tui.readout import Readout
 
     app = Shell(session=Session(offline=True))
@@ -1153,7 +1187,7 @@ async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries
         await pilot.pause()
         assert "Scroll" not in str(document.keys.content)
         path = tmp_path / "utf8.txt"
-        path.write_text("é" * Readout.SIZE + "雪")
+        _ = path.write_text("é" * Readout.SIZE + "雪")
         file = Readout(path.name, path)
         await app.push_screen(file)
         await pilot.pause()
@@ -1166,7 +1200,9 @@ async def test_readout_only_offers_controls_that_apply_and_keeps_utf8_boundaries
         assert "↑↓ Scroll" in str(file.keys.content)
 
 
-async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_games(monkeypatch):
+async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_games(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from threading import Event
 
     from PyPoE.support.bot_login import BotLogin
@@ -1175,7 +1211,7 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
     started, release = Event(), Event()
     result = ReaderLogin("One@Read", "one-secret", 500, game=1)
 
-    def check(user, password, game):
+    def check(user: str, password: str, game: int) -> ReaderLogin:
         assert (user, password, game) == (result.user, result.password, result.game)
         started.set()
         assert release.wait(5)
@@ -1207,14 +1243,16 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
         assert not session.reader
 
 
-async def test_settings_only_offers_credentials_for_the_active_site(monkeypatch):
+async def test_settings_only_offers_credentials_for_the_active_site(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from PyPoE.support.bot_login import BotLogin
     from PyPoE.tui.reader_login import ReaderSetup
     from PyPoE.tui.session import ReaderLogin, Source
 
     logins = []
 
-    def check(user, password, game):
+    def check(user: str, password: str, game: int) -> ReaderLogin:
         logins.append((user, password, game))
         return ReaderLogin(user, password, 50, game=game)
 
@@ -1242,7 +1280,7 @@ async def test_settings_only_offers_credentials_for_the_active_site(monkeypatch)
         assert "PYPOE@Read" not in text
         assert "-secret" not in text
         setup.actions.restore("READ")
-        setup.actions.focus()
+        _ = setup.actions.focus()
         await pilot.press("enter")
         assert "www.poewiki.net" in screen_text(app)
         assert not logins
@@ -1264,7 +1302,9 @@ async def test_settings_only_offers_credentials_for_the_active_site(monkeypatch)
         ("cli reference", "reference"),
     ],
 )
-async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(tmp_path, query, key):
+async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(
+    tmp_path: Path, query: str, key: str
+) -> None:
     app = Shell(session=Session(tmp_path / "preferences.conf", offline=True))
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*query, "enter")
@@ -1276,7 +1316,7 @@ async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(tmp_path
         assert menu.actions.has_focus
 
 
-async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path):
+async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path: Path) -> None:
     from PyPoE.support.settings import PREFERENCE_KEYS, SETTING_LABELS
     from PyPoE.tui.choices import ActionMenu
     from PyPoE.tui.chrome import CommandLabel, NavigationLabel, semantic_color
@@ -1332,10 +1372,10 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         assert app.screen is menu
         assert "unavailable offline" in str(menu.message.content).lower()
         assert not menu.edited_settings()
-        await pick_setting(app, pilot, "artwork_bundles", "download")
+        _ = await pick_setting(app, pilot, "artwork_bundles", "download")
         assert session.artwork_download
         assert "Unsaved changes" in screen_text(app)
-        await pick_setting(app, pilot, "artwork_bundles", "local")
+        _ = await pick_setting(app, pilot, "artwork_bundles", "local")
         assert not session.artwork_download
         assert not menu.edited_settings()
         assert "Unsaved changes" not in screen_text(app)
@@ -1347,13 +1387,15 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         assert "Esc restores the saved values" in str(help_view.data)
 
 
-async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired(tmp_path):
+async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired(
+    tmp_path: Path,
+) -> None:
     from PyPoE.support.settings import PREFERENCE_KEYS, Settings
 
     profile = tmp_path / "preferences.conf"
     data = tmp_path / "data"
     (data / "Data" / "Balance").mkdir(parents=True)
-    profile.write_text(
+    _ = profile.write_text(
         f"[Config]\nlanguage = Broken\ntheme = broken\nicons = broken\n"
         f"artwork_bundles = broken\npoe2_data_dir = {data}\n",
         encoding="utf-8",
@@ -1378,11 +1420,11 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
         assert menu.edited_settings() == set(PREFERENCE_KEYS)
         assert "Unsaved changes" in screen_text(app)
         assert "Saved preferences need repair" in screen_text(app)
-        await pick_setting(app, pilot, "theme", "contrast")
+        _ = await pick_setting(app, pilot, "theme", "contrast")
         assert session.theme == "contrast"
         assert session.repair_settings == set(PREFERENCE_KEYS)
         assert "Saved preferences need repair" in screen_text(app)
-        await pick_setting(app, pilot, "theme", "wraeclast")
+        _ = await pick_setting(app, pilot, "theme", "wraeclast")
         assert session.theme == "wraeclast"
         assert session.repair_settings == set(PREFERENCE_KEYS)
         assert menu.edited_settings() == set(PREFERENCE_KEYS)
@@ -1404,7 +1446,7 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
     assert restored.source.root == data.resolve()
 
 
-async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path):
+async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path: Path) -> None:
     from PyPoE.tui.controls import Confirm
 
     path = tmp_path / "preferences.conf"
@@ -1421,7 +1463,7 @@ async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path):
         assert "Enter Open" in screen_text(app)
         await pilot.press("home")
         await pilot.pause()
-        await pick_setting(app, pilot, "theme", "contrast")
+        _ = await pick_setting(app, pilot, "theme", "contrast")
         assert menu.edited_settings() == {"theme"}
         assert menu.unsaved_marks
         await pilot.press("end")

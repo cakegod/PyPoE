@@ -183,13 +183,21 @@ def release_jobs(
             yield BatchJob(topic, map_command(MAP_KINDS[key]), topic=topic)
         elif key == "unique":
             cmd = resource.command(game, "all")
-            yield BatchJob(topic, cmd, optional_file=cmd.parser_class.DATA_FILE, topic=topic)
+            data_file = getattr(cmd.parser_class, "DATA_FILE", None)
+            if not isinstance(data_file, Path):
+                msg = "Unique exporter must define a Path DATA_FILE"
+                raise TypeError(msg)
+            yield BatchJob(topic, cmd, optional_file=data_file, topic=topic)
         elif resource.builder:
             # PoE 1 local batches keep the entire job together, as in the original digest.
             chunk = resource.chunk[game - 1] if topics or game == 2 else 0
             for alternate in (False, True) if key == "passive" else (False,):
                 cmd = resource.command(game, "by_rowid", alternate=alternate)
-                table = cmd.parser_class.table_name
+                raw_table = getattr(cmd.parser_class, "table_name", None)
+                if not isinstance(raw_table, str):
+                    msg = f"Builder {cmd.parser_class.__name__} must define a table_name"
+                    raise TypeError(msg)
+                table = raw_table
                 name = topic
                 if game == 2:
                     table = table_key(table)

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import io
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from pathlib import Path
+from typing import TYPE_CHECKING, final
 
 from PIL import Image
 from rich.text import Text
@@ -19,7 +21,9 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
-def _picture(folder, row, native, height_limit):
+def _picture(
+    folder: Path, row: Mapping[str, object], native: bool, height_limit: int
+) -> tuple[int, int, io.BytesIO | Text]:
     data = read_image(folder, row)
     with Image.open(io.BytesIO(data)) as image:
         width, height = image.size
@@ -33,14 +37,15 @@ def _picture(folder, row, native, height_limit):
         result = Text(no_wrap=True)
         for y in range(0, rgb.height, 2):
             if y:
-                result.append("\n")
+                _ = result.append("\n")
             for x in range(rgb.width):
                 top = "#%02x%02x%02x" % rgb.getpixel((x, y))
                 bottom = "#%02x%02x%02x" % rgb.getpixel((x, min(y + 1, rgb.height - 1)))
-                result.append("▀", f"{top} on {bottom}")
+                _ = result.append("▀", f"{top} on {bottom}")
         return width, height, result
 
 
+@final
 class Picture(Static):
     app: Shell
     # Native graphics can clear cells in the last partial Sixel band below
@@ -50,20 +55,24 @@ class Picture(Static):
     Picture > * { width: auto; height: auto; }
     """
 
-    def __init__(self, folder, row):
+    def __init__(self, folder: Path, row: Mapping[str, object]) -> None:
         super().__init__("Loading image…", markup=False)
         self.folder, self.row = folder, row
 
-    def on_mount(self):
-        self.run_worker(self.render_png())
+    def on_mount(self) -> None:
+        _ = self.run_worker(self.render_png())
 
-    async def render_png(self):
+    async def render_png(self) -> None:
         try:
             widget = self.app.image_widget
             width, height, image = await asyncio.to_thread(
                 _picture, self.folder, self.row, bool(widget), 24
             )
-            name = plain_text(self.row["name"])
+            raw_name = self.row["name"]
+            if not isinstance(raw_name, str):
+                msg = f"Expected text name, got {type(raw_name).__name__}"
+                raise TypeError(msg)
+            name = plain_text(raw_name)
             wiki = self.row.get("original")
             source, symbol, tint = ("Wiki", "wiki", "run") if wiki else ("Client", "data", "active")
             label = Text.assemble(
@@ -72,7 +81,10 @@ class Picture(Static):
                 (f" · {width} x {height}", semantic_color("secondary")),
             )
             if widget:
-                self.update("")
+                if not isinstance(image, io.BytesIO):
+                    msg = f"Expected native image, got {type(image).__name__}"
+                    raise TypeError(msg)
+                _ = self.update("")
                 picture = widget(image)
                 # The worker may finish before the first layout pass. Reading
                 # self.size then would fix the preview at one column forever.
@@ -92,6 +104,9 @@ class Picture(Static):
                 )
                 await self.mount(Static(label, markup=False), picture)
             else:
-                self.update(Text.assemble(label, "\n", image))
+                if not isinstance(image, Text):
+                    msg = f"Expected text image, got {type(image).__name__}"
+                    raise TypeError(msg)
+                _ = self.update(Text.assemble(label, "\n", image))
         except (OSError, ValueError, KeyError, TypeError, Image.DecompressionBombError) as exc:
-            self.update(plain_text(f"Preview unavailable · {exc}"))
+            _ = self.update(plain_text(f"Preview unavailable · {exc}"))

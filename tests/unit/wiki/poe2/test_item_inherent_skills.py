@@ -1,6 +1,6 @@
 """Focused test for inherent skill level ranges on weapons."""
 
-from typing import cast
+from typing import cast, final
 
 import pytest
 
@@ -8,30 +8,32 @@ from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.wiki.poe2.items import ItemsParser
 
 
+@final
 class _Table:
-    def __init__(self, index) -> None:
+    def __init__(self, index: dict[str, object]) -> None:
         self.index = index
 
     def ensure_index(self, column: str) -> None:
         assert column in self.index
 
 
-class _Record(dict):
-    def __init__(self, rowid: int, **values) -> None:
+@final
+class _Record(dict[str, object]):
+    def __init__(self, rowid: int, **values: object) -> None:
         super().__init__(**values)
         self.rowid = rowid
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self["Id"])
 
 
-def _parser(**tables):
+def _parser(**tables: object) -> ItemsParser:
     parser = object.__new__(ItemsParser)
     parser.rr = cast("RelationalReader", tables)
     return parser
 
 
-def _base_item(cls_id="Wand", rowid: int = 1):
+def _base_item(cls_id: str = "Wand", rowid: int = 1) -> _Record:
     return _Record(
         rowid,
         Id="Metadata/Items/Test",
@@ -53,7 +55,7 @@ def test_inherent_skill_on_weapon_gets_level_range(kind: str) -> None:
         }
     )
 
-    infobox = {}
+    infobox: dict[str, object] = {}
     assert ItemsParser._type_inherent_skill(parser, infobox, _base_item(kind)) is True
     assert infobox["inherent_skill1_id"] == "TestPlayer"
     assert "inherent_skill1_min_level" not in infobox
@@ -76,8 +78,8 @@ def test_inherent_skill_keeps_level_caps_separate() -> None:
             ),
         }
     )
-    infobox = {}
-    parser._type_inherent_skill(infobox, _base_item())
+    infobox: dict[str, object] = {}
+    _ = parser._type_inherent_skill(infobox, _base_item())
     assert infobox == {
         "inherent_skill1_id": "Skill0",
         "inherent_skill1_max_level": 12,
@@ -88,8 +90,8 @@ def test_inherent_skill_keeps_level_caps_separate() -> None:
 
 def test_spear_throw_needs_no_level_lookup() -> None:
     parser = _parser(**{"ItemInherentSkills.dat64": _Table({"BaseItemType": {}})})
-    infobox = {}
-    parser._type_inherent_skill(infobox, _base_item("Spear"))
+    infobox: dict[str, object] = {}
+    _ = parser._type_inherent_skill(infobox, _base_item("Spear"))
     assert infobox == {
         "inherent_skill1_id": "SpearThrowPlayer",
         "inherent_skill1_min_level": 0,

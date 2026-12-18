@@ -1,5 +1,11 @@
 """Build PoE Wiki modifier pages from PoE 1 records."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from typing_extensions import override
+
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.wiki.columns import (
     Column,
@@ -11,9 +17,22 @@ from PyPoE.wiki.columns import (
     name_of,
     positive,
 )
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import GameIdSource, game_id
 from PyPoE.wiki.mods import ModBuilder
 from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1.parser import (
+    as_row,
+    index_rows,
+    row_field,
+    row_records,
+    row_text,
+    row_values,
+    value_rows,
+)
+
+if TYPE_CHECKING:
+    from PyPoE.wiki.model import Record
+    from PyPoE.wiki.selection import Row
 
 
 class ModParser(ModBuilder, parser.BaseParser):
@@ -33,33 +52,44 @@ class ModParser(ModBuilder, parser.BaseParser):
         if not amounts:
             return {}
         items = self._index_for("BaseItemTypes.dat64", "Id")
-        fields = {}
+        fields: dict[str, object] = {}
         for slot, (item, amount) in enumerate(amounts.items(), 1):
-            fields[f"sell_price{slot}_name"] = items[item]["Name"]
+            rows = index_rows(items, item)
+            if not rows:
+                msg = f"Missing currency item {item!r}"
+                raise KeyError(msg)
+            fields[f"sell_price{slot}_name"] = row_text(rows[0], "Name")
             fields[f"sell_price{slot}_amount"] = amount
         return fields
 
-    def _effects(self, mod, record):
+    @override
+    def _effects(self, mod: Row, record: Record) -> None:
         data = record.fields
-        effects = mod[self.schema.granted_effects]
-        buff_stats = self._grants(mod, data, [game_id(row["GrantedEffect"]) for row in effects])
+        effects = row_records(mod, self.schema.granted_effects)
+        granted_skills = [game_id(row_field(effect, "GrantedEffect")) for effect in effects]
+        buff_stats = self._grants(mod, data, granted_skills)
         # A zero local_display_ stat can still grant a skill.
         stats, values = self._read_mod_stats(mod, buff_stats, include_display=True)
         data["stat_text"] = "<br>".join(self._get_stats(stats, values, mod))
         add_stat_ranges(data, stats, values)
         for slot, effect in enumerate(effects, 1):
-            data[f"granted_effect{slot}_id"] = game_id(effect["GrantedEffect"])
-            data[f"granted_effect{slot}_level"] = effect["Level"]
+            data[f"granted_effect{slot}_id"] = game_id(row_field(effect, "GrantedEffect"))
+            data[f"granted_effect{slot}_level"] = row_field(effect, "Level")
 
-    def _weights(self, mod, fields, prices):
+    @override
+    def _weights(
+        self, mod: Row, fields: dict[str, object], prices: dict[str, dict[str, object]]
+    ) -> None:
         super()._weights(mod, fields, prices)
         data = fields
-        add_weights(
-            data, "generation", mod["GenerationWeight_TagsKeys"], mod["GenerationWeight_Values"]
-        )
-        mod_type = mod["ModTypeKey"]
-        if mod_type and mod_type["Name"] != "SellPriceIsWisdomFragment":
-            for price in mod_type["ModSellPriceTypesKeys"]:
+        tags: list[GameIdSource] = list(value_rows(row_field(mod, "GenerationWeight_TagsKeys")))
+        weights = [
+            value for value in row_values(mod, "GenerationWeight_Values") if isinstance(value, int)
+        ]
+        add_weights(data, "generation", tags, weights)
+        mod_type = as_row(row_field(mod, "ModTypeKey"))
+        if mod_type is not None and row_text(mod_type, "Name") != "SellPriceIsWisdomFragment":
+            for price in row_records(mod_type, "ModSellPriceTypesKeys"):
                 key = game_id(price)
                 if key not in prices:
                     prices[key] = self._sell_price(key)

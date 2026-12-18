@@ -20,7 +20,8 @@ class CdnFileSystem(FileSystem):
         self.cdn = cdn
         self.fallback = fallback
         if self.index is None:
-            raise ValueError("Gem packages need the pinned build's Bundles2 index")
+            msg = "Gem packages need the pinned build's Bundles2 index"
+            raise ValueError(msg)
 
     def _read_bundle(self, record: FileRecord, local: Path) -> bool:
         if not local.is_file() or local.stat().st_size == 0:
@@ -48,9 +49,8 @@ class CdnFileSystem(FileSystem):
                         local = self.temp / relative
                         if not self._read_bundle(record, local):
                             if self.cdn is None:
-                                raise FileNotFoundError(
-                                    f"Missing local artwork bundle {relative}. Use --allow-download to fetch it."
-                                )
+                                msg = f"Missing local artwork bundle {relative}. Use --allow-download to fetch it."
+                                raise FileNotFoundError(msg)
                             local.unlink(missing_ok=True)
                             local.parent.mkdir(parents=True, exist_ok=True)
                             download(self.cdn + "/" + relative.as_posix(), local)

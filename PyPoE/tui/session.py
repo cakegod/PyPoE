@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Lock
-from typing import Literal
+from typing import Literal, final
 
 from PyPoE.cli import contract
 from PyPoE.cli.resources import RESOURCES
@@ -35,6 +36,7 @@ _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
 ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
 
 
+@final
 @dataclass(frozen=True)
 class Source:
     game: int = 2
@@ -123,6 +125,7 @@ class Source:
 
 
 @dataclass(slots=True, eq=False)
+@final
 class ReaderLogin:
     """One verified identity and its connection pool for the lifetime of the login."""
 
@@ -164,7 +167,7 @@ class ReaderLogin:
         self.password = ""
 
     @contextmanager
-    def asset_session(self):
+    def asset_session(self) -> Generator[WikiAPI, None, None]:
         """Hold the verified connection for a batch, including multipart uploads."""
         try:
             with self._lock:
@@ -181,8 +184,17 @@ class ReaderLogin:
             if self.closed:
                 self.close()
 
-    def request(self, method: str, values: dict, *, publishing: bool) -> dict:
+    def request(
+        self, method: str, values: Mapping[str, object], *, publishing: bool
+    ) -> dict[str, object]:
         """Serialize use of requests.Session. Never replay a publication request."""
+        params: dict[str, str | int] = {}
+        for key, value in values.items():
+            if isinstance(value, str) or type(value) is int:
+                params[key] = value
+            else:
+                msg = f"Unsupported Wiki parameter {key!r}."
+                raise TypeError(msg)
         try:
             with self._lock:
                 api = self.api
@@ -190,7 +202,7 @@ class ReaderLogin:
                     msg = "Wiki session ended. Sign in again in Settings → Wiki account."
                     raise ValueError(msg)
                 try:
-                    return api._request(method, **values)
+                    return api._request(method, **params)
                 except WikiRefusal as exc:
                     if exc.code not in _EXPIRED:
                         raise
@@ -202,7 +214,7 @@ class ReaderLogin:
                     raise ValueError(msg)
                 self._renew(api)
                 try:
-                    return api._request(method, **values)
+                    return api._request(method, **params)
                 except WikiRefusal as exc:
                     if exc.code in _EXPIRED:
                         self.closed = True
@@ -226,6 +238,7 @@ class ReaderLogin:
 
 
 @dataclass(frozen=True, slots=True)
+@final
 class PublisherLogin:
     reader: ReaderLogin = field(repr=False)
 
@@ -252,6 +265,7 @@ class PublisherLogin:
         return cls(reader)
 
 
+@final
 class Session:
     def __init__(self, path: Path | None = None, *, offline: bool = False) -> None:
         self.path = path
@@ -329,7 +343,7 @@ class Session:
         if value:
             self.setting_warnings["language"] = value
         else:
-            self.setting_warnings.pop("language", None)
+            _ = self.setting_warnings.pop("language", None)
 
     @property
     def settings_repair_warning(self) -> str:
@@ -398,7 +412,7 @@ class Session:
             actual = table_language(self.source.directory(), game, language)
         except ValueError:
             return self._load_preference(config, "language")
-        self.setting_warnings.pop("language", None)
+        _ = self.setting_warnings.pop("language", None)
         self.repair_settings.discard("language")
         return actual
 
@@ -473,7 +487,7 @@ class Session:
                     )
                     language = SETTINGS["language"].default
             else:
-                self.setting_warnings.pop("language", None)
+                _ = self.setting_warnings.pop("language", None)
                 self.repair_settings.discard("language")
         if game is None:
             try:
@@ -568,11 +582,11 @@ class Session:
         profile.load(self.path)
         source = self.source
         if only is None:
-            profile.set("game", str(source.game))
-            profile.set("recent", " ".join(self.recent))
+            _ = profile.set("game", str(source.game))
+            _ = profile.set("recent", " ".join(self.recent))
             folder_key = "poe2_data_dir" if source.game == 2 else "ggpk_path"
-            profile.set(folder_key, str(source.directory()) if source.root else "")
-            profile.set(f"build{source.game}", source.build or "")
+            _ = profile.set(folder_key, str(source.directory()) if source.root else "")
+            _ = profile.set(f"build{source.game}", source.build or "")
         settings = self.settings()
         edited = settings if only is None else {key: settings[key] for key in only}
         for key, value in edited.items():
@@ -580,17 +594,17 @@ class Session:
                 from PyPoE.table_export.plan import table_language
 
                 if source.root is None:
-                    profile.set(key, value)
+                    _ = profile.set(key, value)
                 else:
                     actual = table_language(source.directory(), source.game, value)
                     if actual in LANGUAGES:
-                        profile.set(key, actual)
+                        _ = profile.set(key, actual)
                     else:
                         profile.option[key] = actual
                 continue
-            profile.set(key, value)
+            _ = profile.set(key, value)
         profile.save()
         for key in edited:
-            self.setting_warnings.pop(key, None)
+            _ = self.setting_warnings.pop(key, None)
             self.repair_settings.discard(key)
         self._saved.update(self.preferences() if only is None else edited)

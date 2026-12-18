@@ -71,7 +71,7 @@ BOW = Draft(
 )
 def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection) -> None:
     with pytest.raises(ValueError, match=r"identity|single infobox"):
-        merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now"))
+        _ = merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now"))
 
 
 @pytest.mark.parametrize("existing", [False, True])
@@ -92,7 +92,7 @@ def test_create_and_update_parse_the_same_complete_gem(
     base = Snapshot("Spark", 1, 2, OLD, "now") if existing else Snapshot("Spark", 0, 0, "", "now")
     text = GEM.text.replace("{{Item", "{{Item|rarity_id=normal")
     with pytest.raises(ValueError, match=reason):
-        merge(replace(GEM, text=text.replace(old, new)), base)
+        _ = merge(replace(GEM, text=text.replace(old, new)), base)
 
 
 def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
@@ -102,7 +102,7 @@ def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
     assert merge(uncut, target) == text
     for extra in ("skill_id=X", "gem_effect_id=Variant", "gem_level_count=1", "level1=True"):
         with pytest.raises(ValueError, match=r"uncut gem|legacy field"):
-            merge(replace(uncut, text=text.replace("}}", "|" + extra + "}}")), target)
+            _ = merge(replace(uncut, text=text.replace("}}", "|" + extra + "}}")), target)
 
 
 @pytest.mark.parametrize(
@@ -111,7 +111,7 @@ def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
 def test_gem_update_respects_article_availability(marker: str) -> None:
     old = OLD.replace("release_version=Early", marker)
     with pytest.raises(ValueError, match=r"historical|unreleased"):
-        merge(GEM, Snapshot("Spark", 1, 2, old, "now"))
+        _ = merge(GEM, Snapshot("Spark", 1, 2, old, "now"))
 
 
 class Wiki:
@@ -529,7 +529,7 @@ def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
     snapshot_file = tmp_path / "pages.jsonl.gz"
     with gzip.open(snapshot_file, "wt", encoding="utf-8") as file:
         for page in wiki.pages.values():
-            file.write(json.dumps(asdict(page)) + "\n")
+            _ = file.write(json.dumps(asdict(page)) + "\n")
     open_live = Mock(side_effect=AssertionError("Snapshot must not use a live wiki"))
     monkeypatch.setattr(update_api, "WikiAPI", open_live)
     import_live = Mock(side_effect=AssertionError("Snapshot must not import live pages"))
@@ -544,7 +544,7 @@ def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
 
     saved = Review.read(next(preview.glob("*/*/plan.jsonl")).parent)
     with pytest.raises(ValueError, match="live comparison"):
-        approve(saved, saved.changes)
+        _ = approve(saved, saved.changes)
     open_live.assert_not_called()
     import_live.assert_not_called()
 
@@ -557,7 +557,7 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     snapshot = tmp_path / "sample wiki.jsonl.gz"
-    snapshot.write_bytes(_capture(wiki.pages["Old Spark"]))
+    _ = snapshot.write_bytes(_capture(wiki.pages["Old Spark"]))
     monkeypatch.setattr(update_api, "WikiAPI", Mock(side_effect=AssertionError("Live read")))
 
     def request():
@@ -599,7 +599,7 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
 @pytest.mark.parametrize("name", ["", "..", "../stale", "a/b", r"a\b", "NUL", "a" * 81])
 def test_run_name_cannot_escape_the_build_or_replace_a_report(tmp_path: Path, name: str) -> None:
     with pytest.raises(SystemExit) as exc:
-        run(tmp_path, "preview", "--run-id", name)
+        _ = run(tmp_path, "preview", "--run-id", name)
     assert exc.value.code == 2
     assert not list(tmp_path.iterdir())
 
@@ -612,7 +612,7 @@ def test_bad_client_does_not_open_live_wiki_or_try_another_source(
     job = release_preview(
         "gem", patch="1.0.0.2.8", live=True, data_dir=tmp_path, state_dir=tmp_path
     )
-    (tmp_path / "manifest.json").write_text('{"patch":"1.0.0.2.6","files":{},"tables":{}}')
+    _ = (tmp_path / "manifest.json").write_text('{"patch":"1.0.0.2.6","files":{},"tables":{}}')
     assert main_cli(job.argv) == 1
     assert not json.loads(job.report.read_bytes())["completed"]
     assert "cache contains 1.0.0.2.6" in (job.directory / "todos.jsonl").read_text()
@@ -625,7 +625,7 @@ def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(
     wiki.inventory.pages["items"] = [replace(BOW, title="Silver Bow")]
     saved = tmp_path / "pages.jsonl.gz"
     # Separate gzip members are fine when they describe distinct pages.
-    saved.write_bytes(
+    _ = saved.write_bytes(
         _capture(Snapshot("Silver_Bow", 1, 10, BOW.text, "now"))
         + _capture(Snapshot("Missing", 0, 0, "", "now"))
         + _capture(Snapshot("Other", 0, 0, "", "now"))
@@ -653,7 +653,7 @@ def test_empty_or_overlapping_captures_fail_before_planning(
         current = Snapshot("Silver Bow", 1, 10, BOW.text, "now")
         stale = Snapshot(title, page_id, 7, BOW.text.replace("1.2", "1.1"), "earlier")
         data = _capture(current) + _capture(stale)
-    saved.write_bytes(data)
+    _ = saved.write_bytes(data)
     assert (
         run(tmp_path, "preview", "--wiki-snapshot", str(saved), "--topic", "item", "--create") == 1
     )
@@ -801,7 +801,7 @@ def test_article_topics_share_the_review_and_verified_save_path(
     assert published.completed
     assert published.report["counts"][projection.topic]["saved"] == 1
     with pytest.raises(ValueError, match="completed preview"):
-        published.save_selection(published.changes)
+        _ = published.save_selection(published.changes)
 
 
 def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_path: Path) -> None:
@@ -814,11 +814,11 @@ def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_
     saved = report.save_selection([change])
     approved = approve(report, [change])
     plan = report.directory / "plan.jsonl"
-    plan.write_bytes(plan.read_bytes().replace(b"; 12", b"; 99"))
+    _ = plan.write_bytes(plan.read_bytes().replace(b"; 12", b"; 99"))
     with pytest.raises(ValueError, match="changed"):
-        change.detail()
+        _ = change.detail()
     with pytest.raises(ValueError, match="changed"):
-        report.save_selection([change])
+        _ = report.save_selection([change])
     assert not list(report.directory.glob("*.part"))
     publish = release_publish(
         job, approval=approved.path, digest=approved.digest, create=False, limit=1
@@ -834,7 +834,7 @@ def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_
         login_reader=True,
     )
     # This still parses as the same JSON row. The original file fingerprint must win.
-    saved.path.write_bytes(b" " + saved.path.read_bytes())
+    _ = saved.path.write_bytes(b" " + saved.path.read_bytes())
     assert main_cli(recheck.argv) == 1
     assert main_cli(publish.argv) == 1
     assert not publish.directory.exists()
@@ -858,15 +858,15 @@ def test_publication_requires_a_live_article_preview_and_an_explicit_limit(tmp_p
         request("todo", live=True),
     ):
         with pytest.raises(ValueError, match="live comparison"):
-            publish(rejected)
+            _ = publish(rejected)
     preview = request("item", live=True)
     for limit in (True, 0, -1):
         with pytest.raises(ValueError, match="positive"):
-            publish(preview, limit=limit)
+            _ = publish(preview, limit=limit)
     with pytest.raises(ValueError, match="creation"):
-        publish(preview, create=True)
+        _ = publish(preview, create=True)
     with pytest.raises(ValueError, match="verified"):
-        publish(preview, digest="")
+        _ = publish(preview, digest="")
 
 
 def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(
@@ -938,7 +938,7 @@ def test_stale_reviewed_row_blocks_the_whole_batch_before_edit_token(
     elif change == "client_duplicate":
         wiki.inventory.pages["gems"].append(replace(GEM, title="Another name"))
     elif change == "tampered":
-        selection.write_bytes(selection.read_bytes().replace(b"; 12", b"; 777"))
+        _ = selection.write_bytes(selection.read_bytes().replace(b"; 12", b"; 777"))
     else:
         wiki.pages["Duplicate"] = replace(page, title="Duplicate", page_id=1000)
     assert run(tmp_path, "publish", *flags) == 1
@@ -984,11 +984,11 @@ def test_invalid_reviewed_selection_stops_before_wiki_access(
                 invalid
             ]
         )
-        report_path.write_text(json.dumps(report))
+        _ = report_path.write_text(json.dumps(report))
     else:
         gem["page_id"] = True
     if invalid not in {"creation", "site", "all"}:
-        selected.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        _ = selected.write_text("".join(json.dumps(r) + "\n" for r in rows))
     access = Mock(side_effect=AssertionError("Must validate the selection first"))
     monkeypatch.setattr(update_api, "WikiAPI", access)
     assert run(tmp_path, "publish", *flags) == 1
@@ -1233,7 +1233,7 @@ def make_catalog(wiki: Wiki, root, build=_TEST_CATALOG_BUILD, *, issues=None, sp
 def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(
     wiki: Wiki, tmp_path: Path
 ) -> None:
-    make_catalog(wiki, tmp_path)
+    _ = make_catalog(wiki, tmp_path)
     assert run(tmp_path, "rollout", "--topic", "data") == 0
     assert reports(tmp_path)[-1]["counts"]["data"]["missing"] == 1
     assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
@@ -1255,7 +1255,7 @@ def test_catalog_preview_rejects_a_changed_local_shard(
         "bad-utf8": b"\xff",
         "line-endings": original.replace(b"\n", b"\r\n"),
     }
-    path.write_bytes(altered[damage])
+    _ = path.write_bytes(altered[damage])
 
     flags = ("preview", "--topic", "data", "--create")
     assert run(tmp_path, *flags) == 1
@@ -1271,7 +1271,7 @@ def test_catalog_preview_rejects_a_changed_local_shard(
     assert "SHA-256" in error["reason"]
     assert by_title[CATALOG]["status"] == "blocked"
 
-    path.write_bytes(original)
+    _ = path.write_bytes(original)
     assert run(tmp_path, *flags) == 0
     assert reports(tmp_path)[-1]["counts"]["data"] == {"create": 3}
     assert not wiki.writes
@@ -1313,7 +1313,7 @@ def test_stage_limit_and_resume_before_single_activation(wiki: Wiki, tmp_path: P
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
     assert run(tmp_path, *flags) == 0
     assert len(wiki.writes) == 3
-    make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR})
+    _ = make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR})
     assert run(tmp_path, "rollout", "--topic", "data", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
     assert active["Two"].build == _TEST_CATALOG_BUILD
@@ -1817,7 +1817,7 @@ def test_catalog_preview_reports_cumulative_module_progress(
 ) -> None:
     catalog = make_catalog(wiki, tmp_path)
     for number in range(41):
-        catalog.store(str(number))
+        _ = catalog.store(str(number))
     wiki._request = Mock(return_value={"query": {"allpages": [{"title": DATA_ROOT + "partial"}]}})
     progress = Mock()
     monkeypatch.setattr("PyPoE.wiki.release.publish_catalog.report_progress", progress)
@@ -1845,7 +1845,7 @@ def test_first_catalog_fast_path_requires_explicit_empty_prefix(
 ) -> None:
     catalog = make_catalog(wiki, tmp_path)
     for number in range(41):
-        catalog.store(str(number))
+        _ = catalog.store(str(number))
     wiki.snapshots = Mock(wraps=wiki.snapshots)
     wiki._request = Mock(
         return_value={
@@ -2042,7 +2042,7 @@ def test_no_default_art_is_only_a_note_in_an_explicit_artwork_check(
     assert review.report["counts"]["items"] == {"current": 1}
     assert not review.problems
     draft = tmp_path / "bow.wiki"
-    draft.write_text(BOW.text)
+    _ = draft.write_text(BOW.text)
     job = release_preview(
         "artwork",
         patch=DEFAULT_BUILD.value,
@@ -2170,7 +2170,7 @@ def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
     if failure == "occupied":
         wiki.files[target] = "d" * 40
     if failure == "unapproved":
-        saved.path.write_text(
+        _ = saved.path.write_text(
             saved.path.read_text().replace("Shared inventory", "Unapproved inventory")
         )
     request = release_publish(
@@ -2213,9 +2213,9 @@ def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(
         "after": "new",
         "shared_icon": shared_icon,
     }
-    path.write_text(json.dumps(row) + "\n")
+    _ = path.write_text(json.dumps(row) + "\n")
     with pytest.raises(ValueError, match="Invalid review row 1"):
-        Selection.read(path, {"items"}, create=False)
+        _ = Selection.read(path, {"items"}, create=False)
 
 
 def test_shared_name_only_changes_the_approved_inventory_field() -> None:
@@ -2226,13 +2226,13 @@ def test_shared_name_only_changes_the_approved_inventory_field() -> None:
         assert icon_filename(value) == target
     for value in ("", "___", "Foo|size_x=3", "File:Foo.png", "X\nY", "../foo", "a" * 250):
         with pytest.raises(ValueError, match="name"):
-            icon_filename(value)
+            _ = icon_filename(value)
     original = "Before\n{{Item\n|name = Key\n|tags = default\n}}\nAfter"
     linked = link_icon(original, target)
     assert linked == original.replace("}}", "|inventory_icon = Vault Key\n}}")
     assert link_icon(linked, target) == linked
     with pytest.raises(ValueError, match="manual review"):
-        link_icon(linked, "Another inventory icon.png")
+        _ = link_icon(linked, "Another inventory icon.png")
 
 
 @pytest.mark.parametrize("stale", [False, True])
@@ -2374,9 +2374,9 @@ def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path: Pat
 
     catalog = Catalog(tmp_path, DEFAULT_BUILD.value)
     for i in range(20):
-        catalog.store(str(i).rjust(PAGE_BYTES - len("return "), "0"))
+        _ = catalog.store(str(i).rjust(PAGE_BYTES - len("return "), "0"))
     for i in range(51):
-        catalog.store(str(i))
+        _ = catalog.store(str(i))
     assert [len(group) for group in _shard_groups(catalog)] == [20, 50, 1]
 
 
@@ -2424,7 +2424,7 @@ def test_uncertain_write_checks_live_state_before_retry(
         assert attempt["saved"] is None
         assert attempt["approval"] == approval.digest
         if committed:
-            save(*args, **kwargs)
+            _ = save(*args, **kwargs)
         raise ValueError("Connection lost")
 
     wiki.save = interrupt
@@ -2683,27 +2683,27 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
         meta = original.parents[1] / "report.json"
         report = json.loads(meta.read_text())
         report["pypoe_version"] = "0.0.0"
-        meta.write_text(json.dumps(report))
+        _ = meta.write_text(json.dumps(report))
     if case == "changed build":
         plan = json.loads(original.read_text())
         plan["index_sha256"] = "9" * 64
-        original.write_text(json.dumps(plan))
+        _ = original.write_text(json.dumps(plan))
         meta = original.parents[1] / "report.json"
         report = json.loads(meta.read_text())
         report["artwork"]["plan_sha256"] = hashlib.sha256(original.read_bytes()).hexdigest()
-        meta.write_text(json.dumps(report))
+        _ = meta.write_text(json.dumps(report))
     if case == "new revision":
         page = replace(page, revision=7)
     if case == "other texture":
         wiki.artwork = [Artwork(name, "Art/Next.dds", "inventory_icon")]
     if case == "corrupt PNG":
-        path.write_bytes(b"edited")
+        _ = path.write_bytes(b"edited")
     if case == "linked PNG":
         target = tmp_path / "outside.png"
-        path.rename(target)
+        _ = path.rename(target)
         path.symlink_to(target)
     if case == "changed plan":
-        original.write_bytes(original.read_bytes() + b"\n")
+        _ = original.write_bytes(original.read_bytes() + b"\n")
     if case in {"changed file", "newer check"}:
         if case == "changed file":
             wiki.files[name] = "c" * 40
@@ -2712,7 +2712,7 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
     snapshot = tmp_path / "offline.jsonl"
     if case == "file redirect":
         file = replace(file, redirect=True)
-    snapshot.write_text("".join(json.dumps(asdict(v)) + "\n" for v in (page, file)))
+    _ = snapshot.write_text("".join(json.dumps(asdict(v)) + "\n" for v in (page, file)))
     preview = release_preview(
         "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
     )
@@ -2733,7 +2733,7 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
         assert row["saved_run"] == original.parents[1].name
         assert not (preview.directory / "artwork" / "images").exists()
         assert wiki_assets.read_image(folder, row) == original_png
-        path.write_bytes(b"edited after comparison")
+        _ = path.write_bytes(b"edited after comparison")
         with pytest.raises(ValueError, match="changed since preview"):
             wiki_assets.read_image(folder, row)
     else:
@@ -2770,7 +2770,7 @@ def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(
     wiki: Wiki, tmp_path: Path
 ) -> None:
     mapping = tmp_path / "textures.json"
-    mapping.write_text(json.dumps({"Resin.png": "Art/Resin.dds"}))
+    _ = mapping.write_text(json.dumps({"Resin.png": "Art/Resin.dds"}))
     wiki.files["Resin.png"] = "b" * 40
     assert run(tmp_path, "preview", "--mapping", str(mapping), "--check-existing") == 0
     review = Review.read(next(tmp_path.glob("*/*/report.json")).parent)
@@ -2789,7 +2789,7 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(
     wiki: Wiki, tmp_path: Path
 ) -> None:
     mapping = tmp_path / "textures.json"
-    mapping.write_text(json.dumps({"File one.png": "Art/Icons/FileOne.dds"}))
+    _ = mapping.write_text(json.dumps({"File one.png": "Art/Icons/FileOne.dds"}))
     assert run(tmp_path, "preview", "--mapping", str(mapping)) == 0
     review = Review.read(next(tmp_path.glob("*/*/report.json")).parent)
     [row] = review.changes
@@ -2822,7 +2822,7 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(
 def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(
     wiki: Wiki, tmp_path: Path
 ) -> None:
-    make_catalog(wiki, tmp_path, build="1.0.0.4.3")
+    _ = make_catalog(wiki, tmp_path, build="1.0.0.4.3")
     assert run(tmp_path, "rollout", "--topic", "data", "--create", "--patch", "1.0.0.4.3") == 1
     assert reports(tmp_path)[-1]["counts"]["data"] == {"blocked": 1}
     assert not wiki.writes
@@ -2848,9 +2848,9 @@ def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     raw = json.dumps(record).encode()
     if damage == "duplicate":
         raw = b'{"format": 99,' + raw[1:]
-    approval.path.write_bytes(raw)
+    _ = approval.path.write_bytes(raw)
     with pytest.raises(ValueError, match=r"Expected|Duplicate JSON key"):
-        read_approval(approval.path, hashlib.sha256(raw).hexdigest())
+        _ = read_approval(approval.path, hashlib.sha256(raw).hexdigest())
     assert not wiki.writes
 
 
@@ -2867,9 +2867,9 @@ def test_approval_preserves_canonical_json_and_rejects_changed_report_types(
         ).encode()
     )
     review = Review.read(plan.parent)
-    (plan.parent / "report.json").write_text(json.dumps(review.report | {"completed": 1}))
+    _ = (plan.parent / "report.json").write_text(json.dumps(review.report | {"completed": 1}))
     with pytest.raises(ValueError, match="report changed"):
-        approve(review, review.changes)
+        _ = approve(review, review.changes)
 
 
 @pytest.mark.parametrize(
@@ -2921,7 +2921,7 @@ def test_retired_base_rejects_invalid_markers_and_dated_removal(
         assert reference.status == "historical"
         assert not reference.selectable
         with pytest.raises(ValueError, match="historical"):
-            merge(draft, wiki.pages["Bow"])
+            _ = merge(draft, wiki.pages["Bow"])
     else:
         assert row["status"] == "review"
         assert json.loads(plan.with_name("todos.jsonl").read_text()) == row

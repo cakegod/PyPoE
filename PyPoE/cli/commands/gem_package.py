@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections.abc import Mapping
 from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,13 +21,14 @@ from PyPoE.cli.arguments import (
 )
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
 from PyPoE.cli.destinations import Destination
-from PyPoE.export.context import DataContext
 from PyPoE.export.catalog import BuilderCommand
+from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.source.cdn_filesystem import CdnFileSystem
-from PyPoE.game.source.fetch import FetchGame
+from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
+from PyPoE.game.source.cdn_filesystem import CdnFileSystem
+from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, review
 from PyPoE.wiki.game_id import game_id
@@ -97,6 +99,17 @@ def _export_all(context: DataContext, output: Path, digest: str, debug: bool) ->
         console(f"Incomplete export. Check {output / 'gems.json'} for missing gems.")
         return 1
     return 0
+
+
+class _RowLike(Protocol):
+    def __getitem__(self, key: str, /) -> object: ...
+
+
+def _record(value: object, field: str) -> _RowLike:
+    if not isinstance(value, (DatRecord, Mapping)):
+        msg = f"Expected a record for {field}, got {type(value).__name__}"
+        raise TypeError(msg)
+    return value
 
 
 def export_gem_package(args: GemPackageArgs) -> int:
@@ -220,28 +233,47 @@ def export_gem_package(args: GemPackageArgs) -> int:
             filenames.add(filename.casefold())
             images = []
 
-            visual = base["ItemVisualIdentity"]
-            if visual and (path := visual["DDSFile"]):
-                try:
-                    index.get_file_record(path)
-                except FileNotFoundError:
-                    console(f"Inventory texture is not in this build's index: {path}")
-                else:
-                    images.append(save_image(path, stem + " inventory icon.png", "inventory_icon"))
-                    data["inventory_icon"] = stem
+            base_record = _record(base, "base item")
+            visual_value = base_record["ItemVisualIdentity"]
+            if isinstance(visual_value, (DatRecord, Mapping)):
+                path = visual_value["DDSFile"]
+                if isinstance(path, str) and path:
+                    try:
+                        index.get_file_record(path)
+                    except FileNotFoundError:
+                        console(f"Inventory texture is not in this build's index: {path}")
+                    else:
+                        images.append(
+                            save_image(path, stem + " inventory icon.png", "inventory_icon")
+                        )
+                        data["inventory_icon"] = stem
             if variant is not None:
-                effects = (variant["GrantedEffect"], *variant["AdditionalGrantedEffects"])
+                variant_record = _record(variant, "gem variant")
+                granted = _record(variant_record["GrantedEffect"], "GrantedEffect")
+                additional = variant_record["AdditionalGrantedEffects"]
+                if not isinstance(additional, (list, tuple)):
+                    msg = "AdditionalGrantedEffects must be a sequence"
+                    raise TypeError(msg)
+                effects = (
+                    granted,
+                    *(_record(item, "AdditionalGrantedEffects") for item in additional),
+                )
                 for i, effect in enumerate(effects):
-                    active = effect["ActiveSkill"]
+                    active_value = effect["ActiveSkill"]
                     effect_id = game_id(effect)
-                    if not active:
+                    if not isinstance(active_value, (DatRecord, Mapping)):
                         continue
+                    active = active_value
+                    icon = active["Icon_DDSFile"]
+                    if not isinstance(icon, str):
+                        msg = "ActiveSkill Icon_DDSFile must be a string"
+                        raise TypeError(msg)
                     art_name = stem if i == 0 else asset_stem(f"{stem} ({effect_id})")
                     for art in card_images(
                         index,
-                        game_id(base) if i == 0 else "",
+                        game_id(base_record) if i == 0 else "",
                         art_name,
-                        active["Icon_DDSFile"],
+                        icon,
                         cover_ids=(game_id(active), effect_id),
                     ):
                         images.append(
@@ -271,7 +303,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 {
                     "build": args.patch.value,
                     "bundle_index_sha256": digest,
-                    "metadata_id": game_id(base),
+                    "metadata_id": game_id(base_record),
                     "gem_format": GEM_FORMAT,
                     "variants": manifest,
                 },
@@ -282,6 +314,9 @@ def export_gem_package(args: GemPackageArgs) -> int:
             encoding="utf-8",
         )
         package_destination.check()
+        if output is None:
+            msg = "Choose --output-dir DIR for a gem package."
+            raise ValueError(msg)
         package.rename(output)
     console(f"Gem package: {output}")
     return 0

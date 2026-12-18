@@ -1,17 +1,32 @@
 """Summarize translated skill rows independently of either game's wiki layout."""
 
+from __future__ import annotations
+
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import starmap
-from typing import cast
 
-from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
 from PyPoE.wiki.game_id import game_id
 
 StatIds = tuple[str, ...]
 StatPairs = tuple[tuple[str, StatNumber], ...]
+
+
+def _list(row: DatRecord, key: str) -> list[object]:
+    value = row[key]
+    if isinstance(value, (list, IndexResult)):
+        return list(value)
+    return []
+
+
+def _number(value: object) -> StatNumber:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    msg = f"Expected a numeric stat value, got {type(value).__name__}"
+    raise TypeError(msg)
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,33 +37,36 @@ class StatValues:
     values: dict[str, StatNumber]
 
     @classmethod
-    def from_set(cls, row: DatRecord) -> "StatValues":
+    def from_set(cls, row: DatRecord) -> StatValues:
         # Implicit stats are flags. Repeated flags still contribute exactly one.
-        values: dict[str, StatNumber] = {
-            game_id(stat): 1 for stat in row["ImplicitStats"] if stat is not None
-        }
+        values: dict[str, StatNumber] = {}
+        for stat in _list(row, "ImplicitStats"):
+            if stat is not None:
+                values[game_id(stat)] = 1
         implicit = tuple(values)
-        tags = []
-        for stat, amount in zip(row["ConstantStats"], row["ConstantStatsValues"], strict=False):
+        tags: list[str] = []
+        for stat, amount in zip(
+            _list(row, "ConstantStats"), _list(row, "ConstantStatsValues"), strict=False
+        ):
             if stat is not None:
                 key = game_id(stat)
                 tags.append(key)
-                values[key] = values.get(key, 0) + amount
+                values[key] = values.get(key, 0) + _number(amount)
         return cls(tuple(dict.fromkeys((*tags, *implicit))), values)
 
-    def at_level(self, row: DatRecord) -> "StatValues":
+    def at_level(self, row: DatRecord) -> StatValues:
         values = self.values.copy()
-        tags = []
+        tags: list[str] = []
         # A FloatStats slot can lack a value. Never shift the adjacent arrays.
         for keys, amounts in (
             ("FloatStats", "BaseResolvedValues"),
             ("AdditionalStats", "AdditionalStatsValues"),
         ):
-            for stat, amount in zip(row[keys], row[amounts], strict=False):
+            for stat, amount in zip(_list(row, keys), _list(row, amounts), strict=False):
                 if stat is not None:
                     key = game_id(stat)
                     tags.append(key)
-                    values[key] = values.get(key, 0) + amount
+                    values[key] = values.get(key, 0) + _number(amount)
         return StatValues(tuple(key for key in tags if values[key]), values)
 
 
@@ -98,13 +116,16 @@ def _translate(
         if pairs:
             keys, numbers = zip(*pairs, strict=True)
             # Single-level inputs contain only scalar values.
-            groups[keys] = _Translation(cast("tuple[StatNumber, ...]", numbers), text, order)
+            scalar_values = tuple(
+                _number(value) for value in numbers if not isinstance(value, StatRange)
+            )
+            groups[keys] = _Translation(scalar_values, text, order)
     for key, value in result.missing:
         if not tf.suppresses(key):
             if untranslated is not None:
                 untranslated.add(key)
             warnings.warn(f"Missing translation for {key}", missing)
-        groups[key,] = _Translation((cast("StatNumber", value),), "", -1)
+        groups[key,] = _Translation((_number(value),), "", -1)
     return groups
 
 
@@ -184,7 +205,7 @@ def skill_progression(
 
         low, high = rows[first].get(ids), rows[last].get(ids)
         if low is None and high is None:
-            warn_missing_range("__".join(ids))
+            _ = warn_missing_range("__".join(ids))
             continue
         zero = (0,) * len(ids)
         ranges: list[StatInput] = list(

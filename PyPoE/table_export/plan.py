@@ -80,10 +80,11 @@ class ExportPlan:
                     # Both formats identify output by schema key, not client path.
                     previous = selections.get(key)
                     if previous and "/" in previous.requested and previous.requested != name:
-                        raise DatExportError(
+                        msg = (
                             f"Conflicting paths for {key}: {previous.requested!r} and {name!r}. "
                             "Export them separately to different files or directories."
                         )
+                        raise DatExportError(msg)
                     selections[key] = TableRequest(key, name)
                 elif key not in selections:
                     requested = key.removesuffix(".dat") + Path(name).suffix
@@ -91,13 +92,15 @@ class ExportPlan:
             if unknown:
                 hint = suggestion(table_key(unknown[0]), specification)
                 flag = " --game 1" if specification.sequel == 1 else ""
-                raise DatExportError(
+                msg = (
                     f"Table(s) not in the specification: {', '.join(unknown)}.{hint} "
                     f"Run 'pypoe table find{flag}' to see available names."
                 )
+                raise DatExportError(msg)
             tables = tuple(selections[key] for key in sorted(selections))
         if not tables:
-            raise DatExportError("No tables selected.")
+            msg = "No tables selected."
+            raise DatExportError(msg)
         return cls(specification, tables, language, require_all_tables=names is not None)
 
 
@@ -136,7 +139,8 @@ def iter_dat_files(
             )
         except FileNotFoundError as exc:
             if plan.require_all_tables:
-                raise DatExportError(f"{exc} (root: {file_system.root_path})") from exc
+                msg = f"{exc} (root: {file_system.root_path})"
+                raise DatExportError(msg) from exc
             skipped += 1
             continue
         except MissingBundleError as exc:
@@ -152,19 +156,20 @@ def iter_dat_files(
 
                 if check := cache_check_command(FetchGame(sequel), data_root):
                     hint += f"\nCheck this cache offline:\n  {check}"
-            raise DatExportError(f"{exc}. {hint}") from exc
+            msg = f"{exc}. {hint}"
+            raise DatExportError(msg) from exc
         try:
             reader = DatFile(table.key, plan.specification).read(
                 data, use_dat_value=False, x64=table_is_64bit(file_path), defer_cells=defer_cells
             )
         except StructError as exc:
-            raise DatExportError(f"Cannot decode {file_path}: {exc}") from exc
+            msg = f"Cannot decode {file_path}: {exc}"
+            raise DatExportError(msg) from exc
         found = True
         yield LoadedTable(table, reader)
     if not found:
-        raise DatExportError(
-            f"No tables found in {file_system.root_path}. Check the selected game and data directory."
-        )
+        msg = f"No tables found in {file_system.root_path}. Check the selected game and data directory."
+        raise DatExportError(msg)
     if skipped:
         console(
             f"Skipped {skipped} schema table(s) not present in the selected data.",

@@ -1,6 +1,9 @@
 """Only complete reports for the requested resource may be shown."""
 
+from __future__ import annotations
+
 import json
+from pathlib import Path
 
 import pytest
 
@@ -10,7 +13,7 @@ from PyPoE.tui.runner import LIMIT
 GEM_ID = "Metadata/Items/Test/Gem"
 
 
-def test_local_source_keeps_the_requested_game_and_exact_id(tmp_path):
+def test_local_source_keeps_the_requested_game_and_exact_id(tmp_path: Path) -> None:
     from PyPoE.tui.session import Source
 
     source = Source(2, tmp_path, "1.2", "French")
@@ -21,12 +24,12 @@ def test_local_source_keeps_the_requested_game_and_exact_id(tmp_path):
     assert source.export("item", GEM_ID)[-2:] == report.argv[-2:]
     first = Source(1, tmp_path, "3.30.0.9.2")
     with pytest.raises(ValueError, match="PoE 2"):
-        first.gem_report(GEM_ID)
+        _ = first.gem_report(GEM_ID)
     with pytest.raises(ValueError, match="PoE 2"):
-        first.export("item", GEM_ID)
+        _ = first.export("item", GEM_ID)
 
 
-def _report(**changes):
+def _report(**changes) -> bytes:
     report = {
         "report_version": 1,
         "patch": "1.2",
@@ -38,7 +41,7 @@ def _report(**changes):
     return json.dumps(report | changes).encode()
 
 
-def test_invalid_or_clipped_json_never_becomes_a_source_summary():
+def test_invalid_or_clipped_json_never_becomes_a_source_summary() -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.preview import inspect_report
 
@@ -61,12 +64,12 @@ def test_invalid_or_clipped_json_never_becomes_a_source_summary():
         _report(source={"tables": {}}),
     ):
         with pytest.raises(ValueError, match="complete gem source"):
-            inspect_report(data, request)
+            _ = inspect_report(data, request)
     with pytest.raises(ValueError, match="complete gem source"):
-        inspect_report(
+        _ = inspect_report(
             _report(source={"item": {"Id": "Metadata/Other"}, "tables": {"Items": [{}]}}), request
         )
     with pytest.raises(ValueError, match="No partial report"):
-        inspect_report(valid.ljust(LIMIT + 1), request)
+        _ = inspect_report(valid.ljust(LIMIT + 1), request)
     result = inspect_report(valid.ljust(LIMIT), request)
     assert result == valid.decode().ljust(LIMIT)

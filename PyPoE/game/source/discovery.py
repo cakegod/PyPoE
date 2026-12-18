@@ -45,12 +45,12 @@ def cached_roots(*, poe2: bool) -> tuple[Path, ...]:
 
 def _local_path(value: str) -> Path:
     if "://" in value:
-        raise ValueError(f"Data must be local, not {value!r}. Fetch a patch or use --data-dir DIR.")
+        msg = f"Data must be local, not {value!r}. Fetch a patch or use --data-dir DIR."
+        raise ValueError(msg)
     path = Path(value).expanduser().absolute()
     if not path.is_dir():
-        raise FileNotFoundError(
-            f"Data directory does not exist: {path}. Use --data-dir DIR to override it."
-        )
+        msg = f"Data directory does not exist: {path}. Use --data-dir DIR to override it."
+        raise FileNotFoundError(msg)
     if path.name.casefold() == "bundles2" and (path / "_.index.bin").is_file():
         return path.parent
     return path
@@ -90,9 +90,8 @@ def resolve_data_root(
 
     if data_dir is not None:
         if not poe2 and patch:
-            raise ValueError(
-                "For PoE 1, use --patch for a cached build or --data-dir for local files."
-            )
+            msg = "For PoE 1, use --patch for a cached build or --data-dir for local files."
+            raise ValueError(msg)
         return _local_path(data_dir)
 
     cache = DEFAULT_CACHE_POE2 if poe2 else DEFAULT_CACHE_POE1
@@ -120,10 +119,11 @@ def resolve_data_root(
                 checked_manifest(path, patch)
             return path
     if patch is not None:
-        raise FileNotFoundError(
+        msg = (
             f"Patch {patch.value} not found in {cache}. Run: pypoe build download --patch {patch.value}{game_flag}"
             " (or use --data-dir DIR for a custom cache)."
         )
+        raise FileNotFoundError(msg)
 
     if poe2:
         fallback = settings.option.get("ggpk_path")
@@ -136,7 +136,8 @@ def resolve_data_root(
 
     game = "PoE 2" if poe2 else "PoE 1"
     build = DEFAULT_BUILD.value if poe2 else DEFAULT_BUILD_POE1.value
-    raise FileNotFoundError(
+    msg = (
         f"No local {game} data found. Run: pypoe build download --patch {build}{game_flag}\n"
         "Or use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."
     )
+    raise FileNotFoundError(msg)

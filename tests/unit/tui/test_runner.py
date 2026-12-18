@@ -1,8 +1,12 @@
 """Real, controlled children exercise both pipe drains and cancellation."""
 
+from __future__ import annotations
+
 import asyncio
 import sys
+from collections.abc import Mapping
 from pathlib import Path
+from typing import TypedDict, Unpack
 from unittest.mock import Mock
 
 import pytest
@@ -12,10 +16,20 @@ from PyPoE.wiki.job_api import CHANNEL
 from PyPoE.wiki.sites import POE2
 
 
-async def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monkeypatch):
+class _SpawnKwargs(TypedDict, total=False):
+    cwd: Path
+    env: dict[str, str]
+    stdin: int
+    stdout: int
+    stderr: int
+
+
+async def test_runner_uses_this_package_even_in_another_checkout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     spoof = tmp_path / "PyPoE"
     spoof.mkdir()
-    (spoof / "__main__.py").write_text("raise SystemExit(51)")
+    _ = (spoof / "__main__.py").write_text("raise SystemExit(51)")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     result = await runner.run_cli(("--version",))
@@ -23,7 +37,9 @@ async def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monke
     assert result.stdout.startswith(b"PyPoE ")
 
 
-async def test_process_gets_literal_argv_and_bounded_separate_streams(monkeypatch):
+async def test_process_gets_literal_argv_and_bounded_separate_streams(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     spawn = asyncio.create_subprocess_exec
     operand = "--it's [literal]; $HOME"
     program = """
@@ -34,10 +50,12 @@ sys.stderr.buffer.write(b'E' * 300000)
 sys.exit(2)
 """
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         assert args[0] == sys.executable
         assert args[-5:] == ("-m", "PyPoE", "find-test", "--", operand)
-        assert Path(kwargs["cwd"]) == Path(runner.__file__).resolve().parents[2]
+        cwd = kwargs.get("cwd")
+        assert cwd is not None
+        assert Path(cwd) == Path(runner.__file__).resolve().parents[2]
         return await spawn(sys.executable, "-B", "-c", program, args[-1], **kwargs)
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
@@ -47,13 +65,13 @@ sys.exit(2)
     assert result.stderr == b"E" * (runner.LIMIT + 1)
 
 
-async def test_cancel_reaps_the_child(monkeypatch):
+async def test_cancel_reaps_the_child(monkeypatch: pytest.MonkeyPatch) -> None:
     spawn = asyncio.create_subprocess_exec
-    children = []
+    children: list[asyncio.subprocess.Process] = []
 
     started = asyncio.Event()
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         process = await spawn(sys.executable, "-c", "import time; time.sleep(20)", **kwargs)
         children.append(process)
         started.set()
@@ -61,16 +79,16 @@ async def test_cancel_reaps_the_child(monkeypatch):
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     job = asyncio.create_task(runner.run_cli(("find-test",)))
-    await asyncio.wait_for(started.wait(), timeout=5)
-    job.cancel()
+    _ = await asyncio.wait_for(started.wait(), timeout=5)
+    _ = job.cancel()
     with pytest.raises(asyncio.CancelledError):
-        await asyncio.wait_for(job, timeout=5)
+        _ = await asyncio.wait_for(job, timeout=5)
     assert children[0].returncode is not None
 
 
 async def test_bundled_child_has_no_credentials_or_profile_and_data_overrides(
-    monkeypatch, tmp_path
-):
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     blocked = (
         "PYPOE_BOT_USER",
         "PYPOE_BOT_PASSWORD",
@@ -94,7 +112,7 @@ assert os.environ["TMPDIR"] == sys.argv[1]
 assert not any(key in os.environ for key in sys.argv[2:])
 """
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         return await spawn(
             sys.executable, "-B", "-E", "-c", program, str(tmp_path), *blocked, **kwargs
         )
@@ -103,7 +121,9 @@ assert not any(key in os.environ for key in sys.argv[2:])
     assert (await runner.run_cli(("find-test",))) == runner.Result(0, b"", b"")
 
 
-async def test_cancel_waits_for_a_durable_child_to_finish(monkeypatch, tmp_path):
+async def test_cancel_waits_for_a_durable_child_to_finish(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     target = tmp_path / "completed"
     spawn = asyncio.create_subprocess_exec
     program = """
@@ -117,7 +137,7 @@ Path(sys.argv[1]).write_bytes(b"complete")
     started = asyncio.Event()
     children = []
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         kwargs["stdin"] = asyncio.subprocess.PIPE
         process = await spawn(sys.executable, "-B", "-c", program, str(target), **kwargs)
         children.append(process)
@@ -126,19 +146,19 @@ Path(sys.argv[1]).write_bytes(b"complete")
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     job = asyncio.create_task(runner.run_cli(("save-test",), durable=True))
-    await asyncio.wait_for(started.wait(), timeout=5)
-    job.cancel()
+    _ = await asyncio.wait_for(started.wait(), timeout=5)
+    _ = job.cancel()
     await asyncio.sleep(0)
     process = children[0]
     process.stdin.write(b"finish")
     process.stdin.close()
     with pytest.raises(asyncio.CancelledError):
-        await asyncio.wait_for(job, timeout=5)
+        _ = await asyncio.wait_for(job, timeout=5)
     assert process.returncode == 0
     assert target.read_bytes() == b"complete"
 
 
-async def test_progress_survives_fragmentation_and_full_diagnostics():
+async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
     stream = asyncio.StreamReader()
     events = []
     token = runner.progress_listener.set(events.append)
@@ -154,7 +174,7 @@ async def test_progress_survives_fragmentation_and_full_diagnostics():
         runner.progress_listener.reset(token)
 
 
-async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path):
+async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path: Path) -> None:
     events = []
     token = runner.progress_listener.set(events.append)
     try:
@@ -169,8 +189,12 @@ async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_pa
         runner.progress_listener.reset(token)
 
 
-async def test_reader_login_only_passes_separate_credentials_to_live_preview(monkeypatch):
-    async def record(argv, durable, environment):
+async def test_reader_login_only_passes_separate_credentials_to_live_preview(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def record(
+        argv: tuple[str, ...], durable: bool, environment: Mapping[str, str]
+    ) -> runner.Result:
         assert "PYPOE_BOT_PASSWORD" not in environment
         assert "PYPOE_READ_PASSWORD" not in environment
         return runner.Result(0, b"", b"")
@@ -179,14 +203,16 @@ async def test_reader_login_only_passes_separate_credentials_to_live_preview(mon
     args = ("wiki", "compare", "--live")
     assert (await runner.run_cli(args)).returncode == 0
     with pytest.raises(ValueError, match="Wiki account"):
-        (await runner.run_cli((*args, "--login-reader")))
+        _ = await runner.run_cli((*args, "--login-reader"))
     assert (await runner.run_cli(("find-test", "--login-reader"))).returncode == 0
 
 
-async def test_explicit_stop_reaps_unresponsive_durable_preview(monkeypatch, tmp_path):
+async def test_explicit_stop_reaps_unresponsive_durable_preview(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     spawn = asyncio.create_subprocess_exec
     ready = tmp_path / "ready"
-    children = []
+    children: list[asyncio.subprocess.Process] = []
     program = """
 import signal, sys, time
 from pathlib import Path
@@ -196,7 +222,7 @@ Path(sys.argv[1]).touch()
 time.sleep(30)
 """
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         process = await spawn(sys.executable, "-c", program, str(ready), **kwargs)
         children.append(process)
         return process
@@ -209,11 +235,13 @@ time.sleep(30)
     runner.stop_progress(job)
     runner.stop_progress(job)
     with pytest.raises(asyncio.CancelledError):
-        await asyncio.wait_for(job, timeout=5)
+        _ = await asyncio.wait_for(job, timeout=5)
     assert children[0].returncode is not None
 
 
-async def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
+async def test_session_reader_is_only_given_to_live_reader_child(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from PyPoE.tui.session import ReaderLogin
 
     spawn = asyncio.create_subprocess_exec
@@ -222,7 +250,7 @@ async def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
     )
     seen = []
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         assert reader.password not in args
         assert reader.user not in args
         env = kwargs["env"]
@@ -232,20 +260,22 @@ async def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     live = ("wiki", "compare", "--live")
-    (await runner.run_cli((*live, "--login-reader"), reader=reader))
-    (await runner.run_cli(live, reader=reader))
-    (await runner.run_cli(("wiki", "publish"), reader=reader))
+    _ = await runner.run_cli((*live, "--login-reader"), reader=reader)
+    _ = await runner.run_cli(live, reader=reader)
+    _ = await runner.run_cli(("wiki", "publish"), reader=reader)
     audit = ("wiki", "audit", "--live", "--login-reader")
-    (await runner.run_cli(audit, reader=reader))
-    (await runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader))
-    (await runner.run_cli((*audit, "--offline"), reader=reader))
+    _ = await runner.run_cli(audit, reader=reader)
+    _ = await runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader)
+    _ = await runner.run_cli((*audit, "--offline"), reader=reader)
     verify = ("wiki", "verify", "publication", "--login-reader")
-    (await runner.run_cli(verify, reader=reader))
-    (await runner.run_cli((*verify, "--offline"), reader=reader))
+    _ = await runner.run_cli(verify, reader=reader)
+    _ = await runner.run_cli((*verify, "--offline"), reader=reader)
     assert seen == [True, False, False, True, False, False, True, False]
 
 
-async def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_path):
+async def test_confirmed_publication_uses_displayed_bot_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
 
     from PyPoE.cli.contract import release_preview
     from PyPoE.tui.session import PublisherLogin, ReaderLogin
@@ -263,14 +293,14 @@ async def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_pa
         api=api,
     )
     with pytest.raises(ValueError, match="cannot create"):
-        PublisherLogin.resolve(reader, create=True)
+        _ = PublisherLogin.resolve(reader, create=True)
     publisher = PublisherLogin.resolve(reader, create=False)
     assert reader.password not in repr(publisher)
     monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "other-test-password")
     assert PublisherLogin.resolve(reader, create=False) == publisher
     with pytest.raises(ValueError, match="Wiki account"):
-        PublisherLogin.resolve(None, create=False)
+        _ = PublisherLogin.resolve(None, create=False)
     preview = release_preview(
         "area", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=tmp_path, live=True
     )
@@ -278,7 +308,7 @@ async def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_pa
     approved = request.approval
     spawn = asyncio.create_subprocess_exec
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         assert reader.password not in args
         assert publisher.user not in args
         env = kwargs["env"]
@@ -332,6 +362,6 @@ else:
     assert result.returncode == 0, result.stderr
     assert api._request.call_count == 3
     assert api._request.call_args.kwargs.get("token") == "local-only"
-    approved.write_bytes(b" " + approved.read_bytes())
+    _ = approved.write_bytes(b" " + approved.read_bytes())
     with pytest.raises(ValueError, match="SHA-256"):
-        (await runner.run_publication(request, publisher))
+        _ = await runner.run_publication(request, publisher)

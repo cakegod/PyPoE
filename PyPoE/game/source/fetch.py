@@ -75,13 +75,12 @@ def latest_build(game: FetchGame) -> PatchVersion:
     """Return the live build for ``game``, or fail without substituting a different build."""
     request = urllib.request.Request(CURRENT_URL, headers={"User-Agent": f"PyPoE/{__version__}"})
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - Fixed HTTPS version service.
+        with urllib.request.urlopen(request, timeout=10) as response:  # ruff: ignore[suspicious-url-open-usage] - Fixed HTTPS version service.
             games = json.load(response)["games"]
         return PatchVersion(games["poe2" if game is FetchGame.POE2 else "poe1"])
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise RuntimeError(
-            f"Could not check the live PoE {game.value} build ({exc}). Try again or specify --patch BUILD."
-        ) from exc
+        msg = f"Could not check the live PoE {game.value} build ({exc}). Try again or specify --patch BUILD."
+        raise RuntimeError(msg) from exc
 
 
 class FetchMode(Enum):
@@ -117,7 +116,7 @@ def _download_to(url: str, destination: Path) -> None:
     """Stream one complete response directly to a caller-owned staging path."""
     name = url.rsplit("/", 1)[-1]
     try:
-        with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # noqa: S310 - Fixed HTTPS CDN roots.
+        with urllib.request.urlopen(quote(url, safe=":/"), timeout=120) as response:  # ruff: ignore[suspicious-url-open-usage] - Fixed HTTPS CDN roots.
             expected = getattr(response, "length", None)
             size = expected or 0
             received = 0
@@ -136,11 +135,11 @@ def _download_to(url: str, destination: Path) -> None:
                         rate=received / elapsed if elapsed > 0.1 else 0,
                     )
         if expected is not None and received != expected:
-            raise RuntimeError(
-                f"Incomplete download: {name} (expected {expected} bytes, got {received})"
-            )
+            msg = f"Incomplete download: {name} (expected {expected} bytes, got {received})"
+            raise RuntimeError(msg)
         if received == 0:
-            raise RuntimeError(f"Empty download: {url}")
+            msg = f"Empty download: {url}"
+            raise RuntimeError(msg)
     except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
         raise _download_failure(name, exc) from exc
 
@@ -160,7 +159,8 @@ def verify_bundle(path: Path, file_records: Iterable[FileRecord]) -> int:
     size = Bundle().verify_file(str(path))
     for record in file_records:
         if record.span.end > size:
-            raise RuntimeError(f"{path} is short: need {record.span.end} bytes, have {size}")
+            msg = f"{path} is short: need {record.span.end} bytes, have {size}"
+            raise RuntimeError(msg)
     return size
 
 

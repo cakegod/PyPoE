@@ -30,7 +30,8 @@ def read_mat_table(raw: bytes) -> list[tuple]:
     def number() -> int:
         nonlocal offset
         if offset + _UINT.size > len(raw):
-            raise ValueError("Truncated mat_table header")
+            msg = "Truncated mat_table header"
+            raise ValueError(msg)
         value = _UINT.unpack_from(raw, offset)[0]
         offset += _UINT.size
         return value
@@ -40,22 +41,26 @@ def read_mat_table(raw: bytes) -> list[tuple]:
         count = number()
         end = offset + count * record.size
         if end > len(raw):
-            raise ValueError("Truncated mat_table section")
+            msg = "Truncated mat_table section"
+            raise ValueError(msg)
         data = memoryview(raw)[offset:end]
         offset = end
         return data
 
     if number() != 2:
-        raise ValueError("Unknown mat_table layout")
+        msg = "Unknown mat_table layout"
+        raise ValueError(msg)
     pairs, spans, words = section(_PAIR), section(_SPAN), section(_WORD)
     if offset != len(raw):
-        raise ValueError("Trailing mat_table bytes")
+        msg = "Trailing mat_table bytes"
+        raise ValueError(msg)
 
     records: list[tuple] = []
     previous = -1
     for key, value in _PAIR.iter_unpack(pairs):
         if key <= previous:
-            raise ValueError("Unordered mat_table pair keys")
+            msg = "Unordered mat_table pair keys"
+            raise ValueError(msg)
         records.append((1, key, value, None, None))
         previous = key
 
@@ -63,13 +68,16 @@ def read_mat_table(raw: bytes) -> list[tuple]:
     cursor = 0
     for key, start, size in _SPAN.iter_unpack(spans):
         if key <= previous:
-            raise ValueError("Unordered mat_table span keys")
+            msg = "Unordered mat_table span keys"
+            raise ValueError(msg)
         if start != cursor or (start + size) * _WORD.size > len(words):
-            raise ValueError("Invalid mat_table span")
+            msg = "Invalid mat_table span"
+            raise ValueError(msg)
         values = unpack_from(f"<{size}H", words, start * _WORD.size)
         records.append((2, key, None, start, values))
         previous = key
         cursor += size
     if cursor * _WORD.size != len(words):
-        raise ValueError("Unreferenced mat_table words")
+        msg = "Unreferenced mat_table words"
+        raise ValueError(msg)
     return records

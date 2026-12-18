@@ -5,6 +5,7 @@ import os
 from argparse import Namespace
 from io import BytesIO
 from pathlib import Path
+from typing import Protocol
 
 import pytest
 
@@ -16,7 +17,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "poe2db_uniques.json"
 HTML_FIXTURES = Path(__file__).parent / "fixtures" / "poe2db"
 
 
-def _args(path=FIXTURE, names=None):
+def _args(path: str | Path = FIXTURE, names: list[str] | None = None) -> Namespace:
     return Namespace(format="template", unique_file=str(path), name=names or [])
 
 
@@ -51,7 +52,7 @@ def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path: P
     first, second = [row["name"] for row in source["uniques"]]
     source["aliases"] = {"Old name": first}
     path = tmp_path / "snapshot.json"
-    path.write_text(json.dumps(source))
+    _ = path.write_text(json.dumps(source))
     parser = UniquesParser(None, _args(path))
     for selection in ([second, first, "Old name"], ["old name", second]):
         assert [p.title for p in parser.all(_args(path, selection))] == [first, second]
@@ -59,12 +60,12 @@ def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path: P
 
 def test_missing_unique_file_is_reported(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="Unique data file"):
-        UniquesParser(None, _args(path=tmp_path / "missing.json"))
+        _ = UniquesParser(None, _args(path=tmp_path / "missing.json"))
 
 
 def test_cache_hit_reports_cache_time(tmp_path: Path) -> None:
     cache = tmp_path / "cached.html"
-    cache.write_text("cached")
+    _ = cache.write_text("cached")
     os.utime(cache, (1700000000, 1700000000))
     text, fetched_at = fetch("https://example.invalid", cache, 0)
     assert text == "cached"
@@ -106,8 +107,8 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
     monkeypatch.setattr(snapshot, "SNAPSHOT", FIXTURE)
     cache = tmp_path / "cache"
     (cache / "pages").mkdir(parents=True)
-    (cache / "Unique_item.html").write_text("stale list")
-    (cache / "pages" / "Test_Unique.html").write_text("stale item")
+    _ = (cache / "Unique_item.html").write_text("stale list")
+    _ = (cache / "pages" / "Test_Unique.html").write_text("stale item")
     links = (HTML_FIXTURES / "list.html").read_text()
     page = (HTML_FIXTURES / "page.html").read_text()
     pages = {
@@ -116,12 +117,15 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
         "https://poe2db.tw/us/Test_Unique": page,
         "https://poe2db.tw/us/Widowhail": page.replace("Test Unique", "Widowhail"),
     }
-    requests = []
+    requests: list[str] = []
 
     class Response(BytesIO):
-        headers = {"content-type": "text/html"}
+        headers: dict[str, str] = {"content-type": "text/html"}
 
-    def fetch_page(request, timeout):
+    class _UrlRequest(Protocol):
+        full_url: str
+
+    def fetch_page(request: _UrlRequest, timeout: int) -> Response:
         requests.append(request.full_url)
         return Response(pages[request.full_url].encode())
 
@@ -156,7 +160,7 @@ def test_named_refresh_never_replaces_output_on_failure(
 ) -> None:
     out = tmp_path / "candidate.json"
     original = FIXTURE.read_bytes()
-    out.write_bytes(original)
+    _ = out.write_bytes(original)
     links = (HTML_FIXTURES / "list.html").read_text()
     page = (HTML_FIXTURES / "page.html").read_text()
     options = ["--out", str(out), "--name", "Test Unique"]
@@ -182,14 +186,14 @@ def test_named_refresh_never_replaces_output_on_failure(
     with pytest.raises(SystemExit, match="could not be parsed"):
         snapshot.main(["--name", "Widowhail", *options])
     assert out.read_bytes() == original
-    out.write_text('{"schema_version": 2, "uniques": []}')
+    _ = out.write_text('{"schema_version": 2, "uniques": []}')
     with pytest.raises(SystemExit, match="version 1"):
         snapshot.main(options)
     assert out.read_text() == '{"schema_version": 2, "uniques": []}'
 
     invalid = json.loads(original)
     invalid["uniques"][0]["flavour_text"] = []
-    out.write_text(json.dumps(invalid))
+    _ = out.write_text(json.dumps(invalid))
     with pytest.raises(SystemExit, match="version 1"):
         snapshot.main(options)
     assert json.loads(out.read_text()) == invalid

@@ -8,15 +8,24 @@ import json
 import os
 import sys
 from collections import OrderedDict
+from collections.abc import Mapping
 from contextlib import redirect_stderr, redirect_stdout, suppress
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, final
 
 from PyPoE import DIR, __version__
 from PyPoE.cli.gem_cache import _stamp, fingerprint
+from PyPoE.game.formats.dat import DatRecord
 from PyPoE.tui import preview_cache
 from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result
 from PyPoE.tui.session import Source
+
+if TYPE_CHECKING:
+    from PyPoE.export.context import DataContext
+    from PyPoE.export.options import BuilderOptions
+    from PyPoE.export.render import ExporterResult
+    from PyPoE.wiki.parser_base import WikiParser
+    from PyPoE.wiki.poe2.uniques import UniquesParser
 
 
 class Request(NamedTuple):
@@ -49,7 +58,7 @@ def _bundled_names(source: Source, kind: str) -> tuple[Result, dict[str, str]]:
     return Result(0, ("\n".join(names) + "\n").encode(), b""), aliases
 
 
-def _table_preview(context, name: str, game: int = 2) -> str:
+def _table_preview(context: DataContext, name: str, game: int = 2) -> str:
     from PyPoE.game.formats.identity import Language
     from PyPoE.table_export.json import preview_table
     from PyPoE.table_export.plan import ExportPlan, iter_dat_files, table_language
@@ -84,11 +93,11 @@ def _serve() -> None:
     patch = PatchVersion(build) if build else None
     context = DataContext(root, Language(language), patch, game=int(game))
     output = sys.stdout
-    sources = {}
+    sources: dict[str, WikiParser | UniquesParser] = {}
     checked = False
 
-    def preview(pages, options) -> tuple[str, str]:
-        check_pages(pages, options)
+    def preview(pages: ExporterResult, options: BuilderOptions) -> tuple[str, str]:
+        _ = check_pages(pages, options)
         return "\n\n".join(page_text(pages)) + "\n", ""
 
     def read(request: Request) -> tuple[str, str]:
@@ -103,7 +112,11 @@ def _serve() -> None:
             if kind not in sources:
                 sources[kind] = UniquesParser(None)
             args = BuilderOptions(name=(name,))
-            return preview(sources[kind].all(args), args)
+            unique_source = sources[kind]
+            if not isinstance(unique_source, UniquesParser):
+                msg = "Unexpected unique preview source"
+                raise TypeError(msg)
+            return preview(unique_source.all(args), args)
         if root and kind == "table" and name:
             return _table_preview(context, name, int(game)), ""
         if not root or not patch:
@@ -117,7 +130,7 @@ def _serve() -> None:
             return "\n".join(matching_names(names, "", kind)) + "\n", ""
         gem = kind == "gem"
         if gem and not checked:
-            pinned_index_sha256(Path(root), patch)
+            _ = pinned_index_sha256(Path(root), patch)
             checked = True
         args = BuilderOptions(
             item_scope="gems" if gem else "items",
@@ -136,9 +149,16 @@ def _serve() -> None:
         )
         command = BuilderCommand(ItemsParser, action)
         if kind not in sources:
-            sources[kind] = command.open(".", args, context)
-            sources[kind].tc.read_options["defer_descriptions"] = True
+            opened = command.open(".", args, context)
+            if not isinstance(opened, ItemsParser):
+                msg = "Unexpected item preview source"
+                raise TypeError(msg)
+            opened.tc.read_options["defer_descriptions"] = True
+            sources[kind] = opened
         source = sources[kind]
+        if not isinstance(source, ItemsParser):
+            msg = "Unexpected item preview source"
+            raise TypeError(msg)
         if not gem:
             return preview(select_pages(command, source, args, kind), args)
         base, rows = build_gem_drafts(command, source, args, on_review=review)
@@ -146,11 +166,14 @@ def _serve() -> None:
         icon = ""
         for variant in gem_variants(source.rr, base):
             effect = variant["GrantedEffect"]
-            if (
-                game_id(effect) == (rows[0].fields or {}).get("skill_id")
-                and effect["ActiveSkill"] is not None
+            if not isinstance(effect, (DatRecord, Mapping)):
+                continue
+            active = effect["ActiveSkill"]
+            if game_id(effect) == (rows[0].fields or {}).get("skill_id") and isinstance(
+                active, (DatRecord, Mapping)
             ):
-                icon = effect["ActiveSkill"]["Icon_DDSFile"] or ""
+                icon_value = active["Icon_DDSFile"]
+                icon = icon_value if isinstance(icon_value, str) else ""
                 break
         return text, icon
 
@@ -172,15 +195,16 @@ def _serve() -> None:
 async def coalesce(flush: asyncio.Event | None) -> None:
     if flush is not None and not flush.is_set():
         with suppress(TimeoutError):
-            await asyncio.wait_for(flush.wait(), 0.035)
+            _ = await asyncio.wait_for(flush.wait(), 0.035)
 
 
+@final
 class GemReader:
     def __init__(self) -> None:
         self.process: asyncio.subprocess.Process | None = None
         self.source: Source | None = None
         self.lock = asyncio.Lock()
-        self.pending: asyncio.Task | None = None
+        self.pending: asyncio.Task[tuple[Result, str]] | None = None
         self.pending_key: tuple[int, Request] | None = None
         self.version: str | None = None
         self.version_source: Source | None = None
@@ -202,13 +226,13 @@ class GemReader:
 
     async def close(self) -> None:
         if self.pending:
-            self.pending.cancel()
-            await asyncio.gather(self.pending, return_exceptions=True)
+            _ = self.pending.cancel()
+            _ = await asyncio.gather(self.pending, return_exceptions=True)
             self.pending = None
         if self.process and self.process.stdin:
             self.process.stdin.close()
             with suppress(TimeoutError):
-                await asyncio.wait_for(self.process.wait(), 0.5)
+                _ = await asyncio.wait_for(self.process.wait(), 0.5)
         await self._stop()
         await self.writer.close()
 
@@ -217,7 +241,7 @@ class GemReader:
             child, self.process = self.process, None
             with suppress(ProcessLookupError):
                 child.kill()
-            await child.wait()
+            _ = await child.wait()
 
     async def _read(self, source: Source, request: Request) -> tuple[Result, str]:
         if self.source != source or not self.process or self.process.returncode is not None:
@@ -253,16 +277,19 @@ class GemReader:
             raise RuntimeError(msg)
         child.stdin.write((json.dumps(request) + "\n").encode())
         await child.stdin.drain()
-        reply = json.loads(await child.stdout.readline())
+        raw: object = json.loads(await child.stdout.readline())
         if (
-            not isinstance(reply, list)
-            or len(reply) != 4
-            or type(reply[0]) is not int
-            or not all(isinstance(part, str) for part in reply[1:])
+            not isinstance(raw, list)
+            or len(raw) != 4
+            or type(raw[0]) is not int
+            or not all(isinstance(part, str) for part in raw[1:])
         ):
             msg = "Invalid preview reader response"
             raise ValueError(msg)
-        status, text, log, icon = reply
+        status, text, log, icon = raw
+        if not isinstance(text, str) or not isinstance(log, str):
+            msg = "Invalid preview reader response"
+            raise ValueError(msg)
         return Result(status, text.encode(), log.encode()), icon
 
     async def _key(self, source: Source, request: Request) -> str | None:
@@ -301,11 +328,13 @@ class GemReader:
                 else None
             )
 
-    def _remember(self, request, reply):
+    def _remember(
+        self, request: Request, reply: tuple[Result, str | None]
+    ) -> tuple[Result, str | None]:
         self.recent[request] = reply
         self.recent.move_to_end(request)
         if len(self.recent) > 64:
-            self.recent.popitem(last=False)
+            _ = self.recent.popitem(last=False)
         return reply
 
     def cached(self, source: Source, kind: str, name: str) -> tuple[Result, str | None] | None:
@@ -315,7 +344,9 @@ class GemReader:
         self.recent.move_to_end(request)
         return self.recent[request]
 
-    async def _serial(self, source, request, generation):
+    async def _serial(
+        self, source: Source, request: Request, generation: int
+    ) -> tuple[Result, str]:
         async with self.lock:
             try:
                 async with asyncio.timeout(30):
@@ -330,8 +361,8 @@ class GemReader:
                     return await asyncio.shield(self.pending)
             except (OSError, ValueError, RuntimeError):
                 if self.pending:
-                    self.pending.cancel()
-                    await asyncio.gather(self.pending, return_exceptions=True)
+                    _ = self.pending.cancel()
+                    _ = await asyncio.gather(self.pending, return_exceptions=True)
                 await self._stop()
                 raise
             finally:

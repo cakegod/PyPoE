@@ -627,7 +627,7 @@ def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
         data_dir=data_dir,
         unique_file=getattr(args, "unique_file", None),
         find_hint=find_hint,
-        debug=args.debug,
+        debug=getattr(args, "debug", False),
         name=tuple(names or ()),
         id=tuple(getattr(args, "id", None) or ()),
         start=start,

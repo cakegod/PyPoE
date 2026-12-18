@@ -88,9 +88,9 @@ def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_p
     profile = tmp_path / "profile.conf"
     profile.write_text(
         "[Config]\nlanguage = German\n[Terminal]\n"
-        "language = French\ntheme = contrast\nicons = unicode\n"
-        "artwork_bundles = download\ngame = 1\nrecent = gem unique\n"
-        f"folder1 = {folder}\nbuild1 = 1.2.3.4\nload_cards = off\n",
+         "language = French\ntheme = contrast\nicons = unicode\n"
+         "artwork_bundles = download\ngame = 1\nrecent = gem unique\n"
+         f"folder1 = {folder}\nbuild1 = 1.2.3.4\nload_cards = off\n",
         encoding="utf-8",
     )
     settings = Settings()
@@ -138,10 +138,10 @@ def test_folder_settings_clear_only_their_own_saved_build(tmp_path: Path) -> Non
     )
     settings = Settings()
     settings.load(profile)
-    settings.set("poe2_data_dir", str(second))
+    _ = settings.set("poe2_data_dir", str(second))
     assert "build2" not in settings.option
     assert settings.get("build1") == "1.0.0"
-    settings.set("ggpk_path", str(second))
+    _ = settings.set("ggpk_path", str(second))
     assert "build1" not in settings.option
 
 
@@ -194,9 +194,9 @@ def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
     assert settings.get("build2") == "2.0.0"
     assert settings.set("ggpk_path", str(folder)) == str(folder)
     assert settings.get("build1") == "1.0.0"
-    settings.set("poe2_data_dir", str(other))
+    _ = settings.set("poe2_data_dir", str(other))
     assert "build2" not in settings.option
-    settings.set("ggpk_path", "")
+    _ = settings.set("ggpk_path", "")
     assert "build1" not in settings.option
 
 
@@ -213,7 +213,7 @@ def test_persist_saves_a_supported_custom_language(tmp_path: Path) -> None:
     saved.load(profile)
     assert saved.option["language"] == "CustomLang"
     with pytest.raises(ValueError, match="Invalid language"):
-        saved.set("language", "CustomLang")
+        _ = saved.set("language", "CustomLang")
 
     session.persist()
     saved.load(profile)

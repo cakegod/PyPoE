@@ -1,5 +1,11 @@
 """PoE 1 areas with map pins, Atlas flavour text and spawn weights."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, ClassVar
+
+from typing_extensions import override
+
 from PyPoE.wiki.areas import AreaBuilder
 from PyPoE.wiki.columns import (
     AREA_FLAGS,
@@ -13,39 +19,60 @@ from PyPoE.wiki.columns import (
     name_of,
     text_of,
 )
-from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.game_id import GameIdSource, game_id
 from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1.parser import (
+    as_row,
+    index_rows,
+    row_field,
+    row_text,
+    row_values,
+    value_rows,
+)
+
+if TYPE_CHECKING:
+    from PyPoE.export.render import ExporterResult
+    from PyPoE.wiki.model import Record
+    from PyPoE.wiki.selection import Row
 
 __all__ = []
 
 
+_SKIP_AREAS_BY_ID: frozenset[str] = frozenset(
+    [
+        "NULL",
+        "AncestralTrialTest",
+        "AnyAfflictionEndgameArea",
+        "AnyCorruptedSideArea",
+        "AnyUberTabTrial",
+        "BetrayalTest",
+        "BlackTest",
+        "CharacterSelect",
+        "Delve_Empty",
+        "Design",
+        "DGRMulti",
+        "GuildHideout__",
+        "HideoutTencentApocalypse",
+        "HideoutYaochi",
+        "InvasionBoss",
+        "Kitavafilming",
+        "PersonalHideout",
+        "PetFlats",
+        "Programming",
+        "Programming_Lite",
+        "TGRMulti",
+        "VFXTest",
+    ]
+)
+
+
+def _connection_ids(rows: object) -> object:
+    keys = (game_id(row) for row in value_rows(rows) if game_id(row) not in _SKIP_AREAS_BY_ID)
+    return ", ".join(dict.fromkeys(keys))
+
+
 class AreaParser(AreaBuilder, parser.BaseParser):
-    _SKIP_AREAS_BY_ID = frozenset(
-        [
-            "NULL",
-            "AncestralTrialTest",
-            "AnyAfflictionEndgameArea",
-            "AnyCorruptedSideArea",
-            "AnyUberTabTrial",
-            "BetrayalTest",
-            "BlackTest",
-            "CharacterSelect",
-            "Delve_Empty",
-            "Design",
-            "DGRMulti",
-            "GuildHideout__",
-            "HideoutTencentApocalypse",
-            "HideoutYaochi",
-            "InvasionBoss",
-            "Kitavafilming",
-            "PersonalHideout",
-            "PetFlats",
-            "Programming",
-            "Programming_Lite",
-            "TGRMulti",
-            "VFXTest",
-        ]
-    )
+    _SKIP_AREAS_BY_ID: ClassVar[frozenset[str]] = _SKIP_AREAS_BY_ID
 
     _COPY_KEYS: ColumnMap = (
         *AREA_LEVEL,
@@ -55,11 +82,7 @@ class AreaParser(AreaBuilder, parser.BaseParser):
         Column(
             "Connections_WorldAreasKeys",
             "connection_ids",
-            lambda rows: ", ".join(
-                dict.fromkeys(
-                    key for key in map(game_id, rows) if key not in AreaParser._SKIP_AREAS_BY_ID
-                )
-            ),
+            _connection_ids,
             when=bool,
         ),
         Column("ParentTown_WorldAreasKey", "parent_area_id", game_id, when=bool),
@@ -75,22 +98,31 @@ class AreaParser(AreaBuilder, parser.BaseParser):
         *copied("IsLabyrinthBossArea", "HasWaypoint", when=bool),
     )
 
-    def _available(self, area, key, pages):
-        name = area["Name"]
-        return (
+    @override
+    def _available(self, area: Row, key: str, pages: ExporterResult) -> bool:
+        _ = pages
+        name = row_text(area, "Name")
+        return bool(
             key not in self._SKIP_AREAS_BY_ID and name and not name.startswith(("[DNT", "[UNUSED"))
         )
 
-    def _annotate(self, area, record):
-        add_weights(
-            record.fields, "spawn", area[self.schema.spawn_tags], area["SpawnWeight_Values"]
-        )
-        if atlas := self._index_for("AtlasNode.datc64", "Area2").get(area):
-            text = atlas[0]["FlavourText"]
-            flavour = text["Text"] if text else None
-        elif pin := self._index_for("MapPins.datc64", "WorldAreasKeys").get(area):
-            flavour = pin[0]["FlavourText"]
+    @override
+    def _annotate(self, area: Row, record: Record) -> None:
+        tags: list[GameIdSource] = list(value_rows(row_field(area, self.schema.spawn_tags)))
+        weights = [
+            value for value in row_values(area, "SpawnWeight_Values") if isinstance(value, int)
+        ]
+        add_weights(record.fields, "spawn", tags, weights)
+        atlas = index_rows(self._index_for("AtlasNode.datc64", "Area2"), area)
+        flavour: object = None
+        if atlas:
+            text = as_row(row_field(atlas[0], "FlavourText"))
+            flavour = row_field(text, "Text") if text is not None else None
         else:
-            return
+            pins = index_rows(self._index_for("MapPins.datc64", "WorldAreasKeys"), area)
+            if pins:
+                flavour = row_field(pins[0], "FlavourText")
+            else:
+                return
         if flavour:
-            record.fields["flavour_text"] = self._format_lines([flavour])
+            record.fields["flavour_text"] = self._format_lines([str(flavour)])

@@ -3,6 +3,7 @@
 import json
 import os
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -54,12 +55,43 @@ class Change:
         return ("create " if self.base.missing else "update ") + self.topic + " from client data"
 
 
-def _append(stream: TextIO, row: dict) -> None:
-    stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+def _append(stream: TextIO, row: Mapping[str, object]) -> None:
+    _ = stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _json_row(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        msg = "Invalid journal entry"
+        raise ValueError(msg)
+    result: dict[str, object] = {}
+    for key, item in value.items():
+        if not isinstance(key, str):
+            msg = "Invalid journal entry"
+            raise ValueError(msg)
+        result[key] = item
+    return result
 
 
 class ReleaseLog(ExitStack):
     """Plans never contain credentials. Store old revisions before sending edits."""
+
+    site: Site
+    build: str
+    publish: bool
+    approval: str
+    attempts: dict[str, dict[str, object]]
+    causes: Counter[str]
+    directory: Path
+    baseline: Baseline
+    counts: defaultdict[str, Counter[str]]
+    metadata: dict[str, object]
+    coverage: TextIO
+    todos: TextIO
+    plan: TextIO
+    last: dict[str, dict[str, object]]
+    script_error_holds: dict[int, dict[str, object]]
+    history: Path
+    journal: TextIO | None
 
     def __init__(
         self,
@@ -77,8 +109,8 @@ class ReleaseLog(ExitStack):
         self.build = build
         self.publish = publish
         self.approval = approval
-        self.attempts: dict[str, dict] = {}
-        self.causes: Counter[str] = Counter()
+        self.attempts = {}
+        self.causes = Counter()
         name = new_run_name() if run_id is None else run_name(run_id)
         self.directory = root / build / name
         try:
@@ -89,8 +121,8 @@ class ReleaseLog(ExitStack):
         self.baseline = self.enter_context(
             closing(Baseline(root, build, publish and not verify, site=site))
         )
-        self.counts: dict[str, Counter[str]] = defaultdict(Counter)
-        self.metadata: dict[str, object] = {
+        self.counts = defaultdict(Counter)
+        self.metadata = {
             "wiki": site.api,
             "game": site.game,
             "site": site.api,
@@ -104,29 +136,35 @@ class ReleaseLog(ExitStack):
             self.enter_context((self.directory / name).open("x", encoding="utf-8"))
             for name in ("coverage.jsonl", "todos.jsonl", "plan.jsonl")
         )
-        self.last: dict[str, dict] = {}
-        self.script_error_holds: dict[int, dict] = {}
+        self.last = {}
+        self.script_error_holds = {}
         self.history = self.directory.parent / "edits.jsonl"
         if self.history.exists():
             with self.history.open(encoding="utf-8") as history:
                 for line in history:
-                    entry = json.loads(line)
-                    self.last[entry["title"]] = entry
+                    entry = _json_row(json.loads(line))
+                    title = entry.get("title")
+                    if not isinstance(title, str):
+                        continue
+                    self.last[title] = entry
                     if approval and entry.get("approval") == approval:
-                        self.attempts[entry["title"]] = entry
+                        self.attempts[title] = entry
                     if entry.get("saved") is None:
                         continue
+                    page_id = entry.get("page_id")
+                    if type(page_id) is not int:
+                        continue
                     if entry.get("script_error"):
-                        self.script_error_holds[entry["page_id"]] = entry
+                        self.script_error_holds[page_id] = entry
                     else:
-                        self.script_error_holds.pop(entry["page_id"], None)
+                        _ = self.script_error_holds.pop(page_id, None)
         self.journal = (
             self.enter_context(self.history.open("a", encoding="utf-8")) if publish else None
         )
 
-    def note(self, topic: str, status: str, title: str, reason: str = "", **detail) -> None:
+    def note(self, topic: str, status: str, title: str, reason: str = "", **detail: object) -> None:
         self.counts[topic][status] += 1
-        row = {"topic": topic, "title": title, "status": status, **detail}
+        row: dict[str, object] = {"topic": topic, "title": title, "status": status, **detail}
         if reason:
             row["reason"] = reason
         _append(self.coverage, row)
@@ -235,17 +273,21 @@ class ReleaseLog(ExitStack):
         self.note(change.topic, plan.status.lower(), base.title, revision=base.revision)
         return True
 
-    def record(self, entry: dict) -> None:
+    def record(self, entry: Mapping[str, object]) -> None:
         """Flush the attempt to disk before a network write, including PNGs."""
         if self.journal is None:
             msg = "Cannot publish from a preview"
             raise RuntimeError(msg)
-        row = {**entry, "approval": self.approval, "run": self.directory.name}
+        row: dict[str, object] = {**entry, "approval": self.approval, "run": self.directory.name}
+        title = row.get("title")
+        if not isinstance(title, str):
+            msg = "Invalid journal entry"
+            raise ValueError(msg)
         self.plan.flush()
         _append(self.journal, row)
         self.journal.flush()
         os.fsync(self.journal.fileno())
-        self.attempts[row["title"]] = self.last[row["title"]] = row
+        self.attempts[title] = self.last[title] = row
 
     def checkpoint(self, change: Change) -> None:
         self.record(
@@ -271,15 +313,23 @@ class ReleaseLog(ExitStack):
         recovered: bool = False,
     ) -> None:
         entry = self.attempts[page.title]
-        topic = entry["topic"]
+        topic = entry.get("topic")
+        if not isinstance(topic, str):
+            msg = "Invalid journal entry"
+            raise ValueError(msg)
         outcome = issue[0] if issue else "verified"
-        row = {**entry, "page_id": page.page_id, "saved": page.revision, "status": outcome}
+        row: dict[str, object] = {
+            **entry,
+            "page_id": page.page_id,
+            "saved": page.revision,
+            "status": outcome,
+        }
         if script_error:
             row["script_error"] = True
             self.script_error_holds[page.page_id] = row
         else:
-            row.pop("script_error", None)
-            self.script_error_holds.pop(page.page_id, None)
+            _ = row.pop("script_error", None)
+            _ = self.script_error_holds.pop(page.page_id, None)
         self.record(row)
         if not issue and source:
             self.baseline.confirm(source, page)
@@ -323,23 +373,30 @@ class ReleaseLog(ExitStack):
             (
                 (pid, e)
                 for pid, e in self.script_error_holds.items()
-                if titles is None or e["title"] in titles
+                if titles is None or (isinstance(e.get("title"), str) and e["title"] in titles)
             ),
-            key=lambda item: item[1]["title"],
+            key=lambda item: str(item[1].get("title", "")),
         )
         if not held:
             return
         errors: set[str] = set()
-        pages = api.snapshots([entry["title"] for _, entry in held], script_errors=errors)
+        held_titles: list[str] = []
+        for _, entry in held:
+            entry_title = entry.get("title")
+            if isinstance(entry_title, str):
+                held_titles.append(entry_title)
+        pages = api.snapshots(held_titles, script_errors=errors)
         changed = False
         for page_id, entry in held:
-            title = entry["title"]
+            title = entry.get("title")
+            if not isinstance(title, str):
+                continue
             page = pages.get(title)
-            if page is None or page.title in errors or page.page_id != entry["page_id"]:
+            if page is None or page.title in errors or page.page_id != entry.get("page_id"):
                 continue
             cleared = {key: value for key, value in entry.items() if key != "script_error"}
             self.last[title] = cleared
-            self.script_error_holds.pop(page_id, None)
+            _ = self.script_error_holds.pop(page_id, None)
             _append(journal, cleared)
             changed = True
         if changed:

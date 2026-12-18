@@ -51,11 +51,12 @@ def _check_numbers(reader: Table, batch: list[DatRecord]) -> None:
     for row in batch:
         for name, value in zip(reader.specification.columns_data, row, strict=True):
             if not _finite(value):
-                raise DatExportError(
+                msg = (
                     f"{reader.file_name}: row {row.rowid}, column {name} contains a non-finite "
                     "number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR "
                     "to preserve these values."
                 )
+                raise DatExportError(msg)
 
 
 def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool) -> None:
@@ -104,9 +105,8 @@ def preview_table(table: LoadedTable, *, limit: int) -> str:
             sampled = len(rows)
     if remaining < 0:
         if not sampled:
-            raise DatExportError(
-                "Table header or first row exceeds preview limit. No partial rows shown."
-            )
+            msg = "Table header or first row exceeds preview limit. No partial rows shown."
+            raise DatExportError(msg)
         document["preview_total"] = reader.table_rows
         del rows[sampled:]
     return encode([document])

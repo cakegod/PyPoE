@@ -1,6 +1,9 @@
 """Check complete item templates on a local PoE 1 build."""
 
+from __future__ import annotations
+
 from argparse import Namespace
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +15,7 @@ from PyPoE.wiki.poe1.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
 
-def test_excluded_classes_never_enter_item_builders(tmp_path):
+def test_excluded_classes_never_enter_item_builders(tmp_path: Path) -> None:
     options = BuilderOptions(game=1, data_dir=str(tmp_path))
     parser = ItemsParser(tmp_path, options)
     for kind in (
@@ -27,25 +30,33 @@ def test_excluded_classes_never_enter_item_builders(tmp_path):
     assert parser._exclusions.classes.isdisjoint(parser._cls_map)
 
 
-def test_scarabs_and_invocations_use_client_tags_and_actions(tmp_path, monkeypatch):
+def test_scarabs_and_invocations_use_client_tags_and_actions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     parser = ItemsParser(tmp_path, BuilderOptions(game=1, data_dir=str(tmp_path)))
     fragment = {"ItemClassesKey": {"Id": "MapFragment"}, "Id": "Metadata/Items/Scarabs/New"}
     assert parser._in_skip_list(dict(fragment, TagsKeys=[{"Id": "scarab"}]))
     assert not parser._in_skip_list(dict(fragment, TagsKeys=[]))
 
-    class Currency(dict):
-        rowid = 1
+    class Currency(dict[str, object]):
+        rowid: int = 1
 
     item = Currency(ItemClassesKey={"Id": "StackableCurrency"}, Id="Metadata/Items/Currency/New")
-    currency = {"Action": "corrupt_relic"}
-    monkeypatch.setattr(parser, "_index_for", lambda *_: {1: currency})
+    currency: dict[str, object] = {"Action": "corrupt_relic"}
+
+    def index_for(*_: object) -> dict[int, dict[str, object]]:
+        return {1: currency}
+
+    monkeypatch.setattr(parser, "_index_for", index_for)
     assert parser._in_skip_list(item)
     currency["Action"] = "other"
     assert not parser._in_skip_list(item)
 
 
 @pytest.mark.parametrize("language", ["English", "French"])
-def test_opening_an_item_export_does_not_preload_game_files(tmp_path, monkeypatch, language):
+def test_opening_an_item_export_does_not_preload_game_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, language: str
+) -> None:
     monkeypatch.setattr(parser, "get_language", lambda: language)
     args = BuilderOptions(game=1, data_dir=str(tmp_path))
     source = ItemsParser(tmp_path, args)
@@ -57,7 +68,7 @@ def test_opening_an_item_export_does_not_preload_game_files(tmp_path, monkeypatc
 
 
 @pytest.fixture(scope="module")
-def item_parser(poe1_data):
+def item_parser(poe1_data: Path) -> ItemsParser:
     args = BuilderOptions(game=1, data_dir=str(poe1_data), store_images=False)
     return ItemsParser(base_path=poe1_data, parsed_args=args)
 
@@ -112,7 +123,7 @@ def item_parser(poe1_data):
         "Bane of the Loyal",
     ],
 )
-def test_local_item_templates(name, item_parser):
+def test_local_item_templates(name: str, item_parser: ItemsParser) -> None:
     args = BuilderOptions(
         name=(name,), store_images=False, format="template", english_file_link=True
     )
@@ -130,9 +141,11 @@ def test_local_item_templates(name, item_parser):
             assert fields["metadata_id"].startswith("Metadata/Items/")
 
 
-def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(monkeypatch):
-    class Essence(dict):
-        def __missing__(self, key):
+def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Essence(dict[str, object]):
+        def __missing__(self, key: str) -> object:
             return None
 
     labels = {
@@ -146,7 +159,7 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
     tables = {"ClientStrings.dat64": Namespace(index={"Id": labels})}
     monkeypatch.setattr(source, "rr", tables, raising=False)
     monkeypatch.setattr(source, "_get_stats", lambda mod: [mod])
-    essence = Essence(
+    essence: dict[str, object] = Essence(
         ItemLevelRestriction=12,
         Display_Items_ModsKey="Core",
         Display_Wand_ModsKey="Power",
@@ -155,7 +168,7 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
         Display_Gloves_ModsKey="Defence",
         Display_Boots_ModsKey="Speed",
     )
-    fields = {"description": "Intro"}
+    fields: dict[str, object] = {"description": "Intro"}
     assert source._essence_extra(fields, None, essence)
     assert fields == {
         "is_essence": True,
@@ -169,8 +182,8 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
     assert fields == {"is_essence": True}
 
 
-def test_area_atlas_without_flavour_text_is_safe(monkeypatch):
-    class Row(dict):
+def test_area_atlas_without_flavour_text_is_safe(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Row(dict[str, object]):
         __hash__ = object.__hash__
 
     source = object.__new__(AreaParser)
@@ -181,8 +194,10 @@ def test_area_atlas_without_flavour_text_is_safe(monkeypatch):
     assert record.fields == {}
 
 
-def test_tattoo_incomplete_data_is_not_silently_dropped(monkeypatch):
-    class Row(dict):
+def test_tattoo_incomplete_data_is_not_silently_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Row(dict[str, object]):
         __hash__ = object.__hash__
 
     source = object.__new__(ItemsParser)
@@ -193,8 +208,8 @@ def test_tattoo_incomplete_data_is_not_silently_dropped(monkeypatch):
         source._tattoo({}, item)
 
 
-def test_tattoo_does_not_shadow_builtin_set(monkeypatch):
-    class Row(dict):
+def test_tattoo_does_not_shadow_builtin_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Row(dict[str, object]):
         __hash__ = object.__hash__
 
     source = object.__new__(ItemsParser)
@@ -218,6 +233,6 @@ def test_tattoo_does_not_shadow_builtin_set(monkeypatch):
         Tribe=3,
     )
     monkeypatch.setattr(source, "_index_for", lambda *_: {item: [data]})
-    fields = {}
+    fields: dict[str, object] = {}
     assert source._tattoo(fields, item)
     assert fields == {"tattoo_target": "Tattoo", "tattoo_tribe": 3, "description": ""}

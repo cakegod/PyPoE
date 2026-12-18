@@ -1,23 +1,27 @@
 """The default preview is a player-facing card, not the editor's parameter list."""
 
+from __future__ import annotations
+
+from collections.abc import Callable
+
 import pytest
 
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 
 @pytest.fixture
-def render():
+def render() -> Callable[..., str]:
     pytest.importorskip("textual")
     from PyPoE.tui.infobox import render_infobox
 
-    def card(kind, *fields):
+    def card(kind: str, *fields):
         draft = "\n\n".join(format_item_infobox(record) for record in fields)
         return str(render_infobox(kind, draft))
 
     return card
 
 
-def test_minimum_level_and_wiki_section_order(render):
+def test_minimum_level_and_wiki_section_order(render: Callable[..., str]) -> None:
     card = render(
         "gem",
         {
@@ -65,7 +69,7 @@ def test_minimum_level_and_wiki_section_order(render):
     )
 
 
-def test_fixed_and_support_gems(render):
+def test_fixed_and_support_gems(render: Callable[..., str]) -> None:
     card = render(
         "gem",
         {
@@ -91,7 +95,7 @@ def test_fixed_and_support_gems(render):
     assert "Supported Skills deal Fire Damage" in card
 
 
-def test_unique_and_base_properties(render):
+def test_unique_and_base_properties(render: Callable[..., str]) -> None:
     unique = render(
         "unique",
         {
@@ -118,7 +122,7 @@ def test_unique_and_base_properties(render):
     assert "Attacks per Second: 1.2" in item
 
 
-def test_ascendancy_gem_zero_cost_and_level_floor(render):
+def test_ascendancy_gem_zero_cost_and_level_floor(render: Callable[..., str]) -> None:
     card = render(
         "gem",
         {
@@ -137,7 +141,7 @@ def test_ascendancy_gem_zero_cost_and_level_floor(render):
     assert "Requires: Level (1-3)\nRequires: Unarmed" in card
 
 
-def test_support_threshold_lineage_and_reservation(render):
+def test_support_threshold_lineage_and_reservation(render: Callable[..., str]) -> None:
     support = {"name": "Support", "class_id": "Support Skill Gem"}
     card = render("gem", support | {"gem_tier": 3, "reservation_multiplier": 110})
     assert "Tier: 3 (Item Level 33)" in card
@@ -148,7 +152,7 @@ def test_support_threshold_lineage_and_reservation(render):
     assert "Item Level" not in lineage
 
 
-def test_scaled_attributes_cooldown_and_cost_precision(render):
+def test_scaled_attributes_cooldown_and_cost_precision(render: Callable[..., str]) -> None:
     fields = {
         "name": "Test",
         "class_id": "Active Skill Gem",
@@ -166,7 +170,7 @@ def test_scaled_attributes_cooldown_and_cost_precision(render):
     assert "Stored Uses" not in render("gem", fields)
 
 
-def test_gem_support_item_level_prefers_exported_client_value(render):
+def test_gem_support_item_level_prefers_exported_client_value(render: Callable[..., str]) -> None:
     fields = {
         "name": "Support",
         "class_id": "Support Skill Gem",
@@ -190,7 +194,7 @@ def test_gem_support_item_level_prefers_exported_client_value(render):
     assert "Support Requirements: +5 Dex" in card
 
 
-def test_single_level_requirement_floor_and_scaling_support(render):
+def test_single_level_requirement_floor_and_scaling_support(render: Callable[..., str]) -> None:
     fields = {
         "name": "Detonate Minion",
         "class_id": "Active Skill Gem",
@@ -213,9 +217,9 @@ def test_single_level_requirement_floor_and_scaling_support(render):
     assert "Support Requirements: +5 Dex" in card
 
 
-def test_item_template_without_name_reports_value_error():
+def test_item_template_without_name_reports_value_error() -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.infobox import render_infobox
 
     with pytest.raises(ValueError, match="no name"):
-        render_infobox("item", "{{Item|class_id=Bow}}")
+        _ = render_infobox("item", "{{Item|class_id=Bow}}")

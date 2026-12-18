@@ -6,12 +6,13 @@ import argparse
 import ast
 import io
 import json
-import subprocess
 import tarfile
 from collections import Counter, defaultdict
 from importlib.util import resolve_name
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeAlias
+
+from tools.process import check_output
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -36,7 +37,7 @@ def _sources(ref: str | None) -> Iterator[_SourceRow]:
                     path.name == "__init__.py",
                 )
         return
-    data = subprocess.check_output(["git", "archive", "--", ref, "PyPoE"])
+    data = check_output(["git", "archive", "--", ref, "PyPoE"])
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         for entry in archive:
             if entry.isfile() and entry.name.endswith(".py") and entry.name not in GENERATED:

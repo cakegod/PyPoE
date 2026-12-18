@@ -99,7 +99,7 @@ def skill_client(tmp_path: Path, skill_tables):
     root = tmp_path / "client"
     descriptions = root / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
-    (descriptions / "echo.csd").write_text(
+    _ = (descriptions / "echo.csd").write_text(
         'description\n 1 echo_power\n 1\n # "Echo power {0}"\n'
         'description\n 1 pulse_power\n 1\n # "Pulse power {0}"\n',
         encoding="utf-16",

@@ -2,9 +2,10 @@
 
 import os
 from collections import OrderedDict
+from collections.abc import Sequence
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import cast
+from typing import TypeAlias, cast
 
 import pytest
 
@@ -65,16 +66,49 @@ def ts(dbase: translations.TranslationFile) -> translations.TranslationString:
     return tl.strings[0]
 
 
-def get_test(size: int, unid: int, nresults: int, values: list[int]) -> tuple[list[str], list[str]]:
-    tags = ["tag_size%s_uq%s_no%s" % (size, unid, i) for i in range(1, size + 1)]
-    results = [
-        "tag_size%s_uq%s_v%s:%s" % (size, unid, i, " %s" * size) for i in range(1, nresults + 1)
-    ]
+FunctionalityCase: TypeAlias = tuple[
+    list[str],
+    list[object],
+    list[str],
+    str,
+    dict[str, object],
+    dict[str, object] | None,
+]
+
+
+def get_test(
+    size: int, unid: int, nresults: int, values: Sequence[tuple[int, ...]]
+) -> tuple[list[str], list[str]]:
+    tags = [f"tag_size{size}_uq{unid}_no{i}" for i in range(1, size + 1)]
+    results = [f"tag_size{size}_uq{unid}_v{i}:" + " %s" * size for i in range(1, nresults + 1)]
 
     for i, v in enumerate(results):
         results[i] = v % values[i]
 
     return tags, results
+
+
+def _double_placeholder(index: int) -> str:
+    return str(index * 2 + 2)
+
+
+def _angle_index(index: int) -> str:
+    return f"<{index}>"
+
+
+def _noop_index(column: str) -> None:
+    del column
+
+
+def _translation_test_data(
+    data: dict[str, tuple[tuple[int, int, tuple[tuple[int, ...], ...]], ...]],
+) -> list[tuple[list[str], object, str]]:
+    result: list[tuple[list[str], object, str]] = []
+    for size, unique_id, values in data["base"]:
+        tags, results = get_test(size, unique_id, len(values), values)
+        for i, value in enumerate(values):
+            result.append((tags, value, results[i]))
+    return result
 
 
 # Move it up here so install_data_dependant_quantifiers doesn't mess this test
@@ -117,7 +151,7 @@ class TestTranslationResults:
     #
     # Data for this section
     #
-    data = {
+    data: dict[str, tuple[tuple[int, int, tuple[tuple[int, ...], ...]], ...]] = {
         "base": (
             # Size, Unique ID,  values
             (1, 1, ((1,),)),
@@ -130,7 +164,7 @@ class TestTranslationResults:
         "quantifier": (),
     }
 
-    functionality_tests = (
+    functionality_tests: tuple[FunctionalityCase, ...] = (
         # Tags, values, result, message, trr, unused trailing keyargs
         (
             [
@@ -289,7 +323,7 @@ class TestTranslationResults:
             ["Placeholder: 2 4 6 8"],
             "placeholder",
             {
-                "use_placeholder": lambda i: str(i * 2 + 2),
+                "use_placeholder": _double_placeholder,
             },
             None,
         ),
@@ -370,7 +404,7 @@ class TestTranslationResults:
         ),
     )
 
-    live_functionality_tests = ()
+    live_functionality_tests: tuple[object, ...] = ()
     """live_functionality_tests = (
         # File, Tags, values, result, message, trr, unused trailing keyargs
         (
@@ -385,30 +419,42 @@ class TestTranslationResults:
         ),
     )"""
 
-    test_data = []
-    for size, unique_id, values in data["base"]:
-        tags, results = get_test(size, unique_id, len(values), values)
-        for i, v in enumerate(values):
-            test_data.append((tags, v, results[i]))
+    test_data: list[tuple[list[str], object, str]] = _translation_test_data(data)
 
-    def functionality(self, tf, tags, values, result, message, kwargs, rkwargs):
+    @staticmethod
+    def functionality(
+        tf: translations.TranslationFile,
+        tags: list[str],
+        values: list[translations.StatInput],
+        result: list[str],
+        message: str,
+        kwargs: dict[str, object],
+        rkwargs: dict[str, object] | None,
+    ) -> None:
+        del rkwargs
         assert tf.get_translation(tags, values, **kwargs).lines == result, (
-            "%s: 'normal failed" % message
+            f"{message}: 'normal failed'"
         )
 
     #
     # Actual tests
     #
 
-    def test_read(self, dbase: translations.TranslationFile) -> None:
-        pass
+    @staticmethod
+    def test_read(dbase: translations.TranslationFile) -> None:
+        del dbase
 
-    def test_read_with_include(self, dextended: translations.TranslationFile) -> None:
-        pass
+    @staticmethod
+    def test_read_with_include(dextended: translations.TranslationFile) -> None:
+        del dextended
 
+    @staticmethod
     @pytest.mark.parametrize(("tags", "values", "result"), test_data)
     def test_get_translation_simple(
-        self, dbase: translations.TranslationFile, tags, values, result
+        dbase: translations.TranslationFile,
+        tags: list[str],
+        values: list[translations.StatInput],
+        result: str,
     ) -> None:
         assert dbase.get_translation(tags, list(values)).lines[0] == result
 
@@ -416,19 +462,28 @@ class TestTranslationResults:
         ("tags", "values", "result", "message", "kwargs", "rkwargs"), functionality_tests
     )
     def test_functionality(
-        self, dbase: translations.TranslationFile, tags, values, result, message, kwargs, rkwargs
+        self,
+        dbase: translations.TranslationFile,
+        tags: list[str],
+        values: list[translations.StatInput],
+        result: list[str],
+        message: str,
+        kwargs: dict[str, object],
+        rkwargs: dict[str, object] | None,
     ) -> None:
         self.functionality(dbase, tags, values, result, message, kwargs, rkwargs)
 
-    def test_live_functionality(self, ggpk_tc: translations.TranslationFileCache) -> None:
+    @staticmethod
+    def test_live_functionality(ggpk_tc: translations.TranslationFileCache) -> None:
         del ggpk_tc
         pytest.skip(
             "no live translation fixture: live_functionality_tests is empty; "
             "add a real table under tests/unit/game/formats/fixtures"
         )
 
+    @staticmethod
     def test_quantifier_mod_value_to_item_class(
-        self, tf_data: translations.TranslationFile, rr
+        tf_data: translations.TranslationFile, rr: RelationalReader
     ) -> None:
         rr["ItemClasses.dat"].build_index("Id")
         row = rr["ItemClasses.dat"].index["Id"]["Bow"]
@@ -445,7 +500,10 @@ class TestTranslationResults:
             "Item class: %s" % row["Name"],
         ]
 
-    def test_quantifier_tempest_mod_text(self, tf_data: translations.TranslationFile, rr) -> None:
+    @staticmethod
+    def test_quantifier_tempest_mod_text(
+        tf_data: translations.TranslationFile, rr: RelationalReader
+    ) -> None:
         rr["Mods.dat"].build_index("Id")
         row = rr["Mods.dat"].index["Id"]["MapEclipseItemsDropCorrupted"]
         tags = [
@@ -460,7 +518,8 @@ class TestTranslationResults:
 
         assert tf_data.get_translation(tags, values).lines == result, "normal failed"
 
-    def test_reminderstring(self, tf_data: translations.TranslationFile, rr) -> None:
+    @staticmethod
+    def test_reminderstring(tf_data: translations.TranslationFile, rr: RelationalReader) -> None:
         table = rr["ClientStrings.dat"]
         table.build_index("Id")
         try:
@@ -495,32 +554,34 @@ class TestTranslationLanguage:
 
 
 class TestTranslationString:
-    def test_original_string(self, ts: translations.TranslationString) -> None:
+    @staticmethod
+    def test_original_string(ts: translations.TranslationString) -> None:
         assert ts.string == "Multiple: {0} {1} {0} {1}"
 
+    @staticmethod
     def test_formats_range_and_custom_placeholders(
-        self, ts: translations.TranslationString
+        ts: translations.TranslationString,
     ) -> None:
-        formatted = ts.format_string([(1, 3), 5], [True, False])
+        formatted = ts.format_string([translations.StatRange(1, 3), 5], [True, False])
         assert formatted.string == "Multiple: (1-3) 5 (1-3) 5"
         assert formatted.formatted_values == [("1", "3"), ("5", "5")]
 
-        placeholders = ts.format_string([1, 2], [False, False], lambda i: f"<{i}>")
+        placeholders = ts.format_string([1, 2], [False, False], _angle_index)
         assert placeholders.string == "Multiple: <0> <1> <2> <3>"
         assert placeholders.formatted_values == [None, None]
 
 
 @pytest.mark.parametrize(("game", "other"), [(1, 2), (2, 1)])
 def test_custom_translation_override_only_replaces_the_selected_game(
-    dbase: translations.TranslationFile, game, other
+    dbase: translations.TranslationFile, game: int, other: int
 ) -> None:
     unchanged = translations.get_custom_translation_file(sequel=other)
     try:
-        translations.set_custom_translation_file(dbase_path, sequel=game)
+        _ = translations.set_custom_translation_file(dbase_path, sequel=game)
         assert translations.get_custom_translation_file(sequel=game) == dbase
         assert translations.get_custom_translation_file(sequel=other) is unchanged
     finally:
-        translations.set_custom_translation_file(sequel=game)
+        _ = translations.set_custom_translation_file(sequel=game)
 
 
 """def test_tag1_value1():
@@ -559,7 +620,7 @@ def test_tag2_value1():
     ],
 )
 def test_localized_cache_keeps_english_fallback_through_includes(
-    tmp_path: Path, language, damage, parsed
+    tmp_path: Path, language: str | None, damage: str, parsed: list[str]
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
@@ -588,7 +649,7 @@ def test_localized_cache_keeps_english_fallback_through_includes(
 @pytest.mark.parametrize("language", [None, "English", "German", "French"])
 @pytest.mark.parametrize("share_includes", [False, True])
 def test_localized_override_keeps_the_same_stat_order(
-    tmp_path: Path, language, share_includes: bool
+    tmp_path: Path, language: str | None, share_includes: bool
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
@@ -729,7 +790,7 @@ def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
         ("per_minute_to_per_second", 60),
     ],
 )
-def test_fixed_and_optional_quantifier_decimals(name, divisor) -> None:
+def test_fixed_and_optional_quantifier_decimals(name: str, divisor: int) -> None:
     source = (
         'description\n 4 a b c d\n 1\n # # # # "{0}/{1}/{2}/{3}" '
         f"{name}_0dp 1 {name}_1dp 2 {name}_2dp 3 {name}_2dp_if_required 4\n"
@@ -746,11 +807,11 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     registry = translations.TranslationQuantifierHandler
     defaults = dict(registry.handlers)
 
-    def install(game, patch=None):
+    def install(game: int, patch: tuple[int, ...] | None = None) -> dict[str, object]:
         spec = Specification(game)
         spec.poe2_patch = patch
         reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
-        installed = {}
+        installed: dict[str, object] = {}
         with translations.use_translation_quantifiers(installed):
             translation_quantifiers.install_data_dependant_quantifiers(reader)
         assert not reader.open_files
@@ -789,11 +850,11 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
 
 
 def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
-    class Reader(dict):
-        specification = Specification(2)
+    class Reader(dict[str, object]):
+        specification: Specification = Specification(2)
 
-    def indexed(column, rows):
-        return SimpleNamespace(index={column: rows}, ensure_index=lambda _: None)
+    def indexed(column: str, rows: object) -> SimpleNamespace:
+        return SimpleNamespace(index={column: rows}, ensure_index=_noop_index)
 
     reader = Reader()
     reader.specification.poe2_patch = (1, 0, 0, 1)
@@ -829,8 +890,8 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
 
 
 def test_poe2_drop_choices_are_not_item_class_rows() -> None:
-    class Reader(dict):
-        specification = Specification(2)
+    class Reader(dict[str, object]):
+        specification: Specification = Specification(2)
 
     reader = Reader()
     reader.specification.poe2_patch = (1, 0, 0, 1)
@@ -855,8 +916,8 @@ def test_poe2_drop_choices_are_not_item_class_rows() -> None:
 
 
 def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() -> None:
-    class Reader(dict):
-        specification = Specification(2)
+    class Reader(dict[str, object]):
+        specification: Specification = Specification(2)
 
     reader = Reader()
     reader.specification.poe2_patch = (1, 0, 0, 1)
@@ -910,7 +971,7 @@ def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path: Pa
     spec = Specification(1)
     spec.constants = ModuleType("incomplete")
     reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
-    installed = {}
+    installed: dict[str, object] = {}
     with translations.use_translation_quantifiers(installed):
         with pytest.raises(TypeError, match="Constants namespace is missing MOD_GENERATION_TYPE"):
             translation_quantifiers.install_data_dependant_quantifiers(reader)
@@ -1077,7 +1138,7 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         encoding="utf-16",
     )
 
-    def load(defer: bool):
+    def load(defer: bool) -> translations.TranslationFile:
         cache = translations.TranslationFileCache(
             path_or_file_system=str(tmp_path),
             sequel=2,
@@ -1191,8 +1252,8 @@ def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
 
 
 def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
-    class Reader(dict):
-        specification = Specification(1)
+    class Reader(dict[str, object]):
+        specification: Specification = Specification(1)
 
     rows = [
         {
@@ -1212,7 +1273,7 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
         ).encode("utf-16")
     )
 
-    def render(tree, key, revision):
+    def render(tree: int, key: translations.StatInput, revision: int) -> list[str]:
         return file.get_translation(
             ["tree", "seed", "key", "revision"], [tree, 5, key, revision]
         ).lines
@@ -1238,7 +1299,7 @@ def test_per_minute_precision_variants_use_decimal_ties() -> None:
 
 
 def test_custom_client_string_formats_scalar_quantifier_values() -> None:
-    def client_text(name):
+    def client_text(name: str) -> str:
         return "{0}" if name == "plain" else "Signed {0:+d}"
 
     overrides = {}
@@ -1262,7 +1323,7 @@ def test_custom_client_string_formats_scalar_quantifier_values() -> None:
 
 
 @pytest.mark.parametrize("position", [0, 2])
-def test_single_quantifier_rejects_out_of_range_stat_positions(position) -> None:
+def test_single_quantifier_rejects_out_of_range_stat_positions(position: int) -> None:
     file = translations.TranslationFile()
     file.read(f'description\n 1 damage\n 1\n # "{{0}}" negate {position}\n'.encode("utf-16"))
     with pytest.raises(ValueError, match=rf"Invalid stat positions for negate: \[{position}\]"):
@@ -1270,8 +1331,8 @@ def test_single_quantifier_rejects_out_of_range_stat_positions(position) -> None
 
 
 def test_reforge_placeholder_is_escaped() -> None:
-    class Reader(dict):
-        specification = Specification(2)
+    class Reader(dict[str, object]):
+        specification: Specification = Specification(2)
 
     reader = Reader()
     reader.specification.poe2_patch = (1, 0, 0, 1)

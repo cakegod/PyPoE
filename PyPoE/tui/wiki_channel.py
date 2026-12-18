@@ -5,9 +5,12 @@ import base64
 import json
 import socket
 import sys
+from collections.abc import Mapping
 from contextlib import suppress
 from hashlib import sha256
+from pathlib import Path
 from threading import Event
+from typing import final
 
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
@@ -16,6 +19,7 @@ from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.wikitext import content_digest
 
 
+@final
 class WikiChannel:
     def __init__(self, reader: ReaderLogin) -> None:
         if reader.closed or not reader.api or not reader.api.reader_name:
@@ -49,7 +53,7 @@ class WikiChannel:
         ):
             msg = "This review is for a different site, build or write limit."
             raise ValueError(msg)
-        PublisherLogin.resolve(
+        _ = PublisherLogin.resolve(
             reader, create=bool(approval.creates), upload=bool(selection.uploads)
         )
         channel.remaining = request.limit
@@ -58,19 +62,24 @@ class WikiChannel:
             for title, e in selection.pending.items()
             if e.before != e.after
         }
-        channel._build = approval.report["build"]
+        build = approval.report["build"]
+        if not isinstance(build, str):
+            msg = "Invalid approved build."
+            raise ValueError(msg)
+        channel._build = build
         channel._uploads = {name: file.sha256 for name, file in selection.uploads.items()}
         channel.publishing = True
         return channel
 
-    def _authorize_edit(self, values: dict) -> None:
+    def _authorize_edit(self, values: Mapping[str, object]) -> None:
+        text = values.get("text")
         if (
             not self._token
             or not self.remaining
             or values.get("token") != "job"
             or values.get("assert") != "user"
             or values.get("assertuser") != self.account
-            or not isinstance(values.get("text"), str)
+            or not isinstance(text, str)
         ):
             msg = "This Wiki edit was not approved."
             raise ValueError(msg)
@@ -85,7 +94,7 @@ class WikiChannel:
             "assertuser",
             "bot",
         }
-        after = content_digest(values["text"])
+        after = content_digest(text)
         if values.get("nocreate") == 1 and "title" not in values and "createonly" not in values:
             fields.update(("pageid", "baserevid", "nocreate"))
             target, revision = values.get("pageid"), values.get("baserevid")
@@ -109,7 +118,7 @@ class WikiChannel:
         del self._approved[key]
         self.remaining -= 1
 
-    def exchange(self, method: str, values: dict) -> dict:
+    def exchange(self, method: str, values: Mapping[str, object]) -> dict[str, object]:
         if self.reader.closed:
             msg = "Wiki session ended. Sign in again in Settings → Wiki account."
             raise ValueError(msg)
@@ -119,23 +128,27 @@ class WikiChannel:
                 "title_limit": self.reader.title_limit,
                 "game": self.reader.game,
             }
+        url, expected = values.get("url"), values.get("expected")
         if (
             method == "image"
             and set(values) == {"url", "expected"}
-            and all(isinstance(v, str) for v in values.values())
+            and isinstance(url, str)
+            and isinstance(expected, str)
         ):
             with self.reader.asset_session() as api:
-                data = api.image_bytes(values["url"], values["expected"])
+                data = api.image_bytes(url, expected)
             return {"png": base64.b64encode(data).decode("ascii")}
         if method == "upload" and self.publishing and self._token and self.remaining:
             name = values.get("filename")
+            png = values.get("png")
             if (
-                name in self._uploads
+                isinstance(name, str)
+                and name in self._uploads
                 and values.get("build") == self._build
                 and values.get("token") == "job"
-                and isinstance(values.get("png"), str)
+                and isinstance(png, str)
             ):
-                data = base64.b64decode(values["png"], validate=True)
+                data = base64.b64decode(png, validate=True)
                 if sha256(data).hexdigest() == self._uploads[name]:
                     del self._uploads[name]
                     self.remaining -= 1
@@ -174,11 +187,12 @@ class WikiChannel:
                 }
         elif method == "POST":
             # A reader can verify a stored revision, never submit preview text or edits.
+            oldid = values.get("oldid")
             if action == "parse" and (
                 self.publishing
                 or (
-                    type(values.get("oldid")) is int
-                    and values["oldid"] > 0
+                    type(oldid) is int
+                    and oldid > 0
                     and values.keys() <= {"action", "oldid", "disableeditsection", "prop"}
                 )
             ):
@@ -193,12 +207,20 @@ class WikiChannel:
 
     def _reply(self, packet: bytes) -> bytes:
         try:
-            method, values = json.loads(packet)
-            if not isinstance(values, dict) or not all(
-                type(v) in (str, int) for v in values.values()
-            ):
+            raw: object = json.loads(packet)
+            if not isinstance(raw, list) or len(raw) != 2:
                 msg = "Invalid Wiki parameters."
                 raise ValueError(msg)
+            method, raw_values = raw
+            if not isinstance(method, str) or not isinstance(raw_values, dict):
+                msg = "Invalid Wiki parameters."
+                raise ValueError(msg)
+            values: dict[str, object] = {}
+            for key, value in raw_values.items():
+                if type(key) is not str or type(value) not in (str, int):
+                    msg = "Invalid Wiki parameters."
+                    raise ValueError(msg)
+                values[key] = value
             reply = {"result": self.exchange(method, values)}
         except WikiRefusal as exc:
             reply = {"refusal": exc.code, "error": exc.info}
@@ -212,7 +234,7 @@ class WikiChannel:
         stream, writer = await asyncio.open_connection(sock=sock, limit=MAX_REQUEST)
         stop = Event()
         if not self.publishing:
-            read_stop.set(stop)
+            _ = read_stop.set(stop)
         try:
             while packet := await stream.readline():
                 # Keep network waits and large revision encodes off the UI loop.
@@ -228,30 +250,50 @@ class WikiChannel:
                 await writer.wait_closed()
 
     async def spawn(
-        self, *args, env: dict, **kwargs
-    ) -> tuple[asyncio.subprocess.Process, asyncio.Task]:
+        self,
+        *args: str,
+        env: dict[str, str],
+        cwd: Path,
+        stdin: int,
+        stdout: int,
+        stderr: int,
+    ) -> tuple[asyncio.subprocess.Process, asyncio.Task[None]]:
         parent, child = socket.socketpair()
         try:
             with child:
                 if sys.platform == "win32":
                     # Windows socket duplication needs the destination process id.
                     env[CHANNEL] = "shared"
-                    kwargs["stdin"] = asyncio.subprocess.PIPE
+                    process = await asyncio.create_subprocess_exec(
+                        *args,
+                        env=env,
+                        cwd=cwd,
+                        stdin=asyncio.subprocess.PIPE,
+                        stdout=stdout,
+                        stderr=stderr,
+                    )
                 else:
                     env[CHANNEL] = str(child.fileno())
-                    kwargs["pass_fds"] = (child.fileno(),)
-                process = await asyncio.create_subprocess_exec(*args, env=env, **kwargs)
+                    process = await asyncio.create_subprocess_exec(
+                        *args,
+                        env=env,
+                        cwd=cwd,
+                        stdin=stdin,
+                        stdout=stdout,
+                        stderr=stderr,
+                        pass_fds=(child.fileno(),),
+                    )
                 if sys.platform == "win32":
                     try:
                         if process.stdin is None:
                             msg = "Missing Wiki job bootstrap pipe."
                             raise RuntimeError(msg)
-                        process.stdin.write(child.share(process.pid))
+                        _ = process.stdin.write(child.share(process.pid))
                         process.stdin.close()
                     except Exception:
                         with suppress(ProcessLookupError):
                             process.kill()
-                        await process.communicate()
+                        _ = await process.communicate()
                         raise
             return process, asyncio.create_task(self.serve(parent))
         except BaseException:

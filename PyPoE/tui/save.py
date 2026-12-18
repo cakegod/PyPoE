@@ -2,11 +2,12 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, final
 
 from textual.app import ComposeResult
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
+from typing_extensions import override
 
 from PyPoE.cli.arguments import single_value, suggested_file
 from PyPoE.tui.chrome import HeaderLine
@@ -62,6 +63,7 @@ class SaveSpec(NamedTuple):
     name: str = ""
 
 
+@final
 class SaveNew(ModalScreen[None]):
     """The input, review and result live above an unchanged preview."""
 
@@ -74,12 +76,7 @@ class SaveNew(ModalScreen[None]):
         self.spec = spec
         self._target: Path | None = None
         self._phase = "edit"
-
-    def compose(self) -> ComposeResult:
-
-        yield HeaderLine(f"Save as · {self.spec.title}", "save")
         self.status = StatusLine("Choose a new local file", id="status", markup=False)
-        yield self.status
         suffix = self.spec.required_suffix or ".wiki"
         suggestion = ""
         if self.spec.name:
@@ -95,17 +92,22 @@ class SaveNew(ModalScreen[None]):
             select_on_focus=True,
         )
         self.destination.border_title = "File name or path"
-        yield self.destination
         self.text = Static(self.spec.subject, markup=False)
         self.messages = Document(self.text, id="messages")
-        yield self.messages
         self.confirmation = Confirmation(markup=False)
         self.confirmation.display = False
         self.confirmation.details = self.messages
-        yield self.confirmation
         self.row_actions = RowActions(id="row-actions")
-        yield self.row_actions
         self.keys = KeyBar(id="keys")
+
+    @override
+    def compose(self) -> ComposeResult:
+        yield HeaderLine(f"Save as · {self.spec.title}", "save")
+        yield self.status
+        yield self.destination
+        yield self.messages
+        yield self.confirmation
+        yield self.row_actions
         yield self.keys
 
     def on_descendant_focus(self) -> None:
@@ -129,15 +131,15 @@ class SaveNew(ModalScreen[None]):
     def _edit(self, error: str = "") -> None:
         self._phase = "edit"
         self._target = None
-        self.status.set_class(bool(error), "error")
-        self.status.update("Choose a different path" if error else "Choose a new local file")
-        self.text.update(error or self.spec.subject)
+        _ = self.status.set_class(bool(error), "error")
+        _ = self.status.update("Choose a different path" if error else "Choose a new local file")
+        _ = self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
-        self.row_actions.update("")
+        _ = self.row_actions.update("")
         self._edit_keys()
         self.confirmation.display = False
         self.destination.display = True
-        self.destination.focus()
+        _ = self.destination.focus()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if (
@@ -149,7 +151,7 @@ class SaveNew(ModalScreen[None]):
             self._edit()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+        _ = event.stop()
         if self._phase != "edit" or event.value != self.destination.value:
             return
         try:
@@ -163,9 +165,9 @@ class SaveNew(ModalScreen[None]):
             return
         self._phase = "review"
         self.destination.display = False
-        self.status.set_class(False, "error")
-        self.status.update("Review · New file only")
-        self.text.update(
+        _ = self.status.set_class(False, "error")
+        _ = self.status.update("Review · New file only")
+        _ = self.text.update(
             f"{self._target.name}\nCreate: {self._target}\n{self.spec.subject}\n\n"
             f"{self.spec.effect} Changes since preview will be included."
             "\nCreates missing folders. No wiki requests or downloads."
@@ -176,7 +178,7 @@ class SaveNew(ModalScreen[None]):
         self._review_keys()
 
     def on_option_list_option_selected(self, event: Confirmation.OptionSelected) -> None:
-        event.stop()
+        _ = event.stop()
         if self._phase != "review" or not self.confirmation.accepts(event):
             return
         if event.option_id == "confirm":
@@ -222,4 +224,4 @@ class SaveNew(ModalScreen[None]):
         if self._phase == "review":
             self._edit()
         elif self._phase != "saving":
-            self.dismiss()
+            _ = self.dismiss()

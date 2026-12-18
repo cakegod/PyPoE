@@ -1,13 +1,25 @@
 """Save a fresh local export only after reviewing one exact destination."""
 
+from __future__ import annotations
+
 import asyncio
 import json
 from pathlib import Path
 from shutil import copytree
+from typing import TypedDict, Unpack
 
 import pytest
 
 from PyPoE.tui.runner import LIMIT, Result, run_cli
+
+
+class _SpawnKwargs(TypedDict, total=False):
+    cwd: Path
+    env: dict[str, str]
+    stdin: int
+    stdout: int
+    stderr: int
+
 
 # A controlled child uses a disposable bundled snapshot and the real CLI
 # writer. Compete at publication, after the temporary file has been rendered.
@@ -30,10 +42,12 @@ raise SystemExit(frontend.main_cli())
 """
 
 
-def _compete_at_publication(monkeypatch, tmp_path, snapshot=""):
+def _compete_at_publication(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, snapshot: Path | str = ""
+) -> None:
     spawn = asyncio.create_subprocess_exec
 
-    async def child(*args, **kwargs):
+    async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         if not snapshot and str(tmp_path / "occupied.json") not in args:
             return await spawn(*args, **kwargs)
         assert args[4:7] == ("utf8", "-m", "PyPoE")
@@ -44,8 +58,8 @@ def _compete_at_publication(monkeypatch, tmp_path, snapshot=""):
 
 @pytest.mark.parametrize("kind", ["unique", "table"])
 async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
-    kind, tmp_path, monkeypatch
-):
+    kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.preview import save_result
     from PyPoE.tui.session import Source
@@ -55,8 +69,8 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         name = "Fábio's Bow"
         row = {"name": name, "base_item": "Bow", "class_id": "Bow", "flavour_text": "x" * 70000}
 
-        def refresh():
-            snapshot.write_text(json.dumps({"uniques": [row], "aliases": {"Old bow": name}}))
+        def refresh() -> None:
+            _ = snapshot.write_text(json.dumps({"uniques": [row], "aliases": {"Old bow": name}}))
 
         refresh()
         _compete_at_publication(monkeypatch, tmp_path, snapshot)
@@ -64,7 +78,7 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         suffix = ".wiki"
     else:
         root = tmp_path / "game"
-        copytree(Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data", root)
+        _ = copytree(Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data", root)
         alias = tmp_path / "selected"
         alias.symlink_to(root, target_is_directory=True)
         source = Source(1, root, None, "French", alias)
@@ -72,7 +86,7 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         _compete_at_publication(monkeypatch, tmp_path)
         suffix = ".json"
 
-    async def save(target):
+    async def save(target: Path) -> tuple[str, str]:
         return await save_result(run_cli, target, source.export(kind, name, target))
 
     occupied = tmp_path / ("occupied" + suffix)
@@ -92,8 +106,8 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         dat = root / "Data" / "ItemClasses.datc64"
         original = dat.read_bytes()
         localized = dat.parent / "French" / dat.name
-        localized.parent.mkdir()
-        localized.write_bytes(
+        _ = localized.parent.mkdir()
+        _ = localized.write_bytes(
             original.replace("ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le"))
         )
         assert not (await save(target))[0]
@@ -103,18 +117,18 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         alias.unlink()
         alias.symlink_to(tmp_path, target_is_directory=True)
         with pytest.raises(ValueError, match="folder changed"):
-            source.export(kind, name, target)
+            _ = source.export(kind, name, target)
     assert not list(tmp_path.rglob("*.part"))
 
 
-async def test_interrupted_or_unverified_save_is_an_error(tmp_path):
+async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.preview import save_result
 
     target = tmp_path / "example"
-    target.write_bytes(b"")
+    _ = target.write_bytes(b"")
 
-    async def run(argv, *, durable=False):
+    async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         assert durable
         if argv:
             raise asyncio.CancelledError

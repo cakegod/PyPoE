@@ -3,13 +3,123 @@
 from collections.abc import Mapping
 from typing import TypeGuard
 
+from PyPoE.support import strict_json
+
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
     return isinstance(value, Mapping)
 
 
+def is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    return isinstance(value, dict)
+
+
+def object_row(value: object) -> dict[str, object]:
+    """Validate a JSON object with string keys.
+
+    Returns:
+        A typed shallow copy of the object.
+
+    Raises:
+        ValueError: The value is not a JSON object with string keys.
+    """
+    if not is_object_dict(value):
+        msg = "Expected a JSON object"
+        raise ValueError(msg)
+    result: dict[str, object] = {}
+    for key, item in value.items():
+        if not isinstance(key, str):
+            msg = "Expected a JSON object"
+            raise ValueError(msg)
+        result[key] = item
+    return result
+
+
+def load_row(data: str | bytes) -> dict[str, object]:
+    """Load one JSON object while rejecting duplicate keys.
+
+    Returns:
+        The validated JSON object.
+
+    Raises:
+        ValueError: The input is not valid strict JSON or not an object.
+    """
+    return object_row(strict_json.loads(data))
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _is_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
+    return isinstance(value, tuple)
+
+
 def _is_str_list(value: object) -> TypeGuard[list[str]]:
-    return isinstance(value, list) and value == [item for item in value if isinstance(item, str)]
+    return _is_list(value) and all(isinstance(item, str) for item in value)
+
+
+def object_list(value: object) -> list[object] | None:
+    """Return a shallow list of arbitrary values, or None for non-lists.
+
+    Returns:
+        The list items, or None for an invalid value.
+    """
+    if not _is_list(value):
+        return None
+    result: list[object] = []
+    for item in value:
+        result.append(item)
+    return result
+
+
+def string_list(value: object) -> list[str] | None:
+    """Return a list of text values, or None when any item is not text.
+
+    Returns:
+        The text list, or None for an invalid value.
+    """
+    if not _is_list(value):
+        return None
+    result: list[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            return None
+        result.append(item)
+    return result
+
+
+def string_tuple(value: object) -> tuple[str, ...] | None:
+    """Return a tuple of text values, or None when any item is not text.
+
+    Returns:
+        The text tuple, or None for an invalid value.
+    """
+    if not _is_tuple(value):
+        return None
+    result: list[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            return None
+        result.append(item)
+    return tuple(result)
+
+
+def string_lists(value: object) -> list[list[str]] | None:
+    """Return a list of text lists, or None when any item is invalid.
+
+    Returns:
+        The nested text lists, or None for an invalid value.
+    """
+    if not _is_list(value):
+        return None
+    result: list[list[str]] = []
+    for item in value:
+        nested = string_list(item)
+        if nested is None:
+            return None
+        result.append(nested)
+    return result
 
 
 IMAGE_CHANGES = {

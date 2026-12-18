@@ -1,8 +1,11 @@
 import struct
+from pathlib import Path
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from hypothesis.strategies import DataObject
+from typing_extensions import override
 
 from PyPoE.game.storage import LocalSpan
 from PyPoE.game.storage.bundle import (
@@ -14,10 +17,33 @@ from PyPoE.game.storage.bundle import (
     fnv1a_64,
 )
 
-from .examples import _bundle, _raw_index
+from .examples import make_bundle, make_raw_index
+
+IndexEntry = tuple[int, int, int]
+
+
+def _identity_decompress(raw: bytes, size: int) -> bytes:
+    del size
+    return raw
+
+
+def _upper_decompress(raw: bytes, size: int) -> bytes:
+    del size
+    return raw.upper()
+
+
+def _identity_unpack(index: int, raw: bytes) -> bytes:
+    del index
+    return raw
+
+
+def _truncating_unpack(index: int, raw: bytes) -> bytes:
+    del index
+    return raw[:-1]
 
 
 class _UncompressedIndex(Index):
+    @override
     def _unpack(self, index: int, raw: bytes) -> bytes:
         # Exercise only the index parser, not the native decoder, with generated data.
         return raw
@@ -29,9 +55,9 @@ _entries = st.lists(st.tuples(_hashes, _u32, _u32), max_size=30)
 
 
 @given(_entries)
-def test_index_records_and_duplicate_hashes(entries) -> None:
+def test_index_records_and_duplicate_hashes(entries: list[IndexEntry]) -> None:
     index = _UncompressedIndex()
-    index.read(_bundle([_raw_index(entries)]))
+    index.read(make_bundle([make_raw_index(entries)]))
     assert list(index.files) == [row[0] for row in entries]
     for key, offset, size in {key: (key, offset, size) for key, offset, size in entries}.values():
         record = index.files[key]
@@ -46,16 +72,18 @@ def test_index_records_and_duplicate_hashes(entries) -> None:
 
 
 @given(_entries.filter(bool), st.data())
-def test_index_rejects_truncated_file_record_sections(entries, data) -> None:
+def test_index_rejects_truncated_file_record_sections(
+    entries: list[IndexEntry], data: DataObject
+) -> None:
     cutoff = data.draw(st.integers(20, 20 + 20 * len(entries) - 1))
     index = _UncompressedIndex()
     with pytest.raises(struct.error):
-        index.read(_bundle([_raw_index(entries)[:cutoff]]))
+        index.read(make_bundle([make_raw_index(entries)[:cutoff]]))
 
 
 @given(st.lists(st.binary(min_size=1, max_size=30), min_size=1, max_size=8), st.data())
-def test_bundle_chunk_boundaries_and_truncation(chunks, data) -> None:
-    raw = _bundle(chunks)
+def test_bundle_chunk_boundaries_and_truncation(chunks: list[bytes], data: DataObject) -> None:
+    raw = make_bundle(chunks)
     bundle = Bundle()
     bundle.read(raw)
     assert isinstance(bundle.data, dict)
@@ -79,26 +107,26 @@ def test_path_hash_normalizes_case_and_detects_directories() -> None:
 
 @pytest.mark.parametrize("local", [False, True])
 def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
-    tmp_path, monkeypatch: pytest.MonkeyPatch, local
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, local: bool
 ) -> None:
     bundle = Bundle()
     blocks = [b"a" * 256, b"b" * 256, b"c" * 5]
-    raw = _bundle(blocks)
+    raw = make_bundle(blocks)
     if local:
         path = tmp_path / "archive"
         path.write_bytes(b"prefix" + raw + b"suffix")
         bundle._open_local(LocalSpan(str(path), 6, len(raw)))
     else:
         bundle.read(raw)
-    opens = []
+    opens: list[int] = []
     original = LocalSpan.open
 
-    def track(source, offset=0):
+    def track(source: LocalSpan, offset: int = 0) -> object:
         opens.append(offset)
         return original(source, offset)
 
     monkeypatch.setattr(LocalSpan, "open", track)
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", lambda raw, size: raw.upper())
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _upper_decompress)
     assert bundle.decompress(1, 3) == (blocks[1] + blocks[2]).upper()
     assert bundle.decompress(2) == blocks[2].upper()
     assert bundle.decompress(1, 1) == b""
@@ -110,13 +138,13 @@ def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
         with pytest.raises(ValueError, match="range"):
             bundle.decompress(start, end)
     with pytest.raises(ValueError, match="span"):
-        BundleSpan(-1, 1)
+        _ = BundleSpan(-1, 1)
 
 
 def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch: pytest.MonkeyPatch) -> None:
     bundle = Bundle()
     block = b"x" * 256
-    bundle.read(_bundle([block, block]))
+    bundle.read(make_bundle([block, block]))
     lengths: list[int] = []
 
     def decode(chunk: bytes, length: int) -> bytes:
@@ -132,10 +160,10 @@ def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch: pytest.MonkeyPat
 def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch) -> None:
     chunks = [b"a" * 256, b"b" * 256, b"c" * 8]
     bundle = Bundle()
-    bundle.read(_bundle(chunks))
+    bundle.read(make_bundle(chunks))
     decoded = []
 
-    def decode(chunk, size):
+    def decode(chunk: bytes, size: int) -> bytes:
         decoded.append(chunk)
         assert len(chunk) == size
         return chunk
@@ -154,7 +182,7 @@ def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch
 def test_sparse_index_uses_last_duplicate_and_supports_large_lookups() -> None:
     index = _UncompressedIndex(sparse_lookup=True)
     key = 2**64 - 1
-    index.read(_bundle([_raw_index([(key, 1, 3), (key, 2, 4)])]))
+    index.read(make_bundle([make_raw_index([(key, 1, 3), (key, 2, 4)])]))
     assert index._file_lookup is None
     assert index.files[key].file_offset == 2
     for missing in range(129):
@@ -166,7 +194,7 @@ def test_sparse_index_uses_last_duplicate_and_supports_large_lookups() -> None:
 def test_hash_bucket_checks_the_whole_key_and_preserves_input_order() -> None:
     entries = [(5, 1, 2), (65541, 3, 4), (5, 7, 8), (2**63 + 5, 9, 10)]
     index = _UncompressedIndex()
-    index.read(_bundle([_raw_index(entries)]))
+    index.read(make_bundle([make_raw_index(entries)]))
     assert list(index.files) == [key for key, _, _ in entries]
     assert index.files[5].file_offset == 7
     assert index.files[65541].file_offset == 3
@@ -175,17 +203,17 @@ def test_hash_bucket_checks_the_whole_key_and_preserves_input_order() -> None:
 
 
 def test_local_index_defers_paths_and_handles_split_records(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Split the packed file and directory records, then leave several path chunks.
     paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
-    raw = _raw_index([(i, i, 1) for i in range(25)], paths)
+    raw = make_raw_index([(i, i, 1) for i in range(25)], paths)
     chunks = [raw[i : i + 256] for i in range(0, len(raw), 256)]
     path = tmp_path / "index.bin"
-    path.write_bytes(_bundle(chunks))
+    path.write_bytes(make_bundle(chunks))
     decoded = []
 
-    def decode(chunk, size):
+    def decode(chunk: bytes, size: int) -> bytes:
         decoded.append(chunk)
         assert len(chunk) == size
         return chunk
@@ -210,9 +238,9 @@ def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", lambda raw, size: raw)
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _identity_decompress)
     index = _UncompressedIndex()
-    index.read(_bundle([_raw_index([(5, 7, 9)], paths)]))
+    index.read(make_bundle([make_raw_index([(5, 7, 9)], paths)]))
     directory = index.get_dir_record("")
     assert directory.path == "Data"
     assert directory._paths is None
@@ -221,33 +249,33 @@ def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
 
 
 def test_local_bundle_retains_only_requested_chunks(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     chunks = [b"a" * 256, b"b" * 256, b"c" * 10]
     path = tmp_path / "local.bundle.bin"
-    path.write_bytes(_bundle(chunks))
-    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", lambda raw, size: raw)
+    path.write_bytes(make_bundle(chunks))
+    monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _identity_decompress)
     bundle = Bundle()
     bundle._open_local(str(path))
     assert bundle.data == {}
     assert bundle.extract(BundleSpan(510, 5)) == b"bbccc"
     assert bundle.data == {1: chunks[1], 2: chunks[2]}
     assert bundle.decompress() == b"".join(chunks)
-    path.write_bytes(_bundle(chunks)[:-1])
+    path.write_bytes(make_bundle(chunks)[:-1])
     with pytest.raises(struct.error):
         Bundle()._open_local(str(path))
 
 
 def test_bundle_verification_decodes_every_chunk_without_caching(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "cache.bundle.bin"
-    path.write_bytes(_bundle([b"a" * 256, b"b" * 17]))
+    path.write_bytes(make_bundle([b"a" * 256, b"b" * 17]))
     bundle = Bundle()
-    monkeypatch.setattr(bundle, "_unpack", lambda i, raw: raw)
+    monkeypatch.setattr(bundle, "_unpack", _identity_unpack)
     assert bundle.verify_file(str(path)) == 273
     assert not bundle.data
-    monkeypatch.setattr(bundle, "_unpack", lambda i, raw: raw[:-1])
+    monkeypatch.setattr(bundle, "_unpack", _truncating_unpack)
     with pytest.raises(ValueError, match="Expected 273 decoded bytes"):
         bundle.verify_file(str(path))
     path.write_bytes(path.read_bytes()[:-1])
@@ -255,8 +283,8 @@ def test_bundle_verification_decodes_every_chunk_without_caching(
         bundle.verify_file(str(path))
 
 
-def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path) -> None:
-    chunk = _bundle([b"abc"])
+def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path: Path) -> None:
+    chunk = make_bundle([b"abc"])
     path = tmp_path / "container"
     path.write_bytes(b"prefix" + chunk + b"following")
     for length in (59, 62, len(chunk) - 1):

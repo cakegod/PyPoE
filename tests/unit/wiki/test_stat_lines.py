@@ -1,29 +1,76 @@
 """Offline examples for stat rendering shared between both games."""
 
-from argparse import Namespace
+from __future__ import annotations
+
 from types import SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, ClassVar, Protocol, cast
 
 import pytest
 
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.constants.shared import WORDLISTS
+from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.text import parse_description_tags
-from PyPoE.wiki.parser_base import mod_slots
+from PyPoE.wiki.description_tags import DescriptionTags
+from PyPoE.wiki.parser_base import WikiParser, mod_slots
 from PyPoE.wiki.poe1 import parser as poe1
 from PyPoE.wiki.poe1.lua import HarvestTagHandler
 from PyPoE.wiki.poe1.masteries import MasteryParser
 from PyPoE.wiki.poe1.passives import PassiveSkillParser
 from PyPoE.wiki.poe2 import parser as poe2
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+    from pathlib import Path
 
-def _translations(**entries):
+    from PyPoE.game.formats.dat import DatCell
+    from PyPoE.game.schemas.fields import Specification
+
+
+class _DomainEnum(Protocol):
+    MONSTER: object
+
+    def __getitem__(self, name: str) -> object: ...
+
+
+class _ModConstants(Protocol):
+    MOD_DOMAIN: _DomainEnum
+    WORDLISTS: type[WORDLISTS]
+
+
+class _ParserModule(Protocol):
+    BaseParser: type[WikiParser]
+    constants: _ModConstants
+
+
+class _TagModule(Protocol):
+    TagHandler: type[DescriptionTags]
+    constants: _ModConstants
+
+
+class _TableStore(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Sequence[DatRecord]: ...
+
+
+class _TablesFactory(Protocol):
+    def __call__(self, specification: Specification) -> _TableStore: ...
+
+
+def _translations(**entries: str) -> TranslationFile:
     file = TranslationFile()
     source = "".join(f'description\n 1 {name}\n 1\n # "{line}"\n' for name, line in entries.items())
     file.read(source.encode("utf-16"))
     return file
+
+
+def _mod_parser(module: _ParserModule) -> WikiParser:
+    return object.__new__(module.BaseParser)
+
+
+def _set_tc(parser: WikiParser, translations: dict[str, TranslationFile]) -> None:
+    parser.__dict__["tc"] = translations
 
 
 @pytest.mark.parametrize(
@@ -36,11 +83,11 @@ def _translations(**entries):
         (poe1, "LEGION_MONOLITH", "legion"),
     ],
 )
-def test_mod_uses_its_own_stat_wording(module, domain, wording):
-    parser = object.__new__(module.BaseParser)
+def test_mod_uses_its_own_stat_wording(module: _ParserModule, domain: str, wording: str) -> None:
+    parser = _mod_parser(module)
     parser.lang = "English"
-    parser.tc = {f"{wording}_stat_descriptions.csd": _translations(x="Bonus {0}")}
-    mod = {
+    _set_tc(parser, {f"{wording}_stat_descriptions.csd": _translations(x="Bonus {0}")})
+    mod: dict[str, object] = {
         "Id": "Test",
         "Domain": module.constants.MOD_DOMAIN[domain],
         "GrantedEffectsPerLevelKeys": [],
@@ -49,16 +96,21 @@ def test_mod_uses_its_own_stat_wording(module, domain, wording):
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(module):
-    parser = object.__new__(module.BaseParser)
+def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(
+    module: _ParserModule,
+) -> None:
+    parser = _mod_parser(module)
     parser.lang = "English"
-    parser.tc = {
-        "example.csd": _translations(
-            x="<enchanted>{{{0}% increased Pack size}}",
-            y="<goldname>{{Bonus {0:+d}}}",
-            z="<nemesismod>{{No change}}",
-        )
-    }
+    _set_tc(
+        parser,
+        {
+            "example.csd": _translations(
+                x="<enchanted>{{{0}% increased Pack size}}",
+                y="<goldname>{{Bonus {0:+d}}}",
+                z="<nemesismod>{{No change}}",
+            )
+        },
+    )
     assert parser._get_stats(["x", "y", "z"], [(5, 10), 3, 1], translation_file="example.csd") == [
         "(5-10)% increased Pack size",
         "Bonus +3",
@@ -67,14 +119,19 @@ def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(module)
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(module):
-    parser = object.__new__(module.BaseParser)
+def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(
+    module: _ParserModule,
+) -> None:
+    parser = _mod_parser(module)
     parser.lang = "English"
-    parser.tc = {
-        "stat_descriptions.csd": _translations(x="Original {0}", y="Equal {0}", z="Extra {0}"),
-        "mods.csd": _translations(x="Different {0}", y="Equal {0}"),
-    }
-    mod = {
+    _set_tc(
+        parser,
+        {
+            "stat_descriptions.csd": _translations(x="Original {0}", y="Equal {0}", z="Extra {0}"),
+            "mods.csd": _translations(x="Different {0}", y="Equal {0}"),
+        },
+    )
+    mod: dict[str, object] = {
         "Id": "Test",
         "Domain": module.constants.MOD_DOMAIN.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
@@ -89,14 +146,19 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(module):
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-def test_monster_comparison_keeps_multiple_game_only_lines_in_order(module):
-    parser = object.__new__(module.BaseParser)
+def test_monster_comparison_keeps_multiple_game_only_lines_in_order(
+    module: _ParserModule,
+) -> None:
+    parser = _mod_parser(module)
     parser.lang = "English"
-    parser.tc = {
-        "stat_descriptions.csd": _translations(x="Original {0}"),
-        "mods.csd": _translations(x="Different {0}", b="Extra B {0}", a="Extra A {0}"),
-    }
-    mod = {
+    _set_tc(
+        parser,
+        {
+            "stat_descriptions.csd": _translations(x="Original {0}"),
+            "mods.csd": _translations(x="Different {0}", b="Extra B {0}", a="Extra A {0}"),
+        },
+    )
+    mod: dict[str, object] = {
         "Id": "Test",
         "Domain": module.constants.MOD_DOMAIN.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
@@ -115,12 +177,21 @@ def test_monster_comparison_keeps_multiple_game_only_lines_in_order(module):
         (poe2, "Wordlist", "{{il|html=|Orb}}", "{{il|html=|Grand Spectrum}}", "[[Changed]]"),
     ],
 )
-def test_description_tags_use_each_games_item_links(game, column, orb, spectrum, corrupted):
-    def indexed(key, values):
-        return SimpleNamespace(ensure_index=lambda _: None, index={key: values})
+def test_description_tags_use_each_games_item_links(
+    game: _TagModule,
+    column: str,
+    orb: str,
+    spectrum: str,
+    corrupted: str,
+) -> None:
+    def ignore_column(column: str) -> None:
+        del column
+
+    def indexed(key: str, values: object) -> SimpleNamespace:
+        return SimpleNamespace(ensure_index=ignore_column, index={key: values})
 
     unique = [{column: game.constants.WORDLISTS.UNIQUE_ITEM}]
-    reader = {
+    reader: dict[str, object] = {
         "Words.dat64": indexed("Text", {"Grand Spectrum": unique, "Twin": unique}),
         "BaseItemTypes.dat64": indexed(
             "Name", {"Orb": [1], "Grand Spectrum": [], "Twin": [1], "Changed": []}
@@ -133,35 +204,50 @@ def test_description_tags_use_each_games_item_links(game, column, orb, spectrum,
             harvest.render("<white>{Orb} <whiteitem>{Orb}")
             == "{{c|white|Orb}} {{c|white|{{iil|Orb}}}}"
         )
-    tags = game.TagHandler(reader).tag_handlers
+    handler = game.TagHandler(cast("RelationalReader", reader))
+    tags = handler.tag_handlers
     text = parse_description_tags(
         "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} "
         "<uniqueitem>{Twin} <corrupted>{Changed}"
     )
-    assert text.handle_tags(tags) == (
-        "{{c|currency|3x %s}} {{c|unique|%s}} {{c|unique|[[Twin]]}} {{c|corrupted|%s}}"
-        % (orb, spectrum, corrupted)
+    expected = "{{c|currency|3x %s}} {{c|unique|%s}} {{c|unique|[[Twin]]}} {{c|corrupted|%s}}" % (
+        orb,
+        spectrum,
+        corrupted,
     )
+    assert text.handle_tags(tags) == expected
 
 
-def test_harvest_tags_are_bound_and_regular_tags_still_work(monkeypatch, tmp_path):
-    table = SimpleNamespace(ensure_index=lambda column: None)
-    monkeypatch.setattr(RelationalReader, "__getitem__", lambda reader, name: table)
+def test_harvest_tags_are_bound_and_regular_tags_still_work(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    class _EmptyTable:
+        @staticmethod
+        def ensure_index(column: str) -> None:
+            del column
+
+    table = _EmptyTable()
+
+    def get_table(reader: RelationalReader, name: str) -> object:
+        del reader, name
+        return table
+
+    monkeypatch.setattr(RelationalReader, "__getitem__", get_table)
     tags = HarvestTagHandler(RelationalReader(path_or_file_system=str(tmp_path)))
     text = parse_description_tags("<size:30>{<craftingfire>{Fire}}")
     assert text.handle_tags(tags.tag_handlers) == "{{c|craftingfire|Fire}}"
 
 
-def test_mastery_id_filter_runs_before_loading_related_tables():
+def test_mastery_id_filter_runs_before_loading_related_tables() -> None:
     parser = object.__new__(MasteryParser)
-    assert parser.export(Namespace(re_id="^Other"), [{"Id": "Test"}]) == []
+    assert parser.export(BuilderOptions(game=1, re_id="^Other"), [{"Id": "Test"}]) == []
 
 
-def test_mastery_effects_only_render_linked_slots(monkeypatch):
-    class Group(dict):
-        __hash__ = object.__hash__
+def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Group(dict[str, object]):
+        __hash__: ClassVar[Callable[[object], int]] = object.__hash__
 
-    effect = {
+    effect: dict[str, object] = {
         "Id": "First",
         "Stats": [{"Id": "x"}],
         "Stat1Value": 7,
@@ -171,9 +257,17 @@ def test_mastery_effects_only_render_linked_slots(monkeypatch):
     mastery = Group(Id="Test", Art={"InactiveIcon": "Icon.dds"}, MasteryEffects=[effect])
     parser = object.__new__(MasteryParser)
     parser.lang = "English"
-    monkeypatch.setattr(parser, "_index_for", lambda *_: {mastery: [{"Name": "Test"}]})
-    translations = {"passive_skill_stat_descriptions.csd": _translations(x="Bonus {0}")}
-    monkeypatch.setattr(parser, "tc", translations, raising=False)
+    rows: dict[object, list[dict[str, object]]] = {mastery: [{"Name": "Test"}]}
+
+    def index_for(*args: object) -> dict[object, list[dict[str, object]]]:
+        del args
+        return rows
+
+    monkeypatch.setattr(parser, "_index_for", index_for)
+    translations: dict[str, TranslationFile] = {
+        "passive_skill_stat_descriptions.csd": _translations(x="Bonus {0}")
+    }
+    _set_tc(parser, translations)
 
     (page,) = parser.export(BuilderOptions(game=1), [mastery])
     assert "effect1_stat1_value" in page.text
@@ -181,16 +275,19 @@ def test_mastery_effects_only_render_linked_slots(monkeypatch):
     assert "effect1_stat2" not in page.text
 
 
-def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless(monkeypatch):
+def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless() -> None:
     parser = object.__new__(PassiveSkillParser)
     parser.lang = "English"
-    translations = {
+    translations: dict[str, TranslationFile] = {
         "passive_skill_stat_descriptions.csd": _translations(x="Bonus {0}"),
         "passive_skill_aura_stat_descriptions.csd": _translations(y="[[Nearby|close]] {0}"),
     }
-    monkeypatch.setattr(parser, "tc", translations, raising=False)
-    buff = {"BuffDefinitionsKey": {"Binary_StatsKeys": [{"Id": "y"}]}, "AuraRadius": 25}
-    passive = {
+    _set_tc(parser, translations)
+    buff: dict[str, object] = {
+        "BuffDefinitionsKey": {"Binary_StatsKeys": [{"Id": "y"}]},
+        "AuraRadius": 25,
+    }
+    passive: dict[str, object] = {
         "Id": "Test",
         "Stats": [{"Id": "x"}],
         "Stat1Value": 0,
@@ -198,7 +295,7 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless(monkeypatch):
         "StatsHardmode": [],
         "BuffsHardmode": [buff],
     }
-    fields = {}
+    fields: dict[str, object] = {}
     parser._write_stats(passive, fields)
     assert fields["stat1_value"] == 0
     assert fields["stat2_id"] == fields["ruthless_stat1_id"] == "y"
@@ -207,17 +304,22 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless(monkeypatch):
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
-def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(module):
-    parser = object.__new__(module.BaseParser)
+def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(
+    module: _ParserModule,
+) -> None:
+    parser = _mod_parser(module)
     parser.lang = "English"
     parser.page_issues = []
     monster = _translations(x="Hidden {0}")
     monster.read("no_description x\n".encode("utf-16"))
-    parser.tc = {
-        "stat_descriptions.csd": _translations(x="Fallback {0}", y="Shown {0}"),
-        "mods.csd": monster,
-    }
-    mod = {
+    _set_tc(
+        parser,
+        {
+            "stat_descriptions.csd": _translations(x="Fallback {0}", y="Shown {0}"),
+            "mods.csd": monster,
+        },
+    )
+    mod: dict[str, object] = {
         "Id": "Test",
         "Domain": module.constants.MOD_DOMAIN.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
@@ -226,12 +328,14 @@ def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(module
     assert parser.page_issues == ["Missing translation for z"]
 
 
-def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(dat_tables, monkeypatch):
+def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(
+    dat_tables: _TablesFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (mod,) = dat_tables(load()).add("Mods.dat", {"Stat1Min": 5, "Stat1Max": 10})
-    reads = []
+    reads: list[str] = []
     read = type(mod).__getitem__
 
-    def track(row, key):
+    def track(row: DatRecord, key: str) -> DatCell:
         reads.append(key)
         return read(row, key)
 
@@ -244,10 +348,12 @@ def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(dat_tables, 
 
 
 @pytest.mark.parametrize("build", ["poe1", "0.5.5.10", "1.0.0.1", "1.0.0.4.3"])
-def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(dat_tables, build):
+def test_modifier_schema_and_export_agree_across_gaps_and_last_two_slots(
+    dat_tables: _TablesFactory, build: str
+) -> None:
     schema = load() if build == "poe1" else load_for_poe2_patch(build)
     key = "StatsKey" if schema.sequel == 1 else "Stat"
-    values = {
+    values: dict[str, object] = {
         key + "7": "cold",
         key + "8": "fire",
         "Stat7Min": -4,

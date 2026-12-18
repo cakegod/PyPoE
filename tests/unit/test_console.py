@@ -14,11 +14,11 @@ from PyPoE.support.exit_codes import ExitCode
 def test_progress_uses_stderr_and_quiet_does_not_hide_errors(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    diagnostics.console("Reading tables")
+    _ = diagnostics.console("Reading tables")
     with diagnostics.quiet_mode():
-        diagnostics.console("Hidden progress")
-        diagnostics.console("Missing file", msg=diagnostics.Msg.error)
-    diagnostics.console("Skipped table", msg=diagnostics.Msg.warning)
+        _ = diagnostics.console("Hidden progress")
+        _ = diagnostics.console("Missing file", msg=diagnostics.Msg.error)
+    _ = diagnostics.console("Skipped table", msg=diagnostics.Msg.warning)
     output = capsys.readouterr()
     assert not output.out
     assert output.err == "Reading tables\nError: Missing file\nWarning: Skipped table\n"
@@ -27,10 +27,10 @@ def test_progress_uses_stderr_and_quiet_does_not_hide_errors(
 def test_terminal_colors_respect_no_color(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
-    monkeypatch.setenv("TERM", "xterm")
-    monkeypatch.setenv("NO_COLOR", "1")
-    diagnostics.console("Missing file", msg=diagnostics.Msg.error)
+    _ = monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
+    _ = monkeypatch.setenv("TERM", "xterm")
+    _ = monkeypatch.setenv("NO_COLOR", "1")
+    _ = diagnostics.console("Missing file", msg=diagnostics.Msg.error)
     assert capsys.readouterr().err == "Error: Missing file\n"
 
 
@@ -40,10 +40,18 @@ def test_memory_limit_restored_after_interruption(
 ) -> None:
     import resource
 
-    original = (resource.RLIM_INFINITY, resource.RLIM_INFINITY)
+    assert isinstance(resource.RLIM_INFINITY, int)
+    original: tuple[int, int] = (resource.RLIM_INFINITY, resource.RLIM_INFINITY)
     changes: list[tuple[int, int]] = []
-    monkeypatch.setattr(resource, "getrlimit", lambda _: original)
-    monkeypatch.setattr(resource, "setrlimit", lambda _, values: changes.append(values))
+
+    def getrlimit(_: int) -> tuple[int, int]:
+        return original
+
+    def setrlimit(_: int, values: tuple[int, int]) -> None:
+        _ = changes.append(values)
+
+    _ = monkeypatch.setattr(resource, "getrlimit", getrlimit)
+    _ = monkeypatch.setattr(resource, "setrlimit", setrlimit)
 
     def stop(_: Namespace) -> NoReturn:
         raise KeyboardInterrupt
@@ -72,9 +80,9 @@ def test_broken_pipe_at_shutdown_has_no_traceback(
             raise BrokenPipeError
 
     with monkeypatch.context() as context:
-        context.setattr(sys, "stdout", ClosedReader())
-        context.setattr(sys, "argv", ["pypoe", "config", "get", "language"])
-        context.setenv("HOME", str(tmp_path))
-        context.setenv("APPDATA", str(tmp_path))
+        _ = context.setattr(sys, "stdout", ClosedReader())
+        _ = context.setattr(sys, "argv", ["pypoe", "config", "get", "language"])
+        _ = context.setenv("HOME", str(tmp_path))
+        _ = context.setenv("APPDATA", str(tmp_path))
         assert main_cli() == 1
     assert not capsys.readouterr().err

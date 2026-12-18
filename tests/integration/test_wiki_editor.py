@@ -49,7 +49,7 @@ def editor(
     return open_editor
 
 
-async def finish(app: Shell, pilot: Pilot[Shell]) -> None:
+async def finish(app: Shell, pilot: Pilot[Shell] | Pilot[None]) -> None:
     await pilot.pause()
     if app.write_task:
         await app.write_task

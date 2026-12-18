@@ -32,7 +32,12 @@ def test_steam_uses_extra_libraries_and_skips_empty_installs(
     index = library / client / Index.PATH
     index.parent.mkdir(parents=True)
     index.touch()
-    monkeypatch.setattr(installation, "_registry", lambda *args, **kwargs: tmp_path / "missing")
+
+    def missing_registry(*args: object, **kwargs: object) -> Path:
+        del args, kwargs
+        return tmp_path / "missing"
+
+    monkeypatch.setattr(installation, "_registry", missing_registry)
     monkeypatch.setattr(installation, "_steam_roots", lambda: iter([steam]))
     assert installation.poe1_installation() == library / client
     assert installation.poe1_installation(DISTRIBUTOR.GGG) is None

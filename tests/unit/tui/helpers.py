@@ -5,6 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, TypeVar
 
 _ScreenResult = TypeVar("_ScreenResult")
+_ScreenType = TypeVar("_ScreenType")
+
+
+def screen_of(screen: object, kind: type[_ScreenType]) -> _ScreenType:
+    """Narrow a dynamic Textual screen to its concrete test type."""
+    assert isinstance(screen, kind)
+    return screen
+
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,6 +33,15 @@ def highlighted(actions: Matches) -> Option:
     option = actions.highlighted_option
     assert option is not None
     return option
+
+
+def highlighted_id(actions: Matches) -> str | None:
+    return highlighted(actions).id
+
+
+def option_id(option: Option) -> str:
+    assert option.id is not None
+    return option.id
 
 
 def action_label(actions: Matches, key: str | None = None) -> str:

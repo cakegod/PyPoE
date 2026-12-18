@@ -2,17 +2,64 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from unittest.mock import Mock
+from typing import TYPE_CHECKING
 
+import msgspec
 import pytest
 
 from PyPoE.cli.frontend import main_cli
 from PyPoE.wiki import audit
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.sites import POE1, POE2
+from PyPoE.wiki.sites import DEFAULT_WIKI_CACHE, POE1, POE2
 from PyPoE.wiki.snapshot import SnapshotWiki
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+    from pathlib import Path
+
+    from PyPoE.wiki.sites import Site
+
+
+class _SessionDouble:
+    closed: bool
+
+    def __init__(self) -> None:
+        self.closed = False
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _AuditDouble:
+    site: Site
+    title_limit: int
+    list_limit: int
+    session: _SessionDouble
+    edits_enabled: bool
+
+    def __init__(self, *, site: Site = POE1) -> None:
+        self.site = site
+        self.title_limit = 50
+        self.list_limit = 500
+        self.session = _SessionDouble()
+        self.login_calls: list[tuple[str, str]] = []
+        self.edits_enabled = False
+
+    @staticmethod
+    def listings(kind: str, **values: str | int) -> Iterator[dict[str, object]]:
+        del kind, values
+        return iter(())
+
+    def login_reader(self, username: str, password: str) -> frozenset[str]:
+        self.login_calls.append((username, password))
+        return frozenset()
+
+    def enable_edits(self) -> None:
+        self.edits_enabled = True
+
+
+def _read_report(path: Path) -> dict[str, object]:
+    return msgspec.json.decode(path.read_bytes(), type=dict[str, object])
 
 
 @pytest.mark.parametrize(
@@ -53,11 +100,20 @@ def test_review_checks_the_poe1_identity_without_imposing_a_poe2_gem_layout(
 def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    api = Mock(site=POE1, title_limit=50, list_limit=500)
-    api.listings.return_value = []
+    api = _AuditDouble(site=POE1)
     master = Snapshot("Mastery:Focus", 1, 2, "{{Mastery|id=Focus}} {{Todo}}", "now", 10000)
-    capture = Mock(return_value=iter([master]))
-    monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
+    capture_calls: list[tuple[object, Path, Iterable[int]]] = []
+
+    def capture(
+        source: object, cache: Path, namespaces: Iterable[int], **_kwargs: object
+    ) -> Iterator[Snapshot]:
+        capture_calls.append((source, cache, namespaces))
+        return iter([master])
+
+    def api_for(_game: int) -> _AuditDouble:
+        return api
+
+    monkeypatch.setattr(audit, "WikiAPI", api_for)
     monkeypatch.setattr(audit, "import_wiki", capture)
     monkeypatch.setenv("PYPOE_READ_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE1_READ_USER", "One@Bot")
@@ -65,15 +121,12 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     folder = tmp_path / "saved"
     args = ["wiki", "audit", "--game", "1"]
     assert main_cli([*args, "--live", "--login-reader", "--output-dir", str(folder)]) == 0
-    api.login_reader.assert_called_once_with("One@Bot", "test-only")
-    api.enable_edits.assert_not_called()
-    api.session.close.assert_called_once()
-    assert capture.call_args.args[2] == POE1.namespaces
-    assert (
-        json.loads((folder / "issues.jsonl").read_text())["url"]
-        == POE1.origin + "/wiki/Mastery:Focus"
-    )
-    stats = json.loads((folder / "report.json").read_text())
+    assert api.login_calls == [("One@Bot", "test-only")]
+    assert not api.edits_enabled
+    assert api.session.closed
+    assert capture_calls[-1][2] == POE1.namespaces
+    assert _read_report(folder / "issues.jsonl")["url"] == POE1.origin + "/wiki/Mastery:Focus"
+    stats = _read_report(folder / "report.json")
     assert stats["wiki"] == POE1.api
     assert stats["topics"] == {"masteries": 1}
     assert stats["namespaces"] == {"Mastery": 1}
@@ -84,16 +137,20 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     assert page
     assert page.missing
     with pytest.raises(ValueError, match=POE2.domain):
-        SnapshotWiki.open(source, POE2)
+        _ = SnapshotWiki.open(source, POE2)
 
-    monkeypatch.setattr(audit, "WikiAPI", lambda game: pytest.fail("Unexpected wiki connection"))
+    def unexpected_wiki(_game: int) -> object:
+        msg = "Unexpected wiki connection"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr(audit, "WikiAPI", unexpected_wiki)
     flags = ["--offline", "--wiki-snapshot", str(source), "--output-dir"]
     assert main_cli([*args, *flags, str(tmp_path / "import")]) == 0
     replay = SnapshotWiki.open(tmp_path / "import" / source.name, POE1)
     assert replay.snapshots([absent])[absent] is None
     assert main_cli(["wiki", "audit", *flags, str(tmp_path / "wrong")]) == 1
     assert not (tmp_path / "wrong" / source.name).exists()
-    source.write_bytes(source.read_bytes() + b" ")
+    _ = source.write_bytes(source.read_bytes() + b" ")
     assert main_cli([*args, *flags, str(tmp_path / "changed")]) == 1
     assert not (tmp_path / "changed" / source.name).exists()
 
@@ -101,8 +158,6 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
 def test_poe1_cache_path_keeps_explicit_and_namespaces_default(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.wiki.sites import DEFAULT_WIKI_CACHE
-
     monkeypatch.chdir(tmp_path)
     explicit = tmp_path / "explicit.sqlite3"
     assert POE1.cache_path(explicit) == explicit
@@ -117,11 +172,20 @@ def test_poe1_cache_path_keeps_explicit_and_namespaces_default(
 def test_poe1_audit_preserves_explicit_cache_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    api = Mock(site=POE1, title_limit=50, list_limit=500)
-    api.listings.return_value = []
+    api = _AuditDouble(site=POE1)
     master = Snapshot("Mastery:Focus", 1, 2, "{{Mastery|id=Focus}}", "now", 10000)
-    capture = Mock(return_value=iter([master]))
-    monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
+    capture_calls: list[tuple[object, Path, Iterable[int]]] = []
+
+    def capture(
+        source: object, cache: Path, namespaces: Iterable[int], **_kwargs: object
+    ) -> Iterator[Snapshot]:
+        capture_calls.append((source, cache, namespaces))
+        return iter([master])
+
+    def api_for(_game: int) -> _AuditDouble:
+        return api
+
+    monkeypatch.setattr(audit, "WikiAPI", api_for)
     monkeypatch.setattr(audit, "import_wiki", capture)
     cache = tmp_path / "custom-cache.sqlite3"
     folder = tmp_path / "audit"
@@ -141,5 +205,5 @@ def test_poe1_audit_preserves_explicit_cache_path(
         )
         == 0
     )
-    assert capture.call_args.args[1] == cache
+    assert capture_calls[-1][1] == cache
     assert not (tmp_path / "poewiki.net").exists()

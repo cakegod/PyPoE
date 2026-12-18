@@ -1,14 +1,21 @@
 """Each public selector reaches a builder without needing an installed game."""
 
+from __future__ import annotations
+
+import shlex
+import sys
 import warnings
+from pathlib import Path
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 import pytest
 
-from PyPoE.cli.commands.export import SELECTORS, _command, _options
+from PyPoE.cli.commands.export import _command, _options
 from PyPoE.cli.frontend import _parser, main_cli
+from PyPoE.export.catalog import SELECTORS, BuilderCommand
 from PyPoE.export.draft import Draft
-from PyPoE.export.jobs import BuilderCommand, select_pages
+from PyPoE.export.jobs import select_pages
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1, poe2
@@ -16,13 +23,36 @@ from PyPoE.game.formats.translations import DuplicateIdentifierWarning, PartialT
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.schemas.errors import SpecificationWarning
 from PyPoE.game.simulation.mods import get_mod_translation_file
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1
+from PyPoE.game.source import fetch
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, PatchVersion
+from PyPoE.wiki.monsters import MonsterPages
+from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.poe2.skills import UntranslatedSkillStatWarning
+from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.selection import TableSelection
+
+if TYPE_CHECKING:
+    import argparse
+
+    from PyPoE.cli.arguments import CommandParser
+    from PyPoE.game.source.fetch import FetchRequest
+
+
+def _ignore_index(column: str) -> None:
+    del column
+
+
+def _echo_rows(args: object, rows: list[object]) -> list[object]:
+    del args
+    return rows
+
+
+def _arg_value(args: argparse.Namespace, name: str) -> object:
+    return getattr(args, name, None)
 
 
 @pytest.mark.parametrize("kind", SELECTORS)
-def test_common_selections(kind):
+def test_common_selections(kind: str) -> None:
     parser = _parser()
     for selection, action in (
         (["Exact Name"], "by_name"),
@@ -33,30 +63,31 @@ def test_common_selections(kind):
         args = parser.parse_args([kind, "export", *selection])
         builder = _command(args)
         assert builder.action is getattr(builder.parser_class, action)
-        assert builder.parser_class.__module__.startswith(f"PyPoE.wiki.poe{args.game}.")
+        game = _arg_value(args, "game")
+        assert builder.parser_class.__module__.startswith(f"PyPoE.wiki.poe{game}.")
 
 
 @pytest.mark.parametrize("kind", ["monster", "skill", "incursion", "mastery"])
-def test_indexed_selection_uses_the_cli_ids_in_order(kind):
+def test_indexed_selection_uses_the_cli_ids_in_order(kind: str) -> None:
     args = _parser().parse_args([kind, "export", "--id", "B", "--id", "A"])
     builder = _command(args)
     table = SimpleNamespace(
-        ensure_index=lambda column: None,
+        ensure_index=_ignore_index,
         specification=SimpleNamespace(columns_unique={"Id"}),
         index={"Id": {"A": [1], "B": [2]}},
     )
     assert issubclass(builder.parser_class, TableSelection)
     name = builder.parser_class.table_name
-    source = SimpleNamespace(rr={name: table}, table_name=name, export=lambda args, rows: rows)
+    source = SimpleNamespace(rr={name: table}, table_name=name, export=_echo_rows)
     assert builder.action(source, args) == [[2], [1]]
 
 
-def _filter_mods(rows, *options):
+def _filter_mods(rows: list[dict[str, object]], *options: str) -> object:
     args = _parser().parse_args(["mod", "export", *options])
     builder = _command(args)
     assert issubclass(builder.parser_class, TableSelection)
     name = builder.parser_class.table_name
-    source = SimpleNamespace(rr={name: rows}, table_name=name, export=lambda args, rows: rows)
+    source = SimpleNamespace(rr={name: rows}, table_name=name, export=_echo_rows)
     return builder.action(source, args)
 
 
@@ -64,7 +95,9 @@ def _filter_mods(rows, *options):
     ("build", "tablet", "vault"),
     [("0.5.5.10", 34, 36), ("1.0.0.1", 36, 38), ("1.0.0.2.8", 36, 38)],
 )
-def test_mod_filters_and_stat_text_use_the_selected_client(build, tablet, vault):
+def test_mod_filters_and_stat_text_use_the_selected_client(
+    build: str, tablet: int, vault: int
+) -> None:
     field = load_for_poe2_patch(build)["Mods.dat"].fields["Domain"]
     assert field.enum
     domain = getattr(poe2, field.enum)
@@ -75,7 +108,7 @@ def test_mod_filters_and_stat_text_use_the_selected_client(build, tablet, vault)
     assert get_mod_translation_file(rows[1], poe2) == "stat_descriptions.csd"
 
 
-def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation():
+def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation() -> None:
     rows = [
         {"GameMode": mode, "GenerationType": generation}
         for mode in poe1.GAME_MODES
@@ -88,7 +121,7 @@ def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation():
     assert selected == [rows[1], rows[5]]
 
 
-def test_chart_translation_depends_on_generation():
+def test_chart_translation_depends_on_generation() -> None:
     mod = {
         "Domain": poe1.MOD_DOMAIN.DEEPWATER_CHART,
         "GenerationType": poe1.MOD_GENERATION_TYPE.PREFIX,
@@ -115,44 +148,50 @@ def test_chart_translation_depends_on_generation():
         (["unique", "Widowhail"], "UniquesParser", "all"),
     ],
 )
-def test_special_selections(selection, builder_name, action):
+def test_special_selections(selection: list[str], builder_name: str, action: str) -> None:
     builder = _command(_parser().parse_args([selection[0], "export", *selection[1:]]))
     assert builder.parser_class.__name__ == builder_name
     assert builder.action is getattr(builder.parser_class, action)
 
 
-def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path):
+def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path: Path) -> None:
     args = _parser().parse_args(
         ["skill", "export", "--game", "1", "--gem", "Fireball", "--data-dir", str(tmp_path)]
     )
     before = vars(args).copy()
-    _command(args)
+    _ = _command(args)
     options = _options(args, None)
     assert options.name == ("Fireball",)
-    assert options.gem == ""
+    assert not options.gem
     assert vars(args) == before
 
 
 @pytest.mark.parametrize("names", [("alias",), ("valid", "alias")])
-def test_exact_preview_and_export_reject_skipped_aliases(names):
-    def build(source, options):
+def test_exact_preview_and_export_reject_skipped_aliases(names: tuple[str, ...]) -> None:
+    def build(source: object, options: BuilderOptions) -> ExporterResult:
+        del source
         pages = ExporterResult([Draft("items", "Valid", "text")])
         if options.name == ("alias",):
             pages.skipped.append(("alias", "missing base"))
         return pages
 
+    source = object.__new__(WikiParser)
     with pytest.raises(ValueError, match="'alias': missing base"):
-        select_pages(BuilderCommand(object, build), None, BuilderOptions(name=names), "item")
+        _ = select_pages(
+            BuilderCommand(WikiParser, build), source, BuilderOptions(name=names), "item"
+        )
 
 
 @pytest.mark.parametrize("debug", [False, True])
-def test_export_only_shows_routine_data_warnings_in_debug(debug, monkeypatch, capsys):
-    def export(_args):
-        warnings.warn("duplicate", DuplicateIdentifierWarning)
-        warnings.warn("partial", PartialTagMatchWarning)
-        warnings.warn("untranslated", UntranslatedSkillStatWarning)
-        warnings.warn("broken relation", SpecificationWarning)
-        print("{{Item}}")
+def test_export_only_shows_routine_data_warnings_in_debug(
+    *, debug: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def export(_args: object) -> int:
+        warnings.warn("duplicate", DuplicateIdentifierWarning, stacklevel=2)
+        warnings.warn("partial", PartialTagMatchWarning, stacklevel=2)
+        warnings.warn("untranslated", UntranslatedSkillStatWarning, stacklevel=2)
+        warnings.warn("broken relation", SpecificationWarning, stacklevel=2)
+        _ = sys.stdout.write("{{Item}}\n")
         return 0
 
     monkeypatch.setattr("PyPoE.cli.commands.export._pages", export)
@@ -169,28 +208,30 @@ def test_export_only_shows_routine_data_warnings_in_debug(debug, monkeypatch, ca
 
 
 @pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"]])
-def test_poe2_gems_use_the_compact_item_export(selection):
+def test_poe2_gems_use_the_compact_item_export(selection: list[str]) -> None:
     with pytest.raises(ValueError, match="pypoe gem export NAME"):
-        _command(_parser().parse_args(["skill", "export", *selection]))
+        _ = _command(_parser().parse_args(["skill", "export", *selection]))
 
 
 @pytest.mark.parametrize("words", [["check"], ["inspect", "Ice Nova"], ["export", "Ice Nova"]])
-def test_gem_tasks_do_not_mask_configured_sources_with_a_default_patch(words):
+def test_gem_tasks_do_not_mask_configured_sources_with_a_default_patch(words: list[str]) -> None:
     parser = _parser()
     args = parser.parse_args(["gem", *words])
-    assert args.patch is None  # Resolve configured data before pinning the effective build.
-    assert args.output is None
+    assert _arg_value(args, "patch") is None  # Resolve configured data before pinning the build.
+    assert _arg_value(args, "output") is None
     args = parser.parse_args(["gem", *words, "--patch", "2.0.0.1", "-o", "target"])
-    assert args.patch.value == "2.0.0.1"
-    assert args.output.name == "target"
+    patch = _arg_value(args, "patch")
+    output = _arg_value(args, "output")
+    assert isinstance(patch, PatchVersion)
+    assert isinstance(output, Path)
+    assert patch.value == "2.0.0.1"
+    assert output.name == "target"
 
 
-def test_every_leaf_has_a_parseable_example():
-    import shlex
-
+def test_every_leaf_has_a_parseable_example() -> None:
     root = _parser()
 
-    def check(parser):
+    def check(parser: CommandParser) -> None:
         if parser.children:
             for child in parser.children.values():
                 check(child)
@@ -209,28 +250,25 @@ def test_every_leaf_has_a_parseable_example():
         assert examples, parser.prog
         for example in examples:
             args = root.parse_args(shlex.split(example)[1:])
-            assert args.command_parser is parser
-            assert callable(args.func)
+            assert _arg_value(args, "command_parser") is parser
+            assert callable(_arg_value(args, "func"))
 
     check(root)
 
 
 @pytest.mark.parametrize("kind", ["unique", "map"])
-def test_bulk_page_exports_require_explicit_selection(kind):
+def test_bulk_page_exports_require_explicit_selection(kind: str) -> None:
     parser = _parser()
     for selection in ([], ["Name", "--all"]):
         with pytest.raises(ValueError, match="--all"):
-            _command(parser.parse_args([kind, "export", *selection]))
+            _ = _command(parser.parse_args([kind, "export", *selection]))
     assert _command(parser.parse_args([kind, "export", "--all"]))
 
 
-def test_default_download_matches_preview(monkeypatch):
-    from PyPoE.game.source import fetch
-    from PyPoE.wiki.release import Comparison
-
-    requests = []
+def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests: list[FetchRequest] = []
     monkeypatch.setattr(fetch, "fetch", requests.append)
-    previews = []
+    previews: list[Comparison] = []
     monkeypatch.setattr("PyPoE.wiki.workflow.compare", previews.append)
     for action, flags, expected in (
         ("verify", [], DEFAULT_BUILD),
@@ -243,10 +281,11 @@ def test_default_download_matches_preview(monkeypatch):
         assert requests[-1].game.value == previews[-1].game
 
 
-@pytest.mark.parametrize("game", [1, 2])
-def test_monster_export_preserves_each_games_zero_policy(game):
-    from PyPoE.wiki.monsters import MonsterPages
+_POE2 = 2
 
+
+@pytest.mark.parametrize("game", [1, _POE2])
+def test_monster_export_preserves_each_games_zero_policy(game: int) -> None:
     row: dict[str, object] = {
         "Id": "Metadata/Monsters/Test",
         "Name": "Test",
@@ -276,7 +315,7 @@ def test_monster_export_preserves_each_games_zero_policy(game):
     parser = object.__new__(cmd.parser_class)
     [draft] = parser.export(BuilderOptions(game=game), [row])
     assert draft.out_file == "monster_Metadata_Monsters_Test.txt"
-    assert ("minimum_attack_distance" in draft.text) == (game == 2)
-    assert ("experience_multiplier" in draft.text) == (game == 2)
+    assert ("minimum_attack_distance" in draft.text) == (game == _POE2)
+    assert ("experience_multiplier" in draft.text) == (game == _POE2)
     assert "1.5" in draft.text
     assert "1.2" in draft.text

@@ -1,18 +1,29 @@
 from collections import OrderedDict
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
 import pytest
+from typing_extensions import override
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.wiki.poe2 import skills
 from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values
 
 
-class Row(dict):
-    __hash__ = object.__hash__
+class Row(dict[str, object]):
+    @override
+    def __hash__(self) -> int:
+        return object.__hash__(self)
 
 
-def stat_set(key: str, label, constants=(), implicit=(), ignored=()):
+def stat_set(
+    key: str,
+    label: str,
+    constants: Sequence[tuple[str, object]] = (),
+    implicit: Sequence[str] = (),
+    ignored: Sequence[str] = (),
+) -> Row:
     return Row(
         Id=key,
         Label={"Id": label, "Text": label},
@@ -23,8 +34,54 @@ def stat_set(key: str, label, constants=(), implicit=(), ignored=()):
     )
 
 
-def translations(text: str):
+def translations(text: str) -> TranslationFile:
     return TranslationFile(text.encode("utf-16"))
+
+
+def _empty_indexes(_table: str, _column: str) -> dict[str, object]:
+    return {}
+
+
+def _identity_text(text: str) -> str:
+    return text
+
+
+def _fixed_indexes(value: object) -> Callable[[str, str], object]:
+    def lookup(_table: str, _column: str) -> object:
+        return value
+
+    return lookup
+
+
+def _table_indexes(indexes: Mapping[str, object]) -> Callable[[str, str], object]:
+    def lookup(table: str, _column: str) -> object:
+        return indexes.get(table, {})
+
+    return lookup
+
+
+def _columns_indexes(strings: object, rows: object) -> Callable[[str, str], object]:
+    def lookup(_table: str, column: str) -> object:
+        return strings if column == "Id" else rows
+
+    return lookup
+
+
+def _no_additional(_self: object, *_args: object) -> list[str]:
+    return []
+
+
+def _no_properties(
+    _effect: object, _timing: object, _rows: object, _strings: object, **_kwargs: object
+) -> list[str]:
+    return []
+
+
+def _only(field: str, value: str) -> SimpleNamespace:
+    def only() -> dict[str, str]:
+        return {field: value}
+
+    return SimpleNamespace(only=only)
 
 
 def test_falling_thunder_renders_secondary_sections_and_inherited_values(
@@ -39,19 +96,23 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(
         ignored=["cone"],
     )
     extra = stat_set("ExtraId", "Aftershock", [("extra", 2)])
-    effect = {"StatSet": melee, "AdditionalStatSets": [projectile]}
-    additional = {"ActiveSkill": None, "StatSet": extra, "AdditionalStatSets": []}
+    effect: dict[str, object] = {"StatSet": melee, "AdditionalStatSets": [projectile]}
+    additional: dict[str, object] = {
+        "ActiveSkill": None,
+        "StatSet": extra,
+        "AdditionalStatSets": [],
+    }
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
-    monkeypatch.setattr(source, "_index_for", lambda *_: {})
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    monkeypatch.setattr(source, "_index_for", _empty_indexes)
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
     tf = translations(
         'description\n 1 convert\n 1\n # "Converts {0}%"\n'
         'description\n 1 pierce\n 1\n # "Pierces all Targets"\n'
         'description\n 1 charge_damage\n 1\n # "{0}% more Damage per Charge"\n'
         'description\n 1 extra\n 1\n # "Triggers {0} Aftershocks"\n'
     )
-    levels = [
+    levels: list[dict[str, object]] = [
         {
             "GemLevel": 1,
             "FloatStats": [],
@@ -92,9 +153,9 @@ def test_command_action_without_active_skill_is_skipped(monkeypatch: pytest.Monk
         {"parent.csd": translations('description\n 1 radius\n 1\n # "Radius {0}"\n')},
         raising=False,
     )
-    monkeypatch.setattr(source, "_index_for", lambda *_: {})
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
-    monkeypatch.setattr(skills, "effect_properties", lambda *args, **kwargs: [])
+    monkeypatch.setattr(source, "_index_for", _empty_indexes)
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
+    monkeypatch.setattr(skills, "effect_properties", _no_properties)
     row = Row(
         GemLevel=1,
         FloatStats=[],
@@ -137,7 +198,7 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
         IsSupport=False,
     )
 
-    def row(number: int):
+    def row(number: int) -> Row:
         return Row(
             GemLevel=number,
             FloatStats=[],
@@ -149,12 +210,12 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
     index = {trigger: [row(3), row(21), row(1)], hidden: [row(2)]}
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
-    monkeypatch.setattr(source, "_index_for", lambda *_: index)
-    monkeypatch.setattr(source, "_additional_properties", lambda *_: [])
+    monkeypatch.setattr(source, "_index_for", _fixed_indexes(index))
+    monkeypatch.setattr(source, "_additional_properties", _no_additional)
     tf = translations('description\n 1 radius\n 1\n # "Radius {0}"\n')
     monkeypatch.setattr(source, "tc", {"trigger.csd": tf}, raising=False)
     evidence = skills.SectionEvidence()
-    source._stat_sections(
+    _ = source._stat_sections(
         parent,
         {"AdditionalGrantedEffects": [child]},
         tf,
@@ -174,7 +235,7 @@ def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
     active = Row(StatDescription="pulse.csd", DisplayedName="Pulse", ActiveSkillTypes=[])
     action = Row(Id="Action", ActiveSkill=active, StatSet=pulse, AdditionalStatSets=[])
 
-    def row(n):
+    def row(n: int) -> Row:
         return Row(
             GemLevel=n,
             FloatStats=[{"Id": "power"}],
@@ -188,11 +249,11 @@ def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
     index = {pulse: [row(3), row(1)]}
-    monkeypatch.setattr(source, "_index_for", lambda *_: index)
+    monkeypatch.setattr(source, "_index_for", _fixed_indexes(index))
     tf = translations('description\n 1 power\n 1\n # "Power {0}"\n')
     monkeypatch.setattr(source, "tc", {"pulse.csd": tf}, raising=False)
 
-    def render():
+    def render() -> tuple[str, dict[str, set[int]]]:
         evidence = skills.SectionEvidence()
         sections = source._stat_sections(
             command, {}, tf, [row(1)], "Command", commands={command: action}, evidence=evidence
@@ -244,12 +305,11 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
         }
 
     def effect_level(key: int, cost: int) -> dict[str, object]:
-        return dict.fromkeys(skills.SkillParser._GEPL_COPY, 0) | {
-            "Level": key,
-            "CostAmounts": [cost],
-        }
+        values: dict[str, object] = dict.fromkeys(skills.SkillParser._GEPL_COPY, 0)
+        values.update({"Level": key, "CostAmounts": [cost]})
+        return values
 
-    indexes = {
+    indexes: dict[str, dict[Row, list[dict[str, object]]]] = {
         "GrantedEffectsPerLevel.dat64": {effect: [effect_level(3, 18), effect_level(1, 0)]},
         "GrantedEffectStatSetsPerLevel.dat64": {owner: [set_level(k) for k in (3, 5, 1, 2)]},
         "ItemExperiencePerLevel.dat64": {
@@ -265,10 +325,10 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
     monkeypatch.setattr(
         source, "tc", {"gem_stat_descriptions.csd": translations("")}, raising=False
     )
-    monkeypatch.setattr(source, "_index_for", lambda table, _: indexes.get(table, {}))
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
-    generated = OrderedDict()
-    source._skill(effect, generated, SimpleNamespace(store_images=False), skill_gem=gem)
+    monkeypatch.setattr(source, "_index_for", _table_indexes(indexes))
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
+    generated: dict[str, object] = OrderedDict()
+    source._skill(effect, generated, BuilderOptions(store_images=False), skill_gem=gem)
 
     assert "max_level" not in generated
     assert all(generated[f"level{level}"] is True for level in (1, 2, 3))
@@ -283,7 +343,7 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
 
     indexes["GrantedEffectStatSetsPerLevel.dat64"][owner] = [set_level(3)]
     with pytest.raises(ValueError, match="no primary stat-set level 1"):
-        source._skill(effect, OrderedDict(), SimpleNamespace(store_images=False), skill_gem=gem)
+        source._skill(effect, OrderedDict(), BuilderOptions(store_images=False), skill_gem=gem)
 
 
 def test_meta_tooltip_uses_the_support_effects_own_translations(
@@ -291,12 +351,12 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(
 ) -> None:
     primary = stat_set("Primary", "", [("trigger", 1)])
     support = stat_set("Socketed", "", [("trigger", 1), ("damage", 20)])
-    parent = {
+    parent: dict[str, object] = {
         "StatSet": primary,
         "AdditionalStatSets": [],
         "ActiveSkill": {"DisplayedName": "Example Meta"},
     }
-    additional = {
+    additional: dict[str, object] = {
         "StatSet": support,
         "AdditionalStatSets": [],
         "ActiveSkill": None,
@@ -307,9 +367,9 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
     monkeypatch.setattr(source, "tc", {"meta_gem_stat_descriptions.csd": meta}, raising=False)
-    monkeypatch.setattr(source, "_index_for", lambda *_: {})
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
-    row = {
+    monkeypatch.setattr(source, "_index_for", _empty_indexes)
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
+    row: dict[str, object] = {
         "GemLevel": 14,
         "FloatStats": [],
         "BaseResolvedValues": [],
@@ -332,7 +392,7 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(
 
 def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail() -> None:
     source = object.__new__(skills.SkillParser)
-    fields = {}
+    fields: dict[str, object] = {}
     source._write_stats(fields, [("shared", -5), ("shared", -5), ("other", 0)], "level2_")
     assert fields == {
         "level2_stat1_id": "shared",
@@ -348,8 +408,8 @@ def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source = object.__new__(skills.SkillParser)
-    tags = {"spell": SimpleNamespace(only=lambda: {"Name": "[Spell|Sort]"})}
-    monkeypatch.setattr(source, "_index_for", lambda *_: tags)
+    tags = {"spell": _only("Name", "[Spell|Sort]")}
+    monkeypatch.setattr(source, "_index_for", _fixed_indexes(tags))
     assert source._section_label("Bolt (<<support_context_spell>>)") == "Bolt (Sort)"
     assert source._section_label("Bolt(<<support_context_spell>>)") == "Bolt (Sort)"
     assert source._section_label("Growth ([Matching|S])") == "Growth (Sort)"
@@ -362,16 +422,18 @@ def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
 ) -> None:
     primary = stat_set("Nova", "", [("radius", 3)])
     hidden = stat_set("Frostbolt", "Hidden", [("radius", 1)])
-    hidden["Label"]["Text"] = "Masqué"
+    label = hidden["Label"]
+    assert isinstance(label, dict)
+    label["Text"] = "Masqué"
     infused = stat_set("Cold", "Cold-Infused", [("radius", 2)])
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
     nova = translations('description\n 1 radius\n 1\n # "Nova radius {0}"\n')
     cold = translations('description\n 1 radius\n 1\n # "Ground radius {0}"\n')
     monkeypatch.setattr(source, "tc", {"nova/statset_2.csd": cold}, raising=False)
-    monkeypatch.setattr(source, "_index_for", lambda *_: {})
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
-    row = {
+    monkeypatch.setattr(source, "_index_for", _empty_indexes)
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
+    row: dict[str, object] = {
         "GemLevel": 1,
         "FloatStats": [],
         "BaseResolvedValues": [],
@@ -420,7 +482,7 @@ def test_blade_orbit_interval() -> None:
     ],
 )
 def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
-    effect, stat, amount, expected, monkeypatch: pytest.MonkeyPatch
+    effect: str, stat: str, amount: int, expected: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
@@ -428,8 +490,8 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     quality = Row(
         Stats=[Row(Id=stat)], StatsValuesPermille=[amount], AltStats=[], AltStatValuesPermille=[]
     )
-    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: [quality]})
-    fields = {}
+    monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: [quality]}))
+    fields: dict[str, object] = {}
     source._write_quality(fields, skill, translations(""), None)
     assert fields["quality_type1_stat_text"] == expected
     assert fields["quality_type1_stat1_value"] == amount
@@ -453,7 +515,7 @@ def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(
     explosion = stat_set("Explosion", "Explosion", ignored=[weapon])
     cloud["UseSetAttackMulti"] = explosion["UseSetAttackMulti"] = True
 
-    def level(n, multiplier):
+    def level(n: int, multiplier: int) -> dict[str, object]:
         return {
             "GemLevel": n,
             "BaseMultiplier": multiplier,
@@ -467,15 +529,11 @@ def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(
         cloud: [level(20, 55300), level(1, 6000)],
         explosion: [level(1, 8000), level(20, 63500)],
     }
-    strings = {
-        "ItemDisplaySkillGemAttackDamageEffectiveness": SimpleNamespace(
-            only=lambda: {"Text": "Attack Damage"}
-        )
-    }
+    strings = {"ItemDisplaySkillGemAttackDamageEffectiveness": _only("Text", "Attack Damage")}
     parser = object.__new__(skills.SkillParser)
     parser.lang = "English"
-    monkeypatch.setattr(parser, "_index_for", lambda _, column: strings if column == "Id" else rows)
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    monkeypatch.setattr(parser, "_index_for", _columns_indexes(strings, rows))
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
     tf = translations(f'description\n 1 {weapon}\n 1\n # "{{0}} base damage"\n')
     result = parser._stat_sections(
         {"StatSet": primary, "AdditionalStatSets": [cloud, explosion]},
@@ -495,12 +553,12 @@ def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch: pytest.Monk
     separate = stat_set("Separate", "Separate", [("radius", 20)], ignored=[damage])
     parser = object.__new__(skills.SkillParser)
     parser.lang = "English"
-    monkeypatch.setattr(parser, "_index_for", lambda *_: {})
+    monkeypatch.setattr(parser, "_index_for", _empty_indexes)
     tf = translations(
         f'description\n 1 {damage}\n 1\n # "Deals {{0}} damage"\n'
         'description\n 1 radius\n 1\n # "Radius {0}"\n'
     )
-    level = {
+    level: dict[str, object] = {
         "GemLevel": 3,
         "FloatStats": [],
         "BaseResolvedValues": [],
@@ -530,7 +588,7 @@ def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(
         AltStats=[Row(Id="gain_fire")],
         AltStatValuesPermille=[1000],
     )
-    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: [quality]})
+    monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: [quality]}))
     monkeypatch.setattr(
         source,
         "tc",
@@ -541,7 +599,7 @@ def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(
         },
         raising=False,
     )
-    fields = {}
+    fields: dict[str, object] = {}
     source._write_quality(fields, skill, translations(""), Row(Id="shield_wall"))
     assert fields == {"quality_type1_stat_text": "Gains (0-20)% as Fire"}
 
@@ -597,7 +655,10 @@ def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon() -
 )
 @pytest.mark.parametrize("alternate", [False, True])
 def test_bad_quality_vector_cannot_produce_a_partial_infobox(
-    monkeypatch: pytest.MonkeyPatch, stats, amounts, alternate
+    monkeypatch: pytest.MonkeyPatch,
+    stats: Sequence[object],
+    amounts: Sequence[object],
+    alternate: bool,
 ) -> None:
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
@@ -607,8 +668,8 @@ def test_bad_quality_vector_cannot_produce_a_partial_infobox(
         quality.update(AltStats=stats, AltStatValuesPermille=amounts)
     else:
         quality.update(Stats=stats, StatsValuesPermille=amounts)
-    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: [quality]})
-    fields = {}
+    monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: [quality]}))
+    fields: dict[str, object] = {}
     with pytest.raises(ValueError, match=r"ShieldWallPlayer.*Stats"):
         source._write_quality(fields, skill, translations(""), None)
     assert not fields
@@ -629,8 +690,8 @@ def test_standard_quality_cannot_be_overwritten_by_a_second_row(
         )
         for value in (100, -200)
     ]
-    monkeypatch.setattr(source, "_index_for", lambda *_: {skill: rows})
-    fields = {}
+    monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: rows}))
+    fields: dict[str, object] = {}
     with pytest.raises(ValueError, match="ambiguous quality Stats"):
         source._write_quality(fields, skill, translations(""), None)
     assert not fields
@@ -638,7 +699,7 @@ def test_standard_quality_cannot_be_overwritten_by_a_second_row(
 
 @pytest.mark.parametrize("case", ["inherited", "ignored", "local", "hidden", "no_value"])
 def test_child_duration_must_render_the_inherited_value(
-    monkeypatch: pytest.MonkeyPatch, case
+    monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
     duration = "base_skill_effect_duration"
     parent = stat_set("Parent", "Impact", [(duration, 12)])
@@ -650,8 +711,8 @@ def test_child_duration_must_render_the_inherited_value(
     )
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
-    monkeypatch.setattr(source, "_index_for", lambda *_: {})
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    monkeypatch.setattr(source, "_index_for", _empty_indexes)
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
     text = "Plant" if case == "no_value" else "Plant lasts {0} seconds"
     local = translations(f'description\n 1 {duration}\n 1\n # "{text}"\n')
     monkeypatch.setattr(source, "tc", {"plant/statset_1.csd": local}, raising=False)

@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass
 
+from typing_extensions import override
+
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ReadBuffer
 
 
@@ -16,16 +18,22 @@ class SkillEntry:
 class StatFilterFile(AbstractFileReadOnly[None]):
     """Expand $group references in client display order."""
 
-    _section = re.compile(
-        r'^(?:group (?P<group>\w+)|(?P<skill>\w+) "(?P<file>[\w/.]+)")[\r\n]+'
-        r"^{(?P<contents>[^}]*)^}",
+    _section: re.Pattern[str] = re.compile(
+        r'^(?:group (?P<group>\w+)|(?P<skill>\w+) "(?P<file>[\w/.]+)")[\r\n]+^{(?P<contents>[^}]*)^}',
         re.MULTILINE,
     )
 
     groups: dict[str, list[str]]
     skills: dict[str, SkillEntry]
 
-    def _read(self, buffer: ReadBuffer, *_args: object, **_kwargs: object) -> None:
+    def __init__(self) -> None:
+        super().__init__()
+        self.groups = {}
+        self.skills = {}
+
+    @override
+    def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> None:
+        _ = args, kwargs
         text = buffer.read().decode("utf-16")
         raw_groups: dict[str, list[str]] = {}
         raw_skills: list[tuple[str, str, list[str]]] = []
@@ -69,11 +77,11 @@ class StatFilterFile(AbstractFileReadOnly[None]):
             return stats
 
         for name in raw_groups:
-            expand(name, ())
+            _ = expand(name, ())
         self.groups = resolved
         self.skills = {}
         for skill, file, contents in raw_skills:
-            stats = []
+            stats: list[str] = []
             for token in contents:
                 if token.startswith("$"):
                     name = token[1:]

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Generic, Literal, TypeVar, final
+from typing import Generic, Literal, TypeGuard, TypeVar, final
+
+import msgspec
 
 from typing_extensions import override
 
@@ -21,15 +22,27 @@ from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
 from PyPoE.wiki.release import new_run_name
 from PyPoE.wiki.release.review import Decision, Review, SavedSelection, valid_counts
-from PyPoE.wiki.sites import POE2
+from PyPoE.wiki.sites import POE2, Site
 
 
-def metadata(folder: Path) -> dict:
+def _is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _object_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _string_list(value: object) -> TypeGuard[list[str]]:
+    return _object_list(value) and all(isinstance(item, str) for item in value)
+
+
+def metadata(folder: Path) -> dict[str, object]:
     report = folder / "report.json"
     try:
         if report.is_file() and not report.is_symlink():
-            record = json.loads(report.read_bytes())
-            if isinstance(record, dict):
+            record = msgspec.json.decode(report.read_bytes(), type=object)
+            if _is_object_dict(record):
                 return record
     except (OSError, ValueError, RecursionError):
         pass
@@ -43,7 +56,7 @@ def local_time(field: object) -> datetime | None:
         return None
 
 
-def timestamp(folder: Path, field: str | None) -> str:
+def timestamp(folder: Path, field: object) -> str:
     when = local_time(field)
     return when.strftime("%Y-%m-%d %H:%M") if when else folder.name
 
@@ -102,6 +115,11 @@ class _LibraryChoices(Choices, Generic[Entry]):
     files: dict[str, Entry]
     rows: list[tuple[str, str, str]]
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.files = {}
+        self.rows = []
+
     def scan(self) -> None:
         self.files.clear()
         self.rows = []
@@ -141,6 +159,8 @@ class WikiCopies(_LibraryChoices[Path]):
         self.import_path: Path | None = None
         self.copy_error = ""
         self.root_problem: str | None = None
+        self.site: Site = POE2
+        self.root = Path()
 
     @property
     @override
@@ -381,6 +401,10 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.files: dict[str, tuple[Path, Path | None]] = {}
         self.labels: dict[str, NavigationLabel] = {}
         self.root_problem: str | None = None
+        self.site: Site = POE2
+        self.root = Path()
+        self.reader: SelectionReader | None = None
+        self.kinds: dict[str, str] = {}
 
     @override
     def on_mount(self) -> None:
@@ -399,12 +423,12 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
 
     @override
     def collect_rows(self) -> None:
-        self.kinds: dict[str, str] = {}
+        self.kinds = {}
         self.labels.clear()
         self.root_problem = self._root_problem(self.root)
         if self.root_problem:
             return
-        runs = []
+        runs: list[tuple[float, Path, str, str, object]] = []
         available = comparisons(self.site.game)
         for report in self.root.glob("*/*/report.json"):
             folder = report.parent
@@ -416,16 +440,12 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             if (
                 not self.site.owns_report(record)
                 or mode not in ("preview", "publish", "verify")
-                or not isinstance(topics, list)
+                or not _string_list(topics)
                 or record.get("run_id") != folder.name
             ):
                 continue
             build = record.get("build")
-            if (
-                not isinstance(build, str)
-                or not build
-                or not all(isinstance(t, str) for t in topics)
-            ):
+            if not isinstance(build, str) or not build:
                 continue
             finished = local_time(record.get("finished"))
             when = finished.strftime("%Y-%m-%d %H:%M:%S") if finished else folder.name
@@ -449,7 +469,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             self.add(folder, None, label, kind)
             if mode != "preview":
                 continue
-            saved = []
+            saved: list[tuple[int, Path]] = []
             for path in folder.glob("reviewed*.jsonl"):
                 suffix = "1" if path.stem == "reviewed" else path.stem.removeprefix("reviewed-")
                 if suffix.isdecimal() and path.is_file() and not path.is_symlink():
@@ -518,12 +538,13 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             )
         else:
             folder, path = self.files[key]
-            self.reader.open(
-                "Opening saved review…" if path else "Opening report…",
-                lambda: self.open_review(folder, path),
-                lambda opened: self.show_review(*opened),
-                lambda error: self.app.push_screen(Readout("Could not reopen review", error)),
-            )
+            if self.reader is not None:
+                self.reader.open(
+                    "Opening saved review…" if path else "Opening report…",
+                    lambda: self.open_review(folder, path),
+                    lambda opened: self.show_review(*opened),
+                    lambda error: self.app.push_screen(Readout("Could not reopen review", error)),
+                )
 
     @staticmethod
     def open_review(

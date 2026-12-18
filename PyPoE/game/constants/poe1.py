@@ -1,6 +1,9 @@
 """PoE 1 enums and mappings used to interpret game records."""
 
+from __future__ import annotations
+
 from enum import Enum
+from typing import ClassVar, final
 
 from PyPoE.game.constants.shared import (
     BETRAYAL_UPGRADE_SLOTS,
@@ -42,19 +45,20 @@ __all__ = [
 ]
 
 
+@final
 class ATTRIBUTES(Enum, metaclass=NumericEnumMeta):
-    id: int
-    name_lower: str
-    abbr_lower: str
-    colour: str
+    id: ClassVar[int]
+    name_lower: ClassVar[str]
+    abbr_lower: ClassVar[str]
+    colour: ClassVar[str]
 
     STRENGTH = (1, "strength", "str", "red")
     DEXTERITY = (2, "dexterity", "dex", "green")
     INTELLIGENCE = (3, "intelligence", "int", "blue")
     NONE = (4, "none", "none", "white")
 
-    def __new__(cls, id: int, lower: str, abbr: str, colour: str):
-        return named_enum_member(cls, id, lower, abbr_lower=abbr, colour=colour)
+    def __new__(cls, identifier: int, lower: str, abbr: str, colour: str) -> ATTRIBUTES:
+        return named_enum_member(cls, identifier, lower, abbr_lower=abbr, colour=colour)
 
 
 class MAP_GENERATION(NumericEnum):
@@ -197,9 +201,10 @@ class GEM_STYLES(NumericEnum):
     DEFAULT = 5
 
 
+@final
 class CARD_ANIMATED_EFFECTS(Enum, metaclass=NumericEnumMeta):
-    id: int
-    name_lower: str
+    id: ClassVar[int]
+    name_lower: ClassVar[str]
 
     SHAPER = (0, "shaper")
     ELDER = (1, "elder")
@@ -209,13 +214,14 @@ class CARD_ANIMATED_EFFECTS(Enum, metaclass=NumericEnumMeta):
     ADJUDICATOR = (5, "warlord")
     ZANA = (6, "zana")
 
-    def __new__(cls, id: int, lower: str):
-        return named_enum_member(cls, id, lower)
+    def __new__(cls, identifier: int, lower: str) -> CARD_ANIMATED_EFFECTS:
+        return named_enum_member(cls, identifier, lower)
 
 
+@final
 class LIFEFORCE_TYPES(Enum, metaclass=NumericEnumMeta):
-    id: int
-    name_lower: str
+    id: ClassVar[int]
+    name_lower: ClassVar[str]
 
     WILD = (1, "wild")
     VIVID = (2, "vivid")
@@ -223,5 +229,5 @@ class LIFEFORCE_TYPES(Enum, metaclass=NumericEnumMeta):
     SACRED = (4, "sacred")
     RANCOUR = (5, "rancour")
 
-    def __new__(cls, id: int, lower: str):
-        return named_enum_member(cls, id, lower)
+    def __new__(cls, identifier: int, lower: str) -> LIFEFORCE_TYPES:
+        return named_enum_member(cls, identifier, lower)

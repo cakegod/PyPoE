@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import pytest
 
@@ -13,11 +11,16 @@ from PyPoE.cli.frontend import main_cli
 from PyPoE.export.context import DataContext
 from PyPoE.export.inventory import build_inventory
 from PyPoE.game.constants.poe1 import GEM_STYLES
-from PyPoE.game.formats.dat import DatRecord, Table
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas.fields import Specification
 from PyPoE.wiki.poe1.skills import SkillParser
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+    from pathlib import Path
+
+    from PyPoE.game.formats.dat import DatRecord, Table
+    from PyPoE.game.schemas.fields import Specification
 
 
 class _TestTables(Protocol):
@@ -41,8 +44,8 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
     data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
     data.quantifiers = {}
     rows = dat_tables(data.specification)
-    data.rr = rows
-    (tmp_path / "Base.it").write_text(
+    monkeypatch.setattr(data, "rr", rows)
+    _ = (tmp_path / "Base.it").write_text(
         'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
     )
     ordinary = "Metadata/Items/Gems/SkillGemPrism"
@@ -68,7 +71,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
             "ItemVisualIdentity": {"DDSFile": ""},
         }
 
-    rows.add(
+    _ = rows.add(
         "BaseItemTypes.dat64",
         item("Prism", ordinary),
         item("Vaal Prism", vaal),
@@ -78,7 +81,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
         "GrantedEffects.dat64", *({"Id": key} for key in ("Prism", "Split", "VaalPrism"))
     )
     primary, split, vaal_skill = effects
-    rows.add(
+    _ = rows.add(
         "GrantedEffectsPerLevel.dat64",
         *(
             {"GrantedEffect": skill, "Level": level, "PlayerLevelReq": level}
@@ -86,7 +89,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
             for level in [1, 2]
         ),
     )
-    rows.add(
+    _ = rows.add(
         "ItemExperiencePerLevel.dat64",
         {"ItemExperienceType": 1, "Experience": 5, "ItemCurrentLevel": 1},
     )
@@ -116,7 +119,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
         "IntelligenceRequirementPercent": 100,
         "ItemExperienceType": 1,
     }
-    rows.add(
+    _ = rows.add(
         "SkillGems.dat64",
         dict(
             gem,
@@ -174,15 +177,15 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
     data = DataContext(str(tmp_path), Language("English"), game=1)
     data.quantifiers = {}
     rows = dat_tables(data.specification)
-    data.rr = rows
+    monkeypatch.setattr(data, "rr", rows)
     folder = tmp_path / "Metadata" / "StatDescriptions"
     folder.mkdir(parents=True)
-    (folder / "passive_skill_stat_descriptions.csd").write_text(
+    _ = (folder / "passive_skill_stat_descriptions.csd").write_text(
         'description\n 1 cold\n 1\n # "{0} cold"\n', encoding="utf-16"
     )
     cold = [{"Id": "cold"}]
-    rows.add("PassiveSkillTrees.dat64")
-    rows.add(
+    _ = rows.add("PassiveSkillTrees.dat64")
+    _ = rows.add(
         "PassiveSkills.datc64",
         {
             "Id": "Main",
@@ -200,7 +203,7 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
             "BuffsHardmode": [],
         },
     )
-    rows.add(
+    _ = rows.add(
         "AlternatePassiveSkills.datc64",
         {
             "Id": "Alt",
@@ -248,7 +251,7 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
     data = DataContext(str(tmp_path), Language("English"), game=1)
     data.quantifiers = {}
     rows = dat_tables(data.specification)
-    data.rr = rows
+    monkeypatch.setattr(data, "rr", rows)
     groups = rows.add(
         "PassiveSkillMasteryGroups.datc64",
         {"Id": "Missing", "Art": None, "MasteryEffects": []},
@@ -256,7 +259,7 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
         {"Id": "Orphan", "Art": None, "MasteryEffects": []},
         {"Id": "Valid", "Art": {"InactiveIcon": "Art/Snow.dds"}, "MasteryEffects": []},
     )
-    rows.add(
+    _ = rows.add(
         "PassiveSkills.datc64",
         *(
             {"Id": group["Id"], "Name": "Winter", "MasteryGroup": group}
@@ -299,10 +302,10 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     data = DataContext(str(tmp_path), Language("English"), game=1)
     data.quantifiers = {}
     rows = dat_tables(data.specification)
-    data.rr = rows
-    rows.add("GrantedEffects.dat64", {"Id": "First"}, {"Id": "Next"})
+    monkeypatch.setattr(data, "rr", rows)
+    _ = rows.add("GrantedEffects.dat64", {"Id": "First"}, {"Id": "Next"})
     for table in ("SkillGems", "GemEffects", "ItemExperiencePerLevel"):
-        rows.add(table + ".dat64")
+        _ = rows.add(table + ".dat64")
 
     def incomplete(
         _self: SkillParser, gra_eff: DatRecord, infobox: dict[str, object], **_kwargs: object
@@ -321,12 +324,14 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
 
 
 def test_named_lua_job_ignores_tables_required_only_by_other_groups(
-    tmp_path: Path, dat_tables: Callable[[Specification], _TestTables]
+    tmp_path: Path,
+    dat_tables: Callable[[Specification], _TestTables],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
     rows = dat_tables(data.specification)
-    data.rr = rows
-    rows.add("MinimapIcons.dat64", {"Id": "Cave"})
+    monkeypatch.setattr(data, "rr", rows)
+    _ = rows.add("MinimapIcons.dat64", {"Id": "Cave"})
     inventory = build_inventory(data, {"modules"}, tmp_path, "", modules=("minimap",), debug=True)
     assert not inventory.failures
     first, lookup = inventory.pages["modules"]

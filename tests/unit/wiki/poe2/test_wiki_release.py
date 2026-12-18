@@ -69,7 +69,7 @@ BOW = Draft(
         replace(GEM, text=GEM.text + "\nExtra"),
     ],
 )
-def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection) -> None:
+def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection: Draft) -> None:
     with pytest.raises(ValueError, match=r"identity|single infobox"):
         _ = merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now"))
 
@@ -201,6 +201,7 @@ class Wiki:
     def file_states(
         self, names: Iterable[str], *, urls: bool | None = None
     ) -> dict[str, str | None]:
+        del urls
         return {name: self.files.get(name) for name in names}
 
     def _upload(self, name: str, data: bytes, build: str) -> None:
@@ -219,7 +220,7 @@ class Wiki:
         assert (username, password) == (BOT_USER, BOT_PASSWORD)
         self.events.append(("login", username))
 
-    def listings(self, kind: str, **kwargs) -> dict[str, object]:
+    def listings(self, kind: str, **kwargs: object) -> dict[str, object]:
         return SnapshotWiki(self.pages.values()).listings(kind, **kwargs)
 
     def snapshots(
@@ -229,6 +230,7 @@ class Wiki:
         script_errors: set[str] | None = None,
         images: dict[str, object] | None = None,
     ) -> dict[str, Snapshot | None]:
+        del script_errors
         if images is not None:
             images.update(self.linked_images(titles))
         return SnapshotWiki(self.pages.values(), complete=self.site.namespaces).snapshots(titles)
@@ -340,7 +342,10 @@ class Wiki:
         assert fields["gem_effect_id"] == "SparkA"
         assert fields["gem_format"] == "1"
         assert fields["gem_level_count"] == "1"
-        self.events.append(("parse", params["title"]))
+        title = params["title"]
+        if not isinstance(title, str):
+            raise TypeError("Expected title parameter")
+        self.events.append(("parse", title))
         return {"parse": {"text": self.card_html}}
 
 
@@ -356,12 +361,13 @@ def wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Wiki:
     monkeypatch.setattr(update_api, "WikiAPI", FakeAPI)
 
     def imported(
-        *args,
+        *args: object,
         items_only: bool = False,
         exclude: set[int] | None = None,
         stats: object = None,
         preview: bool = False,
     ) -> Iterable[Snapshot]:
+        del args, stats, preview
         if items_only:
             assert exclude is not None
             return [
@@ -371,16 +377,25 @@ def wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Wiki:
             ]
         return api.pages.values()
 
+    def cached_patch(_patch: object, _game: int = 2) -> Path:
+        return tmp_path
+
+    def pinned_digest(_root: object, _patch: object) -> str:
+        return "a" * 64
+
+    def article_art(_context: object, _text: str) -> list[Artwork]:
+        return api.artwork
+
     monkeypatch.setattr(wiki_snapshot, "import_wiki", imported)
-    monkeypatch.setattr(workflow, "_cached_patch", lambda patch, game=2: tmp_path)
-    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda root, patch: "a" * 64)
+    monkeypatch.setattr(workflow, "_cached_patch", cached_patch)
+    monkeypatch.setattr(manifest, "pinned_index_sha256", pinned_digest)
     monkeypatch.setattr(wiki_assets, "pinned_index_sha256", manifest.pinned_index_sha256)
     monkeypatch.setattr(wiki_assets, "DataContext", Mock())
     buf = BytesIO()
     Image.new("RGBA", (4, 4), "green").save(buf, format="DDS")
     api.bundle.dds.return_value = buf.getvalue()
     monkeypatch.setattr(wiki_assets, "CdnFileSystem", Mock(return_value=api.bundle))
-    monkeypatch.setattr(wiki_assets, "article_art", lambda context, text: api.artwork)
+    monkeypatch.setattr(wiki_assets, "article_art", article_art)
 
     def inventory(
         _context: object,
@@ -393,6 +408,7 @@ def wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Wiki:
         modules: Iterable[str] = (),
         series_id: str | None = None,
     ) -> release_inventory.Inventory:
+        del targets, modules, series_id
         return release_inventory.Inventory(
             pages={topic: pages for topic, pages in api.inventory.pages.items() if topic in topics},
             skipped=api.inventory.skipped,
@@ -416,15 +432,16 @@ _TEST_CATALOG_BUILD = "1.0.0.2.5"
 
 def run(root: Path, action: str, *flags: str | Approval) -> int:
     """Simulated editor. A rollout compares and explicitly approves every eligible row."""
-    if flags and isinstance(flags[0], Approval):
-        approval, *flags = flags
+    approval = flags[0] if flags and isinstance(flags[0], Approval) else None
+    values = [flag for flag in flags if isinstance(flag, str)]
+    if approval is not None:
         if action == "publish":
-            return publish_approval(approval, *flags)
+            return publish_approval(approval, *values)
         review = Review.read(approval.path.parent)
         marks = review.save_selection(
             [row for row in review.changes if row.title in approval.selection.pending]
         )
-        flags = (
+        values = [
             "--topic",
             "item",
             "--topic",
@@ -434,12 +451,12 @@ def run(root: Path, action: str, *flags: str | Approval) -> int:
             str(marks.path),
             "--marks-sha256",
             marks.digest,
-            *flags,
-        )
-    if "data" in flags and "--patch" not in flags:
-        flags = (*flags, "--patch", _TEST_CATALOG_BUILD)
+            *values,
+        ]
+    if "data" in values and "--patch" not in values:
+        values.extend(["--patch", _TEST_CATALOG_BUILD])
     if action == "rollout":
-        compare = list(flags)
+        compare = list(values)
         publish = []
         for option in ("--limit", "--batch-size"):
             if option in compare:
@@ -447,8 +464,8 @@ def run(root: Path, action: str, *flags: str | Approval) -> int:
                 publish.extend(compare[i : i + 2])
                 del compare[i : i + 2]
         status = run(root, "preview", *compare)
-        if "--patch" in flags:
-            patch = flags[flags.index("--patch") + 1]
+        if "--patch" in values:
+            patch = values[values.index("--patch") + 1]
         else:
             patch = DEFAULT_BUILD.value
         review = Review.read(sorted((root / patch).glob("*/report.json"))[-1].parent)
@@ -456,9 +473,9 @@ def run(root: Path, action: str, *flags: str | Approval) -> int:
             return status
         return publish_approval(approve(review, review.changes), *publish) or status
     assert action == "preview"
-    source = [] if "--wiki-snapshot" in flags else ["--live"]
-    cache = [] if "--cache-file" in flags else ["--cache-file", str(root / "pages.db")]
-    return main_cli(["wiki", "compare", "--state-dir", str(root), *cache, *source, *flags])
+    source = [] if "--wiki-snapshot" in values else ["--live"]
+    cache = [] if "--cache-file" in values else ["--cache-file", str(root / "pages.db")]
+    return main_cli(["wiki", "compare", "--state-dir", str(root), *cache, *source, *values])
 
 
 def reports(root: Path) -> list[dict[str, dict[str, object]]]:
@@ -762,7 +779,7 @@ def reviewed_articles(root, topic: str = None):
     ],
 )
 def test_article_topics_share_the_review_and_verified_save_path(
-    wiki: Wiki, tmp_path: Path, topic: str, projection, namespace
+    wiki: Wiki, tmp_path: Path, topic: str, projection: Draft, namespace
 ) -> None:
     wiki.inventory.pages = {projection.topic: [projection]}
     if topic != "gem":

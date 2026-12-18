@@ -209,7 +209,11 @@ def test_ascendancy_export_only_needs_its_own_table(
 ) -> None:
     context = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.1")
     context.quantifiers = {}
-    context.rr = {"Ascendancy.dat": Table([{"Name": "Deadeye", "Id": "Ranger1", "Disabled": False, "FlavourText": "Aim true."}])}
+    context.rr = {
+        "Ascendancy.dat": Table(
+            [{"Name": "Deadeye", "Id": "Ranger1", "Disabled": False, "FlavourText": "Aim true."}]
+        )
+    }
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
     assert main_cli(["ascendancy", "export", "--all", "--data-dir", str(tmp_path)]) == 0
     result = capsys.readouterr().out
@@ -293,7 +297,9 @@ def test_english_art_never_renames_localized_items(
     item = _tables(item_data)[source.table_name][0]
     item["Name"] = "Bâton"
     source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
-    source._rules = {str(item["Id"]): ItemRule(name=override.get("name"), icon=override.get("icon"))}
+    source._rules = {
+        str(item["Id"]): ItemRule(name=override.get("name"), icon=override.get("icon"))
+    }
     [page] = source.export(args, [item])
     assert page.fields
     assert page.fields["name"] == page.title == "Bâton"
@@ -856,8 +862,8 @@ def test_charm_keeps_each_translated_buff_in_client_order(
     path.parent.mkdir(parents=True)
     _ = path.write_text(
         'description\n 1 resist\n 1\n # "Resistance {0}%"\n'
-         'description\n 1 speed\n 1\n # "Speed {0}%"\n'
-         'description\n 1 ward\n 1\n # "Ward active {0}"\n',
+        'description\n 1 speed\n 1\n # "Speed {0}%"\n'
+        'description\n 1 ward\n 1\n # "Ward active {0}"\n',
         encoding="utf-16",
     )
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
@@ -1264,9 +1270,9 @@ def test_augment_describes_one_complete_effect(
         keys,
         values,
         'description\n 2 local_physical_damage_+% local_weapon_no_physical_damage\n 2\n # 1 "No damage"\n # 0 "Damage {0}"\n'
-         'description\n 2 base_number_of_crossbow_bolts quality_display_base_number_of_crossbow_bolts_is_gem\n 1\n 1 # "Extra bolt"\n'
-         'description\n 1 local_non_fox_idols_gain_additional_socketable_mods\n 1\n 1 "Bonded"\n'
-         'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
+        'description\n 2 base_number_of_crossbow_bolts quality_display_base_number_of_crossbow_bolts_is_gem\n 1\n 1 # "Extra bolt"\n'
+        'description\n 1 local_non_fox_idols_gain_additional_socketable_mods\n 1\n 1 "Bonded"\n'
+        'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
     )
     monkeypatch.setattr("PyPoE.wiki.poe2.parser._keyword_target", _keyword_target)
     [source] = _item_projections(context)
@@ -1304,7 +1310,7 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
         keys,
         values,
         'description\n 2 foo missing_number\n 1\n # # "Damage {0} to {1}"\n'
-         'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
+        'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
     )
     if reason == "missing_number":
         with pytest.warns(PartialTagMatchWarning):
@@ -1480,7 +1486,7 @@ def test_stackable_currency_quest_variant_is_disambiguated(
     path = tmp_path / "Metadata/Items/Test/Quest.it"
     _ = path.write_text(
         'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n'
-         'Quest\n{\n grant_flag = "Held"\n}\n',
+        'Quest\n{\n grant_flag = "Held"\n}\n',
         encoding="utf-16",
     )
     for table in (

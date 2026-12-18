@@ -1,5 +1,7 @@
 import hashlib
 import json
+import time
+from collections.abc import Mapping
 from io import BytesIO
 from unittest.mock import Mock, call
 from urllib.parse import quote_plus
@@ -12,7 +14,7 @@ from PyPoE.wiki import api as update_api
 from PyPoE.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusal
 
 
-def page(title: str, number: int):
+def page(title: str, number: int) -> dict[str, object]:
     slot = {"contentmodel": "wikitext", "content": "Text " + title}
     return {
         "title": title,
@@ -65,9 +67,12 @@ def test_batch_resolves_normalizations_redirects_and_missing_targets(
 def test_api_respects_anonymous_query_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
 
-    def query(method: str, **params):
+    def query(method: str, **params: str | int) -> dict[str, object]:
         assert method == "GET"
-        titles = params["titles"].split("|")
+        raw_titles = params["titles"]
+        if not isinstance(raw_titles, str):
+            raise TypeError("Expected titles")
+        titles = raw_titles.split("|")
         return {
             "curtimestamp": "now",
             "query": {"pages": [page(t, int(t)) for t in reversed(titles)]},
@@ -88,12 +93,17 @@ def test_api_respects_anonymous_query_limit(monkeypatch: pytest.MonkeyPatch) -> 
 def test_snapshot_batches_bound_percent_encoded_url_size(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     names = ["冰" * 60 + str(i) for i in range(25)]
-    request = Mock(
-        side_effect=lambda _method, **params: {
+
+    def query(_method: str, **params: str | int) -> dict[str, object]:
+        raw_titles = params["titles"]
+        if not isinstance(raw_titles, str):
+            raise TypeError("Expected titles")
+        return {
             "curtimestamp": "now",
-            "query": {"pages": [page(t, names.index(t) + 1) for t in params["titles"].split("|")]},
+            "query": {"pages": [page(t, names.index(t) + 1) for t in raw_titles.split("|")]},
         }
-    )
+
+    request = Mock(side_effect=query)
     monkeypatch.setattr(api, "_request", request)
     assert list(api.snapshots(names)) == names
     encoded = [quote_plus(c.kwargs["titles"]) for c in request.call_args_list]
@@ -154,7 +164,7 @@ def test_list_continuation_includes_empty_responses(monkeypatch: pytest.MonkeyPa
     ],
 )
 def test_listing_rejects_warnings_and_malformed_responses(
-    monkeypatch: pytest.MonkeyPatch, response
+    monkeypatch: pytest.MonkeyPatch, response: dict[str, object]
 ) -> None:
     api = WikiAPI()
     monkeypatch.setattr(api, "_request", Mock(return_value=response))
@@ -179,7 +189,9 @@ def test_listing_rejects_a_repeated_continuation_token(monkeypatch: pytest.Monke
         _ = list(api.listings("embeddedin", eititle="Template:Item"))
 
 
-def response(body=None, *, status=200, headers=None):
+def response(
+    body: object = None, *, status: int = 200, headers: Mapping[str, str] | None = None
+) -> requests.Response:
     reply = requests.Response()
     reply.status_code = status
     reply.headers.update(headers or {})
@@ -211,7 +223,7 @@ def response(body=None, *, status=200, headers=None):
     ],
 )
 def test_save_only_targets_the_reviewed_page_identity(
-    monkeypatch: pytest.MonkeyPatch, base: str, bot, target
+    monkeypatch: pytest.MonkeyPatch, base: Snapshot, bot: bool, target: dict[str, object]
 ) -> None:
     api = WikiAPI()
     api.account, api.csrf = "Bot", "fake-token"
@@ -281,7 +293,7 @@ def test_login_uses_canonical_account_and_authenticated_csrf(
 def test_only_explicit_write_refusal_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     wait = Mock()
-    monkeypatch.setattr(update_api.time, "sleep", wait)
+    monkeypatch.setattr(time, "sleep", wait)
     request = Mock(
         side_effect=[
             response({"error": {"code": "maxlag", "info": "Busy"}}, headers={"Retry-After": "9"}),
@@ -310,7 +322,7 @@ def test_uncertain_edit_is_never_replayed(
 ) -> None:
     api = WikiAPI()
     wait = Mock()
-    monkeypatch.setattr(update_api.time, "sleep", wait)
+    monkeypatch.setattr(time, "sleep", wait)
     request = Mock(side_effect=[response(status=outcome) if isinstance(outcome, int) else outcome])
     monkeypatch.setattr(api.session, "request", request)
 
@@ -323,7 +335,7 @@ def test_uncertain_edit_is_never_replayed(
 def test_read_backoff_can_retry_a_server_error(monkeypatch: pytest.MonkeyPatch) -> None:
     api = WikiAPI()
     wait = Mock()
-    monkeypatch.setattr(update_api.time, "sleep", wait)
+    monkeypatch.setattr(time, "sleep", wait)
     request = Mock(side_effect=[response(status=503), response({"query": {"pages": []}})])
     monkeypatch.setattr(api.session, "request", request)
 
@@ -403,7 +415,7 @@ def test_reviewed_read_and_edit_share_one_verified_account(
         ]
     )
     monkeypatch.setattr(api.session, "request", request)
-    monkeypatch.setattr(update_api.time, "sleep", lambda _: None)
+    monkeypatch.setattr(time, "sleep", lambda _: None)
     _ = api.login_reader("Wiki Bot@Exporter", "password")
     assert not api.csrf
     assert api.title_limit == 500
@@ -490,7 +502,7 @@ def test_single_group_preserves_outer_progress_and_multiple_batches_finish(
     progress = Mock()
     monkeypatch.setattr(update_api, "report_progress", progress)
 
-    def read(method: str, **params):
+    def read(method: str, **params: str | int) -> dict[str, object]:
         pages = [
             {"title": title, "ns": 0, "missing": True} for title in params["titles"].split("|")
         ]
@@ -648,7 +660,9 @@ def test_image_index_rejects_incomplete_results(monkeypatch: pytest.MonkeyPatch,
         ),
     ],
 )
-def test_write_interval_uses_actual_limits_not_high_read_rights(user, interval) -> None:
+def test_write_interval_uses_actual_limits_not_high_read_rights(
+    user: dict[str, object], interval: float
+) -> None:
     assert update_api._write_interval(user, "edit") == interval
 
 
@@ -668,12 +682,16 @@ def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(
     )
     now = [10.0]
 
-    def advance(seconds) -> None:
+    def advance(seconds: float) -> None:
         now[0] += seconds
 
     wait = Mock(side_effect=advance)
     monkeypatch.setattr(api.session, "request", request)
-    monkeypatch.setattr(update_api.time, "monotonic", lambda: now[0])
+
+    def monotonic() -> float:
+        return now[0]
+
+    monkeypatch.setattr(time, "monotonic", monotonic)
     monkeypatch.setattr(update_api, "_wait", wait)
     api.enable_edits()
     _ = api._request("POST", action="edit")
@@ -709,7 +727,7 @@ def test_combined_artwork_lookup_carries_images_across_revision_continuations(
 
 @pytest.mark.parametrize("long", [True, False])
 def test_saved_script_categories_are_checked_in_the_revision_request(
-    monkeypatch: pytest.MonkeyPatch, long
+    monkeypatch: pytest.MonkeyPatch, long: bool
 ) -> None:
     api = WikiAPI()
     prefix = "長" * 45 if long else "Item"
@@ -751,7 +769,7 @@ def test_request_stats_count_calls_including_failures_without_payloads(
 ) -> None:
     api = WikiAPI()
     monkeypatch.setattr(api, "_send", Mock(side_effect=[{}, {}, {}, requests.Timeout]))
-    monkeypatch.setattr(update_api.time, "perf_counter", iter(range(8)).__next__)
+    monkeypatch.setattr(time, "perf_counter", iter(range(8)).__next__)
     _ = api._request("GET", action="query", meta="tokens")
     _ = api._request("GET", action="query", titles="Private")
     _ = api._request("POST", action="upload", filename="Private")
@@ -803,7 +821,7 @@ def test_replace_png_acknowledges_only_the_stashed_target_file(
 
 @pytest.mark.parametrize("final", [None, "b" * 40])
 def test_replace_png_rejects_a_final_file_hash_mismatch(
-    monkeypatch: pytest.MonkeyPatch, final
+    monkeypatch: pytest.MonkeyPatch, final: str | None
 ) -> None:
     api = WikiAPI()
     api.account, api.csrf = "Editor", "csrf"
@@ -837,8 +855,12 @@ def test_replace_png_does_not_confirm_changed_or_unexpected_stashes(
     api = WikiAPI()
     api.account, api.csrf = "Editor", "csrf"
     name = "Test icon.png"
-    stage: dict = {"result": "Warning", "warnings": {"exists": name}, "filekey": "key.1.png"}
-    reply = {"upload": stage}
+    stage: dict[str, object] = {
+        "result": "Warning",
+        "warnings": {"exists": name},
+        "filekey": "key.1.png",
+    }
+    reply: dict[str, object] = {"upload": stage}
     if reason == "different target":
         stage["warnings"] = {"exists": "Other.png"}
     if reason == "duplicate":

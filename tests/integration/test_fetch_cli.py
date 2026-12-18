@@ -4,12 +4,16 @@ import json
 import os
 import shlex
 import struct
+import sys
+import urllib.request
+from collections.abc import Generator, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol, TypeAlias
 from unittest.mock import Mock
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.cli.contract import (
     build_verify,
@@ -21,19 +25,36 @@ from PyPoE.cli.contract import (
     item_find,
 )
 from PyPoE.cli.frontend import main_cli
+from PyPoE.game import schemas
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.formats.table_paths import TableFile, poe2_tables
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source import fetch
 from PyPoE.game.source import manifest as cache_manifest
-from PyPoE.game.storage.bundle import Index
+from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
+from PyPoE.game.source.manifest import cache_is_valid
+from PyPoE.game.storage.bundle import Index, fnv1a_64
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.settings import default_path
+from PyPoE.tui.runner import run_cli
+from PyPoE.wiki import workflow
 
 from . import bundle as _bundle
-from ._typing import ExporterCli, PoeTables, TableValue, TableWriter
+from ._typing import (
+    ExporterCli,
+    PoeTables,
+    ProcessResult,
+    TableValue,
+    TableWriter,
+    decode_object,
+    decode_objects,
+    object_dict,
+    object_list,
+)
 
 
 class FetchRun(Protocol):
-    def __call__(self, *extra: object, cache: Path = ..., verify: bool = False) -> int: ...
+    def __call__(self, *extra: str, cache: Path = ..., verify: bool = False) -> int: ...
 
 
 FetchFixture: TypeAlias = tuple[FetchRun, Path, list[str], dict[str, bytes]]
@@ -48,23 +69,33 @@ RAW_DAT = struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
 def test_table_discovery_reconciles_new_tables_and_missing_schema_entries(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    index = Mock()
-    index.get_dir_record.return_value.files = ["new.datc64", "known.datc64", "skip.txt"]
+    class FakeDir:
+        files: Sequence[str] = ["new.datc64", "known.datc64", "skip.txt"]
 
-    def get(path):
-        if path not in {"Data/known.datc64", "Data/Balance/new.datc64"}:
-            raise FileNotFoundError
-        return path
+    index = Index()
 
-    index.get_file_record.side_effect = lambda path: get(path.replace("Known", "known"))
+    def get_dir_record(path: str) -> FakeDir:
+        del path
+        return FakeDir()
+
+    def get_file_record(path: str) -> object:
+        normalized = path.replace("Known", "known")
+        if normalized not in {"Data/known.datc64", "Data/Balance/new.datc64"}:
+            raise FileNotFoundError(path)
+        return normalized
+
+    def load_tables(patch: object) -> list[str]:
+        del patch
+        return ["Known.dat", "Old.dat"]
+
+    monkeypatch.setattr(index, "get_dir_record", get_dir_record)
+    monkeypatch.setattr(index, "get_file_record", get_file_record)
     assert list(poe2_tables(index, ["Known.dat", "Old.dat"])) == [
         TableFile("Known.dat", "Data/Known.datc64", True),
         TableFile("new.dat", "Data/Balance/new.datc64", False),
         TableFile("Old.dat", None, True),
     ]
-    monkeypatch.setattr(
-        "PyPoE.game.schemas.load_for_poe2_patch", lambda patch: ["Known.dat", "Old.dat"]
-    )
+    monkeypatch.setattr("PyPoE.game.schemas.load_for_poe2_patch", load_tables)
     assert fetch.all_poe2_tables(index) == ["Data/Balance/new.datc64", "Data/Known.datc64"]
 
 
@@ -87,21 +118,23 @@ def fetch_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FetchFixtu
         name = url.rsplit("/", 1)[-1]
         calls.append(name)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(downloads[name])
+        _ = destination.write_bytes(downloads[name])
 
     monkeypatch.setattr(fetch, "_download_to", download)
 
-    def run(*extra: object, cache: Path = tmp_path, verify: bool = False) -> int:
-        return main_cli(
-            [
-                "build",
-                "verify" if verify else "download",
-                "--patch",
-                "0.0.0",
-                "--cache-dir",
-                str(cache),
-                *extra,
-            ]
+    def run(*extra: str, cache: Path = tmp_path, verify: bool = False) -> int:
+        return int(
+            main_cli(
+                [
+                    "build",
+                    "verify" if verify else "download",
+                    "--patch",
+                    "0.0.0",
+                    "--cache-dir",
+                    str(cache),
+                    *extra,
+                ]
+            )
         )
 
     return run, tmp_path / "0.0.0", calls, downloads
@@ -118,8 +151,15 @@ def test_guide_download_summary_never_prefixes_a_draft(
     # Run a real nested download against the tiny in-memory bundle. Only the
     # name lookup and infobox renderer need more data than this bundle has.
     _, _, calls, _ = fetch_fixture
-    monkeypatch.setattr("PyPoE.cli.commands.data.available_names", lambda *_: {"Crude Bow"})
-    monkeypatch.setattr("PyPoE.cli.commands.export._pages", lambda _: print("{{Item|Crude Bow}}"))
+
+    def available(*_: object) -> set[str]:
+        return {"Crude Bow"}
+
+    def show_pages(_: object) -> None:
+        _ = sys.stdout.write("{{Item|Crude Bow}}\n")
+
+    monkeypatch.setattr("PyPoE.cli.commands.data.available_names", available)
+    monkeypatch.setattr("PyPoE.cli.commands.export._pages", show_pages)
     monkeypatch.setattr("sys.stdin", io.StringIO("2\nyes\n" + answer))
     result = exporter_cli("start", "--patch", "0.0.0")
     assert result.returncode == 0, result.stderr
@@ -141,7 +181,7 @@ def test_fetch_cache_hit_and_refetch(
     assert path.is_file()
     assert FileSystem(str(root)).get_file(TABLE) == RAW_DAT
     manifest = root / "manifest.json"
-    content = json.loads(manifest.read_text())
+    content = decode_object(manifest.read_text())
     assert content["tables"] == {"Data/Balance/ItemClasses.datc64": BUNDLE}
     assert content["files"] == {
         f"Bundles2/{name}": {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
@@ -149,7 +189,7 @@ def test_fetch_cache_hit_and_refetch(
     }
 
     calls.clear()
-    capsys.readouterr()
+    _ = capsys.readouterr()
     for verify in (True, False):
         assert run("--table", "ItemClasses", verify=verify) == 0
         assert capsys.readouterr().out == f"selected tables verified: {root} ('ItemClasses')\n"
@@ -184,7 +224,7 @@ def test_fallback_hit_does_not_certify_an_absent_exact_path(
     run, root, calls, _ = fetch_fixture
     assert run("--table", "ItemClasses") == 0
     calls.clear()
-    capsys.readouterr()
+    _ = capsys.readouterr()
     saved = (root / "manifest.json").read_bytes()
     missing = "Data/Balance/ItemClasses.datc64"
     for extra in ((), ("--table", "ItemClasses")):
@@ -200,8 +240,6 @@ def test_fallback_hit_does_not_certify_an_absent_exact_path(
 def test_a_32_bit_fallback_cannot_satisfy_an_explicit_64_bit_request(
     fetch_fixture: FetchFixture,
 ) -> None:
-    from PyPoE.game.storage.bundle import fnv1a_64
-
     run, _, calls, downloads = fetch_fixture
     downloads["_.index.bin"] = _single_table_index(fnv1a_64(b"data/itemclasses.dat++"))
     assert run("--table", "ItemClasses") == 0
@@ -232,11 +270,11 @@ def test_check_is_read_only_and_repair_replaces_only_the_bad_file(
     if damage == "missing":
         path.unlink()
     elif damage == "short":
-        path.write_bytes(data[:-1])
+        _ = path.write_bytes(data[:-1])
     else:
-        path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+        _ = path.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
 
-    def cache_files():
+    def cache_files() -> dict[Path, bytes]:
         return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
     damaged = cache_files()
@@ -308,16 +346,16 @@ def test_discover_tables_then_check_without_downloading(
 
     assert run() == 0
     assert calls == ["_.index.bin", BUNDLE]
-    content = json.loads((root / "manifest.json").read_text())
+    content = decode_object((root / "manifest.json").read_text())
     assert content["tables"] == {TABLE: BUNDLE}
-    capsys.readouterr()
+    _ = capsys.readouterr()
 
-    index_reads = []
+    index_reads: list[Path] = []
     read_index = fetch.read_index
 
-    def track_index(path, **kwargs):
+    def track_index(path: Path, *, sparse_lookup: bool = False) -> Index:
         index_reads.append(path)
-        return read_index(path, **kwargs)
+        return read_index(path, sparse_lookup=sparse_lookup)
 
     monkeypatch.setattr(fetch, "read_index", track_index)
     calls.clear()
@@ -337,17 +375,21 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(
 ) -> None:
     run, root, calls, downloads = fetch_fixture
     assert run() == 0
-    capsys.readouterr()
+    _ = capsys.readouterr()
     bundle = root / "Bundles2" / BUNDLE
     bundle.unlink()
-    cache_is_valid = fetch.cache_is_valid
-    attempts = []
+    attempts: list[bool] = []
 
-    def finish_bundle_after_check(*args):
-        valid = cache_is_valid(*args)
+    def finish_bundle_after_check(
+        manifest: cache_manifest.CacheManifest | None,
+        cache: Path,
+        tables: Sequence[str] = (),
+        extra_files: Sequence[str] = (),
+    ) -> bool:
+        valid = cache_is_valid(manifest, cache, tables, extra_files)
         attempts.append(valid)
         if not valid:
-            bundle.write_bytes(downloads[BUNDLE])
+            _ = bundle.write_bytes(downloads[BUNDLE])
         return valid
 
     monkeypatch.setattr(fetch, "cache_is_valid", finish_bundle_after_check)
@@ -361,7 +403,7 @@ def test_discovery_check_can_see_a_bundle_completed_during_validation(
 def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path: Path) -> None:
     path = tmp_path / "manifest.json"
     entry = {"size": 20, "sha256": "a" * 64}
-    path.write_text(
+    _ = path.write_text(
         json.dumps(
             {
                 "patch": "0.0.0",
@@ -371,7 +413,7 @@ def test_manifest_keeps_valid_entries_when_others_are_malformed(tmp_path: Path) 
         )
     )
     assert cache_manifest.load_manifest(path) == cache_manifest.CacheManifest(
-        fetch.PatchVersion("0.0.0"),
+        PatchVersion("0.0.0"),
         {"valid": cache_manifest.FileDigest(20, "a" * 64)},
         {"valid": "test.bundle.bin"},
     )
@@ -382,7 +424,7 @@ def test_invalid_patch_is_rejected_before_fetching(
 ) -> None:
     _, _, calls, _ = fetch_fixture
     with pytest.raises(SystemExit) as exc:
-        main_cli(["build", "download", "--patch", "../invalid", "--table", TABLE])
+        _ = main_cli(["build", "download", "--patch", "../invalid", "--table", TABLE])
     assert exc.value.code == 2
     assert calls == []
     assert "Invalid patch version" in capsys.readouterr().err
@@ -400,7 +442,7 @@ def test_fetch_then_export_from_default_cache(
     assert calls == ["_.index.bin", BUNDLE]
     output = tmp_path / "out" / "itemclasses.json"
     assert main_cli(["table", "export", "ItemClasses", "--patch", "0.0.0", "-o", str(output)]) == 0
-    assert json.loads(output.read_text())[0]["filename"] == "ItemClasses.dat"
+    assert decode_objects(output.read_text())[0]["filename"] == "ItemClasses.dat"
     assert main_cli(["build", "verify", "--patch", "0.0.0", "--table", "ItemClasses"]) == 0
     assert calls == ["_.index.bin", BUNDLE]
     assert not (tmp_path / ".PyPoE").exists()
@@ -410,7 +452,7 @@ def test_fetch_then_export_from_default_cache(
 def retry_cache(fetch_fixture: FetchFixture, monkeypatch: pytest.MonkeyPatch) -> FetchFixture:
     # Keep one present and one absent schema name on repeated retries.
     # Discovery and release tests still probe the complete schema.
-    def sample(index, schema):
+    def sample(index: Index, schema: Sequence[str]) -> Iterator[TableFile]:
         return poe2_tables(index, (n for n in schema if n in {"ItemClasses.dat", "Stats.dat"}))
 
     monkeypatch.setattr(fetch, "poe2_tables", sample)
@@ -422,15 +464,16 @@ def partial_table_cache(
     fetch_fixture: FetchFixture, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[Path, list[str]]:
     """The index lists two tables, but only the first bundle was requested."""
-    from PyPoE.game import schemas
-    from PyPoE.game.schemas.fields import Specification
-    from PyPoE.game.storage.bundle import fnv1a_64
-
     run, root, calls, downloads = fetch_fixture
     # Keep one schema table absent from the index, without probing the whole game.
     schema = schemas.load_for_poe2_patch(root.name)
     sample = Specification(2, {k: schema[k] for k in ("ItemClasses.dat", "Stats.dat", "Words.dat")})
-    monkeypatch.setattr(schemas, "load_for_poe2_patch", lambda patch: sample)
+
+    def load_sample(patch: object) -> Specification:
+        del patch
+        return sample
+
+    monkeypatch.setattr(schemas, "load_for_poe2_patch", load_sample)
     downloads[STAT_BUNDLE] = _bundle(RAW_DAT)
     downloads["_.index.bin"] = _bundle(
         struct.pack("<II4sI", 2, 4, b"test", len(RAW_DAT))
@@ -453,17 +496,18 @@ def test_selected_verification_does_not_certify_an_incomplete_build(
 ) -> None:
     root, calls = partial_table_cache
 
-    def unexpected(*args, **kwargs):
+    def unexpected(*args: object, **kwargs: object) -> None:
+        del args, kwargs
         pytest.fail("A read-only check tried to fetch or change files")
 
     for name in ("download", "latest_build", "save_manifest", "atomic_output"):
         monkeypatch.setattr(fetch, name, unexpected)
 
-    def verify(*tables):
+    def verify(*tables: str) -> ProcessResult:
         check = build_verify(game=2, patch=root.name, cache_dir=root.parent, tables=tables)
         return exporter_cli(*check.argv)
 
-    def snapshot():
+    def snapshot() -> dict[Path, tuple[bytes, int]]:
         return {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in root.rglob("*") if p.is_file()}
 
     before = snapshot()
@@ -482,7 +526,7 @@ def test_selected_verification_does_not_certify_an_incomplete_build(
 
     bundle = root / "Bundles2" / BUNDLE
     data = bundle.read_bytes()
-    bundle.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    _ = bundle.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
     damaged = snapshot()
     result = verify("ItemClasses")
     assert result.returncode == 1
@@ -498,9 +542,10 @@ def test_full_verification_counts_only_the_files_checked(
     assert run() == 0
     calls.clear()
     path = root / "manifest.json"
-    manifest = json.loads(path.read_text())
-    manifest["files"]["Bundles2/unused.bundle.bin"] = manifest["files"]["Bundles2/" + BUNDLE]
-    path.write_text(json.dumps(manifest), encoding="utf-8")
+    manifest = decode_object(path.read_text())
+    files = object_dict(manifest["files"])
+    files["Bundles2/unused.bundle.bin"] = files["Bundles2/" + BUNDLE]
+    _ = path.write_text(json.dumps(manifest), encoding="utf-8")
     check = build_verify(game=2, patch=root.name, cache_dir=root.parent)
     result = exporter_cli(*check.argv)
     assert result.returncode == 0
@@ -567,10 +612,12 @@ def local_discovery_source(poe2_tables: PoeTables) -> Path:
             ("ItemDescriptionUncutSkillGem", help_text),
         )
     (root / "Metadata").mkdir()
-    (root / "Metadata" / "Test.it").write_text('version 1\nextends "nothing"\n', encoding="utf-16")
+    _ = (root / "Metadata" / "Test.it").write_text(
+        'version 1\nextends "nothing"\n', encoding="utf-16"
+    )
     index = root / Index.PATH
     index.parent.mkdir()
-    index.write_bytes(_single_table_index(0))  # Other tables resolve from the loose files.
+    _ = index.write_bytes(_single_table_index(0))  # Other tables resolve from the loose files.
     return root
 
 
@@ -582,8 +629,6 @@ async def test_french_labels_and_paths_round_trip_exactly(
     tmp_path: Path,
     space: str,
 ) -> None:
-    from PyPoE.tui.runner import run_cli
-
     _, table = poe2_tables
     item, gem = f"Éclat{space}d'urne", f"E\u0301clat{space}brut"
     _local_names(table, "French/", item, gem)
@@ -605,8 +650,13 @@ async def test_french_labels_and_paths_round_trip_exactly(
     inspected = await run_cli(gem_inspect(gem, data_dir=root, language="French").argv)
     assert inspected.returncode == 0
     assert not inspected.stderr
-    tables = json.loads(inspected.stdout)["source"]["tables"]
-    assert tables["BaseItemTypes.dat64"][0]["fields"]["Name"] == gem
+    inspected_data = decode_object(inspected.stdout)
+    source = object_dict(inspected_data["source"])
+    tables = object_dict(source["tables"])
+    base_rows = object_list(tables["BaseItemTypes.dat64"])
+    first = object_dict(base_rows[0])
+    fields = object_dict(first["fields"])
+    assert fields["Name"] == gem
 
 
 @pytest.mark.parametrize(
@@ -618,6 +668,7 @@ def test_malformed_local_label_never_becomes_a_result_line(
     exporter_cli: ExporterCli,
     control: str,
 ) -> None:
+    del local_discovery_source
     root, table = poe2_tables
     bad = f"Hidden{control}"
     _local_names(table, "French/", "Relique", "Gemme", extra=bad)
@@ -637,6 +688,7 @@ def test_disambiguating_suffixes_cannot_hide_blank_local_names(
     exporter_cli: ExporterCli,
     blank: str,
 ) -> None:
+    del local_discovery_source
     root, table = poe2_tables
     _local_names(table, "French/", blank, blank, extra=blank)
     for find in (item_find, gem_find):
@@ -653,12 +705,10 @@ def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    from PyPoE.support.settings import default_path
-
     root = local_discovery_source
     profile = default_path()
     profile.parent.mkdir()
-    profile.write_bytes(b"[Config\nbroken")
+    _ = profile.write_bytes(b"[Config\nbroken")
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "missing"))
     item = item_find("urne", data_dir=root, language="French")
     gem = gem_find("", data_dir=root, language="french")
@@ -670,10 +720,15 @@ def test_local_lookups_and_inspection_ignore_only_the_ambient_profile(
     assert report.returncode == 0
     assert not report.stderr
     assert exporter_cli(*by_id.argv) == report
-    data = json.loads(report.stdout)
+    data = decode_object(report.stdout)
     assert data["language"] == "French"
     assert data["patch"] == root.name
-    assert data["source"]["tables"]["BaseItemTypes.dat64"][0]["fields"]["Name"] == "Gemme brute"
+    source = object_dict(data["source"])
+    tables = object_dict(source["tables"])
+    base_rows = object_list(tables["BaseItemTypes.dat64"])
+    first = object_dict(base_rows[0])
+    fields = object_dict(first["fields"])
+    assert fields["Name"] == "Gemme brute"
     assert (
         data["bundle_index_sha256"] == hashlib.sha256((root / Index.PATH).read_bytes()).hexdigest()
     )
@@ -706,35 +761,36 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
     gem: str,
     description: str,
 ) -> None:
-    from PyPoE.support.settings import default_path
-    from PyPoE.tui.runner import run_cli
-
     root = local_discovery_source
     profile = default_path()
     profile.parent.mkdir()
-    profile.write_bytes(b"[Config\nbroken")
+    _ = profile.write_bytes(b"[Config\nbroken")
     selected = tmp_path / "chosen.conf"
-    selected.write_text(f"[Config]\nlanguage = {language}\n", encoding="utf-8")
+    _ = selected.write_text(f"[Config]\nlanguage = {language}\n", encoding="utf-8")
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "wrong"))
-    options = {"data_dir": root, "language": language}
 
-    def snapshot():
+    def snapshot() -> dict[Path, tuple[bytes, int] | None]:
         return {
             p: (p.read_bytes(), p.stat().st_mtime_ns) if p.is_file() else None
             for p in tmp_path.rglob("*")
         }
 
-    def unexpected(*args, **kwargs):
+    def unexpected(*args: object, **kwargs: object) -> None:
+        del args, kwargs
         pytest.fail("A local preview requested settings, network, a cache or a workspace")
 
     before = snapshot()
     for name, named, by_id in (
         (
             item,
-            item_export(item, **options),
-            item_export(item_id="Metadata/Items/Test/Urn", **options),
+            item_export(item, data_dir=root, language=language),
+            item_export(item_id="Metadata/Items/Test/Urn", data_dir=root, language=language),
         ),
-        (gem, gem_export(gem, **options), gem_export(gem_id="Metadata/Items/Test/Gem", **options)),
+        (
+            gem,
+            gem_export(gem, data_dir=root, language=language),
+            gem_export(gem_id="Metadata/Items/Test/Gem", data_dir=root, language=language),
+        ),
     ):
         baseline = exporter_cli(
             *named.argv[:2], name, "--offline", "--config", selected, "--data-dir", root
@@ -772,7 +828,7 @@ def test_language_override_does_not_replace_a_selected_profile(
     root = local_discovery_source
     profile = tmp_path / "user.conf"
     saved = f'[Config]\npoe2_data_dir = "{root}"\nlanguage = French\n'
-    profile.write_text(saved, encoding="utf-8")
+    _ = profile.write_text(saved, encoding="utf-8")
     args = ("gem", "find", "--config", profile)
     assert exporter_cli(*args, "--language", "English") == (0, "Uncut Skill Gem\n", "")
     assert exporter_cli(*args, "--data-dir", root) == (0, "Gemme brute\n", "")
@@ -794,7 +850,7 @@ def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index
     assert not unknown.stdout
     assert "--patch" in unknown.stderr
     pinned = gem_inspect("Uncut Skill Gem", data_dir=root, language="English", patch=build)
-    assert json.loads(exporter_cli(*pinned.argv).stdout)["patch"] == build
+    assert decode_object(exporter_cli(*pinned.argv).stdout)["patch"] == build
     (root / Index.PATH).unlink()
     missing = exporter_cli(*pinned.argv)
     assert missing.returncode == 1
@@ -805,8 +861,6 @@ def test_unversioned_names_are_searchable_but_inspection_needs_a_build_and_index
 def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
     poe2_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
-    from PyPoE.game.storage.bundle import fnv1a_64
-
     root, table = poe2_tables
     # The loose base rows are readable, but the shield needs an indexed table.
     table("ItemClasses", "QQ134x", ("Relic", "Relics"), ("TowerShield", "Tower Shields"))
@@ -819,14 +873,16 @@ def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
     )
     index = root / Index.PATH
     index.parent.mkdir()
-    index.write_bytes(_single_table_index(fnv1a_64(b"data/balance/iteminherentskills.datc64++")))
+    _ = index.write_bytes(
+        _single_table_index(fnv1a_64(b"data/balance/iteminherentskills.datc64++"))
+    )
 
     args = ("item", "export", "--data-dir", root, "--quiet")
     good = exporter_cli(*args, "Urn Relic")
     assert good.returncode == 0 and "Metadata/Items/Test/Urn" in good.stdout, good.stderr
 
     output = tmp_path / "items.wiki"
-    output.write_bytes(b"reviewed draft")
+    _ = output.write_bytes(b"reviewed draft")
     result = exporter_cli(*args, "Urn Relic", "Painted Tower Shield", "-o", output)
     assert result.returncode == 1
     assert not result.stdout
@@ -850,10 +906,10 @@ def test_bulk_export_stops_before_publishing_a_partial_table_set(
     if destination == "parquet":
         pytest.importorskip("pyarrow.parquet")
         output.mkdir()
-        (output / "ItemClasses.parquet").write_bytes(b"previous export")
+        _ = (output / "ItemClasses.parquet").write_bytes(b"previous export")
         options = ("--format", "parquet", "--output-dir", candidate)
     elif destination == "json":
-        output.write_bytes(b"previous export")
+        _ = output.write_bytes(b"previous export")
         options = ("-o", candidate)
 
     partial = exporter_cli("table", "export", "--data-dir", root, "--quiet", "--all", *options)
@@ -899,7 +955,7 @@ def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
     named = exporter_cli(*args, "ItemClasses")
     assert named.returncode == 0
     assert not calls
-    assert [row["filename"] for row in json.loads(named.stdout)] == ["ItemClasses.dat"]
+    assert [row["filename"] for row in decode_objects(named.stdout)] == ["ItemClasses.dat"]
 
     partial = exporter_cli(*args, "--all")
     assert partial.returncode == 1
@@ -923,7 +979,7 @@ def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
     assert calls == [STAT_BUNDLE]
     complete = exporter_cli(*args, "--all")
     assert complete.returncode == 0, complete.stderr
-    assert [row["filename"] for row in json.loads(complete.stdout)] == [
+    assert [row["filename"] for row in decode_objects(complete.stdout)] == [
         "ItemClasses.dat",
         "Stats.dat",
     ]
@@ -965,7 +1021,7 @@ def test_full_cache_verifies_nested_stat_descriptions(nested_cache: FetchFixture
     # A loose copy must not mask a missing or outdated indexed file.
     loose = root / STAT_FILE
     loose.parent.mkdir(parents=True)
-    loose.write_bytes(b"stale")
+    _ = loose.write_bytes(b"stale")
     fs = FileSystem(str(root))
     assert fs.get_file(TABLE) == RAW_DAT
     assert fs.get_file(STAT_FILE) == b"translation"
@@ -973,7 +1029,7 @@ def test_full_cache_verifies_nested_stat_descriptions(nested_cache: FetchFixture
     assert run(verify=True) == 0
     (root / "Bundles2" / STAT_BUNDLE).unlink()
     with pytest.raises(OSError, match=r"Bundle .*stats\.bundle\.bin.* is missing"):
-        FileSystem(str(root)).get_file(STAT_FILE)
+        _ = FileSystem(str(root)).get_file(STAT_FILE)
     assert cache_manifest.download_needed(root)
     assert run(verify=True) == 1
     assert calls == []
@@ -987,15 +1043,15 @@ def test_pinned_index_rejects_mislabeled_build_and_changed_index(
 ) -> None:
     run, root, _, _ = fetch_fixture
     assert run() == 0
-    patch = fetch.PatchVersion("0.0.0")
+    patch = PatchVersion("0.0.0")
     assert cache_manifest.pinned_index_sha256(root, patch) == cache_manifest.sha256(
         root / Index.PATH
     )
     with pytest.raises(ValueError, match="Requested build"):
-        cache_manifest.pinned_index_sha256(root, fetch.PatchVersion("0.0.1"))
-    (root / Index.PATH).write_bytes(b"not the pinned index")
+        _ = cache_manifest.pinned_index_sha256(root, PatchVersion("0.0.1"))
+    _ = (root / Index.PATH).write_bytes(b"not the pinned index")
     with pytest.raises(ValueError, match="does not match"):
-        cache_manifest.pinned_index_sha256(root, patch)
+        _ = cache_manifest.pinned_index_sha256(root, patch)
 
 
 @pytest.mark.parametrize("with_manifest", [True, False])
@@ -1010,7 +1066,7 @@ def test_pinned_export_rejects_mixed_archive_and_loose_index(
     calls.clear()
     if not with_manifest:
         (root / "manifest.json").unlink()
-    (root / "Content.ggpk").write_bytes(b"not the verified loose cache")
+    _ = (root / "Content.ggpk").write_bytes(b"not the verified loose cache")
     folder = tmp_path / "catalog"
     draft = bulk_export(
         "data",
@@ -1031,9 +1087,9 @@ def test_pinned_export_rejects_mixed_archive_and_loose_index(
 
 def test_explicit_schema_cannot_override_a_versioned_loose_folder(tmp_path: Path) -> None:
     root = tmp_path / "1.2.3"
-    assert cache_manifest.poe2_build(root) == fetch.PatchVersion("1.2.3")
+    assert cache_manifest.poe2_build(root) == PatchVersion("1.2.3")
     with pytest.raises(ValueError, match=r"Requested build 1.2.4, folder identifies 1.2.3"):
-        cache_manifest.poe2_build(root, fetch.PatchVersion("1.2.4"))
+        _ = cache_manifest.poe2_build(root, PatchVersion("1.2.4"))
 
 
 def test_release_catalog_from_a_real_cache_and_saved_wiki(
@@ -1048,7 +1104,7 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
     from PyPoE.wiki.sites import POE2
 
     saved = tmp_path / "pages.jsonl.gz"
-    saved.write_bytes(
+    _ = saved.write_bytes(
         gzip.compress(
             json.dumps(
                 {
@@ -1061,7 +1117,7 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
             ).encode()
         )
     )
-    (tmp_path / "report.json").write_text(
+    _ = (tmp_path / "report.json").write_text(
         json.dumps(
             {
                 "wiki": POE2.api,
@@ -1094,17 +1150,24 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
         == 0
     )
     [report] = output.glob("0.0.0/*/report.json")
-    tables = json.loads((report.parent / "tables.json").read_text())
-    assert tables["ItemClasses"]["count"] == 0
-    assert tables["ItemClasses"]["status"] == "ready"
-    assert tables["BaseItemTypes"]["status"] == "absent"
+    tables = decode_object((report.parent / "tables.json").read_text())
+    classes = tables["ItemClasses"]
+    assert isinstance(classes, dict)
+    assert classes["count"] == 0
+    assert classes["status"] == "ready"
+    bases = tables["BaseItemTypes"]
+    assert isinstance(bases, dict)
+    assert bases["status"] == "absent"
     [path] = (report.parent / "data").glob("*.lua")
-    plan = [json.loads(row) for row in (report.parent / "plan.jsonl").read_text().splitlines()]
+    plan = [decode_object(row) for row in (report.parent / "plan.jsonl").read_text().splitlines()]
     assert [r["title"] for r in plan][-2:] == [
         "Module:PyPoE/data/" + path.stem,
         "Module:PyPoE/catalog",
     ]
-    assert json.loads(report.read_text())["sources"]["data"]["tables"] == 1
+    report_data = decode_object(report.read_text())
+    report_sources = object_dict(report_data["sources"])
+    report_data_source = object_dict(report_sources["data"])
+    assert report_data_source["tables"] == 1
     assert calls == []
     draft = bulk_export(
         "data",
@@ -1122,9 +1185,10 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
     (root / "Bundles2" / BUNDLE).unlink()
     args = (*draft.argv[:-1], str(tmp_path / "incomplete"))
     assert main_cli(args) == 1
-    incomplete = json.loads((tmp_path / "incomplete" / "tables.json").read_bytes())
-    assert incomplete["ItemClasses"]["status"] == "error"
-    assert "missing" in incomplete["ItemClasses"]["reason"]
+    incomplete = decode_object((tmp_path / "incomplete" / "tables.json").read_bytes())
+    incomplete_classes = object_dict(incomplete["ItemClasses"])
+    assert incomplete_classes["status"] == "error"
+    assert "missing" in str(incomplete_classes["reason"])
     assert calls == []
 
 
@@ -1135,18 +1199,19 @@ def test_interrupted_download_resumes_only_verified_files(
     run, root, calls, _ = nested_cache
     download = fetch._download_to
 
-    def stop_after_first(url, destination):
+    def stop_after_first(url: str, destination: Path) -> None:
         if url.endswith("/" + BUNDLE):
             if interrupt:
                 raise KeyboardInterrupt
-            destination.write_bytes(_bundle(b"short"))
+            _ = destination.write_bytes(_bundle(b"short"))
         else:
             download(url, destination)
 
     monkeypatch.setattr(fetch, "_download_to", stop_after_first)
     assert run() == (130 if interrupt else 1)
-    manifest = json.loads((root / "manifest.json").read_text())
-    assert set(manifest["files"]) == {Index.PATH, "Bundles2/" + STAT_BUNDLE}
+    manifest = decode_object((root / "manifest.json").read_text())
+    files = object_dict(manifest["files"])
+    assert set(files) == {Index.PATH, "Bundles2/" + STAT_BUNDLE}
     assert cache_manifest.download_needed(root)
     assert not manifest["tables"]
     assert not (root / "Bundles2" / BUNDLE).exists()
@@ -1176,10 +1241,10 @@ def test_failed_force_keeps_the_last_verified_file(retry_cache: FetchFixture, da
 
 def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path: Path) -> None:
     path = tmp_path / "manifest.json"
-    build = fetch.PatchVersion("1.2.3")
+    build = PatchVersion("1.2.3")
     first = cache_manifest.FileDigest(12, "0" * 64)
     second = cache_manifest.FileDigest(14, "1" * 64)
-    cache_manifest.save_manifest(
+    _ = cache_manifest.save_manifest(
         path, cache_manifest.CacheManifest(build, {Index.PATH: first}, {"a": BUNDLE})
     )
     new = cache_manifest.CacheManifest(build, {Index.PATH: second}, {"b": BUNDLE})
@@ -1192,7 +1257,7 @@ def test_manifest_drops_stale_tables_for_a_replaced_index(tmp_path: Path) -> Non
 )
 def test_bundle_filenames_must_stay_inside_the_cache(name: str) -> None:
     with pytest.raises(ValueError, match="Invalid bundle path"):
-        cache_manifest.bundle_path(name)
+        _ = cache_manifest.bundle_path(name)
 
 
 def test_fetch_uses_one_atomic_layer_for_each_cache_file(
@@ -1201,16 +1266,16 @@ def test_fetch_uses_one_atomic_layer_for_each_cache_file(
     index = _single_table_index(0xA6871C8FFA4A0449)
     downloads = {"_.index.bin": index, BUNDLE: _bundle(RAW_DAT)}
 
-    def urlopen(url, timeout):
+    def urlopen(url: str, timeout: int) -> io.BytesIO:
         assert timeout == 120
         return io.BytesIO(downloads[url.rsplit("/", 1)[-1]])
 
-    monkeypatch.setattr(fetch.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     original = fetch.atomic_output
-    targets = []
+    targets: list[Path] = []
 
     @contextmanager
-    def counted(target):
+    def counted(target: Path) -> Generator[Path]:
         targets.append(target)
         with original(target) as temporary:
             yield temporary
@@ -1237,24 +1302,31 @@ def test_download_failure_leaves_no_partial_file_and_wraps_errors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class ShortResponse:
-        length = 10
+        length: int | None = 10
+        sent: bool
 
-        def __init__(self):
+        def __init__(self) -> None:
             self.sent = False
 
-        def __enter__(self):
+        def __enter__(self) -> "ShortResponse":
             return self
 
-        def __exit__(self, *exc):
+        def __exit__(self, *exc: object) -> bool:
+            del exc
             return False
 
-        def read(self, size):
+        def read(self, size: int) -> bytes:
+            del size
             if self.sent:
                 return b""
             self.sent = True
             return b"short"
 
-    monkeypatch.setattr(fetch.urllib.request, "urlopen", lambda *args, **kwargs: ShortResponse())
+    def short_urlopen(*args: object, **kwargs: object) -> ShortResponse:
+        del args, kwargs
+        return ShortResponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", short_urlopen)
     destination = tmp_path / "short.bundle.bin"
     with pytest.raises(RuntimeError, match="Incomplete download"):
         fetch.download("https://example.org/Bundles2/short.bundle.bin", destination)
@@ -1262,13 +1334,20 @@ def test_download_failure_leaves_no_partial_file_and_wraps_errors(
     assert not list(tmp_path.glob("*.part"))
 
     class ResetResponse(ShortResponse):
-        length = None
+        length: int | None = None
 
-        def read(self, size):
-            raise ConnectionResetError("connection reset")
+        @override
+        def read(self, size: int) -> bytes:
+            del size
+            msg = "connection reset"
+            raise ConnectionResetError(msg)
 
-    monkeypatch.setattr(fetch.urllib.request, "urlopen", lambda *args, **kwargs: ResetResponse())
-    destination.write_bytes(b"old complete file")
+    def reset_urlopen(*args: object, **kwargs: object) -> ResetResponse:
+        del args, kwargs
+        return ResetResponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", reset_urlopen)
+    _ = destination.write_bytes(b"old complete file")
     with pytest.raises(RuntimeError, match=r"Could not download .*connection reset"):
         fetch.download("https://example.org/Bundles2/short.bundle.bin", destination)
     assert destination.read_bytes() == b"old complete file"
@@ -1281,19 +1360,19 @@ def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_ent
     cache = tmp_path / "0.0.0"
     index = cache / Index.PATH
     index.parent.mkdir(parents=True)
-    index.write_bytes(b"index")
+    _ = index.write_bytes(b"index")
     other = cache / "Bundles2" / "other.bundle.bin"
-    other.write_bytes(b"other")
+    _ = other.write_bytes(b"other")
     files = {
         Index.PATH: cache_manifest.FileDigest.from_file(index),
         "Bundles2/other.bundle.bin": cache_manifest.FileDigest.from_file(other),
     }
     manifest_path = cache / "manifest.json"
 
-    cache_manifest.save_manifest(
+    _ = cache_manifest.save_manifest(
         manifest_path,
         cache_manifest.CacheManifest(
-            fetch.PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "missing.bundle.bin"}
+            PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "missing.bundle.bin"}
         ),
     )
     assert cache_manifest.download_needed(cache)
@@ -1301,19 +1380,19 @@ def test_download_needed_checks_table_bundles_and_rejects_malformed_manifest_ent
     save = cache_manifest.save_manifest(
         manifest_path,
         cache_manifest.CacheManifest(
-            fetch.PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "other.bundle.bin"}
+            PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "other.bundle.bin"}
         ),
     )
     assert not cache_manifest.download_needed(cache)
 
     malformed = cache_manifest.CacheManifest(
-        fetch.PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "../bad.bundle.bin"}
+        PatchVersion("0.0.0"), files, {"Data/ItemClasses.datc64": "../bad.bundle.bin"}
     )
     assert not cache_manifest.cache_is_valid(malformed, cache, ["Data/ItemClasses.datc64"])
-    cache_manifest.save_manifest(
+    _ = cache_manifest.save_manifest(
         manifest_path,
         cache_manifest.CacheManifest(
-            fetch.PatchVersion("0.0.0"),
+            PatchVersion("0.0.0"),
             {**save.files, "../escape": files[Index.PATH]},
             save.tables,
         ),
@@ -1326,11 +1405,12 @@ def test_download_supports_indexed_names_with_spaces(
 ) -> None:
     from io import BytesIO
 
-    def read(url, timeout):
+    def read(url: str, timeout: int) -> BytesIO:
+        del timeout
         assert url == "https://example.org/Bundles2/folders/traditional%20chinese.bundle.bin"
         return BytesIO(b"payload")
 
-    monkeypatch.setattr(fetch.urllib.request, "urlopen", read)
+    monkeypatch.setattr(urllib.request, "urlopen", read)
     name = cache_manifest.bundle_path("folders/traditional chinese.bundle.bin")
     fetch.download(f"https://example.org/Bundles2/{name}", tmp_path / name)
     assert (tmp_path / name).read_bytes() == b"payload"
@@ -1339,11 +1419,16 @@ def test_download_supports_indexed_names_with_spaces(
 def test_latest_failure_does_not_fetch_a_pinned_build(
     exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def offline(*args, **kwargs):
-        raise OSError("offline")
+    def offline(*args: object, **kwargs: object) -> None:
+        del args, kwargs
+        msg = "offline"
+        raise OSError(msg)
 
-    monkeypatch.setattr(fetch.urllib.request, "urlopen", offline)
-    monkeypatch.setattr(fetch, "fetch", lambda *_: pytest.fail("fallback download"))
+    def fail_fetch(*_: object) -> None:
+        pytest.fail("fallback download")
+
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
+    monkeypatch.setattr(fetch, "fetch", fail_fetch)
     result = exporter_cli("build", "download", "--latest")
     assert result.returncode == 1
     assert "offline" in result.stderr
@@ -1353,11 +1438,12 @@ def test_latest_failure_does_not_fetch_a_pinned_build(
 def test_preview_only_verifies_local_game_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.game.source.builds import DEFAULT_BUILD
-    from PyPoE.wiki.workflow import _cached_patch
-
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(fetch, "_download_to", lambda *_: pytest.fail("unexpected download"))
+
+    def fail_download(*_: object) -> None:
+        pytest.fail("unexpected download")
+
+    monkeypatch.setattr(fetch, "_download_to", fail_download)
     with pytest.raises(ValueError, match="could not be verified"):
-        _cached_patch(DEFAULT_BUILD)
+        _ = workflow._cached_patch(DEFAULT_BUILD)
     assert not list(tmp_path.iterdir())

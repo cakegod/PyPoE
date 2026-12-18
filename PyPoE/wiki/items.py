@@ -6,16 +6,19 @@ import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import cached_property, partial
-from typing import Literal, Protocol, TypeAlias
+from typing import ClassVar, Literal, Protocol, TypeAlias, TypeGuard
 
 from PIL.Image import Image as PILImage
+from typing_extensions import override
 
 from PyPoE.export.context import wiki_reader
 from PyPoE.export.draft import ItemHelp
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
+from PyPoE.game.constants.poe1 import GEM_STYLES as POE1_GEM_STYLES
+from PyPoE.game.constants.poe2 import GEM_STYLES as POE2_GEM_STYLES
 from PyPoE.game.formats.common import ParserError
-from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from PyPoE.game.formats.identity import GameId, Language
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.storage.filesystem import MissingBundleError
@@ -46,6 +49,76 @@ class Component(Protocol):
 ComponentFactory: TypeAlias = Callable[..., Component]
 
 
+def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _is_object_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _is_object_sequence(value: object) -> TypeGuard[Sequence[object]]:
+    return isinstance(value, (list, tuple))
+
+
+def _row_value(row: object, key: str) -> object:
+    if isinstance(row, DatRecord):
+        return row.get(key)
+    if isinstance(row, IndexResult):
+        if len(row) != 1:
+            return None
+        return _row_value(row.only(), key)
+    if _is_mapping(row):
+        return row.get(key)
+    return None
+
+
+def _row_text(row: object, key: str) -> str:
+    value = _row_value(row, key)
+    return value if isinstance(value, str) else ""
+
+
+def _row_record(value: object) -> DatRecord | Mapping[str, object] | None:
+    if isinstance(value, DatRecord) or _is_mapping(value):
+        return value
+    if isinstance(value, IndexResult) and len(value) == 1:
+        return value.only()
+    return None
+
+
+def _row_records(value: object) -> list[object]:
+    if isinstance(value, DatRecord) or _is_mapping(value):
+        return [value]
+    if isinstance(value, IndexResult):
+        return list(value)
+    if _is_object_list(value):
+        return list(value)
+    return []
+
+
+def _row_strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if _is_mapping(value):
+        return list(value)
+    if _is_object_sequence(value):
+        return [item for item in value if isinstance(item, str)]
+    return []
+
+
+def _row_id(row: object) -> int:
+    if isinstance(row, DatRecord):
+        return row.rowid
+    value = _row_value(row, "rowid")
+    return value if type(value) is int else 0
+
+
+def _index_lookup(index: IndexMap, key: object) -> IndexResult | None:
+    if isinstance(key, (int, float, str, bool, bytes, DatRecord, IndexResult)) or key is None:
+        return index.get(key)
+    return None
+
+
 def _component(
     table: str,
     *columns: Column,
@@ -67,7 +140,7 @@ def _component(
         origin = item if linked is None else linked
         lookup = origin[source] if source else origin.rowid
         try:
-            matches = parser._index_for(table, key).get(lookup)
+            matches = _index_lookup(parser.index_for(table, key), lookup)
         except (FileNotFoundError, KeyError):
             if not single or missing != "warn":
                 raise
@@ -77,19 +150,23 @@ def _component(
                 if parser.page_issues is not None:
                     parser.page_issues.append(f"No matching {table} record")
                 if parser.page_issues is None or not single:
-                    warnings.warn(f'Missing {table} info for "{item["Name"]}"')
+                    warnings.warn(
+                        f'Missing {table} info for "{_row_text(item, "Name")}"', stacklevel=2
+                    )
             return missing != "skip"
 
-        if single and not isinstance(matches, DatRecord):
+        matched: DatRecord | IndexResult
+        if single:
             if len(matches) != 1:
                 msg = f"Multiple {table} matches found for {game_id(item)}"
                 raise ValueError(msg)
-            matches = matches[0]
+            matched = matches[0]
+        else:
+            matched = matches
         if columns:
-            row = matches if isinstance(matches, (DatRecord, IndexResult)) else matches[0]
-            accept = parser._accept_item_value if parser.page_issues is not None else None
-            fields.update(project(row, columns, accept=accept))
-        return extra is None or extra(parser, fields, item, matches) is not False
+            accept = parser.accept_item_value if parser.page_issues is not None else None
+            fields.update(project(matched, columns, accept=accept))
+        return extra is None or extra(parser, fields, item, matched) is not False
 
     return apply
 
@@ -133,28 +210,37 @@ def equipment(
 class ItemBuilder(TableSelection, WikiParser):
     """One path from native rows to item and gem drafts for both games."""
 
-    _strict_items = True
+    _strict_items: ClassVar[bool] = True
     _description: Callable[[str], str] = staticmethod(str)
-    _gem_classes: Collection[str]
-    _PLACEHOLDER_IMAGES: Collection[str] = ()
-    _cls_map: Mapping[str, Sequence[Callable]]
+    _gem_classes: ClassVar[Collection[str]] = ()
+    _PLACEHOLDER_IMAGES: ClassVar[Collection[str]] = ()
+    _cls_map: ClassVar[Mapping[str, Sequence[Component]]] = {}
     _draft_names: Mapping[str, str] = {}
     _compact_gem: Callable[[Fields], Fields] | None = None
 
     def _get_icon_process(
-        self, fields: Fields, item: Row, /
+        self, _fields: Fields, _item: Row, /
     ) -> Callable[[PILImage], PILImage] | None:
         raise NotImplementedError
 
-    _rules: Mapping[str, ItemRule]
+    _rules: ClassVar[Mapping[str, ItemRule]] = {}
 
-    num_processed: int
-    page_issues: list[str] | None
-    _item_help: ItemHelp
-    _source_numbers: dict[str, int]
-    table_name = "BaseItemTypes.dat64"
+    num_processed: int = 0
+    _parsed_args: BuilderOptions | None
+    page_issues: list[str] | None = None
+    _item_help: ItemHelp = ItemHelp()
+    _source_numbers: dict[str, int] = {}
+    table_name: ClassVar[str] = "BaseItemTypes.dat64"
 
-    def _in_skip_list(self, item: Row) -> bool:
+    def index_for(self, table_name: str, column: str) -> IndexMap:
+        """Return a table index for component joins."""
+        return self._index_for(table_name, column)
+
+    def accept_item_value(self, key: str, value: object) -> bool:
+        """Accept a projected value while tracking zero and missing fields."""
+        return self._accept_item_value(key, value)
+
+    def _in_skip_list(self, _item: Row) -> bool:
         raise NotImplementedError
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
@@ -162,6 +248,7 @@ class ItemBuilder(TableSelection, WikiParser):
         table.ensure_index("Name")
         return [item for item in table.index["Name"].get(name, ()) if not self._in_skip_list(item)]
 
+    @override
     def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
         rows = self.rr[self.table_name]
         if parsed_args.re_name:
@@ -197,13 +284,15 @@ class ItemBuilder(TableSelection, WikiParser):
     def _print_item_rowid(self, export_row_count: int, base_item_type: Row) -> None:
         print_granularity = 1 if export_row_count <= 100 else 500
         if self.num_processed % print_granularity == 0:
-            console(f"Processing item with rowid {base_item_type.rowid}: {base_item_type['Name']}")
+            console(
+                f"Processing item with rowid {base_item_type.rowid}: {_row_text(base_item_type, 'Name')}"
+            )
         self.num_processed += 1
 
     def _begin_item(self) -> None:
         self.page_issues = []
         self._item_help = ItemHelp()
-        self._source_numbers: dict[str, int] = {}
+        self._source_numbers = {}
 
     def _cleared(self, fields: Mapping[str, object]) -> frozenset[str]:
         return frozenset(
@@ -236,9 +325,11 @@ class ItemBuilder(TableSelection, WikiParser):
     def _disambiguate(
         self, kind: str, fields: Fields, item: Row, reader: RelationalReader
     ) -> str | None:
+        _ = kind, fields, item, reader
         raise NotImplementedError
 
     def _item_rule(self, item: Row, language: str) -> ItemRule:
+        _ = language
         return self._rules.get(game_id(item), DEFAULT)
 
     def _process_name_conflicts(
@@ -250,8 +341,7 @@ class ItemBuilder(TableSelection, WikiParser):
         title = rule if language == "English" else DEFAULT
         name = infobox.get("name")
         if not isinstance(name, str):
-            raw_name = item["Name"]
-            name = raw_name if isinstance(raw_name, str) else str(raw_name)
+            name = _row_text(item, "Name")
         if title.page:
             name = infobox["inventory_icon"] = title.page
         if title.name:
@@ -286,15 +376,14 @@ class ItemBuilder(TableSelection, WikiParser):
         """Set the wiki art fields and return the inventory icon's file stem."""
         if self.lang != "English" and parsed_args.english_file_link:
             # Looking up an English image must not change the localized name or page.
-            english = {}
+            english: Fields = {}
             if "base_item_id" in infobox and (icon := infobox.get("inventory_icon")):
                 english["name"] = icon
             title = self._process_name_conflicts(english, item, "English")
             key = "card_art" if class_id == "DivinationCard" else "inventory_icon"
+            english_item = self.english_reader[self.table_name][item.rowid]
             infobox[key] = (
-                english.get("inventory_icon")
-                or title
-                or self.english_reader[self.table_name][item.rowid]["Name"]
+                _row_text(english, "inventory_icon") or title or _row_text(english_item, "Name")
             )
 
         raw_icon = infobox.get("inventory_icon")
@@ -313,9 +402,10 @@ class ItemBuilder(TableSelection, WikiParser):
         strict: bool = True,
     ) -> list[Fields]:
         """Components can enrich one item, omit it or expand it into several variants."""
-        variants = [fields]
+        variants: list[Fields] = [fields]
+        item_name = _row_text(item, "Name")
         for component in components:
-            expanded = []
+            expanded: list[Fields] = []
             for variant in variants:
                 try:
                     result = component(self, variant, item)
@@ -324,20 +414,22 @@ class ItemBuilder(TableSelection, WikiParser):
                         raise
                     # A missing bundle is an incomplete source, not a bad item row.
                     if isinstance(exc, MissingBundleError):
-                        msg = f'Cannot export "{item["Name"]}": {exc}'
+                        msg = f'Cannot export "{item_name}": {exc}'
                         raise MissingBundleError(msg) from exc
-                    console(
-                        f'ITEM_ERROR name="{item["Name"]}" id="{game_id(item)}" class="{game_id(item[self.schema.item_class])}": '
-                        f"{type(exc).__name__}: {exc}",
-                        msg=Msg.error,
+                    class_id = game_id(item[self.schema.item_class])
+                    message = (
+                        f'ITEM_ERROR name="{item_name}" id="{game_id(item)}" '
+                        f'class="{class_id}": {type(exc).__name__}: {exc}'
                     )
+                    console(message, msg=Msg.error)
                     result = False
                 if result is False:
-                    console(
-                        f'Required extra info for item "{item["Name"]}" with class ID '
-                        f'"{game_id(item[self.schema.item_class])}" not found. Skipping.',
-                        msg=Msg.warning,
+                    class_id = game_id(item[self.schema.item_class])
+                    message = (
+                        f'Required extra info for item "{item_name}" with class ID '
+                        f'"{class_id}" not found. Skipping.'
                     )
+                    console(message, msg=Msg.warning)
                     continue
                 if result is True:
                     expanded.append(variant)
@@ -366,11 +458,19 @@ class ItemBuilder(TableSelection, WikiParser):
             self.page_issues.append(f"Incomplete item definition {name}.it: {exc}")
             return None
 
-    _IGNORE_DROP_LEVEL_CLASSES: tuple[str, ...]
-    _keywords: Callable[[str], str]
+    _IGNORE_DROP_LEVEL_CLASSES: ClassVar[tuple[str, ...]] = ()
+    _keywords: Callable[[str], str] = staticmethod(str)
 
     def _flavour_text(self, text: str) -> str:
+        _ = text
         raise NotImplementedError
+
+    def _client_text(self, key: object) -> str:
+        if not isinstance(key, str):
+            return ""
+        entry = self.rr["ClientStrings.dat64"].index["Id"].get(key)
+        record = _row_record(entry)
+        return _row_text(record, "Text")
 
     def _process_base_item_type(self, item: Row, fields: Fields) -> ITFile | None:
         schema = self.schema
@@ -378,39 +478,42 @@ class ItemBuilder(TableSelection, WikiParser):
         kind = game_id(item[schema.item_class])
         fields.update(
             rarity_id="normal",
-            name=item["Name"],
+            name=_row_text(item, "Name"),
             class_id=kind,
             size_x=item["Width"],
             size_y=item["Height"],
         )
-        if flavour := item[schema.flavour]:
-            fields["flavour_text"] = self._flavour_text(flavour["Text"])
+        flavour = _row_record(item[schema.flavour])
+        if flavour is not None:
+            fields["flavour_text"] = self._flavour_text(_row_text(flavour, "Text"))
         if kind not in self._IGNORE_DROP_LEVEL_CLASSES:
             fields["drop_level"] = item["DropLevel"]
 
-        base = self._definition(item["InheritsFrom"], inherited=True)
+        base = self._definition(_row_text(item, "InheritsFrom"), inherited=True)
         definition = self._definition(metadata, inherited=False)
         if definition is None:
             definition = base
         elif base is not None:
             definition.merge(base)
 
-        sections = definition or {}
-        mods = sections.get("Mods", {})
-        if "enable_rarity" in mods:
-            fields["drop_rarities_ids"] = ", ".join(mods["enable_rarity"])
-        info = sections.get("Base", {})
-        tags = [game_id(tag) for tag in item["TagsKeys"]]
-        fields["tags"] = ", ".join([*tags, *info.get("tag", ())])
+        sections: Mapping[str, object] = definition if definition is not None else {}
+        mods = sections.get("Mods")
+        if _is_mapping(mods) and "enable_rarity" in mods:
+            fields["drop_rarities_ids"] = ", ".join(_row_strings(mods["enable_rarity"]))
+        info = sections.get("Base")
+        base_info: Mapping[str, object] = info if _is_mapping(info) else {}
+        tags = [game_id(tag) for tag in _row_records(_row_value(item, "TagsKeys"))]
+        fields["tags"] = ", ".join([*tags, *_row_strings(base_info.get("tag"))])
         fields["metadata_id"] = metadata
-        if description := sections.get("Stack", {}).get("function_text"):
-            text = self.rr["ClientStrings.dat64"].index["Id"][description]["Text"]
-            fields["description"] = self._description(text)
-        if help_text := info.get("description_text"):
-            text = self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"]
+        stack = sections.get("Stack")
+        stack_info: Mapping[str, object] = stack if _is_mapping(stack) else {}
+        if description := stack_info.get("function_text"):
+            fields["description"] = self._description(self._client_text(description))
+        if help_text := base_info.get("description_text"):
+            text = self._client_text(help_text)
             fields["help_text"] = self._keywords("<br>".join(text.splitlines()))
 
-        for i, mod in enumerate(item[schema.implicits], 1):
+        for i, mod in enumerate(_row_records(_row_value(item, schema.implicits)), 1):
             fields[f"implicit{i}"] = game_id(mod)
         return definition
 
@@ -423,8 +526,8 @@ class ItemBuilder(TableSelection, WikiParser):
             msg = f"Multiple SkillGems rows for {game_id(item)}"
             raise ValueError(msg)
 
-        variants = []
-        style = self._constants.GEM_STYLES.DEFAULT
+        variants: list[Fields] = []
+        style = POE2_GEM_STYLES.DEFAULT if self.game == 2 else POE1_GEM_STYLES.DEFAULT
         for gem, effect in item_fields.gem_effects(gems, style, strict=self._strict_items):
             variant = fields.copy()
             if gem["IsVaalVariant"]:
@@ -432,24 +535,30 @@ class ItemBuilder(TableSelection, WikiParser):
             if vaal := gem["VaalVariant_" + key]:
                 variant["vaal_variant_id"] = game_id(vaal)
             if self._gem_effect(variant, item, gem, effect):
-                if effect["Name"] and self.lang != "English" and self.parsed_args.english_file_link:
-                    variant["inventory_icon"] = self.english_reader["GemEffects.dat64"][
-                        effect.rowid
-                    ]["Name"]
+                effect_name = _row_value(effect, "Name")
+                if effect_name and self.lang != "English" and self.parsed_args.english_file_link:
+                    effect_row = self.english_reader["GemEffects.dat64"][_row_id(effect)]
+                    variant["inventory_icon"] = _row_text(effect_row, "Name")
                 variants.append(variant)
         return variants
 
-    def _gem_effect(self, fields: Fields, item: Row, gem: DatRecord, effect: DatRecord, /) -> bool:
+    def _gem_effect(
+        self, fields: Fields, item: Row, gem: DatRecord, effect: DatRecord | Mapping[str, object], /
+    ) -> bool:
+        _ = fields, item, gem, effect
         raise NotImplementedError
 
     def _visible(self, items: Sequence[Row], options: BuilderOptions) -> Sequence[Row]:
+        _ = items, options
         raise NotImplementedError
 
     def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:
+        _ = definition
         return self._cls_map.get(kind, ())
 
+    @override
     def export(self, options: BuilderOptions, items: Sequence[Row], /) -> ExporterResult:
-        self.parsed_args = options
+        self._parsed_args = options
         rows = list(self._visible(items, options))
         pages = ExporterResult()
         if not rows:
@@ -458,7 +567,7 @@ class ItemBuilder(TableSelection, WikiParser):
         self.num_processed = 0
         inventory = options.item_scope == "gems"
         for item in rows:
-            name = item["Name"]
+            name = _row_text(item, "Name")
             kind = game_id(item[self.schema.item_class])
             gem = kind in self._gem_classes
             if self._compact_gem and gem and options.format != "template":
@@ -475,7 +584,7 @@ class ItemBuilder(TableSelection, WikiParser):
                 self._print_item_rowid(len(rows), item)
 
             self._begin_item()
-            fields = {}
+            fields: Fields = {}
             try:
                 definition = self._process_base_item_type(item, fields)
             except MissingBundleError as exc:
@@ -505,23 +614,30 @@ class ItemBuilder(TableSelection, WikiParser):
         reason: str,
     ) -> None:
         options = self.parsed_args
-        inventory = self._compact_gem and options.item_scope == "gems"
-        page = (
-            fields["name"] if inventory else self._process_name_conflicts(fields, item, self.lang)
+        item_name = _row_text(item, "Name")
+        inventory = bool(self._compact_gem) and options.item_scope == "gems"
+        page_value = (
+            _row_text(fields, "name")
+            if inventory
+            else self._process_name_conflicts(fields, item, self.lang)
         )
+        page = page_value if isinstance(page_value, str) else None
         # Picker labels distinguish local files, never automatic wiki targets.
         label = page
         if not label and options.item_scope == "items":
             label = self._draft_names.get(game_id(item))
         if not label:
-            pages.skipped.append((item["Name"], f"No unambiguous draft name for {game_id(item)}"))
+            pages.skipped.append((item_name, f"No unambiguous draft name for {game_id(item)}"))
             return
         icon = self._inventory_icon_name(fields, item, kind, label, options)
         dds = None
         if options.store_images or self._PLACEHOLDER_IMAGES:
-            dds = item[self.schema.visual]["DDSFile"]
+            visual = _row_record(item[self.schema.visual])
+            dds = _row_text(visual, "DDSFile")
             if dds in self._PLACEHOLDER_IMAGES:
-                warnings.warn(f'Item "{item["Name"]}" has placeholder icon art. Skipping.')
+                warnings.warn(
+                    f'Item "{item_name}" has placeholder icon art. Skipping.', stacklevel=2
+                )
                 return
         rendered = self._compact_gem(fields) if gem and self._compact_gem else fields
         Record(
@@ -536,7 +652,7 @@ class ItemBuilder(TableSelection, WikiParser):
         ).emit(pages, self.schema, options)
         if options.store_images:
             if not dds:
-                warnings.warn(f'Missing 2d art inventory icon for item "{item["Name"]}"')
+                warnings.warn(f'Missing 2d art inventory icon for item "{item_name}"', stacklevel=2)
                 return
             self._write_dds(
                 data=self.file_system.get_file(dds),

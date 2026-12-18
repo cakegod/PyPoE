@@ -2,10 +2,10 @@
 
 import os
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
-from typing import TypeAlias, cast
+from typing import Literal, TypeAlias, TypedDict, cast
 
 import pytest
 
@@ -66,13 +66,17 @@ def ts(dbase: translations.TranslationFile) -> translations.TranslationString:
     return tl.strings[0]
 
 
+class TranslationKwargs(TypedDict, total=False):
+    use_placeholder: bool | Callable[[int], str]
+
+
 FunctionalityCase: TypeAlias = tuple[
     list[str],
-    list[object],
+    list[translations.StatInput],
     list[str],
     str,
-    dict[str, object],
-    dict[str, object] | None,
+    TranslationKwargs,
+    TranslationKwargs | None,
 ]
 
 
@@ -195,7 +199,7 @@ class TestTranslationResults:
                 "tag_size1_uq1_no1",
             ],
             [
-                (0, 30),
+                translations.StatRange(0, 30),
             ],
             ["tag_size1_uq1_v1: (0-30)"],
             "Zero stat value as range minimum",
@@ -207,7 +211,7 @@ class TestTranslationResults:
                 "tag_size1_uq1_no1",
             ],
             [
-                (-30, 0),
+                translations.StatRange(-30, 0),
             ],
             ["tag_size1_uq1_v1: (-30-0)"],
             "Zero stat value as range maximum",
@@ -219,7 +223,7 @@ class TestTranslationResults:
                 "tag_size1_uq1_no1",
             ],
             [
-                (-40, -30),
+                translations.StatRange(-40, -30),
             ],
             ["tag_size1_uq1_v1: -(40-30)"],
             "Test double negative range fixup",
@@ -428,8 +432,8 @@ class TestTranslationResults:
         values: list[translations.StatInput],
         result: list[str],
         message: str,
-        kwargs: dict[str, object],
-        rkwargs: dict[str, object] | None,
+        kwargs: TranslationKwargs,
+        rkwargs: TranslationKwargs | None,
     ) -> None:
         del rkwargs
         assert tf.get_translation(tags, values, **kwargs).lines == result, (
@@ -468,8 +472,8 @@ class TestTranslationResults:
         values: list[translations.StatInput],
         result: list[str],
         message: str,
-        kwargs: dict[str, object],
-        rkwargs: dict[str, object] | None,
+        kwargs: TranslationKwargs,
+        rkwargs: TranslationKwargs | None,
     ) -> None:
         self.functionality(dbase, tags, values, result, message, kwargs, rkwargs)
 
@@ -492,7 +496,9 @@ class TestTranslationResults:
             mods = rr["Mods.dat"]
             mods.ensure_index("Id")
             drop = mods.index["Id"]["DarkshrineDrop5RareBows"]
-            index = drop["Stat2Min"]
+            stat_min = drop["Stat2Min"]
+            assert isinstance(stat_min, int)
+            index = stat_min
             assert index == drop["Stat2Max"] != row.rowid
         assert tf_data.get_translation(
             ["test_quantifier_mod_value_to_item_class"], [index]
@@ -509,11 +515,11 @@ class TestTranslationResults:
         tags = [
             "test_quantifier_tempest_mod_text",
         ]
-        values = [
-            row.rowid,
+        values: list[translations.StatInput] = [
+            int(row.rowid),
         ]
         result = [
-            "Mod: %s" % row["Name"],
+            f"Mod: {row['Name']}",
         ]
 
         assert tf_data.get_translation(tags, values).lines == result, "normal failed"
@@ -535,14 +541,15 @@ class TestTranslationResults:
         tags = [
             "test_quantifier_reminderstring",
         ]
-        values = [
+        values: list[translations.StatInput] = [
             1,
         ]
         result = OrderedDict((("reminderstring", row["Text"]),))
 
         tr = tf_data.get_translation(tags, values)
-
-        assert tr.matches[0].output.extra_strings == result
+        output = tr.matches[0].output
+        assert output is not None
+        assert output.extra_strings == result
 
 
 class TestTranslation:
@@ -797,7 +804,7 @@ def test_fixed_and_optional_quantifier_decimals(name: str, divisor: int) -> None
     )
     file = translations.TranslationFile()
     file.read(source.encode("utf-16"))
-    values = [divisor * 3 // 2, divisor, divisor // 2, divisor // 2]
+    values: list[translations.StatInput] = [divisor * 3 // 2, divisor, divisor // 2, divisor // 2]
     assert file.get_translation(["a", "b", "c", "d"], values).lines == ["1/1.0/0.50/0.5"]
 
 
@@ -807,11 +814,13 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     registry = translations.TranslationQuantifierHandler
     defaults = dict(registry.handlers)
 
-    def install(game: int, patch: tuple[int, ...] | None = None) -> dict[str, object]:
+    def install(
+        game: Literal[1, 2], patch: tuple[int, ...] | None = None
+    ) -> dict[str, translations.TranslationQuantifier]:
         spec = Specification(game)
         spec.poe2_patch = patch
         reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
-        installed: dict[str, object] = {}
+        installed: dict[str, translations.TranslationQuantifier] = {}
         with translations.use_translation_quantifiers(installed):
             translation_quantifiers.install_data_dependant_quantifiers(reader)
         assert not reader.open_files
@@ -971,7 +980,7 @@ def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path: Pa
     spec = Specification(1)
     spec.constants = ModuleType("incomplete")
     reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
-    installed: dict[str, object] = {}
+    installed: dict[str, translations.TranslationQuantifier] = {}
     with translations.use_translation_quantifiers(installed):
         with pytest.raises(TypeError, match="Constants namespace is missing MOD_GENERATION_TYPE"):
             translation_quantifiers.install_data_dependant_quantifiers(reader)
@@ -1150,12 +1159,13 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
 
     eager, lazy = load(False), load(True)
     for tags in (["mana"], ["low", "high"], ["life", "mana"], ["life"]):
-        values = list(range(1, len(tags) + 1))
+        values: list[translations.StatInput] = list(range(1, len(tags) + 1))
         a, b = (tf.get_translation(tags, values) for tf in (eager, lazy))
         assert (a.lines, a.tf_indices) == (b.lines, b.tf_indices)
     assert not lazy.describes("gone")
     assert lazy.suppresses("gone")
     assert not lazy.suppresses("missing")
+    assert lazy._included is not None
     assert "unused" in lazy._included._pending
     assert lazy == eager
     assert [t.tf_index for t in lazy.translations] == [t.tf_index for t in eager.translations]

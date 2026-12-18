@@ -7,7 +7,8 @@ TranslationResult to inspect matches and missing translations.
 
 import importlib
 import io
-import os
+import math
+import pathlib
 import re
 import warnings
 from collections import Counter
@@ -24,10 +25,11 @@ from typing import ClassVar, NamedTuple, NewType
 from typing_extensions import override
 
 from PyPoE import DATA_DIR
-from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
+from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning, ReadBuffer
 from PyPoE.game.formats.common.cache import AbstractFileCache
 from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.formats.identity import TranslationId
+from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.decorators import doc
 
 __all__ = [
@@ -40,7 +42,9 @@ __all__ = [
     "set_custom_translation_file",
 ]
 
-CUSTOM_TRANSLATION_FILE = os.path.join(DATA_DIR, "custom_descriptions.txt")
+CUSTOM_TRANSLATION_FILE = str(pathlib.Path(DATA_DIR) / "custom_descriptions.txt")
+_POE2_SEQUEL = 2
+_RANGE_LENGTH = 2
 
 MarkerKind = NewType("MarkerKind", str)
 """Kind of marker a translation quantifier attaches to a formatted line."""
@@ -49,14 +53,7 @@ CUSTOM_HIDDEN = MarkerKind("custom_hidden")
 """Marker that hides the line from the normal stat display."""
 
 regex_translation_string = re.compile(
-    r"^"
-    r"\s*"
-    r"(?P<minmax>(?:[0-9\-\|#!]+[ \t]+)+)"
-    r"(?P<restriction>(?:\w+[ \t]+)*)"
-    r'"(?P<description>[^"]*)"'
-    r"(?P<quantifier>(?:[ \t]*[\w%]+)*)"
-    r"[ \t]*[\r\n]*"
-    r"$",
+    r'^\s*(?P<minmax>(?:[0-9\-\|#!]+[ \t]+)+)(?P<restriction>(?:\w+[ \t]+)*)"(?P<description>[^"]*)"(?P<quantifier>(?:[ \t]*[\w%]+)*)[ \t]*[\r\n]*$',
     re.UNICODE | re.MULTILINE,
 )
 
@@ -65,16 +62,17 @@ regex_int = re.compile(r"[0-9]+")
 regex_isnumber = re.compile(r"^-?[0-9]+$")
 regex_lang = re.compile(r'^\s*lang "(?P<language>[\w ]+)"\s*$', re.MULTILINE)
 regex_tokens = re.compile(
-    r'^(?:"(?P<header>.*)"$'
-    r'|include "(?P<include>.*)"'
-    r"|no_description[ \t]+(?P<no_description>\S+)[ \t]*\r?$"
-    r"|(?P<description>description\s*(?P<identifier>\S*)\s*$))",
+    r'^(?:"(?P<header>.*)"$|include "(?P<include>.*)"|no_description[ \t]+(?P<no_description>\S+)[ \t]*\r?$|(?P<description>description\s*(?P<identifier>\S*)\s*$))',
     re.MULTILINE,
 )
 
 
 def _preview_tokens(data: str) -> Iterator[re.Match[str]]:
-    """Jump between candidate line starts rather than scanning localized prose."""
+    """Jump between candidate line starts rather than scanning localized prose.
+
+    Yields:
+        Candidate header and directive token matches.
+    """
     end = 0
     if first := regex_tokens.match(data):
         yield first
@@ -125,6 +123,12 @@ def enum_member_value(namespace: ModuleType, enum_name: str, member_name: str) -
 
     The constants modules are supplied by PyPoE.game.constants.sequel,
     so the enum type is only known at runtime.
+
+    Returns:
+        The integer value of the requested enum member.
+
+    Raises:
+        TypeError: The enum or member is missing from the namespace.
     """
     enum_type = getattr(namespace, enum_name, None)
     if not (isinstance(enum_type, type) and issubclass(enum_type, IntEnum)):
@@ -162,10 +166,14 @@ class Translation:
     ids: list[TranslationId]
     languages: list["TranslationLanguage"] = field(default_factory=list)
     quality_only: bool = field(default=False, compare=False)
-    _localization_hash: int | None = field(default=None, compare=False)
+    localization_hash: int | None = field(default=None, compare=False)
 
     def get_language(self, language: str | None = "English") -> "TranslationLanguage | None":
-        """Use English when the requested language is absent."""
+        """Use English when the requested language is absent.
+
+        Returns:
+            The matching language or the English fallback, when present.
+        """
         etr = None
         for tr in self.languages:
             if tr.language == language:
@@ -214,7 +222,11 @@ class TranslationLanguage:
         values: Sequence[StatInput],
         restriction: str | None,
     ) -> "tuple[TranslationString, list[StatInput]] | None":
-        """Match on the upper endpoint (lower if zero), collapsing constant ranges."""
+        """Match on the upper endpoint (lower if zero), collapsing constant ranges.
+
+        Returns:
+            The selected string with its normalized inputs, or None.
+        """
         test_values: list[StatNumber] = []
         short_values: list[StatInput] = []
         for item in values:
@@ -262,7 +274,7 @@ class _ClientRange:
 
     @override
     def __format__(self, spec: str) -> str:
-        if spec not in ("", "d", "+", "+d"):
+        if spec not in {"", "d", "+", "+d"}:
             msg = f"Unsupported ClientStrings range format: {spec!r}"
             raise ValueError(msg)
         return "+" + self.text if _show_plus(spec, self.upper) else self.text
@@ -284,7 +296,7 @@ class TranslationString:
         r"\{(?P<id>[0-9]*)(?P<type>:[^{}]*|[+-]?[d%]?)\}"
     )
 
-    def _set_string(self, string: str) -> None:
+    def set_string(self, string: str) -> None:
         string = string.replace("%%", "%").replace("\\n", "\n")
         start = index = 0
         for match in self._re_split.finditer(string):
@@ -318,6 +330,12 @@ class TranslationString:
     ) -> TranslationStringFormatResult:
         """Render values or placeholders. Range flags are accepted for older callers;
         the values themselves determine which slots contain ranges.
+
+        Returns:
+            The rendered string and its used and unused values.
+
+        Raises:
+            IndexError: A placeholder refers to an absent value.
         """
         del is_range
         quantified, extra_strings, markers, formats = (self.quantifier or _PLAIN).handle(values)
@@ -333,8 +351,7 @@ class TranslationString:
                 source = values[i]
                 negated = (
                     isinstance(source, tuple)
-                    and len(source) == 2
-                    and all(isinstance(n, (int, float)) for n in source)
+                    and len(source) == _RANGE_LENGTH
                     and source[0] < 0
                     and source[1] <= 0
                 )
@@ -356,6 +373,7 @@ class TranslationString:
                 warnings.warn(
                     f"error getting {tagid} from {quantified} for stats {self.ids}",
                     TranslationWarning,
+                    stacklevel=2,
                 )
                 raise
 
@@ -399,6 +417,7 @@ class TranslationString:
                 warnings.warn(
                     "Client string format expects more values than were given. Check custom descriptions file.",
                     TranslationWarning,
+                    stacklevel=2,
                 )
                 raise
 
@@ -422,7 +441,11 @@ class TranslationRange(NamedTuple):
     negated: bool
 
     def in_range(self, value: StatNumber) -> int:
-        """A wildcard scores one; each bound adds one point. Negation excludes the interval."""
+        """A wildcard scores one; each bound adds one point. Negation excludes the interval.
+
+        Returns:
+            The specificity score, or a large negative score on mismatch.
+        """
         if self.min is None and self.max is None:
             return 1
         inside = (self.min is None or self.min <= value) and (self.max is None or value <= self.max)
@@ -436,7 +459,11 @@ _PARTIAL_INPUTS: ContextVar[set[str] | None] = ContextVar("partial_stat_inputs",
 
 @contextmanager
 def collect_partial_inputs() -> Generator[set[str]]:
-    """Record absent companion IDs for one render, independent of warning filters."""
+    """Record absent companion IDs for one render, independent of warning filters.
+
+    Yields:
+        The mutable set of omitted stat identifiers.
+    """
     keys: set[str] = set()
     token = _PARTIAL_INPUTS.set(keys)
     try:
@@ -471,13 +498,14 @@ class TranslationQuantifierHandler:
     string_handlers: dict[str, list[str]] = field(default_factory=dict)
     marker_handlers: dict[MarkerKind, list[str]] = field(default_factory=dict)
 
-    def _whole_float_to_int(self, value: QuantifiedScalar) -> QuantifiedScalar:
+    @staticmethod
+    def _whole_float_to_int(value: QuantifiedScalar) -> QuantifiedScalar:
         if isinstance(value, float) and value.is_integer():
             return int(value)
         return value
 
     @classmethod
-    def install_quantifier(cls, quantifier: "TranslationQuantifier"):
+    def install_quantifier(cls, quantifier: "TranslationQuantifier") -> None:
         overrides = _QUANTIFIER_OVERRIDES.get()
         registry = cls.handlers if overrides is None else overrides
         registry[quantifier.id] = quantifier
@@ -512,6 +540,7 @@ class TranslationQuantifierHandler:
                 warnings.warn(
                     f"Quantifier {handler.id} expects {handler.arg_size} argument(s), but found {len(args)}.",
                     TranslationWarning,
+                    stacklevel=2,
                 )
                 args = args[: handler.arg_size]
             if handler.type == TranslationQuantifier.QuantifierTypes.INT:
@@ -519,7 +548,9 @@ class TranslationQuantifierHandler:
                     self.index_handlers.setdefault(handler.id, []).extend([int(x) for x in args])
                 except ValueError as exc:
                     warnings.warn(
-                        f'Broken quantifier "{string}" - Error: {exc}', TranslationWarning
+                        f'Broken quantifier "{string}" - Error: {exc}',
+                        TranslationWarning,
+                        stacklevel=2,
                     )
             elif handler.type == TranslationQuantifier.QuantifierTypes.STRING:
                 self.string_handlers[handler.id] = args
@@ -603,14 +634,14 @@ class TranslationQuantifier:
 
     id: str
     arg_size: int = 1
-    type: QuantifierTypes = QuantifierTypes.INT
+    type: QuantifierTypes | str = QuantifierTypes.INT
     handler: Callable[..., QuantifiedScalar] | None = None
     format: Callable[[QuantifiedScalar], str] = str
 
     def __post_init__(self) -> None:
         if not isinstance(self.type, self.QuantifierTypes):
             msg = "Type must be a QuantifierTypes instance"
-            raise ValueError(msg)
+            raise TypeError(msg)
         TranslationQuantifierHandler.install_quantifier(self)
 
     def range_format(
@@ -662,14 +693,14 @@ class TQNumberFormat(TranslationQuantifier):
         if not isinstance(v, (int, float)):
             msg = "Numeric quantifier requires a scalar input"
             raise TypeError(msg)
-        return v**self.exponent * self.multiplier / self.divisor + self.addend
+        return math.pow(float(v), self.exponent) * self.multiplier / self.divisor + self.addend
 
     def _format_number(self, v: QuantifiedScalar) -> str:
         if self.dp is None:
             return str(v) if isinstance(v, int) else f"{v:g}" if isinstance(v, float) else str(v)
         if self.dp == 0:
             return str(int(v)) if isinstance(v, (int, float)) else str(v)
-        formatted = "{0:.{dp}f}".format(v, dp=self.dp)
+        formatted = format(v, f".{self.dp}f")
         if self.fixed:
             return formatted
         return re.sub(r"\.?0+$", "", formatted)
@@ -815,7 +846,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
     relative to the game root; supply either base_dir or a shared file cache.
     """
 
-    _VIRTUAL_STAT_LOOKUP = {
+    _VIRTUAL_STAT_LOOKUP: ClassVar[dict[str, str]] = {
         "corrosive_shroud_maximum_stored_poison_damage": "virtual_plague_bearer_maximum_stored_poison_damage"
     }
 
@@ -823,12 +854,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
         self,
         file_path: Iterable[str] | str | bytes | io.BytesIO | None = None,
         base_dir: str | None = None,
-        parent: "TranslationFileCache | None" = None,
-    ):
+        parent: object = None,
+    ) -> None:
         self._pending: dict[TranslationId, tuple[re.Match[str], int, int]] = {}
-        self._next_index = 0
+        self.next_index: int = 0
         self._included: TranslationFile | None = None
-        self._suppressed: set[TranslationId] = set()
+        self.suppressed: set[TranslationId] = set()
         self._hash: dict[TranslationId, list[Translation]] = {}
         self._base_dir: str | None = base_dir
 
@@ -840,7 +871,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 msg = "Set either parent or base_dir, but not both."
                 raise ValueError(msg)
 
-        self._parent: TranslationFileCache | None = parent
+        self._parent: TranslationFileCache | None = (
+            parent if isinstance(parent, TranslationFileCache) else None
+        )
 
         # Note str must be first since strings are iterable as well
         if isinstance(file_path, (str, bytes, io.BytesIO)):
@@ -882,11 +915,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
                         warnings.warn(
                             f"Malformed translation range {limit!r} for {ids}. Assuming # instead.",
                             TranslationWarning,
+                            stacklevel=2,
                         )
                 text.range.append(TranslationRange(minimum, maximum, limit.startswith("!")))
 
             # Physical line breaks are for readability. Escaped newlines belong to the text.
-            text._set_string("".join(line.strip() for line in match["description"].splitlines()))
+            text.set_string("".join(line.strip() for line in match["description"].splitlines()))
             if match["quantifier"]:
                 text.quantifier = TranslationQuantifierHandler()
                 text.quantifier.register_from_string(match["quantifier"])
@@ -917,8 +951,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
             # A change in another language makes this an override, even if the
             # selected text is identical. Its position determines skill stat order.
             if selected and language == "English" and following:
-                translation._localization_hash = hash(data[following.start() : end].strip())
-            if selected is None or language in ("English", selected):
+                translation.localization_hash = hash(data[following.start() : end].strip())
+            if selected is None or language in {"English", selected}:
                 group = TranslationLanguage(language)
                 translation.languages.append(group)
                 self._read_strings(
@@ -936,18 +970,26 @@ class TranslationFile(AbstractFileReadOnly[None]):
             offset = following.end()
             language = following["language"]
 
-    def _read(self, buffer, *args, defer_descriptions=False, **kwargs):
-        self._next_index = 0
+    @override
+    def _read(
+        self,
+        buffer: ReadBuffer,
+        *args: object,
+        **kwargs: object,
+    ) -> None:
+        _ = args
+        defer_descriptions = bool(kwargs.get("defer_descriptions"))
+        self.next_index = 0
         self._pending.clear()
         self._hash.clear()
-        self._suppressed.clear()
+        self.suppressed.clear()
         self._included = None
         data = _decode_descriptions(buffer.read())
 
         # Browser readers usually need just a handful of the 11k descriptions.
         # Only independent, single-ID blocks can be postponed. Keep compound
         # IDs, duplicates, removals and non-leading merges in source order.
-        deferred = {}
+        deferred: dict[int, str] = {}
         counts: Counter[str] = Counter()
         tokens = regex_tokens.finditer(data)
         if defer_descriptions and self._parent and self._parent.share_includes:
@@ -970,12 +1012,12 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 end = match_next.start() if match_next else len(data)
                 key = deferred.get(match.start())
                 if key and counts[key] == 1:
-                    self._pending[TranslationId(key)] = (match, end, self._next_index)
+                    self._pending[TranslationId(key)] = (match, end, self.next_index)
                 else:
-                    translation = self._read_description(data, match, end, self._next_index)
+                    translation = self._read_description(data, match, end, self.next_index)
                     if translation is not None:
                         self._add(translation)
-                self._next_index += 1
+                self.next_index += 1
             elif match.group("no_description"):
                 self._suppress(TranslationId(match["no_description"]))
             elif match.group("include"):
@@ -986,35 +1028,43 @@ class TranslationFile(AbstractFileReadOnly[None]):
                     # dictionary. Keep only local overrides for forward lookups.
                     if (
                         self._parent.share_includes
-                        and not self._next_index
-                        and not self._suppressed
+                        and not self.next_index
+                        and not self.suppressed
                         and data.count('include "') == 1
                     ):
                         self._included = other
-                        self._suppressed.update(other._suppressed)
-                        self._next_index = other._next_index
+                        self.suppressed.update(other.suppressed)
+                        self.next_index = other.next_index
                     else:
                         self.merge(other)
                 elif self._base_dir:
-                    path = os.path.join(self._base_dir, match.group("include"))
+                    path = str(pathlib.Path(self._base_dir) / match.group("include"))
                     self.merge(TranslationFile(path, base_dir=self._base_dir))
                 else:
                     warnings.warn(
-                        "Translation file includes other file, but no base_dir "
-                        "or parent specified. Skipping.",
+                        "Translation file includes other file, but no base_dir or parent specified. Skipping.",
                         TranslationWarning,
+                        stacklevel=2,
                     )
             match = match_next
 
     def suppresses(self, stat: str) -> bool:
-        """Explicit no_description is different from an unresolved dictionary key."""
-        return TranslationId(stat) in self._suppressed and not self.describes(stat)
+        """Explicit no_description is different from an unresolved dictionary key.
+
+        Returns:
+            True when the stat is explicitly suppressed.
+        """
+        return TranslationId(stat) in self.suppressed and not self.describes(stat)
 
     def describes(self, stat: str) -> bool:
-        """Check one stat without copying the index of every included file."""
-        return bool(self._lookup(TranslationId(stat)))
+        """Check one stat without copying the index of every included file.
 
-    def _lookup(self, key: TranslationId) -> list[Translation] | None:
+        Returns:
+            True when the stat has a description.
+        """
+        return bool(self.lookup(TranslationId(stat)))
+
+    def lookup(self, key: TranslationId) -> list[Translation] | None:
         if key in self._pending:
             header, end, index = self._pending[key]
             entry = self._read_description(header.string, header, end, index)
@@ -1022,14 +1072,14 @@ class TranslationFile(AbstractFileReadOnly[None]):
             if entry is not None:
                 self._add(entry)
         if key not in self._hash and self._included is not None:
-            return self._included._lookup(key)
+            return self._included.lookup(key)
         return self._hash.get(key)
 
     @property
     def translations_hash(self) -> dict[TranslationId, list[Translation]]:
         """Expand deferred entries and inherited keys only for full enumeration."""
         for key in list(self._pending):
-            self._lookup(key)
+            _ = self.lookup(key)
         if self._included is not None:
             # Empty local lists mask inherited descriptions. Never mutate the base.
             inherited = self._included.translations_hash
@@ -1045,6 +1095,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         entries = {t.tf_index: t for group in self.translations_hash.values() for t in group}
         return [entries[i] for i in sorted(entries)]
 
+    @override
     def __eq__(self, other: object) -> bool:
         return (
             isinstance(other, TranslationFile)
@@ -1053,44 +1104,44 @@ class TranslationFile(AbstractFileReadOnly[None]):
         )
 
     def _suppress(self, stat: TranslationId) -> None:
-        self._suppressed.add(stat)
-        for old in self._lookup(stat) or ():
+        self.suppressed.add(stat)
+        for old in self.lookup(stat) or ():
             for key in old.ids:
-                remaining = [entry for entry in self._lookup(key) or () if entry is not old]
+                remaining = [entry for entry in self.lookup(key) or () if entry is not old]
                 if remaining or self._included is not None:
                     self._hash[key] = remaining
                 else:
-                    self._hash.pop(key, None)
+                    _ = self._hash.pop(key, None)
 
     def _add(self, entry: Translation) -> None:
         for key in entry.ids:
-            group = self._lookup(key) or []
+            group = self.lookup(key) or []
             for old in group:
                 if old.quality_only != entry.quality_only:
                     continue
                 if old.ids == entry.ids:
-                    if old != entry or old._localization_hash != entry._localization_hash:
+                    if old != entry or old.localization_hash != entry.localization_hash:
                         self._hash[key] = [entry if t is old else t for t in group]
                     break
-                warnings.warn(f'Duplicate id "{key}"', DuplicateIdentifierWarning)
+                warnings.warn(f'Duplicate id "{key}"', DuplicateIdentifierWarning, stacklevel=2)
             else:
                 self._hash[key] = [*group, entry]
 
     def merge(self, other: "TranslationFile") -> None:
         """Append descriptions, counting even the slots of hidden or replaced entries."""
-        if not isinstance(other, TranslationFile):
-            msg = "Expected a TranslationFile"
-            raise TypeError(msg)
-        for key in other._suppressed:
+        for key in other.suppressed:
             if other.suppresses(key):
                 self._suppress(key)
         for entry in other.translations:
-            if any(key in self._suppressed for key in entry.ids):
+            if any(key in self.suppressed for key in entry.ids):
                 continue
-            if self._next_index:
-                entry = replace(entry, tf_index=entry.tf_index + self._next_index)
-            self._add(entry)
-        self._next_index += other._next_index
+            merged = (
+                replace(entry, tf_index=entry.tf_index + self.next_index)
+                if self.next_index
+                else entry
+            )
+            self._add(merged)
+        self.next_index += other.next_index
 
     def get_translation(
         self,
@@ -1109,6 +1160,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
         On a complete standalone modifier, absent stats can select a branch
         (e.g. no damage override), but never supply a displayed number.
         Read result.lines for text or result.formatted_values for individual amounts.
+
+        Returns:
+            The matched translations, formatted output, and missing inputs.
         """
         if isinstance(tags, str):
             tags = [tags]
@@ -1122,18 +1176,20 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 values = {**values, alias: values[key]}
 
         found: list[Translation] = []
-        missing = []
+        missing: list[tuple[TranslationId, StatInput]] = []
         for tag in tag_ids:
             if tag not in values:
                 warnings.warn(
-                    f"tag {tag} not present in supplied values {values}", TranslationWarning
+                    f"tag {tag} not present in supplied values {values}",
+                    TranslationWarning,
+                    stacklevel=2,
                 )
                 continue
             value = values[tag]
-            if value == 0 or value == (0, 0):
+            if value in {0, (0, 0)}:
                 continue
 
-            matches = self._lookup(tag)
+            matches = self.lookup(tag)
             if matches and (len(matches) > 1 or matches[0].quality_only):
                 quality = restriction == "gem_quality" and any(t.quality_only for t in matches)
                 matches = [t for t in matches if t.quality_only == quality]
@@ -1145,8 +1201,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 if tr not in found:
                     found.append(tr)
 
-        results = []
-        partial = []
+        results: list[TranslationMatch] = []
+        partial: list[str] = []
         for tr in found:
             omitted = tuple(key for key in tr.ids if values.get(key) is None)
             if omitted and not standalone:
@@ -1183,6 +1239,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
             warnings.warn(
                 "Partial tag match (omitted inputs treated as zero): " + "; ".join(partial),
                 PartialTagMatchWarning,
+                stacklevel=2,
             )
         return TranslationResult(tag_ids, values, results, missing)
 
@@ -1191,49 +1248,73 @@ class TranslationFile(AbstractFileReadOnly[None]):
 class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
     """Read each translation file once and resolve includes from the same cache."""
 
-    FILE_TYPE = TranslationFile
+    FILE_TYPE: type[TranslationFile] | None = TranslationFile
+    share_includes: bool
+    sequel: int
+    language: str | None
+    _custom_file: TranslationFile | None
 
-    @doc(prepend=AbstractFileCache.__init__)
+    @doc(prepend=AbstractFileCache[TranslationFile, TranslationFile].__init__)
     def __init__(
         self,
-        *args,
-        merge_with_custom_file: bool | TranslationFile | None = None,
-        sequel=1,
+        path_or_file_system: str | FileSystem | None = None,
+        files: Iterable[str] | None = None,
+        files_shortcut: bool = True,
+        instance_options: Mapping[str, object] | None = None,
+        read_options: Mapping[str, object] | None = None,
+        *,
+        merge_with_custom_file: object = None,
+        sequel: int = 1,
         share_includes: bool = False,
         language: str | None = None,
-        **kwargs,
-    ):
+    ) -> None:
         """Select one language plus English, or leave language unset to parse all.
 
         Read-only exporters can share a leading include. Pass a custom file
         for overrides, or True for the bundled descriptions.
+
+        Raises:
+            TypeError: The custom file option is not a supported value.
         """
         self.share_includes = share_includes
         self.sequel = sequel
         self.language = language
+        custom: TranslationFile | None
         if merge_with_custom_file is True:
-            self._custom_file = get_custom_translation_file(sequel=sequel)
+            custom = get_custom_translation_file(sequel=sequel)
         elif isinstance(merge_with_custom_file, TranslationFile):
-            self._custom_file = merge_with_custom_file
+            custom = merge_with_custom_file
         elif merge_with_custom_file is None or merge_with_custom_file is False:
-            self._custom_file = None
+            custom = None
         else:
             msg = "Expected a TranslationFile or a boolean"
             raise TypeError(msg)
+        self._custom_file = custom
         # Preloading uses the options set above.
-        super().__init__(*args, **kwargs)
+        super().__init__(path_or_file_system, files, files_shortcut, instance_options, read_options)
 
+    @override
     def __getitem__(self, item: str) -> TranslationFile:
-        """Accept paths relative to the selected game's StatDescriptions folder."""
-        dir_name = "Data/StatDescriptions/" if self.sequel == 2 else "Metadata/StatDescriptions/"
+        """Accept paths relative to the selected game's StatDescriptions folder.
+
+        Returns:
+            The cached translation file.
+        """
+        dir_name = (
+            "Data/StatDescriptions/"
+            if self.sequel == _POE2_SEQUEL
+            else "Metadata/StatDescriptions/"
+        )
         if not item.startswith(dir_name):
             item = dir_name + item
         return self.get_file(item)
 
-    @doc(doc=AbstractFileCache._get_file_instance_args)
+    @override
     def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
+        _ = file_name
         return {"parent": self}
 
+    @override
     def _create_instance(self, file_name: str) -> TranslationFile:
         try:
             tf = super()._create_instance(file_name)
@@ -1249,7 +1330,11 @@ _custom_translation_files: dict[int, TranslationFile] = {}
 
 
 def get_custom_translation_file(sequel: int = 1) -> TranslationFile:
-    """Load each game's bundled stat descriptions once, unless explicitly overridden."""
+    """Load each game's bundled stat descriptions once, unless explicitly overridden.
+
+    Returns:
+        The cached custom translation file.
+    """
     if sequel not in _custom_translation_files:
         set_custom_translation_file(sequel=sequel)
     return _custom_translation_files[sequel]
@@ -1259,9 +1344,8 @@ def set_custom_translation_file(file: str | None = None, sequel: int = 1) -> Non
     """Set one game's custom descriptions, or restore its bundled file if omitted."""
     wiki = "poe1" if sequel == 1 else "poe2"
 
-    custom_file = os.path.join(
-        os.path.dirname(CUSTOM_TRANSLATION_FILE), wiki, os.path.basename(CUSTOM_TRANSLATION_FILE)
-    )
+    custom_path = pathlib.Path(CUSTOM_TRANSLATION_FILE)
+    custom_file = str(custom_path.parent / wiki / custom_path.name)
     _custom_translation_files[sequel] = TranslationFile(file_path=file or custom_file)
 
 
@@ -1271,4 +1355,4 @@ custom_translation_file = property(
 )
 
 # The declarative handlers register themselves when their module loads.
-importlib.import_module(f"{__package__}.translation_quantifiers")
+_ = importlib.import_module(f"{__package__}.translation_quantifiers")

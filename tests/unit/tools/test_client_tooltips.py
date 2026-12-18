@@ -1,10 +1,40 @@
+from typing import TypedDict
+
 import pytest
 
 from tools.client_tooltips import compare_captures
 
 
+class _AuditRow(TypedDict):
+    id: str
+    variant: str
+    status: str
+    fields: dict[str, str]
+
+
+class _Audit(TypedDict):
+    build: str
+    language: str
+    records: list[_AuditRow]
+
+
+class _Capture(TypedDict):
+    id: str
+    variant: str
+    level: int
+    source: str
+    observed: dict[str, list[str] | str]
+
+
+class _Snapshot(TypedDict):
+    build: str
+    language: str
+    context: str
+    captures: list[_Capture]
+
+
 @pytest.fixture
-def example():
+def example() -> tuple[_Audit, _Snapshot]:
     fields = {
         "gem_format": "3",
         "gem_static[cost_types]": "Mana",
@@ -18,38 +48,75 @@ def example():
         "skill_section2_name": "Hit",
         "skill_section2_text": "Hits",
     }
-    row = {"id": "item", "variant": "Test", "status": "checked", "fields": fields}
-    audit = {"build": "1", "language": "English", "records": [row, dict(row, id="other")]}
-    capture = {
+    row: _AuditRow = {"id": "item", "variant": "Test", "status": "checked", "fields": fields}
+    other: _AuditRow = {
+        "id": "other",
+        "variant": "Test",
+        "status": "checked",
+        "fields": fields,
+    }
+    audit: _Audit = {"build": "1", "language": "English", "records": [row, other]}
+    capture: _Capture = {
         "id": "item",
         "variant": "Test",
         "level": 2,
         "source": "example.png",
         "observed": {"tabs": ["Hit", "Support"], "properties": ["Level: 2", "Cost: 7 Mana"]},
     }
-    snapshot = {"build": "1", "language": "English", "context": "unsocketed", "captures": [capture]}
+    snapshot: _Snapshot = {
+        "build": "1",
+        "language": "English",
+        "context": "unsocketed",
+        "captures": [capture],
+    }
     return audit, snapshot
 
 
-def test_capture_checks_order_and_precision_at_selected_level(example):
+def test_capture_checks_order_and_precision_at_selected_level(
+    example: tuple[_Audit, _Snapshot],
+) -> None:
     audit, snapshot = example
     assert not list(compare_captures(audit, snapshot))
     observed = snapshot["captures"][0]["observed"]
-    observed["tabs"].reverse()
-    observed["properties"][1] = "Cost: 7.00 Mana"
+    tabs = observed["tabs"]
+    assert isinstance(tabs, list)
+    tabs.reverse()
+    properties = observed["properties"]
+    assert isinstance(properties, list)
+    properties[1] = "Cost: 7.00 Mana"
     issues = list(compare_captures(audit, snapshot))
     assert [issue["field"] for issue in issues] == ["tabs", "properties"]
     assert issues[1]["local"] == ["Level: 2", "Cost: 7 Mana"]
 
 
-def test_reject_incomparable_captures(example):
+def test_reject_incomparable_captures(example: tuple[_Audit, _Snapshot]) -> None:
     audit, snapshot = example
-    for key, value in (("build", "2"), ("language", "French"), ("context", "equipped")):
+    cases: list[_Snapshot] = [
+        {
+            "build": "2",
+            "language": "English",
+            "context": "unsocketed",
+            "captures": snapshot["captures"],
+        },
+        {
+            "build": "1",
+            "language": "French",
+            "context": "unsocketed",
+            "captures": snapshot["captures"],
+        },
+        {
+            "build": "1",
+            "language": "English",
+            "context": "equipped",
+            "captures": snapshot["captures"],
+        },
+    ]
+    for changed in cases:
         with pytest.raises(ValueError, match="English"):
-            list(compare_captures(audit, {**snapshot, key: value}))
+            _ = list(compare_captures(audit, changed))
     snapshot["captures"][0]["level"] = 3
     with pytest.raises(ValueError, match="outside visible"):
-        list(compare_captures(audit, snapshot))
-    audit["records"].append(audit["records"][0])
+        _ = list(compare_captures(audit, snapshot))
+    _ = audit["records"].append(audit["records"][0])
     with pytest.raises(ValueError, match="found 2"):
-        list(compare_captures(audit, snapshot))
+        _ = list(compare_captures(audit, snapshot))

@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import replace
-from unittest.mock import Mock
+from typing import TYPE_CHECKING
 
 import pytest
+from typing_extensions import override
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
 from PyPoE.wiki.release import dependencies as release_dependencies
 from PyPoE.wiki.release.dependencies import dependency_issues
 from PyPoE.wiki.release.log import Change
@@ -16,7 +20,6 @@ from PyPoE.wiki.sites import POE1
 from PyPoE.wiki.snapshot import SnapshotWiki
 
 GAME = release_dependencies.GAME
-TAGS = release_dependencies.TAGS
 _SNAPSHOT_CALL_COUNT = 2
 
 GAME_PAGE = Snapshot(
@@ -41,11 +44,36 @@ GEM = Change(
 )
 
 
-def wiki(*pages: Snapshot, cargo: Iterable[str] = ()) -> SnapshotWiki:
-    api = SnapshotWiki(pages, site=POE1)
-    api.snapshots = Mock(wraps=api.snapshots)
-    api._request = Mock(return_value={"cargoquery": [{"title": {"mid": k}} for k in cargo]})
-    return api
+class _Wiki(SnapshotWiki):
+    def __init__(self, pages: Iterable[Snapshot], *, cargo: Iterable[str] = ()) -> None:
+        super().__init__(pages, site=POE1)
+        self.snapshot_calls: list[tuple[str, ...]] = []
+        self.cargo_calls: list[dict[str, object]] = []
+        self._cargo: tuple[str, ...] = tuple(cargo)
+
+    @override
+    def snapshots(
+        self,
+        titles: Iterable[str],
+        *,
+        images: set[tuple[str, str]] | None = None,
+        script_errors: set[str] | None = None,
+    ) -> dict[str, Snapshot | None]:
+        calls = tuple(titles)
+        self.snapshot_calls.append(calls)
+        return super().snapshots(calls, images=images, script_errors=script_errors)
+
+    @override
+    def _request(
+        self, method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
+        del upload
+        self.cargo_calls.append({"method": method, **values})
+        return {"cargoquery": [{"title": {"mid": key}} for key in self._cargo]}
+
+
+def wiki(*pages: Snapshot, cargo: Iterable[str] = ()) -> _Wiki:
+    return _Wiki(pages, cargo=cargo)
 
 
 def test_gem_variants_and_granted_levels_need_verified_skill_articles() -> None:
@@ -56,9 +84,9 @@ def test_gem_variants_and_granted_levels_need_verified_skill_articles() -> None:
         "{{Mod|id=A|granted_skill=Cold_Wave|granted_effect1_id=Cold_Wave|granted_effect1_level=3}}",
     )
     assert not dependency_issues(api, [mod, GEM])
-    assert api.snapshots.call_count == _SNAPSHOT_CALL_COUNT
-    assert list(api.snapshots.call_args.args[0]) == [SKILL.title]
-    api._request.assert_not_called()
+    assert len(api.snapshot_calls) == _SNAPSHOT_CALL_COUNT
+    assert list(api.snapshot_calls[-1]) == [SKILL.title]
+    assert not api.cargo_calls
     wrong = replace(mod, text=mod.text.replace("level=3", "level=2"))
     issues = dependency_issues(api, [wrong, GEM])
     assert list(issues) == [mod.title]
@@ -121,5 +149,5 @@ def test_unknown_game_readers_and_missing_or_duplicate_modifiers_are_held() -> N
     assert issues.keys() == {GEM.title, monster.title, room.title}
     assert all(v in issues[GEM.title] for v in ("Module:Game", "unknown", "Miss"))
     assert "Multiple modifier rows in Cargo: Dup" in issues[monster.title]
-    api._request.assert_called_once()
-    assert api._request.call_args.kwargs["where"] == 'mods.id IN ("Dup","Found","Miss")'
+    assert len(api.cargo_calls) == 1
+    assert api.cargo_calls[0]["where"] == 'mods.id IN ("Dup","Found","Miss")'

@@ -3,21 +3,95 @@
 from __future__ import annotations
 
 from argparse import Namespace
-from pathlib import Path
+from collections.abc import Iterator, Mapping
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, Protocol
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.export.options import BuilderOptions
+from PyPoE.game.schemas import load
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.areas import AreaParser
 from PyPoE.wiki.poe1.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from pathlib import Path
 
-def test_excluded_classes_never_enter_item_builders(tmp_path: Path) -> None:
+    from PyPoE.game.formats.dat import DatRecord, Table
+    from PyPoE.game.schemas.fields import Specification
+    from PyPoE.wiki.items import Fields
+    from PyPoE.wiki.selection import Row as SelectionRow
+
+
+class _TestTables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+
+
+class _Row(Mapping[str, object]):
+    rowid: int
+    _values: dict[str, object]
+
+    def __init__(self, **values: object) -> None:
+        self._values = values
+        self.rowid = 0
+
+    @override
+    def __getitem__(self, key: str) -> object:
+        return self._values.get(key)
+
+    @override
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    @override
+    def __len__(self) -> int:
+        return len(self._values)
+
+    @override
+    def __hash__(self) -> int:
+        return id(self)
+
+
+def _record(tables: _TestTables, name: str, **fields: object) -> DatRecord:
+    return tables.add(name, fields)[0]
+
+
+class _TestItemsParser(ItemsParser):
+    def visible(self, items: Sequence[SelectionRow], options: BuilderOptions) -> list[SelectionRow]:
+        return self._visible(items, options)
+
+    def skip(self, item: object) -> bool:
+        return self._in_skip_list(item)
+
+    def exclusions_classes(self) -> frozenset[str]:
+        return self._exclusions.classes
+
+    def class_map(self) -> Mapping[str, object]:
+        return self._cls_map
+
+    def essence_extra(self, fields: Fields, base: SelectionRow, essence: object) -> bool:
+        return self._essence_extra(fields, base, essence)
+
+    def tattoo(self, fields: Fields, item: SelectionRow) -> bool | list[Fields]:
+        return type(self)._tattoo(self, fields, item)
+
+
+class _TestAreaParser(AreaParser):
+    def annotate(self, area: SelectionRow, record: Record) -> None:
+        self._annotate(area, record)
+
+
+def test_excluded_classes_never_enter_item_builders(
+    tmp_path: Path, dat_tables: Callable[[Specification], _TestTables]
+) -> None:
     options = BuilderOptions(game=1, data_dir=str(tmp_path))
-    parser = ItemsParser(tmp_path, options)
+    parser_obj = _TestItemsParser(tmp_path, options)
+    tables = dat_tables(load())
     for kind in (
         "HideoutDoodad",
         "Microtransaction",
@@ -25,32 +99,32 @@ def test_excluded_classes_never_enter_item_builders(tmp_path: Path) -> None:
         "Incubator",
         "DelveSocketableCurrency",
     ):
-        item = {"Id": "Metadata/Items/Test", "ItemClassesKey": {"Id": kind}}
-        assert not list(parser._visible([item], options))
-    assert parser._exclusions.classes.isdisjoint(parser._cls_map)
+        item = _record(
+            tables, "BaseItemTypes.dat64", Id="Metadata/Items/Test", ItemClassesKey={"Id": kind}
+        )
+        assert not parser_obj.visible([item], options)
+    assert parser_obj.exclusions_classes().isdisjoint(parser_obj.class_map())
 
 
 def test_scarabs_and_invocations_use_client_tags_and_actions(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    parser = ItemsParser(tmp_path, BuilderOptions(game=1, data_dir=str(tmp_path)))
+    parser_obj = _TestItemsParser(tmp_path, BuilderOptions(game=1, data_dir=str(tmp_path)))
     fragment = {"ItemClassesKey": {"Id": "MapFragment"}, "Id": "Metadata/Items/Scarabs/New"}
-    assert parser._in_skip_list(dict(fragment, TagsKeys=[{"Id": "scarab"}]))
-    assert not parser._in_skip_list(dict(fragment, TagsKeys=[]))
+    assert parser_obj.skip(dict(fragment, TagsKeys=[{"Id": "scarab"}]))
+    assert not parser_obj.skip(dict(fragment, TagsKeys=[]))
 
-    class Currency(dict[str, object]):
-        rowid: int = 1
-
-    item = Currency(ItemClassesKey={"Id": "StackableCurrency"}, Id="Metadata/Items/Currency/New")
+    item = _Row(ItemClassesKey={"Id": "StackableCurrency"}, Id="Metadata/Items/Currency/New")
+    item.rowid = 1
     currency: dict[str, object] = {"Action": "corrupt_relic"}
 
-    def index_for(*_: object) -> dict[int, dict[str, object]]:
+    def index_for(_table: str, _column: str) -> dict[int, dict[str, object]]:
         return {1: currency}
 
-    monkeypatch.setattr(parser, "_index_for", index_for)
-    assert parser._in_skip_list(item)
+    monkeypatch.setattr(parser_obj, "_index_for", index_for)
+    assert parser_obj.skip(item)
     currency["Action"] = "other"
-    assert not parser._in_skip_list(item)
+    assert not parser_obj.skip(item)
 
 
 @pytest.mark.parametrize("language", ["English", "French"])
@@ -143,11 +217,8 @@ def test_local_item_templates(name: str, item_parser: ItemsParser) -> None:
 
 def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
     monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[Specification], _TestTables],
 ) -> None:
-    class Essence(dict[str, object]):
-        def __missing__(self, key: str) -> object:
-            return None
-
     labels = {
         "EssenceModLevelRestriction": {"Text": "Maximum {0}"},
         "EssenceCategoryWand": {"Text": "Wands"},
@@ -155,11 +226,17 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
         "EssenceCategoryArmour": {"Text": "Armour"},
         "EssenceCategoryOther": {"Text": "Other {0}"},
     }
-    source = object.__new__(ItemsParser)
+    source = object.__new__(_TestItemsParser)
     tables = {"ClientStrings.dat64": Namespace(index={"Id": labels})}
     monkeypatch.setattr(source, "rr", tables, raising=False)
-    monkeypatch.setattr(source, "_get_stats", lambda mod: [mod])
-    essence: dict[str, object] = Essence(
+
+    def get_stats(mod: object) -> list[object]:
+        return [mod]
+
+    monkeypatch.setattr(source, "_get_stats", get_stats)
+    schema_tables = dat_tables(load())
+    base = _record(schema_tables, "BaseItemTypes.dat64", Id="Metadata/Items/Test")
+    essence = _Row(
         ItemLevelRestriction=12,
         Display_Items_ModsKey="Core",
         Display_Wand_ModsKey="Power",
@@ -169,7 +246,7 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
         Display_Boots_ModsKey="Speed",
     )
     fields: dict[str, object] = {"description": "Intro"}
-    assert source._essence_extra(fields, None, essence)
+    assert source.essence_extra(fields, base, essence)
     assert fields == {
         "is_essence": True,
         "description": (
@@ -178,61 +255,74 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
         ),
     }
     fields = {}
-    assert source._essence_extra(fields, None, Essence(ItemLevelRestriction=0))
+    assert source.essence_extra(fields, base, _Row(ItemLevelRestriction=0))
     assert fields == {"is_essence": True}
 
 
-def test_area_atlas_without_flavour_text_is_safe(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Row(dict[str, object]):
-        __hash__ = object.__hash__
+def test_area_atlas_without_flavour_text_is_safe(
+    monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[Specification], _TestTables],
+) -> None:
+    source = object.__new__(_TestAreaParser)
+    tables = dat_tables(load())
+    area = _record(tables, "WorldAreas.dat64", SpawnWeight_TagsKeys=[], SpawnWeight_Values=[])
 
-    source = object.__new__(AreaParser)
-    area = Row(SpawnWeight_TagsKeys=[], SpawnWeight_Values=[])
-    monkeypatch.setattr(source, "_index_for", lambda table, column: {area: [{"FlavourText": None}]})
-    record = SimpleNamespace(fields={})
-    source._annotate(area, record)
+    def index_for(_table: str, _column: str) -> dict[object, list[dict[str, object]]]:
+        return {area: [{"FlavourText": None}]}
+
+    monkeypatch.setattr(source, "_index_for", index_for)
+    record = Record("areas", "area", {})
+    source.annotate(area, record)
     assert record.fields == {}
 
 
 def test_tattoo_incomplete_data_is_not_silently_dropped(
     monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[Specification], _TestTables],
 ) -> None:
-    class Row(dict[str, object]):
-        __hash__ = object.__hash__
+    source = object.__new__(_TestItemsParser)
+    tables = dat_tables(load())
+    item = _record(tables, "BaseItemTypes.dat64", Id="Metadata/Items/Tattoos/Missing")
+    data = _Row(Set=_Row(Qualifier="", Name="Tattoo"), Override=_Row(), Tribe=3)
 
-    source = object.__new__(ItemsParser)
-    item = Row(Id="Metadata/Items/Tattoos/Missing")
-    data = Row(Set=Row(Qualifier="", Name="Tattoo"), Override=Row(), Tribe=3)
-    monkeypatch.setattr(source, "_index_for", lambda *_: {item: [data]})
+    def index_for(_table: str, _column: str) -> dict[object, list[_Row]]:
+        return {item: [data]}
+
+    monkeypatch.setattr(source, "_index_for", index_for)
     with pytest.raises(ValueError, match=r"Incomplete tattoo data.*Missing"):
-        source._tattoo({}, item)
+        _ = source.tattoo({}, item)
 
 
-def test_tattoo_does_not_shadow_builtin_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Row(dict[str, object]):
-        __hash__ = object.__hash__
-
-    source = object.__new__(ItemsParser)
+def test_tattoo_does_not_shadow_builtin_set(
+    monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[Specification], _TestTables],
+) -> None:
+    source = object.__new__(_TestItemsParser)
     source.lang = "English"
+
+    def get_translation(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        return SimpleNamespace(lines=[])
+
     monkeypatch.setattr(
         source,
         "tc",
-        {
-            "stat_descriptions.csd": SimpleNamespace(
-                get_translation=lambda *args, **kwargs: SimpleNamespace(lines=[])
-            )
-        },
+        {"stat_descriptions.csd": SimpleNamespace(get_translation=get_translation)},
         raising=False,
     )
-    item = Row()
-    data = Row(
-        Set=Row(Qualifier="", Name="Tattoo"),
-        Override=Row(
+    tables = dat_tables(load())
+    item = _record(tables, "BaseItemTypes.dat64")
+    data = _Row(
+        Set=_Row(Qualifier="", Name="Tattoo"),
+        Override=_Row(
             Limit=None, RequiresAdjacent=0, MaxAdjacent=0, Stats=[], StatValues=[], Effect=None
         ),
         Tribe=3,
     )
-    monkeypatch.setattr(source, "_index_for", lambda *_: {item: [data]})
+
+    def index_for(_table: str, _column: str) -> dict[object, list[_Row]]:
+        return {item: [data]}
+
+    monkeypatch.setattr(source, "_index_for", index_for)
     fields: dict[str, object] = {}
-    assert source._tattoo(fields, item)
+    assert source.tattoo(fields, item)
     assert fields == {"tattoo_target": "Tattoo", "tattoo_tribe": 3, "description": ""}

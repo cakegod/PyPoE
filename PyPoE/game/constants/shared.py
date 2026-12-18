@@ -1,14 +1,23 @@
 """Game constants whose values agree across both clients."""
 
+from __future__ import annotations
+
 from enum import Enum, EnumMeta, IntEnum
-from typing import TypeVar
+from typing import ClassVar, TypeVar, final
+
+from typing_extensions import override
 
 
 class NumericEnumMeta(EnumMeta):
     """Allow a DAT column to select a member by number as well as by name."""
 
-    def __getitem__(self, name: str | int):
-        return self(name) if isinstance(name, int) else super().__getitem__(name)
+    @override
+    def __getitem__(cls, name: str | int) -> NumericEnum:
+        member: object = cls(name) if isinstance(name, int) else super().__getitem__(name)
+        if isinstance(member, NumericEnum):
+            return member
+        msg = f"Unknown enum member {name!r}"
+        raise KeyError(msg)
 
 
 class NumericEnum(IntEnum, metaclass=NumericEnumMeta):
@@ -18,11 +27,13 @@ class NumericEnum(IntEnum, metaclass=NumericEnumMeta):
 _EnumT = TypeVar("_EnumT", bound=Enum)
 
 
-def named_enum_member(cls: type[_EnumT], id: int, lower: str, **attributes: object) -> _EnumT:
+def named_enum_member(
+    cls: type[_EnumT], identifier: int, lower: str, **attributes: object
+) -> _EnumT:
     obj = object.__new__(cls)
     for name, value in {
-        "_value_": id,
-        "id": id,
+        "_value_": identifier,
+        "id": identifier,
         "name_lower": lower,
         **attributes,
     }.items():
@@ -49,6 +60,7 @@ class BETRAYAL_UPGRADE_SLOTS(NumericEnum):
     NONE = 5
 
 
+@final
 class SOCKET_COLOUR(Enum):
     """Socket colours have both a single-letter code and a numeric ID."""
 
@@ -63,23 +75,24 @@ class SOCKET_COLOUR(Enum):
     BLUE = B
     WHITE = W
 
-    char: str
-    id: int
+    char: ClassVar[str]
+    id: ClassVar[int]
 
-    def __new__(cls, char: str, id: int):
+    def __new__(cls, char: str, identifier: int) -> SOCKET_COLOUR:
         obj = object.__new__(cls)
         obj._value_ = char
-        obj.char = char
-        obj.id = id
+        object.__setattr__(obj, "char", char)
+        object.__setattr__(obj, "id", identifier)
         return obj
 
 
+@final
 class RARITY(Enum, metaclass=NumericEnumMeta):
     """Item rarity, including its numeric code, lower-case name and colour."""
 
-    id: int
-    name_lower: str
-    colour: str
+    id: ClassVar[int]
+    name_lower: ClassVar[str]
+    colour: ClassVar[str]
 
     NORMAL = (0, "normal", "white")
     MAGIC = (1, "magic", "blue")
@@ -87,8 +100,8 @@ class RARITY(Enum, metaclass=NumericEnumMeta):
     UNIQUE = (3, "unique", "brown")
     ANY = (5, "any", "any")
 
-    def __new__(cls, id: int, lower: str, colour: str):
-        return named_enum_member(cls, id, lower, colour=colour)
+    def __new__(cls, identifier: int, lower: str, colour: str) -> RARITY:
+        return named_enum_member(cls, identifier, lower, colour=colour)
 
 
 class WORDLISTS(NumericEnum):

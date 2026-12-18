@@ -243,7 +243,7 @@ class MapsParser(ItemsParser):
     def _map_key_extra(
         self: ItemBuilder, infobox: dict[str, object], _base_item_type: Row, map_key: object
     ) -> bool | None:
-        tier = row_field(map_key, "MapTier")
+        tier = _record_value(map_key, "MapTier")
         if not isinstance(tier, (int, str)):
             msg = f"Expected an integer or string map tier, got {type(tier).__name__}"
             raise TypeError(msg)

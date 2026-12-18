@@ -10,11 +10,20 @@ from typing import BinaryIO
 
 from mwparserfromhell import parse
 
-from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, run_name
-from PyPoE.wiki.release.diagnostics import warning_detail, warning_search, warning_summary
+from PyPoE.wiki.release.diagnostics import (
+    is_object_dict,
+    load_row,
+    object_list,
+    object_row,
+    string_list,
+    string_lists,
+    warning_detail,
+    warning_search,
+    warning_summary,
+)
 from PyPoE.wiki.release.selection import (
     ARTICLE_TOPICS,
     WRITE_TOPICS,
@@ -50,26 +59,22 @@ _REVIEW_ROWS = PROBLEMS | {"artwork", "create", "update"}
 
 
 def _row(value: object) -> dict[str, object]:
-    if not isinstance(value, dict):
-        msg = "Expected a JSON object"
-        raise ValueError(msg)
-    result: dict[str, object] = {}
-    for key, item in value.items():
-        if not isinstance(key, str):
-            msg = "Expected a JSON object"
-            raise ValueError(msg)
-        result[key] = item
-    return result
+    return object_row(value)
+
+
+def _text(row: dict[str, object], key: str, default: str = "") -> str:
+    value = row.get(key)
+    return value if isinstance(value, str) else default
 
 
 def valid_counts(counts: object) -> bool:
     """Only non-negative integer counts can establish a clean comparison."""
-    if not isinstance(counts, dict):
+    if not is_object_dict(counts):
         return False
     for values_value in counts.values():
-        if not isinstance(values_value, dict):
+        if not is_object_dict(values_value):
             return False
-        for n in _row(values_value).values():
+        for n in values_value.values():
             if type(n) is not int or n < 0:
                 return False
     return True
@@ -79,8 +84,8 @@ def field_summary(before: str, after: str) -> str:
     """Show named, unambiguous top-level fields; always retain the complete diff."""
 
     def fields(text: str) -> dict[tuple[str, str], str]:
-        result = {}
-        seen = set()
+        result: dict[tuple[str, str], str] = {}
+        seen: set[str] = set()
         for template in parse(text).filter_templates(recursive=False):
             name = str(template.name).strip()
             if name in seen:
@@ -100,7 +105,7 @@ def field_summary(before: str, after: str) -> str:
         old, new = fields(before), fields(after)
     except (ValueError, RecursionError):
         return ""
-    lines = []
+    lines: list[str] = []
     for key in sorted(old.keys() | new.keys()):
         if old.get(key) != new.get(key):
             name, field = key
@@ -134,7 +139,7 @@ class Decision:
         return not self.outcome and self.path.name == "plan.jsonl" and self.topic in WRITE_TOPICS
 
     def line(self, stream: BinaryIO) -> bytes:
-        stream.seek(self.offset)
+        _ = stream.seek(self.offset)
         line = stream.readline()
         if sha256(line).digest() != self.digest:
             msg = f"{self.path.name} changed. Open the preview again."
@@ -152,9 +157,9 @@ class Decision:
         if self.outcome:
             return self.outcome
         with self.path.open("rb") as stream:
-            row = _row(strict_json.loads(self.line(stream)))
+            row = load_row(self.line(stream))
         if self.path.name == "plan.jsonl":
-            artwork = []
+            artwork: list[str] = []
             if self.reuse_icon:
                 artwork.append(f"Use existing file · {self.reuse_icon.name}")
             if self.uploads:
@@ -219,7 +224,7 @@ class SavedSelection:
 @dataclass(slots=True)
 class Review:
     directory: Path
-    report: dict = field(default_factory=dict)
+    report: dict[str, object] = field(default_factory=dict)
     totals: str = ""
     problems: list[Decision] = field(default_factory=list)
     changes: list[Decision] = field(default_factory=list)
@@ -239,7 +244,8 @@ class Review:
         from PyPoE.wiki.assets import file_name
 
         site = self.site
-        plan, digest = load_plan(folder, site)
+        plan_value, digest = load_plan(folder, site)
+        plan = _row(plan_value)
         self.image_folder = folder
         if saved:
             self.report = {
@@ -249,20 +255,32 @@ class Review:
                 "game": site.game,
                 "site": site.api,
             }
-        elif (
-            plan["build"] != self.report["build"] or digest != self.report["artwork"]["plan_sha256"]
-        ):
-            msg = "Artwork changed since comparison. Check the files again."
-            raise ValueError(msg)
+        else:
+            artwork = _row(self.report.get("artwork", {}))
+            if plan["build"] != self.report.get("build") or digest != artwork.get("plan_sha256"):
+                msg = "Artwork changed since comparison. Check the files again."
+                raise ValueError(msg)
         path = folder / "plan.json"
         if saved:
-            for title, message in plan["issues"]:
+            raw_issues = object_list(plan.get("issues", []))
+            if raw_issues is None:
+                msg = "Invalid artwork issue list."
+                raise ValueError(msg)
+            for raw_issue in raw_issues:
+                issue = string_list(raw_issue)
+                if issue is None or len(issue) < 2:
+                    msg = "Invalid artwork issue entry."
+                    raise ValueError(msg)
                 self.problems.append(
-                    Decision(str(title), "review", path, 0, "artwork", b"", outcome=str(message))
+                    Decision(issue[0], "review", path, 0, "artwork", b"", outcome=issue[1])
                 )
         known = {d.title for d in self.problems + self.changes}
         articles = not saved and self.report.get("topics") != ["artwork"]
-        for raw_row in plan["files"]:
+        raw_files = object_list(plan.get("files", []))
+        if raw_files is None:
+            msg = "Invalid artwork file list."
+            raise ValueError(msg)
+        for raw_row in raw_files:
             row = _row(raw_row)
             raw_name = row.get("name")
             name = file_name(raw_name)
@@ -271,35 +289,21 @@ class Review:
             targets_value = row.get("targets", [])
             sources_value = row.get("sources")
             status_value = row.get("status")
-            valid_owners = isinstance(owners_value, list) and all(
-                isinstance(owner, str) for owner in owners_value
-            )
-            valid_targets = isinstance(targets_value, list) and all(
-                isinstance(owner, str) for owner in targets_value
-            )
-            valid_sources = isinstance(sources_value, list) and all(
-                isinstance(source, list)
-                and len(source) in (2, 3)
-                and all(isinstance(part, str) for part in source)
-                for source in sources_value
-            )
+            owners = string_list(owners_value)
+            targets = string_list(targets_value)
+            sources = string_lists(sources_value)
             if (
                 title in self.images
                 or name != raw_name
                 or not isinstance(status_value, str)
-                or not valid_owners
-                or not valid_targets
-                or not valid_sources
-                or any(
-                    not isinstance(owner, str) or owner not in owners_value
-                    for owner in targets_value
-                )
+                or owners is None
+                or targets is None
+                or sources is None
+                or any(len(source) not in (2, 3) for source in sources)
+                or any(owner not in owners for owner in targets)
             ):
                 msg = f"Invalid or repeated artwork entry for {name}."
                 raise ValueError(msg)
-            owners = [owner for owner in owners_value if isinstance(owner, str)]
-            targets = [target for target in targets_value if isinstance(target, str)]
-            sources = [source for source in sources_value if isinstance(source, list)]
             self.images[title] = row
             if articles:
                 # Transcluded links alone do not identify an article's client icon.
@@ -368,7 +372,7 @@ class Review:
                     )
                 )
 
-    def artwork_for(self, entry: Decision) -> list[dict]:
+    def artwork_for(self, entry: Decision) -> list[dict[str, object]]:
         if entry.topic == "artwork" and entry.title in self.images:
             return [self.images[entry.title]]
         if entry.status == "current" and entry.path.name == "coverage.jsonl":
@@ -382,37 +386,33 @@ class Review:
             images = self.artwork_for(entry)
             if not images:
                 text += "\n\nNo verified artwork comparison for this article."
+            states = {
+                "pixel_mismatch": "Pixels differ. Check the client preview before replacing the wiki image.",
+                "different": "File hashes differ. Compare the client preview with the original wiki PNG.",
+                "identical": "Exact file match.",
+                "pixel_match": "The pixels match.",
+                "present": "File exists. Pixels were not checked.",
+            }
             for image in images:
-                state = {
-                    "pixel_mismatch": "Pixels differ. Check the client preview before replacing the wiki image.",
-                    "different": "File hashes differ. Compare the client preview with the original wiki PNG.",
-                    "identical": "Exact file match.",
-                    "pixel_match": "The pixels match.",
-                    "present": "File exists. Pixels were not checked.",
-                }.get(image["status"], image.get("error") or "Artwork not verified.")
-                text += f"\n\nFile:{image['name']}\n{state}"
-                if saved := image.get("saved_at"):
+                status = _text(image, "status")
+                fallback = _text(image, "error") or "Artwork not verified."
+                state = states.get(status, fallback)
+                text += f"\n\nFile:{_text(image, 'name')}\n{state}"
+                saved = _text(image, "saved_at")
+                if saved:
                     text += f"\nSaved artwork check · {saved}"
         if row := self.images.get(entry.title):
-            owners_value = row.get("owners")
-            targets_value = row.get("targets", owners_value)
-            source_values = row.get("sources")
-            owners = owners_value if isinstance(owners_value, list) else []
-            targets = targets_value if isinstance(targets_value, list) else owners
-            sources = source_values if isinstance(source_values, list) else []
+            owners = string_list(row.get("owners")) or []
+            targets = string_list(row.get("targets", row.get("owners"))) or owners
+            sources = string_lists(row.get("sources")) or []
             lines = [f"Article · {owner}" for owner in targets]
             for source in sources:
-                if (
-                    isinstance(source, list)
-                    and len(source) >= 2
-                    and isinstance(source[0], str)
-                    and isinstance(source[1], str)
-                ):
+                if len(source) >= 2:
                     lines.append(f"{source[1].replace('_', ' ').capitalize()} · {source[0]}")
             text += "\n" + "\n".join(lines)
         return text.strip()
 
-    def picture_folder(self, row: dict) -> Path:
+    def picture_folder(self, row: dict[str, object]) -> Path:
         folder = self.image_folder or self.directory / "artwork"
         origin = row.get("saved_run")
         if (
@@ -427,16 +427,18 @@ class Review:
             return saved / "artwork"
         return folder
 
-    def pictures(self, entry: Decision) -> list[tuple[Path, dict]]:
+    def pictures(self, entry: Decision) -> list[tuple[Path, dict[str, object]]]:
         if self.image_folder and (rows := self.artwork_for(entry)):
-            pictures = []
+            base_folder = self.image_folder
+            pictures: list[tuple[Path, dict[str, object]]] = []
             for row in rows:
                 try:
                     folder = self.picture_folder(row)
                 except ValueError:
-                    folder = self.image_folder
+                    folder = base_folder
+                name = _text(row, "name")
                 if not row.get("sha256") or (
-                    row["status"] == "identical" and not (folder / "images" / row["name"]).is_file()
+                    row.get("status") == "identical" and not (folder / "images" / name).is_file()
                 ):
                     continue
                 pictures.append((folder, row))
@@ -445,7 +447,7 @@ class Review:
                         (
                             folder / "wiki",
                             {
-                                "name": row["name"],
+                                "name": name,
                                 "sha256": row["wiki_sha256"],
                                 "sha1": row["remote_sha1"],
                                 "original": True,
@@ -473,7 +475,7 @@ class Review:
             previous = issues.get(key)
             if previous is None or priority.get(issue.status, 0) > priority.get(previous.status, 0):
                 issues[key] = issue
-        results = []
+        results: list[Decision] = []
         for original in selected:
             key = original.topic, original.title
             problem = issues.get(key)
@@ -528,7 +530,7 @@ class Review:
                     "No final result was recorded for this article.",
                 )
             if original.uploads:
-                files = []
+                files: list[str] = []
                 for file in original.uploads:
                     verified = self.verified_files.get(file.name) == file.sha256
                     files.append(f"{'Verified' if verified else 'Not verified'} · {file.name}")
@@ -548,10 +550,10 @@ class Review:
             msg = "Saved review is missing or is a link. Save your marks again."
             raise ValueError(msg)
         digest = sha256()
-        hashes = []
+        hashes: list[bytes] = []
         with path.open("rb") as stream:
             for line in stream:
-                digest.update(line)
+                _ = digest.update(line)
                 hashes.append(sha256(line).digest())
         wanted = set(hashes)
         marked = {d for d in self.changes if d.selectable and d.digest in wanted}
@@ -567,16 +569,14 @@ class Review:
         if set(icons) != shared_icons(chosen).keys():
             msg = "Choose one name per shared inventory icon."
             raise ValueError(msg)
-        resolved = []
+        resolved: list[Decision] = []
         with (self.directory / "plan.jsonl").open("rb") as source:
             for decision in chosen:
                 if any(
                     f.sha256 in icons and is_shared_icon(decision.topic, f.name)
                     for f in decision.uploads
                 ):
-                    plan = PlanRow.read(
-                        _row(strict_json.loads(decision.line(source))), self.site
-                    ).choose(icons)
+                    plan = PlanRow.read(load_row(decision.line(source)), self.site).choose(icons)
                     decision = replace(
                         decision,
                         status=plan.status,
@@ -584,7 +584,7 @@ class Review:
                         shared_icon=plan.shared_icon,
                     )
                 resolved.append(decision)
-        unique_uploads(f for d in resolved for f in d.uploads)
+        _ = unique_uploads(f for d in resolved for f in d.uploads)
         return resolved
 
     @property
@@ -616,19 +616,19 @@ class Review:
         with atomic_output(file, overwrite=False) as temporary:
             with plan.open("rb") as source, temporary.open("wb") as target:
                 for decision in wanted:
-                    target.write(decision.line(source))
+                    _ = target.write(decision.line(source))
             selection = Selection.read(
                 temporary, {d.topic for d in wanted}, create=True, site=self.site
             )
         return SavedSelection.from_marks(file, selection.digest, wanted)
 
-    def _records(self, name: str) -> Iterator[tuple[Decision, dict]]:
+    def _records(self, name: str) -> Iterator[tuple[Decision, dict[str, object]]]:
         path = self.directory / name
         try:
             with path.open("rb") as stream:
                 offset = 0
                 for line in stream:
-                    row = _row(strict_json.loads(line))
+                    row = load_row(line)
                     title, topic = row["title"], row.get("topic", "")
                     digest = sha256(line).digest()
                     if not isinstance(title, str):
@@ -681,7 +681,7 @@ class Review:
     def _coverage(self) -> None:
         """Show recorded outcomes only. A pending check overrides a saved revision."""
         held = {(p.topic, p.title) for p in self.problems if p.status in {"pending", "error"}}
-        counts = Counter()
+        counts: Counter[tuple[str, str]] = Counter()
         for entry, row in self._records("coverage.jsonl"):
             key = entry.topic, entry.title
             counts[entry.topic, entry.status] += 1
@@ -693,10 +693,11 @@ class Review:
             if entry.status == "saved":
                 self.verified.add(key)
             elif entry.status == "verified" and entry.topic == "artwork":
-                if not isinstance(row.get("sha256"), str):
+                upload_digest = row.get("sha256")
+                if not isinstance(upload_digest, str):
                     self.errors.append(f"Missing upload digest for {entry.title}.")
                     continue
-                self.verified_files[entry.title] = row["sha256"]
+                self.verified_files[entry.title] = upload_digest
             elif (
                 entry.status == "current"
                 and "reviewed" in self.report
@@ -709,9 +710,10 @@ class Review:
                 continue
             self.references.append(entry)
         self.references = [e for e in self.references if (e.topic, e.title) not in held]
-        for topic, totals in self.report["counts"].items():
-            for status, n in totals.items():
-                if n > counts[topic, status]:
+        report_counts = _row(self.report.get("counts", {}))
+        for topic, totals in report_counts.items():
+            for status, n in _row(totals).items():
+                if type(n) is int and n > counts[topic, status]:
                     self.errors.append(f"Missing {status} records for {topic} in coverage.jsonl.")
 
     @classmethod
@@ -719,7 +721,7 @@ class Review:
         """An interrupted run may still have usable rows before a truncated line."""
         review = cls(directory)
         try:
-            report = _row(strict_json.loads((directory / "report.json").read_bytes()))
+            report = load_row((directory / "report.json").read_bytes())
             if report.get("run_id") != directory.name:
                 msg = "The report belongs to a different run."
                 raise ValueError(msg)
@@ -733,10 +735,8 @@ class Review:
                 msg = "Invalid comparison counts."
                 raise ValueError(msg)
             for option in ("topics", "fields", "modules"):
-                values = report.get(option, [])
-                if not isinstance(values, list) or not all(
-                    isinstance(v, str) and v.strip() for v in values
-                ):
+                values = string_list(report.get(option, []))
+                if values is None or not all(v.strip() for v in values):
                     msg = f"Invalid comparison {option}."
                     raise ValueError(msg)
             series = report.get("series_id")
@@ -788,18 +788,16 @@ class Review:
             for topic in sorted(ARTICLE_TOPICS):
                 if found[topic] != current[topic]:
                     review.errors.append(
-                        f"Current {topic} coverage does not match the report: "
-                        f"{found[topic]} found, {current[topic]} expected."
+                        f"Current {topic} coverage does not match the report: {found[topic]} found, {current[topic]} expected."
                     )
-        if (
-            mode == "preview"
-            and isinstance(art := review.report.get("artwork"), dict)
-            and (art.get("plan_sha256") or review.report.get("topics") == ["artwork"])
-        ):
-            try:
-                review.load_artwork(directory / "artwork")
-            except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
-                review.errors.append(f"Could not read the artwork preview. {exc}")
+        artwork_value = review.report.get("artwork")
+        if mode == "preview" and is_object_dict(artwork_value):
+            art = object_row(artwork_value)
+            if art.get("plan_sha256") or review.report.get("topics") == ["artwork"]:
+                try:
+                    review.load_artwork(directory / "artwork")
+                except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+                    review.errors.append(f"Could not read the artwork preview. {exc}")
         if mode == "preview" and review.completed:
             # A file truncated at a line boundary is still valid JSONL.
             rows = Counter(

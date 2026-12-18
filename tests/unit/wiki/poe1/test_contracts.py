@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.api import Snapshot
@@ -87,16 +90,16 @@ def test_gem_update_checks_base_variant_vaal_and_ruthless_links(tmp_path: Path) 
             _ = merge(gem, replace(target, text=invalid))
     with pytest.raises(ValueError, match="managed"):
         _ = merge(gem, target, fields=("class_id",))
-    history = Baseline(tmp_path, "3.30.0.9.2", True, site=POE1)
+    history = Baseline(tmp_path, "3.30.0.9.2", publish=True, site=POE1)
     history.confirm(gem, target)
     history.commit()
     history.close()
-    history = Baseline(tmp_path, "3.30.0.9.3", False, site=POE1)
+    history = Baseline(tmp_path, "3.30.0.9.3", publish=False, site=POE1)
     assert history.conflict(
         gem, replace(target, revision=13, text=target.text.replace("=4", "=6")), result
     )
     history.close()
-    other = Baseline(tmp_path, "3.30.0.9.2", False, site=POE2)
+    other = Baseline(tmp_path, "3.30.0.9.2", publish=False, site=POE2)
     assert not other.records
     other.close()
 

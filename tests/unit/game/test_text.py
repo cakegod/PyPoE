@@ -7,10 +7,10 @@ import pytest
 from PyPoE.game import text
 
 
-def sample_parser(**kwargs: str) -> str:
-    if kwargs["parameter"]:
-        return '<%(id)s attr="%(parameter)s">%(hstr)s</%(id)s>' % kwargs
-    return "<%(id)s>%(hstr)s</%(id)s>" % kwargs
+def sample_parser(*, id: str, parameter: str | None = None, hstr: str = "") -> str:
+    if parameter:
+        return f'<{id} attr="{parameter}">{hstr}</{id}>'
+    return f"<{id}>{hstr}</{id}>"
 
 
 class TestTags:

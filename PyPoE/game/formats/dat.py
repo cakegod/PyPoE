@@ -25,6 +25,7 @@ from typing import (
     SupportsIndex,
     TypeAlias,
     TypeGuard,
+    TypeVar,
     final,
     overload,
 )
@@ -105,12 +106,19 @@ _NULL_VALUES = frozenset(
 
 @lru_cache(maxsize=256)
 def _column_cast(kind: str, pointer: str) -> Cast:
-    """Compile the field once. Foreign row IDs have a second, unused word."""
+    """Compile the field once. Foreign row IDs have a second, unused word.
+
+    Returns:
+        The compiled cast for the field type.
+
+    Raises:
+        ValueError: The field type is unknown or unsupported.
+    """
     if kind in _SCALARS:
         return Cast(CastType.VALUE, struct.Struct("<" + _SCALARS[kind]))
     if kind == "string":
         return Cast(CastType.STRING, struct.Struct("<"))
-    if kind in ("ref|generic", "ref|self"):
+    if kind in {"ref|generic", "ref|self"}:
         return Cast(CastType.VALUE, struct.Struct("<" + pointer))
     if kind == "ref|out":
         padding = "8x" if pointer == "Q" else "4x"
@@ -139,6 +147,7 @@ class _ColumnCast(NamedTuple):
     cast: Cast
     offset: int
     values: slice
+    start: int
 
 
 class _RowPlan(NamedTuple):
@@ -180,7 +189,7 @@ def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
         if cell.kind is CastType.VALUE and fmt[0] in _NULL_CODES:
             nullable.append(position)
         end = position + (2 if cell.kind is CastType.LIST else 1)
-        columns.append(_ColumnCast(index, spec, cell, offset, slice(position, end)))
+        columns.append(_ColumnCast(index, spec, cell, offset, slice(position, end), position))
         position = end
         offset += cell.layout.size
 
@@ -242,7 +251,14 @@ class DatValue:
 
     @property
     def data_size(self) -> int:
-        """Byte length of the immediate target, excluding nested targets."""
+        """Byte length of the immediate target, excluding nested targets.
+
+        Returns:
+            The immediate target byte length.
+
+        Raises:
+            TypeError: The value has no target size.
+        """
         target = self.target
         if isinstance(target, list):
             if not target or not isinstance(self.value, tuple):
@@ -282,7 +298,11 @@ class DatValue:
         return not isinstance(self.value, bytes)
 
     def get_value(self) -> ResolvedValue:
-        """Recursively resolve pointers and lists, preserving empty lists."""
+        """Recursively resolve pointers and lists, preserving empty lists.
+
+        Returns:
+            The resolved cell value.
+        """
         if isinstance(self.target, DatValue):
             return self.target.get_value()
         if isinstance(self.target, list):
@@ -294,8 +314,16 @@ def _unwrap(value: object) -> object:
     return value.get_value() if isinstance(value, DatValue) else value
 
 
-def _as_dat_cell(value: DatCell) -> DatCell:
-    if isinstance(value, list):
+def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
+    return isinstance(value, (list, tuple))
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _as_dat_cell(value: object) -> DatCell:
+    if _is_list(value):
         return [_as_dat_cell(item) for item in value]
     if (
         isinstance(value, (int, float, str, bool, bytes, Enum, DatValue, DatRecord, IndexResult))
@@ -307,7 +335,10 @@ def _as_dat_cell(value: DatCell) -> DatCell:
 
 
 def _index_key(value: object) -> IndexKey:
-    if isinstance(value, (int, float, str, bool, bytes, Enum, DatRecord)) or value is None:
+    if (
+        isinstance(value, (int, float, str, bool, bytes, Enum, DatRecord, IndexResult))
+        or value is None
+    ):
         return value
     msg = f"Unsupported index key type: {type(value).__name__}"
     raise TypeError(msg)
@@ -338,20 +369,20 @@ def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "
         if operation == "gt":
             return left > right
         return left >= right
-    if isinstance(left, (list, tuple)) and isinstance(right, (list, tuple)):
-        left_items: Sequence[object] = left
-        right_items: Sequence[object] = right
+    if _is_sequence(left) and _is_sequence(right):
+        left_items = left
+        right_items = right
         for left_item, right_item in zip(left_items, right_items, strict=False):
             if left_item == right_item:
                 continue
             return _compare(
-                _unwrap(left_item), _unwrap(right_item), "lt" if operation in ("lt", "le") else "gt"
+                _unwrap(left_item), _unwrap(right_item), "lt" if operation in {"lt", "le"} else "gt"
             )
         if len(left_items) == len(right_items):
-            return operation in ("le", "ge")
+            return operation in {"le", "ge"}
         return (
             len(left_items) < len(right_items)
-            if operation in ("lt", "le")
+            if operation in {"lt", "le"}
             else len(left_items) > len(right_items)
         )
     msg = f"Cannot compare {type(left).__name__} and {type(right).__name__}"
@@ -359,7 +390,7 @@ def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "
 
 
 class EnumLookup(Protocol):
-    def __getitem__(self, value: int | str) -> Enum: ...
+    def __getitem__(self, name: int | str) -> Enum: ...
 
 
 class DatRecordParent(Protocol):
@@ -396,10 +427,13 @@ class DatRecord(list[DatCell]):
     @overload
     def __getitem__(self, item: str) -> DatCell: ...
 
+    def _list_get(self, index: SupportsIndex) -> DatCell:
+        return super().__getitem__(index)
+
     def _cell(self, index: SupportsIndex | slice) -> DatCell | list[DatCell]:
         if isinstance(index, slice):
             return super().__getitem__(index)
-        return super().__getitem__(index)
+        return self._list_get(index)
 
     @override
     def __getitem__(self, item: SupportsIndex | slice | str) -> DatCell | list[DatCell]:
@@ -414,7 +448,11 @@ class DatRecord(list[DatCell]):
         return self._virtual(item)
 
     def get(self, key: str, default: DatCell = None) -> DatCell:
-        """Use a default for absent schema fields only. Link errors still propagate."""
+        """Use a default for absent schema fields only. Link errors still propagate.
+
+        Returns:
+            The field value or the supplied default.
+        """
         if key in self.parent.table_columns or key in self.parent.specification.virtual_fields:
             return self[key]
         return default
@@ -474,7 +512,11 @@ class DatRecord(list[DatCell]):
         return table.raw_cell(self.rowid, column)
 
     def raw(self, key: str) -> object:
-        """Read a physical field without following links. Binary sources require deferred cells."""
+        """Read a physical field without following links. Binary sources require deferred cells.
+
+        Returns:
+            The unresolved field value.
+        """
         if isinstance(self.parent, Table) and self.parent.file_length:
             key = self.parent.resolve_alias(key)
             return _unwrap(self._read_cell(self.parent, self.parent.table_columns[key]))
@@ -504,7 +546,11 @@ class DatRecord(list[DatCell]):
         return object.__ne__(self, other) is True
 
     def iter(self) -> Iterable[tuple[str, DatCell, int]]:
-        """Yield column name, dereferenced value and positional index."""
+        """Yield column name, dereferenced value and positional index.
+
+        Yields:
+            Each column name, value, and row position.
+        """
         for index, key in enumerate(self.keys()):
             yield key, self[key], index
 
@@ -542,26 +588,42 @@ class _DeferredDatRecord(DatRecord):
         if not isinstance(parent, Table):
             msg = "Deferred row requires a Table parent"
             raise TypeError(msg)
-        value: DatCell = list.__getitem__(self, position)
+        value: DatCell = self._list_get(position)
         if value is _UNREAD:
-            value = self[position] = self._read_cell(parent, position)
+            value = self._read_cell(parent, position)
+            self[position] = value
         # Unique indexes can cache raw keys before resolvers are registered.
         resolve = parent.deferred_relations.get(position)
         if resolve is not None and value is not None and not self._resolved & (1 << position):
-            value = self[position] = resolve(value)
+            value = resolve(value)
+            self[position] = value
             self._resolved |= 1 << position
         return value
 
-    # list's native readers inspect the backing slots, bypassing lazy resolution.
-    __contains__ = Sequence.__contains__
-    __reversed__ = Sequence.__reversed__
-    count = Sequence.count
+    # Use the sequence readers so lazy slots are resolved before inspection.
+    @override
+    def __contains__(self, value: object) -> bool:
+        return any(item == value for item in self)
+
+    @override
+    def __reversed__(self) -> Iterator[DatCell]:
+        return reversed(list(self))
+
+    @override
+    def count(self, value: DatCell) -> int:
+        return sum(1 for item in self if item == value)
 
     @override
     def index(
         self, value: DatCell, start: SupportsIndex = 0, stop: SupportsIndex = sys.maxsize, /
     ) -> int:
-        return Sequence.index(self, value, operator.index(start), operator.index(stop))
+        start_index = operator.index(start)
+        stop_index = operator.index(stop)
+        for position in range(len(self))[start_index:stop_index]:
+            if self[position] == value:
+                return position
+        msg = f"{value!r} is not in list"
+        raise ValueError(msg)
 
     @override
     def __iter__(self) -> Iterator[DatCell]:
@@ -582,13 +644,20 @@ class IndexResult(list[DatRecord]):
 
     __slots__: tuple[str, ...] = ("_column", "_reader")
 
-    def __init__(self, reader: Table, column: ColumnName):
+    def __init__(self, reader: Table, column: ColumnName) -> None:
         super().__init__()
         self._reader = reader
         self._column = column
 
     def only(self) -> DatRecord:
-        """Require one row when using an index result as a record."""
+        """Require one row when using an index result as a record.
+
+        Returns:
+            The sole matching row.
+
+        Raises:
+            KeyError: The result does not contain exactly one row.
+        """
         if len(self) != 1:
             msg = (
                 f"Code accessing `{self._reader.file_name}.index['{self._column}']` assumed unique results, "
@@ -630,8 +699,8 @@ class IndexResult(list[DatRecord]):
         if isinstance(item, str):
             return self.only()[item]
         if isinstance(item, slice):
-            return list.__getitem__(self, item)
-        return list.__getitem__(self, item)
+            return super().__getitem__(item)
+        return super().__getitem__(item)
 
     @overload
     def __getattr__(self, name: Literal["rowid"]) -> RowId: ...
@@ -675,18 +744,21 @@ CastResult: TypeAlias = DatCell
 """A raw value produced by a cast, before it is stored in a row."""
 
 
-IndexKey: TypeAlias = CellValue | bytes | Enum | DatRecord
+IndexKey: TypeAlias = CellValue | bytes | Enum | DatRecord | IndexResult
 """A value stored as a key in one column's lookup map."""
 
 IndexMap: TypeAlias = Mapping[IndexKey, IndexResult]
 """One column's lookup map from a cell value to its rows."""
 
 
+_DefaultT = TypeVar("_DefaultT")
+
+
 @final
 class _RowIndex(Mapping[IndexKey, IndexResult]):
     """Store a row number until lookup or a duplicate requires a result list."""
 
-    def __init__(self, table: Table, name: str):
+    def __init__(self, table: Table, name: str) -> None:
         self.table = table
         self.name = name
         self.entries: dict[IndexKey, int | IndexResult] = {}
@@ -697,11 +769,10 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
             if multiple:
                 if value is None:
                     continue
-                if not isinstance(value, (list, tuple)):
+                if not _is_sequence(value):
                     msg = "List field index value is not a sequence"
                     raise TypeError(msg)
-                items: Sequence[object] = value
-                keys: Iterable[object] = dict.fromkeys(items)
+                keys: Iterable[object] = dict.fromkeys(value)
             else:
                 keys = (value,)
             for key in keys:
@@ -723,8 +794,17 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
     def __contains__(self, key: object) -> bool:
         return key in self.entries
 
+    @overload
+    def get(self, key: object, /) -> IndexResult | None: ...
+
+    @overload
+    def get(self, key: object, default: IndexResult, /) -> IndexResult: ...
+
+    @overload
+    def get(self, key: object, default: _DefaultT, /) -> IndexResult | _DefaultT: ...
+
     @override
-    def get(self, key: object, default: IndexResult | None = None) -> IndexResult | None:
+    def get(self, key: object, default: object = None, /) -> IndexResult | object:
         if key in self.entries:
             return self[_index_key(key)]
         return default
@@ -743,6 +823,8 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
 
 class _LazyIndexes(dict[ColumnName, IndexMap]):
     """Keep direct index[column] lookups working without scanning unrelated columns."""
+
+    table: Table
 
     def __init__(self, table: Table) -> None:
         super().__init__()
@@ -771,8 +853,8 @@ def _unpack_values(layout: struct.Struct, buffer: bytes, offset: int) -> tuple[i
     return values
 
 
-def _int_value(value: float) -> int:
-    if type(value) is not int:
+def _int_value(value: object) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
         msg = f"Expected integer layout value, got {type(value).__name__}"
         raise TypeError(msg)
     return value
@@ -824,7 +906,7 @@ class Table(ReprMixin):
         if specification is None:
             raise SpecificationError(
                 SpecificationError.ERRORS.RUNTIME_MISSING_SPECIFICATION,
-                'No specification for "%s"' % file_name,
+                f'No specification for "{file_name}"',
             )
         self.specification: TableSpec = specification[table_key(file_name)]
 
@@ -836,19 +918,35 @@ class Table(ReprMixin):
         self._aliases = plan.aliases
 
     def column_cast(self, name: str) -> Cast:
-        """Return the physical decoder, including the selected pointer width."""
+        """Return the physical decoder, including the selected pointer width.
+
+        Returns:
+            The compiled cast for the column.
+        """
         return self._plan.columns[self.table_columns[name]].cast
 
     def column_plan(self, name: str) -> _ColumnCast:
-        """Return the compiled column plan for a physical field."""
+        """Return the compiled column plan for a physical field.
+
+        Returns:
+            The compiled column plan.
+        """
         return self._plan.columns[self.table_columns[name]]
 
     def resolve_alias(self, name: str) -> str:
-        """Map a schema alias to its physical column name."""
+        """Map a schema alias to its physical column name.
+
+        Returns:
+            The physical column name.
+        """
         return self._aliases.get(name, name)
 
     def owns_row(self, row: DatRecord) -> bool:
-        """Check that a row still occupies its original slot in this table."""
+        """Check that a row still occupies its original slot in this table.
+
+        Returns:
+            True when the row belongs to this table.
+        """
         return row.rowid < len(self._rows) and self._rows[row.rowid] is row
 
     @property
@@ -861,7 +959,14 @@ class Table(ReprMixin):
 
     @cached_property
     def table_data(self) -> list[DatRecord]:
-        """Fill empty slots once for callers that need a mutable list."""
+        """Fill empty slots once for callers that need a mutable list.
+
+        Returns:
+            The loaded row list.
+
+        Raises:
+            ValueError: The table still has unloaded rows.
+        """
         if self._defer_cells:
             self._rows = list(self)
         rows = self._rows
@@ -900,7 +1005,14 @@ class Table(ReprMixin):
         self.table_rows = self.table_record_length = 0
 
     def one(self, column: str, key: IndexKey) -> DatRecord:
-        """Require one match without adding missing keys to the index."""
+        """Require one match without adding missing keys to the index.
+
+        Returns:
+            The sole matching row.
+
+        Raises:
+            KeyError: No matching row exists.
+        """
         self.ensure_index(column)
         rows = self.index[column].get(key)
         if not rows:
@@ -916,7 +1028,11 @@ class Table(ReprMixin):
         return column
 
     def build_index(self, column: str | Iterable[str] | None = None) -> None:
-        """Rebuild the specified indexes or all unique indexes, including aliases."""
+        """Rebuild the specified indexes or all unique indexes, including aliases.
+
+        Raises:
+            TypeError: A list index contains a non-sequence value.
+        """
         columns = {self.resolve_alias(name) for name in self._index_columns(column)}
         for name in columns:
             # Unique keys are original IDs, even after following a relation.
@@ -1017,7 +1133,15 @@ class Table(ReprMixin):
         parent: DatValue | None = None,
         data: tuple[int | float, ...] | None = None,
     ) -> CastResult:
-        """Read one cell, retaining offsets and parent links only in DatValue mode."""
+        """Read one cell, retaining offsets and parent links only in DatValue mode.
+
+        Returns:
+            The decoded cell value.
+
+        Raises:
+            ValueError: A pointer offset or field specification is invalid.
+            struct.error: The binary data is truncated.
+        """
         if cell.kind is CastType.VALUE:
             value = (
                 data[0]
@@ -1067,21 +1191,26 @@ class Table(ReprMixin):
                 raise struct.error(msg)
             if node is None and target.kind is CastType.VALUE:
                 if code := cell.array_code:
-                    values = struct.unpack_from(f"<{count}{code}", self._file_raw, start)
+                    values: tuple[int | float, ...] = struct.unpack_from(
+                        f"<{count}{code}", self._file_raw, start
+                    )
                     if code not in _NULL_CODES:
                         return list(values)
                     return [None if value in _NULL_VALUES else value for value in values]
-                return [
-                    None if value in _NULL_VALUES else value
-                    for (value,) in target.layout.iter_unpack(memoryview(self._file_raw)[start:end])
-                ]
-            values = [
+                unpacked: list[DatCell] = []
+                for position in range(count):
+                    value = _unpack_values(
+                        target.layout, self._file_raw, start + position * target.layout.size
+                    )[0]
+                    unpacked.append(None if value in _NULL_VALUES else value)
+                return unpacked
+            children: list[DatCell] = [
                 self._cast_from_spec(spec, target, start + i * target.layout.size, node)
                 for i in range(count)
             ]
             if node is None:
-                return values
-            node.target = [_dat_value(value) for value in values]
+                return children
+            node.target = [_dat_value(value) for value in children]
         else:
             child = self._cast_from_spec(spec, target, start, node)
             if node is None:
@@ -1090,7 +1219,15 @@ class Table(ReprMixin):
         return node
 
     def raw_cell(self, rowid: int, column: int) -> CastResult:
-        """Read the original value of a deferred cell, even after resolving its key."""
+        """Read the original value of a deferred cell, even after resolving its key.
+
+        Returns:
+            The decoded raw cell value.
+
+        Raises:
+            ValueError: Deferred cells are not enabled.
+            IndexError: The row index is out of range.
+        """
         if not self._defer_cells:
             msg = "Access to original cells requires defer_cells=True"
             raise ValueError(msg)
@@ -1110,11 +1247,11 @@ class Table(ReprMixin):
             for position in self._plan.nullable:
                 if values[position] in _NULL_VALUES:
                     row[position] = None
-        for column, spec, cell, relative, parts in casts:
+        for column, spec, cell, relative, parts, part_start in casts:
             try:
                 # The client reuses string offsets, especially for empty labels.
                 if not self.use_dat_value and spec.type == "ref|string":
-                    start = self._pointer_start(_int_value(values[parts.start]))
+                    start = self._pointer_start(_int_value(values[part_start]))
                     if start not in strings:
                         strings[start] = self._read_string(start)[0]
                     row[column] = strings[start]
@@ -1122,13 +1259,14 @@ class Table(ReprMixin):
                 if not self.use_dat_value and cell.kind is CastType.LIST:
                     # The count and offset occupy a single output column.
                     del row[column + 1]
-                    if not values[parts.start]:
+                    if not values[part_start]:
                         row[column] = []
                         continue
                 value = self._cast_from_spec(spec, cell, offset + relative, data=values[parts])
             except Exception:
                 warnings.warn(
-                    f"Failed to cast {spec.name} at offset {offset + relative} in {self.file_name}"
+                    f"Failed to cast {spec.name} at offset {offset + relative} in {self.file_name}",
+                    stacklevel=2,
                 )
                 raise
             if self.use_dat_value:
@@ -1138,7 +1276,14 @@ class Table(ReprMixin):
         return row
 
     def _data_start(self) -> int:
-        """Prefer the schema boundary; fall back to aligned separators for wider rows."""
+        """Prefer the schema boundary; fall back to aligned separators for wider rows.
+
+        Returns:
+            The byte offset where variable data begins.
+
+        Raises:
+            ValueError: The data separator could not be found.
+        """
         start = self._table_offset
         # A numeric cell can end in 0xbb, overlapping the eight-byte separator.
         expected = start + self.cast_size * self.table_rows
@@ -1215,8 +1360,13 @@ class DatFile(AbstractFileReadOnly[Table]):
         if not isinstance(use_dat_value, bool):
             msg = "use_dat_value must be a bool"
             raise TypeError(msg)
-        auto_build_index = options.pop("auto_build_index", False)
-        if not (isinstance(auto_build_index, bool) or auto_build_index == "lazy"):
+        raw_auto_build_index = options.pop("auto_build_index", False)
+        auto_build_index: bool | Literal["lazy"]
+        if isinstance(raw_auto_build_index, bool):
+            auto_build_index = raw_auto_build_index
+        elif raw_auto_build_index == "lazy":
+            auto_build_index = "lazy"
+        else:
             msg = "auto_build_index must be a bool or 'lazy'"
             raise TypeError(msg)
         x64 = options.pop("x64", False)
@@ -1264,7 +1414,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
     available for lookups by row ID in either mode.
     """
 
-    FILE_TYPE = DatFile
+    FILE_TYPE: type[DatFile] | None = DatFile
 
     def __init__(
         self,
@@ -1298,7 +1448,14 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
     @override
     def __getitem__(self, item: str) -> Table:
-        """Resolve a logical table name (or an exact client path) and read it."""
+        """Resolve a logical table name (or an exact client path) and read it.
+
+        Returns:
+            The loaded table instance.
+
+        Raises:
+            RuntimeError: The table cannot be resolved.
+        """
         if (cached := self._tables.get(item)) is not None:
             return cached
         prefer_x64 = self.read_options.get("x64")
@@ -1331,11 +1488,11 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             raise SpecificationError(
                 SpecificationError.ERRORS.RUNTIME_MISSING_FOREIGN_KEY, message
             ) from cause
-        warnings.warn(message, SpecificationWarning)
+        warnings.warn(message, SpecificationWarning, stacklevel=2)
 
     def _target(self, file_name: str, spec: SpecField) -> EnumLookup | Table | None:
         if spec.enum:
-            constant = getattr(self.specification.constants, spec.enum)
+            constant = getattr(self.specification.constants, spec.enum, None)
             if isinstance(constant, NumericEnumMeta):
                 return constant
             msg = f"{file_name}.{spec.name}->enum: unknown enum {spec.enum!r}"
@@ -1358,7 +1515,14 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         return table
 
     def _resolve(self, value: DatCell, spec: SpecField, target: EnumLookup | Table) -> DatCell:
-        """Resolve leaves in a raw cell or its DatValue metadata tree."""
+        """Resolve leaves in a raw cell or its DatValue metadata tree.
+
+        Returns:
+            The resolved cell value.
+
+        Raises:
+            TypeError: The value does not match the relation specification.
+        """
         if value is None:
             return None
         if isinstance(value, DatValue):
@@ -1409,7 +1573,11 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
 
     @override
     def _after_load(self, file_name: str, file: DatFile) -> None:
-        """Register lazy column resolvers or resolve the cached rows immediately."""
+        """Register lazy column resolvers or resolve the cached rows immediately.
+
+        Raises:
+            SpecificationError: The relation or table specification is invalid.
+        """
         aliases = len(self._tables)
         try:
             reader = file.reader

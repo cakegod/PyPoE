@@ -51,7 +51,7 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(
         )
         return 0
 
-    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
+    _ = monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     assert page_hash.main(["--patch", "test"]) == 0
     assert page_hash.main(["--patch", "test"]) == 0
@@ -73,14 +73,14 @@ def test_main_skips_the_page_list_on_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     cache = tmp_path / "cache" / "test"
-    cache.mkdir(parents=True)
-    monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
+    _ = cache.mkdir(parents=True)
+    _ = monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
 
     def fail(argv: list[str]) -> int:
         _ = argv
         return 1
 
-    monkeypatch.setattr(page_hash, "main_cli", fail)
+    _ = monkeypatch.setattr(page_hash, "main_cli", fail)
 
     assert page_hash.main(["--patch", "test"]) == 1
     assert not (cache / "pages.jsonl").exists()
@@ -89,8 +89,8 @@ def test_main_skips_the_page_list_on_failure(
 def test_main_writes_a_sorted_page_list(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (tmp_path / "cache" / "test").mkdir(parents=True)
-    monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
+    _ = (tmp_path / "cache" / "test").mkdir(parents=True)
+    _ = monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
 
     def fake_export_main(argv: list[str]) -> int:
         _ = argv
@@ -102,7 +102,7 @@ def test_main_writes_a_sorted_page_list(
             )
         return 0
 
-    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
+    _ = monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     assert page_hash.main(["--patch", "test"]) == 0
     lines = (tmp_path / "cache" / "test" / "pages.jsonl").read_text().splitlines()
@@ -117,9 +117,9 @@ def test_main_restores_the_renderer_after_a_failure(monkeypatch: pytest.MonkeyPa
         _ = argv
         raise RuntimeError("stop")
 
-    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
+    _ = monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     with pytest.raises(RuntimeError, match="stop"):
-        page_hash.main([])
+        _ = page_hash.main([])
 
     assert batch.Batch._render_result is original

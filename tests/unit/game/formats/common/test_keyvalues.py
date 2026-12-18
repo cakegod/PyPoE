@@ -1,17 +1,21 @@
 """Tests for PyPoE.game.formats.common.keyvalues"""
 
-import os
 from collections import OrderedDict
+from collections.abc import Iterable
+from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import ClassVar
 
 import pytest
 
-from PyPoE.game.formats.common import keyvalues
+from PyPoE.game.formats.common import ParserError, keyvalues
+from PyPoE.game.formats.it import ITFile
+from PyPoE.game.formats.ot import OTFile
 from PyPoE.game.storage.filesystem import FileSystem
 
-data_dir = os.path.join(os.path.split(os.path.split(os.path.realpath(__file__))[0])[0], "fixtures")
+data_dir = Path(__file__).resolve().parents[1] / "fixtures"
 
-data = {
+data: dict[str, dict[str, object]] = {
     "Append": {
         "key": [1, 2, 3],
     },
@@ -37,74 +41,82 @@ data = {
 
 
 class KeyValuesFile(keyvalues.KeyValueFile):
-    EXTENSION = ".kv"
-    ORDERED = {("Hash", "key")}
-    APPEND = {("Append", "key")}
+    EXTENSION: str = ".kv"
+    ORDERED: ClassVar[set[tuple[str, str]]] = {("Hash", "key")}
+    APPEND: ClassVar[set[tuple[str, str]]] = {("Append", "key")}
 
 
 class KeyValuesFileCache(keyvalues.KeyValueCache[KeyValuesFile]):
-    FILE_TYPE = KeyValuesFile
+    FILE_TYPE: ClassVar[type[KeyValuesFile]] = KeyValuesFile
 
 
 _read_file_name = "keyvalues.kv"
 _write_file_name = "keyvalues_write.kv"
 
 
+@pytest.fixture
+def kf_file() -> KeyValuesFile:
+    kf = KeyValuesFile(parent_or_file_system=FileSystem(root_path=str(data_dir)))
+    _ = kf.read(data_dir / _read_file_name)
+    return kf
+
+
+@pytest.fixture
+def kf_memory_file() -> KeyValuesFile:
+    kf = KeyValuesFile()
+    kf.version = 2
+    kf.extends = None
+    kf["Section1"]["key"] = 42
+    kf["Section2"]["key"] = 42
+    return kf
+
+
+@pytest.fixture
+def kf_cache() -> KeyValuesFileCache:
+    return KeyValuesFileCache(path_or_file_system=str(data_dir))
+
+
 class TestKeyValuesFile:
-    data = [
+    data: ClassVar[list[tuple[str, str, object]]] = [
         (section, key, value)
         for section, keyvalues in data.items()
         for key, value in keyvalues.items()
     ]
 
-    @pytest.fixture
-    def kf_file(self):
-        kf = KeyValuesFile(parent_or_file_system=FileSystem(root_path=data_dir))
-        kf.read(os.path.join(data_dir, _read_file_name))
-        return kf
-
-    @pytest.fixture
-    def kf_memory_file(self):
-        kf = KeyValuesFile()
-        kf.version = 2
-        kf.extends = None
-        kf["Section1"]["key"] = 42
-        kf["Section2"]["key"] = 42
-
-        return kf
-
-    def test_read_attrs(self, kf_file) -> None:
+    def test_read_attrs(self, kf_file: KeyValuesFile) -> None:
         assert kf_file.version == 2
         assert kf_file.extends == "keyvalues_base"
 
     @pytest.mark.parametrize(("section", "key", "value"), data)
-    def test_read_keyvalues(self, kf_file, section, key, value) -> None:
+    def test_read_keyvalues(
+        self, kf_file: KeyValuesFile, section: str, key: str, value: object
+    ) -> None:
         assert kf_file[section][key] == value
 
-    def test_write(self, kf_memory_file) -> None:
+    def test_write(self, kf_memory_file: KeyValuesFile) -> None:
         with TemporaryDirectory() as d:
-            tmp_path = os.path.join(d, _write_file_name)
+            tmp_path = Path(d) / _write_file_name
             kf_memory_file.write(tmp_path)
 
             kf_should = KeyValuesFile()
-            kf_should.read(os.path.join(data_dir, _write_file_name))
+            _ = kf_should.read(data_dir / _write_file_name)
 
             kf_target = KeyValuesFile()
-            kf_target.read(tmp_path)
+            _ = kf_target.read(tmp_path)
 
             assert kf_target == kf_should
 
 
 class TestKeyValuesFileCache:
-    @pytest.fixture
-    def kf_cache(self):
-        kfc = KeyValuesFileCache(path_or_file_system=data_dir)
-
-        return kfc
-
-    def test_cache_get_file(self, kf_cache) -> None:
+    def test_cache_get_file(self, kf_cache: KeyValuesFileCache) -> None:
         kf = kf_cache.get_file(_read_file_name)
         assert kf is kf_cache.get_file(_read_file_name)
+
+
+def _items(value: object) -> list[object]:
+    assert isinstance(value, Iterable)
+    assert not isinstance(value, (str, bytes))
+    return list(value)
 
 
 def test_inherited_repeated_values_do_not_alias_parent() -> None:
@@ -113,18 +125,15 @@ def test_inherited_repeated_values_do_not_alias_parent() -> None:
     parent["Hash"]["key"] = 1
     child = KeyValuesFile()
     child["Append"]["key"] = 2
-    child.merge(parent)
+    _ = child.merge(parent)
     child["Hash"]["key"] = 2
     assert parent["Append"]["key"] == [1]
     assert child["Append"]["key"] == [1, 2]
-    assert list(parent["Hash"]["key"]) == [1]
-    assert list(child["Hash"]["key"]) == [1, 2]
+    assert _items(parent["Hash"]["key"]) == [1]
+    assert _items(child["Hash"]["key"]) == [1, 2]
 
 
-def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path) -> None:
-    from PyPoE.game.formats.it import ITFile
-    from PyPoE.game.formats.ot import OTFile
-
+def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path: Path) -> None:
     for cls in (OTFile, ITFile):
         source = cls(version=2)
         for tag in ("b", "a", "b"):
@@ -134,23 +143,23 @@ def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path) -> None:
         path = tmp_path / "output"
         source.write(str(path))
         result = cls()
-        result.read(str(path))
-        assert list(result["Base"]["tag"]) == ["b", "a"]
+        _ = result.read(str(path))
+        assert _items(result["Base"]["tag"]) == ["b", "a"]
         assert result["Unknown"]["active"] is False
         assert source == result
 
 
-def test_cyclic_parent_is_rejected(tmp_path) -> None:
+def test_cyclic_parent_is_rejected(tmp_path: Path) -> None:
     text = 'version 2\nextends "self"'.encode("utf-16")
     (tmp_path / "self.kv").write_bytes(text)
-    with pytest.raises(keyvalues.ParserError, match="Cyclic inheritance"):
-        KeyValuesFile(FileSystem(root_path=str(tmp_path))).read(text)
+    with pytest.raises(ParserError, match="Cyclic inheritance"):
+        _ = KeyValuesFile(FileSystem(root_path=str(tmp_path))).read(text)
 
 
-def test_effective_write_does_not_duplicate_inherited_appends(tmp_path) -> None:
-    file_system = FileSystem(root_path=data_dir)
+def test_effective_write_does_not_duplicate_inherited_appends(tmp_path: Path) -> None:
+    file_system = FileSystem(root_path=str(data_dir))
     source = KeyValuesFile(parent_or_file_system=file_system)
-    source.read(os.path.join(data_dir, _read_file_name))
+    _ = source.read(data_dir / _read_file_name)
     assert source.extends == "keyvalues_base"
     assert source["Append"]["key"] == [1, 2, 3]
 
@@ -161,19 +170,19 @@ def test_effective_write_does_not_duplicate_inherited_appends(tmp_path) -> None:
     assert "keyvalues_base" not in text
 
     result = KeyValuesFile(parent_or_file_system=file_system)
-    result.read(output)
+    _ = result.read(output)
     assert result.extends is None
     assert result == source
 
 
-def test_abstract_flag_round_trips(tmp_path) -> None:
+def test_abstract_flag_round_trips(tmp_path: Path) -> None:
     source = KeyValuesFile(version=2, abstract=True)
     source["Section"]["key"] = 42
     output = tmp_path / "abstract.kv"
     source.write(output)
     assert output.read_bytes().decode("utf-16").startswith('version 2\nabstract\nextends "nothing"')
     result = KeyValuesFile()
-    result.read(output)
+    _ = result.read(output)
     assert result.abstract is True
     assert result.extends is None
     assert result == source

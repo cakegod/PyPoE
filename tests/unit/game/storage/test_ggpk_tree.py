@@ -1,31 +1,41 @@
+from collections.abc import Mapping
 from io import BytesIO
+from pathlib import Path
 from struct import pack
 from types import SimpleNamespace
 
 import pytest
+from typing_extensions import override
 
-from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, ParserError
+from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
 from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.game.storage.ggpk import FileRecord, GGPKFile
+from PyPoE.game.storage.ggpk import (
+    DirectoryRecord,
+    FileRecord,
+    GGPKFile,
+    GGPKRecord,
+)
 
-from .examples import _archive, _bundle, _raw_index
+from .examples import Tree, make_archive, make_bundle, make_raw_index
 
 
-def _read(tree, version=2):
+def _read(tree: Mapping[str, Tree], version: int = 2) -> GGPKFile:
     archive = GGPKFile()
-    archive.read(_archive(tree, version))
-    archive.build_directory()
+    archive.read(make_archive(tree, version))
+    _ = archive.build_directory()
     return archive
 
 
 @pytest.mark.parametrize("version", [2, 4])
-def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version) -> None:
+def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version: int) -> None:
     archive = _read({"Data": {"Épée": b"first", "épée": b"second"}, "top": b"file"}, version)
     root = archive["ROOT"]
     seen = []
 
-    def visit(*, node, depth):
-        seen.append((node.get_path(), depth, node.hash))
+    seen: list[tuple[str, int, int | None]] = []
+
+    def visit(*, node: AbstractFileSystemNode, depth: int) -> None:
+        seen.append((node.get_path(), depth, getattr(node, "hash", None)))
 
     root.walk(visit)
     assert seen == [
@@ -50,15 +60,19 @@ def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version) -> 
 
 def test_directory_ignores_absent_offsets_but_rejects_non_content_records() -> None:
     archive = _read({"missing": b"", "good": b"payload"})
-    entry = archive["ROOT"].record.entries[0]
+    directory = archive["ROOT"].record
+    assert isinstance(directory, DirectoryRecord)
+    entry = directory.entries[0]
     entry.offset = -1
     assert list(archive.build_directory().children) == ["good"]
-    entry.offset = archive.records[0].offsets[1]
+    root = archive.records[0]
+    assert isinstance(root, GGPKRecord)
+    entry.offset = root.offsets[1]
     with pytest.raises(ParserError, match="Directory entry does not point to a file or directory"):
-        archive.build_directory()
+        _ = archive.build_directory()
 
 
-def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path) -> None:
+def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path: Path) -> None:
     new = _read({"data": {"z": b"1", "same": b"ok", "a": b"2"}, "added": b""})
     old = _read({"data": {"a": b"3", "same": b"ok", "z": b"4", "gone": b""}})
     report = tmp_path / "diff.txt"
@@ -66,16 +80,16 @@ def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path) ->
     assert report.read_text().endswith("Changed files\n\ndata/a\ndata/z\n")
 
 
-def test_archive_diff_writes_utf8_report(tmp_path) -> None:
+def test_archive_diff_writes_utf8_report(tmp_path: Path) -> None:
     new = _read({"é": b"1"})
     old = _read({"a": b"1"})
     report = tmp_path / "diff.txt"
-    new.diff(old, str(report))
+    _ = new.diff(old, str(report))
     assert "é\n" in report.read_bytes().decode("utf-8")
 
 
-def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path) -> None:
-    archive = _archive(
+def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path: Path) -> None:
+    archive = make_archive(
         {
             "Data": {"a": b"data-a", "Épée": b"first", "épée": b"second"},
             "data": {"b": b"data-b"},
@@ -90,27 +104,29 @@ def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path) -> 
     assert root["Data/épée"].data == b"second"
 
 
-def test_exact_duplicate_names_resolve_to_the_last_disk_entry(tmp_path) -> None:
-    raw = bytearray(_archive({"a": b"first", "b": b"second"}))
+def test_exact_duplicate_names_resolve_to_the_last_disk_entry() -> None:
+    raw = bytearray(make_archive({"a": b"first", "b": b"second"}))
     position = raw.find(b"b\x00\x00\x00")
     assert position >= 0
     raw[position : position + 4] = b"a\x00\x00\x00"
     archive = GGPKFile()
     archive.read(bytes(raw))
     assert archive.file("a").extract().read() == b"second"
-    archive.build_directory()
+    _ = archive.build_directory()
     assert archive["a"].data == b"second"
 
 
-def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path) -> None:
-    compared = []
+def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path: Path) -> None:
+    compared: list[int] = []
 
     class CheckedDigest(int):
-        def __ne__(self, other):
+        @override
+        def __ne__(self, other: object) -> bool:
             compared.append(int(self))
             if self == 2:
-                raise ValueError("unreadable hash")
-            return super().__ne__(other)
+                msg = "unreadable hash"
+                raise ValueError(msg)
+            return bool(super().__ne__(other))
 
     new = _read({"z": b"", "added": b"", "b": b"", "a": b""})
     old = _read({"a": b"", "gone": b"", "z": b"", "b": b""})
@@ -118,12 +134,12 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path) -> Non
         new[path].record.hash = CheckedDigest(digest)
     report = tmp_path / "diff.txt"
     with pytest.raises(ValueError, match="unreadable hash"):
-        new.diff(old, str(report))
+        _ = new.diff(old, str(report))
     assert compared == [1, 2]
     assert not report.exists()
 
 
-def test_joint_directory_keeps_case_distinct_parents(tmp_path) -> None:
+def test_joint_directory_keeps_case_distinct_parents(tmp_path: Path) -> None:
     for name in ("Data", "data"):
         directory = tmp_path / name
         if directory.exists():
@@ -141,7 +157,7 @@ def test_joint_directory_keeps_case_distinct_parents(tmp_path) -> None:
 
 
 def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "Data").mkdir()
     (tmp_path / "Data" / "local.txt").write_bytes(b"disk")
@@ -155,9 +171,9 @@ def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
 
 
 def test_joint_directory_preserves_source_precedence(
-    tmp_path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (tmp_path / "Content.ggpk").write_bytes(_archive({"Data": {"a": b"ggpk", "b": b""}}))
+    (tmp_path / "Content.ggpk").write_bytes(make_archive({"Data": {"a": b"ggpk", "b": b""}}))
     (tmp_path / "loose").write_bytes(b"disk")
     (tmp_path / "Data").mkdir()
     (tmp_path / "Data" / "local").write_bytes(b"local")
@@ -178,8 +194,8 @@ def test_joint_directory_preserves_source_precedence(
 
 
 @pytest.mark.parametrize("version", [2, 4, 8])
-def test_archive_record_headers_round_trip_without_writing_file_data(version) -> None:
-    raw = _archive({"Épée": {"☃🌙": b"\x00payload", "empty": b""}}, version)
+def test_archive_record_headers_round_trip_without_writing_file_data(version: int) -> None:
+    raw = make_archive({"Épée": {"☃🌙": b"\x00payload", "empty": b""}}, version)
     archive = GGPKFile()
     archive.read(raw)
     output = BytesIO()
@@ -204,7 +220,9 @@ def test_archive_invalid_header_does_not_write_a_partial_record() -> None:
     archive = _read({"file": b"data"})
     directory = archive["ROOT"].record
     file = archive["file"].record
+    assert isinstance(file, FileRecord)
     output = BytesIO()
+    assert isinstance(directory, DirectoryRecord)
     directory.entries_length += 1
     with pytest.raises(ValueError, match="Numbers of entries must match"):
         directory.write(output)
@@ -218,10 +236,12 @@ def test_archive_invalid_header_does_not_write_a_partial_record() -> None:
 def test_archive_failed_read_is_not_an_empty_file() -> None:
     class FailedRead(BytesIO):
         def read(self, size=-1):
-            return None
+            del size
 
     with pytest.raises(TypeError, match="bytes-like object"):
-        _read({"file": b"data"})["file"].record.extract(FailedRead())
+        failed_record = _read({"file": b"data"})["file"].record
+        assert isinstance(failed_record, FileRecord)
+        _ = failed_record.extract(FailedRead())
 
 
 def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
@@ -229,10 +249,13 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
 
     class StridedRead(BytesIO):
         def read(self, size=-1):
+            del size
             return memoryview(source)[::2]
 
     with pytest.raises(BufferError) as rejected:
-        _read({"file": b"acegi"})["file"].record.extract(StridedRead())
+        strided_record = _read({"file": b"acegi"})["file"].record
+        assert isinstance(strided_record, FileRecord)
+        _ = strided_record.extract(StridedRead())
 
     source.extend(b"k")
     assert rejected.value.__traceback__ is not None
@@ -240,32 +263,34 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
 
 @pytest.mark.parametrize("sparse", [True, False])
 def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
-    tmp_path, monkeypatch: pytest.MonkeyPatch, sparse
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sparse: bool
 ) -> None:
     from PyPoE.game.storage.bundle import fnv1a_64
 
     chunks = [b"a" * 256, b"b" * 256, b"c" * 6]
-    raw = _raw_index([(fnv1a_64(b"data/test++"), 510, 5)])
-    archive = _archive(
+    raw = make_raw_index([(fnv1a_64(b"data/test++"), 510, 5)])
+    archive = make_archive(
         {
             "Unused": {"do-not-scan": b"payload"},
-            "Bundles2": {"_.index.bin": _bundle([raw]), "test.bundle.bin": _bundle(chunks)},
+            "Bundles2": {"_.index.bin": make_bundle([raw]), "test.bundle.bin": make_bundle(chunks)},
             "Data": {"test": b"unpacked", "other": b"plain"},
         }
     )
     path = tmp_path / "Content.ggpk"
     path.write_bytes(archive)
-    decoded = []
+    decoded: list[bytes] = []
 
-    def decode(chunk, size):
+    def decode(chunk: bytes, size: int) -> bytes:
         assert len(chunk) == size
         decoded.append(chunk)
         return chunk
 
     monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
 
-    def no_whole_file(*args):
-        raise AssertionError("copied an entire packed file")
+    def no_whole_file(*args: object) -> bytes:
+        del args
+        msg = "copied an entire packed file"
+        raise AssertionError(msg)
 
     with monkeypatch.context() as context:
         context.setattr(FileRecord, "extract", no_whole_file)
@@ -274,22 +299,22 @@ def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
         for _ in range(2):
             assert fs.get_file("Data/Test") == b"bbccc"
         assert decoded == [raw, *chunks[1:]]
-    assert fs.ggpk
+    assert fs.ggpk is not None
     assert fs.ggpk.directory is None
     assert "do-not-scan" not in {getattr(record, "name", "") for record in fs.ggpk.records.values()}
     assert fs.get_file("Data/other") == b"plain"
     assert fs.ggpk.file("Data/test").extract().read() == b"unpacked"
 
 
-def test_invalid_ggpk_spans_and_cycles_fail_before_extraction(tmp_path) -> None:
-    raw = bytearray(_archive({"file": b"payload"}))
+def test_invalid_ggpk_spans_and_cycles_fail_before_extraction() -> None:
+    raw = bytearray(make_archive({"file": b"payload"}))
     for length in (0, 7, len(raw) + 1):
         raw[28:32] = pack("<I", length)
         with pytest.raises(ParserError, match="length"):
             GGPKFile().read(bytes(raw))
-    raw = bytearray(_archive({"loop": {}}))
+    raw = bytearray(make_archive({"loop": {}}))
     raw[28 + 50 + 4 : 28 + 50 + 12] = pack("<q", 28)
     graph = GGPKFile()
     graph.read(bytes(raw), lazy=True)
     with pytest.raises(ParserError, match="Repeated"):
-        graph.build_directory()
+        _ = graph.build_directory()

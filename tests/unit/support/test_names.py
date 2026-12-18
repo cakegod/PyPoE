@@ -7,7 +7,7 @@ def test_search_orders_level_numbers_and_suggests_near_misses() -> None:
     names = {"Level 10", "Level 2", "Spark"}
     assert matching_names(names, "lev", "gem") == ["Level 2", "Level 10"]
     with pytest.raises(ValueError, match="Did you mean Spark"):
-        matching_names(names, "sparc", "gem")
+        _ = matching_names(names, "sparc", "gem")
 
 
 def test_exact_names_prefer_multiple_valid_terms_and_keep_their_order() -> None:
@@ -15,7 +15,7 @@ def test_exact_names_prefer_multiple_valid_terms_and_keep_their_order() -> None:
     assert exact_names(["red", "BLUE"], names, "") == ["Red", "Blue"]
     assert exact_names(["Red Blue"], names, "") == ["Red Blue"]
     with pytest.raises(ValueError, match="Did you mean Shortbow"):
-        exact_names(["Short", "Bow"], names, "")
+        _ = exact_names(["Short", "Bow"], names, "")
 
 
 def test_search_ignores_punctuation_and_spaces_when_needed() -> None:
@@ -31,7 +31,7 @@ def test_full_name_without_spaces_is_not_hidden_by_unrelated_substrings() -> Non
     # With no literal matches, keep the broader punctuation-insensitive fallback.
     assert matching_names(names, "bleed-i", "gem") == ["Bleed I", "Bleed II", "Bleeding Concoction"]
     with pytest.raises(ValueError, match="No matching export"):
-        exact_names(["BleedI"], names, "")
+        _ = exact_names(["BleedI"], names, "")
 
 
 def test_punctuation_insensitive_exact_matches_outrank_substring_hits() -> None:
@@ -48,7 +48,7 @@ def test_case_insensitive_lookup_never_guesses_between_variants() -> None:
     names = {"First", "FIRST"}
     assert exact_names(["First"], names, "") == ["First"]
     with pytest.raises(ValueError, match="exact spelling"):
-        exact_names(["first"], names, "")
+        _ = exact_names(["first"], names, "")
 
 
 def test_find_ranks_exact_names_and_keeps_original_spelling() -> None:
@@ -67,4 +67,4 @@ def test_find_ranks_exact_names_and_keeps_original_spelling() -> None:
         "Old Name II",
     ]
     with pytest.raises(ValueError, match="No matching export"):
-        exact_names(["Mjolner"], {"Mjölner"}, "")
+        _ = exact_names(["Mjolner"], {"Mjölner"}, "")

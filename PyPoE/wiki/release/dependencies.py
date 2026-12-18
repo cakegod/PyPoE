@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 
 from PyPoE.export.catalog import ARTICLE_TOPICS
 from PyPoE.wiki.api import WikiAPI, _batches
@@ -10,6 +11,7 @@ from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
 from PyPoE.wiki.poe2.site.tags import tag_rows
 from PyPoE.wiki.release.contracts import family_for
+from PyPoE.wiki.release.diagnostics import object_row, string_list
 from PyPoE.wiki.release.log import Change
 
 GAME = "Module:Game"
@@ -35,14 +37,14 @@ def item_classes(text: str) -> set[str]:
     if not end:
         raise ValueError(invalid)
     lines = iter(body.splitlines())
-    classes = set()
-    disabled = set()
+    classes: set[str] = set()
+    disabled: set[str] = set()
     for line in lines:
         heading = _CLASS.fullmatch(line)
         if not heading or heading[1] in classes:
             raise ValueError(invalid)
         classes.add(heading[1])
-        values = {}
+        values: dict[str, str] = {}
         for field in lines:
             if field == "    },":
                 break
@@ -82,26 +84,41 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
             limit=500,
             order_by="mods._ID",
         )
-        rows = result.get("cargoquery")
+        result_row = object_row(result)
+        rows_value = result_row.get("cargoquery")
         if (
-            not isinstance(rows, list)
-            or len(rows) >= 500
-            or result.get("warnings")
-            or "continue" in result
+            not isinstance(rows_value, list)
+            or len(rows_value) >= 500
+            or result_row.get("warnings")
+            or "continue" in result_row
         ):
             msg = "Incomplete Cargo modifier lookup. Compare again."
             raise ValueError(msg)
-        for row in rows:
-            fields = row.get("title") if isinstance(row, dict) else None
-            if not isinstance(fields, dict) or fields.get("mid") not in names:
+        for raw_row in rows_value:
+            if not isinstance(raw_row, Mapping):
                 msg = "Unexpected Cargo modifier result. Compare again."
                 raise ValueError(msg)
-            counts[fields["mid"]] += 1
+            row = object_row(dict(raw_row))
+            raw_fields = row.get("title")
+            if not isinstance(raw_fields, Mapping):
+                msg = "Unexpected Cargo modifier result. Compare again."
+                raise ValueError(msg)
+            fields = object_row(dict(raw_fields))
+            mid = fields.get("mid")
+            if not isinstance(mid, str) or mid not in names:
+                msg = "Unexpected Cargo modifier result. Compare again."
+                raise ValueError(msg)
+            counts[mid] += 1
     return counts
 
 
-def _check_constants(api: WikiAPI, classes, tags, issues) -> None:
-    needed = {}
+def _check_constants(
+    api: WikiAPI,
+    classes: dict[str, set[str]],
+    tags: dict[str, set[str]],
+    issues: dict[str, list[str]],
+) -> None:
+    needed: dict[str, tuple[dict[str, set[str]], str]] = {}
     if classes:
         needed[GAME] = classes, "Missing or disabled class in "
     if tags or (classes and api.site.game == 2):
@@ -138,7 +155,7 @@ def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
     """A grant requires a real skill article with the exact ID and, if specified, level."""
     titles = {key: data_title("Skill", key) for key in sorted(ids)}
     pages = api.snapshots(titles.values())
-    found = {}
+    found: dict[str, set[str]] = {}
     for key, title in titles.items():
         page = pages.get(title)
         if (
@@ -163,8 +180,16 @@ def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
     return found
 
 
-def _check_modifiers(api: WikiAPI, creating, mods, issues) -> None:
-    counts = stored_modifiers(api, set(creating.values()).union(*mods.values()))
+def _check_modifiers(
+    api: WikiAPI,
+    creating: dict[str, str],
+    mods: dict[str, set[str]],
+    issues: dict[str, list[str]],
+) -> None:
+    all_ids = set(creating.values())
+    for ids in mods.values():
+        all_ids.update(ids)
+    counts = stored_modifiers(api, all_ids)
     for title, mid in creating.items():
         if counts[mid]:
             issues[title].append(
@@ -185,9 +210,12 @@ def _check_modifiers(api: WikiAPI, creating, mods, issues) -> None:
 def dependency_issues(api: WikiAPI, changes: list[Change]) -> dict[str, str]:
     """Collect requests once per identity, after merging and filtering the selected pages."""
     poe1 = api.site.game == 1
-    issues = defaultdict(list)
-    classes, creating = {}, {}
-    tags, mods, grants = defaultdict(set), defaultdict(set), defaultdict(set)
+    issues: defaultdict[str, list[str]] = defaultdict(list)
+    classes: dict[str, set[str]] = {}
+    creating: dict[str, str] = {}
+    tags: defaultdict[str, set[str]] = defaultdict(set)
+    mods: defaultdict[str, set[str]] = defaultdict(set)
+    grants: defaultdict[str, set[tuple[str, str]]] = defaultdict(set)
     for change in changes:
         title, topic = change.title, change.topic
         if poe1:

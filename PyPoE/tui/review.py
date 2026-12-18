@@ -7,7 +7,7 @@ from collections import Counter
 from collections.abc import Callable, Collection, Iterable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeVar, final
+from typing import TYPE_CHECKING, TypeGuard, TypeVar, final
 
 from textual import events
 from textual.app import ComposeResult
@@ -50,6 +50,26 @@ if TYPE_CHECKING:
 
 
 T = TypeVar("T")
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _strings(value: object) -> tuple[str, ...]:
+    if isinstance(value, str):
+        return (value,)
+    if isinstance(value, (list, tuple)):
+        found: list[str] = []
+        for item in value:
+            if isinstance(item, str):
+                found.append(item)
+        return tuple(found)
+    return ()
+
+
+def _int_value(value: object, default: int = 0) -> int:
+    return value if type(value) is int else default
 
 
 class SelectionReader:
@@ -135,7 +155,7 @@ def review_noun(topics: Iterable[str]) -> str:
 def publish_label(changes: Collection[Decision]) -> str:
     edits = sum(row.status != "Artwork" for row in changes)
     files = len({file.name for row in changes for file in row.uploads})
-    parts = []
+    parts: list[str] = []
     if edits:
         noun = review_noun(d.topic for d in changes)
         parts.append(f"Publish {count_text(edits, noun)}")
@@ -186,7 +206,7 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
     artwork = sum(row.status == PublicationStatus.ARTWORK_VERIFIED for row in results)
     errors = sum(row.status == PublicationStatus.SAVED_WITH_ERRORS for row in results)
     outstanding = len(results) - saved - current - artwork - errors
-    message = []
+    message: list[str] = []
     if saved:
         message.append("Published " + count_text(saved, noun))
     if errors:
@@ -228,14 +248,16 @@ class ReviewScreen(AppearanceScreen[None]):
         network = ""
         if "snapshot" in report:
             network = "Downloaded copy · No wiki requests.\n\n"
-        elif isinstance(stats := report.get("wiki_requests"), dict):
+        elif _is_object_dict(stats := report.get("wiki_requests")):
+            artwork_stats = ""
+            if _is_object_dict(art) and "cached" in art and "image_requests" in art:
+                cached = _int_value(art.get("cached"))
+                requests = _int_value(art.get("image_requests"))
+                artwork_stats = f" · {cached:,} image checks reused · {requests:,} image requests"
+            reads = _int_value(stats.get("reads"))
             network = (
-                f"Comparison · {stats.get('reads', 0):,} API reads"
-                + (
-                    f" · {art['cached']:,} image checks reused · {art['image_requests']:,} image requests"
-                    if isinstance(art, dict) and "cached" in art and "image_requests" in art
-                    else ""
-                )
+                f"Comparison · {reads:,} API reads"
+                + artwork_stats
                 + ". Reopening this report makes no requests.\n\n"
             )
         if self.cached_age is not None:
@@ -340,9 +362,11 @@ class ReviewScreen(AppearanceScreen[None]):
         self.cached_age = cached_age
         self.refreshing = False
         self.artwork = review.report.get("topics") == ["artwork"]
-        self.noun = review_noun(review.report.get("topics", ()))
-        self.duplicates = (
-            Counter(f.sha256 for d in review.changes for f in d.uploads) if self.artwork else {}
+        self.noun = review_noun(_strings(review.report.get("topics", ())))
+        self.duplicates: Counter[str] = (
+            Counter(f.sha256 for d in review.changes for f in d.uploads)
+            if self.artwork
+            else Counter()
         )
         self.exit_code = exit_code
         self.error = error
@@ -425,6 +449,23 @@ class ReviewScreen(AppearanceScreen[None]):
             and all(entry.topic == topic and entry.selectable for entry in review.changes)
             and review.changes
         )
+        self.results = MarkableMatches(
+            id="results", classes="inline-actions article-list", markup=False
+        )
+        self.batch_actions = ReviewActions(id="batch", markup=False)
+        self.search = Input(
+            value=self.query_text,
+            placeholder="Filter by filename, article or status"
+            if self.artwork
+            else "Filter by title, status, field or warning",
+            id="query",
+            select_on_focus=False,
+        )
+        self.row_actions = RowActions(id="row-actions")
+        self.keys = KeyBar(id="keys")
+        self.bundle_policy = False
+        self.total = 0
+        self.reader: SelectionReader | None = None
 
     @override
     def compose(self) -> ComposeResult:
@@ -500,7 +541,12 @@ class ReviewScreen(AppearanceScreen[None]):
                 else "All files are present. Enter to inspect a PNG."
             )
         elif not self.remaining and not self.problems:
-            current = sum(c.get("current", 0) for c in report.get("counts", {}).values())
+            counts = report.get("counts")
+            current = 0
+            if _is_object_dict(counts):
+                current = sum(
+                    _int_value(c.get("current")) for c in counts.values() if _is_object_dict(c)
+                )
             info = (
                 f"1 {self.noun} is up to date."
                 if current == 1
@@ -511,12 +557,16 @@ class ReviewScreen(AppearanceScreen[None]):
             level = "success"
         else:
             info = ""
-        if (retired := report.get("counts", {}).get("items", {}).get("historical")) and not info:
+        counts_value = report.get("counts")
+        retired = 0
+        if _is_object_dict(counts_value) and _is_object_dict(items := counts_value.get("items")):
+            retired = _int_value(items.get("historical"))
+        if retired and not info:
             info += (
                 f"\n{retired:,} historical base items matched the client and their removal history."
             )
         art = report.get("artwork")
-        if not self.publication and isinstance(art, dict):
+        if not self.publication and _is_object_dict(art):
             if self.art_changes:
                 details = " · ".join(
                     f"{self.art_counts[kind]:,} {label}"
@@ -532,25 +582,26 @@ class ReviewScreen(AppearanceScreen[None]):
                 )
                 info = f"Artwork · {details}" + (f"\n{info}" if info else "")
             elif not self.artwork and "checked" in art:
+                checked = _int_value(art.get("checked"))
                 if art.get("source") == "saved":
                     info += "\n" + (
-                        count_text(art["checked"], "saved artwork check")
-                        if art["checked"]
+                        count_text(checked, "saved artwork check")
+                        if checked
                         else "Artwork unchecked · No matching saved images in this copy"
                     )
                 else:
-                    info += f"\n{art['checked']:,} existing images checked"
+                    info += f"\n{checked:,} existing images checked"
             if not self.artwork:
-                if n := art.get("unavailable"):
-                    info += f" · {n:,} unavailable"
+                if unavailable := _int_value(art.get("unavailable")):
+                    info += f" · {unavailable:,} unavailable"
                 if self.cached_age is None and "image_requests" in art and "cached" in art:
-                    info += f"\nImages · {art['cached']:,} checks reused · {art['image_requests']:,} requested"
+                    cached = _int_value(art.get("cached"))
+                    requests = _int_value(art.get("image_requests"))
+                    info += f"\nImages · {cached:,} checks reused · {requests:,} requested"
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif (
-            self.cached_age is None
-            and isinstance(index := report.get("item_index"), dict)
-            and index
+            self.cached_age is None and _is_object_dict(index := report.get("item_index")) and index
         ):
             info += "\n" + plain_text(
                 f"{report.get('discovery')} · {index.get('candidates')} candidates · {index.get('cached')} cached · {index.get('downloads')} fetched"
@@ -559,11 +610,8 @@ class ReviewScreen(AppearanceScreen[None]):
             info += "\nCopies may omit pages."
         if self.cached_age is not None:
             info = f"Cached · {self.cached_age}s old when opened · 0 requests · F5 Refresh\n" + info
-        self.status = StatusLine(
-            info.lstrip(),
-            id="status",
-            classes=level,
-        )
+        self.status.update(info.lstrip())
+        self.status.set_classes(level)
         self.status.display = bool(info)
         yield self.status
         issue = ""
@@ -577,26 +625,12 @@ class ReviewScreen(AppearanceScreen[None]):
             issue = self.outcomes[0].outcome.split("\n", 1)[0]
         if issue:
             yield Static(plain_text(issue), id="warning", markup=False)
-        self.results = MarkableMatches(
-            id="results", classes="inline-actions article-list", markup=False
-        )
         yield self.results
-        self.batch_actions = ReviewActions(id="batch", markup=False)
         yield self.batch_actions
-        self.search = Input(
-            value=self.query_text,
-            placeholder="Filter by filename, article or status"
-            if self.artwork
-            else "Filter by title, status, field or warning",
-            id="query",
-            select_on_focus=False,
-        )
         self.search.display = bool(self.query_text)
         self.results.search_field = self.batch_actions.search_field = self.search
         yield self.search
-        self.row_actions = RowActions(id="row-actions")
         yield self.row_actions
-        self.keys = KeyBar(id="keys")
         yield self.keys
 
     @override
@@ -725,7 +759,7 @@ class ReviewScreen(AppearanceScreen[None]):
 
     @property
     def unsaved_marks(self) -> str:
-        if self.chosen != self.original_marks:
+        if self.chosen != set(self.original_marks):
             return f"Unsaved changes to {self.noun} marks will be lost."
         return ""
 
@@ -821,7 +855,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 self.status.show("Select the matching game in Game data before comparing.", "error")
                 return
             rows = tuple(row for row in self.remaining if row in self.chosen)
-            saved = self.saved if self.chosen == self.original_marks else None
+            saved = self.saved if self.chosen == set(self.original_marks) else None
             choices = comparisons(source.game)
             topic = self.review.report.get("scope") or next(
                 (k for k, v in choices.items() if v == rows[0].topic), None
@@ -862,8 +896,8 @@ class ReviewScreen(AppearanceScreen[None]):
             Confirm(
                 "Verify saved changes?",
                 f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\n"
-                f"Build {self.review.report['build']} · {self.review.directory.name}\n"
-                "Check attempted writes for this approval online. No wiki edits or uploads.",
+                + f"Build {self.review.report['build']} · {self.review.directory.name}\n"
+                + "Check attempted writes for this approval online. No wiki edits or uploads.",
                 "Verify online",
             ),
             start,
@@ -1003,10 +1037,10 @@ class ReviewScreen(AppearanceScreen[None]):
         return label
 
     def searchable(self, entry: Decision) -> str:
-        images = self.review.images.get(entry.title, {})
-        targets = (
-            images.get("targets", images.get("owners", [])) if isinstance(images, dict) else []
-        )
+        images = self.review.images.get(entry.title)
+        targets: object = []
+        if isinstance(images, dict):
+            targets = images.get("targets", images.get("owners", []))
         joined = (
             " ".join(str(term) for term in targets) if isinstance(targets, (list, tuple)) else ""
         )
@@ -1054,7 +1088,7 @@ class ReviewScreen(AppearanceScreen[None]):
             return
         self.start = start
         visible = self.entries[start : start + self.SIZE]
-        options = []
+        options: list[NavigationLabel] = []
         for row in visible:
             status = self.display_status(row)
             mark = (
@@ -1222,8 +1256,9 @@ class ReviewScreen(AppearanceScreen[None]):
             decisions = [row for row in self.remaining if row in self.chosen]
             if not self.chosen and (row := self.highlighted_change()):
                 decisions.append(row)
-            if decisions:
-                self.app.check_artwork(decisions, self.review.report["build"])
+            build = self.review.report.get("build")
+            if decisions and isinstance(build, str):
+                self.app.check_artwork(decisions, build)
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.app.write_task:
@@ -1251,14 +1286,15 @@ class ReviewScreen(AppearanceScreen[None]):
         if not self.results.accepts(event):
             return
         entry = self.entries[self.start + event.option_index]
-        self.reader.open(
-            "Opening review…",
-            lambda: self.review.detail(entry),
-            lambda detail: self.app.push_screen(
-                ReviewDetail(self, entry, detail, row_glyph(self.display_status(entry)))
-            ),
-            lambda error: self.app.push_screen(Readout("Could not read the record", error)),
-        )
+        if self.reader is not None:
+            self.reader.open(
+                "Opening review…",
+                lambda: self.review.detail(entry),
+                lambda detail: self.app.push_screen(
+                    ReviewDetail(self, entry, detail, row_glyph(self.display_status(entry)))
+                ),
+                lambda error: self.app.push_screen(Readout("Could not read the record", error)),
+            )
 
 
 @final

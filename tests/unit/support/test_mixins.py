@@ -42,13 +42,5 @@ class TestReprMixin:
         assert repr(r) == "Repr<%s>()" % hex(id(r))
 
     def test_extra_attributes(self, r: Repr) -> None:
-        r._REPR_EXTRA_ATTRIBUTES = OrderedDict(
-            (
-                (
-                    "b",
-                    "_b",
-                ),
-                ("extra", None),
-            )
-        )
+        r._REPR_EXTRA_ATTRIBUTES = OrderedDict((("b", "_b"), ("extra", None)))
         assert repr(r) == "Repr<%s>(a=5, b=42, extra=1337)" % hex(id(r))

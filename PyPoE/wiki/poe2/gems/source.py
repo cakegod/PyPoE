@@ -1,11 +1,15 @@
 """Capture the source rows behind one gem without flattening their mechanics."""
 
+from __future__ import annotations
+
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from enum import Enum
+from typing import TypeGuard
 
 from PyPoE.export.context import DataContext
 from PyPoE.game.constants.poe2 import GEM_STYLES
-from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexKey, IndexResult, RelationalReader
 from PyPoE.support.names import checked_local_name, id_words, suggestion
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.item_fields import gem_effects
@@ -13,6 +17,8 @@ from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES, UNCUT_GEM_CLASSES, ge
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
 from PyPoE.wiki.poe2.skills import SkillParser
+
+RowLike = DatRecord | Mapping[str, object]
 
 # Follow only useful edges; all other source columns are still copied unchanged.
 _RENDER_RELATIONS = dict(SkillParser._RELATION_COLUMNS or {})
@@ -41,6 +47,85 @@ _RELATIONS = _RENDER_RELATIONS | {
 }
 
 
+def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
+    return isinstance(value, (list, tuple))
+
+
+def _lookup(row: object, key: str) -> object:
+    if isinstance(row, DatRecord):
+        return row.get(key)
+    if _is_mapping(row):
+        return row.get(key)
+    return None
+
+
+def _text(row: object, key: str) -> str:
+    value = _lookup(row, key)
+    return value if isinstance(value, str) else ""
+
+
+def _record(value: object) -> DatRecord | None:
+    if isinstance(value, DatRecord):
+        return value
+    if isinstance(value, IndexResult) and len(value) == 1:
+        return value.only()
+    if _is_list(value) and len(value) == 1:
+        return _record(value[0])
+    return None
+
+
+def _record_field(row: object, key: str) -> DatRecord | None:
+    return _record(_lookup(row, key))
+
+
+def _records(value: object) -> list[RowLike]:
+    if isinstance(value, DatRecord) or _is_mapping(value):
+        return [value]
+    if isinstance(value, IndexResult):
+        return list(value)
+    if _is_sequence(value):
+        return [item for item in value if isinstance(item, DatRecord) or _is_mapping(item)]
+    return []
+
+
+def _record_list(row: object, key: str) -> list[RowLike]:
+    return _records(_lookup(row, key))
+
+
+def _int(row: object, key: str) -> int:
+    value = _lookup(row, key)
+    if type(value) is int:
+        return value
+    msg = f"Expected integer in {key!r}, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _sequence_len(value: object) -> int:
+    if isinstance(value, IndexResult):
+        return len(value)
+    if _is_sequence(value):
+        return len(value)
+    return 0
+
+
+def _index_value(value: object) -> IndexKey:
+    if (
+        isinstance(value, (DatRecord, IndexResult, bytes, str, int, float, bool, Enum))
+        or value is None
+    ):
+        return value
+    msg = f"Unsupported index key type: {type(value).__name__}"
+    raise TypeError(msg)
+
+
 def read_gem_source(context: DataContext, item_id: str) -> dict[str, object]:
     rr = context.relational_reader(relation_columns=_RELATIONS)
     # Inspection covers source rows, even when a style has no standalone draft.
@@ -62,7 +147,7 @@ def _resolved(value: object) -> object:
         return _reference(value)
     if isinstance(value, IndexResult):
         return _reference(value.only()) if len(value) == 1 else [_reference(row) for row in value]
-    if isinstance(value, list):
+    if _is_list(value):
         return [_resolved(v) for v in value]
     return value
 
@@ -70,28 +155,28 @@ def _resolved(value: object) -> object:
 def _indexed(rr: RelationalReader, table: str, column: str, value: object) -> tuple[DatRecord, ...]:
     reader = rr[table + ".dat64"]
     reader.ensure_index(column)
-    return tuple(reader.index[column].get(value, ()))
+    return tuple(reader.index[column].get(_index_value(value), ()))
 
 
 def gem_variants(
     rr: RelationalReader, base: DatRecord, *, include_unrendered: bool = False
-) -> tuple[DatRecord, ...]:
-    found = rr["SkillGems.dat64"].index["BaseItemType"].get(base.rowid, ())
+) -> tuple[RowLike, ...]:
+    found = _indexed(rr, "SkillGems", "BaseItemType", base.rowid)
     style = None if include_unrendered else GEM_STYLES.DEFAULT
     return tuple(effect for _, effect in gem_effects(found, style, strict=False))
 
 
 def _gem_choices(
     rr: RelationalReader, *, item_id: str | None = None, include_unrendered: bool = False
-) -> Iterable[tuple[DatRecord, tuple[DatRecord, ...]]]:
+) -> Iterable[tuple[DatRecord, tuple[RowLike, ...]]]:
     rr["SkillGems.dat64"].ensure_index("BaseItemType")
     for base in rr["BaseItemTypes.dat64"]:
-        cls = game_id(base["ItemClass"])
+        cls = game_id(_lookup(base, "ItemClass"))
         if cls not in GEM_ITEM_CLASSES or (
             item_id is not None and game_id(base).casefold() != item_id.casefold()
         ):
             continue
-        name = base["Name"]
+        name = _text(base, "Name")
         if not name or "[DNT" in name or "[UNUSED" in name:
             continue
         variants = gem_variants(rr, base, include_unrendered=include_unrendered)
@@ -115,11 +200,15 @@ def gem_name_matches(query: str, name: str, base: DatRecord) -> bool:
 
 
 def gem_names(rr: RelationalReader) -> set[str]:
-    groups = defaultdict(list)
+    groups: defaultdict[str, list[tuple[str, DatRecord]]] = defaultdict(list)
     for base, variants in _gem_choices(rr):
         # gem_name trims trailing whitespace, including malformed line breaks.
-        names = {gem_name(checked_local_name(base["Name"]))}
-        names.update(gem_name(checked_local_name(v["Name"])) for v in variants if v["Name"])
+        names = {gem_name(checked_local_name(_text(base, "Name")))}
+        names.update(
+            gem_name(checked_local_name(_text(variant, "Name")))
+            for variant in variants
+            if _text(variant, "Name")
+        )
         for name in names:
             groups[name.casefold()].append((name, base))
     return {
@@ -134,21 +223,23 @@ def select_gem(
 ) -> tuple[DatRecord, bool]:
     folded = query.casefold()
     by_id = folded.startswith("metadata/")
-    matches = []
-    names = set()
+    matches: list[tuple[DatRecord, bool]] = []
+    names: set[str] = set()
     for base, variants in _gem_choices(
         rr, item_id=query if by_id else None, include_unrendered=include_unrendered
     ):
         if effect:
-            variants = tuple(v for v in variants if game_id(v["GrantedEffect"]) == effect)
+            variants = tuple(v for v in variants if game_id(_lookup(v, "GrantedEffect")) == effect)
             if not variants:
                 continue
-        display = gem_name(base["Name"])
-        aliases = [gem_name(v["Name"]) for v in variants if v["Name"]]
+        display = gem_name(_text(base, "Name"))
+        aliases = [gem_name(_text(v, "Name")) for v in variants if _text(v, "Name")]
         names.add(display)
         names.update(aliases)
         primary = (
-            by_id or folded == base["Name"].casefold() or gem_name_matches(folded, display, base)
+            by_id
+            or folded == _text(base, "Name").casefold()
+            or gem_name_matches(folded, display, base)
         )
         if primary or any(gem_name_matches(folded, alias, base) for alias in aliases):
             matches.append((base, primary))
@@ -178,49 +269,58 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
 
     This is a local audit artifact, not a serialization contract for the wiki.
     Raw foreign key values survive even if the relation reader could not resolve them.
+
+    Returns:
+        Source rows, resolved links, commands, variants and diagnostics.
     """
     records: dict[str, dict[int, dict[str, object]]] = {}
     diagnostics: list[dict[str, object]] = []
 
-    def capture(row: DatRecord) -> DatRecord:
+    def capture(row: DatRecord) -> None:
         table = row.parent.file_name
         bucket = records.setdefault(table, {})
         if row.rowid in bucket:
-            return row
+            return
         reader = rr[table]
-        fields = {}
-        links = {}
+        fields: dict[str, object] = {}
+        links: dict[str, object] = {}
         for key, value, _ in row.iter():
-            fields[key] = row.raw(key) if reader.specification.fields[key].key else value
+            original = row.raw(key) if reader.specification.fields[key].key else value
+            fields[key] = original
             resolved = _resolved(value)
-            if fields[key] != resolved:
+            if original != resolved:
                 links[key] = resolved
-                original = fields[key]
-                if (original is not None and resolved is None) or (
-                    isinstance(original, list)
-                    and isinstance(resolved, list)
-                    and any(
-                        a is not None and b is None
-                        for a, b in zip(original, resolved, strict=False)
-                    )
+                original_items: list[object] = []
+                if isinstance(original, IndexResult):
+                    original_items = list(original)
+                elif _is_sequence(original):
+                    original_items = list(original)
+                resolved_items = resolved if _is_list(resolved) else []
+                if (original is not None and resolved is None) or any(
+                    a is not None and b is None
+                    for a, b in zip(original_items, resolved_items, strict=False)
                 ):
                     diagnostics.append({"row": _reference(row), "unresolved": key})
         bucket[row.rowid] = {"ref": _reference(row), "fields": fields, "resolved": links}
-        return row
 
     def compare_pairs(row: DatRecord, pairs: Iterable[tuple[str, str]]) -> None:
         columns = row.keys()
         for left, right in pairs:
-            if left in columns and right in columns and len(row[left]) != len(row[right]):
-                diagnostics.append(
-                    {
-                        "row": _reference(row),
-                        "array_lengths": {left: len(row[left]), right: len(row[right])},
-                    }
-                )
+            if left in columns and right in columns:
+                left_len = _sequence_len(row[left])
+                right_len = _sequence_len(row[right])
+                if left_len != right_len:
+                    diagnostics.append(
+                        {
+                            "row": _reference(row),
+                            "array_lengths": {left: left_len, right: right_len},
+                        }
+                    )
 
     def axis(rows: Iterable[DatRecord], field: str, owner: DatRecord) -> set[int]:
-        keys = Counter(capture(row)[field] for row in rows)
+        for row in rows:
+            capture(row)
+        keys = Counter(_int(row, field) for row in rows)
         if duplicates := sorted(level for level, count in keys.items() if count > 1):
             diagnostics.append(
                 {"row": _reference(owner), "duplicate_axis_keys": {field: duplicates}}
@@ -229,74 +329,95 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
 
     capture(item)
     gem_rows = _indexed(rr, "SkillGems", "BaseItemType", item.rowid)
-    if not gem_rows and game_id(item["ItemClass"]) not in UNCUT_GEM_CLASSES:
+    if not gem_rows and game_id(item.get("ItemClass")) not in UNCUT_GEM_CLASSES:
         msg = f"No SkillGems row for {game_id(item)}"
         raise ValueError(msg)
-    variants = []
-    seen_effects = set()
-    commands = []
+    variants: list[dict[str, object]] = []
+    seen_effects: set[DatRecord] = set()
+    commands: list[dict[str, object]] = []
     for gem in gem_rows:
         capture(gem)
-        if (xp := gem["ItemExperienceType"]) is not None:
+        gem_id = gem.rowid
+        xp = _record_field(gem, "ItemExperienceType")
+        if xp is not None:
             capture(xp)
-            axis(
+            _ = axis(
                 _indexed(rr, "ItemExperiencePerLevel", "ItemExperienceType", xp),
                 "ItemCurrentLevel",
                 xp,
             )
-        for support in _indexed(rr, "SupportGems", "SkillGem", gem.rowid):
+        for support in _indexed(rr, "SupportGems", "SkillGem", gem_id):
             capture(support)
-            for family in support["Family"]:
-                if isinstance(family, DatRecord):
-                    capture(family)
-        for variant in gem["GemEffects"]:
+            for family in _record_list(support, "Family"):
+                family_row = _record(family)
+                if family_row is not None:
+                    capture(family_row)
+        for raw_variant in _record_list(gem, "GemEffects"):
+            variant = _record(raw_variant)
             if variant is None:
                 continue
             capture(variant)
             variants.append(_reference(variant))
-            effects = [variant["GrantedEffect"], *variant["AdditionalGrantedEffects"]]
-            for command in tuple(effects):
+            effects: list[RowLike] = [
+                *_record_list(variant, "GrantedEffect"),
+                *_record_list(variant, "AdditionalGrantedEffects"),
+            ]
+            initial = list(effects)
+            for raw_command in initial:
+                command = _record(raw_command)
                 if command is not None and is_command(command):
                     action = command_target(rr, command)
-                    if action is None:
+                    action_row = _record(action)
+                    if action_row is None:
                         diagnostics.append({"unresolved_command": _reference(command)})
                     else:
                         commands.append(
-                            {"command": _reference(command), "action": _reference(action)}
+                            {"command": _reference(command), "action": _reference(action_row)}
                         )
-                        effects.append(action)
-            for effect in effects:
+                        effects.append(action_row)
+            for raw_effect in effects:
+                effect = _record(raw_effect)
                 if effect is None or effect in seen_effects:
                     continue
                 seen_effects.add(effect)
                 capture(effect)
-                if (active := effect["ActiveSkill"]) is not None:
+                active = _record_field(effect, "ActiveSkill")
+                if active is not None:
                     capture(active)
-                    if (weapon := active["WeaponRequirements"]) is not None:
+                    weapon = _record_field(active, "WeaponRequirements")
+                    if weapon is not None:
                         capture(weapon)
                 effect_rows = _indexed(rr, "GrantedEffectsPerLevel", "GrantedEffect", effect)
                 effect_keys = axis(effect_rows, "Level", effect)
+                cost_types = _sequence_len(_lookup(effect, "CostTypes"))
                 for level in effect_rows:
-                    if len(effect["CostTypes"]) != len(level["CostAmounts"]):
+                    cost_amounts = _sequence_len(_lookup(level, "CostAmounts"))
+                    if cost_types != cost_amounts:
                         diagnostics.append(
                             {
                                 "row": _reference(level),
                                 "array_lengths": {
-                                    "CostTypes": len(effect["CostTypes"]),
-                                    "CostAmounts": len(level["CostAmounts"]),
+                                    "CostTypes": cost_types,
+                                    "CostAmounts": cost_amounts,
                                 },
                             }
                         )
-                primary = effect["StatSet"]
+                primary = _record_field(effect, "StatSet")
                 primary_keys: set[int] = set()
-                for statset in (primary, *effect["AdditionalStatSets"]):
-                    if statset is None:
+                stat_sets: list[RowLike | None] = [
+                    primary,
+                    *[_record(item) for item in _record_list(effect, "AdditionalStatSets")],
+                ]
+                for raw_statset in stat_sets:
+                    if raw_statset is None:
                         continue
-                    capture(statset)
-                    compare_pairs(statset, (("ConstantStats", "ConstantStatsValues"),))
+                    statset = raw_statset
+                    if isinstance(statset, DatRecord):
+                        capture(statset)
+                        compare_pairs(statset, (("ConstantStats", "ConstantStatsValues"),))
                     rows = _indexed(rr, "GrantedEffectStatSetsPerLevel", "StatSet", statset)
-                    keys = axis(rows, "GemLevel", statset)
-                    if statset == primary:
+                    keys = axis(rows, "GemLevel", effect)
+                    if primary is not None and statset == primary:
                         primary_keys = keys
                     for row in rows:
                         compare_pairs(
@@ -321,7 +442,10 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
                     capture(quality)
                     compare_pairs(
                         quality,
-                        (("Stats", "StatsValuesPermille"), ("AltStats", "AltStatValuesPermille")),
+                        (
+                            ("Stats", "StatsValuesPermille"),
+                            ("AltStats", "AltStatValuesPermille"),
+                        ),
                     )
 
     return {

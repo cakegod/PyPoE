@@ -1,14 +1,16 @@
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from PyPoE.export import batch as batch
+from PyPoE.export.catalog import BuilderCommand
+from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
-from PyPoE.export.jobs import BatchJob, BuilderCommand
+from PyPoE.export.jobs import BatchJob
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.model import POE2, Record
@@ -17,10 +19,10 @@ from tests.conftest import CliResult
 
 
 @pytest.fixture
-def run_batch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+def run_batch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., int]:
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
 
-    def run(*builders, fail_fast=False):
+    def run(*builders: BatchJob, fail_fast: bool = False) -> int:
         command = batch.Batch(builders)
         return command.run(fail_fast=fail_fast)
 
@@ -31,10 +33,14 @@ def test_runs_builder_with_empty_table_and_reports_zero_pages(
     run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str]
 ) -> None:
     class Empty:
-        def __init__(self, **kwargs) -> None:
+        rr: dict[str, object]
+
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
             self.rr = {"Table.dat": SimpleNamespace(table_rows=0)}
 
-        def by_rowid(self, args) -> None:
+        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
+            _ = args
             pytest.fail("empty table should not need a chunk")
 
     assert run_batch(BatchJob("empty", BuilderCommand(Empty, Empty.by_rowid), 2, "Table.dat")) == 0
@@ -49,13 +55,18 @@ def test_required_table_lookup_error_fails_batch(
     run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str], error: type[Exception]
 ) -> None:
     class Unreadable:
-        def __init__(self, **kwargs) -> None:
+        rr: object
+
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
             self.rr = self
 
-        def __getitem__(self, name: str) -> None:
+        def __getitem__(self, name: str) -> object:
+            _ = name
             raise error
 
-        def by_rowid(self, args) -> None:
+        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
+            _ = args
             pytest.fail("failed table lookup should not need a chunk")
 
     assert (
@@ -88,15 +99,18 @@ def test_absent_optional_snapshot_is_reported_as_not_run(
 
 @pytest.mark.parametrize("fail_fast", [False, True])
 def test_render_failure_returns_nonzero_and_obeys_fail_fast(
-    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str], fail_fast
+    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str], fail_fast: bool
 ) -> None:
-    calls = []
+    calls: list[object] = []
 
     class Broken:
-        def __init__(self, **kwargs) -> None:
+        rr: dict[str, object]
+
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
             self.rr = {"Table.dat": SimpleNamespace(table_rows=3)}
 
-        def by_rowid(self, args):
+        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
             calls.append((args.start, args.end))
             result = ExporterResult()
             options = BuilderOptions(format="broken" if args.start == 0 else "template")
@@ -104,10 +118,12 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(
             return result
 
     class Next:
-        def __init__(self, **kwargs) -> None:
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
             calls.append("next")
 
-        def run(self, args):
+        def run(self, args: BuilderOptions) -> list[Draft]:
+            _ = args
             return []
 
     assert (
@@ -128,13 +144,17 @@ def test_missing_optional_table_is_not_a_failure(
     run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str]
 ) -> None:
     class Absent:
-        def __init__(self, **kwargs) -> None:
+        rr: object
+
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
             self.rr = self
 
-        def __getitem__(self, name: str) -> None:
+        def __getitem__(self, name: str) -> object:
             raise FileNotFoundError(name)
 
-        def by_rowid(self, args) -> None:
+        def by_rowid(self, args: BuilderOptions) -> ExporterResult:
+            _ = args
             pytest.fail("missing optional table should not need a chunk")
 
     job = BatchJob(
@@ -148,10 +168,11 @@ def test_batch_hashes_the_exact_stream_written_to_disk(
     run_batch: Callable[..., int], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     class Source:
-        def __init__(self, **kwargs) -> None:
-            pass
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
 
-        def build(self, args):
+        def build(self, args: BuilderOptions) -> Iterator[Draft]:
+            _ = args
             yield Draft("items", "é", "ü", alternatives=("Skill:Test",))
 
     job = BatchJob("unicode", BuilderCommand(Source, Source.build))
@@ -189,10 +210,11 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
     names = ["Aegis Aurora", "Module:Game/gem_tags", "New Title", "Skill:Blocked"]
 
     class Source:
-        def __init__(self, **kwargs) -> None:
-            pass
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
 
-        def build(self, args):
+        def build(self, args: BuilderOptions) -> Iterator[Draft]:
+            _ = args
             yield Draft("items", names[0], "draft", alternatives=tuple(names[1:]))
 
     job = BatchJob("sample", BuilderCommand(Source, Source.build))
@@ -222,13 +244,13 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
 
 @pytest.mark.parametrize("broken", [False, True])
 def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
-    run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken
+    run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: bool
 ) -> None:
     class Source:
-        def __init__(self, **kwargs) -> None:
-            pass
+        def __init__(self, **kwargs: object) -> None:
+            _ = kwargs
 
-        def build(self, args):
+        def build(self, args: BuilderOptions) -> ExporterResult:
             assert args.item_scope == "items"
             result = ExporterResult(
                 [Draft("items", "Ring (A)", "Data", match_only=True, hold="Missing tags")]
@@ -238,7 +260,8 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
 
     if broken:
 
-        def fail(*args) -> None:
+        def fail(*args: object) -> None:
+            _ = args
             raise OSError("disk full")
 
         monkeypatch.setattr(batch.PageFiles, "write", fail)
@@ -279,11 +302,15 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
     tmp_path: Path, exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Source:
-        def __init__(self, base_path, parsed_args, context) -> None:
+        def __init__(
+            self, base_path: object, parsed_args: BuilderOptions, context: DataContext
+        ) -> None:
+            _ = base_path
             assert context.game == parsed_args.game == 1
             assert parsed_args.item_scope is None
 
-        def build(self, args):
+        def build(self, args: BuilderOptions) -> list[Draft]:
+            _ = args
             return [Draft("skills", "Skill:Example", "Skill data", game=1)]
 
     job = BatchJob("items", BuilderCommand(Source, Source.build))

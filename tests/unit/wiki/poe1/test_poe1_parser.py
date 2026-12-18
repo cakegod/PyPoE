@@ -1,6 +1,9 @@
 """PoE 1 stat rendering, description tags and wikitext."""
 
+from __future__ import annotations
+
 from collections import OrderedDict
+from pathlib import Path
 
 import pytest
 
@@ -14,8 +17,8 @@ from PyPoE.wiki.poe1.skills import SkillParser
 from PyPoE.wiki.wikitext import find_template
 
 
-def test_incursion_template_keeps_ordered_titles_and_one_renderer():
-    room = {
+def test_incursion_template_keeps_ordered_titles_and_one_renderer() -> None:
+    room: dict[str, object] = {
         "Id": "QueensChambersII",
         "Name": "Queen's Chambers",
         "Description": None,
@@ -38,9 +41,11 @@ def test_incursion_template_keeps_ordered_titles_and_one_renderer():
     assert "QueensChambersII" in page.text
 
 
-def test_non_english_incursion_export_uses_localized_name_without_english_labels(monkeypatch):
+def test_non_english_incursion_export_uses_localized_name_without_english_labels(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(incursion, "get_language", lambda: "French")
-    room = {
+    room: dict[str, object] = {
         "Id": "QueensChambersII",
         "Name": "Chambre de la Reine",
         "Description": None,
@@ -60,15 +65,17 @@ def test_non_english_incursion_export_uses_localized_name_without_english_labels
     ]
 
 
-def test_poe1_quality_combines_rows_and_rejects_malformed_stats(monkeypatch):
-    class Row(dict):
+def test_poe1_quality_combines_rows_and_rejects_malformed_stats(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Row(dict[str, object]):
         __hash__ = object.__hash__
 
     class Translation:
-        string_instances = []
+        string_instances: list[object] = []
 
     class Translations:
-        def get_translation(self, *, tags, values, lang):
+        def get_translation(self, *, tags: object, values: object, lang: str) -> Translation:
             return Translation()
 
     source = object.__new__(SkillParser)
@@ -79,7 +86,7 @@ def test_poe1_quality_combines_rows_and_rejects_malformed_stats(monkeypatch):
         Row(StatsKeys=[Row(Id="c")], StatsValuesPermille=[400]),
     ]
     monkeypatch.setattr(source, "_index_for", lambda *_: {effect: rows})
-    fields = {}
+    fields: dict[str, object] = {}
     source._write_quality(fields, effect, Translations())
     assert fields == {
         "quality_type1_stat1_id": "a",
@@ -103,17 +110,19 @@ def test_poe1_quality_combines_rows_and_rejects_malformed_stats(monkeypatch):
         source._write_quality({}, effect, Translations())
 
 
-def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
+def test_mod_export_only_looks_up_known_prices_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     parser = object.__new__(ModParser)
-    lookups = []
+    lookups: list[tuple[str, str]] = []
 
-    def item_index(table, column):
+    def item_index(table: str, column: str) -> dict[str, dict[str, str]]:
         lookups.append((table, column))
         return {"Metadata/Items/Currency/CurrencyRerollMagicShard": {"Name": "Localized shard"}}
 
     monkeypatch.setattr(parser, "_index_for", item_index)
     monkeypatch.setattr(parser, "_get_stats", lambda *args: [])
-    mod = {
+    mod: dict[str, object] = {
         "Id": "Test",
         "BuffTemplate": None,
         "GrantedEffectsPerLevelKeys": [],
@@ -138,11 +147,17 @@ def test_mod_export_only_looks_up_known_prices_once(monkeypatch):
         assert fields["spawn_weight1_value"] == "0"
 
 
-def test_poe1_mod_export_holds_multiple_granted_buffs(monkeypatch):
+def test_poe1_mod_export_holds_multiple_granted_buffs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     parser = object.__new__(ModParser)
     monkeypatch.setattr(parser, "_get_stats", lambda *args, **kwargs: [])
-    buff = {"BuffDefinitionsKey": {"Id": "BuffA"}, "StatsKey": [], "AuraRadius": 10}
-    mod = {
+    buff: dict[str, object] = {
+        "BuffDefinitionsKey": {"Id": "BuffA"},
+        "StatsKey": [],
+        "AuraRadius": 10,
+    }
+    mod: dict[str, object] = {
         "Id": "Test",
         "BuffTemplate": buff,
         "BuffTemplate2": [buff],
@@ -163,13 +178,13 @@ def test_poe1_mod_export_holds_multiple_granted_buffs(monkeypatch):
 
 
 @pytest.fixture(scope="module")
-def parserobj(poe1_data):
+def parserobj(poe1_data: Path) -> parser.BaseParser:
     args = BuilderOptions(game=1, data_dir=str(poe1_data), store_images=False)
     return parser.BaseParser(base_path=poe1_data, parsed_args=args)
 
 
 # Mod ID, expected results
-mdata = (
+mdata: tuple[tuple[str, list[str]], ...] = (
     (
         "Strength1",
         [
@@ -186,7 +201,7 @@ mdata = (
 )
 
 # List of strings that are prone to breaking and difficult
-iwdata = (
+iwdata: tuple[tuple[str, str], ...] = (
     # Purity of Fire vs Fire Skill, capital vs lower case spelling.
     # The word "level" is not a wiki term, so it stays plain.
     (
@@ -263,7 +278,7 @@ iwdata = (
 )
 
 # Input string, template name, other text, template args, template kwargs
-ftdata = (
+ftdata: tuple[tuple[str, str, list[str], list[object], OrderedDict[str, str]], ...] = (
     # Intended behaviour
     (
         """other{{Test|param=5}}text""",
@@ -339,12 +354,12 @@ This item can be obtained by using a {{il|Divine Vessel}} with a {{il|Beach Map}
 
 
 @pytest.mark.parametrize(("mod_id", "result"), mdata)
-def test_get_stats(parserobj, mod_id, result):
+def test_get_stats(parserobj: parser.BaseParser, mod_id: str, result: list[str]) -> None:
     mod = parserobj.rr["Mods.dat64"].index["Id"][mod_id]
     assert parserobj._get_stats(mod=mod) == result
 
 
-def test_divination_card_tags(parserobj):
+def test_divination_card_tags(parserobj: parser.BaseParser) -> None:
     rr = parserobj.rr
     handler = parser.TagHandler(rr)
     texts = [
@@ -358,11 +373,11 @@ def test_divination_card_tags(parserobj):
 
 
 @pytest.mark.parametrize(("string", "result"), iwdata)
-def test_interwiki_linker(string, result):
+def test_interwiki_linker(string: str, result: str) -> None:
     assert parser.make_inter_wiki_links(string) == result
 
 
-def test_link_rules_keep_priority_and_treat_plain_names_literally():
+def test_link_rules_keep_priority_and_treat_plain_names_literally() -> None:
     link = _compile((("Fire(?:ball)?", "Skill"), "Fireball", "A.B"))
     assert link("Fireball, A.B, AxB") == "[[Skill|Fireball]], [[A.B]], AxB"
     alternatives = _compile((("Fire|Cold", "Element"), ("Burn(?:|ing)", "Burn")))
@@ -373,14 +388,20 @@ def test_link_rules_keep_priority_and_treat_plain_names_literally():
         _compile((("Fire(ball)", "Skill"),))
 
 
-def test_cached_links_are_english_only(monkeypatch):
+def test_cached_links_are_english_only(monkeypatch: pytest.MonkeyPatch) -> None:
     assert parser.make_inter_wiki_links("Life") == "[[Life]]"
     monkeypatch.setattr(parser, "get_language", lambda: "French")
     assert parser.make_inter_wiki_links("Life") == "Life"
 
 
 @pytest.mark.parametrize(("string", "template", "texts", "args", "kwargs"), ftdata)
-def test_find_template(string, template, texts, args, kwargs):
+def test_find_template(
+    string: str,
+    template: str,
+    texts: list[str],
+    args: list[object],
+    kwargs: OrderedDict[str, str],
+) -> None:
     result = parser.find_template(string, template)
     assert result["texts"] == texts
     assert result["args"] == args

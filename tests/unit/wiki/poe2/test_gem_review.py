@@ -27,7 +27,7 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     assert unchanged.diff == ""
     assert unchanged.changes == []
 
-    generated.pop("release_version")
+    _ = generated.pop("release_version")
     generated["level1_cost_amounts"] = 0
     generated["stat_text"] = "{{C|skill|Melee}}<br>[[Damage conversion|Converts]] damage"
     result = review_article(original, generated, FALLING_THUNDER, ["stat_text"])
@@ -71,19 +71,19 @@ def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
 def test_ambiguous_or_mismatched_articles_are_not_edited(alter, error: str) -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     with pytest.raises(ValueError, match=error):
-        review_article(alter(original), candidate(original), FALLING_THUNDER)
+        _ = review_article(alter(original), candidate(original), FALLING_THUNDER)
 
 
 def test_target_fields_cannot_delete_editorial_data_or_swallow_unowned_fields() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original)
     with pytest.raises(ValueError, match="Not a selectable mechanical"):
-        review_article(original, generated, FALLING_THUNDER, ["release_version"])
+        _ = review_article(original, generated, FALLING_THUNDER, ["release_version"])
     with pytest.raises(ValueError, match="review removals manually"):
-        review_article(original, generated, FALLING_THUNDER, ["additional_skill_ids"])
+        _ = review_article(original, generated, FALLING_THUNDER, ["additional_skill_ids"])
     generated["stat_text"] = "[[Meant to be a link]]|release_version = invalid"
     with pytest.raises(ValueError, match="changes Item template structure"):
-        review_article(original, generated, FALLING_THUNDER, ["stat_text"])
+        _ = review_article(original, generated, FALLING_THUNDER, ["stat_text"])
 
 
 def test_adds_only_selected_field_and_refuses_overwriting_comment() -> None:
@@ -93,14 +93,14 @@ def test_adds_only_selected_field_and_refuses_overwriting_comment() -> None:
     assert result.proposed == original.replace("\n}}", "\n|static_example= 0\n}}")
     commented = original.replace("Cone length", "<!-- why -->Cone length")
     with pytest.raises(ValueError, match="editor comment"):
-        review_article(commented, generated, FALLING_THUNDER, ["stat_text"])
+        _ = review_article(commented, generated, FALLING_THUNDER, ["stat_text"])
 
 
 def test_legacy_proposal_cannot_write_into_a_compact_article() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     compact = original.replace("{{Item", "{{Item\n|gem_format = 1", 1)
     with pytest.raises(ValueError, match="regenerate with 'pypoe gem export'"):
-        review_article(compact, candidate(original), FALLING_THUNDER, ["stat_text"])
+        _ = review_article(compact, candidate(original), FALLING_THUNDER, ["stat_text"])
 
 
 def export_thunder():
@@ -109,8 +109,8 @@ def export_thunder():
     fields["skill_section1_text"] = fields.pop("stat_text")
     fields["level20_cost_amounts"] = 0
     fields["release_version"] = "ignore"
-    fields.pop("skill_icon")
-    fields.pop("quality_type1_weight")
+    _ = fields.pop("skill_icon")
+    _ = fields.pop("quality_type1_weight")
     return format_item_infobox(compact_gem(fields))
 
 
@@ -170,7 +170,7 @@ def test_compact_update_removes_obsolete_effects_as_a_group(version) -> None:
 def test_hold_unsafe_migrations(field: str, message: str) -> None:
     article = FIXTURE.read_text(encoding="utf-8").replace("{{Item", "{{Item|" + field)
     with pytest.raises(ValueError, match=message):
-        merge_gem(article, export_thunder())
+        _ = merge_gem(article, export_thunder())
 
 
 def test_migration_will_not_delete_an_entire_progression_on_missing_data() -> None:
@@ -178,7 +178,7 @@ def test_migration_will_not_delete_an_entire_progression_on_missing_data() -> No
     fields = {k: v for k, v in candidate(original).items() if not k.startswith("level")}
     fields["gem_effect_id"] = "ThunderVariant"
     with pytest.raises(ValueError, match="entire existing progression"):
-        merge_gem(original, format_item_infobox(compact_gem(fields)))
+        _ = merge_gem(original, format_item_infobox(compact_gem(fields)))
 
 
 def test_support_item_level_is_reviewable_and_updated() -> None:
@@ -234,7 +234,7 @@ def test_update_client_gem_properties_without_guessing_unmapped_values(
     assert merge_gem(before, generated) == expected
     assert merge_gem(expected, generated) == expected
     with pytest.raises(ValueError, match=field):
-        merge_gem(before, gem + "}}")
+        _ = merge_gem(before, gem + "}}")
 
 
 @pytest.mark.parametrize(

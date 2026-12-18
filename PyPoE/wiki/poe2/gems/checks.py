@@ -5,9 +5,10 @@ import re
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from itertools import starmap, takewhile
+from typing import Protocol
 
-from PyPoE.export.context import use_data_context
-from PyPoE.game.formats.dat import DatRecord
+from PyPoE.export.context import DataContext, use_data_context
+from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.gems.comparison import SECTION_TEXT, normalized_field
@@ -15,7 +16,17 @@ from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.parser import process_keywords
 from PyPoE.wiki.poe2.skill_stats import SkillLevels, hidden_stat_set
+from PyPoE.wiki.poe2.skills import SectionEvidence
 from PyPoE.wiki.skill_progression import StatValues
+
+
+class _CheckSource(Protocol):
+    rr: RelationalReader
+    data_context: DataContext
+
+    def _index_for(self, table_name: str, column: str) -> IndexMap: ...
+    def _projectile_speed(self, effect: DatRecord) -> str | None: ...
+
 
 _LABELS = {
     "fewer_sections_than_stat_owners": "Fewer visible sections than stat sets",
@@ -63,6 +74,103 @@ def _contiguous_levels(
 ) -> Iterator[int]:
     levels = range(1, 21) if fixed_level is None else (fixed_level,)
     return takewhile(primary.__contains__, levels)
+
+
+def _number(row: DatRecord, key: str, default: float = 0) -> int | float:
+    value = row.get(key)
+    if isinstance(value, (int, float)):
+        return value
+    if value is None:
+        return default
+    msg = f"Expected number in {key!r}, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _numbers(row: DatRecord, key: str) -> list[int | float | None]:
+    value = row[key]
+    if not isinstance(value, list):
+        return []
+    result: list[int | float | None] = []
+    for item in value:
+        if isinstance(item, (int, float)):
+            result.append(item)
+        elif item is None:
+            result.append(None)
+        else:
+            msg = f"Expected numeric list in {key!r}, got {type(item).__name__}"
+            raise TypeError(msg)
+    return result
+
+
+def _records(row: DatRecord, key: str) -> list[object]:
+    value = row[key]
+    if isinstance(value, DatRecord):
+        return [value]
+    if isinstance(value, IndexResult):
+        return list(value)
+    if isinstance(value, list):
+        return list(value)
+    if isinstance(value, Mapping):
+        return [value]
+    return []
+
+
+def _dat_records(row: DatRecord, key: str) -> list[DatRecord]:
+    records: list[DatRecord] = []
+    for item in _records(row, key):
+        if isinstance(item, DatRecord):
+            records.append(item)
+    return records
+
+
+def _record(row: DatRecord, key: str) -> DatRecord | None:
+    value = row[key]
+    if isinstance(value, DatRecord):
+        return value
+    if isinstance(value, IndexResult) and len(value) == 1:
+        return value.only()
+    return None
+
+
+def _record_like(row: DatRecord, key: str) -> object | None:
+    value = row[key]
+    if isinstance(value, IndexResult):
+        return value.only() if len(value) == 1 else None
+    if isinstance(value, (DatRecord, Mapping)):
+        return value
+    return None
+
+
+def _ids(row: DatRecord, key: str) -> list[str]:
+    return [str(game_id(item)) for item in _records(row, key)]
+
+
+def _flag(row: DatRecord, key: str) -> bool:
+    value = row.get(key)
+    return value if isinstance(value, bool) else False
+
+
+def _int(row: DatRecord, key: str, default: int = 0) -> int:
+    value = row.get(key)
+    if type(value) is int:
+        return value
+    if value is None:
+        return default
+    msg = f"Expected integer in {key!r}, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _text(row: object, key: str, default: str = "") -> str:
+    if isinstance(row, Mapping) or isinstance(row, DatRecord):
+        value = row.get(key)
+    else:
+        return default
+    if isinstance(value, str):
+        return value
+    if value is None:
+        return default
+    msg = f"Expected text in {key!r}, got {type(value).__name__}"
+    raise TypeError(msg)
 
 
 def _comma_fields(value: str) -> list[str]:
@@ -127,8 +235,9 @@ def check_progression(
             expected=floor,
             actual=args.get("gem_min_level"),
         )
-    if support and (first := timing.get(1)) and "ReservationMultiplier" in first.keys():  # ruff: ignore[in-dict-keys]
-        multiplier = first["ReservationMultiplier"] or 100
+    first_timing = timing.get(1)
+    if support and first_timing is not None and "ReservationMultiplier" in set(first_timing.keys()):
+        multiplier = _number(first_timing, "ReservationMultiplier") or 100
         if not _numeric(args.get("reservation_multiplier", "100"), multiplier):
             _add_finding(
                 findings,
@@ -167,19 +276,22 @@ def check_progression(
             findings, "error", "wrong_cost_types", expected=expected_types, actual=cost_types_text
         )
     for level in sorted(expected & levels.keys()):
-        if (xp := experience.get(level)) and not support:
-            check("level_requirement", level, xp["Level"])
+        xp = experience.get(level)
+        if xp is not None and not support:
+            xp_level = _int(xp, "Level")
+            check("level_requirement", level, xp_level)
             for attribute, coefficient in attributes.items():
                 check(
                     attribute + "_requirement",
                     level,
-                    gem_stat_requirement(xp["Level"], coefficient) if coefficient else None,
+                    gem_stat_requirement(xp_level, coefficient) if coefficient else None,
                 )
         row = primary[level]
-        check("damage_multiplier", level, 100 + row["BaseMultiplier"] / 100, default="100")
-        columns = row.keys()
+        check("damage_multiplier", level, 100 + _number(row, "BaseMultiplier") / 100, default="100")
+        columns = set(row.keys())
         if "SpellCritChance" in columns:
-            spell, attack = row["SpellCritChance"], row["AttackCritChance"]
+            spell = _number(row, "SpellCritChance")
+            attack = _number(row, "AttackCritChance")
             if spell and attack and spell != attack:
                 _add_finding(
                     findings,
@@ -191,8 +303,9 @@ def check_progression(
                 )
             else:
                 check("critical_strike_chance", level, (spell or attack) / 100, default="0")
-        if effect := timing.get(level):
-            columns = effect.keys()
+        effect = timing.get(level)
+        if effect is not None:
+            columns = set(effect.keys())
             for column, field, scale in (
                 ("Cooldown", "cooldown", 1000),
                 ("AttackTime", "attack_time", 1000),
@@ -202,17 +315,17 @@ def check_progression(
                 ("SoulGainPreventionDuration", "vaal_soul_gain_prevention_time", 1000),
             ):
                 if column in columns:
-                    check(field, level, effect[column] / scale, default="0")
+                    check(field, level, _number(effect, column) / scale, default="0")
             if support:
-                check("cost_multiplier", level, effect["CostMultiplier"])
+                check("cost_multiplier", level, _number(effect, "CostMultiplier"))
             check(
                 "attack_speed_multiplier",
                 level,
-                100 + effect["AttackSpeedMultiplier"],
+                100 + _number(effect, "AttackSpeedMultiplier"),
                 default="100",
             )
-            check("spirit_reservation_flat", level, effect["Reservation"], default="0")
-            amounts = effect["CostAmounts"]
+            check("spirit_reservation_flat", level, _number(effect, "Reservation"), default="0")
+            amounts = _numbers(effect, "CostAmounts")
             if len(amounts) != len(cost_types) or any(amount is None for amount in amounts):
                 if level in playable:
                     mismatched_cost_shape.append(level)
@@ -258,7 +371,12 @@ def check_stats(
             values[stat] = amount
         return groups
 
-    def compare(table, group, expected, actual):
+    def compare(
+        table: str,
+        group: int,
+        expected: Mapping[str, object],
+        actual: Mapping[str, str],
+    ) -> None:
         for stat in sorted(expected.keys() | actual.keys()):
             # The wiki projection omits zero contributions, but a reported zero
             # still needs a matching source stat. Never default an unknown ID to 0.
@@ -278,34 +396,38 @@ def check_stats(
                     actual=found,
                 )
 
-    def pairs(row, ids, amounts):
-        stats, values = row[ids], row[amounts]
-        if len(stats) != len(values) or None in stats or None in values:
+    def pairs(row: DatRecord, ids: str, amounts: str) -> Iterator[tuple[object, object]]:
+        raw_stats = row[ids]
+        raw_values = row[amounts]
+        if not isinstance(raw_stats, list) or not isinstance(raw_values, list):
+            msg = f"Expected lists for {ids!r} and {amounts!r}"
+            raise TypeError(msg)
+        if len(raw_stats) != len(raw_values) or None in raw_stats or None in raw_values:
             findings.append(
                 {
                     "severity": "review",
                     "check": "unresolved_stat_vector",
                     "field": ids,
-                    "stats": len(stats),
-                    "values": len(values),
+                    "stats": len(raw_stats),
+                    "values": len(raw_values),
                 }
             )
-        return zip(stats, values, strict=False)
+        return iter(zip(raw_stats, raw_values, strict=False))
 
     stats = read("gem_stats")
     static = stats.pop(0, {})
     if owner is not None:
-        implicit = Counter(game_id(stat) for stat in owner["ImplicitStats"] if stat is not None)
+        implicit = Counter(game_id(stat) for stat in _records(owner, "ImplicitStats"))
         if duplicates := sorted(stat for stat, count in implicit.items() if count > 1):
             findings.append(
                 {"severity": "review", "check": "repeated_implicit_flags", "stats": duplicates}
             )
-        pairs(owner, "ConstantStats", "ConstantStatsValues")
+        _ = pairs(owner, "ConstantStats", "ConstantStatsValues")
         base = StatValues.from_set(owner)
         for level in _contiguous_levels(primary, fixed_level):
             row = primary[level]
-            pairs(row, "FloatStats", "BaseResolvedValues")
-            pairs(row, "AdditionalStats", "AdditionalStatsValues")
+            _ = pairs(row, "FloatStats", "BaseResolvedValues")
+            _ = pairs(row, "AdditionalStats", "AdditionalStatsValues")
             dynamic = stats.pop(level, {})
             for stat in sorted(static.keys() & dynamic.keys()):
                 _add_finding(
@@ -321,9 +443,9 @@ def check_stats(
     # Alternate stats have their own targets and may contribute tooltip text.
     bonuses: dict[str, int] = {}
     for row in quality:
-        pairs(row, "AltStats", "AltStatValuesPermille")
+        _ = pairs(row, "AltStats", "AltStatValuesPermille")
         for stat, value in pairs(row, "Stats", "StatsValuesPermille"):
-            if stat is not None and value is not None:
+            if stat is not None and isinstance(value, int):
                 key = game_id(stat)
                 if key in bonuses:
                     _add_finding(findings, "error", "ambiguous_quality_stat", stat=key)
@@ -415,7 +537,7 @@ def _control_only(owner: DatRecord, rows: Sequence[DatRecord], *, primary: bool)
 def _section_findings(
     arguments: Mapping[str, str],
     owners: Mapping[str, DatRecord],
-    levels,
+    levels: Mapping[int, DatRecord],
     source_text: Mapping[str, str],
     *,
     primary: DatRecord | None,
@@ -474,20 +596,33 @@ def _section_findings(
             }
 
 
-def variant_findings(source, arguments, gem, variant, evidence):
-    effect = variant["GrantedEffect"]
-    owner = effect["StatSet"]
-    levels = SkillLevels(source, effect, gem)
+def variant_findings(
+    source: _CheckSource,
+    arguments: Mapping[str, str],
+    gem: DatRecord,
+    variant: DatRecord,
+    evidence: SectionEvidence | None,
+) -> list[dict[str, object]]:
+    effect = _record(variant, "GrantedEffect")
+    if effect is None:
+        msg = "Gem variant has no GrantedEffect"
+        raise TypeError(msg)
+    owner = _record(effect, "StatSet")
+    levels = SkillLevels(source._index_for, effect, gem)
     findings = check_progression(
         arguments,
         fixed_level=levels.fixed,
         primary=levels.primary,
         timing=levels.timing,
         experience=levels.experience,
-        cost_types=[game_id(cost) for cost in effect["CostTypes"]],
-        attributes={"strength": gem["Str"], "dexterity": gem["Dex"], "intelligence": gem["Int"]},
-        tier=gem["CraftingLevel"],
-        support=effect["IsSupport"],
+        cost_types=_ids(effect, "CostTypes"),
+        attributes={
+            "strength": _int(gem, "Str"),
+            "dexterity": _int(gem, "Dex"),
+            "intelligence": _int(gem, "Int"),
+        },
+        tier=_int(gem, "CraftingLevel"),
+        support=_flag(effect, "IsSupport"),
     )
 
     if evidence is not None:
@@ -496,20 +631,22 @@ def variant_findings(source, arguments, gem, variant, evidence):
                 findings, "review", "missing_secondary_levels", owner=key, levels=sorted(gaps)
             )
 
-    additional = variant["AdditionalGrantedEffects"]
-    secondary = [game_id(other) for other in additional if other is not None]
+    additional = _dat_records(variant, "AdditionalGrantedEffects")
+    secondary = [game_id(other) for other in additional]
     actual = _comma_fields(arguments.get("additional_skill_ids", ""))
-    if actual != secondary or not _numeric(arguments.get("gem_tier"), gem["CraftingLevel"]):
+    tier = _int(gem, "CraftingLevel")
+    if actual != secondary or not _numeric(arguments.get("gem_tier"), tier):
         _add_finding(
             findings,
             "error",
             "wrong_effect_links_or_tier",
             expected_secondary=secondary,
             actual_secondary=actual,
-            expected_tier=gem["CraftingLevel"],
+            expected_tier=tier,
             actual_tier=arguments.get("gem_tier"),
         )
-    expected_cast = None if effect["IsSupport"] else effect["CastTime"] / 1000
+    support = _flag(effect, "IsSupport")
+    expected_cast = None if support else _number(effect, "CastTime") / 1000
     expected_speed = source._projectile_speed(effect)
     if not _numeric(arguments.get("projectile_speed"), expected_speed):
         _add_finding(
@@ -519,7 +656,7 @@ def variant_findings(source, arguments, gem, variant, evidence):
             expected=expected_speed,
             actual=arguments.get("projectile_speed"),
         )
-    if (arguments.get("is_support") == "True") != effect["IsSupport"] or not _numeric(
+    if (arguments.get("is_support") == "True") != support or not _numeric(
         arguments.get("cast_time"), expected_cast
     ):
         _add_finding(
@@ -529,19 +666,21 @@ def variant_findings(source, arguments, gem, variant, evidence):
             expected_cast_time=expected_cast,
             actual=arguments.get("cast_time"),
         )
-    active = effect["ActiveSkill"]
+    active = _record_like(effect, "ActiveSkill")
     granted_effects = (effect, *additional)
     for granted in granted_effects:
-        if granted is None or not is_command(granted):
+        if not is_command(granted):
             continue
         target = command_target(source.rr, granted)
         if target is None:
             _add_finding(findings, "review", "unresolved_minion_command", command=game_id(granted))
         elif granted == effect:
-            active = target["ActiveSkill"]
-    description = "<br>".join(active["Description"].splitlines()) if active is not None else ""
-    if not description and effect["IsSupport"]:
-        description = variant["SupportText"]
+            active = _record_like(target, "ActiveSkill")
+    description = (
+        "<br>".join(_text(active, "Description").splitlines()) if active is not None else ""
+    )
+    if not description and support:
+        description = _text(variant, "SupportText")
     with use_data_context(source.data_context):
         findings.extend(check_description(arguments, description))
     if re.search(r"\{\d+\}", arguments["name"]):
@@ -552,20 +691,25 @@ def variant_findings(source, arguments, gem, variant, evidence):
         if key.startswith(("skill_section", "quality_type", "gem_description", "active_skill_name"))
     ):
         _add_finding(findings, "review", "unlocalized_tooltip")
-    quality = source._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
-        effect, ()
+    quality_match = source._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
+        effect
     )
+    quality = list(quality_match) if isinstance(quality_match, IndexResult) else []
     if not arguments.get("quality_type1_stat_text") and any(
-        any(row["StatsValuesPermille"]) or any(row["AltStatValuesPermille"]) for row in quality
+        any(_numbers(row, "StatsValuesPermille")) or any(_numbers(row, "AltStatValuesPermille"))
+        for row in quality
     ):
         _add_finding(findings, "review", "quality_has_no_display_text")
-    owners: dict[str, DatRecord] = {
-        game_id(stat_set): stat_set
-        for granted in granted_effects
-        if granted is not None
-        for stat_set in (granted["StatSet"], *granted["AdditionalStatSets"])
-        if stat_set is not None and not hidden_stat_set(stat_set)
-    }
+    owners: dict[str, DatRecord] = {}
+    for granted in granted_effects:
+        candidates: list[DatRecord] = []
+        stat_set = _record(granted, "StatSet")
+        if stat_set is not None:
+            candidates.append(stat_set)
+        candidates.extend(_dat_records(granted, "AdditionalStatSets"))
+        for stat_set in candidates:
+            if not hidden_stat_set(stat_set):
+                owners[game_id(stat_set)] = stat_set
     findings.extend(
         _section_findings(
             arguments,

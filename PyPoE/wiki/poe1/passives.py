@@ -1,3 +1,11 @@
+"""PoE 1 passive skill builders."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, ClassVar, TypeGuard
+
+from typing_extensions import override
+
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.wiki.columns import Column, ColumnMap, copied, name_of, positive, project
 from PyPoE.wiki.game_id import game_id
@@ -10,15 +18,46 @@ from PyPoE.wiki.passives import (
     get_translation_file,
 )
 from PyPoE.wiki.poe1 import parser
-from PyPoE.wiki.selection import add_tree_links
-from PyPoE.wiki.selection import normalize as normalize
+from PyPoE.wiki.poe1.parser import row_field
+from PyPoE.wiki.selection import add_tree_links, normalize
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from PyPoE.wiki.selection import Row
+
+_STAT_PAIR_SIZE = 2
+
+
+def _stat_value(value: object) -> TypeGuard[int | tuple[int, int]]:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return True
+    return (
+        isinstance(value, tuple)
+        and len(value) == _STAT_PAIR_SIZE
+        and isinstance(value[0], int)
+        and isinstance(value[1], int)
+    )
+
+
+def _numeric_values(raw_values: Iterable[object]) -> list[int | tuple[int, int]]:
+    return [value for value in raw_values if _stat_value(value)]
+
+
+def _int_value(value: object) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    msg = f"Expected an integer, got {type(value).__name__}"
+    raise TypeError(msg)
 
 
 class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
-    _exclude_prefixes = ("royale",)
-    _proxy_column = "IsProxyPassive"
-    _stat_limit = 5
-    _COPY_KEYS: ColumnMap = (
+    _exclude_prefixes: tuple[str, ...] = ("royale",)
+    _proxy_column: str | None = "IsProxyPassive"
+    _stat_limit: int | None = 5
+    _COPY_KEYS: ClassVar[ColumnMap] = (
         *IDENTITY,
         REMINDERS,
         buff_ids(parser.BaseParser.schema),
@@ -40,16 +79,19 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
         Column("IsBrequelWomb", "is_genesis_womb", when=bool),
     )
 
-    def _write_stats(self, passive, fields):
+    def _write_stats(self, passive: Row, fields: dict[str, object]) -> None:
         for prefix, suffix in (("", ""), ("ruthless_", "Hardmode")):
-            stats, values = self._stat_slots(passive, fields, prefix, suffix)
-            text = self._stat_text(stats, values, get_translation_file(game_id(passive)))
+            stats, raw_values = self._stat_slots(passive, fields, prefix, suffix)
+            text = self._stat_text(
+                stats, _numeric_values(raw_values), get_translation_file(game_id(passive))
+            )
             if text := self._buffs(passive, fields, len(stats) + 1, prefix, text):
                 fields[prefix + "stat_text"] = text
 
-    def _infobox(self, passive):
+    @override
+    def _infobox(self, passive: Row) -> dict[str, object]:
         fields = project(passive, self._COPY_KEYS)
-        skill_type = passive["SkillType"]
+        skill_type = row_field(passive, "SkillType")
         if skill_type == constants.PASSIVE_SKILL_TYPES.ATLAS:
             fields["is_atlas_passive"] = True
         elif skill_type == constants.PASSIVE_SKILL_TYPES.GENESIS:
@@ -59,19 +101,23 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
         if self._skill_trees:
             by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
             add_tree_links(
-                fields, normalize(passive["PassiveSkillGraphId"]), self._skill_trees, by_id
+                fields,
+                normalize(_int_value(row_field(passive, "PassiveSkillGraphId"))),
+                self._skill_trees,
+                by_id,
             )
         return fields
 
 
 class AlternatePassiveSkillParser(AlternatePassives, parser.BaseParser):
-    _allow_unnamed = True
-    _stat_limit = 2
+    _allow_unnamed: bool = True
+    _stat_limit: int | None = 2
 
-    def _translation_file(self, key):
-        return get_translation_file(key)
+    @override
+    def _translation_file(self, _key: str) -> str:
+        return get_translation_file(_key)
 
-    _COPY_KEYS: ColumnMap = (
+    _COPY_KEYS: ClassVar[ColumnMap] = (
         *IDENTITY,
         Column("AlternateTreeVersionsKey", "alternate_tree", game_id, when=bool),
         Column("RandomMin", "random_stats_min", when=positive),

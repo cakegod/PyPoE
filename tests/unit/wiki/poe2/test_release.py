@@ -78,9 +78,9 @@ def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
     assert merge(page, replace(base, text=result)) == result
     assert merge(page, replace(base, text="", page_id=0, revision=0)) == source
     with pytest.raises(ValueError, match="namespace"):
-        merge(page, replace(base, namespace=123))
+        _ = merge(page, replace(base, namespace=123))
     with pytest.raises(ValueError, match="bot restrictions"):
-        merge(page, replace(base, text="{{Nobots}}" + base.text))
+        _ = merge(page, replace(base, text="{{Nobots}}" + base.text))
 
 
 def test_legacy_ascendancy_id_changes_only_for_the_matching_class() -> None:
@@ -90,11 +90,11 @@ def test_legacy_ascendancy_id_changes_only_for_the_matching_class() -> None:
     )
     assert merge(source, base) == source.text
     with pytest.raises(ValueError, match="identity"):
-        merge(replace(source, internal_name="Ranger2"), base)
+        _ = merge(replace(source, internal_name="Ranger2"), base)
     with pytest.raises(ValueError, match="identity"):
-        merge(source, replace(base, text="{{Ascendancy class|name=Deadeye|id=Ranger2}}"))
+        _ = merge(source, replace(base, text="{{Ascendancy class|name=Deadeye|id=Ranger2}}"))
     with pytest.raises(ValueError, match="identity"):
-        merge(replace(source, text="{{Ascendancy class|name=Titan}}"), base)
+        _ = merge(replace(source, text="{{Ascendancy class|name=Titan}}"), base)
 
 
 def test_discovery_uses_game_ids_and_refuses_alias_collisions() -> None:
@@ -104,7 +104,7 @@ def test_discovery_uses_game_ids_and_refuses_alias_collisions() -> None:
     )
     other = Snapshot("Old", 0, 0, "", "now")
     index = ItemIndex()
-    index.add(current)
+    _ = index.add(current)
     [match] = index.resolve([source], {source.title: other})
     assert match.page == current
     second = replace(source, title="Another", key=ItemKey("Metadata/Gem", "Effect", "B"))
@@ -126,7 +126,7 @@ def test_unique_id_match_wins_over_same_title_with_different_metadata(
         "Herald", 11, 42, "{{Item|metadata_id=Metadata/Gem|skill_id=Effect" + variant + "}}", "now"
     )
     index = ItemIndex()
-    index.add(page)
+    _ = index.add(page)
     matches = {
         m.projection.key: m for m in index.resolve([b, a] if reverse else [a, b], {"Herald": page})
     }
@@ -142,7 +142,7 @@ def test_current_variant_id_disambiguates_shared_effects() -> None:
     b = replace(a, title="B", key=ItemKey("Metadata/Gem", "Effect", "B"))
     index = ItemIndex()
     for i, variant in enumerate(("B", "A"), 1):
-        index.add(
+        _ = index.add(
             Snapshot(
                 "Renamed " + variant,
                 i,
@@ -162,7 +162,7 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
     assert inventory.sources["uniques"]["reference_only"]
     page = next(p for p in inventory.pages["uniques"] if p.title == "Widowhail")
     with pytest.raises(ValueError, match="no verified client build"):
-        merge(page, Snapshot(page.title, 12, 45, page.text, "now"))
+        _ = merge(page, Snapshot(page.title, 12, 45, page.text, "now"))
 
 
 @pytest.mark.parametrize(
@@ -178,7 +178,7 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
 def test_item_creation_requires_the_declared_game_identity_and_class(properties) -> None:
     page = Draft("items", "Bow", "{{Item|" + properties + "}}", ItemKey("Metadata/Bow"))
     with pytest.raises(ValueError, match="identity"):
-        merge(page, Snapshot("Bow", 0, 0, "", "now"))
+        _ = merge(page, Snapshot("Bow", 0, 0, "", "now"))
 
 
 def test_local_variant_names_never_become_wiki_titles() -> None:
@@ -191,13 +191,13 @@ def test_local_variant_names_never_become_wiki_titles() -> None:
     )
     missing = Snapshot(page.title, 0, 0, "", "now")
     with pytest.raises(ValueError, match="local draft"):
-        merge(page, missing)
+        _ = merge(page, missing)
     index = ItemIndex()
     [unmatched] = index.resolve([page], {page.title: missing})
     assert unmatched.page is None
     assert "metadata ID" in unmatched.reason
     found = Snapshot("A different title", 4, 33, page.text, "now")
-    index.add(found)
+    _ = index.add(found)
     [match] = index.resolve([page], {})
     assert match.page == found
     assert not match.reason
@@ -207,11 +207,11 @@ def test_mod_without_text_or_identity_cannot_erase_an_editor_description() -> No
     base = Snapshot("Modifier:X", 7, 9, "{{Mod|id=X|stat_text=Manual}}", "now", 10004)
     source = Draft("mods", base.title, "{{Mod|id=X|stat_text=}}", internal_name="X")
     with pytest.raises(ValueError, match="No replacement"):
-        merge(source, base)
+        _ = merge(source, base)
     missing = replace(base, page_id=0, revision=0, text="")
     for generated in ("{{Mod|stat_text=Text}}", "{{Mod|id=Y}}"):
         with pytest.raises(ValueError, match="game ID"):
-            merge(replace(source, text=generated), missing)
+            _ = merge(replace(source, text=generated), missing)
 
 
 def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields() -> None:
@@ -239,7 +239,7 @@ def test_unchanged_augment_preserves_commented_out_recipe() -> None:
     base = Snapshot("Legacy", 5, 6, article, "now")
     assert merge(source, base) == article.replace("level=4", "level=5")
     with pytest.raises(ValueError, match="editor comment"):
-        merge(source, replace(base, text=article.replace("45%", "35%")))
+        _ = merge(source, replace(base, text=article.replace("45%", "35%")))
 
 
 def test_liquid_emotion_merge_only_extends_an_exact_intro() -> None:
@@ -295,7 +295,7 @@ def test_passive_without_stats_cannot_erase_an_editor_description() -> None:
     )
     source = Draft("passives", base.title, "{{Passive skill|id=X|is_icon_only=True}}")
     with pytest.raises(ValueError, match="No replacement"):
-        merge(source, base)
+        _ = merge(source, base)
 
 
 def _item(fields):
@@ -315,11 +315,11 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values() ->
         for old in ("{{Q|12}}", "12-13", "1 + 3", "12%", "2e4", "NaN"):
             page = Snapshot("Test", 1, 2, _item(f"{field}={old}{partner}"), "now")
             with pytest.raises(ValueError, match=field):
-                merge(source, page)
+                _ = merge(source, page)
         ordinary = Snapshot("Test", 1, 2, _item(f"{field}=12.00{partner}"), "now")
         assert merge(source, ordinary) == source.text
         with pytest.raises(ValueError, match=field):
-            merge(replace(source, text=_item("tags=unchanged" + partner)), ordinary)
+            _ = merge(replace(source, text=_item("tags=unchanged" + partner)), ordinary)
 
 
 @pytest.mark.parametrize(
@@ -336,7 +336,7 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values() ->
 def test_invalid_item_ranges_are_not_proposed_even_on_creation(after) -> None:
     source = Draft("items", "Test", _item(after))
     with pytest.raises(ValueError, match=r"range|negative|fractional"):
-        merge(source, Snapshot("Test", 0, 0, "", "now"))
+        _ = merge(source, Snapshot("Test", 0, 0, "", "now"))
 
 
 def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
@@ -354,14 +354,16 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
     )
     assert merge(new, old) == new.text
     with pytest.raises(ValueError, match="armour"):
-        merge(new, replace(old, text=old.text.replace("armour_max=5", "armour_max=15")))
+        _ = merge(new, replace(old, text=old.text.replace("armour_max=5", "armour_max=15")))
     with pytest.raises(ValueError, match="evidence"):
-        merge(replace(new, cleared=frozenset()), old)
+        _ = merge(replace(new, cleared=frozenset()), old)
     with pytest.raises(ValueError, match="evidence"):
-        merge(replace(new, cleared=frozenset({"tags"})), old)
+        _ = merge(replace(new, cleared=frozenset({"tags"})), old)
 
     with pytest.raises(ValueError, match="armour range"):
-        merge(replace(new, cleared=frozenset({"armour_min"})), Snapshot("Test", 0, 0, "", "now"))
+        _ = merge(
+            replace(new, cleared=frozenset({"armour_min"})), Snapshot("Test", 0, 0, "", "now")
+        )
 
     # A previous matching page may not stand in for changed source evidence.
     baseline = Baseline(tmp_path, "1.0", True)
@@ -398,14 +400,14 @@ def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad: str) -> Non
     base = Snapshot("Node", 2, 3, current + "\nManual prose", "now", 10002)
     assert merge(source, base) == new + "\nManual prose"
     with pytest.raises(ValueError, match="random_stats"):
-        merge(source, replace(base, text=template(bad)))
+        _ = merge(source, replace(base, text=template(bad)))
     incomplete = replace(source, text=template(bad))
     with pytest.raises(ValueError, match="random_stats"):
-        merge(incomplete, base)
+        _ = merge(incomplete, base)
     with pytest.raises(ValueError, match="random_stats"):
-        merge(incomplete, replace(base, page_id=0, text=""))
+        _ = merge(incomplete, replace(base, page_id=0, text=""))
     with pytest.raises(ValueError, match="random_stats"):
-        merge(replace(source, text="{{Passive skill|id=Node}}"), base)
+        _ = merge(replace(source, text="{{Passive skill|id=Node}}"), base)
 
 
 @pytest.mark.parametrize("key", ["area_level", "tags", "loading_screen"])
@@ -416,7 +418,7 @@ def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key: s
     assert merge(source, base) == source.text + "\nLocal prose"
     for empty in ("", "|" + key + "="):
         with pytest.raises(ValueError, match=key):
-            merge(replace(source, text="{{Area|id=T1" + empty + "}}"), base)
+            _ = merge(replace(source, text="{{Area|id=T1" + empty + "}}"), base)
 
 
 @pytest.mark.parametrize("subtype", ["TowerShield", "CrestShield", "Targe"])
@@ -429,9 +431,9 @@ def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype) -> N
     assert merge(source, page) == old.replace("20", "21")
     for wrong in ("Metadata/Other", "Metadata/Shield|rarity_id=unique"):
         with pytest.raises(ValueError, match="identity, class or rarity mismatch"):
-            merge(source, replace(page, text=old.replace("Metadata/Shield", wrong)))
+            _ = merge(source, replace(page, text=old.replace("Metadata/Shield", wrong)))
     with pytest.raises(ValueError, match="identity, class or rarity mismatch"):
-        merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|")))
+        _ = merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|")))
 
 
 def test_poe2_fixed_defence_repairs_stale_bound_when_other_matches() -> None:
@@ -591,13 +593,13 @@ def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement(
         "now",
     )
     with pytest.raises(ValueError, match="identity"):
-        merge(source, dual_identity)
+        _ = merge(source, dual_identity)
     wrong_name = replace(blank_page, text="{{Item|class_id=Ring|name=Other}}")
     with pytest.raises(ValueError, match="identity"):
-        merge(blank_source, wrong_name)
+        _ = merge(blank_source, wrong_name)
     wrong_title = replace(blank_page, title="Other")
     with pytest.raises(ValueError, match="identity"):
-        merge(blank_source, wrong_title)
+        _ = merge(blank_source, wrong_title)
     unknown_art = Snapshot(
         title,
         1,
@@ -608,7 +610,7 @@ def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement(
         "now",
     )
     with pytest.raises(ValueError, match="identity"):
-        merge(source, unknown_art)
+        _ = merge(source, unknown_art)
     reviewed_art_wrong_name = Snapshot(
         "Expedition Logbook",
         1,
@@ -625,7 +627,7 @@ def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement(
         ItemKey("Metadata/Items/Expedition/Expedition2Logbook"),
     )
     with pytest.raises(ValueError, match="identity"):
-        merge(logbook_source, reviewed_art_wrong_name)
+        _ = merge(logbook_source, reviewed_art_wrong_name)
 
 
 def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:

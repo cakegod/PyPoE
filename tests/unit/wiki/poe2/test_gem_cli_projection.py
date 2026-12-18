@@ -220,9 +220,11 @@ def build_prism_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dat_tabl
                 'description\n 1 test_prism_quality\n 1\n # gem_quality "{0}% bonus damage"\n'
                 'description\n 1 test_prism_alt_quality\n 1\n # "{0}% bonus pulse damage"\n'
             )
-        (descriptions / f"{name}.csd").write_text(text, encoding="utf-16")
+        _ = (descriptions / f"{name}.csd").write_text(text, encoding="utf-16")
     (client / "Metadata").mkdir()
-    (client / "Metadata" / "Gem.it").write_text('version 1\nextends "nothing"\n', encoding="utf-16")
+    _ = (client / "Metadata" / "Gem.it").write_text(
+        'version 1\nextends "nothing"\n', encoding="utf-16"
+    )
 
     # Stub only the binary DAT/archive boundary; keep the actual builder, translations and codecs.
     for command in (gem_package, gem_audit):
@@ -284,7 +286,7 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(
         "gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "Prism"
     )
     assert _pages("\n".join(p.read_text(encoding="utf-8") for p in drafts)) == _pages(one.stdout)
-    drafts[0].write_text("Editor changes", encoding="utf-8")
+    _ = drafts[0].write_text("Editor changes", encoding="utf-8")
     assert exporter_cli(*request.argv).returncode
     assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
 
@@ -299,21 +301,21 @@ def _check_artwork_drafts(report, held) -> None:
             (str(checked), checked.read_text(encoding="utf-8"))
         ]
         with pytest.raises(ValueError, match="pinned build"):
-            list(_drafts([path], PatchVersion("1.0.0.2.1")))
+            _ = list(_drafts([path], PatchVersion("1.0.0.2.1")))
     with pytest.raises(ValueError, match="review"):
-        list(_drafts([held], DEFAULT_BUILD))
+        _ = list(_drafts([held], DEFAULT_BUILD))
     with pytest.raises(ValueError, match="pinned build"):
-        list(_drafts([checked], DEFAULT_BUILD, game=1))
+        _ = list(_drafts([checked], DEFAULT_BUILD, game=1))
     with pytest.raises(ValueError, match="pinned build"):
-        list(_drafts([folder], DEFAULT_BUILD, digest="wrong-index"))
+        _ = list(_drafts([folder], DEFAULT_BUILD, digest="wrong-index"))
     checked.write_text(
         checked.read_text(encoding="utf-8").replace("PrismCold", "OtherVariant"), encoding="utf-8"
     )
     with pytest.raises(ValueError, match="does not match"):
-        list(_drafts([checked], DEFAULT_BUILD))
+        _ = list(_drafts([checked], DEFAULT_BUILD))
     checked.unlink()
     with pytest.raises(ValueError, match="No unheld"):
-        list(_drafts([folder], DEFAULT_BUILD))
+        _ = list(_drafts([folder], DEFAULT_BUILD))
 
 
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
@@ -567,9 +569,9 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     legacy = json.loads(manifest.read_bytes())
     for row in legacy["variants"]:
         del row["status"], row["variant"]
-    manifest.write_text(json.dumps(legacy), encoding="utf-8")
+    _ = manifest.write_text(json.dumps(legacy), encoding="utf-8")
     with pytest.raises(ValueError, match="regenerate with pypoe gem package"):
-        list(_drafts([out], DEFAULT_BUILD))
+        _ = list(_drafts([out], DEFAULT_BUILD))
 
 
 @pytest.mark.parametrize(
@@ -609,7 +611,7 @@ def test_discovery_only_offers_renderable_gems(
         assert set(_pages(draft.stdout)) == (expected if name == "Prism" else {"PrismCold"})
     if "PrismCold" not in expected:
         target = client / "draft.wiki"
-        target.write_text("manual edits")
+        _ = target.write_text("manual edits")
         for query in (("Cold Prism",), ("--id", BASE_ID, "--effect", "ColdPrismPlayer")):
             rejected = exporter_cli("gem", "export", *query, *args, "-o", target)
             assert rejected.returncode == 1
@@ -638,7 +640,7 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     report = json.loads(baseline.read_bytes())
     assert report["counts"] == {"checked": 1, "review": 1}
 
-    build_prism_client(vaal=True)  # Only the hot variant still renders.
+    _ = build_prism_client(vaal=True)  # Only the hot variant still renders.
     candidate = tmp_path / "candidate.json"
     compare = (*check, "--baseline", baseline, "--fail-on-change", "-o", candidate)
     assert exporter_cli(*compare).returncode == 1
@@ -650,7 +652,7 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
 
     # A review-only extract still claims it contains the checked variant.
     report["records"] = [row for row in report["records"] if row["status"] == "review"]
-    baseline.write_text(json.dumps(report), encoding="utf-8")
+    _ = baseline.write_text(json.dumps(report), encoding="utf-8")
     rejected = exporter_cli(*compare)
     assert rejected.returncode == 1
     assert "baseline counts" in rejected.stderr
@@ -720,10 +722,12 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
 
 
 def test_gem_inspect_pipe_preserves_the_hashed_source(
-    tmp_path: Path, ascii_pipe_cli, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     (tmp_path / "Bundles2").mkdir()
-    (tmp_path / "Bundles2" / "_.index.bin").write_bytes(b"fixture")
+    _ = (tmp_path / "Bundles2" / "_.index.bin").write_bytes(b"fixture")
     source = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
     monkeypatch.setattr("PyPoE.wiki.poe2.gems.source.read_gem_source", lambda *_: source)
     result, output = ascii_pipe_cli(
@@ -746,7 +750,10 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
 
 @pytest.mark.parametrize("destination", ["-", "report.json"])
 def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
-    ascii_pipe_cli, build_prism_client: Callable[..., Path], tmp_path: Path, destination
+    ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
+    build_prism_client: Callable[..., Path],
+    tmp_path: Path,
+    destination,
 ) -> None:
     client = build_prism_client(base_name="Prï雪m")
     result, output = ascii_pipe_cli(

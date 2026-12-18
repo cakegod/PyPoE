@@ -1,19 +1,16 @@
 """Gem art follows the selected effect, not an ambiguous article title."""
 
+from __future__ import annotations
+
 import json
 
 import pytest
 
-
-@pytest.fixture
-def card():
-    pytest.importorskip("textual")
-    from PyPoE.tui import gem_card
-
-    return gem_card
+pytest.importorskip("textual")
+from PyPoE.tui import gem_card as card
 
 
-def test_rending_dash_icon_by_granted_effect(card):
+def test_rending_dash_icon_by_granted_effect() -> None:
     fields = {
         "metadata_id": "Metadata/Items/Gems/SkillGemRendingDash",
         "skill_id": "RendingDashPlayer",
@@ -48,7 +45,7 @@ def test_rending_dash_icon_by_granted_effect(card):
     assert not card.art_paths(fields, "Art/2DArt/SkillIcons/../other.dds")[0]
 
 
-def test_missing_cover_keeps_icon_only_in_header(card):
+def test_missing_cover_keeps_icon_only_in_header() -> None:
     fields = {
         "name": "Rending Dash",
         "gem_tags": "Attack, Sword",
@@ -63,7 +60,7 @@ def test_missing_cover_keeps_icon_only_in_header(card):
     assert '<div class="tags"><u>Attack</u>, <u>Sword</u></div>' in html
 
 
-def test_hover_card_order_and_escaping(card):
+def test_hover_card_order_and_escaping() -> None:
     fields = {
         "name": "Fireball",
         "gem_tags": "Spell, Fire",
@@ -95,7 +92,7 @@ def test_hover_card_order_and_escaping(card):
     assert "<u>Spell</u>, <u>Fire</u>" in html.split("</header>")[1]
 
 
-def test_sixel_palette_retains_near_black_gradient_and_cell_alignment(card):
+def test_sixel_palette_retains_near_black_gradient_and_cell_alignment() -> None:
     import io
 
     from PIL import Image
@@ -110,7 +107,7 @@ def test_sixel_palette_retains_near_black_gradient_and_cell_alignment(card):
     assert len(image.convert("RGB").getcolors()) >= 7
 
 
-def test_sixel_keeps_wiki_text_colors_with_competing_artwork(card):
+def test_sixel_keeps_wiki_text_colors_with_competing_artwork() -> None:
     import io
 
     from PIL import Image

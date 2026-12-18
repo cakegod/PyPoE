@@ -199,7 +199,7 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
     monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
     snapshot = tmp_path / "titles.json"
     # Namespaces ignore case, but the second word of an article title does not.
-    snapshot.write_text(
+    _ = snapshot.write_text(
         json.dumps(
             {
                 "items": ["aegis__Aurora", "New title", "Skill:Blocked"],
@@ -268,7 +268,7 @@ def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path: Path) -> Non
     from PyPoE.wiki.sites import POE1
 
     snapshot = tmp_path / "titles.json"
-    snapshot.write_text(json.dumps(["Mastery:fire", "File:foo"]))
+    _ = snapshot.write_text(json.dumps(["Mastery:fire", "File:foo"]))
     keys = batch.Batch([])._existing_titles(snapshot, POE1)
     assert keys is not None
     assert batch.Batch._title_key("Mastery:Fire", POE1) in keys

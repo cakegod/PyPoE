@@ -29,10 +29,10 @@ from PyPoE.game.storage.filesystem import FileSystem
 if TYPE_CHECKING:
     from PyPoE.game.formats.idl import IDLRecord
 
-_ACTIVE_DATA_CONTEXT: ContextVar["DataContext | None"] = ContextVar("export_data", default=None)
+_ACTIVE_DATA_CONTEXT: ContextVar[DataContext | None] = ContextVar("export_data", default=None)
 
 
-def active_data() -> "DataContext | None":
+def active_data() -> DataContext | None:
     return _ACTIVE_DATA_CONTEXT.get()
 
 

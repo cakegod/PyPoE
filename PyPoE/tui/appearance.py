@@ -16,6 +16,7 @@ class AppearanceScreen(Screen[ScreenResult]):
 
     header: HeaderLine
     status: StatusLine
+    _appearance: tuple[str, str]
 
     def on_mount(self) -> None:
         self._appearance = icon_style(), self.app.theme
@@ -28,8 +29,9 @@ class AppearanceScreen(Screen[ScreenResult]):
         if changed:
             self._appearance = current
             self.header.refresh_icon()
-            self.status.refresh()
+            _ = self.status.refresh()
         self.resumed(changed)
 
     def resumed(self, appearance_changed: bool) -> None:
         """Refresh any screen-specific content once after returning from another screen."""
+        _ = appearance_changed

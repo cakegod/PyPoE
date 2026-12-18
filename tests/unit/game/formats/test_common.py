@@ -1,18 +1,22 @@
 """Tests for shared game file helpers."""
 
+from pathlib import Path
+
 import pytest
+from typing_extensions import override
 
 from PyPoE.game.formats import common
 
 
 class MemoryNode(common.AbstractFileSystemNode):
     @property
+    @override
     def data(self) -> bytes:
         return b"payload"
 
 
 @pytest.mark.parametrize("name", ["../escape", "dir/file", "dir\\file", ".", "..", ""])
-def test_extract_to_rejects_unsafe_node_names(tmp_path, name):
+def test_extract_to_rejects_unsafe_node_names(tmp_path: Path, name: str) -> None:
     node = MemoryNode(None, common.FILE_SYSTEM_TYPES.DISK, True, name)
     with pytest.raises(ValueError, match="Unsafe file system node name"):
         node.extract_to(str(tmp_path / "out"))
@@ -20,7 +24,7 @@ def test_extract_to_rejects_unsafe_node_names(tmp_path, name):
     assert not (tmp_path / "escape").exists()
 
 
-def test_extract_to_rejects_absolute_node_name(tmp_path):
+def test_extract_to_rejects_absolute_node_name(tmp_path: Path) -> None:
     node = MemoryNode(None, common.FILE_SYSTEM_TYPES.DISK, True, str(tmp_path / "escape"))
     with pytest.raises(ValueError, match="Unsafe file system node name"):
         node.extract_to(str(tmp_path / "out"))
@@ -28,7 +32,7 @@ def test_extract_to_rejects_absolute_node_name(tmp_path):
     assert not (tmp_path / "escape").exists()
 
 
-def test_extract_to_writes_a_safe_tree(tmp_path):
+def test_extract_to_writes_a_safe_tree(tmp_path: Path) -> None:
     root = MemoryNode(None, common.FILE_SYSTEM_TYPES.DISK, False, "root")
     child = MemoryNode(root, common.FILE_SYSTEM_TYPES.DISK, True, "file.txt")
     root.children["file.txt"] = child

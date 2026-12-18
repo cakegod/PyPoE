@@ -23,7 +23,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(
         return write_text(path, data, **options)
 
     monkeypatch.setattr(Path, "write_text", crlf_default)
-    site_command(Namespace(output=tmp_path, live=False))
+    _ = site_command(Namespace(output=tmp_path, live=False))
     manifest = json.loads((tmp_path / "site.json").read_text())
     assert manifest["gem_format"] == 1
     assert [row["title"] for row in manifest["assets"]] == [
@@ -42,7 +42,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(
     assert "decorate_gem" in (tmp_path / "Skill.lua").read_text()
     assert "#invoke:Item|main" in (tmp_path / "Item.wiki").read_text()
     with pytest.raises(ValueError, match="empty output"):
-        site_command(Namespace(output=tmp_path, live=False))
+        _ = site_command(Namespace(output=tmp_path, live=False))
 
 
 def test_site_kit_is_complete_when_stdout_cannot_encode_status(
@@ -63,7 +63,7 @@ def test_closed_status_pipe_does_not_leave_a_partial_kit(tmp_path: Path) -> None
     pipe = Mock()
     pipe.write.side_effect = BrokenPipeError
     with redirect_stdout(pipe), pytest.raises(BrokenPipeError):
-        site_command(Namespace(output=tmp_path, live=False))
+        _ = site_command(Namespace(output=tmp_path, live=False))
     manifest = json.loads((tmp_path / "site.json").read_bytes())
     assert all((tmp_path / asset["path"]).is_file() for asset in manifest["assets"])
 
@@ -111,7 +111,7 @@ def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display() ->
     assert reader_draft(replace(page, text=new)) == new
     for changed in ("-- custom", code + code, code + "\nlocal max = tpl_args.max_level"):
         with pytest.raises(ValueError, match="manual"):
-            reader_draft(replace(page, text=changed))
+            _ = reader_draft(replace(page, text=changed))
 
 
 def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale_labels() -> None:

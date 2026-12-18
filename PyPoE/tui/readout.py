@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from rich.text import Text
 from textual.app import ComposeResult
+from textual.binding import BindingType
 from textual.containers import Horizontal
 from textual.screen import ModalScreen
 from textual.widget import Widget
 from textual.widgets import Static
+from typing_extensions import override
 
 from PyPoE.tui.chrome import HeaderLine, semantic_color
 from PyPoE.tui.controls import Document
@@ -19,12 +21,16 @@ from PyPoE.tui.runner import plain_text
 
 __all__ = ["Readout", "plain_text"]
 
+if TYPE_CHECKING:
+    from PyPoE.tui.shell import Shell
+
 
 class Readout(ModalScreen[None]):
     """Read one bounded page at a time, keeping file offsets safe for UTF-8."""
 
+    app: Shell
     AUTO_FOCUS: ClassVar[str | None] = "#messages"
-    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("escape", "dismiss", "Back"),
         ("enter", "report", "View report"),
         ("left", "page(-1)", "Previous page"),
@@ -67,10 +73,7 @@ class Readout(ModalScreen[None]):
         self.diff = diff
         self.offsets = [0]
         self.index = 0
-
-    def compose(self) -> ComposeResult:
         self.heading_bar = HeaderLine(plain_text(self.heading), self.outcome or self.kind)
-        yield self.heading_bar
         self.content_text = Static(markup=False)
         children: list[Widget] = []
         if self.pictures:
@@ -87,8 +90,12 @@ class Readout(ModalScreen[None]):
                 else:
                     children.append(picture)
         self.panel = Document(*children, self.content_text, id="messages")
-        yield self.panel
         self.keys = KeyBar(id="keys")
+
+    @override
+    def compose(self) -> ComposeResult:
+        yield self.heading_bar
+        yield self.panel
         yield self.keys
 
     def on_mount(self) -> None:
@@ -98,7 +105,7 @@ class Readout(ModalScreen[None]):
         self.action_page(0)
 
     def on_resize(self) -> None:
-        self.call_after_refresh(self.update_keys)
+        _ = self.call_after_refresh(self.update_keys)
 
     def update_keys(self) -> None:
         keys = self.detail_keys()
@@ -116,12 +123,12 @@ class Readout(ModalScreen[None]):
 
     def action_report(self) -> None:
         if self.report and not self.report.is_symlink():
-            self.app.push_screen(Readout(self.report.name, self.report))
+            _ = self.app.push_screen(Readout(self.report.name, self.report))
 
     def read_page(self, start: int) -> tuple[str, int, bool]:
         if isinstance(self.data, Path):
             with self.data.open(encoding="utf-8") as stream:
-                stream.seek(start)
+                _ = stream.seek(start)
                 text = stream.read(self.SIZE)
                 end = stream.tell()
                 return text, end, bool(stream.read(1))
@@ -157,6 +164,6 @@ class Readout(ModalScreen[None]):
     def format_page(self, text: str) -> Text:
         content = Text(text)
         if self.diff:
-            content.highlight_regex(r"(?m)^\+.*$", "#99e6a3")
-            content.highlight_regex(r"(?m)^-.*$", "#ffbfb4")
+            _ = content.highlight_regex(r"(?m)^\+.*$", "#99e6a3")
+            _ = content.highlight_regex(r"(?m)^-.*$", "#ffbfb4")
         return content

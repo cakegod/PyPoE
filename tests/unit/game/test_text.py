@@ -7,14 +7,14 @@ import pytest
 from PyPoE.game import text
 
 
-def sample_parser(**kwargs):
+def sample_parser(**kwargs: str) -> str:
     if kwargs["parameter"]:
         return '<%(id)s attr="%(parameter)s">%(hstr)s</%(id)s>' % kwargs
     return "<%(id)s>%(hstr)s</%(id)s>" % kwargs
 
 
 class TestTags:
-    sample_strings = [
+    sample_strings: list[tuple[str, str, list[str]]] = [
         (
             "Basic",
             "Basic",
@@ -44,8 +44,9 @@ class TestTags:
         ),
     ]
 
+    @staticmethod
     @pytest.mark.parametrize(("input", "output", "handler_ids"), sample_strings)
-    def test_parsing_results(self, input, output, handler_ids):
+    def test_parsing_results(input: str, output: str, handler_ids: list[str]) -> None:
         handlers = {hid: partial(sample_parser, id=hid) for hid in handler_ids}
 
         tag = text.parse_description_tags(input)
@@ -65,12 +66,12 @@ class TestTags:
         ("<a>{x > y: z}", "<a>x > y: z</a>"),
     ],
 )
-def test_literal_text_and_incomplete_descriptions(source, expected):
+def test_literal_text_and_incomplete_descriptions(source: str, expected: str) -> None:
     handlers = {name: partial(sample_parser, id=name) for name in ("a", "b")}
     assert text.parse_description_tags(source).handle_tags(handlers) == expected
 
 
-def test_nested_tag_returns_to_its_parents_parameter():
+def test_nested_tag_returns_to_its_parents_parameter() -> None:
     root = text.parse_description_tags("<a:2<b:3>{x}:4>{Z}")
     (outer,) = root.children
     assert isinstance(outer, text.Tag)
@@ -95,7 +96,7 @@ def test_nested_tag_returns_to_its_parents_parameter():
         ("<a:{param}>", "Unexpected opening brace in description tag"),
     ],
 )
-def test_malformed_markup_raises_with_original_text(source, message):
+def test_malformed_markup_raises_with_original_text(source: str, message: str) -> None:
     with pytest.raises(ValueError, match=message) as exc:
         text.parse_description_tags(source)
     assert str(exc.value) == f"{message} in description text: {source!r}"

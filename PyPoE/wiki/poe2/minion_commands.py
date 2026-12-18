@@ -1,8 +1,13 @@
 """Resolve a player's command to the skill performed by the summoned creature."""
 
-from PyPoE.game.formats.dat import DatRecord, RelationalReader
+from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.skill_progression import StatValues
+from PyPoE.wiki.poe2.skill_stats import (
+    Row,
+    record_field,
+    record_list_field,
+    stat_values,
+)
 
 # The command identifies a minion type or summon, not a row in MonsterVarieties.
 # Keep these links independent of translated names and row numbers.
@@ -30,31 +35,44 @@ _SUMMONS = {
 _SQUIRE = ("LeapSlamSquire", "ShieldWallSquire", "WarcrySquire")
 
 
-def is_command(effect: DatRecord) -> bool:
-    active = effect["ActiveSkill"]
-    return active is not None and game_id(active) in ("command_minion", "command_minion_channelled")
+def is_command(effect: Row) -> bool:
+    active = record_field(effect, "ActiveSkill")
+    return active is not None and game_id(active) in {
+        "command_minion",
+        "command_minion_channelled",
+    }
 
 
-def _commandable(effect: DatRecord) -> bool:
-    owner = effect["StatSet"]
-    return owner is not None and bool(StatValues.from_set(owner).values.get("is_commandable_skill"))
+def _commandable(effect: Row) -> bool:
+    owner = record_field(effect, "StatSet")
+    return owner is not None and bool(stat_values(owner).values.get("is_commandable_skill"))
 
 
-def command_target(rr: RelationalReader, command: DatRecord) -> DatRecord | None:
-    """Apply the command's zero-based offset among the monster's commandable skills."""
-    kind = game_id(command["MinionType"]) if command["MinionType"] is not None else None
-    stats = StatValues.from_set(command["StatSet"]).values
+def _squire_target(rr: RelationalReader, offset: int) -> Row | None:
+    if offset >= len(_SQUIRE):
+        return None
+    targets = rr["GrantedEffects.dat64"].index["Id"].get(_SQUIRE[offset])
+    if not targets:
+        return None
+    action = targets.only()
+    return action if _commandable(action) else None
+
+
+def command_target(rr: RelationalReader, command: Row) -> Row | None:
+    """Apply the command's zero-based offset among the monster's commandable skills.
+
+    Returns:
+        The target skill row, or None when no commandable action matches.
+    """
+    minion = record_field(command, "MinionType")
+    kind = game_id(minion) if minion is not None else None
+    stset = record_field(command, "StatSet")
+    stats = stat_values(stset).values if stset is not None else {}
     offset = stats.get("command_minion_skill_index_offset", 0)
     if not isinstance(offset, int) or offset < 0:
         return None
     if kind == "MercenaryCompanion":
-        if offset >= len(_SQUIRE):
-            return None
-        targets = rr["GrantedEffects.dat64"].index["Id"].get(_SQUIRE[offset])
-        if not targets:
-            return None
-        action = targets.only()
-        return action if _commandable(action) else None
+        return _squire_target(rr, offset)
     path = _DJINNS.get(kind) if kind else _SUMMONS.get(game_id(command))
     if not path:
         return None
@@ -63,5 +81,9 @@ def command_target(rr: RelationalReader, command: DatRecord) -> DatRecord | None
     match = monsters.index["Id"].get("Metadata/Monsters/" + path)
     if not match:
         return None
-    actions = [e for e in match.only()["GrantedEffects"] if e is not None and _commandable(e)]
+    actions = [
+        effect
+        for effect in record_list_field(match.only(), "GrantedEffects")
+        if _commandable(effect)
+    ]
     return actions[offset] if offset < len(actions) else None

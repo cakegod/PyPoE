@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from textual import events, work
 from textual.app import ComposeResult
 from textual.screen import ModalScreen
 from textual.widgets import Input
 from textual.widgets.option_list import Option
+from typing_extensions import override
 
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.chrome import HeaderLine, navigation_label
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
+@final
 class ReaderSetup(ModalScreen[bool]):
     app: Shell
     AUTO_FOCUS = "#actions"
@@ -52,6 +54,7 @@ class ReaderSetup(ModalScreen[bool]):
         if not self.busy:
             self.app.action_context_help()
 
+    @override
     def compose(self) -> ComposeResult:
         self.site = self.app.session.source.site
         self.keyring = BotLogin.READER.for_game(self.site.game)
@@ -135,9 +138,9 @@ class ReaderSetup(ModalScreen[bool]):
             self.show_form()
             return
         options.append(command_option("manage", "Manage saved login…", "settings"))
-        self.actions.set_options(options)
+        _ = self.actions.set_options(options)
         self.actions.highlighted = 0
-        self.actions.focus()
+        _ = self.actions.focus()
         self.keys.update(self.ACCOUNT_KEYS)
         self.update_keys()
 
@@ -157,9 +160,9 @@ class ReaderSetup(ModalScreen[bool]):
                 )
         options.append(command_option("create", "Create Bot Password in browser…", "external"))
         options.append(command_option("back", "Cancel"))
-        self.actions.set_options(options)
+        _ = self.actions.set_options(options)
         self.actions.highlighted = 0
-        self.user.focus()
+        _ = self.user.focus()
         self.keys.update(self.SHORTCUTS)
         self.update_keys()
 
@@ -200,20 +203,20 @@ class ReaderSetup(ModalScreen[bool]):
 
     def toggle_remember(self) -> None:
         self.remember = not self.remember
-        self.actions.replace_option_prompt("remember", self.remember_label())
+        _ = self.actions.replace_option_prompt("remember", self.remember_label())
 
     def on_key(self, event: events.Key) -> None:
         if self.busy or not self.user.display:
             return
         if event.key == "down" and (self.user.has_focus or self.password.has_focus):
-            (self.password if self.user.has_focus else self.actions).focus()
+            _ = (self.password if self.user.has_focus else self.actions).focus()
         elif event.key == "up" and self.password.has_focus:
-            self.user.focus()
+            _ = self.user.focus()
         elif event.key == "up" and self.actions.has_focus and self.actions.highlighted == 0:
-            self.password.focus()
+            _ = self.password.focus()
         else:
             return
-        event.stop()
+        _ = event.stop()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.busy or not self.actions.accepts(event):
@@ -239,7 +242,7 @@ class ReaderSetup(ModalScreen[bool]):
         elif event.option_id == "anonymous":
             self.action_anonymous()
         elif event.option_id == "manage":
-            self.check_saved()
+            _ = self.check_saved()
         else:
             self.action_back()
 
@@ -255,9 +258,9 @@ class ReaderSetup(ModalScreen[bool]):
             def answer(confirmed: bool | None) -> None:
                 if confirmed and self.is_active and not self.busy:
                     self.writing = self.busy = True
-                    self.run_worker(self.forget(pair), description="Forget saved reader login")
+                    _ = self.run_worker(self.forget(pair), description="Forget saved reader login")
 
-            self.app.push_screen(
+            _ = self.app.push_screen(
                 Confirm(
                     "Delete saved login?",
                     plain_text(f"Remove {pair[0]} from the OS keyring and sign out?"),
@@ -282,7 +285,7 @@ class ReaderSetup(ModalScreen[bool]):
         if not self.busy:
             self.app.session.reader = None
             self.password.value = ""
-            self.dismiss(True)
+            _ = self.dismiss(True)
 
     def action_back(self) -> None:
         if self.writing:
@@ -291,12 +294,12 @@ class ReaderSetup(ModalScreen[bool]):
             self.password.value = ""
             self.show_account()
             return
-        self.workers.cancel_group(self, "verify")
+        _ = self.workers.cancel_group(self, "verify")
         self.password.value = ""
-        self.dismiss(False)
+        _ = self.dismiss(False)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+        _ = event.stop()
         self.submit(event.input is self.user, save=self.remember)
 
     def action_reuse(self) -> None:
@@ -317,7 +320,7 @@ class ReaderSetup(ModalScreen[bool]):
         else:
             self.app.session.reader = None
             self.password.value = ""
-            self.dismiss(True)
+            _ = self.dismiss(True)
         finally:
             self.writing = self.busy = False
             self.restore_keys()
@@ -328,12 +331,12 @@ class ReaderSetup(ModalScreen[bool]):
         user = self.user.value.strip()
         if user.count("@") != 1 or not all(part.strip() for part in user.split("@")):
             self.status.show("Use the full bot login, e.g. Account@Preview.", "error")
-            self.user.focus()
+            _ = self.user.focus()
         elif focus_password:
-            self.password.focus()
+            _ = self.password.focus()
         elif not (password := self.password.value.strip()):
             self.status.show("Enter the generated Bot Password.", "error")
-            self.password.focus()
+            _ = self.password.focus()
         else:
             self.confirm_login(user, password, save=save)
 
@@ -341,9 +344,9 @@ class ReaderSetup(ModalScreen[bool]):
         def answer(approved: bool | None) -> None:
             if approved and self.is_active and not self.app.session.offline and not self.busy:
                 self.busy = True
-                self.verify(user, password, save=save)
+                _ = self.verify(user, password, save=save)
 
-        self.app.push_screen(
+        _ = self.app.push_screen(
             Confirm(
                 f"Sign in to {self.site.label}?",
                 plain_text(
@@ -410,7 +413,7 @@ class ReaderSetup(ModalScreen[bool]):
                     await asyncio.to_thread(self.keyring.save, user, password)
             self.app.session.reader = verified
             verified = None
-            self.dismiss(True)
+            _ = self.dismiss(True)
         except ValueError as exc:
             self.status.show(str(exc), "error")
         finally:
@@ -420,5 +423,5 @@ class ReaderSetup(ModalScreen[bool]):
             if self.is_active:
                 self.actions.display = True
                 self.user.display = self.password.display = editing
-                (self.password if editing else self.actions).focus()
+                _ = (self.password if editing else self.actions).focus()
                 self.restore_keys()

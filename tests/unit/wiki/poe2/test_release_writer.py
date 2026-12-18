@@ -329,7 +329,7 @@ def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path: Pa
     live.snapshots.side_effect = lambda titles, *, script_errors: {"A": saved}
     with ReleaseLog(tmp_path, BUILD, True) as log:
         live.site = log.site
-        compare_wiki(Mock(site=log.site), log, [], set(), create=False, live_api=live)
+        _ = compare_wiki(Mock(site=log.site), log, [], set(), create=False, live_api=live)
         live.snapshots.assert_called_once_with(["A"], script_errors=set())
         assert "script_error" not in log.last["A"]
         assert not log.propose(Change("items", saved, ITEM_NEW, source))

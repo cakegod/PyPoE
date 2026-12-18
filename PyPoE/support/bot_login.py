@@ -66,7 +66,8 @@ class BotLogin(StrEnum):
                 or len(pair) != 2
                 or not all(isinstance(s, str) and s for s in pair)
             ):
-                raise ValueError("Saved login is invalid")
+                msg = "Saved login is invalid"
+                raise ValueError(msg)
             return pair[0], pair[1]
 
     def forget(self, *, expected: tuple[str, str] | None = None) -> bool:

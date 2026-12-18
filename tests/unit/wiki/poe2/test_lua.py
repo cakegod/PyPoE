@@ -30,7 +30,7 @@ def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     with pytest.raises(ValueError, match=r"duplicate lookup ID.*Armour"):
-        lua._indexed_rows([{"Id": "Armour"}] * 2, ())
+        _ = lua._indexed_rows([{"Id": "Armour"}] * 2, ())
 
     class Tag(dict):
         rowid = 0
@@ -39,7 +39,7 @@ def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(
     rows = [Tag(Id="a", Name="[Cold]"), Tag(Id="b", Name="Cold")]
     monkeypatch.setattr(builder, "rr", {"GemTags.dat64": rows}, raising=False)
     with pytest.raises(ValueError, match=r"duplicate gem tag label.*Cold"):
-        builder.gemtags(Namespace())
+        _ = builder.gemtags(Namespace())
 
 
 def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(
@@ -111,9 +111,9 @@ def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:
     assert tag_rows(patch).keys() == {*existing, "aldurs_legacy_str"}
     assert merge_tags(patch, new) == patch
     with pytest.raises(ValueError, match="manual merge"):
-        merge_tags("local data = {\n\tfoo = custom(),\n}\nreturn data", new)
+        _ = merge_tags("local data = {\n\tfoo = custom(),\n}\nreturn data", new)
     with pytest.raises(ValueError, match="duplicate tag"):
-        merge_tags("local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new)
+        _ = merge_tags("local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new)
 
 
 def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path: Path) -> None:

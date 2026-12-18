@@ -69,7 +69,7 @@ def test_changed_damage_bounds_are_reviewed_together_and_round_trip() -> None:
     generated = ITEM_CANDIDATE | {low: 46, high: 62}
     for key in (low, high):
         with pytest.raises(ValueError, match="reviewed together"):
-            prepare_edit(ITEM, generated, [key])
+            _ = prepare_edit(ITEM, generated, [key])
 
     edit = prepare_edit(ITEM, generated, ())
     assert edit == prepare_edit(ITEM, generated, [low, high])
@@ -86,12 +86,12 @@ def test_guided_defence_requires_equal_old_and_new_bounds(stem) -> None:
     assert edit == text.replace(" = 10", " = 21")
     for key in (low, high):
         with pytest.raises(ValueError, match="reviewed together"):
-            prepare_edit(base, generated, [key])
+            _ = prepare_edit(base, generated, [key])
     with pytest.raises(ValueError, match=f"{stem} range"):
-        prepare_edit(base, generated | {high: 22}, ())
+        _ = prepare_edit(base, generated | {high: 22}, ())
     authored = replace(base, text=text.replace("max = 10", "max = 15"))
     with pytest.raises(ValueError, match=f"{stem} range"):
-        prepare_edit(authored, generated, ())
+        _ = prepare_edit(authored, generated, ())
 
 
 @pytest.mark.parametrize(
@@ -107,7 +107,7 @@ def test_guided_defence_requires_equal_old_and_new_bounds(stem) -> None:
 def test_guided_damage_rejects_bad_client_pair(minimum, maximum, reason: str) -> None:
     candidate = ITEM_CANDIDATE | {"physical_damage_min": minimum, "physical_damage_max": maximum}
     with pytest.raises(ValueError, match=reason):
-        prepare_edit(ITEM, candidate, ())
+        _ = prepare_edit(ITEM, candidate, ())
 
 
 def test_review_does_not_replace_editor_expression_or_ignore_missing_partner() -> None:
@@ -118,14 +118,14 @@ def test_review_does_not_replace_editor_expression_or_ignore_missing_partner() -
     ]:
         page = replace(ITEM, text=text)
         with pytest.raises(ValueError, match=reason):
-            prepare_edit(page, ITEM_CANDIDATE, [low, "physical_damage_max"])
+            _ = prepare_edit(page, ITEM_CANDIDATE, [low, "physical_damage_max"])
 
 
 def test_static_stat_id_and_value_are_not_split() -> None:
     before = article_fields(ARTICLE) | {"static_stat1_id": "old", "static_stat1_value": "10"}
     after = before | {"static_stat1_id": "new", "static_stat1_value": "20"}
     with pytest.raises(ValueError, match="reviewed together"):
-        selected_fields(before, after, ["static_stat1_value"])
+        _ = selected_fields(before, after, ["static_stat1_value"])
     assert selected_fields(before, after, ()) == ["static_stat1_id", "static_stat1_value"]
 
 
@@ -135,7 +135,7 @@ def test_quality_requires_explicit_review_of_the_whole_change() -> None:
     after = before | {text: "New quality text", value: "20"}
     assert selected_fields(before, after, ()) == []
     with pytest.raises(ValueError, match="reviewed together"):
-        selected_fields(before, after, [text])
+        _ = selected_fields(before, after, [text])
     assert selected_fields(before, after, [text, value]) == [value, text]
 
 
@@ -170,7 +170,7 @@ def test_ineligible_article_is_not_proposed(marker: str, reason: str) -> None:
         text = ITEM.text.replace("}}", marker + "\n}}")
     article = replace(ITEM, text=text)
     with pytest.raises(ValueError, match=reason):
-        prepare_edit(article, ITEM_CANDIDATE, ("physical_damage_min",))
+        _ = prepare_edit(article, ITEM_CANDIDATE, ("physical_damage_min",))
 
 
 def test_local_publishing_login(
@@ -202,13 +202,13 @@ def test_local_publishing_login(
     monkeypatch.setattr("builtins.input", Mock(side_effect=AssertionError))
     assert wiki._credentials(True, POE2) == ("Bot@Editor", "fake-password")
     with pytest.raises(ValueError, match="PYPOE_BOT_USER"):
-        wiki._credentials(False, POE2)
+        _ = wiki._credentials(False, POE2)
     monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "other")
     assert wiki._credentials(True, POE2) == ("Other@Bot", "other")
     assert BotLogin.PUBLISHER.for_game(1).load() is None
     with pytest.raises(ValueError, match="PYPOE1_BOT_USER"):
-        wiki._credentials(False, POE1)
+        _ = wiki._credentials(False, POE1)
     assert main_cli(["wiki", "login", "--forget"]) == 0
     assert not store
     assert "fake-password" not in str(capsys.readouterr())
@@ -238,7 +238,7 @@ def test_keyring_context_does_not_misreport_with_body_errors(
     vault.get_password.return_value = "{}"
     monkeypatch.setattr(bot_login, "_vault", lambda: nullcontext(vault))
     with pytest.raises(ValueError, match="Saved login is invalid") as error:
-        BotLogin.READER.load()
+        _ = BotLogin.READER.load()
     assert "OS keyring" not in str(error.value)
 
     vault.set_password.side_effect = RuntimeError("secret backend detail")

@@ -6,21 +6,21 @@ from unittest.mock import Mock
 import pytest
 
 from PyPoE.game.formats import passive_graph as psg
+from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.storage.filesystem import FileSystem
 
 
-def test_psg(file_system, rr) -> None:
+def test_psg(file_system: FileSystem, rr: RelationalReader) -> None:
     path = "Metadata/PassiveSkillGraph.psg"
     try:
         raw = file_system.get_file(path)
     except FileNotFoundError:
-        pytest.skip(
-            "%s is not in this data-only cache (data root: %s)" % (path, file_system.root_path)
-        )
+        pytest.skip(f"{path} is not in this data-only cache (data root: {file_system.root_path})")
     f = psg.PSGFile(rr["PassiveSkills.dat"])
     f.read(raw)
 
 
-def passive_graph(root_curvature=0):
+def passive_graph(root_curvature: int = 0) -> bytes:
     header = bytes((7, 8, 2, 1, 6))
     roots = struct.pack("<III", 1, 12, root_curvature)
     group = struct.pack("<IffIIbI", 1, 2.5, -4.0, 1, 0, 0, 1)
@@ -29,7 +29,7 @@ def passive_graph(root_curvature=0):
 
 
 def test_psg_decodes_local_graph() -> None:
-    graph = psg.PSGFile()
+    graph: psg.PSGFile[int] = psg.PSGFile()
     assert not graph.is_read
     graph.read(passive_graph())
     assert graph.is_read
@@ -56,7 +56,7 @@ def test_psg_decodes_local_graph() -> None:
 def test_optional_table_preserves_record_identity() -> None:
     root, connection = object(), object()
     reader = Mock(index={"PassiveSkillGraphId": {12: root, 34: connection}})
-    graph = psg.PSGFile(reader)
+    graph: psg.PSGFile[object] = psg.PSGFile(reader)
     graph.read(passive_graph())
     reader.ensure_index.assert_called_once_with("PassiveSkillGraphId")
     assert graph.table is reader
@@ -66,7 +66,7 @@ def test_optional_table_preserves_record_identity() -> None:
 
 
 def test_truncated_records_do_not_replace_the_last_tree() -> None:
-    graph = psg.PSGFile()
+    graph: psg.PSGFile[int] = psg.PSGFile()
     data = passive_graph()
     graph.read(data)
     groups = graph.groups
@@ -81,7 +81,7 @@ def test_oversized_connection_count_keeps_the_node_but_skips_edges() -> None:
     group = struct.pack("<I", 1) + struct.pack("<ffIIbI", 2.5, -4.0, 1, 0, 0, 1)
     node = struct.pack("<IIII", 12, 2, 3, 1001)
     edges = struct.pack("<Ii", 34, -1) * 1001
-    graph = psg.PSGFile()
+    graph: psg.PSGFile[int] = psg.PSGFile()
     with pytest.warns(UserWarning, match="Skipping 1001 connections for passive 12"):
         graph.read(header + group + node + edges)
     assert graph.is_read

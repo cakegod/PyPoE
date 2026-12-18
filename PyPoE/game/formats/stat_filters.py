@@ -25,7 +25,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
     groups: dict[str, list[str]]
     skills: dict[str, SkillEntry]
 
-    def _read(self, buffer: ReadBuffer) -> None:
+    def _read(self, buffer: ReadBuffer, *_args: object, **_kwargs: object) -> None:
         text = buffer.read().decode("utf-16")
         raw_groups: dict[str, list[str]] = {}
         raw_skills: list[tuple[str, str, list[str]]] = []
@@ -34,7 +34,8 @@ class StatFilterFile(AbstractFileReadOnly[None]):
             gap = text[position : section.start()]
             if any(line.strip() and not line.strip().startswith("//") for line in gap.splitlines()):
                 line = text.count("\n", 0, position) + 1
-                raise ParserError(f"Malformed stat filter section near line {line}")
+                msg = f"Malformed stat filter section near line {line}"
+                raise ParserError(msg)
             position = section.end()
             contents = re.findall(r"[\w$]+", section["contents"])
             if group := section["group"]:
@@ -44,7 +45,8 @@ class StatFilterFile(AbstractFileReadOnly[None]):
         tail = text[position:]
         if any(line.strip() and not line.strip().startswith("//") for line in tail.splitlines()):
             line = text.count("\n", 0, position) + 1
-            raise ParserError(f"Malformed stat filter section near line {line}")
+            msg = f"Malformed stat filter section near line {line}"
+            raise ParserError(msg)
 
         resolved: dict[str, list[str]] = {}
 
@@ -52,9 +54,11 @@ class StatFilterFile(AbstractFileReadOnly[None]):
             if name in resolved:
                 return resolved[name]
             if name not in raw_groups:
-                raise ParserError(f"Unknown stat filter group {name!r}")
+                msg = f"Unknown stat filter group {name!r}"
+                raise ParserError(msg)
             if name in stack:
-                raise ParserError(f"Cyclic stat filter group {' -> '.join((*stack, name))}")
+                msg = f"Cyclic stat filter group {' -> '.join((*stack, name))}"
+                raise ParserError(msg)
             stats: list[str] = []
             for token in raw_groups[name]:
                 if token.startswith("$"):
@@ -74,7 +78,8 @@ class StatFilterFile(AbstractFileReadOnly[None]):
                 if token.startswith("$"):
                     name = token[1:]
                     if name not in resolved:
-                        raise ParserError(f"Unknown stat filter group {name!r}")
+                        msg = f"Unknown stat filter group {name!r}"
+                        raise ParserError(msg)
                     stats.extend(resolved[name])
                 else:
                     stats.append(token)

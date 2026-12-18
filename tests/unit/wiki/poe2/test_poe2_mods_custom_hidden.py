@@ -49,10 +49,10 @@ def _record(fixture):
 def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path: Path) -> None:
     fixture = json.loads(FIXTURE.read_text())
     # A previous PoE 1 export must not hide the bundled PoE 2 description.
-    translations.get_custom_translation_file(sequel=1)
+    _ = translations.get_custom_translation_file(sequel=1)
     descriptions = tmp_path / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
-    (descriptions / "stat_descriptions.csd").write_text("", encoding="utf-16")
+    _ = (descriptions / "stat_descriptions.csd").write_text("", encoding="utf-16")
 
     context = export_context.DataContext(str(tmp_path), Language("English"))
     command = BuilderCommand(ModParser, ModParser.export)
@@ -81,7 +81,7 @@ def modifier_client(tmp_path: Path, dat_tables):
         "map_stat": 'description\n 1 map_gain\n 1\n # "{0} extra Waystones"\n',
         "endgame_map_stat": 'description\n 1 endgame_gain\n 1\n # "{0} bonus maps"\n',
     }.items():
-        (folder / f"{name}_descriptions.csd").write_text(body, encoding="utf-16")
+        _ = (folder / f"{name}_descriptions.csd").write_text(body, encoding="utf-16")
 
     def build(*rows):
         records = []
@@ -243,7 +243,7 @@ def test_placeholder_is_not_an_editor_name_and_unused_mods_have_no_target(
     assert unused.local_only
     assert not unused.hold
     with pytest.raises(ValueError, match="DNT-UNUSED"):
-        merge(unused, base)
+        _ = merge(unused, base)
     assert unfinished.hold
     assert incomplete.hold
 
@@ -294,7 +294,7 @@ def test_standalone_modifier_can_select_a_branch_but_cannot_invent_amounts(
     kind = {"Name": "Power", "Stat": [{"Id": "local_power"}]}
     context = modifier_client({"ModType": kind})
     path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
-    path.write_text(
+    _ = path.write_text(
         'description\n 2 local_power override\n 2\n # 0 "{0} Power"\n # 1 "No Power"\n'
         'description\n 2 local_power unknown_max\n 1\n # # "{0} to {1} Power"\n',
         encoding="utf-16",
@@ -313,7 +313,7 @@ def test_partial_description_requires_review_even_when_a_line_renders(
 ) -> None:
     context = modifier_client({}, {})
     path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
-    path.write_text(
+    _ = path.write_text(
         'description\n 2 local_power companion\n 1\n # # "{0} Power"\n', encoding="utf-16"
     )
     with pytest.warns(translations.PartialTagMatchWarning):
@@ -383,7 +383,7 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
         for i, text in enumerate([old, second, first])
     ]
     snapshot = tmp_path / "wiki.jsonl"
-    snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
+    _ = snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
     preview = release_preview(
         "mod", patch=patch, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
     )
@@ -402,7 +402,7 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     assert "untranslated" in problems
     assert "game ID mismatch" in problems
 
-    modifier_client({}, {"Stat1": 999_999})
+    _ = modifier_client({}, {"Stat1": 999_999})
     failed = release_preview(
         "mod", patch=patch, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
     )
@@ -419,7 +419,7 @@ def test_heist_contract_supplements_but_does_not_replace_map_text(
     key = "heist_contract_lockdown_timer_+%"
     context = modifier_client({"Domain": "HEIST_AREA", "Stat1": {"Id": key}})
     folder = tmp_path / "Data" / "StatDescriptions"
-    (folder / "heist_equipment_stat_descriptions.csd").write_text(
+    _ = (folder / "heist_equipment_stat_descriptions.csd").write_text(
         f'description\n 1 {key}\n 1\n # "Lockdown {{0}}"\n', encoding="utf-16"
     )
     inventory = build_inventory(context, {"mods"}, tmp_path, "digest")

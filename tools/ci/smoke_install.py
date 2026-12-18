@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from contextlib import chdir, redirect_stderr, redirect_stdout
 from hashlib import sha256
@@ -20,6 +19,7 @@ import msgspec
 
 import PyPoE
 from PyPoE.cli.frontend import main_cli
+from tools.process import TextProcessResult, run_text
 
 SITE_ASSETS = {
     "Item.lua",
@@ -57,17 +57,14 @@ class _Runner:
         stdin: str = "",
         launcher: tuple[str, ...] = (),
         expected_status: int = 0,
-    ) -> subprocess.CompletedProcess[str]:
+    ) -> TextProcessResult:
         command = launcher or (str(self.wrapper),)
-        result = subprocess.run(
+        result = run_text(
             [*command, *args],
             cwd=self.work,
             env=self.env,
-            input=stdin,
-            capture_output=True,
-            encoding="utf-8",
+            input_text=stdin,
             timeout=30,
-            check=False,
         )
         assert result.returncode == expected_status, (args, result.stdout, result.stderr)
         return result

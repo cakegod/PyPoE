@@ -7,13 +7,13 @@ import pytest
 from PyPoE.game.formats.mat_table import read_mat_table
 
 
-def sample():
+def sample() -> bytes:
     pairs = struct.pack("<IIQQQQ", 2, 2, 0, 0, 1, 2**64 - 1)
     spans = struct.pack("<IQIHQIH", 2, 5, 0, 0, 2**64 - 1, 0, 2)
     return pairs + spans + struct.pack("<IHH", 2, 0, 65535)
 
 
-def test_sorted_sections_preserve_unsigned_words_and_empty_spans():
+def test_sorted_sections_preserve_unsigned_words_and_empty_spans() -> None:
     assert read_mat_table(sample()) == [
         (1, 0, 0, None, None),
         (1, 1, 2**64 - 1, None, None),
@@ -22,7 +22,7 @@ def test_sorted_sections_preserve_unsigned_words_and_empty_spans():
     ]
 
 
-def test_rejects_truncation_or_trailing_bytes():
+def test_rejects_truncation_or_trailing_bytes() -> None:
     raw = sample()
     for size in range(len(raw)):
         with pytest.raises(ValueError, match="Truncated"):
@@ -42,18 +42,18 @@ def test_rejects_truncation_or_trailing_bytes():
         (70, 3, "Invalid"),
     ],
 )
-def test_rejects_invalid_structure(offset, value, error):
+def test_rejects_invalid_structure(offset: int, value: int, error: str) -> None:
     raw = bytearray(sample())
     struct.pack_into("<Q" if offset == 58 else "<H", raw, offset, value)
     with pytest.raises(ValueError, match=error):
         read_mat_table(bytes(raw))
 
 
-def test_mixed_spans_match_individually_decoded_words():
+def test_mixed_spans_match_individually_decoded_words() -> None:
     sizes = [1, 0, 7, 65535, 2]
     spans = bytearray()
     words = bytearray()
-    expected = []
+    expected: list[tuple[int, int, int | None, int | None, tuple[int, ...] | None]] = []
     for key, size in enumerate(sizes):
         start = len(words) // 2
         spans.extend(struct.pack("<QIH", key, start, size))

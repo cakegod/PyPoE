@@ -3,7 +3,11 @@
 import codecs
 import re
 import warnings
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import ClassVar, Self, SupportsIndex, overload
+
+from typing_extensions import override
 
 from PyPoE.game.formats.common import AbstractFile, ParserWarning, ReadBuffer, WriteBuffer
 
@@ -17,55 +21,74 @@ class IDLRecord:
     x2: int
     y2: int
 
-    def __str__(self):
+    @override
+    def __str__(self) -> str:
         return f'"{self.destination}" "{self.source}" {self.x1} {self.y1} {self.x2} {self.y2}'
 
     @property
-    def w(self):
+    def w(self) -> int:
         return self.x2 - self.x1
 
     @property
-    def h(self):
+    def h(self) -> int:
         return self.y2 - self.y1
 
 
-def _record(value) -> IDLRecord:
+def _record(value: object) -> IDLRecord:
     if not isinstance(value, IDLRecord):
-        raise TypeError("Expected an IDLRecord")
+        msg = "Expected an IDLRecord"
+        raise TypeError(msg)
     return value
 
 
 class IDLFile(AbstractFile, list[IDLRecord]):
-    EXTENSION = ".idl"
-    _line = re.compile(
+    EXTENSION: ClassVar[str] = ".idl"
+    _line: ClassVar[re.Pattern[str]] = re.compile(
         r'^"([\w./ ]+)" +"([\w./ ]+)" +(\d+) +(\d+) +(\d+) +(\d+) *\r?$', re.MULTILINE
     )
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
-    def append(self, value, /):
+    @override
+    def append(self, value: object, /) -> None:
         super().append(_record(value))
 
-    def insert(self, index, value, /):
+    @override
+    def insert(self, index: SupportsIndex, value: object, /) -> None:
         super().insert(index, _record(value))
 
-    def extend(self, values, /):
+    @override
+    def extend(self, values: Iterable[IDLRecord], /) -> None:
         super().extend([_record(value) for value in values])
 
-    def __iadd__(self, values, /):
+    @override
+    def __iadd__(self, values: Iterable[IDLRecord], /) -> Self:
         self.extend(values)
         return self
 
-    def __setitem__(self, key, value, /):
+    @overload
+    def __setitem__(self, key: SupportsIndex, value: IDLRecord, /) -> None: ...
+
+    @overload
+    def __setitem__(self, key: slice, value: Iterable[IDLRecord], /) -> None: ...
+
+    @override
+    def __setitem__(
+        self, key: SupportsIndex | slice, value: IDLRecord | Iterable[IDLRecord], /
+    ) -> None:
         if isinstance(key, slice):
+            if isinstance(value, IDLRecord):
+                msg = "Slice assignment requires a sequence of IDLRecord"
+                raise TypeError(msg)
             super().__setitem__(key, [_record(item) for item in value])
         else:
             super().__setitem__(key, _record(value))
 
-    def _read(self, buffer: ReadBuffer) -> None:
+    @override
+    def _read(self, buffer: ReadBuffer, *_args: object, **_kwargs: object) -> None:
         text = buffer.read().decode("utf-16")
-        records = []
+        records: list[IDLRecord] = []
         for line_number, line in enumerate(text.splitlines(), 1):
             stripped = line.strip()
             if not stripped or stripped.startswith("//"):
@@ -74,12 +97,15 @@ class IDLFile(AbstractFile, list[IDLRecord]):
                 destination, source, x1, y1, x2, y2 = match.groups()
                 records.append(IDLRecord(destination, source, int(x1), int(y1), int(x2), int(y2)))
             else:
-                warnings.warn(f"Malformed IDL line {line_number}: {line!r}", ParserWarning)
+                warnings.warn(
+                    f"Malformed IDL line {line_number}: {line!r}", ParserWarning, stacklevel=2
+                )
         self[:] = records
 
+    @override
     def _write(self, buffer: WriteBuffer) -> None:
         text = "".join(f"{record}\n" for record in self)
-        buffer.write(codecs.BOM_UTF16_LE + text.encode("utf-16le"))
+        _ = buffer.write(codecs.BOM_UTF16_LE + text.encode("utf-16le"))
 
-    def as_dict(self):
+    def as_dict(self) -> dict[str, IDLRecord]:
         return {record.destination: record for record in self}

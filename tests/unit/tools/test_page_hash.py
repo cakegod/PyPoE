@@ -1,5 +1,7 @@
 """Tests for the release page hash tool."""
 
+from pathlib import Path
+
 import pytest
 
 from PyPoE.export import batch
@@ -40,9 +42,10 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(
 ) -> None:
     original = batch.Batch._render_result
 
-    def fake_export_main(argv):
+    def fake_export_main(argv: list[str]) -> int:
+        _ = argv
         handler = object.__new__(batch.Batch)
-        handler._render_result(
+        _ = handler._render_result(
             [Draft("items", "Title", "body")],
             None,
         )
@@ -58,7 +61,7 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(
     assert batch.Batch._render_result is original
 
 
-def test_write_page_list_sorts_titles(tmp_path) -> None:
+def test_write_page_list_sorts_titles(tmp_path: Path) -> None:
     summary = write_page_list(tmp_path, [("b", "Zebra"), ("a", "Alpha")])
 
     assert summary is not None
@@ -66,26 +69,34 @@ def test_write_page_list_sorts_titles(tmp_path) -> None:
     assert (tmp_path / "pages.jsonl").read_text().splitlines() == ["a\tAlpha", "b\tZebra"]
 
 
-def test_main_skips_the_page_list_on_failure(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+def test_main_skips_the_page_list_on_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     cache = tmp_path / "cache" / "test"
     cache.mkdir(parents=True)
     monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
-    monkeypatch.setattr(page_hash, "main_cli", lambda argv: 1)
+
+    def fail(argv: list[str]) -> int:
+        _ = argv
+        return 1
+
+    monkeypatch.setattr(page_hash, "main_cli", fail)
 
     assert page_hash.main(["--patch", "test"]) == 1
     assert not (cache / "pages.jsonl").exists()
 
 
 def test_main_writes_a_sorted_page_list(
-    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (tmp_path / "cache" / "test").mkdir(parents=True)
     monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
 
-    def fake_export_main(argv):
+    def fake_export_main(argv: list[str]) -> int:
+        _ = argv
         handler = object.__new__(batch.Batch)
         for title in ("Zebra", "Alpha"):
-            handler._render_result(
+            _ = handler._render_result(
                 [Draft("items", title, "body")],
                 None,
             )
@@ -102,7 +113,8 @@ def test_main_writes_a_sorted_page_list(
 def test_main_restores_the_renderer_after_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     original = batch.Batch._render_result
 
-    def fake_export_main(argv):
+    def fake_export_main(argv: list[str]) -> int:
+        _ = argv
         raise RuntimeError("stop")
 
     monkeypatch.setattr(page_hash, "main_cli", fake_export_main)

@@ -53,9 +53,20 @@ class ArgumentOptions(TypedDict, total=False):
 class CommandGroup(Protocol):
     """Typed view of the argparse subcommand container."""
 
-    choices: dict[str, CommandParser]
+    @property
+    def choices(self) -> Mapping[str, CommandParser]: ...
 
-    def add_parser(self, name: str, **kwargs: object) -> CommandParser: ...
+    def add_parser(
+        self,
+        name: str,
+        *,
+        usage: str | None = ...,
+        description: str | None = ...,
+        epilog: str | None = ...,
+        help: str | None = ...,
+        configure: Callable[[CommandParser], None] | None = ...,
+    ) -> CommandParser: ...
+    def _get_subactions(self) -> list[argparse.Action]: ...
 
 
 class ParserTarget(Protocol):

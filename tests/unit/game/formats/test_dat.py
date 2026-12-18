@@ -1,7 +1,10 @@
 """DAT decoding, indexing and relation resolution."""
 
+import gc
 import operator
 import struct
+import weakref
+from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
@@ -16,7 +19,7 @@ from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
 from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
 
-test_data = [
+test_data: list[tuple[str, str, int]] = [
     ("bool", "?", 1),
     ("byte", "b", -(2**7) + 1),
     ("ubyte", "B", 2**8 - 2),
@@ -115,7 +118,7 @@ def test_repeated_table_reads_skip_unavailable_localized_paths(
     reader = _reader(rr_temp_dir, language=Language("French"))
     other = reader["Other.dat"]
 
-    def unexpected(path):
+    def unexpected(path: str) -> None:
         pytest.fail(f"Repeated file lookup for {path}")
 
     monkeypatch.setattr(reader.file_system, "get_file", unexpected)
@@ -145,7 +148,9 @@ def test_lists_keep_later_fields_aligned_and_empty_values_independent(
     )
     first, second = reader.table_data
     assert [first[key] for key in spec.fields] == [[], 17, [37, None], None, "Test"]
-    first["Empty"].append(1)
+    empty = first["Empty"]
+    assert isinstance(empty, list)
+    empty.append(1)
     assert second["Empty"] == []
 
 
@@ -158,9 +163,9 @@ def test_shared_strings_are_decoded_once_per_read(
         "Test.dat", specification=Specification(1, {"Test.dat": spec}), use_dat_value=False, x64=x64
     )
     decode = table._read_string
-    reads = []
+    reads: list[int] = []
 
-    def track(offset):
+    def track(offset: int) -> tuple[str, int]:
         reads.append(offset)
         return decode(offset)
 
@@ -172,13 +177,13 @@ def test_shared_strings_are_decoded_once_per_read(
     assert len(reads) == 3
 
 
-def _pointer(value, size=4):
+def _pointer(value: object, size: int = 4) -> dat.DatValue:
     cell = dat.DatValue(8, offset=0, size=4)
     cell.target = dat.DatValue(value, offset=8, size=size, parent=cell)
     return cell
 
 
-def _list(*values):
+def _list(*values: object) -> dat.DatValue:
     cell = dat.DatValue((len(values), 8), offset=0, size=8)
     cell.target = [
         dat.DatValue(value, offset=8 + 4 * i, size=4, parent=cell) for i, value in enumerate(values)
@@ -186,7 +191,7 @@ def _list(*values):
     return cell
 
 
-def _assert_scalar(cell):
+def _assert_scalar(cell: dat.DatValue) -> None:
     for attribute in ("data_size", "data_start_offset", "data_end_offset"):
         with pytest.raises(TypeError):
             getattr(cell, attribute)
@@ -196,7 +201,7 @@ def _assert_scalar(cell):
 
 
 @pytest.mark.parametrize("value", [5, b"\x00\x00"])
-def test_scalar(value) -> None:
+def test_scalar(value: object) -> None:
     cell = dat.DatValue(value)
     assert cell.get_value() == value
     _assert_scalar(cell)
@@ -210,7 +215,7 @@ def test_scalar(value) -> None:
         (_list(), [], 0),
     ],
 )
-def test_pointer_metadata(cell, value, size) -> None:
+def test_pointer_metadata(cell: dat.DatValue, value: object, size: int) -> None:
     assert cell.get_value() == value
     assert cell.data_size == size
     assert cell.data_start_offset == 8
@@ -248,11 +253,16 @@ def test_pointer_metadata(cell, value, size) -> None:
         (_list(1, 2, 3), [8]),
     ],
 )
-def test_comparison_dereferences_values(left, right, compare, expected) -> None:
+def test_comparison_dereferences_values(
+    left: object,
+    right: object,
+    compare: Callable[[object, object], bool],
+    expected: bool,
+) -> None:
     assert compare(left, right) is expected
 
 
-def _assert_comparison(first, second, *, equal):
+def _assert_comparison(first: object, second: object, *, equal: bool) -> None:
     for left, right in ((first, second), (second, first)):
         assert (left == right) is equal
         assert (left != right) is (not equal)
@@ -359,7 +369,7 @@ Errors = SpecificationError.ERRORS
         (Field("int", enum="MOD_MAX_STATS"), Errors.INVALID_ENUM_NAME),
     ],
 )
-def test_invalid_field(field, error) -> None:
+def test_invalid_field(field: Field, error: str) -> None:
     field = replace(field, name="Key")
     with pytest.raises(SpecificationError) as exc:
         Specification(1, {"Main.dat": TableSpec([field])}).validate()
@@ -375,7 +385,7 @@ def test_invalid_field(field, error) -> None:
         (Zip("Pairs", ["Id"]), Errors.VIRTUAL_KEY_INVALID_DATA_TYPE),
     ],
 )
-def test_invalid_virtual_field(virtual, error) -> None:
+def test_invalid_virtual_field(virtual: VirtualField, error: str) -> None:
     table = TableSpec([Field("int", name="Id")], [virtual])
     with pytest.raises(SpecificationError) as exc:
         Specification(1, {"Main.dat": table}).validate()
@@ -429,7 +439,14 @@ def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> Non
     ],
 )
 @pytest.mark.parametrize("deferred", [False, True])
-def test_missing_foreign_key(rr_temp_dir: str, row, column, key_id, offset, deferred: bool) -> None:
+def test_missing_foreign_key(
+    rr_temp_dir: str,
+    row: int,
+    column: str,
+    key_id: str | None,
+    offset: int,
+    deferred: bool,
+) -> None:
     rr = _reader(rr_temp_dir, raise_error_on_missing_relation=True, defer_relations=deferred)
     fields = dict(rr.specification["Main.dat"].fields)
     fields[column] = replace(fields[column], key="Other.dat", key_id=key_id, key_offset=offset)
@@ -440,7 +457,7 @@ def test_missing_foreign_key(rr_temp_dir: str, row, column, key_id, offset, defe
         assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
     if deferred:
         with pytest.raises(SpecificationError):
-            rr["Main.dat"][row].get(column)
+            _ = rr["Main.dat"][row].get(column)
 
 
 def test_failed_cycle_does_not_cache_back_references(tmp_path: Path) -> None:
@@ -504,7 +521,7 @@ def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(
     (data / "B.dat").write_bytes(zero)
     read = rr.file_system.get_file
 
-    def read_with_back_reference(path):
+    def read_with_back_reference(path: str) -> bytes:
         if path == "Data/Tail.dat":
             _ = rr["B.dat"]
         return read(path)
@@ -576,19 +593,33 @@ def test_partial_scan_keeps_unvisited_rows_sparse(rr_temp_dir: str) -> None:
     assert list(rows) == table.table_data[1:]
 
 
+def _copy_row(row: dat.DatRecord) -> list[dat.DatCell]:
+    return list(row)
+
+
+def _reversed_row(row: dat.DatRecord) -> list[dat.DatCell]:
+    return list(reversed(row))
+
+
+def _contains_ten(row: dat.DatRecord) -> bool:
+    return 10 in row
+
+
+def _count_ten(row: dat.DatRecord) -> int:
+    return row.count(10)
+
+
+def _index_ten(row: dat.DatRecord) -> int:
+    return row.index(10)
+
+
 @pytest.mark.parametrize(
     "read",
-    [
-        lambda r: r.copy(),
-        lambda r: list(reversed(r)),
-        lambda r: 10 in r,
-        lambda r: r.count(10),
-        lambda r: r.index(10),
-    ],
+    [_copy_row, _reversed_row, _contains_ten, _count_ten, _index_ten],
 )
 @pytest.mark.parametrize("wrapped", [False, True])
 def test_lazy_sequence_reads_match_eager_rows(
-    rr_temp_dir: str, read: object, wrapped: bool
+    rr_temp_dir: str, read: Callable[[dat.DatRecord], object], wrapped: bool
 ) -> None:
     eager = _reader(rr_temp_dir, wrapped=wrapped)["Other.dat"][0]
     lazy = _reader(rr_temp_dir, wrapped=wrapped, defer_cells=True)["Other.dat"][0]
@@ -623,7 +654,7 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) 
 @pytest.mark.parametrize("policy", [True, "lazy"])
 @pytest.mark.parametrize("readonly", [True, False])
 def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
-    rr_temp_dir: str, policy, readonly
+    rr_temp_dir: str, policy: bool | Literal["lazy"], readonly: bool
 ) -> None:
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index=policy, defer_relations=True)
     spec = rr.specification["Main.dat"]
@@ -689,7 +720,7 @@ def test_relational_reader_defers_foreign_keys_and_enums(
 
 
 @pytest.mark.parametrize("build", ["1.0.0.1", "1.0.0.2.8"])
-def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build) -> None:
+def test_affinity_stat_slots_keep_their_keys_and_adjacent_values(build: str) -> None:
     schema = load_for_poe2_patch(build)
     table = dat.Table("Affinities.dat", specification=schema, x64=True)
     # Seven padded foreign keys, then seven signed values, both numbered from one.
@@ -717,7 +748,7 @@ def test_poe2_visual_identity_tail_keeps_its_physical_column_numbers() -> None:
 @pytest.mark.parametrize(
     "name", ["ForeignKey", "ForeignKeyOffset", "ForeignKeyNone", "ForeignKeyCellValue", "ConstTest"]
 )
-def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir: str, name) -> None:
+def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir: str, name: str) -> None:
     rr = _reader(rr_temp_dir, defer_cells=True, defer_relations=True)
     table = rr["Main.dat"]
     table.ensure_readonly_relation_index(name)
@@ -763,7 +794,7 @@ def test_selecting_a_renamed_key_resolves_only_its_physical_source(
 
 
 @pytest.mark.parametrize("lazy", [False, True])
-def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, lazy) -> None:
+def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, lazy: bool) -> None:
     rr = _reader(rr_temp_dir, auto_index="lazy" if lazy else True, defer_cells=lazy)
     spec = rr.specification["Other.dat"]
     rr.specification["Other.dat"] = TableSpec(
@@ -776,7 +807,7 @@ def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, lazy) 
 
 
 @pytest.mark.parametrize("derived", [Alias("A", "B"), VirtualField("A", ("Id", "B"))])
-def test_reject_virtual_cycles_before_row_access(derived) -> None:
+def test_reject_virtual_cycles_before_row_access(derived: VirtualField) -> None:
     spec = TableSpec([Field("int", name="Id")], [derived, Alias("B", "A")])
     with pytest.raises(SpecificationError, match=r"Main.dat.*cycle"):
         Specification(1, {"Main.dat": spec}).validate()
@@ -806,7 +837,9 @@ def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
 @pytest.mark.parametrize("kind", ["ref|string", "ref|int", "ref|list|int"])
 @pytest.mark.parametrize("wrapped", [True, False])
 @pytest.mark.parametrize("deferred", [False, True])
-def test_pointer_cannot_decode_separator_bytes_as_data(kind, wrapped: bool, deferred: bool) -> None:
+def test_pointer_cannot_decode_separator_bytes_as_data(
+    kind: str, wrapped: bool, deferred: bool
+) -> None:
     table = TableSpec([Field(kind, name="Test")])
     df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": table}))
     cells = struct.pack("<II", 1, 4) if "list" in kind else struct.pack("<I", 4)
@@ -836,7 +869,9 @@ def test_nonempty_table_requires_a_positive_row_width() -> None:
 
 
 @pytest.mark.parametrize("sizes", [(1, 2), (2, 1), (0, 1)])
-def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(sizes) -> None:
+def test_zip_rejects_misaligned_inputs_before_yielding_a_partial_result(
+    sizes: tuple[int, int],
+) -> None:
     fields = [Field("ref|list|int", name=name) for name in ("Keys", "Values")]
     spec = TableSpec(fields, [Zip("Pairs", ["Keys", "Values"])])
     table = dat.Table("Main.dat", specification=Specification(1, {"Main.dat": spec}))
@@ -911,7 +946,7 @@ def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(
     ],
 )
 def test_foreign_keys_cannot_coerce_unrelated_value_types(
-    tmp_path: Path, kind, target, column
+    tmp_path: Path, kind: str, target: str, column: str | None
 ) -> None:
     source = Field(kind, name="Lookup", key="Target.dat", key_id=column)
     spec = Specification(
@@ -934,10 +969,10 @@ def test_foreign_keys_cannot_coerce_unrelated_value_types(
 
 
 def test_row_plan_is_shared_only_for_the_same_layout_and_pointer_width() -> None:
-    def reader(schema, **options):
+    def reader(schema: Specification, **options: bool) -> dat.Table:
         return dat.Table("Main.dat", specification=schema, **options)
 
-    def layout(name):
+    def layout(name: str) -> Specification:
         return Specification(2, {"Main.dat": TableSpec([Field("ref|string", name=name)])})
 
     spec = layout("Title")
@@ -1001,7 +1036,9 @@ def test_row_plan_maps_null_positions_before_collapsing_list_pointers(x64: bool)
     ("kind", "code", "value"),
     [*test_data, ("float", "f", -16843010.0), ("double", "d", 4294967295.0)],
 )
-def test_packed_array_matches_wrapped_decoder(x64: bool, kind, code, value) -> None:
+def test_packed_array_matches_wrapped_decoder(
+    x64: bool, kind: str, code: str, value: float
+) -> None:
     table = TableSpec([Field("ref|list|" + kind, name="Numbers")])
     spec = Specification(2, {"Main.dat": table})
     header = struct.pack("<IQQ" if x64 else "<III", 1, 3, 8)
@@ -1023,10 +1060,7 @@ def test_packed_array_matches_wrapped_decoder(x64: bool, kind, code, value) -> N
 
 
 def test_row_plans_survive_a_catalogue_scan_without_retaining_discarded_schemas() -> None:
-    import gc
-    import weakref
-
-    def scan():
+    def scan() -> weakref.ref[TableSpec]:
         spec = Specification(
             2, {f"Table{i}.dat": TableSpec([Field("int", name="Value")]) for i in range(300)}
         )

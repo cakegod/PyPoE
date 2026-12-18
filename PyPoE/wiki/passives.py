@@ -1,19 +1,43 @@
 """Passive and alternate-passive projection shared by both games."""
 
+from __future__ import annotations
+
 import re
 import warnings
+from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
+from typing import ClassVar
+
+from typing_extensions import override
 
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
+from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import passive_icon
-from PyPoE.wiki.model import Record
+from PyPoE.wiki.model import GameAdapter, Record
 from PyPoE.wiki.numeric import random_stats
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import TableSelection, filter_ids, index_passive_graph
+from PyPoE.wiki.selection import Row, TableSelection, filter_ids, index_passive_graph
+
+
+def _row_value(row: object, key: str) -> object:
+    if isinstance(row, Mapping):
+        return row.get(key)
+    if isinstance(row, DatRecord):
+        return row[key]
+    if isinstance(row, IndexResult) and len(row) == 1:
+        return _row_value(row.only(), key)
+    return None
+
+
+def _rows(value: object) -> list[object]:
+    if isinstance(value, (list, IndexResult)):
+        return list(value)
+    return []
+
 
 # Structural nodes can legitimately have no effect text.
 _STRUCTURAL = frozenset(
@@ -29,22 +53,29 @@ _STRUCTURAL = frozenset(
 )
 
 
-FLAVOUR = Column(
-    "FlavourText", "flavour_text", lambda v: v.replace("\n", "<br>").replace("\r", ""), when=bool
-)
+def _format_flavour(value: object) -> object:
+    return value.replace("\n", "<br>").replace("\r", "") if isinstance(value, str) else value
 
+
+def _format_reminders(value: object) -> object:
+    return "<br>".join(str(_row_value(row, "Text")) for row in _rows(value))
+
+
+FLAVOUR = Column("FlavourText", "flavour_text", _format_flavour, when=bool)
 
 IDENTITY = (Column("Id", "id"), Column("Name", "name", when=bool), FLAVOUR)
-REMINDERS = Column(
-    "ReminderStrings", "reminder_text", lambda rows: "<br>".join(x["Text"] for x in rows), when=bool
-)
+REMINDERS = Column("ReminderStrings", "reminder_text", _format_reminders, when=bool)
 
 
-def buff_ids(schema):
+def buff_ids(schema: GameAdapter) -> Column:
+    def format_buffs(value: object) -> object:
+        buffs = [game_id(_row_value(row, schema.buff_definition)) for row in _rows(value)]
+        return ",".join(buffs)
+
     return Column(
         "PassiveSkillBuffs",
         "buff_id",
-        lambda rows: ",".join(game_id(x[schema.buff_definition]) for x in rows),
+        format_buffs,
         when=bool,
     )
 
@@ -57,11 +88,18 @@ def get_translation_file(passive_id: str) -> str:
     )
 
 
-def add_stat_slots(row, fields, links, prefix="", suffix=""):
+def add_stat_slots(
+    row: object,
+    fields: dict[str, object],
+    links: Iterable[object],
+    prefix: str = "",
+    suffix: str = "",
+) -> tuple[list[str], list[object]]:
     """Match fixed value columns to their stat links, including linked zeroes."""
-    stats, values = [], []
+    stats: list[str] = []
+    values: list[object] = []
     for slot, link in enumerate(links, 1):
-        value = row[f"Stat{slot}Value{suffix}"]
+        value = _row_value(row, f"Stat{slot}Value{suffix}")
         fields[f"{prefix}stat{slot}_id"] = stat = game_id(link)
         fields[f"{prefix}stat{slot}_value"] = value
         stats.append(stat)
@@ -70,32 +108,35 @@ def add_stat_slots(row, fields, links, prefix="", suffix=""):
 
 
 class PassiveBuilder(TableSelection, WikiParser):
-    table_name = "PassiveSkills.datc64"
-    _COPY_KEYS: ColumnMap
+    table_name: str = "PassiveSkills.datc64"
+    page_issues: list[str] | None = None
+    _COPY_KEYS: ClassVar[ColumnMap]
     _exclude_prefixes: tuple[str, ...] = ()
-    _review = False
-    _allow_unnamed = False
+    _review: bool = False
+    _allow_unnamed: bool = False
     _stat_limit: int | None = None
     _proxy_column: str | None = None
 
-    def export(self, parsed_args: BuilderOptions, passives) -> ExporterResult:
+    @override
+    def export(self, parsed_args: BuilderOptions, passives: Sequence[Row], /) -> ExporterResult:
         self.parsed_args = parsed_args
         pages = ExporterResult()
-        rows = []
+        rows: list[Row] = []
         for row in filter_ids(passives, parsed_args.re_id):
             if self._allow_unnamed:
                 rows.append(row)
                 continue
-            if not row["Id"] or not row["Name"]:
-                pages.skipped.append(
-                    (row["Id"] or row["Name"] or "?", "Missing passive ID or name")
-                )
+            row_id = _row_value(row, "Id")
+            name = _row_value(row, "Name")
+            if not isinstance(row_id, str) or not row_id or not isinstance(name, str) or not name:
+                label = row_id if isinstance(row_id, str) and row_id else "?"
+                pages.skipped.append((label, "Missing passive ID or name"))
                 continue
-            if row["Name"].startswith(("[DNT", "[UNUSED")) or game_id(row).startswith(
+            if name.startswith(("[DNT", "[UNUSED")) or game_id(row).startswith(
                 self._exclude_prefixes
             ):
                 continue
-            if self._proxy_column and row[self._proxy_column]:
+            if self._proxy_column and _row_value(row, self._proxy_column):
                 continue
             rows.append(row)
         if not rows:
@@ -112,16 +153,16 @@ class PassiveBuilder(TableSelection, WikiParser):
             self.page_issues = [] if self._review else None
             fields = self._infobox(row)
             if self.page_issues is not None:
-                self._validate(fields, self.page_issues)
+                self._validate(row, fields, self.page_issues)
             Record("passive", passive_id, fields, self.page_issues or []).emit(
                 pages, self.schema, parsed_args
             )
         return pages
 
-    def _infobox(self, passive) -> dict[str, object]:
+    def _infobox(self, passive: Row) -> dict[str, object]:
         raise NotImplementedError
 
-    def _validate(self, fields, issues):
+    def _validate(self, _passive: Row, fields: dict[str, object], issues: list[str]) -> None:
         for key in ("flavour_text", "reminder_text", "stat_text"):
             if any(marker in str(fields.get(key, "")) for marker in ("[DNT", "[UNUSED")):
                 issues.append(f"Client marks passive {key} as unfinished or unused")
@@ -129,26 +170,33 @@ class PassiveBuilder(TableSelection, WikiParser):
         if not fields.get("stat_text") and _STRUCTURAL.isdisjoint(fields):
             issues.append("No passive description in the client")
 
-    def _check_stat_slots(self, passive, count: int) -> None:
+    def _check_stat_slots(self, passive: Row, count: int) -> None:
         # The values live in fixed columns, separately from the variable-length
         # list of stat links. Never assign a leftover amount to another stat.
         if self.page_issues is None:
             return
         for key in passive.keys():  # ruff: ignore[in-dict-keys] - DatRecord iterates values, not columns.
             slot = re.fullmatch(r"Stat(\d+)(?:Value|Min|Max)", key)
-            if slot and int(slot[1]) > count and passive[key]:
-                self.page_issues.append(f"{key} is {passive[key]} but has no stat ID")
+            if slot and int(slot[1]) > count:
+                value = _row_value(passive, key)
+                if value:
+                    self.page_issues.append(f"{key} is {value} but has no stat ID")
 
-    def _stat_text(self, stats, values, translation_file):
+    def _stat_text(
+        self, stats: Iterable[str], values: Iterable[int | tuple[int, int]], translation_file: str
+    ) -> str:
         return "<br>".join(self._get_stats(stats, values, translation_file=translation_file))
 
-    def _handle_icon(self, infobox: dict[str, object], passive) -> None:
-        file_path = passive["Icon_DDSFile"]
-        if not file_path:
+    def _handle_icon(self, infobox: dict[str, object], passive: Row) -> None:
+        file_path = _row_value(passive, "Icon_DDSFile")
+        if not isinstance(file_path, str) or not file_path:
             if self.page_issues is not None:
                 self.page_issues.append("No passive icon in the client")
             else:
-                warnings.warn(f"Icon path file not found for {game_id(passive)}: {passive['Name']}")
+                warnings.warn(
+                    f"Icon path file not found for {game_id(passive)}: {_row_value(passive, 'Name')}",
+                    stacklevel=2,
+                )
             return
         icon = passive_icon(file_path)
         infobox["icon"] = icon
@@ -160,73 +208,107 @@ class PassiveBuilder(TableSelection, WikiParser):
                 self.parsed_args,
             )
 
-    def _icon_data(self, path):
+    def _icon_data(self, path: str) -> bytes:
         return self.file_system.get_file(path)
 
-    def _build_psg(self, filename: str):
+    def _build_psg(self, filename: str) -> object:
         return index_passive_graph(self.file_system, filename)
 
     @cached_property
-    def _skill_trees(self):
-        return {
-            game_id(row): self._build_psg(row["PassiveSkillGraph"] + ".psg")
-            for row in self.rr["PassiveSkillTrees.dat64"]
-        }
+    def _skill_trees(self) -> dict[str, object]:
+        trees: dict[str, object] = {}
+        for row in self.rr["PassiveSkillTrees.dat64"]:
+            graph = _row_value(row, "PassiveSkillGraph")
+            if isinstance(graph, str):
+                trees[game_id(row)] = self._build_psg(graph + ".psg")
+        return trees
 
-    def _stat_slots(self, passive, fields, prefix="", suffix=""):
+    def _stat_slots(
+        self,
+        passive: Row,
+        fields: dict[str, object],
+        prefix: str = "",
+        suffix: str = "",
+    ) -> tuple[list[str], list[object]]:
         # Linked zeroes consume a slot too; aura stats follow the last link.
-        links = passive["Stats" + suffix]
+        links = _rows(_row_value(passive, "Stats" + suffix))
         if self._stat_limit is not None:
             links = links[: self._stat_limit]
         self._check_stat_slots(passive, len(links))
         return add_stat_slots(passive, fields, links, prefix, suffix)
 
-    def _buffs(self, passive, fields, slot, prefix="", text=""):
-        for buff in passive["BuffsHardmode" if prefix else "PassiveSkillBuffs"]:
-            definition = buff[self.schema.buff_definition]
-            binary = definition[self.schema.binary_stats] if self.schema.binary_stats else None
-            stats = [game_id(stat) for stat in binary or definition[self.schema.buff_stats]]
-            values = [1] * len(stats) if binary else buff["Buff_StatValues"]
+    def _buffs(
+        self,
+        passive: Row,
+        fields: dict[str, object],
+        slot: int,
+        prefix: str = "",
+        text: str = "",
+    ) -> str:
+        key = "BuffsHardmode" if prefix else "PassiveSkillBuffs"
+        for buff in _rows(_row_value(passive, key)):
+            definition = _row_value(buff, self.schema.buff_definition)
+            binary = (
+                _row_value(definition, self.schema.binary_stats)
+                if self.schema.binary_stats
+                else None
+            )
+            raw_stats = binary or _row_value(definition, self.schema.buff_stats)
+            stats = [game_id(stat) for stat in _rows(raw_stats)]
+            raw_values = _rows(_row_value(buff, "Buff_StatValues"))
+            values: list[int | tuple[int, int]] = (
+                [1] * len(stats)
+                if binary
+                else [value for value in raw_values if isinstance(value, int)]
+            )
             for stat, value in zip(stats, values, strict=self._review):
                 fields[f"{prefix}stat{slot}_id"] = stat
                 fields[f"{prefix}stat{slot}_value"] = value
                 slot += 1
             line = self._stat_text(stats, values, "passive_skill_aura_stat_descriptions.csd")
-            if buff["AuraRadius"]:
-                radius = buff["AuraRadius"] / 10
+            radius_value = _row_value(buff, "AuraRadius")
+            if isinstance(radius_value, (int, float)) and radius_value:
+                radius = radius_value / 10
                 line = re.sub(r"\[\[Nearby\|?([^]]*)]]", rf"{{{{Radius|\1|{radius}m}}}}", line)
             text = f"{text}<br>{line}" if text else line
         return text
 
 
 class AlternatePassives(PassiveBuilder):
-    table_name = "AlternatePassiveSkills.datc64"
+    table_name: str = "AlternatePassiveSkills.datc64"
 
-    def _translation_file(self, key):
+    def _translation_file(self, _key: str) -> str:
         return "passive_skill_stat_descriptions.csd"
 
-    def _infobox(self, passive) -> dict[str, object]:
+    @override
+    def _infobox(self, passive: Row) -> dict[str, object]:
         fields = project(passive, self._COPY_KEYS)
         if self.page_issues is not None and (
             "random_stats_min" in fields or "random_stats_max" in fields
         ):
             try:
-                random_stats(fields)
+                _ = random_stats(fields)
             except ValueError as exc:
                 self.page_issues.append(str(exc))
-        for size in passive["PassiveType"]:
+        for size in _rows(_row_value(passive, "PassiveType")):
             if size == self._constants.PASSIVE_SKILL_SIZES.KEYSTONE:
                 fields["is_keystone"] = True
             elif size == self._constants.PASSIVE_SKILL_SIZES.NOTABLE:
                 fields["is_notable"] = True
         self._handle_icon(fields, passive)
 
-        links = passive["StatsKeys"]
-        stats = [game_id(stat) for stat in links[: self._stat_limit]]
+        links = _rows(_row_value(passive, "StatsKeys"))
+        if self._stat_limit is not None:
+            links = links[: self._stat_limit]
+        stats = [game_id(stat) for stat in links]
         self._check_stat_slots(passive, len(stats))
-        values = [
-            (passive[f"Stat{i}Min"], passive[f"Stat{i}Max"]) for i in range(1, len(stats) + 1)
-        ]
+        values: list[tuple[int, int]] = []
+        for i in range(1, len(stats) + 1):
+            low = _row_value(passive, f"Stat{i}Min")
+            high = _row_value(passive, f"Stat{i}Max")
+            if not isinstance(low, int) or not isinstance(high, int):
+                continue
+            values.append((low, high))
         add_stat_ranges(fields, stats, values)
         text = self._stat_text(stats, values, self._translation_file(game_id(passive)))
         if text:

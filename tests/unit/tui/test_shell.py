@@ -15,7 +15,9 @@ from PyPoE.tui.session import Session
 
 if TYPE_CHECKING:
     from textual.pilot import Pilot
+    from textual.widgets import OptionList
 
+    from PyPoE.game.source.builds import PatchVersion
     from PyPoE.tui.shell import Shell
 
     UI = tuple[Shell, list[tuple[tuple[str, ...], bool]]]
@@ -30,7 +32,7 @@ def session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Session:
     root = tmp_path / ".cache/pypoe2/1.2.3"
     (root / "Data/Balance").mkdir(parents=True)
     profile = tmp_path / "preferences.conf"
-    profile.write_text("[Config]\nlanguage = French\n")
+    _ = profile.write_text("[Config]\nlanguage = French\n")
     session = Session(profile)
     session.discover()
     return session
@@ -41,10 +43,13 @@ def test_discover_and_persist_without_writing_on_startup(
 ) -> None:
     assert session.source.build == "1.2.3"
     assert session.source.language == "French"
+    assert session.path is not None
     assert "Terminal" not in session.path.read_text()
     custom = tmp_path / "custom"
     custom.mkdir()
-    (custom / "manifest.json").write_text(json.dumps({"patch": "1.0.2", "files": {}, "tables": {}}))
+    _ = (custom / "manifest.json").write_text(
+        json.dumps({"patch": "1.0.2", "files": {}, "tables": {}})
+    )
     session.select(str(custom))
     session.recent = ["item", "gem"]
     session.persist()
@@ -69,7 +74,7 @@ def test_discover_and_persist_without_writing_on_startup(
     assert restored.source.build is None
     assert "--patch" not in restored.source.find("gem")
     with pytest.raises(ValueError, match="known build"):
-        restored.source.export("gem", "Ice Nova")
+        _ = restored.source.export("gem", "Ice Nova")
     restored.select(str(tmp_path), "2.1")
     assert "2.1" in restored.source.export("table", "ItemClasses")
 
@@ -103,7 +108,7 @@ def ui(session: Session) -> UI:
         if argv[:2] == ("build", "download"):
             (Path(argv[-1]) / argv[argv.index("--patch") + 1]).mkdir(parents=True, exist_ok=True)
         if "--output" in argv:
-            Path(argv[argv.index("--output") + 1]).write_text("draft")
+            _ = Path(argv[argv.index("--output") + 1]).write_text("draft")
             return Result(0, b"", b"")
         return Result(0, b"{{Item\n |name = Ice Nova\n |gem_description = [[Cold]] damage\n}}", b"")
 
@@ -118,7 +123,7 @@ async def settle(app: Shell, pilot: Pilot[None]) -> None:
 
 @pytest.mark.parametrize("size", [(102, 30), (140, 38)])
 async def test_home_search_inspect_export_and_resume(
-    ui: UI, size: tuple[int, int], tmp_path
+    ui: UI, size: tuple[int, int], tmp_path: Path
 ) -> None:
     app, calls = ui
 
@@ -245,7 +250,7 @@ async def test_version_lookup_does_not_authorize_download(
     app, calls = ui
     lookups = []
 
-    def latest(game):
+    def latest(game: int) -> PatchVersion:
         lookups.append(game)
         return PatchVersion("1.3.0")
 
@@ -350,8 +355,9 @@ async def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui: UI) -
 
     app, calls = ui
 
-    def assert_teal(widget, line, name):
+    def assert_teal(widget: OptionList, line: int, name: str) -> None:
         segment = next(s for s in widget.render_line(line) if name in s.text)
+        assert segment.style.color is not None
         assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS["gem"]
 
     async with app.run_test(size=(135, 32)) as pilot:
@@ -391,7 +397,7 @@ async def test_published_card_and_local_export_are_distinct(
     titles = []
     urls = []
 
-    async def capture(title):
+    async def capture(title: str) -> bytes:
         titles.append(title)
         return data.getvalue()
 
@@ -447,7 +453,7 @@ async def test_unavailable_wiki_does_not_replace_local_preview(
 
     from PyPoE.tui import wiki_card
 
-    async def capture(title):
+    async def capture(title: str) -> bytes:
         assert not offline
         raise ValueError("missing card")
 
@@ -491,10 +497,11 @@ async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI
     release = asyncio.Event()
     previews = []
 
-    async def runner(argv, *, durable=False):
+    async def runner(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         if argv[1] == "find":
             if argv[0] == "gem":
-                await release.wait()
+                _ = await release.wait()
             return Result(0, b"Ice Nova\n", b"")
         previews.append(argv[0])
         return Result(0, b"{{Item\n |name = Ice Nova\n}}", b"")
@@ -590,7 +597,7 @@ async def test_cards_autoload_without_a_setting_and_manual_loading_requires_cons
     app.image_widget = Static
     attempts = []
 
-    async def capture(title):
+    async def capture(title: str) -> bytes:
         attempts.append(title)
         raise ValueError("missing card")
 
@@ -633,7 +640,7 @@ async def test_delayed_preview_autoloads_card(
     Image.new("RGB", (32, 32)).save(data, "PNG")
     captured = []
 
-    async def capture(title):
+    async def capture(title: str) -> bytes:
         captured.append(title)
         return data.getvalue()
 
@@ -643,17 +650,17 @@ async def test_delayed_preview_autoloads_card(
     original = app.runner
     started, release = asyncio.Event(), asyncio.Event()
 
-    async def delayed(argv, **kwargs):
+    async def delayed(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         if argv[1] == "export":
             started.set()
-            await release.wait()
-        return await original(argv, **kwargs)
+            _ = await release.wait()
+        return await original(argv, durable=durable)
 
     app.runner = delayed
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"gems", "enter", *"nova", "enter")
-        await asyncio.wait_for(started.wait(), timeout=3)
+        _ = await asyncio.wait_for(started.wait(), timeout=3)
         view = app.screen
         assert view.actions.has_focus
         if leave:
@@ -681,7 +688,7 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
         menu = app.screen
         assert isinstance(menu, WikiUpdates)
         current = menu.actions.highlighted
-        app.post_message(events.Paste("no such topic"))
+        _ = app.post_message(events.Paste("no such topic"))
         await pilot.pause()
         assert menu.search.has_focus
         assert menu.search.value == "no such topic"
@@ -694,8 +701,8 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
         assert menu.actions.has_focus
         assert menu.actions.highlighted == current
         for char in "draft passive":
-            app.post_message(events.Key("space" if char == " " else char, char))
-        app.post_message(events.Key("enter", "\r"))
+            _ = app.post_message(events.Key("space" if char == " " else char, char))
+        _ = app.post_message(events.Key("enter", "\r"))
         await pilot.pause()
         form = app.screen
         assert isinstance(form, WikiTask)
@@ -775,12 +782,12 @@ async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) 
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press("end")
-        app.post_message(events.Paste("draft passive"))
+        _ = app.post_message(events.Paste("draft passive"))
         await pilot.pause()
         assert app.home.highlighted_option.id == "draft:passive"
         await pilot.press("escape")
         assert app.home.highlighted_option.id == "settings"
-        app.post_message(events.Paste("draft passive"))
+        _ = app.post_message(events.Paste("draft passive"))
         await pilot.pause()
         await pilot.press("enter")
         form = app.screen
@@ -806,7 +813,7 @@ async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) 
         assert app.home.highlighted_option.id == "settings"
 
 
-def test_home_search_only_offers_available_wiki_tasks(session):
+def test_home_search_only_offers_available_wiki_tasks(session: Session) -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.session import Source
     from PyPoE.tui.shell import destinations
@@ -842,9 +849,10 @@ async def test_pending_preview_tracks_count_without_moving_the_list_or_restartin
     app.initial = "gem"
     app.session.names[app.session.source, "gem"] = ["Ice Nova", "Ice Wall"]
 
-    async def delayed(argv, *, durable=False):
+    async def delayed(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         calls.append(argv)
-        await release.wait()
+        _ = await release.wait()
         return Result(0, b"{{Item\n |name = Ice Nova\n}}", b"")
 
     app.runner = delayed
@@ -885,7 +893,7 @@ async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
         assert isinstance(view, Browser)
         assert view.matches.option_count == 3
         for index in range(3):
-            await pilot.click("#matches", offset=(8, index + 1))
+            _ = await pilot.click("#matches", offset=(8, index + 1))
             await settle(app, pilot)
             assert view.matches.highlighted == index
             assert view.current == view.filtered[index]
@@ -903,7 +911,8 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
     app.initial = "gem"
     attempts = 0
 
-    async def flaky(argv, *, durable=False):
+    async def flaky(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         nonlocal attempts
         if argv[1] == "find":
             attempts += 1
@@ -968,7 +977,7 @@ async def test_save_suggests_unused_file_and_preserves_focus(ui: UI, tmp_path: P
     app, calls = ui
     app.initial = "gem"
     original = tmp_path / "Ice Nova.wiki"
-    original.write_text("manual edits")
+    _ = original.write_text("manual edits")
 
     async with app.run_test(size=(102, 30)) as pilot:
         await settle(app, pilot)
@@ -1097,7 +1106,9 @@ async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_f
     app, calls = ui
     folder = tmp_path / "another build"
     folder.mkdir()
-    (folder / "manifest.json").write_text(json.dumps({"patch": "1.0.2", "files": {}, "tables": {}}))
+    _ = (folder / "manifest.json").write_text(
+        json.dumps({"patch": "1.0.2", "files": {}, "tables": {}})
+    )
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"game data", "enter", "end", "enter")
@@ -1148,7 +1159,7 @@ async def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_m
     app, calls = ui
 
     async with app.run_test(size=(102, 30)) as pilot:
-        app.search.focus()
+        _ = app.search.focus()
         expected = {}
         for query in ("draft", "compare", "draft gem", "compare gems", "wiki item", "artwork"):
             app.search.value = query
@@ -1187,7 +1198,7 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         await settle(app, pilot)
         view = app.screen
 
-        def borders():
+        def borders() -> tuple[object, ...]:
             choices = view.actions if view.actions.display else view.matches
             field = view.action_filter if view.actions.display else view.search
             assert view.matches.display != view.actions.display
@@ -1200,7 +1211,7 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
                 view.keys.region,
             )
 
-        def visible():
+        def visible() -> str:
             return "\n".join(line.text for line in view._compositor.render_strips())
 
         initial = borders()
@@ -1216,13 +1227,13 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         assert visible().count("Save as…") == visible().count("Ice Nova") == 1
         assert visible().count("Enter") == 1
         await pilot.press("down", "down")
-        app.post_message(events.Paste("not an action"))
+        _ = app.post_message(events.Paste("not an action"))
         await pilot.pause()
         assert initial == borders()
         assert "Enter" not in visible()
         await pilot.press("escape")
         assert view.actions.highlighted_option.id == "artwork"
-        app.post_message(events.Paste("wiki text"))
+        _ = app.post_message(events.Paste("wiki text"))
         await pilot.pause()
         assert visible().count("View wikitext") == 1
         assert initial == borders()
@@ -1274,7 +1285,7 @@ async def test_settings_theme_toggle_refreshes_header_icon(ui: UI) -> None:
         await app.push_screen(menu)
         await pilot.pause()
         before = rendered_color(menu, "Settings", icon_slot("settings"))
-        await pick_setting(app, pilot, "theme", "contrast")
+        _ = await pick_setting(app, pilot, "theme", "contrast")
         after = rendered_color(menu, "Settings", icon_slot("settings"))
         assert after == semantic_color("settings")
         assert after != before

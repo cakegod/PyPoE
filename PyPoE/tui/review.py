@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, TypeVar, final
 
 from textual import events
 from textual.app import ComposeResult
 from textual.content import Content
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
+from typing_extensions import override
 
 from PyPoE.cli.contract import ReleasePreview, release_verify
 from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
@@ -54,7 +55,10 @@ T = TypeVar("T")
 class SelectionReader:
     """Open a slow local selection without blocking the next choice."""
 
-    def __init__(self, actions: Matches, status: StatusLine):
+    actions: Matches
+    status: StatusLine
+
+    def __init__(self, actions: Matches, status: StatusLine) -> None:
         self.actions = actions
         self.status = status
         self.stop: Callable[[], None] | None = None
@@ -111,7 +115,7 @@ class SelectionReader:
                 and self.actions.screen.is_active
                 and self.actions.highlighted_option is current
             ):
-                callback()
+                _ = callback()
 
         worker = self.actions.run_worker(deliver())
         self.stop = cancel
@@ -128,7 +132,7 @@ def review_noun(topics: Iterable[str]) -> str:
     return "page" if LUA_TOPICS & topics else "article"
 
 
-def publish_label(changes) -> str:
+def publish_label(changes: Collection[Decision]) -> str:
     edits = sum(row.status != "Artwork" for row in changes)
     files = len({file.name for row in changes for file in row.uploads})
     parts = []
@@ -198,8 +202,10 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
     return " · ".join(message), level
 
 
+@final
 class ReviewScreen(AppearanceScreen[None]):
     app: Shell
+    chosen: set[Decision]
 
     @property
     def help_text(self) -> str:
@@ -289,7 +295,7 @@ class ReviewScreen(AppearanceScreen[None]):
         key = cache.key(request, app.session.reader) if reviewed is None else None
         if key:
             if refresh:
-                cache.entries.pop(key, None)
+                _ = cache.entries.pop(key, None)
             elif hit := await asyncio.to_thread(cache.find, key):
                 return cls(hit.review, hit.code, preview=hit.request, cached_age=hit.age)
         result = await app.run_wiki_task(request.argv)
@@ -369,7 +375,8 @@ class ReviewScreen(AppearanceScreen[None]):
         def image_kind(entry: Decision) -> str:
             if entry.reason_code == "different":
                 return "unverified"
-            return review.images.get(entry.title, {}).get("pixel_change", "pixels")
+            value = review.images.get(entry.title, {}).get("pixel_change", "pixels")
+            return value if isinstance(value, str) else "pixels"
 
         self.art_counts = Counter(image_kind(r) for r in self.art_changes)
         priority = {"unverified": 0, "size": 1, "outline": 2, "opacity": 3, "color": 4}
@@ -419,6 +426,7 @@ class ReviewScreen(AppearanceScreen[None]):
             and review.changes
         )
 
+    @override
     def compose(self) -> ComposeResult:
         report = self.review.report
         mode = (
@@ -591,13 +599,15 @@ class ReviewScreen(AppearanceScreen[None]):
         self.keys = KeyBar(id="keys")
         yield self.keys
 
+    @override
     def on_mount(self) -> None:
         self.bundle_policy = self.app.session.artwork_download
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
-            self.batch_actions.focus()
+            _ = self.batch_actions.focus()
 
+    @override
     def resumed(self, appearance_changed: bool) -> None:
         if appearance_changed:
             self.action_page(0, index=self.results.highlighted or 0)
@@ -605,7 +615,7 @@ class ReviewScreen(AppearanceScreen[None]):
             self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False
-            (self.results if self.entries else self.batch_actions).focus()
+            _ = (self.results if self.entries else self.batch_actions).focus()
 
     def apply_publication(self, batch: list[Decision], results: list[Decision]) -> None:
         self.uncertain.update(
@@ -644,10 +654,10 @@ class ReviewScreen(AppearanceScreen[None]):
         if self.search.value != self.query_text:
             self.filter()
         if self.entries:
-            self.results.focus()
+            _ = self.results.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+        _ = event.stop()
         if event.value == self.search.value:
             self.action_browse()
             if self.entries:
@@ -674,7 +684,7 @@ class ReviewScreen(AppearanceScreen[None]):
         elif self.unsaved_marks:
             DiscardMarks.leave(self, self.unsaved_marks)
         else:
-            self.dismiss()
+            _ = self.dismiss()
 
     def action_compare_again(self) -> None:
         if self.app.write_task or not self.preview or self.cached_age is None:
@@ -703,7 +713,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 new.query_text = self.search.value
             if self.mode in {"all", "images", "warnings", "changes"}:
                 new.mode = self.mode
-            self.app.switch_screen(new)
+            _ = self.app.switch_screen(new)
         except asyncio.CancelledError:
             self.status.show("Refresh stopped · Cached results · F5 Refresh", "warning")
         except (OSError, ValueError, RuntimeError) as exc:
@@ -733,9 +743,9 @@ class ReviewScreen(AppearanceScreen[None]):
             return
         self.return_to_articles = True
         if len(paths) == 1:
-            self.app.push_screen(Readout(paths[0].name, paths[0]))
+            _ = self.app.push_screen(Readout(paths[0].name, paths[0]))
         else:
-            self.app.push_screen(Reports(paths))
+            _ = self.app.push_screen(Reports(paths))
 
     def action_mark(self) -> None:
         index = self.results.highlighted
@@ -848,7 +858,7 @@ class ReviewScreen(AppearanceScreen[None]):
             self.keys.update("Esc Stop")
             self.app.write_task = asyncio.create_task(self.verify(reader is not None))
 
-        self.app.push_screen(
+        _ = self.app.push_screen(
             Confirm(
                 "Verify saved changes?",
                 f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\n"
@@ -878,7 +888,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 msg = "This verification belongs to a different publication."
                 raise ValueError(msg)
             self.status.show("Verification report saved.")
-            self.app.push_screen(ReviewScreen(checked, result.returncode, error))
+            _ = self.app.push_screen(ReviewScreen(checked, result.returncode, error))
         except asyncio.CancelledError:
             self.status.show("Verification stopped.", "warning")
         except (ValueError, OSError, RuntimeError) as exc:
@@ -916,13 +926,13 @@ class ReviewScreen(AppearanceScreen[None]):
             self.saved = saved
             self.status.show(f"Saved · {saved.path.name}", "success")
             if self.app.screen is self:
-                self.results.focus()
+                _ = self.results.focus()
                 if not self.can_publish:
                     self.return_to_articles = True
                     self.app.show_saved(self, saved)
         except (OSError, RuntimeError, ValueError) as exc:
             self.status.show("Selection not saved", "error")
-            self.app.push_screen(Readout("Could not save selection", str(exc)))
+            _ = self.app.push_screen(Readout("Could not save selection", str(exc)))
         finally:
             self.app.write_task = None
 
@@ -939,7 +949,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.search.value = ""
         self.search.display = False
         self.filter(remember=False)
-        self.results.focus()
+        _ = self.results.focus()
 
     def display_status(self, entry: Decision) -> str:
         if entry.status == "artwork_needed":
@@ -992,6 +1002,16 @@ class ReviewScreen(AppearanceScreen[None]):
             label += " · Artwork needs review"
         return label
 
+    def searchable(self, entry: Decision) -> str:
+        images = self.review.images.get(entry.title, {})
+        targets = (
+            images.get("targets", images.get("owners", [])) if isinstance(images, dict) else []
+        )
+        joined = (
+            " ".join(str(term) for term in targets) if isinstance(targets, (list, tuple)) else ""
+        )
+        return f"{self.label(entry)} {entry.summary} {entry.search} {joined}".casefold()
+
     def filter(self, *, remember: bool = True) -> None:
         if remember:
             self.remember_position()
@@ -1019,25 +1039,7 @@ class ReviewScreen(AppearanceScreen[None]):
         position = 0
         if terms := self.query_text.casefold().split():
             self.entries = [
-                e
-                for e in self.entries
-                if all(
-                    term
-                    in (
-                        self.label(e)
-                        + " "
-                        + e.summary
-                        + " "
-                        + e.search
-                        + " "
-                        + " ".join(
-                            self.review.images.get(e.title, {}).get(
-                                "targets", self.review.images.get(e.title, {}).get("owners", [])
-                            )
-                        )
-                    ).casefold()
-                    for term in terms
-                )
+                e for e in self.entries if all(term in self.searchable(e) for term in terms)
             ]
         elif (previous := self.positions.get(self.mode)) and previous in self.entries:
             position = self.entries.index(previous)
@@ -1082,9 +1084,9 @@ class ReviewScreen(AppearanceScreen[None]):
                     ),
                 )
             )
-        self.results.set_options(options)
+        _ = self.results.set_options(options)
         self.results.highlighted = index if visible else None
-        self.results.call_after_refresh(self.results.scroll_to_highlight)
+        _ = self.results.call_after_refresh(self.results.scroll_to_highlight)
         hidden = len(self.chosen.difference(self.entries)) if self.chosen else 0
         noun = {"warnings": "warning", "all": self.noun, "changes": "change", "images": "image"}[
             self.mode
@@ -1232,7 +1234,7 @@ class ReviewScreen(AppearanceScreen[None]):
             elif event.option_id == "files":
                 self.action_files()
             elif event.option_id == "show":
-                self.reveal_hidden()
+                _ = self.reveal_hidden()
             elif event.option_id in {"warnings", "all", "images"}:
                 self.switch(event.option_id)
             elif event.option_id == "toggle":
@@ -1259,6 +1261,7 @@ class ReviewScreen(AppearanceScreen[None]):
         )
 
 
+@final
 class Reports(ActionMenu):
     def __init__(self, paths: list[Path]):
         self.paths = paths
@@ -1266,7 +1269,8 @@ class Reports(ActionMenu):
             "Reports", [(str(i), path.name, "") for i, path in enumerate(paths)], kind="file"
         )
 
+    @override
     def choose(self, key: str) -> None:
         path = self.paths[int(key)]
         if not path.is_symlink():
-            self.app.push_screen(Readout(path.name, path))
+            _ = self.app.push_screen(Readout(path.name, path))

@@ -27,7 +27,8 @@ def test_each_operation_owns_its_build_and_language(tmp_path):
     with use_data_context(one):
         assert active_data() is one
         with pytest.raises(RuntimeError, match="interrupted English"), use_data_context(two):
-            raise RuntimeError(f"interrupted {get_language()}")
+            msg = f"interrupted {get_language()}"
+            raise RuntimeError(msg)
         assert get_language() == "French"
     assert active_data() is None
 

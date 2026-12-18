@@ -108,7 +108,7 @@ def test_snapshot_does_not_infer_missing_from_an_incomplete_response(
     request = Mock(return_value={"curtimestamp": "now", "query": {"pages": [page("Present", 2)]}})
     monkeypatch.setattr(api, "_request", request)
     with pytest.raises(ValueError, match="Incomplete wiki response for 'Not returned'"):
-        api.snapshots(["Present", "Not returned"])
+        _ = api.snapshots(["Present", "Not returned"])
 
 
 def test_wanted_reports_follow_querypage_continuation(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -159,7 +159,7 @@ def test_listing_rejects_warnings_and_malformed_responses(
     api = WikiAPI()
     monkeypatch.setattr(api, "_request", Mock(return_value=response))
     with pytest.raises(ValueError, match=r"wiki (?:listing response|continuation)"):
-        list(api.listings("embeddedin", eititle="Template:Item"))
+        _ = list(api.listings("embeddedin", eititle="Template:Item"))
 
 
 def test_listing_rejects_a_repeated_continuation_token(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -176,7 +176,7 @@ def test_listing_rejects_a_repeated_continuation_token(monkeypatch: pytest.Monke
         ),
     )
     with pytest.raises(ValueError, match="did not advance"):
-        list(api.listings("embeddedin", eititle="Template:Item"))
+        _ = list(api.listings("embeddedin", eititle="Template:Item"))
 
 
 def response(body=None, *, status=200, headers=None):
@@ -315,7 +315,7 @@ def test_uncertain_edit_is_never_replayed(
     monkeypatch.setattr(api.session, "request", request)
 
     with pytest.raises(ValueError, match=error):
-        api._request("POST", action="edit")
+        _ = api._request("POST", action="edit")
     request.assert_called_once()
     wait.assert_not_called()
 
@@ -339,7 +339,7 @@ def test_conflict_is_a_single_explicit_refusal(monkeypatch: pytest.MonkeyPatch) 
     )
     monkeypatch.setattr(api.session, "request", request)
     with pytest.raises(WikiRefusal, match="Page changed") as info:
-        api._request("POST", action="edit")
+        _ = api._request("POST", action="edit")
     assert info.value.code == "editconflict"
     request.assert_called_once()
 
@@ -357,7 +357,7 @@ def test_read_login_checks_actual_rights_without_an_edit_token(
         ]
     )
     monkeypatch.setattr(api, "_request", request)
-    api.login_reader("Name@Preview", "password")
+    _ = api.login_reader("Name@Preview", "password")
     assert api.title_limit == limit
     assert api.list_limit == 10 * limit
     assert not api.account
@@ -404,7 +404,7 @@ def test_reviewed_read_and_edit_share_one_verified_account(
     )
     monkeypatch.setattr(api.session, "request", request)
     monkeypatch.setattr(update_api.time, "sleep", lambda _: None)
-    api.login_reader("Wiki Bot@Exporter", "password")
+    _ = api.login_reader("Wiki Bot@Exporter", "password")
     assert not api.csrf
     assert api.title_limit == 500
     assert api.snapshots(["A"])["A"]
@@ -451,7 +451,7 @@ def test_continuation_cannot_replace_a_current_revision(
     ]
     monkeypatch.setattr(api, "_request", Mock(side_effect=answers))
     with pytest.raises(ValueError, match="Contradictory"):
-        api.snapshots(["A"])
+        _ = api.snapshots(["A"])
 
 
 @pytest.mark.parametrize(
@@ -479,7 +479,7 @@ def test_direct_lookup_rejects_unexpected_or_conflicting_continuation_metadata(
     ]
     monkeypatch.setattr(api, "_request", Mock(side_effect=answers))
     with pytest.raises(ValueError, match="wiki"):
-        api.snapshots(["A"])
+        _ = api.snapshots(["A"])
 
 
 def test_single_group_preserves_outer_progress_and_multiple_batches_finish(
@@ -497,9 +497,9 @@ def test_single_group_preserves_outer_progress_and_multiple_batches_finish(
         return {"curtimestamp": "now", "query": {"pages": pages}}
 
     monkeypatch.setattr(api, "_request", read)
-    api.snapshots(["A", "B"])
+    _ = api.snapshots(["A", "B"])
     progress.assert_not_called()
-    api.snapshots(["A", "B", "C"])
+    _ = api.snapshots(["A", "B", "C"])
     assert progress.call_args_list == [call("Reading revisions", n, 3, "pages") for n in (0, 2, 3)]
 
 
@@ -527,7 +527,7 @@ def test_image_lookup_only_returns_absent_for_confirmed_missing_files(
         "C.png": "",
     }
     with pytest.raises(ValueError, match="Incomplete"):
-        api.file_states(["A.png", "B.png", "C.png", "D.png"])
+        _ = api.file_states(["A.png", "B.png", "C.png", "D.png"])
 
 
 def test_single_file_uses_current_image_not_older_uploads(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -546,12 +546,12 @@ def test_single_file_uses_current_image_not_older_uploads(monkeypatch: pytest.Mo
     assert urls == {name: image["url"]}
     request.assert_called_once()
     with pytest.raises(ValueError, match="Incomplete"):
-        api.file_states([name, "Other.png"])
+        _ = api.file_states([name, "Other.png"])
     with pytest.raises(ValueError, match="Invalid wiki continuation"):
-        list(update_api.page_queries(api, prop="revisions"))
+        _ = list(update_api.page_queries(api, prop="revisions"))
     response["continue"]["extra"] = "bad"
     with pytest.raises(ValueError, match="Invalid wiki continuation"):
-        api.file_states([name])
+        _ = api.file_states([name])
 
 
 def test_upload_sends_multipart_and_never_ignores_warnings(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -586,10 +586,10 @@ def test_wiki_wide_image_match_must_return_requested_digest(
     assert api.image_for_sha1(digest) == "Shared image.png"
     rows[0]["sha1"] = "b" * 40
     with pytest.raises(ValueError, match="checksum"):
-        api.image_for_sha1(digest)
+        _ = api.image_for_sha1(digest)
     response["warnings"] = {"allimages": "Invalid parameter"}
     with pytest.raises(ValueError, match="checksum"):
-        api.image_for_sha1(digest)
+        _ = api.image_for_sha1(digest)
 
 
 def test_image_index_follows_continuation_and_uses_display_names(
@@ -628,7 +628,7 @@ def test_image_index_rejects_incomplete_results(monkeypatch: pytest.MonkeyPatch,
     result = {"batchcomplete": True, "query": {"allimages": []}, **bad}
     monkeypatch.setattr(api, "_request", Mock(return_value=result))
     with pytest.raises(ValueError, match="image"):
-        api.image_index()
+        _ = api.image_index()
 
 
 @pytest.mark.parametrize(
@@ -676,10 +676,10 @@ def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(
     monkeypatch.setattr(update_api.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(update_api, "_wait", wait)
     api.enable_edits()
-    api._request("POST", action="edit")
+    _ = api._request("POST", action="edit")
     advance(0.25)
-    api._request("POST", action="upload")
-    api._request("POST", action="edit")
+    _ = api._request("POST", action="upload")
+    _ = api._request("POST", action="edit")
     assert wait.call_args_list == [call(0.25), call(12), call(2.0)]
     assert request.call_count == 5
 
@@ -719,14 +719,14 @@ def test_saved_script_categories_are_checked_in_the_revision_request(
     request = Mock(return_value={"query": {"pages": rows}, "curtimestamp": "now"})
     monkeypatch.setattr(api, "_request", request)
     errors = set()
-    update_api.recheck_pages(api, bases, script_errors=errors)
+    _ = update_api.recheck_pages(api, bases, script_errors=errors)
     assert errors == {bases[0].title}
     request.assert_called_once()
     assert request.call_args.kwargs["prop"] == "revisions|categories"
     assert request.call_args.kwargs["clcategories"] == update_api.SCRIPT_ERRORS
     rows[1]["categories"] = [{"title": "Category:Unrelated"}]
     with pytest.raises(ValueError, match="category response"):
-        update_api.recheck_pages(api, bases, script_errors=set())
+        _ = update_api.recheck_pages(api, bases, script_errors=set())
 
 
 def test_verification_uses_compact_ids_and_checks_titles(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -743,7 +743,7 @@ def test_verification_uses_compact_ids_and_checks_titles(monkeypatch: pytest.Mon
     assert request.call_args.kwargs["pageids"] == "|".join(str(i) for i in range(1, 21))
     rows[0]["title"] = "Moved"
     with pytest.raises(ValueError, match="moved"):
-        update_api.recheck_pages(api, bases)
+        _ = update_api.recheck_pages(api, bases)
 
 
 def test_request_stats_count_calls_including_failures_without_payloads(
@@ -752,11 +752,11 @@ def test_request_stats_count_calls_including_failures_without_payloads(
     api = WikiAPI()
     monkeypatch.setattr(api, "_send", Mock(side_effect=[{}, {}, {}, requests.Timeout]))
     monkeypatch.setattr(update_api.time, "perf_counter", iter(range(8)).__next__)
-    api._request("GET", action="query", meta="tokens")
-    api._request("GET", action="query", titles="Private")
-    api._request("POST", action="upload", filename="Private")
+    _ = api._request("GET", action="query", meta="tokens")
+    _ = api._request("GET", action="query", titles="Private")
+    _ = api._request("POST", action="upload", filename="Private")
     with pytest.raises(requests.Timeout):
-        api._request("POST", action="edit", text="Private")
+        _ = api._request("POST", action="edit", text="Private")
     assert api.request_stats == {
         "auth": 1,
         "reads": 1,
@@ -865,5 +865,5 @@ def test_replacement_is_never_replayed_after_a_rate_limit(monkeypatch: pytest.Mo
     api.session.request.return_value = response({"error": {"code": "ratelimited", "info": "Later"}})
     monkeypatch.setattr(update_api, "_wait", Mock())
     with pytest.raises(WikiRefusal, match="ratelimited"):
-        api._request("POST", action="upload", filekey="key.1.png", ignorewarnings=1)
+        _ = api._request("POST", action="upload", filekey="key.1.png", ignorewarnings=1)
     assert api.session.request.call_count == 1

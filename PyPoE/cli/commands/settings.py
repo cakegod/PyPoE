@@ -53,9 +53,13 @@ def add_config(commands: CommandGroup) -> None:
         task.add_argument("key", metavar="KEY", choices=tuple(SETTINGS), help=", ".join(SETTINGS))
         if name == "set":
             task.add_argument("value", metavar="VALUE", help="New value")
-            task.epilog += "\n\nAccepted values:\n" + "\n".join(
-                f"  {key}: {', '.join(setting.choices) or ('Free text' if setting.kind == 'text' else 'Existing folder')}"
-                for key, setting in SETTINGS.items()
+            task.epilog = (
+                (task.epilog or "")
+                + "\n\nAccepted values:\n"
+                + "\n".join(
+                    f"  {key}: {', '.join(setting.choices) or ('Free text' if setting.kind == 'text' else 'Existing folder')}"
+                    for key, setting in SETTINGS.items()
+                )
             )
 
 

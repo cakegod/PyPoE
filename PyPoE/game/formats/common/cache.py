@@ -28,7 +28,8 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
         read_options: Mapping[str, object] | None = None,
     ) -> None:
         if path_or_file_system is None:
-            raise TypeError("A game path or FileSystem is required")
+            msg = "A game path or FileSystem is required"
+            raise TypeError(msg)
         self.file_system = (
             path_or_file_system
             if isinstance(path_or_file_system, FileSystem)
@@ -41,7 +42,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
         preload = self.__getitem__ if files_shortcut else self.get_file
         for name in files or ():
             try:
-                preload(name)
+                _ = preload(name)
             except Exception as exc:
                 exc.add_note(f"While preloading {name}")
                 raise
@@ -60,7 +61,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
 
     def _create_instance(self, file_name: str) -> FileType:
         file = self.FILE_TYPE(**self._get_file_instance_args(file_name))
-        file.read(self.file_system.get_file(file_name), **self._get_read_args(file_name))
+        _ = file.read(self.file_system.get_file(file_name), **self._get_read_args(file_name))
         return file
 
     def get_file(self, file_name: str) -> FileType:

@@ -11,9 +11,12 @@ import io
 import os
 from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import starmap
 from pathlib import Path
 from struct import Struct
-from typing import ClassVar
+from typing import ClassVar, final
+
+from typing_extensions import override
 
 from PyPoE.game.formats.common import (
     FILE_SYSTEM_TYPES,
@@ -45,7 +48,7 @@ class Record:
 
 @dataclass(slots=True)
 class GGPKRecord(Record):
-    tag = b"GGPK"
+    tag: ClassVar[bytes] = b"GGPK"
     version: int
     offsets: tuple[int, int]
 
@@ -55,7 +58,7 @@ class GGPKRecord(Record):
 
 @dataclass(slots=True)
 class FreeRecord(Record):
-    tag = b"FREE"
+    tag: ClassVar[bytes] = b"FREE"
     next_free: int
 
     def write(self, stream: WriteBuffer) -> None:
@@ -76,9 +79,8 @@ class NamedRecord(Record):
 
     def _header(self, extra: bytes = b"") -> bytes:
         if not 0 <= self.hash < 1 << 256:
-            raise ValueError(
-                f"Hash must be 32 bytes, was {(self.hash.bit_length() + 7) // 8} bytes"
-            )
+            msg = f"Hash must be 32 bytes, was {(self.hash.bit_length() + 7) // 8} bytes"
+            raise ValueError(msg)
         name = (self.name + "\0").encode(self.archive.encoding)
         units = len(name) // self.archive.width
         return self._prefix() + _COUNT.pack(units) + extra + self.hash.to_bytes(32, "big") + name
@@ -86,14 +88,15 @@ class NamedRecord(Record):
 
 @dataclass(slots=True)
 class DirectoryRecord(NamedRecord):
-    tag = b"PDIR"
+    tag: ClassVar[bytes] = b"PDIR"
     entries_length: int
     entries: list[DirectoryRecordEntry]
 
     def write(self, stream: WriteBuffer) -> None:
         header = self._header(_COUNT.pack(self.entries_length))
         if self.entries_length != len(self.entries):
-            raise ValueError("Numbers of entries must match with length")
+            msg = "Numbers of entries must match with length"
+            raise ValueError(msg)
         stream.write(header)
         for entry in self.entries:
             stream.write(_ENTRY.pack(entry.hash, entry.offset))
@@ -101,7 +104,7 @@ class DirectoryRecord(NamedRecord):
 
 @dataclass(slots=True)
 class FileRecord(NamedRecord):
-    tag = b"FILE"
+    tag: ClassVar[bytes] = b"FILE"
     data_start: int
 
     @property
@@ -111,7 +114,8 @@ class FileRecord(NamedRecord):
     def local(self) -> LocalSpan:
         path = self.archive.source
         if not isinstance(path, (str, Path)):
-            raise ValueError("The archive has no local path")
+            msg = "The archive has no local path"
+            raise ValueError(msg)
         return LocalSpan(os.path.abspath(path), self.data_start, self.data_length)
 
     def write(self, stream: WriteBuffer) -> None:
@@ -121,12 +125,13 @@ class FileRecord(NamedRecord):
         if buffer is None:
             with read_buffer(self.archive.source) as stream:
                 return self.extract(stream)
-        buffer.seek(self.data_start)
+        _ = buffer.seek(self.data_start)
         # Keep a rejected view off the traceback and reject short reads.
         result = io.BytesIO()
         if result.write(buffer.read(self.data_length)) != self.data_length:
-            raise ParserError(f"Truncated file {self.name}")
-        result.seek(0)
+            msg = f"Truncated file {self.name}"
+            raise ParserError(msg)
+        _ = result.seek(0)
         return result
 
     def extract_to(self, directory: str, name: str | None = None) -> None:
@@ -137,8 +142,11 @@ Content = FileRecord | DirectoryRecord
 ArchiveRecord = Content | GGPKRecord | FreeRecord
 
 
+@final
 class DirectoryNode(AbstractFileSystemNode):
-    __slots__ = ("record", "hash")
+    __slots__ = ("hash", "record")
+    record: Content
+    hash: int | None
 
     def __init__(self, parent: DirectoryNode | None, record: Content, entry_hash: int | None):
         super().__init__(
@@ -148,13 +156,19 @@ class DirectoryNode(AbstractFileSystemNode):
         self.hash = entry_hash
 
     @property
+    @override
     def data(self) -> bytes:
         if not isinstance(self.record, FileRecord):
-            raise ValueError("Only files can have their data extracted")
+            msg = "Only files can have their data extracted"
+            raise ValueError(msg)
         return self.record.extract().read()
 
 
 class GGPKFile:
+    size: int
+    version: int
+    lazy: bool
+
     def __init__(self) -> None:
         self.directory: DirectoryNode | None = None
         self.records: dict[int, ArchiveRecord] = {}
@@ -184,7 +198,8 @@ class GGPKFile:
             self.size = stream.seek(0, os.SEEK_END)
             header = self._record(stream, 0)
             if not isinstance(header, GGPKRecord):
-                raise ParserError("First record is not a GGPKRecord")
+                msg = "First record is not a GGPKRecord"
+                raise ParserError(msg)
             self.version = header.version
             if not lazy:
                 offset = header.length
@@ -195,20 +210,39 @@ class GGPKFile:
         if offset in self.records:
             return self.records[offset]
         if offset < 0 or offset + _PREFIX.size > self.size:
-            raise ParserError(f"Invalid GGPK offset {offset}")
-        stream.seek(offset)
+            msg = f"Invalid GGPK offset {offset}"
+            raise ParserError(msg)
+        _ = stream.seek(offset)
         length, tag = _PREFIX.unpack(stream.read(_PREFIX.size))
+        if not isinstance(length, int) or not isinstance(tag, bytes):
+            msg = "Invalid GGPK record prefix"
+            raise ParserError(msg)
         if length < 8 or offset + length > self.size:
-            raise ParserError(f"Invalid GGPK record length {length} at {offset}")
+            msg = f"Invalid GGPK record length {length} at {offset}"
+            raise ParserError(msg)
         record: ArchiveRecord
         if tag == b"GGPK" and offset == 0 and length == 28:
             version, first, second = _HEADER.unpack(stream.read(_HEADER.size))
+            if (
+                not isinstance(version, int)
+                or not isinstance(first, int)
+                or not isinstance(second, int)
+            ):
+                msg = "Invalid GGPK header"
+                raise ParserError(msg)
             record = GGPKRecord(offset, length, version, (first, second))
         elif tag == b"FREE" and length >= 16:
-            record = FreeRecord(offset, length, _NEXT.unpack(stream.read(8))[0])
+            next_free = _NEXT.unpack(stream.read(8))[0]
+            if not isinstance(next_free, int):
+                msg = "Invalid GGPK free record"
+                raise ParserError(msg)
+            record = FreeRecord(offset, length, next_free)
         elif tag in (b"FILE", b"PDIR") and length >= 44:
             units = _COUNT.unpack(stream.read(4))[0]
             count = _COUNT.unpack(stream.read(4))[0] if tag == b"PDIR" else 0
+            if not isinstance(units, int) or not isinstance(count, int):
+                msg = "Invalid GGPK directory counts"
+                raise ParserError(msg)
             name_size = self.width * units
             remaining = offset + length - stream.tell() - 32 - name_size
             if (
@@ -217,7 +251,8 @@ class GGPKFile:
                 or count < 0
                 or (tag == b"PDIR" and remaining != _ENTRY.size * count)
             ):
-                raise ParserError(f"Invalid {tag!r} header at {offset}")
+                msg = f"Invalid {tag!r} header at {offset}"
+                raise ParserError(msg)
             digest = int.from_bytes(stream.read(32), "big")
             text = stream.read(name_size).decode(self.encoding)
             if (
@@ -225,30 +260,33 @@ class GGPKFile:
                 or any(c in text[:-1] for c in "/\\\0")
                 or text[:-1] in (".", "..")
             ):
-                raise ParserError(f"Invalid GGPK name at {offset}")
+                msg = f"Invalid GGPK name at {offset}"
+                raise ParserError(msg)
             if tag == b"FILE":
                 record = FileRecord(offset, length, self, text[:-1], digest, stream.tell())
             else:
-                entries = [
-                    DirectoryRecordEntry(*entry)
-                    for entry in _ENTRY.iter_unpack(stream.read(remaining))
-                ]
+                entries = list(
+                    starmap(DirectoryRecordEntry, _ENTRY.iter_unpack(stream.read(remaining)))
+                )
                 record = DirectoryRecord(offset, length, self, text[:-1], digest, count, entries)
         else:
-            raise ParserError(f"Invalid GGPK record {tag!r} at {offset}")
+            msg = f"Invalid GGPK record {tag!r} at {offset}"
+            raise ParserError(msg)
         self.records[offset] = record
         return record
 
     def _root(self, stream: ReadBuffer) -> DirectoryRecord:
         header = self.records.get(0)
         if not isinstance(header, GGPKRecord):
-            raise ParserError("Read the archive first")
+            msg = "Read the archive first"
+            raise ParserError(msg)
         for offset in header.offsets:
             if offset:
                 record = self._record(stream, offset)
                 if isinstance(record, DirectoryRecord):
                     return record
-        raise ParserError("GGPKRecord does not contain a directory")
+        msg = "GGPKRecord does not contain a directory"
+        raise ParserError(msg)
 
     def _entries(
         self, stream: ReadBuffer, directory: DirectoryRecord
@@ -260,27 +298,29 @@ class GGPKFile:
                 continue
             record = self._record(stream, entry.offset)
             if not isinstance(record, (DirectoryRecord, FileRecord)):
-                raise ParserError("Directory entry does not point to a file or directory")
+                msg = "Directory entry does not point to a file or directory"
+                raise ParserError(msg)
             yield entry.hash, record
 
     def file(self, path: str) -> FileRecord:
         """Resolve only the directories on this path and cache their headers."""
         with read_buffer(self.source) as stream:
             record: Content = self._root(stream)
-            seen = set()
+            seen: set[int] = set()
             for part in filter(None, path.replace("\\", "/").split("/")):
                 if not isinstance(record, DirectoryRecord):
                     raise FileNotFoundError(path)
                 if record.offset in seen:
-                    raise ParserError("Cyclic GGPK directory")
+                    msg = "Cyclic GGPK directory"
+                    raise ParserError(msg)
                 seen.add(record.offset)
                 cached = self._children.get(record.offset)
                 if cached is None:
                     exact: dict[str, Content] = {}
                     folded: dict[str, Content] = {}
                     for _, child in self._entries(stream, record):
-                        exact.setdefault(child.name, child)
-                        folded.setdefault(child.name.casefold(), child)
+                        _ = exact.setdefault(child.name, child)
+                        _ = folded.setdefault(child.name.casefold(), child)
                     self._children[record.offset] = cached = (exact, folded)
                 exact, folded = cached
                 child = exact.get(part)
@@ -304,14 +344,15 @@ class GGPKFile:
         with read_buffer(self.source) as stream:
             root = DirectoryNode(None, self._root(stream), None)
             pending = [root]
-            seen = set()
+            seen: set[int] = set()
             while pending:
                 node = pending.pop()
                 directory = node.record
                 if not isinstance(directory, DirectoryRecord):
                     continue
                 if directory.offset in seen:
-                    raise ParserError("Repeated GGPK directory")
+                    msg = "Repeated GGPK directory"
+                    raise ParserError(msg)
                 seen.add(directory.offset)
                 for entry_hash, record in self._entries(stream, directory):
                     if record.name in node.children:
@@ -327,7 +368,7 @@ class GGPKFile:
         root = self.directory or self.build_directory()
         return {
             node.get_path(): node.record.hash
-            for node, _ in root._tree()
+            for node, _ in root.iter_tree()
             if isinstance(node, DirectoryNode) and node.is_file
         }
 
@@ -340,12 +381,12 @@ class GGPKFile:
         changed = [key for key in sorted(first) if key in second and first[key] != second[key]]
         if out_file:
             with Path(out_file).open("w", encoding="utf-8") as stream:
-                stream.write("Diff between two ggpk files\n\n")
+                _ = stream.write("Diff between two ggpk files\n\n")
                 for header, paths in (
                     ("New files", new),
                     ("Removed files", removed),
                     ("Changed files", changed),
                 ):
-                    stream.write(f"\n{'=' * 80}\n{header}\n\n")
-                    stream.writelines(path + "\n" for path in paths)
+                    _ = stream.write(f"\n{'=' * 80}\n{header}\n\n")
+                    _ = stream.writelines(path + "\n" for path in paths)
         return new, removed, changed

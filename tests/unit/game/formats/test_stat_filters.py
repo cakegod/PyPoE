@@ -6,7 +6,7 @@ from PyPoE.game.formats import stat_filters
 from PyPoE.game.formats.common import ParserError
 
 
-def test_stat_filter_file():
+def test_stat_filter_file() -> None:
     # The parser needs UTF-16 and brace sections. This is the minimal file
     # syntax, so the test runs without the game text asset.
     text = (
@@ -26,7 +26,7 @@ def test_stat_filter_file():
     ]
 
 
-def test_nested_groups_expand_and_unknown_groups_fail_clearly():
+def test_nested_groups_expand_and_unknown_groups_fail_clearly() -> None:
     text = (
         "group base\r\n{\r\nfire\r\n}\r\n"
         "group damage\r\n{\r\nbase_input\r\n$base\r\n}\r\n"
@@ -46,7 +46,7 @@ def test_nested_groups_expand_and_unknown_groups_fail_clearly():
         stat_filters.StatFilterFile().read(cycle.encode("utf-16"))
 
 
-def test_unmatched_text_is_reported_as_malformed():
+def test_unmatched_text_is_reported_as_malformed() -> None:
     prefix = "garbage\r\ngroup damage\r\n{\r\nfire\r\n}\r\n"
     with pytest.raises(ParserError, match="Malformed stat filter section"):
         stat_filters.StatFilterFile().read(prefix.encode("utf-16"))

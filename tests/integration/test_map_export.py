@@ -39,7 +39,7 @@ def map_patch(poe1_tables: PoeTables) -> str:
         ("Metadata/Items/Maps/Map2Arcade", 1, 1, 1, "Arcade Map", "Base", 60, null),
         ("Metadata/Items/Maps/MapAtlasArcade", 1, 1, 1, "Arcade Map", "Base", 60, null),
     )
-    (root / "Base.it").write_text(
+    _ = (root / "Base.it").write_text(
         'version 1\nextends "nothing"\nBase\n{\n tag = "map"\n}\n', encoding="utf-16"
     )
     # Key order differs from both base-item and tier order.
@@ -120,7 +120,7 @@ def test_off_atlas_tiers_come_from_series_columns_and_carry_forward(
         ),
     )
 
-    def exported(series):
+    def exported(series: str) -> list[tuple[str, int]]:
         result = exporter_cli("map", "export", "--all", "--patch", map_patch, "--series-id", series)
         assert result.returncode == 0, result.stderr
         return [
@@ -163,7 +163,7 @@ def test_incomplete_map_selection_preserves_the_previous_draft(
     missing: str,
 ) -> None:
     target = tmp_path / "maps.wiki"
-    target.write_text("complete draft", encoding="utf-8")
+    _ = target.write_text("complete draft", encoding="utf-8")
     args = ("--patch", map_patch, "--series", series, "--quiet")
     result = exporter_cli("map", "export", valid, missing, *args, "-o", target)
     assert result.returncode == 1
@@ -207,7 +207,7 @@ def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
     hint: str,
 ) -> None:
     target = tmp_path / "map_series.lua"
-    target.write_text("existing draft", encoding="utf-8")
+    _ = target.write_text("existing draft", encoding="utf-8")
     args = ("map", "export", "--kind", "series", "--patch", map_patch, "--quiet")
     result = exporter_cli(*args, *selection, "-o", target)
     assert result.returncode == status
@@ -324,7 +324,7 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
         Snapshot("Module:Atlas/map series", 0, 0, "", "now", 828),
         Snapshot("Module:Atlas/nodes Necropolis", 0, 0, "", "now", 828),
     ]
-    copy.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
+    _ = copy.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
     state = tmp_path / "reviews"
     args = (
         "wiki",
@@ -490,10 +490,10 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
 ) -> None:
     root, table = poe1_tables
     table("ItemVisualIdentity", "QQ604x", ("FixtureIcon", "icon.dds"))
-    (root / "icon.dds").write_bytes(b"*target.dds")
-    (root / "second.dds").write_bytes(b"*icon.dds")
+    _ = (root / "icon.dds").write_bytes(b"*target.dds")
+    _ = (root / "second.dds").write_bytes(b"*icon.dds")
     target = root / "target.dds"
-    target.write_bytes(b"DDS " + bytes(124))
+    _ = target.write_bytes(b"DDS " + bytes(124))
     args = ("map", "export", "Arcade Map", "--series-id", "Map", "--patch", map_patch)
     images = tmp_path / "images"
     first = exporter_cli(*args, "--images-dir", images)
@@ -502,7 +502,7 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     original = image.read_bytes()
     assert original == target.read_bytes()
 
-    (root / "icon.dds").write_bytes(replacement)
+    _ = (root / "icon.dds").write_bytes(replacement)
     collision = exporter_cli(*args, "--images-dir", images, "--quiet")
     assert collision.returncode == 1
     assert "already exists" in collision.stderr

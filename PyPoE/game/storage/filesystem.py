@@ -27,7 +27,8 @@ class FileSystemNode(AbstractFileSystemNode):
     @property
     def data(self) -> bytes:
         if not self.is_file:
-            raise ValueError("Only files can have their data extracted")
+            msg = "Only files can have their data extracted"
+            raise ValueError(msg)
         return self.file_system.get_file(self.get_path())
 
 
@@ -52,7 +53,8 @@ class FileSystem:
     def _local(self, path: str) -> str:
         relative = path.replace("\\", "/")
         if relative.startswith("/") or ":" in relative or ".." in relative.split("/"):
-            raise ValueError(f"Expected a relative game path: {path!r}")
+            msg = f"Expected a relative game path: {path!r}"
+            raise ValueError(msg)
         return os.path.join(self.root_path, relative)
 
     def _bundle(self, path: str) -> str | LocalSpan:
@@ -69,9 +71,8 @@ class FileSystem:
                     if fr.bundle.contents is None:
                         fr.bundle.read(self._bundle(fr.bundle.ggpk_path), decompress=False)
                 except FileNotFoundError as exc:
-                    raise MissingBundleError(
-                        f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'
-                    ) from exc
+                    msg = f'Bundle "{fr.bundle.ggpk_path}" for "{path}" is missing'
+                    raise MissingBundleError(msg) from exc
                 return fr.get_file()
 
         if self.ggpk:
@@ -84,9 +85,8 @@ class FileSystem:
             with pathlib.Path(self._local(path)).open("rb") as f:
                 return f.read()
         except FileNotFoundError:
-            raise FileNotFoundError(
-                f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
-            ) from None
+            msg = f"Specified file '{path}' can not be found in the Index, content.ggpk or disk"
+            raise FileNotFoundError(msg) from None
 
     def dds(self, path: str) -> bytes:
         return self.extract_dds(self._dds_target(path))
@@ -101,7 +101,8 @@ class FileSystem:
             if data[:1] != b"*":
                 return data
             path = data[1:].decode("utf-8")
-        raise ValueError(f"Cyclic DDS alias: {path}")
+        msg = f"Cyclic DDS alias: {path}"
+        raise ValueError(msg)
 
     def extract_dds(self, data: bytes) -> bytes:
         """Resolve DDS references and unpack compressed textures without converting pixels."""
@@ -112,7 +113,8 @@ class FileSystem:
         size = int.from_bytes(data[:4], "little")
         dec = brotli.decompress(data[4:])
         if len(dec) != size:
-            raise ParserError("Decompressed size does not match size in the header")
+            msg = "Decompressed size does not match size in the header"
+            raise ParserError(msg)
         return dec
 
     def build_directory(self) -> FileSystemNode:

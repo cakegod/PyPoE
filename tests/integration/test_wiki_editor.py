@@ -49,7 +49,7 @@ def editor(
     return open_editor
 
 
-async def finish(app: Shell, pilot: Pilot) -> None:
+async def finish(app: Shell, pilot: Pilot[Shell]) -> None:
     await pilot.pause()
     if app.write_task:
         await app.write_task
@@ -70,7 +70,7 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
     app = editor()
     drafts = tmp_path / "offline drafts"
     saved = tmp_path / "wiki.jsonl"
-    saved.write_text(
+    _ = saved.write_text(
         json.dumps(
             {"title": "Other", "page_id": 1, "revision": 1, "text": "Text", "server_time": "now"}
         )
@@ -153,4 +153,6 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
         assert isinstance(app.screen, WikiTask)
         await pilot.press("escape")
         assert isinstance(app.screen, WikiUpdates)
-        assert not app.session.path.exists()
+        profile = app.session.path
+        assert profile is not None
+        assert not profile.exists()

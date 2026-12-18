@@ -20,7 +20,8 @@ class FileDigest:
 
     def __post_init__(self) -> None:
         if self.size < 0 or not re.fullmatch(r"[0-9a-f]{64}", self.sha256):
-            raise ValueError("Invalid file size or SHA-256 digest")
+            msg = "Invalid file size or SHA-256 digest"
+            raise ValueError(msg)
 
     @classmethod
     def from_file(cls, path: Path) -> "FileDigest":
@@ -65,7 +66,8 @@ def bundle_path(name: str) -> PurePosixPath:
         or path.as_posix() != name
         or not re.fullmatch(r"[A-Za-z0-9_./ -]+\.bundle\.bin", name)
     ):
-        raise ValueError(f"Invalid bundle path in index: {name!r}")
+        msg = f"Invalid bundle path in index: {name!r}"
+        raise ValueError(msg)
     return path
 
 
@@ -108,11 +110,11 @@ def checked_manifest(root: Path, requested: PatchVersion | None) -> CacheManifes
         return None
     manifest = load_manifest(path)
     if manifest is None:
-        raise ValueError(f"Invalid patch manifest: {path}")
+        msg = f"Invalid patch manifest: {path}"
+        raise ValueError(msg)
     if requested is not None and manifest.patch != requested:
-        raise ValueError(
-            f"Requested build {requested.value}, cache contains {manifest.patch.value}"
-        )
+        msg = f"Requested build {requested.value}, cache contains {manifest.patch.value}"
+        raise ValueError(msg)
     return manifest
 
 
@@ -130,7 +132,8 @@ def _folder_build(root: Path, requested: PatchVersion | None) -> PatchVersion | 
         # An explicit layout is needed only if the folder doesn't identify one.
         return requested
     if requested is not None and detected != requested:
-        raise ValueError(f"Requested build {requested.value}, folder identifies {detected.value}")
+        msg = f"Requested build {requested.value}, folder identifies {detected.value}"
+        raise ValueError(msg)
     return detected
 
 
@@ -142,9 +145,8 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     """Reject a mislabeled or replaced cache before selecting schemas or CDN data."""
     # FileSystem prefers the archive; never pin a different, loose index.
     if (root / "Content.ggpk").exists() and (root / Index.PATH).exists():
-        raise ValueError(
-            f"{root} contains both Content.ggpk and {Index.PATH}; use a separate cache"
-        )
+        msg = f"{root} contains both Content.ggpk and {Index.PATH}; use a separate cache"
+        raise ValueError(msg)
     manifest = checked_manifest(root, patch)
     if manifest is None:
         _folder_build(root, patch)
@@ -152,7 +154,8 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
     if manifest is not None:
         index = manifest.files.get(Index.PATH)
         if index is None or index.sha256 != digest:
-            raise ValueError(f"Bundle index does not match the manifest for {patch.value}")
+            msg = f"Bundle index does not match the manifest for {patch.value}"
+            raise ValueError(msg)
     return digest
 
 

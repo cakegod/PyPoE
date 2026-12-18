@@ -1,6 +1,9 @@
 """Read-only views of the same command tree that handles --help."""
 
+from typing import final
+
 from textual.content import Content
+from typing_extensions import override
 
 from PyPoE.cli.commands import command_tree
 from PyPoE.tui.choices import Choices
@@ -8,6 +11,7 @@ from PyPoE.tui.chrome import NavigationLabel, command_kind, navigation_label
 from PyPoE.tui.readout import Readout
 
 
+@final
 class CLIReference(Choices):
     heading = "CLI reference"
     kind = "reference"
@@ -26,6 +30,7 @@ class CLIReference(Choices):
         self.summaries = {key: summary for key, _, summary in self.rows}
         self.column = max(len(label) for _, label, _ in self.rows) + 2
 
+    @override
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         kind = command_kind(key.split(maxsplit=1)[0])
         title = navigation_label(kind, label.ljust(self.column))
@@ -34,26 +39,32 @@ class CLIReference(Choices):
             Content.styled(self.summaries[key], self.app.current_theme.secondary or ""),
         )
 
+    @override
     def matches(self, label: str, aliases: str) -> bool:
         if self.route_filter in self.commands:
             return label == self.route_filter
         return all(word in f"{label} {aliases}".casefold() for word in self.route_filter.split())
 
+    @override
     def refresh_choices(self) -> None:
         # Accept a pasted help route without interpreting any arguments.
         words = self.search.value.casefold().split()
         if words[:1] == ["pypoe"]:
-            words.pop(0)
+            _ = words.pop(0)
         if words[:1] == ["help"]:
-            words.pop(0)
+            _ = words.pop(0)
         if words[-1:] in (["--help"], ["-h"]):
-            words.pop()
+            _ = words.pop()
         self.route_filter = " ".join(words)
         self.render_choices(self.rows)
 
+    @override
     def enter_verb(self, key: str) -> str:
         return "View help"
 
+    @override
     def choose(self, key: str) -> None:
         command = self.commands[key]
-        self.app.push_screen(Readout(self.heading, command.format_help().rstrip(), kind=self.kind))
+        _ = self.app.push_screen(
+            Readout(self.heading, command.format_help().rstrip(), kind=self.kind)
+        )

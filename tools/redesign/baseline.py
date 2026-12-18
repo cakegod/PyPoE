@@ -7,7 +7,6 @@ import hashlib
 import io
 import json
 import statistics
-import subprocess
 import sys
 import tarfile
 import tempfile
@@ -15,6 +14,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from tools.process import ProcessTimeoutError, check_output, run
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -59,12 +60,10 @@ def measure(root: str, args: list[str], runs: int) -> _Sample:
     hashes: set[str] = set()
     for _ in range(runs):
         start = time.perf_counter()
-        result = subprocess.run(
+        result = run(
             [sys.executable, "-B", "-E", "-m", "PyPoE", "--offline", "--quiet", *args],
             cwd=root,
-            capture_output=True,
             timeout=_TIMEOUT_SECONDS,
-            check=False,
         )
         times.append(round((time.perf_counter() - start) * 1000))
         if result.returncode or not result.stdout:
@@ -86,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = False
     for ref in options.refs:
         with tempfile.TemporaryDirectory() as directory:
-            archive = subprocess.check_output(["git", "archive", "--", ref, "PyPoE"])
+            archive = check_output(["git", "archive", "--", ref, "PyPoE"])
             with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
                 tree.extractall(directory, filter="data")
             for args in cases():
@@ -94,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
                 payload: dict[str, object] = {"ref": ref, "command": command}
                 try:
                     sample = measure(directory, args, options.runs)
-                except (RuntimeError, subprocess.TimeoutExpired) as exc:
+                except (RuntimeError, ProcessTimeoutError) as exc:
                     failed = True
                     payload["error"] = str(exc)
                 else:

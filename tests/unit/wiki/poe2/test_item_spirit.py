@@ -1,6 +1,7 @@
 """Focused test for zero spirit values on items."""
 
 from collections import OrderedDict
+from typing import final
 
 import pytest
 
@@ -9,10 +10,11 @@ from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.poe2.items import ItemsParser
 
 
+@final
 class _Table:
-    def __init__(self, index) -> None:
+    def __init__(self, index: dict[str, object]) -> None:
         self.index = index
-        self.built = []
+        self.built: list[str] = []
 
     def build_index(self, column: str) -> None:
         self.built.append(column)
@@ -23,19 +25,22 @@ class _Table:
             self.build_index(column)
 
 
-class _Record(dict):
-    def __init__(self, rowid: int, **values) -> None:
+class _Record(dict[str, object]):
+    rowid: int
+
+    def __init__(self, rowid: int, **values: object) -> None:
         super().__init__(**values)
         self.rowid = rowid
 
 
+@final
 class _SpiritParent:
-    file_name = "ItemSpirit.dat64"
-    table_columns = {"SpiritGranted": 0}
-    specification = TableSpec()
+    file_name: str = "ItemSpirit.dat64"
+    table_columns: dict[str, int] = {"SpiritGranted": 0}
+    specification: TableSpec = TableSpec()
 
 
-def _base_item(cls_id="Sceptre", rowid: int = 1):
+def _base_item(cls_id: str = "Sceptre", rowid: int = 1) -> _Record:
     return _Record(
         rowid,
         Id="Metadata/Items/Test",
@@ -51,6 +56,6 @@ def test_zero_spirit_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     parser = object.__new__(ItemsParser)
     monkeypatch.setattr(parser, "rr", {"ItemSpirit.dat64": spirit}, raising=False)
 
-    infobox = OrderedDict()
+    infobox: OrderedDict[str, object] = OrderedDict()
     assert ItemsParser._type_spirit(parser, infobox, _base_item()) is True
     assert infobox["spirit"] == 0

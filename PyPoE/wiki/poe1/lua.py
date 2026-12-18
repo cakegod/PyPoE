@@ -1,75 +1,285 @@
 """Build Lua data modules for the PoE Wiki."""
 
-import os
+from __future__ import annotations
+
 import posixpath
 from collections import Counter, defaultdict
+from pathlib import Path
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
-from PyPoE.wiki.columns import Column, copied, lua_column, name_of, positive, project, text_of
-from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.lua_tables import (
-    LuaTables,
-    monster,
-    project_table,
+from typing_extensions import override
+
+from PyPoE.game.formats.dat import IndexResult
+from PyPoE.wiki.columns import (
+    Column,
+    ColumnMap,
+    copied,
+    lua_column,
+    name_of,
+    positive,
+    project,
+    text_of,
 )
-from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
+from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.lua_tables import LuaTables, project_table
+from PyPoE.wiki.lua_tokens import markup_to_wiki
 from PyPoE.wiki.poe1 import parser
+from PyPoE.wiki.poe1.parser import (
+    as_row,
+    row_field,
+    row_records,
+    row_text,
+    row_values,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+    from typing import ClassVar, TypeGuard
+
+    from PyPoE.export.options import BuilderOptions
+    from PyPoE.export.render import ExporterResult
+    from PyPoE.game.formats.dat import DatRecord
+    from PyPoE.game.formats.identity import GameId
 
 LuaFormatter = parser.BaseParser.schema.lua
 
 
-def _ids(rows):
+@runtime_checkable
+class _HasRowId(Protocol):
+    @property
+    def rowid(self) -> object: ...
+
+
+@runtime_checkable
+class _Named(Protocol):
+    @property
+    def name(self) -> object: ...
+
+
+@runtime_checkable
+class _HasNameLower(Protocol):
+    @property
+    def name_lower(self) -> object: ...
+
+
+def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
+    return isinstance(value, (list, tuple))
+
+
+def _items(value: object) -> list[object]:
+    return list(value) if _is_sequence(value) else []
+
+
+def _ids(rows: Iterable[object]) -> list[GameId]:
     return [game_id(row) for row in rows]
 
 
-def _stat_rows(row, stats, **owner):
-    """Only indexed values belong in Lua. The translation can use extra amounts."""
+def _value_at(row: object, key: str, index: int) -> object:
+    values = row_field(row, key)
+    if _is_sequence(values):
+        return values[index]
+    msg = f"Expected a sequence in {key!r}, got {type(values).__name__}"
+    raise TypeError(msg)
+
+
+_PAIR_SIZE = 2
+_DYNAMITE_VALUE_COUNT = 2
+
+
+def _integer(value: object) -> int:
+    if isinstance(value, (int, float, str, bytes, bytearray)):
+        return int(value)
+    msg = f"Expected a number, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _stat_rows(row: object, stats: Iterable[str], **owner: object) -> Iterator[dict[str, object]]:
+    """Only indexed values belong in Lua. The translation can use extra amounts.
+
+    Yields:
+        One projected stat row per stat identifier.
+    """
     for i, stat in enumerate(stats):
-        yield {**owner, "stat_id": stat, "value": row["StatValues"][i]}
+        yield {**owner, "stat_id": stat, "value": _value_at(row, "StatValues", i)}
 
 
-def _icon(path):
-    return posixpath.basename(path.replace(".dds", ""))
+def _icon(value: object) -> object:
+    if isinstance(value, str):
+        return posixpath.basename(value.replace(".dds", ""))
+    return value
 
 
-def _blight_result(key, target):
-    return Column(
-        "BlightCraftingResultsKey", target, lambda row: game_id(row[key]), when=lambda row: row[key]
-    )
+def _monster(row: object) -> dict[str, object]:
+    return {"monster_id": game_id(row), "name": row_text(row, "Name")}
 
 
-def _tags(rows):
-    return [game_id(r["TagsKey"]) for r in rows]
+def _field(path: str) -> Callable[[object], object]:
+    def read(value: object) -> object:
+        current: object = value
+        for part in path.split("."):
+            current = row_field(current, part)
+        return current
+
+    return read
+
+
+def _game_id_field(key: str) -> Callable[[object], object]:
+    def read(row: object) -> object:
+        return game_id(row_field(row, key))
+
+    return read
+
+
+def _starts_with(prefix: str) -> Callable[[object], bool]:
+    def check(value: object) -> bool:
+        return isinstance(value, str) and value.startswith(prefix)
+
+    return check
+
+
+def _blight_icon(value: object) -> object:
+    if isinstance(value, str):
+        prefix = "Art/2DArt/UIImages/InGame/Blight/Tower Icons/Icon"
+        return f"File:{value.replace(prefix, '')} tower icon.png"
+    return value
+
+
+def _name_lower(value: object) -> object:
+    if isinstance(value, _Named) and isinstance(value.name, str):
+        return value.name.lower()
+    msg = f"Expected a named value, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _rowid(value: object) -> object:
+    if isinstance(value, _HasRowId):
+        return value.rowid
+    if isinstance(value, IndexResult) and len(value) == 1:
+        return value.only().rowid
+    msg = f"Expected a row with a rowid, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _first_id(value: object) -> object:
+    items = _items(value)
+    if not items:
+        msg = "empty relation"
+        raise IndexError(msg)
+    return game_id(items[0])
+
+
+def _divide_100(value: object) -> object:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value / 100
+    msg = f"Expected a number, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _npc_master(value: object) -> object:
+    npc = as_row(row_field(value, "Hideout_NPCsKey"))
+    if npc is None:
+        return None
+    master = as_row(row_field(npc, "NPCMasterKey"))
+    return game_id(master) if master is not None else None
+
+
+def _first_mod(value: object) -> object:
+    for item in _items(value):
+        if item is not None:
+            return game_id(item)
+    raise StopIteration
+
+
+def _names(value: object) -> object:
+    return [row_text(item, "Name") for item in _items(value)]
+
+
+def _unlock_locations(value: object) -> object:
+    parts: list[str] = []
+    for item in _items(value):
+        location = row_text(item, "UnlockDescription")
+        if not location:
+            area = as_row(row_field(item, "UnlockArea"))
+            if area is not None:
+                location = row_text(area, "Name")
+        parts.append(location or "")
+    return ", ".join(parts)
+
+
+def _texts(value: object) -> object:
+    return [row_text(item, "Text") for item in _items(value)]
+
+
+def _rowids(value: object) -> object:
+    return [_rowid(item) for item in _items(value)]
+
+
+def _item_classes(value: object) -> object:
+    return [game_id(row_field(item, "ItemClass")) for item in _items(value)]
+
+
+def _pairs(value: object) -> list[tuple[object, object]]:
+    return [
+        (item[0], item[1])
+        for item in _items(value)
+        if _is_sequence(item) and len(item) >= _PAIR_SIZE
+    ]
+
+
+def _row_nth(values: IndexResult, index: int) -> DatRecord:
+    for i, item in enumerate(values):
+        if i == index:
+            return item
+    raise IndexError(index)
+
+
+def _name_lower_value(value: object) -> object:
+    if isinstance(value, _HasNameLower):
+        return value.name_lower
+    msg = f"Expected a value with name_lower, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _leader_lines(text: str) -> str:
+    leader = markup_to_wiki(text).splitlines()
+    for i in range(1, len(leader)):
+        line = leader[i]
+        if line and "Pack Leader" not in line:
+            bullet = "*" if line.startswith("{{c|white|") else "**"
+            leader[i] = f"{bullet} {line}"
+    return "\n".join(leader)
 
 
 class HarvestTagHandler(parser.TagHandler):
-    plain = tuple(
-        [
-            "white",
-            "rare",
-            "enchanted",
-            "craftingfire",
-            "craftingcold",
-            "craftinglightning",
-            "craftingphysical",
-            "craftinglife",
-            "craftingdefences",
-            "craftingchaos",
-            "craftingattack",
-            "craftingcaster",
-            "craftingspeed",
-            "craftingcrit",
-        ]
+    plain: ClassVar[tuple[str, ...]] = (
+        "white",
+        "rare",
+        "enchanted",
+        "craftingfire",
+        "craftingcold",
+        "craftinglightning",
+        "craftingphysical",
+        "craftinglife",
+        "craftingdefences",
+        "craftingchaos",
+        "craftingattack",
+        "craftingcaster",
+        "craftingspeed",
+        "craftingcrit",
     )
 
 
 class Lua(LuaTables, parser.BaseParser):
-    source_ids = True
+    source_ids: bool = True
 
-    def _stat_text(self, stats, values, source="stat_descriptions.csd"):
-        translations = self.tc[source].get_translation(stats, [int(v) for v in values])
+    def _stat_text(
+        self, stats: Sequence[str], values: Iterable[object], source: str = "stat_descriptions.csd"
+    ) -> str:
+        translations = self.tc[source].get_translation(stats, [_integer(v) for v in values])
         return self._format_tr(translations)
 
-    _BESTIARY_RECIPES = (
+    _BESTIARY_RECIPES: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("Category", "header", text_of),
         Column("Description", "subheader", parser.process_keywords, when=bool),
@@ -78,7 +288,7 @@ class Lua(LuaTables, parser.BaseParser):
         Column("GameMode", "game_mode"),
     )
 
-    _BESTIARY_COMPONENTS = (
+    _BESTIARY_COMPONENTS: ClassVar[ColumnMap] = (
         *copied("Id", "MinLevel"),
         Column("BestiaryFamiliesKey", "family", name_of, when=bool),
         Column("BestiaryGroupsKey", "beast_group", name_of, when=bool),
@@ -87,20 +297,22 @@ class Lua(LuaTables, parser.BaseParser):
         Column(
             "BestiaryCapturableMonstersKey",
             "monster",
-            lambda v: v["MonsterVarietiesKey"]["Name"],
+            _field("MonsterVarietiesKey.Name"),
             when=bool,
         ),
         Column("BeastRarity", "rarity", text_of, when=bool),
     )
 
-    def bestiary(self, parsed_args):
-        recipes = []
-        counts = defaultdict(Counter)
+    def bestiary(self, _parsed_args: BuilderOptions) -> ExporterResult:
+        recipes: list[dict[str, object]] = []
+        counts: defaultdict[str, Counter[str]] = defaultdict(Counter)
         for row in self.rr["BestiaryRecipes.dat64"]:
             recipes.append(project(row, self._BESTIARY_RECIPES))
-            counts[game_id(row)].update(map(game_id, row["BestiaryRecipeComponentKeys"]))
+            counts[game_id(row)].update(
+                game_id(component) for component in row_records(row, "BestiaryRecipeComponentKeys")
+            )
 
-        data = {
+        data: dict[str, object] = {
             "recipes": recipes,
             "components": project_table(
                 self.rr, "BestiaryRecipeComponent.dat64", self._BESTIARY_COMPONENTS
@@ -113,73 +325,83 @@ class Lua(LuaTables, parser.BaseParser):
         }
         return LuaFormatter.modules(data, "Bestiary", file_prefix="bestiary_")
 
-    _BLIGHT_CRAFTING_RECIPES = (
+    _BLIGHT_CRAFTING_RECIPES: ClassVar[ColumnMap] = (
         Column("Id", "id"),
-        _blight_result("Mod", "modifier_id"),
-        _blight_result("PassiveSkill", "passive_id"),
+        Column(
+            "BlightCraftingResultsKey",
+            "modifier_id",
+            _game_id_field("Mod"),
+            when=_field("Mod"),
+        ),
+        Column(
+            "BlightCraftingResultsKey",
+            "passive_id",
+            _game_id_field("PassiveSkill"),
+            when=_field("PassiveSkill"),
+        ),
         Column("BlightCraftingTypesKey", "type", game_id),
     )
 
-    _BLIGHT_TOWERS = (
+    _BLIGHT_TOWERS: ClassVar[ColumnMap] = (
         *copied("Id", "Name", "Description"),
         Column("Tier", "tier", when=bool),
         Column("Radius", "radius"),
         Column(
             "Icon",
             "icon",
-            lambda v: (
-                "File:%s tower icon.png"
-                % v.replace("Art/2DArt/UIImages/InGame/Blight/Tower Icons/Icon", "")
-            ),
-            when=lambda v: v.startswith("Art/2DArt/UIImages/InGame/Blight/Tower Icons"),
+            _blight_icon,
+            when=_starts_with("Art/2DArt/UIImages/InGame/Blight/Tower Icons"),
         ),
     )
 
-    def blight(self, parsed_args):
-        data = {
-            "blight_crafting_recipes": [],
-            "blight_crafting_recipes_items": [],
-            "blight_towers": [],
-        }
+    def blight(self, _parsed_args: BuilderOptions) -> ExporterResult:
+        recipes: list[dict[str, object]] = []
+        recipe_items: list[dict[str, object]] = []
+        towers: list[dict[str, object]] = []
         for row in self.rr["BlightCraftingRecipes.dat64"]:
             recipe = project(row, self._BLIGHT_CRAFTING_RECIPES)
-            data["blight_crafting_recipes"].append(recipe)
-            for i, oil in enumerate(row["BlightCraftingItemsKeys"], 1):
-                data["blight_crafting_recipes_items"].append(
+            recipes.append(recipe)
+            for i, oil in enumerate(row_values(row, "BlightCraftingItemsKeys"), 1):
+                recipe_items.append(
                     {
                         "ordinal": i,
                         "recipe_id": recipe["id"],
-                        "item_id": game_id(oil["BaseItemTypesKey"]),
+                        "item_id": game_id(row_field(oil, "BaseItemTypesKey")),
                     }
                 )
 
         for row in self.rr["BlightTowers.dat64"]:
             tower = project(row, self._BLIGHT_TOWERS)
             costs = self._index_for("BlightTowersPerLevel.dat64", "BlightTowersKey")
-            tower["cost"] = costs[row][0]["Cost"]
-            data["blight_towers"].append(tower)
+            tower["cost"] = row_field(_row_nth(costs[row], 0), "Cost")
+            towers.append(tower)
+        data: dict[str, object] = {
+            "blight_crafting_recipes": recipes,
+            "blight_crafting_recipes_items": recipe_items,
+            "blight_towers": towers,
+        }
         return LuaFormatter.modules(data, "Blight")
 
-    _DELVE_LEVEL_SCALING = (
+    _DELVE_LEVEL_SCALING: ClassVar[ColumnMap] = (
         *copied("Depth", "MonsterLevel", "SulphiteCost", "DarknessResistance", "LightRadius"),
         Column("MoreMonsterLife", "monster_life"),
         Column("MoreMonsterDamage", "monster_damage"),
     )
 
-    _DELVE_RESOURCE_PER_LEVEL = copied("AreaLevel", "Sulphite")
+    _DELVE_RESOURCE_PER_LEVEL: ClassVar[ColumnMap] = copied("AreaLevel", "Sulphite")
 
-    _DELVE_UPGRADES = (
-        Column("DelveUpgradeTypeKey", "type", lambda v: v.name.lower()),
+    _DELVE_UPGRADES: ClassVar[ColumnMap] = (
+        Column("DelveUpgradeTypeKey", "type", _name_lower),
         Column("UpgradeLevel", "level"),
     )
 
-    _DELVE_CRAFTING_MODIFIERS = (
+    _DELVE_CRAFTING_MODIFIERS: ClassVar[ColumnMap] = (
         Column("BaseItemTypesKey", "base_item_id", game_id),
         Column("AddedModsKeys", "added_modifier_ids", _ids),
         Column("ForcedAddModsKeys", "forced_modifier_ids", _ids),
         Column("SellPrice_ModsKeys", "sell_price_modifier_ids", _ids),
-        Column("ForbiddenDelveCraftingTagsKeys", "forbidden_tags", _tags),
-        Column("AllowedDelveCraftingTagsKeys", "allowed_tags", _tags),
+        Column("ForbiddenDelveCraftingTagsKeys", "forbidden_tags", _ids),
+        Column("AllowedDelveCraftingTagsKeys", "allowed_tags", _ids),
         Column("CorruptedEssenceChance", "corrupted_essence_chance"),
         Column("CanMirrorItem", "can_mirror"),
         Column("CanImproveQuality", "can_quality"),
@@ -187,8 +409,8 @@ class Lua(LuaTables, parser.BaseParser):
         Column("HasLuckyRolls", "is_lucky"),
     )
 
-    def delve(self, parsed_args):
-        data = {
+    def delve(self, _parsed_args: BuilderOptions) -> ExporterResult:
+        data: dict[str, list[dict[str, object]]] = {
             "delve_level_scaling": project_table(
                 self.rr, "DelveLevelScaling.dat64", self._DELVE_LEVEL_SCALING
             ),
@@ -203,22 +425,26 @@ class Lua(LuaTables, parser.BaseParser):
 
         for row in self.rr["DelveUpgrades.dat64"]:
             upgrade = project(row, self._DELVE_UPGRADES)
-            data["delve_upgrades"].append(upgrade | {"cost": row["Cost"]})
-            stats = _ids(row["StatsKeys"])
-            values = row["StatValues"]
+            data["delve_upgrades"].append(upgrade | {"cost": row_field(row, "Cost")})
+            stats = _ids(row_records(row, "StatsKeys"))
+            values = row_values(row, "StatValues")
             # Dynamite radius has a second amount with no corresponding stat.
-            if stats == ["delve_dynamite_radius_+%"] and len(values) == 2:
+            if stats == ["delve_dynamite_radius_+%"] and len(values) == _DYNAMITE_VALUE_COUNT:
                 values = values[:1]
             for stat, value in zip(stats, values, strict=True):
                 data["delve_upgrade_stats"].append(upgrade | {"id": stat, "value": value})
 
         for row in self.rr["DelveCraftingModifiers.dat64"]:
-            item_id = game_id(row["BaseItemTypesKey"])
+            item_id = game_id(row_field(row, "BaseItemTypesKey"))
             if "RandomFossilOutcome" in item_id:
                 continue
             data["fossils"].append(project(row, self._DELVE_CRAFTING_MODIFIERS))
             for prefix, kind in (("NegativeWeight", "override"), ("Weight", "added")):
-                weights = zip(row[f"{prefix}_TagsKeys"], row[f"{prefix}_Values"], strict=True)
+                weights = zip(
+                    row_values(row, f"{prefix}_TagsKeys"),
+                    row_values(row, f"{prefix}_Values"),
+                    strict=True,
+                )
                 for i, (tag, weight) in enumerate(weights):
                     data["fossil_weights"].append(
                         {
@@ -232,34 +458,35 @@ class Lua(LuaTables, parser.BaseParser):
 
         return LuaFormatter.modules(data, "Delve")
 
-    _HARVEST_CRAFT_OPTIONS = (
+    _HARVEST_CRAFT_OPTIONS: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("Text", "effect_html"),
-        Column("Tier", "tier", lambda v: v.rowid),
+        Column("Tier", "tier", _rowid),
         Column("Description", "effect"),
         *copied("IsEnchant", "IsProportionalToStackSize"),
         # 0 for all modes, 1 for normal, 2 for Ruthless.
         Column("GameMode", "game_mode"),
     )
 
-    def harvest(self, parsed_args):
+    def harvest(self, _parsed_args: BuilderOptions) -> ExporterResult:
         tags = HarvestTagHandler(self.rr)
-        options = []
+        options: list[dict[str, object]] = []
         for row in self.rr["HarvestCraftOptions.dat64"]:
             option = project(row, self._HARVEST_CRAFT_OPTIONS)
-            option["ordinal"] = row.rowid
-            option["effect_html"] = self._format_description_tags(row["Text"], tags)
-            for kind, cost in row["Lifeforce"]:
-                option[f"cost_{kind.name_lower}"] = cost
+            option["ordinal"] = _rowid(row)
+            option["effect_html"] = self._format_description_tags(row_text(row, "Text"), tags)
+            for kind, cost in _pairs(row_field(row, "Lifeforce")):
+                option[f"cost_{_name_lower_value(kind)}"] = cost
             options.append(option)
 
+        data: dict[str, object] = {"harvest_crafting_options": options}
         return LuaFormatter.modules(
-            {"harvest_crafting_options": options},
+            data,
             "Harvest",
             extra_pages=("Template:Harvest/cargo/%s/store_data_1",),
         )
 
-    _HEIST_AREAS = (
+    _HEIST_AREAS: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("WorldAreasKeys", "area_ids", _ids, when=bool),
         Column("HeistJobsKeys", "job_ids", _ids, when=bool),
@@ -268,91 +495,109 @@ class Lua(LuaTables, parser.BaseParser):
         Column("ClientStringsKey", "reward_text", text_of),
     )
 
-    _HEIST_JOBS = copied("Id", "Name")
+    _HEIST_JOBS: ClassVar[ColumnMap] = copied("Id", "Name")
 
-    _HEIST_NPCS = (
+    _HEIST_NPCS: ClassVar[ColumnMap] = (
         Column("MonsterVarietiesKey", "id", game_id),
         Column("Name", "name"),
         Column("HeistJobsKey", "job_id", game_id, when=bool),
         Column("Inventory", "can_equip", bool, when=bool),
     )
 
-    def heist(self, parsed_args):
-        data = {
-            "heist_areas": project_table(self.rr, "HeistAreas.dat64", self._HEIST_AREAS),
-            "heist_jobs": project_table(self.rr, "HeistJobs.dat64", self._HEIST_JOBS),
-            "heist_npcs": [],
-            "heist_npc_skills": [],
-            "heist_npc_stats": [],
-        }
+    def heist(self, _parsed_args: BuilderOptions) -> ExporterResult:
+        areas = project_table(self.rr, "HeistAreas.dat64", self._HEIST_AREAS)
+        jobs = project_table(self.rr, "HeistJobs.dat64", self._HEIST_JOBS)
+        npcs: list[dict[str, object]] = []
+        npc_skills: list[dict[str, object]] = []
+        npc_stats: list[dict[str, object]] = []
 
         for row in self.rr["HeistNPCs.dat64"]:
             npc = project(row, self._HEIST_NPCS)
-            data["heist_npcs"].append(npc)
+            npcs.append(npc)
             npc_id = npc["id"]
-            data["heist_npc_skills"].extend(
-                {"npc_id": npc_id, "job_id": game_id(job), "level": row["SkillLevel_Values"][i]}
-                for i, job in enumerate(row["SkillLevel_HeistJobsKeys"])
+            npc_skills.extend(
+                {
+                    "npc_id": npc_id,
+                    "job_id": game_id(job),
+                    "level": _value_at(row, "SkillLevel_Values", i),
+                }
+                for i, job in enumerate(row_values(row, "SkillLevel_HeistJobsKeys"))
             )
-            stats = [game_id(r["StatsKey"]) for r in row["HeistNPCStatsKeys"]]
+            stats = _ids(
+                row_field(item, "StatsKey") for item in row_records(row, "HeistNPCStatsKeys")
+            )
             if stats:
-                data["heist_npc_stats"].extend(_stat_rows(row, stats, npc_id=npc_id))
-                npc["stat_text"] = self._stat_text(stats, row["StatValues"])
+                npc_stats.extend(_stat_rows(row, stats, npc_id=npc_id))
+                npc["stat_text"] = self._stat_text(stats, row_values(row, "StatValues"))
 
+        data: dict[str, object] = {
+            "heist_areas": areas,
+            "heist_jobs": jobs,
+            "heist_npcs": npcs,
+            "heist_npc_skills": npc_skills,
+            "heist_npc_stats": npc_stats,
+        }
         return LuaFormatter.modules(data, "Heist")
 
-    _PANTHEON = copied("Id", "IsMajorGod")
+    _PANTHEON: ClassVar[ColumnMap] = copied("Id", "IsMajorGod")
 
-    _PANTHEON_SOULS = (
+    _PANTHEON_SOULS: ClassVar[ColumnMap] = (
         Column("WorldArea", "target_area_id", game_id),
-        Column("CapturedMonster", "target_monster_id", lambda v: game_id(v[0])),
+        Column("CapturedMonster", "target_monster_id", _first_id),
         Column("CapturedVessel", "item_id", game_id),
     )
 
-    def pantheon(self, parsed_args):
-        data = {"pantheon": [], "pantheon_souls": [], "pantheon_stats": []}
+    def pantheon(self, _parsed_args: BuilderOptions) -> ExporterResult:
+        pantheon: list[dict[str, object]] = []
+        souls: list[dict[str, object]] = []
+        stats_out: list[dict[str, object]] = []
         for row in self.rr["PantheonPanelLayout.dat64"]:
-            if row["IsDisabled"]:
+            if row_field(row, "IsDisabled"):
                 continue
             god = game_id(row)
-            data["pantheon"].append(project(row, self._PANTHEON))
+            pantheon.append(project(row, self._PANTHEON))
             for i in range(1, 5):
-                stats = _ids(row[f"Effect{i}_StatsKeys"])
+                stats = _ids(row_records(row, f"Effect{i}_StatsKeys"))
                 if not stats:
                     continue
-                values = row[f"Effect{i}_Values"]
+                values = row_values(row, f"Effect{i}_Values")
                 # Slot one is the god. Later slots index the associated souls.
-                soul = {}
+                soul: dict[str, object] = {}
                 if i > 1:
-                    souls = self._index_for("PantheonSouls.dat64", "PanelLayout")[row]
-                    soul = project(souls[i - 2], self._PANTHEON_SOULS)
+                    soul_rows = self._index_for("PantheonSouls.dat64", "PanelLayout")[row]
+                    soul = project(_row_nth(soul_rows, i - 2), self._PANTHEON_SOULS)
                 soul.update(
                     id=god,
                     ordinal=i,
-                    name=row[f"GodName{i}"],
+                    name=row_field(row, f"GodName{i}"),
                     stat_text=self._stat_text(stats, values),
                 )
-                data["pantheon_souls"].append(soul)
+                souls.append(soul)
                 owner = {"pantheon_id": god, "pantheon_ordinal": i}
-                data["pantheon_stats"].extend(
+                stats_out.extend(
                     owner | {"ordinal": j, "stat": stat, "value": value}
                     for j, (stat, value) in enumerate(zip(stats, values, strict=True), 1)
                 )
 
+        data: dict[str, object] = {
+            "pantheon": pantheon,
+            "pantheon_souls": souls,
+            "pantheon_stats": stats_out,
+        }
         return LuaFormatter.modules(data, "Pantheon")
 
-    _SYNTHESIS_AREAS = (
+    _SYNTHESIS_AREAS: ClassVar[ColumnMap] = (
         *copied("Id", "MinLevel", "MaxLevel", "Weight", "Name"),
-        Column("SynthesisAreaSizeKey", "size", lambda v: v.rowid),
+        Column("SynthesisAreaSizeKey", "size", _rowid),
     )
 
-    _SYNTHESIS_GLOBAL_MODS = (
+    _SYNTHESIS_GLOBAL_MODS: ClassVar[ColumnMap] = (
         Column("ModsKey", "mod_id", game_id),
         *copied("MinLevel", "MaxLevel", "Weight"),
     )
 
-    def synthesis(self, parsed_args):
-        data = {
+    def synthesis(self, _parsed_args: BuilderOptions) -> ExporterResult:
+        data: dict[str, object] = {
             "synthesis_areas": project_table(
                 self.rr, "SynthesisAreas.dat64", self._SYNTHESIS_AREAS
             ),
@@ -363,15 +608,15 @@ class Lua(LuaTables, parser.BaseParser):
 
         return LuaFormatter.modules(data, "Synthesis")
 
-    _TYPES = (
+    _TYPES: ColumnMap = (
         Column("Id", "id"),
         Column("MonsterResistancesKey", "monster_resistance_id", game_id, when=bool),
-        Column("Armour", "armour_multiplier", lambda v: v / 100),
-        Column("Evasion", "evasion_multiplier", lambda v: v / 100),
-        Column("DamageSpread", "damage_spread", lambda v: v / 100),
+        Column("Armour", "armour_multiplier", _divide_100),
+        Column("Evasion", "evasion_multiplier", _divide_100),
+        Column("DamageSpread", "damage_spread", _divide_100),
     )
 
-    _RESISTANCES = (
+    _RESISTANCES: ColumnMap = (
         Column("Id", "id"),
         *(
             Column(f"{element}{tier}", f"{part}_{element.lower()}")
@@ -380,32 +625,26 @@ class Lua(LuaTables, parser.BaseParser):
         ),
     )
 
-    _LIFE_SCALING = {
-        "MagicMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "magic"),),
-        "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
-    }
+    _LIFE_SCALING: Mapping[str, ColumnMap] = MappingProxyType(
+        {
+            "MagicMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "magic"),),
+            "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
+        }
+    )
 
-    _CRAFTING_BENCH_OPTIONS = (
-        Column(
-            "HideoutNPCsKey",
-            "npc",
-            lambda v: (
-                game_id(v["Hideout_NPCsKey"]["NPCMasterKey"])
-                if v["Hideout_NPCsKey"]["NPCMasterKey"]
-                else None
-            ),
-        ),
+    _CRAFTING_BENCH_OPTIONS: ClassVar[ColumnMap] = (
+        Column("HideoutNPCsKey", "npc", _npc_master),
         Column("Order", "ordinal"),
         # The virtual field always has two slots, even when both are empty.
         Column(
             "AddModOrEnchantment",
             "mod_id",
-            lambda v: next(game_id(r) for r in v if r is not None),
+            _first_mod,
             when=any,
         ),
         Column("RequiredLevel", "required_level", when=positive),
         Column("Name", "name", when=bool),
-        Column("ItemClasses", "item_classes", lambda v: [r["Name"] for r in v], when=bool),
+        Column("ItemClasses", "item_classes", _names, when=bool),
         Column("ItemClasses", "item_classes_ids", _ids, when=bool),
         Column("Links", "links", when=positive),
         Column("SocketColours", "socket_colours", when=bool),
@@ -415,33 +654,42 @@ class Lua(LuaTables, parser.BaseParser):
         Column(
             "RecipeIds",
             "recipe_unlock_location",
-            lambda v: ", ".join(r["UnlockDescription"] or r["UnlockArea"]["Name"] for r in v),
+            _unlock_locations,
             when=bool,
         ),
         Column("Tier", "rank"),
         Column(
             "CraftingItemClassCategories",
             "item_class_categories",
-            lambda v: [r["Text"] for r in v],
+            _texts,
             when=bool,
         ),
         Column("SortCategory", "affix_type", game_id),
     )
 
-    def crafting_bench(self, parsed_args):
-        data = {"crafting_bench_options": [], "crafting_bench_options_costs": []}
+    def crafting_bench(self, _parsed_args: BuilderOptions) -> ExporterResult:
+        options: list[dict[str, object]] = []
+        costs_out: list[dict[str, object]] = []
         for row in self.rr["CraftingBenchOptions.dat64"]:
             fields = project(row, self._CRAFTING_BENCH_OPTIONS)
-            fields["id"] = row.rowid
-            data["crafting_bench_options"].append(fields)
-            data["crafting_bench_options_costs"].extend(
-                {"option_id": row.rowid, "name": item["Name"], "amount": amount}
-                for item, amount in zip(row["Cost_BaseItemTypes"], row["Cost_Values"], strict=True)
+            fields["id"] = _rowid(row)
+            options.append(fields)
+            costs_out.extend(
+                {"option_id": _rowid(row), "name": row_text(item, "Name"), "amount": amount}
+                for item, amount in zip(
+                    row_values(row, "Cost_BaseItemTypes"),
+                    row_values(row, "Cost_Values"),
+                    strict=True,
+                )
             )
 
+        data: dict[str, object] = {
+            "crafting_bench_options": options,
+            "crafting_bench_options_costs": costs_out,
+        }
         return LuaFormatter.modules(data, "Crafting bench")
 
-    _DATA = (
+    _DATA: ColumnMap = (
         lua_column("Id", "id"),
         lua_column("Unknown1", "min_count"),
         lua_column("Unknown2", "max_count"),
@@ -450,97 +698,113 @@ class Lua(LuaTables, parser.BaseParser):
         lua_column("BossMonsterSpawnChance", "boss_chance"),
     )
 
-    def _members(self, pack, entries, data, result):
+    @override
+    def _members(
+        self,
+        pack: object,
+        entries: Iterable[object],
+        data: dict[str, object],
+        result: ExporterResult,
+    ) -> None:
+        _ = result
         data["areas"] = [
-            {"area_id": game_id(area), "name": area["Name"], "weight": weight}
-            for area, weight in zip(pack["WorldAreasKeys"], pack["Data0"], strict=True)
+            {
+                "area_id": game_id(area),
+                "name": row_text(area, "Name"),
+                "weight": weight,
+            }
+            for area, weight in zip(
+                row_values(pack, "WorldAreasKeys"), row_values(pack, "Data0"), strict=True
+            )
         ]
         data["monsters"] = [
-            monster(entry["MonsterVarietiesKey"])
+            _monster(row_field(entry, "MonsterVarietiesKey"))
             for entry in entries
-            if entry["MonsterVarietiesKey"]
+            if row_field(entry, "MonsterVarietiesKey")
         ]
-        data["boss_monsters"] = [monster(boss) for boss in pack["BossMonster_MonsterVarietiesKeys"]]
+        data["boss_monsters"] = [
+            _monster(boss) for boss in row_values(pack, "BossMonster_MonsterVarietiesKeys")
+        ]
 
-    def _extra_packs(self, result):
-        necro_data = {}
+    @override
+    def _extra_packs(self, result: ExporterResult) -> None:
+        necro_data: dict[str, dict[str, object]] = {}
         for pack in self.rr["NecropolisPacks.dat64"]:
-            data = {"id": game_id(pack), "name": pack["Name"]}
+            data: dict[str, object] = {"id": game_id(pack), "name": row_field(pack, "Name")}
 
-            description = markup_to_wiki(pack["Description"]).splitlines()
+            description = markup_to_wiki(row_text(pack, "Description")).splitlines()
             for type_tag in self.rr["CorpseTypeTags.dat64"]:
-                if type_tag["Name"] in description[0]:
-                    description[0] = "{{moncat|%s}}%s" % (
-                        game_id(type_tag["Tag"]),
-                        description[0],
-                    )
+                if row_text(type_tag, "Name") in description[0]:
+                    tag_id = game_id(row_field(type_tag, "Tag"))
+                    description[0] = f"{{{{moncat|{tag_id}}}}}{description[0]}"
             data["description"] = "\n* ".join(description)
 
-            if pack["PackLeader2"]:
-                leader: list[str] = markup_to_wiki(pack["PackLeader2"]).splitlines()
-
-                for i in range(1, len(leader)):
-                    line = leader[i]
-                    if line and "Pack Leader" not in line:
-                        bullet = "*" if line.startswith("{{c|white|") else "**"
-                        leader[i] = f"{bullet} {line}"
+            leader_text = row_text(pack, "PackLeader2")
+            if leader_text:
+                leader = _leader_lines(leader_text)
                 if leader:
-                    data["leader"] = "\n".join(leader)
+                    data["leader"] = leader
 
-            if pack["Mod"]:
-                data["mod_id"] = game_id(pack["Mod"])
+            if mod := row_field(pack, "Mod"):
+                data["mod_id"] = game_id(mod)
 
-            monster_packs = self._index_for("MonsterPacks.dat64", "NecropolisPack")[pack]
+            monster_packs = self._index_for("MonsterPacks.dat64", "NecropolisPack").get(pack)
             if monster_packs:
                 data["monster_pack_ids"] = _ids(monster_packs)
 
             necro_data[game_id(pack)] = data
 
-        ember_data = {
-            row["Item"]["Name"]: {"item_id": game_id(row["Item"]), "pack_id": game_id(row["Pack"])}
-            for row in self.rr["ItemisedNecropolisPacks.dat64"]
-        }
+        ember_data: dict[str, dict[str, object]] = {}
+        for row in self.rr["ItemisedNecropolisPacks.dat64"]:
+            item = row_field(row, "Item")
+            ember_data[row_text(item, "Name")] = {
+                "item_id": game_id(item),
+                "pack_id": game_id(row_field(row, "Pack")),
+            }
 
-        for key, data in [
-            ("Necropolis_packs", necro_data),
-            ("Necropolis_pack_lookup", ember_data),
-        ]:
-            result.append(LuaFormatter.module(key.lower(), f"{key}/data", data, br=False))
+        result.append(
+            LuaFormatter.module("necropolis_packs", "Necropolis_packs/data", necro_data, br=False)
+        )
+        result.append(
+            LuaFormatter.module(
+                "necropolis_pack_lookup", "Necropolis_pack_lookup/data", ember_data, br=False
+            )
+        )
 
-    _MERCENARY_CLASSES = (
+    _MERCENARY_CLASSES: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("HouseName", "house"),
         Column("Attribute", "attribute", game_id),
     )
 
-    _MERCENARY_BUILDS = (
+    _MERCENARY_BUILDS: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("Class", "class_id", game_id),
-        Column("Skills1", "primary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
+        Column("Skills1", "primary_skill_ids", _rowids, when=bool),
         Column("Skills2Count", "secondary_skill_count", when=positive),
-        Column("Skills2", "secondary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
+        Column("Skills2", "secondary_skill_ids", _rowids, when=bool),
         Column("Skills3Count", "tertiary_skill_count", when=positive),
-        Column("Skills3", "tertiary_skill_ids", lambda v: [r.rowid for r in v], when=bool),
+        Column("Skills3", "tertiary_skill_ids", _rowids, when=bool),
         Column("Tags", "tags", _ids, when=bool),
         Column("Name", "name"),
         Column("IsInfamous", "is_infamous", when=bool),
         Column(
             "WieldableTypes",
             "weapon_class_ids",
-            lambda v: [game_id(r["ItemClass"]) for r in v],
+            _item_classes,
             when=bool,
         ),
         Column("ExtraStats", "build_stat_ids", _ids, when=bool),
     )
 
-    _MERCENARY_BUILD_EXTRA_STATS = (
+    _MERCENARY_BUILD_EXTRA_STATS: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("Stat", "stat_id", game_id),
         *copied("Value1", "Value2", "Value3"),
         Column("Category", "category", game_id),
     )
 
-    _MERCENARY_SKILLS = (
+    _MERCENARY_SKILLS: ClassVar[ColumnMap] = (
         Column("GrantedEffect", "skill_id", game_id),
         Column("SupportCount", "support_count", game_id),
         Column("PossibleSupports", "support_ids", _ids, when=bool),
@@ -549,60 +813,71 @@ class Lua(LuaTables, parser.BaseParser):
         Column("HouseIcon", "icon", _icon, when=bool),
     )
 
-    _MERCENARY_SUPPORTS = (
+    _MERCENARY_SUPPORTS: ClassVar[ColumnMap] = (
         *copied("Id", "Name"),
         Column("SupportFamily", "family", game_id, when=bool),
         Column("GemIcon", "icon", _icon, when=bool),
         Column("Tier", "tier"),
     )
 
-    def mercenaries(self, parsed_args):
+    def mercenaries(self, parsed_args: BuilderOptions) -> ExporterResult:
         self._image_init(parsed_args)
-        files = defaultdict(list)
+        files: defaultdict[str, list[tuple[str, str]]] = defaultdict(list)
 
-        def icon(role, row, fields, column):
-            if not row[column]:
+        def icon(role: str, row: object, fields: dict[str, object], column: str) -> None:
+            if not row_field(row, column):
                 return
-            path = row[column]
+            path = row_field(row, column)
+            if not isinstance(path, str):
+                msg = f"Expected a path in {column!r}, got {type(path).__name__}"
+                raise TypeError(msg)
             data = self.file_system.get_file(path) if parsed_args.store_images else None
             name = str(fields["icon"]) + f" mercenary {role} icon"
             files[role + "s"].append((name + ".png", path))
             if data is not None:
                 self._write_dds(
                     data=data,
-                    out_path=os.path.join(self._img_path, name + ".dds"),
+                    out_path=str(Path(self._img_path) / (name + ".dds")),
                     parsed_args=parsed_args,
                 )
 
-        data = {
-            "classes": project_table(self.rr, "MercenaryClasses.dat64", self._MERCENARY_CLASSES),
-            "builds": project_table(self.rr, "MercenaryBuilds.dat64", self._MERCENARY_BUILDS),
-            "build_stats": project_table(
-                self.rr,
-                "MercenaryBuildExtraStats.dat64",
-                self._MERCENARY_BUILD_EXTRA_STATS,
-            ),
-            "skills": [],
-            "supports": [],
-            "support_stats": [],
-        }
+        classes = project_table(self.rr, "MercenaryClasses.dat64", self._MERCENARY_CLASSES)
+        builds = project_table(self.rr, "MercenaryBuilds.dat64", self._MERCENARY_BUILDS)
+        build_stats = project_table(
+            self.rr,
+            "MercenaryBuildExtraStats.dat64",
+            self._MERCENARY_BUILD_EXTRA_STATS,
+        )
+        skills: list[dict[str, object]] = []
+        supports: list[dict[str, object]] = []
+        support_stats: list[dict[str, object]] = []
 
         for row in self.rr["MercenarySkills.dat64"]:
             skill = project(row, self._MERCENARY_SKILLS)
-            skill["id"] = row.rowid
-            data["skills"].append(skill)
+            skill["id"] = _rowid(row)
+            skills.append(skill)
             icon("skill", row, skill, "HouseIcon")
 
         for row in self.rr["MercenarySupports.dat64"]:
             support = project(row, self._MERCENARY_SUPPORTS)
-            data["supports"].append(support)
-            if stats := _ids(row["Stats"]):
-                data["support_stats"].extend(_stat_rows(row, stats, support_id=game_id(row)))
+            supports.append(support)
+            if stats := _ids(row_records(row, "Stats")):
+                support_stats.extend(_stat_rows(row, stats, support_id=game_id(row)))
                 support["stat_text"] = self._stat_text(
-                    stats, row["StatValues"], "mercenary_support_stat_descriptions.csd"
+                    stats,
+                    row_values(row, "StatValues"),
+                    "mercenary_support_stat_descriptions.csd",
                 )
             icon("support", row, support, "GemIcon")
 
+        data: dict[str, object] = {
+            "classes": classes,
+            "builds": builds,
+            "build_stats": build_stats,
+            "skills": skills,
+            "supports": supports,
+            "support_stats": support_stats,
+        }
         return LuaFormatter.modules(
             data,
             "Mercenaries",

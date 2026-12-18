@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual.app import ComposeResult
+from textual.binding import BindingType
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
+from typing_extensions import override
 
 from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
@@ -47,6 +49,7 @@ def ranked_choices(rows: list[tuple[str, str, str]], query: str) -> list[tuple[s
     )
 
 
+@final
 class LocalPath(ModalScreen[Path | None]):
     BINDINGS = [("escape", "dismiss", "Cancel")]
     AUTO_FOCUS = "Input"
@@ -57,6 +60,7 @@ class LocalPath(ModalScreen[Path | None]):
         self.label, self.hint, self.value = label, hint, value
         self.new_folder = new_folder
 
+    @override
     def compose(self) -> ComposeResult:
         yield HeaderLine(self.label, "edit")
         yield Static(self.hint, id="info", markup=False)
@@ -66,7 +70,7 @@ class LocalPath(ModalScreen[Path | None]):
         yield KeyBar("Enter Use path  Esc Cancel  Ctrl+Q Quit", id="keys")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+        _ = event.stop()
         try:
             value = single_value(event.value)
             path = contract.local_path(value, self.label.lower())
@@ -77,11 +81,12 @@ class LocalPath(ModalScreen[Path | None]):
                 if path.parent.exists() and not path.parent.is_dir():
                     msg = "The parent path is a file. Choose a folder."
                     raise ValueError(msg)
-            self.dismiss(path)
+            _ = self.dismiss(path)
         except (ValueError, OSError, RuntimeError) as exc:
             self.status.update(plain_text(str(exc)))
 
 
+@final
 class ChoiceList(Matches):
     """Filtered commands keep their selection across edits and resets."""
 
@@ -98,7 +103,7 @@ class ChoiceList(Matches):
                 key = None
         elif self.before_search:
             key, self.before_search = self.before_search, None
-        self.set_options(options)
+        _ = self.set_options(options)
         self.restore(key)
         self.border_title = (
             title if options else "No matches" if search and search.value else "No entries"
@@ -129,23 +134,31 @@ class Choices(AppearanceScreen):
     """A searchable list. Labels and aliases are both searchable, IDs are not."""
 
     app: Shell
-    AUTO_FOCUS = "#actions"
-    BINDINGS = [
+    header: HeaderLine
+    actions: ChoiceList
+    info: Static
+    search: Input
+    status: StatusLine
+    row_actions: RowActions
+    keys: KeyBar
+    AUTO_FOCUS: ClassVar[str | None] = "#actions"
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("slash", "search", "Find"),
         ("down", "browse", "Browse"),
         ("escape", "back", "Back"),
     ]
-    DEFAULT_CSS = """
+    DEFAULT_CSS: ClassVar[str] = """
     Choices #info { max-height: 3; }
     Choices #status { max-height: 3; }
     ActionMenu #info, ActionMenu #status { display: none; }
     """
-    heading = "Choose"
-    kind = "wiki"
-    prompt = "Type to filter"
+    heading: str = "Choose"
+    kind: str = "wiki"
+    prompt: str = "Type to filter"
     initial: str | None = None
     help_text = "A filter can match several words in any order. Clearing it restores the previous selection."
 
+    @override
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
@@ -233,9 +246,11 @@ class Choices(AppearanceScreen):
     def refresh_choices(self) -> None:
         raise NotImplementedError
 
+    @override
     def on_mount(self) -> None:
         self.refresh_choices()
 
+    @override
     def resumed(self, appearance_changed: bool) -> None:
         if appearance_changed:
             self.refresh_choices()
@@ -243,11 +258,11 @@ class Choices(AppearanceScreen):
     def action_search(self) -> None:
         if not self.actions.disabled:
             self.search.display = True
-            self.search.focus()
+            _ = self.search.focus()
 
     def action_browse(self) -> None:
         if self.actions.option_count:
-            self.actions.focus()
+            _ = self.actions.focus()
 
     def action_back(self) -> None:
         if self.app.write_task:
@@ -255,18 +270,18 @@ class Choices(AppearanceScreen):
         if self.search.display:
             self.search.value = ""
             self.search.display = False
-            self.actions.focus()
+            _ = self.actions.focus()
         else:
-            self.dismiss()
+            _ = self.dismiss()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.value == self.search.value:
             self.refresh_choices()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+        _ = event.stop()
         if self.actions.option_count and event.value == self.search.value:
-            self.actions.focus()
+            _ = self.actions.focus()
             self.actions.action_select()
 
     def problem(self, message: str) -> None:
@@ -283,6 +298,11 @@ class Choices(AppearanceScreen):
 class ActionMenu(Choices):
     """Choose an action without replacing or rebuilding the underlying view."""
 
+    heading: str
+    kind: str
+    rows: list[tuple[str, str, str]]
+    initial: str | None
+
     def __init__(
         self,
         heading: str,
@@ -296,15 +316,18 @@ class ActionMenu(Choices):
         self.rows = rows
         self.initial = initial
 
+    @override
     def refresh_choices(self) -> None:
-        self.actions.set_class(self.kind == "action", "commands")
+        _ = self.actions.set_class(self.kind == "action", "commands")
         self.render_choices(self.rows)
 
+    @override
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         if self.kind != "action":
             return super().choice_label(key, label)
         kind = "external" if key == "wiki" else self.choice_kind(key)
         return CommandLabel(kind, plain_text(label))
 
+    @override
     def choose(self, key: str) -> None:
-        self.dismiss(key)
+        _ = self.dismiss(key)

@@ -7,7 +7,9 @@ import json
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Generic, Literal, TypeVar
+from typing import Generic, Literal, TypeVar, final
+
+from typing_extensions import override
 
 from PyPoE.export.catalog import comparisons
 from PyPoE.tui.choices import Choices, LocalPath
@@ -113,6 +115,7 @@ class _LibraryChoices(Choices, Generic[Entry]):
         self.rows.append((key, label, aliases))
 
 
+@final
 class WikiCopies(_LibraryChoices[Path]):
     DEFAULT_CSS = "WikiCopies.compact #info { display: none; }"
     kind = "copies"
@@ -140,6 +143,7 @@ class WikiCopies(_LibraryChoices[Path]):
         self.root_problem: str | None = None
 
     @property
+    @override
     def help_text(self) -> str:
         guide = self.guide.format(game=self.app.session.source.game)
         problem = self.root_problem or self.copy_error
@@ -149,6 +153,7 @@ class WikiCopies(_LibraryChoices[Path]):
         self.copy_error = plain_text(details)
         self.status.show(summary, "error")
 
+    @override
     def on_mount(self) -> None:
         self.site = self.app.session.source.site
         self.root = self.app.session.copies_root
@@ -164,6 +169,7 @@ class WikiCopies(_LibraryChoices[Path]):
             folder_message="The copies path is not a folder.",
         )
 
+    @override
     def collect_rows(self) -> None:
         self.root_problem = self._root_problem(self.root)
         if self.root_problem:
@@ -185,6 +191,7 @@ class WikiCopies(_LibraryChoices[Path]):
                 "offline copy",
             )
 
+    @override
     def refresh_choices(self) -> None:
         offline = self.app.session.offline
         scope = "this comparison" if self.for_comparison else "future comparisons in this session"
@@ -213,6 +220,7 @@ class WikiCopies(_LibraryChoices[Path]):
             self.status.show(self.root_problem, "error")
         self.render_choices(rows, "" if self.files or self.root_problem else "No copies saved yet")
 
+    @override
     def action_back(self) -> None:
         if self.actions.disabled and self.app.write_task:
             self.keys.update("Stopping…")
@@ -220,9 +228,10 @@ class WikiCopies(_LibraryChoices[Path]):
         else:
             super().action_back()
 
+    @override
     def choose(self, key: str) -> None:
         if key == "import":
-            self.app.push_screen(
+            _ = self.app.push_screen(
                 LocalPath(
                     "Wiki audit file",
                     "Use pages.jsonl.gz from a PyPoE wiki audit. No network access.",
@@ -233,7 +242,7 @@ class WikiCopies(_LibraryChoices[Path]):
         elif key == "live" and not self.app.session.offline:
             if not self.for_comparison:
                 self.app.session.wiki_copy = None
-            self.dismiss("live")
+            _ = self.dismiss("live")
         elif key == "download":
             reader = self.app.session.reader
 
@@ -248,7 +257,7 @@ class WikiCopies(_LibraryChoices[Path]):
                     self.start(None)
 
             account = reader.user if reader else "Anonymous"
-            self.app.push_screen(
+            _ = self.app.push_screen(
                 Confirm(
                     f"Download English {self.site.label}?",
                     plain_text(
@@ -266,7 +275,7 @@ class WikiCopies(_LibraryChoices[Path]):
                 return
             if not self.for_comparison:
                 self.app.session.wiki_copy = path
-            self.dismiss(path)
+            _ = self.dismiss(path)
 
     def import_file(self, path: Path | None) -> None:
         if path is not None:
@@ -283,7 +292,7 @@ class WikiCopies(_LibraryChoices[Path]):
         self.copy_error = ""
         self.actions.disabled = self.search.disabled = True
         self.actions.display = False
-        self.status.remove_class("error")
+        _ = self.status.remove_class("error")
         self.row_actions.update("")
         self.keys.update("Esc Stop")
         self.app.write_task = asyncio.create_task(self.capture(path))
@@ -351,10 +360,11 @@ class WikiCopies(_LibraryChoices[Path]):
             self.app.write_task = None
             self.actions.display = True
             self.actions.disabled = self.search.disabled = False
-            self.actions.focus()
+            _ = self.actions.focus()
             self.update_keys()
 
 
+@final
 class History(_LibraryChoices[tuple[Path, Path | None]]):
     DEFAULT_CSS = "History.compact #info { display: none; }"
     kind = "history"
@@ -372,6 +382,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.labels: dict[str, NavigationLabel] = {}
         self.root_problem: str | None = None
 
+    @override
     def on_mount(self) -> None:
         self.site = self.app.session.source.site
         self.root = self.site.state(self.app.session.reports)
@@ -386,6 +397,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             folder_message="Choose the reports folder containing game versions.",
         )
 
+    @override
     def collect_rows(self) -> None:
         self.kinds: dict[str, str] = {}
         self.labels.clear()
@@ -445,6 +457,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             for number, path in sorted(saved, reverse=True):
                 self.add(folder, path, f"Saved review {number} · {label}", kind)
 
+    @override
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         # Keep options fresh for event identity but don't restyle thousands
         # of unchanged labels on every keystroke. A rescan clears this cache.
@@ -452,6 +465,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             self.labels[key] = super().choice_label(key, label)
         return self.labels[key]
 
+    @override
     def choice_kind(self, key: str) -> str:
         return self.kinds.get(key, super().choice_kind(key))
 
@@ -461,6 +475,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         self.kinds[key] = kind
         self.add_row(key, label, "comparison" if path is None else "selection")
 
+    @override
     def refresh_choices(self) -> None:
         if self.root_problem:
             self.info.update(self.root_problem)
@@ -471,6 +486,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
         rows.append(("root", "Choose another reports folder…", "history releases"))
         self.render_choices(rows, "Reviews" if self.rows else "No matching reviews yet")
 
+    @override
     def resumed(self, appearance_changed: bool) -> None:
         if appearance_changed:
             self.labels.clear()
@@ -489,9 +505,10 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             self.scan()
             self.actions.action_first()
 
+    @override
     def choose(self, key: str) -> None:
         if key == "root":
-            self.app.push_screen(
+            _ = self.app.push_screen(
                 LocalPath(
                     "Reports folder",
                     "Select the folder containing version folders.",
@@ -531,4 +548,4 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             saved=saved,
             marked=marked,
         )
-        self.app.push_screen(screen, lambda _: self.scan())
+        _ = self.app.push_screen(screen, lambda _: self.scan())

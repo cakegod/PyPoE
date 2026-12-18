@@ -1,11 +1,12 @@
 """An empty, failed or different export cannot count as a speedup."""
 
+
 import pytest
 
 from tools.release import bench_wiki as bench
 
 
-def result(body=b"text", *, cpu=1, rc=0, failures=0):
+def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int = 0):
     digest = bench.batch.PageDigest()
     if body:
         digest.update(bench.batch.encode_page("Page", body))
@@ -16,16 +17,18 @@ def result(body=b"text", *, cpu=1, rc=0, failures=0):
 @pytest.mark.parametrize(
     "args", [["--runs"], ["--runs", "0"], ["--runs=-3"], ["--expect-sha256=x"]]
 )
-def test_bad_options_fail_before_export(args):
+def test_bad_options_fail_before_export(args: list[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         bench.main(args)
     assert exc.value.code == 2
 
 
-def test_repeated_exports_compare_page_content(monkeypatch, capsys):
+def test_repeated_exports_compare_page_content(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     runs = iter([result(), result(b"edit")])
 
-    def export(args):
+    def export(args: list[str]):
         assert args == ["--patch", "1.0"]
         return next(runs)
 
@@ -35,19 +38,19 @@ def test_repeated_exports_compare_page_content(monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("run", [result(b""), result(rc=1), result(failures=1)])
-def test_bad_exports_fail_immediately(monkeypatch, run):
+def test_bad_exports_fail_immediately(monkeypatch: pytest.MonkeyPatch, run: object) -> None:
     monkeypatch.setattr(bench, "_run_once", lambda args: run)
     assert bench.main(["--runs", "1"]) == 1
 
 
-def test_compare_to_a_saved_digest(monkeypatch):
+def test_compare_to_a_saved_digest(monkeypatch: pytest.MonkeyPatch) -> None:
     run = result()
     monkeypatch.setattr(bench, "_run_once", lambda args: run)
     assert bench.main(["--expect-sha256", run.digest.sha256]) == 0
     assert bench.main(["--expect-sha256", "0" * 64]) == 1
 
 
-def test_cpu_guard_uses_the_median(monkeypatch):
+def test_cpu_guard_uses_the_median(monkeypatch: pytest.MonkeyPatch) -> None:
     slow = result(cpu=bench.CPU_LIMIT + 1)
     runs = iter([result(), slow, slow])
     monkeypatch.setattr(bench, "_run_once", lambda args: next(runs))

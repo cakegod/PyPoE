@@ -1,27 +1,30 @@
 """Build PoE2Wiki item infoboxes from PoE 2 records."""
 
+from __future__ import annotations
+
 import math
 import re
 from collections import Counter, defaultdict
-from collections.abc import Mapping
+from enum import Enum
 from functools import cached_property
-from typing import cast
+from typing import TYPE_CHECKING, Protocol, TypeAlias, runtime_checkable
 
-from PIL.Image import Image
+from typing_extensions import override
 
 from PyPoE.export.draft import ItemHelp
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from PyPoE.game.formats.translations import collect_partial_inputs
 from PyPoE.support.names import checked_local_name, exact_names, id_words
 from PyPoE.wiki import item_fields
 from PyPoE.wiki.columns import Column, positive, present
-from PyPoE.wiki.game_id import GameIdSource, game_id
-from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import flask_icon, resize_icon
+from PyPoE.wiki.images import shade_sigil as _shade_map_sigil
 from PyPoE.wiki.items import ItemBuilder, equipment, poe2_component
-from PyPoE.wiki.parser_base import mod_slots
+from PyPoE.wiki.parser_base import StatValues, mod_slots
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2 import parser as poe2_parser
 from PyPoE.wiki.poe2.gems.infobox import (
     GEM_ITEM_CLASSES,
     UNCUT_GEM_CLASSES,
@@ -44,8 +47,198 @@ from PyPoE.wiki.poe2.item_constants import (
 )
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 
-def _item_conditions(ids, values):
+    from PIL.Image import Image
+
+    from PyPoE.export.context import DataContext
+    from PyPoE.export.options import BuilderOptions
+    from PyPoE.export.render import ExporterResult
+    from PyPoE.game.formats.dat import IndexKey
+    from PyPoE.game.formats.it import ITFile
+    from PyPoE.wiki.item_rules import ItemRule
+    from PyPoE.wiki.items import Component
+    from PyPoE.wiki.selection import Row
+
+
+@runtime_checkable
+class _RowMapping(Protocol):
+    def get(self, key: str, default: object = None) -> object: ...
+
+    def __getitem__(self, key: str) -> object: ...
+
+
+RowLike: TypeAlias = DatRecord | _RowMapping
+
+_PAIR_SIZE = 2
+_QUEST_TWIN_COUNT = 2
+_JEWEL_RADIUS_NORMAL = 3
+
+
+def _lookup(row: object, key: str) -> object:
+    if isinstance(row, DatRecord):
+        return row.get(key)
+    if isinstance(row, IndexResult):
+        if len(row) != 1:
+            return None
+        return _lookup(row.only(), key)
+    if isinstance(row, _RowMapping):
+        return row.get(key)
+    return None
+
+
+def _rowlike(value: object) -> RowLike | None:
+    if isinstance(value, DatRecord):
+        return value
+    if isinstance(value, _RowMapping):
+        return value
+    return None
+
+
+def _as_record(value: object) -> RowLike | None:
+    row = _rowlike(value)
+    if row is not None:
+        return row
+    if isinstance(value, IndexResult) and len(value) == 1:
+        return value.only()
+    if isinstance(value, list) and len(value) == 1:
+        items: list[object] = value
+        return _rowlike(items[0])
+    return None
+
+
+def _record(row: object, key: str) -> RowLike | None:
+    return _as_record(_lookup(row, key))
+
+
+def _required_record(row: object, key: str) -> RowLike:
+    record = _record(row, key)
+    if record is None:
+        msg = f"Expected record in {key!r}, got {type(_lookup(row, key)).__name__}"
+        raise TypeError(msg)
+    return record
+
+
+def _dat_record(row: object, key: str) -> DatRecord:
+    record = _record(row, key)
+    if not isinstance(record, DatRecord):
+        msg = f"Expected DAT record in {key!r}, got {type(record).__name__}"
+        raise TypeError(msg)
+    return record
+
+
+def _records(row: object, key: str) -> list[RowLike]:
+    value = _lookup(row, key)
+    single = _rowlike(value)
+    if single is not None:
+        return [single]
+    if isinstance(value, list):
+        items: list[object] = value
+        return [found for item in items if (found := _rowlike(item)) is not None]
+    return []
+
+
+def _list(row: object, key: str) -> list[object]:
+    value = _lookup(row, key)
+    if isinstance(value, list):
+        return [*value]
+    return []
+
+
+def _text(row: object, key: str, default: str = "") -> str:
+    value = _lookup(row, key)
+    return value if isinstance(value, str) else default
+
+
+def _integer(row: object, key: str, default: int = 0) -> int:
+    value = _lookup(row, key)
+    return value if type(value) is int else default
+
+
+def _number(row: object, key: str, default: float = 0) -> float:
+    value = _lookup(row, key)
+    if isinstance(value, (int, float)):
+        return float(value)
+    return default
+
+
+def _keyword_text(value: object) -> str:
+    return parser.process_keywords(_text(value, "Text"))
+
+
+def _format_speed(value: object) -> str:
+    return f"{value / 100:n}" if isinstance(value, (int, float)) else ""
+
+
+def _format_time(value: object) -> str:
+    return f"{value / 1000:n}" if isinstance(value, (int, float)) else ""
+
+
+def _nonzero(value: object) -> bool:
+    return value != 0
+
+
+def _augment_limit(value: object) -> object:
+    text = _text(value, "Text")
+    limit = _lookup(value, "Limit")
+    return parser.process_keywords(text.format(limit)) if text else limit
+
+
+def _rowid(row: object) -> int:
+    value = getattr(row, "rowid", None)
+    return value if type(value) is int else -1
+
+
+def _row_values(value: object) -> list[RowLike]:
+    single = _rowlike(value)
+    if single is not None:
+        return [single]
+    if isinstance(value, list):
+        items: list[object] = value
+        return [found for item in items if (found := _rowlike(item)) is not None]
+    return []
+
+
+def _index_get(index: Mapping[IndexKey, IndexResult], key: object) -> IndexResult | None:
+    if isinstance(key, (DatRecord, bytes, str, int, float, bool, Enum, type(None))):
+        return index.get(key)
+    for candidate, value in index.items():
+        if candidate is key or candidate == key:
+            return value
+    return None
+
+
+def _gem_weights(gem: object) -> dict[str, int]:
+    weights: dict[str, int] = {}
+    for name in ("Strength", "Dexterity", "Intelligence"):
+        weights[name.lower()] = _integer(gem, name + "RequirementPercent")
+    return weights
+
+
+def _stat_values_from(amounts: Iterable[object]) -> list[int | StatValues]:
+    values: list[int | StatValues] = []
+    for value in amounts:
+        if type(value) is int:
+            values.append(value)
+        elif isinstance(value, tuple) and len(value) == _PAIR_SIZE:
+            first: object = value[0]
+            second: object = value[1]
+            if (
+                isinstance(first, int)
+                and not isinstance(first, bool)
+                and isinstance(second, int)
+                and not isinstance(second, bool)
+            ):
+                values.append((first, second))
+    return values
+
+
+def _stat_values(row: object, key: str) -> list[int | StatValues]:
+    return _stat_values_from(_list(row, key))
+
+
+def _item_conditions(ids: list[str], values: list[int | StatValues]) -> None:
     # An individual augment or a complete essence mod is neither a gem nor
     # the weapon it can be applied to. Only its own damage override applies.
     for stat, flag in (
@@ -58,56 +251,61 @@ def _item_conditions(ids, values):
 
 
 def _soulcore_type_id(value: object) -> object:
-    return (
-        game_id(cast("GameIdSource", value))
-        if isinstance(value, (dict, DatRecord, IndexResult))
-        else value
-    )
+    if isinstance(value, (DatRecord, IndexResult, _RowMapping)):
+        return game_id(value)
+    return value
 
 
 def _soulcore_type_name(value: object) -> object:
-    return (
-        parser.strip_keywords(cast("str", value["Name"]))
-        if isinstance(value, (dict, DatRecord, IndexResult))
-        else value
-    )
+    if not isinstance(value, (DatRecord, IndexResult, _RowMapping)):
+        return value
+    name = _lookup(value, "Name")
+    if isinstance(name, str):
+        return parser.strip_keywords(name)
+    msg = f"Expected a text Name, got {type(name).__name__}"
+    raise TypeError(msg)
 
 
 def _base_item_id(row: object) -> str:
     try:
-        return game_id(cast("GameIdSource", row))
+        return game_id(row)
     except (KeyError, TypeError, AttributeError, ValueError):
         return ""
 
 
-def _excluded_base(item):
-    key, kind = game_id(item), game_id(item["ItemClass"])
+def _excluded_base(item: object) -> bool:
+    key, kind = game_id(item), game_id(_lookup(item, "ItemClass"))
     if kind.endswith("_OLD") or EXCLUSIONS.matches(key, kind):
         return True
-    if item.get("ModDomain") != constants.MOD_DOMAIN.ITEM:
+    if _lookup(item, "ModDomain") != constants.MOD_DOMAIN.ITEM:
         return False
 
     # Verisium equipment is crafted from a base. The last Grasping Mail is
     # a distinct base. Name prefixes and runeforged tags both miss variants.
     if "Verisium" in key:
         return key != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9"
-    return any(game_id(tag) == "demigods" for tag in item["TagsKeys"] if tag)
+    tags = _list(item, "TagsKeys")
+    return any(game_id(tag) == "demigods" for tag in tags if tag)
 
 
-def _visible_items(items, *, gems=False):
-    """Gem drafts follow the client class and variant rows, independently of base items."""
+def _visible_items(items: Iterable[Row], *, gems: bool = False) -> Iterator[Row]:
+    """Gem drafts follow the client class and variant rows, independently of base items.
+
+    Yields:
+        The visible item rows from the source table.
+    """
     for item in items:
-        name = item["Name"] or ""
+        name = _text(item, "Name")
         if "[DNT" in name or "[UNUSED" in name:
             continue
         if gems:
-            if game_id(item["ItemClass"]) in GEM_ITEM_CLASSES:
+            if game_id(_lookup(item, "ItemClass")) in GEM_ITEM_CLASSES:
                 yield item
         elif not _excluded_base(item):
             yield item
 
 
-def _quest_join_index(rr):
+def _quest_join_index(rr: RelationalReader | None) -> IndexMap | None:
     if rr is None:
         return None
     try:
@@ -118,17 +316,22 @@ def _quest_join_index(rr):
         return {}
 
 
-def exportable_items(rr, items, *, gems=False):
+def exportable_items(
+    rr: RelationalReader | None, items: Iterable[Row], *, gems: bool = False
+) -> Iterator[Row]:
     """Picker choices that can be rendered without inventing required data.
 
     The exporter and audit deliberately use :func:`_visible_items` so skipped
     rows cannot disappear from releases or completeness accounting.
+
+    Yields:
+        Items that have a usable name and pass the quest filter.
     """
     quests = None
     for item in _visible_items(items, gems=gems):
-        if not item["Name"]:
+        if not _text(item, "Name"):
             continue
-        if not gems and game_id(item["ItemClass"]) == "QuestItem":
+        if not gems and game_id(_lookup(item, "ItemClass")) == "QuestItem":
             if quests is None:
                 quests = _quest_join_index(rr)
             if quests is not None and item.rowid not in quests:
@@ -137,46 +340,68 @@ def exportable_items(rr, items, *, gems=False):
 
 
 def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
-    """Unique modifier rows referenced by exportable, non-gem base items."""
-    rows = {}
+    """Return unique modifier rows referenced by exportable, non-gem base items.
+
+    Returns:
+        The referenced modifier records ordered by row id.
+
+    Raises:
+        TypeError: If an implicit modifier is not a DAT record.
+    """
+    rows: dict[int, DatRecord] = {}
     for item in _visible_items(rr["BaseItemTypes.dat64"]):
-        if not item["Name"]:
+        if not _text(item, "Name"):
             continue
-        for mod in item["Implicit_Mods"]:
+        for mod in _list(item, "Implicit_Mods"):
             if not isinstance(mod, DatRecord):
                 msg = f"{game_id(item)}: unresolved implicit modifier"
-                raise ValueError(msg)
+                raise TypeError(msg)
             rows[mod.rowid] = mod
     return [rows[key] for key in sorted(rows)]
 
 
-def context_names(kind: str, data) -> set[str]:
-    """List the same labels for a CLI search or a live browser context."""
+def context_names(kind: str, data: DataContext) -> set[str]:
+    """List the same labels for a CLI search or a live browser context.
+
+    Returns:
+        The available labels for the requested context kind.
+    """
     if kind == "gems":
         return gem_names(data.rr)
 
     choices = item_choices(data.rr, data.language)
     # A generated suffix such as "(drop level 8)" can disguise an otherwise blank name.
     for row in choices.values():
-        checked_local_name(row["Name"])
+        _ = checked_local_name(_text(row, "Name"))
     return set(choices)
 
 
-def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
-    """Map each editor-facing choice to one base item, independent of wiki page names."""
-    groups = defaultdict(list)
-    for item in exportable_items(rr, rr["BaseItemTypes.dat64"]):
-        groups[item["Name"]].append(item)
+def item_choices(rr: RelationalReader, language: str) -> dict[str, Row]:
+    """Map each editor-facing choice to one base item, independent of wiki page names.
 
-    choices = {}
+    Returns:
+        Mapping from display labels to the selected base item rows.
+    """
+    groups: defaultdict[str, list[Row]] = defaultdict(list)
+    for item in exportable_items(rr, rr["BaseItemTypes.dat64"]):
+        name = _text(item, "Name")
+        if name:
+            groups[name].append(item)
+
+    choices: dict[str, Row] = {}
     for name, items in groups.items():
         if len(items) == 1:
             choices[name] = items[0]
             continue
-        kinds = Counter(game_id(item["ItemClass"]) for item in items)
-        levels = Counter(item["DropLevel"] for item in items)
+        kinds = Counter(game_id(_lookup(item, "ItemClass")) for item in items)
+        levels = Counter(
+            level for item in items if type(level := _lookup(item, "DropLevel")) is int
+        )
         for item in items:
-            key, kind, level = game_id(item), game_id(item["ItemClass"]), item["DropLevel"]
+            key, kind = game_id(item), game_id(_lookup(item, "ItemClass"))
+            level = _lookup(item, "DropLevel")
+            if type(level) is not int:
+                continue
             suffix = DRAFT_SUFFIXES.get(key)
             if language == "English" and key in RULES:
                 suffix = RULES[key].suffix
@@ -216,27 +441,29 @@ OPTIONAL_CURRENCY_SECTIONS = {
 
 
 class ItemsParser(ItemBuilder, SkillParserShared):
-    _IGNORE_DROP_LEVEL_CLASSES = IGNORE_DROP_LEVEL_CLASSES
+    _IGNORE_DROP_LEVEL_CLASSES: tuple[str, ...] = IGNORE_DROP_LEVEL_CLASSES
 
-    _strict_items = False
-    _description = _keywords = staticmethod(parser.process_keywords)
-    _rules = RULES
-    _in_skip_list = staticmethod(_excluded_base)
+    _strict_items: bool = False
+
+    _description: Callable[[str], str] = staticmethod(parser.process_keywords)
+    _keywords: Callable[[str], str] = staticmethod(parser.process_keywords)
+
+    _rules: Mapping[str, ItemRule] = RULES
+    _item_help: ItemHelp
+
+    @override
+    def _in_skip_list(self, item: Row) -> bool:
+        return _excluded_base(item)
 
     @staticmethod
     def _base_drop_level(row: object) -> int | None:
-        if isinstance(row, DatRecord):
-            level = row.get("DropLevel")
-        elif isinstance(row, IndexResult) and len(row) == 1:
-            level = row.only().get("DropLevel")
-        elif isinstance(row, Mapping):
-            level = row.get("DropLevel")
-        else:
-            return None
+        level = _lookup(row, "DropLevel")
         return level if type(level) is int and level > 0 else None
 
-    def _support_item_level(self, tier) -> int | None:
+    def _support_item_level(self, tier: object) -> int | None:
         """Read a support gem's unlock item level from the uncut-gem tier ladder."""
+        if not isinstance(tier, (int, float, str, bytes, bytearray)):
+            return None
         try:
             tier = int(tier)
         except (TypeError, ValueError):
@@ -247,8 +474,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             rows = self._index_for("UncutGemTiers.dat64", "Tier").get(tier, ())
         except (FileNotFoundError, KeyError):
             return None
-        for row in rows:
-            item_class = row["ItemClass"]
+        for row in _row_values(rows):
+            item_class = _lookup(row, "ItemClass")
             if item_class is None:
                 continue
             try:
@@ -256,7 +483,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                     continue
             except (KeyError, TypeError):
                 continue
-            base = row["BaseItemTypes"]
+            base = _lookup(row, "BaseItemTypes")
             if type(base) is int:
                 try:
                     base = self.rr["BaseItemTypes.dat64"][base]
@@ -266,13 +493,16 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 return level
         return None
 
-    def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_type):
-        name = gem_type["Name"]
-        infobox["name"] = gem_name(name or base_item_type["Name"])
+    @override
+    def _gem_effect(
+        self, infobox: dict[str, object], base_item_type: Row, skill_gem: Row, gem_type: DatRecord
+    ) -> bool:
+        name = _text(gem_type, "Name")
+        infobox["name"] = gem_name(name or _text(base_item_type, "Name"))
         if name:
             infobox["base_item_id"] = infobox.pop("metadata_id")
 
-        weights = item_fields.gem_weights(skill_gem)
+        weights = _gem_weights(skill_gem)
         total = sum(weights.values())
         scale = 100 / total if total else 1
         for attr, weight in weights.items():
@@ -280,55 +510,61 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 infobox[attr + "_percent"] = percent
 
         infobox["gem_tags"] = parser.strip_keywords(
-            ", ".join([gt["Name"] for gt in gem_type["GemTags"] if gt["Name"]])
+            ", ".join(
+                _text(gt, "Name") for gt in _records(gem_type, "GemTags") if _text(gt, "Name")
+            )
         )
 
-        infobox["gem_tier"] = skill_gem["CraftingLevel"]
+        infobox["gem_tier"] = _lookup(skill_gem, "CraftingLevel")
         infobox["gem_effect_id"] = game_id(gem_type)
 
-        ge = gem_type["GrantedEffect"]
+        ge = _dat_record(gem_type, "GrantedEffect")
 
         infobox["skill_id"] = game_id(ge)
-        additional = gem_type["AdditionalGrantedEffects"]
+        additional = _list(gem_type, "AdditionalGrantedEffects")
         if additional:
             infobox["additional_skill_ids"] = ", ".join(game_id(a) for a in additional)
 
-        if ge["IsSupport"]:
-            if (item_level := self._support_item_level(skill_gem["CraftingLevel"])) is not None:
+        if _lookup(ge, "IsSupport"):
+            if (
+                item_level := self._support_item_level(_lookup(skill_gem, "CraftingLevel"))
+            ) is not None:
                 infobox["support_item_level"] = item_level
-            support = self._index_for("SupportGems.dat64", "SkillGem").get(skill_gem.rowid)
-            if support:
-                support_gem = support.only()
+            support = self._index_for("SupportGems.dat64", "SkillGem").get(_rowid(skill_gem))
+            support_gem = _as_record(support)
+            if support_gem is not None:
                 infobox["support_gem_category"] = ", ".join(
-                    f["Text"] for f in support_gem["Family"]
+                    _text(f, "Text") for f in _records(support_gem, "Family")
                 )
-                if support_gem["FlavourText"]:
+                flavour = _record(support_gem, "FlavourText")
+                if flavour is not None:
                     infobox["flavour_text"] = parser.parse_and_handle_description_tags(
                         rr=self.rr,
-                        text=support_gem["FlavourText"]["Text"],
+                        text=_text(flavour, "Text"),
                     )
 
                 # Untiered supports can have an explicit unlock level, like lineage gems.
-                if support_gem["IsLineage"] or (
-                    not skill_gem["CraftingLevel"] and skill_gem["MinLevelReq"] > 1
+                if _lookup(support_gem, "IsLineage") or (
+                    not _lookup(skill_gem, "CraftingLevel")
+                    and _integer(skill_gem, "MinLevelReq") > 1
                 ):
-                    infobox["required_level"] = skill_gem["MinLevelReq"]
+                    infobox["required_level"] = _integer(skill_gem, "MinLevelReq")
                 else:
-                    infobox.pop("required_level", None)
-                    infobox.pop("drop_level", None)
+                    _ = infobox.pop("required_level", None)
+                    _ = infobox.pop("drop_level", None)
 
-            if gem_type["SupportText"]:
-                infobox["gem_description"] = parser.process_keywords(gem_type["SupportText"])
+            if support_text := _text(gem_type, "SupportText"):
+                infobox["gem_description"] = parser.process_keywords(support_text)
 
-        primary = {}
+        primary: dict[str, object] = {}
         evidence = SectionEvidence()
         with collect_partial_inputs() as missing:
             self._skill(
                 gra_eff=ge,
                 infobox=primary,
                 parsed_args=self._parsed_args,
-                msg_name=base_item_type["Name"],
-                skill_gem=skill_gem,
+                msg_name=_text(base_item_type, "Name"),
+                skill_gem=skill_gem if isinstance(skill_gem, DatRecord) else None,
                 gem_effect=gem_type,
                 evidence=evidence,
             )
@@ -341,37 +577,60 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
-    def _type_inherent_skill(self, infobox, base_item_type):
-        by_item = self._index_for("ItemInherentSkills.dat64", "BaseItemType")
-        skills = {}
-        for item in by_item.get(base_item_type.rowid, ()):
-            for skill in item["SkillsGranted"]:
-                effect = skill["GemEffects"][0]["GrantedEffect"]
-                skills[game_id(effect)] = effect
+    def _type_inherent_skill(
+        parser: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool:
+        _ = linked
+        if not isinstance(parser, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        by_item = parser._index_for("ItemInherentSkills.dat64", "BaseItemType")
+        skills: dict[str, RowLike | None] = {}
+        for item_row in _row_values(by_item.get(_rowid(item))):
+            for skill in _records(item_row, "SkillsGranted"):
+                effects = _records(skill, "GemEffects")
+                if not effects:
+                    continue
+                effect = _record(effects[0], "GrantedEffect")
+                if effect is not None:
+                    skills[game_id(effect)] = effect
 
-        class_id = game_id(base_item_type["ItemClass"])
-        if self._character_skills:
-            for mod in base_item_type["Implicit_Mods"]:
-                for row in self._character_skills.get(mod, ()):
+        class_id = game_id(_lookup(item, "ItemClass"))
+        if parser._character_skills:
+            for mod in _records(item, "Implicit_Mods"):
+                for row in _row_values(_index_get(parser._character_skills, mod)):
                     # Conditional off-hand grants don't apply to every item.
-                    if not row["Flag0"]:
-                        effect = row["SkillGem"]["GemEffects"][0]["GrantedEffect"]
-                        skills[game_id(effect)] = effect
+                    if not _lookup(row, "Flag0"):
+                        skill_gem = _record(row, "SkillGem")
+                        if skill_gem is None:
+                            continue
+                        effects = _records(skill_gem, "GemEffects")
+                        if not effects:
+                            continue
+                        effect = _record(effects[0], "GrantedEffect")
+                        if effect is not None:
+                            skills[game_id(effect)] = effect
         elif class_id == "Spear":
-            skills.setdefault("SpearThrowPlayer", None)
+            _ = skills.setdefault("SpearThrowPlayer", None)
 
         for number, (skill_id, effect) in enumerate(skills.items(), 1):
             prefix = f"inherent_skill{number}_"
-            infobox[prefix + "id"] = skill_id
+            fields[prefix + "id"] = skill_id
             if skill_id in INHERENT_SKILL_FIXED_LEVELS:
-                infobox[prefix + "min_level"] = 0
-                infobox[prefix + "max_level"] = 0
+                fields[prefix + "min_level"] = 0
+                fields[prefix + "max_level"] = 0
             elif class_id in INHERENT_SKILL_LEVEL_CLASSES:
-                levels = self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
-                maximum = max((row["Level"] for row in levels.get(effect, ())), default=0)
+                levels = parser._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect")
+                maximum = max(
+                    (_integer(row, "Level") for row in _row_values(_index_get(levels, effect))),
+                    default=0,
+                )
                 if maximum > 1:
                     # The wiki derives the minimum from the item's required level.
-                    infobox[prefix + "max_level"] = min(maximum, INHERENT_SKILL_MAX_LEVEL)
+                    fields[prefix + "max_level"] = min(maximum, INHERENT_SKILL_MAX_LEVEL)
         return True
 
     def _item_issue(self, reason: str) -> None:
@@ -379,86 +638,131 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             raise ValueError(reason)
         self.page_issues.append(reason)
 
-    def _type_level(self, infobox, base_item_type):
-        infobox["required_level"] = base_item_type["DropLevel"]
+    def _type_level(
+        parser: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool:
+        _ = parser, linked
+        fields["required_level"] = _lookup(item, "DropLevel")
         return True
 
-    _type_attribute_optional = poe2_component(
+    _type_attribute_optional: Callable[..., object] = poe2_component(
         "AttributeRequirements", *item_fields.ATTRIBUTES, missing="ignore"
     )
-    _type_attribute_strict = poe2_component(
+    _type_attribute_strict: Callable[..., object] = poe2_component(
         "AttributeRequirements", *item_fields.ATTRIBUTES, missing="warn"
     )
 
-    def _type_attribute(self, infobox, base_item_type):
-        if _base_item_id(base_item_type) in MISSING_ATTRIBUTE_REQUIREMENTS:
-            return self._type_attribute_optional(infobox, base_item_type)
-        return self._type_attribute_strict(infobox, base_item_type)
+    def _type_attribute(
+        parser: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool:
+        _ = linked
+        if not isinstance(parser, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        if _base_item_id(item) in MISSING_ATTRIBUTE_REQUIREMENTS:
+            _ = parser._type_attribute_optional(fields, item)
+            return True
+        _ = parser._type_attribute_strict(fields, item)
+        return True
 
-    def _apply_flask_buffs(self, infobox, base_item_type, flasks):
-        buffs = flasks["UtilityBuff"]
+    def _apply_flask_buffs(
+        parser: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool:
+        _ = item
+        if not isinstance(parser, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        flask_row = _as_record(linked)
+        if flask_row is None:
+            msg = f"Expected flask record, got {type(linked).__name__}"
+            raise TypeError(msg)
+        buffs = _records(flask_row, "UtilityBuff")
         if not buffs:
-            return
+            return True
 
-        parts = []
+        parts: list[str] = []
         for buff in buffs:
             # Each buff owns its values, even when two buffs use the same stat.
-            definition = buff["BuffDefinition"]
-            flags = definition["GrantedFlags"]
-            stats = [game_id(stat) for stat in (*definition["StatsKeys"], *flags)]
-            values = buff["StatValues"] + [1] * len(flags)
+            definition = _required_record(buff, "BuffDefinition")
+            flags = _list(definition, "GrantedFlags")
+            stats = [game_id(stat) for stat in (*_list(definition, "StatsKeys"), *flags)]
+            values = [*_stat_values(buff, "StatValues"), *([1] * len(flags))]
             if len(stats) != len(values):
                 msg = "Flask buff stats and values have different lengths"
                 raise ValueError(msg)
-            lines = self._get_stats(stats, values, translation_file="stat_descriptions.csd")
-            if text := parser.process_keywords(self._format_lines(lines)):
+            lines = parser._get_stats(stats, values, translation_file="stat_descriptions.csd")
+            if text := poe2_parser.process_keywords(parser._format_lines(lines)):
                 parts.append(text)
-        infobox["buff_stat_text"] = "<br>".join(parts)
+        fields["buff_stat_text"] = "<br>".join(parts)
+        return True
 
-    _type_spirit = poe2_component(
+    _type_spirit: Callable[..., object] = poe2_component(
         "ItemSpirit", Column("SpiritGranted", "spirit", when=present), missing="warn"
     )
 
-    _type_quest_item = poe2_component(
+    _type_quest_item: Callable[..., object] = poe2_component(
         "QuestItems",
-        Column("HelpText", "help_text", lambda v: parser.process_keywords(v["Text"]), when=bool),
+        Column("HelpText", "help_text", _keyword_text, when=bool),
         Column(
             "Description",
             "description",
-            lambda v: parser.process_keywords(v["Text"]),
+            _keyword_text,
             when=bool,
         ),
     )
 
-    _type_forgemark = poe2_component(
+    _type_forgemark: Callable[..., object] = poe2_component(
         "ConquerorsCurrencyTypes",
         Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
         Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
         missing="warn",
     )
 
-    def _currency_extra(self, infobox, base_item_type, currency):
+    def _currency_extra(
+        self: ItemBuilder,
+        infobox: dict[str, object],
+        base_item_type: Row,
+        currency: object,
+    ) -> bool:
+        if not isinstance(self, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        currency_row = _as_record(currency)
+        if currency_row is None:
+            msg = f"Expected currency record, got {type(currency).__name__}"
+            raise TypeError(msg)
         for key in ("description", "help_text"):
-            if infobox.get(key):
+            value = infobox.get(key)
+            if isinstance(value, str) and value:
                 infobox[key] = parser.process_keywords(
-                    parser.parse_and_handle_description_tags(rr=self.rr, text=infobox[key])
+                    parser.parse_and_handle_description_tags(rr=self.rr, text=value)
                 )
         # The client displays this separately from CurrencyItems.Directions.
         # Keep the wiki's choice of whether to include it in the tooltip.
-        if infobox.get("help_text") and (currency["StackSize"] or 0) > 1:
+        help_text = _text(infobox, "help_text")
+        if help_text and _number(currency_row, "StackSize") > 1:
             try:
                 strings = self._index_for("ClientStrings.dat64", "Id")
-                hint = strings.get("ItemDisplayStackDescription")
-                text = hint["Text"] if hint is not None else ""
+                hint = _as_record(strings.get("ItemDisplayStackDescription"))
+                text = _text(hint, "Text") if hint is not None else ""
             except (FileNotFoundError, KeyError, AttributeError, TypeError):
                 pass
             else:
                 if text:
-                    self._item_help = ItemHelp(expanded=infobox["help_text"] + " " + text)
-        action = currency["Action"]
+                    self._item_help = ItemHelp(expanded=help_text + " " + text)
+        action = _text(currency_row, "Action")
         if action and action.startswith("conquerors_reforge_"):
-            return self._type_forgemark(infobox, base_item_type)
-        if action in ("use_liquid_emotion", "use_liquid_emotion_then_fracture"):
+            return bool(self._type_forgemark(infobox, base_item_type))
+        if action in {"use_liquid_emotion", "use_liquid_emotion_then_fracture"}:
             try:
                 lines = self._liquid_emotion_outcomes(
                     base_item_type, fractured=action == "use_liquid_emotion_then_fracture"
@@ -466,15 +770,15 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             except (FileNotFoundError, KeyError, ValueError) as exc:
                 self._item_issue(f"Incomplete liquid emotion outcomes: {exc}")
             else:
-                intro = infobox.get("description")
+                intro = _text(infobox, "description")
                 infobox["description"] = (intro + "<br><br>" if intro else "") + "<br>".join(lines)
         return True
 
-    def _liquid_emotion_outcomes(self, item, *, fractured: bool) -> list[str]:
+    def _liquid_emotion_outcomes(self, item: Row, *, fractured: bool) -> list[str]:
         # Both ordinary and Time-Lost jewels have outcomes. Only the former
         # also have the amulet instilling component in BlightCraftingItems.
         index = self._index_for("LiquidEmotionOutcomes.dat64", "BaseItemType")
-        rows = index.get(item, ())
+        rows = _row_values(_index_get(index, item))
         if len(rows) != 1:
             msg = f"expected one LiquidEmotionOutcomes row, found {len(rows)}"
             raise ValueError(msg)
@@ -482,14 +786,18 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         strings = self._index_for("ClientStrings.dat64", "Id")
 
         def label(key: str) -> str:
-            text = strings[key]["Text"]
+            entry = _as_record(strings.get(key))
+            text = _text(entry, "Text") if entry is not None else ""
             if not text:
                 msg = f"empty client string {key}"
                 raise ValueError(msg)
             return text
 
-        choices = {
-            "LiquidEmotion" + attribute: (row[jewel + "Prefix"], row[jewel + "Suffix"])
+        choices: dict[str, tuple[RowLike | None, RowLike | None]] = {
+            "LiquidEmotion" + attribute: (
+                _as_record(_lookup(row, jewel + "Prefix")),
+                _as_record(_lookup(row, jewel + "Suffix")),
+            )
             for jewel, attribute in (
                 ("Ruby", "Str"),
                 ("Sapphire", "Int"),
@@ -502,7 +810,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         if all(pair == first for pair in choices.values()):
             choices = {"LiquidEmotionAllGems": first}
 
-        lines = []
+        lines: list[str] = []
         for jewel, pair in choices.items():
             heading = jewel
             for slot, mod in zip(("Prefix", "Suffix"), pair, strict=True):
@@ -515,8 +823,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 if not text:
                     msg = f"no text for {game_id(mod)}"
                     raise ValueError(msg)
-                radius = mod["RadiusJewelType"]
-                if radius in (1, 2):
+                radius = _integer(mod, "RadiusJewelType")
+                if radius in {1, 2}:
                     wrapper = label(
                         "ModStatJewelAddToSmall" if radius == 1 else "ModStatJewelAddToNotable"
                     )
@@ -524,7 +832,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                         msg = "missing radius stat placeholder"
                         raise ValueError(msg)
                     text = wrapper.replace("{0}", text)
-                elif radius != 3:
+                elif radius != _JEWEL_RADIUS_NORMAL:
                     msg = f"unknown jewel radius type {radius}"
                     raise ValueError(msg)
                 # The wiki lists the roll text in plain language. Several
@@ -542,89 +850,124 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             raise ValueError(msg)
         return lines
 
-    _type_currency = poe2_component(
+    _type_currency: Callable[..., object] = poe2_component(
         "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="warn"
     )
 
     # Some classes contain both Stack components and unrelated items. Keep
     # any explicit CurrencyItems row, but do not require one for a definition
     # with a known alternative component and no Stack.
-    _optional_currency = poe2_component(
+    _optional_currency: Callable[..., object] = poe2_component(
         "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="ignore"
     )
 
-    def _currency_row_exists(self, base_item_type):
+    def _currency_row_exists(self, base_item_type: Row) -> bool:
         try:
             return bool(
-                self._index_for("CurrencyItems.dat64", "BaseItemType").get(base_item_type.rowid)
+                self._index_for("CurrencyItems.dat64", "BaseItemType").get(_rowid(base_item_type))
             )
         except (FileNotFoundError, KeyError):
             return False
 
-    def _type_omen_currency(self, infobox, base_item_type):
-        if _base_item_id(
-            base_item_type
-        ) in OPTIONAL_OMEN_CURRENCY and not self._currency_row_exists(base_item_type):
-            return self._optional_currency(infobox, base_item_type)
-        return self._type_currency(infobox, base_item_type)
+    def _type_omen_currency(
+        parser: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool:
+        _ = linked
+        if not isinstance(parser, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        if _base_item_id(item) in OPTIONAL_OMEN_CURRENCY and not parser._currency_row_exists(item):
+            return bool(parser._optional_currency(fields, item))
+        return bool(parser._type_currency(fields, item))
 
-    _type_tiered_currency = poe2_component(
+    _type_tiered_currency: Callable[..., object] = poe2_component(
         "TieredCurrency",
         Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
         missing="ignore",
     )
 
-    def _type_map_extra(self, infobox, base_item_type, waystone):
-        try:
-            number = waystone["Tier"]
-            tier = (
-                self._index_for("MapTiers.dat64", "Tier").get(number)
-                if type(number) is int
-                else None
-            )
-            level = tier.only()["Level"] if tier else None
-        except (KeyError, FileNotFoundError):
-            level = None
+    def _type_map_extra(
+        self: ItemBuilder,
+        infobox: dict[str, object],
+        _base_item_type: Row,
+        waystone: object,
+    ) -> bool:
+        if not isinstance(self, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        waystone_row = _as_record(waystone)
+        if waystone_row is None:
+            msg = f"Expected waystone record, got {type(waystone).__name__}"
+            raise TypeError(msg)
+        number = _lookup(waystone_row, "Tier")
+        tier_raw = (
+            _index_get(self._index_for("MapTiers.dat64", "Tier"), number)
+            if type(number) is int
+            else None
+        )
+        tier = _as_record(tier_raw)
+        level = _lookup(tier, "Level") if tier is not None else None
         if type(level) is int and level >= 0:
             infobox["map_area_level"] = level
         elif self.page_issues is not None:
             self.page_issues.append("Missing or ambiguous map area level")
         return True
 
-    _type_map = poe2_component(
+    _type_map: Callable[..., object] = poe2_component(
         "Maps", Column("Tier", "map_tier"), extra=_type_map_extra, missing="warn"
     )
 
-    def _type_essence_extra(self, infobox, base_item_type, essence):
-        lines = []
-        if intro := infobox.get("description"):
+    def _type_essence_extra(
+        self: ItemBuilder,
+        infobox: dict[str, object],
+        _base_item_type: Row,
+        essence: object,
+    ) -> bool:
+        if not isinstance(self, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        essence_row = _as_record(essence)
+        if essence_row is None:
+            msg = f"Expected essence record, got {type(essence).__name__}"
+            raise TypeError(msg)
+        lines: list[str] = []
+        intro = _text(infobox, "description")
+        if intro:
             lines.append(intro)
-        for mod in self._index_for("EssenceMods.dat64", "Essence").get(essence, ()):
-            target_row = mod["TargetItemCategory"]
-            if isinstance(target_row, int):
+        essence_index = self._index_for("EssenceMods.dat64", "Essence")
+        for mod in _row_values(_index_get(essence_index, essence_row)):
+            raw_target = _lookup(mod, "TargetItemCategory")
+            target_row = _as_record(raw_target)
+            if type(raw_target) is int:
                 try:
-                    target_row = self.rr["EssenceTargetItemCategories.dat64"][target_row]
+                    target_row = _as_record(
+                        self.rr["EssenceTargetItemCategories.dat64"][raw_target]
+                    )
                 except (KeyError, FileNotFoundError):
                     target_row = None
-            target = parser.process_keywords(target_row["Text"]) if target_row else ""
-            desc = mod["Text"]
+            target = parser.process_keywords(_text(target_row, "Text")) if target_row else ""
+            desc = _text(mod, "Text")
 
             # Extract from Mod or DisplayMod if no explicit text
             if not desc:
                 for mod_key in ("Mod", "DisplayMod"):
-                    if mod[mod_key]:
-                        effect = mod[mod_key]
+                    effect = _as_record(_lookup(mod, mod_key))
+                    if effect is not None:
                         ids, values = self._read_mod_stats(effect)
-                        kind = effect.get("ModType")
-                        if kind:
+                        kind = _record(effect, "ModType")
+                        stat_values: list[int | StatValues] = [*values]
+                        if kind is not None:
                             linked = [
                                 game_id(stat)
                                 for _, _, stat, _ in mod_slots(effect, linked_only=True)
                                 if stat is not None
                             ]
-                            if linked == [game_id(s) for s in kind.get("Stat", ())]:
-                                _item_conditions(ids, values)
-                        stats = self._get_stats(ids, values, mod=effect)
+                            if linked == [game_id(s) for s in _list(kind, "Stat")]:
+                                _item_conditions(ids, stat_values)
+                        stats = self._get_stats(ids, stat_values, mod=effect)
                         desc = "<br>".join(stats)
                         break
 
@@ -636,30 +979,30 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             infobox["description"] = "<br>".join(lines)
         return True
 
-    _type_essence = poe2_component(
+    _type_essence: Callable[..., object] = poe2_component(
         "Essences",
         Column("MonsterMod", "essence_monster_modifier_ids", game_id, when=bool),
         extra=_type_essence_extra,
         missing="ignore",
     )
 
-    _type_liquid_emotion = poe2_component(
+    _type_liquid_emotion: Callable[..., object] = poe2_component(
         "BlightCraftingItems",
         Column("Tier", "liquid_emotion_tier"),
         Column("EnchantedMod", "liquid_emotion_mod", game_id, when=bool),
         missing="ignore",
     )
 
-    _type_abyss_bones = poe2_component(
+    _type_abyss_bones: Callable[..., object] = poe2_component(
         "AbyssBenchTicketTypes",
         Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
         Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
         missing="ignore",
     )
 
-    def _augment_lines(self, links, amounts):
-        ids = [game_id(stat) for stat in links]
-        values = list(amounts)
+    def _augment_lines(self, links: Sequence[RowLike], amounts: Iterable[object]) -> list[str]:
+        ids = [str(game_id(stat)) for stat in links]
+        values = _stat_values_from(amounts)
         if len(ids) != len(values) or len(set(ids)) != len(ids):
             self._item_issue("Augment stat IDs and values have different lengths or duplicate IDs")
             return []
@@ -689,7 +1032,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             self.lang == "English"
             and ids == ["companions_gain_onslaught_when_you_parry"]
             and values == [1]
-            and links[0].get("IsPublic") is False
+            and _lookup(links[0], "IsPublic") is False
             and not dictionary.describes(ids[0])
             and not dictionary.suppresses(ids[0])
         ):
@@ -697,49 +1040,68 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         _item_conditions(ids, values)
         return self._get_stats(ids, values, translation_file="stat_descriptions.csd")
 
-    def _type_soulcore_extra(self, infobox, base_item_type, soulcore):
+    def _type_soulcore_extra(
+        self: ItemBuilder,
+        infobox: dict[str, object],
+        base_item_type: Row,
+        soulcore: object,
+    ) -> bool:
+        if not isinstance(self, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        soulcore_row = _as_record(soulcore)
+        if soulcore_row is None:
+            msg = f"Expected soulcore record, got {type(soulcore).__name__}"
+            raise TypeError(msg)
         # Ancient Augments carry their directions on SoulCores itself. They
         # have a limit and dedicated effects, but no currency stack record.
-        limit = soulcore["Limit"]
-        directions = soulcore.get("Description")
+        limit = _lookup(soulcore_row, "Limit")
+        directions = _record(soulcore_row, "Description")
         ancient = bool(limit and game_id(limit) == "AncientAugment")
         if ancient:
             if self._currency_row_exists(base_item_type):
-                self._type_currency(infobox, base_item_type)
+                _ = self._type_currency(infobox, base_item_type)
             else:
-                self._optional_currency(infobox, base_item_type)
-            if directions and directions["Text"]:
-                self._item_help = ItemHelp(inherited=infobox.get("help_text", ""))
-                infobox["help_text"] = parser.process_keywords(directions["Text"])
+                _ = self._optional_currency(infobox, base_item_type)
+            direction_text = _text(directions, "Text")
+            if directions is not None and direction_text:
+                self._item_help = ItemHelp(inherited=_text(infobox, "help_text"))
+                infobox["help_text"] = parser.process_keywords(direction_text)
         elif _base_item_id(
             base_item_type
         ) in OPTIONAL_SOULCORE_CURRENCY and not self._currency_row_exists(base_item_type):
-            self._optional_currency(infobox, base_item_type)
+            _ = self._optional_currency(infobox, base_item_type)
         else:
-            self._type_currency(infobox, base_item_type)
+            _ = self._type_currency(infobox, base_item_type)
         # Some have extra desc that is not in game
-        if infobox.get("description"):
-            infobox.pop("description")
+        if _text(infobox, "description"):
+            _ = infobox.pop("description")
 
         # Group translated lines by destination, keeping client order within each group.
-        ordinary, bonded = [], []
-        targets = self._index_for("SoulCoreStats.dat64", "SoulCore")[soulcore]
+        ordinary: list[str] = []
+        bonded: list[str] = []
+        index = self._index_for("SoulCoreStats.dat64", "SoulCore")
+        raw_targets = _index_get(index, soulcore_row)
+        targets = _row_values(raw_targets)
         for row in targets:
-            category = row["StatCategory"]
-            target = category["Display"] or category["TargetItemClasses"][0]["Name"]
+            category = _required_record(row, "StatCategory")
+            classes = _records(category, "TargetItemClasses")
+            target = _text(category, "Display") or (_text(classes[0], "Name") if classes else "")
             for field, lines in (("Stats", ordinary), ("BondedStats", bonded)):
-                if not row[field]:
+                entries = _records(row, field)
+                if not entries:
                     continue
-                text = self._augment_lines(row[field], row[field + "Values"])
+                text = self._augment_lines(entries, _list(row, field + "Values"))
                 if text:
                     lines.append(f"{target}: {'<br>'.join(text)}")
 
         if self.lang == "English" and len(targets) == 1 and not directions:
-            classes = targets[0]["StatCategory"].get("TargetItemClasses")
-            help_text = infobox.get("help_text", "")
-            if classes and len(classes) == 1 and "in a Weapon or Armour " in help_text:
+            classes = _required_record(targets[0], "StatCategory")
+            class_rows = _records(classes, "TargetItemClasses")
+            help_text = _text(infobox, "help_text")
+            if len(class_rows) == 1 and "in a Weapon or Armour " in help_text:
                 # The editor may have named the sole permitted equipment class.
-                name = _base_item_id(classes[0])
+                name = _base_item_id(class_rows[0])
                 if name:
                     lower = name.casefold()
                     phrase = (
@@ -758,15 +1120,13 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             infobox["augment_stat_text_bonded"] = parser.process_keywords("<br>".join(bonded))
         return True
 
-    _type_soulcore = poe2_component(
+    _type_soulcore: Callable[..., object] = poe2_component(
         "SoulCores",
         Column("RequiredLevel", "required_level", when=positive),
         Column(
             "Limit",
             "augment_limit",
-            lambda v: (
-                parser.process_keywords(v["Text"].format(v["Limit"])) if v["Text"] else v["Limit"]
-            ),
+            _augment_limit,
             when=bool,
         ),
         Column("Type", "augment_type_id", _soulcore_type_id, when=bool),
@@ -774,10 +1134,19 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         extra=_type_soulcore_extra,
     )
 
-    def _type_uncutgem(self, infobox, base_item_type):
-        class_id = game_id(base_item_type["ItemClass"])
+    def _type_uncutgem(
+        parser: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool:
+        _ = linked
+        if not isinstance(parser, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        class_id = game_id(_lookup(item, "ItemClass"))
         if class_id == "UncutSkillGemStackable":
-            if "Quest" in game_id(base_item_type):
+            if "Quest" in game_id(item):
                 desc_text = "SkillGemBlueTextNoLevel"
             else:
                 desc_text = "SkillGemBlueText"
@@ -792,14 +1161,13 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             msg = f"Unknown uncut gem class: {class_id}"
             raise ValueError(msg)
 
-        infobox["help_text"] = self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"]
-        infobox["description"] = (
-            self.rr["ClientStrings.dat64"].index["Id"][desc_text]["Text"].replace("{0}", "#")
-        )
+        client_strings = parser.rr["ClientStrings.dat64"].index["Id"]
+        fields["help_text"] = _text(client_strings[help_text], "Text")
+        fields["description"] = _text(client_strings[desc_text], "Text").replace("{0}", "#")
 
         return True
 
-    _cls_map = {
+    _cls_map: Mapping[str, Sequence[Callable[..., object]]] = {
         **equipment(
             poe2_component,
             armour_class="Focus",
@@ -810,13 +1178,13 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 Column(
                     "IncreasedMovementSpeed",
                     "movement_speed",
-                    lambda v: f"{v / 100:n}",
-                    when=lambda v: v != 0,
+                    _format_speed,
+                    when=_nonzero,
                 ),
             ),
             damage=(
                 *item_fields.WEAPON,
-                Column("ReloadTime", "reload_time", lambda v: f"{v / 1000:n}", when=positive),
+                Column("ReloadTime", "reload_time", _format_time, when=positive),
             ),
             level=_type_level,
             attributes=_type_attribute,
@@ -846,14 +1214,17 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "QuestItem": (_type_quest_item,),
     }
 
-    def _quest_variant(self, item) -> bool:
-        kind = game_id(item["ItemClass"])
+    def _quest_variant(self, item: Row) -> bool:
+        kind = game_id(_lookup(item, "ItemClass"))
         if kind == "QuestItem":
             return True
         if kind != "StackableCurrency":
             return False
+        inherited = _lookup(item, "InheritsFrom")
+        if not isinstance(inherited, str):
+            return False
         try:
-            base = self._definition(item["InheritsFrom"], inherited=True)
+            base = self._definition(inherited, inherited=True)
             definition = self._definition(game_id(item), inherited=False)
         except (KeyError, TypeError, AttributeError, ValueError):
             return False
@@ -863,54 +1234,57 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             definition.merge(base)
         return definition is not None and "Quest" in definition
 
-    def _quest_pair(self, reader, name):
+    def _quest_pair(self, reader: RelationalReader, name: str) -> bool:
         # Breachstone and Raven's Reflection establish the wiki convention for
         # quest versions of currency. Require a real quest and a single twin.
         pair = self._items_named(reader, name)
-        if len(pair) != 2:
+        if len(pair) != _QUEST_TWIN_COUNT:
             return False
         quests = [item for item in pair if self._quest_variant(item)]
         if len(quests) != 1:
             return False
         quest = quests[0]
         other = pair[1] if pair[0] is quest else pair[0]
-        if game_id(other["ItemClass"]) not in {
+        if game_id(_lookup(other, "ItemClass")) not in {
             "Breachstone",
             "PinnacleKeyStackable",
             "MapFragment",
             "StackableCurrency",
         }:
             return False
-        art, twin = quest.get("ItemVisualIdentity"), other.get("ItemVisualIdentity")
+        art, twin = _record(quest, "ItemVisualIdentity"), _record(other, "ItemVisualIdentity")
         if not art or not twin or game_id(art) != game_id(twin):
             return False
         try:
-            links = self._index_for("QuestItems.dat64", "BaseItemType").get(quest.rowid)
+            links = self._index_for("QuestItems.dat64", "BaseItemType").get(_rowid(quest))
         except (FileNotFoundError, KeyError):
             return False
-        if not links:
+        link_rows = _row_values(links)
+        if len(link_rows) != 1:
             return False
-        if not isinstance(links, DatRecord):
-            if len(links) != 1:
-                return False
-            links = links[0]
-        return bool(links.get("TriggeredQuestFlag"))
+        return bool(_lookup(link_rows[0], "TriggeredQuestFlag"))
 
-    def _disambiguate(self, kind, fields, item, reader):
+    @override
+    def _disambiguate(
+        self, kind: str, fields: dict[str, object], item: Row, reader: RelationalReader
+    ) -> str | None:
+        name = _text(item, "Name")
         if kind in {"MapFragment", "DivinationCard", "MiscMapItem"}:
-            return item["Name"]
+            return name
         if kind == "QuestItem":
             path = game_id(item).removeprefix("Metadata/Items/QuestItems/Gallows/")
             if part := re.fullmatch(r"Act4/MapFragment([1-4])", path):
-                return f"{item['Name']} ({part[1]} of 4)"
-        if self._quest_pair(reader, item["Name"]):
-            return item["Name"] + (" (quest item)" if self._quest_variant(item) else "")
+                return f"{name} ({part[1]} of 4)"
+        if self._quest_pair(reader, name):
+            return name + (" (quest item)" if self._quest_variant(item) else "")
         return None
 
+    @override
     def _flavour_text(self, text: str) -> str:
         return parser.parse_and_handle_description_tags(rr=self.rr, text=text)
 
-    def _process_base_item_type(self, item, fields):
+    @override
+    def _process_base_item_type(self, item: Row, fields: dict[str, object]) -> ITFile | None:
         definition = super()._process_base_item_type(item, fields)
         if fields.get("class_id") == "AtlasCurrency":
             fields["class_id"] = "MapFragment"
@@ -923,7 +1297,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         # Ordinary belts receive their default charm-slot implicit outside
         # BaseItemTypes, so it is absent from Implicit_Mods. Special belts
         # carry BeltImplicitCharmSlots1 explicitly; do not duplicate it.
-        implicit_mods = item[self.schema.implicits]
+        implicit_mods = _records(item, self.schema.implicits)
         if fields["class_id"] == "Belt" and not any(
             game_id(mod).startswith("BeltImplicitCharmSlots") for mod in implicit_mods
         ):
@@ -935,14 +1309,15 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         return definition
 
     @cached_property
-    def _choices(self):
+    def _choices(self) -> dict[str, Row]:
         return item_choices(self.rr, self.lang)
 
     @cached_property
-    def _draft_names(self):
+    def _draft_names(self) -> Mapping[str, str]:
         return {game_id(row): label for label, row in self._choices.items()}
 
-    def by_name(self, parsed_args):
+    @override
+    def by_name(self, parsed_args: BuilderOptions) -> ExporterResult:
         choices = self._choices
         names = exact_names(
             parsed_args.name,
@@ -951,16 +1326,20 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         )
         return self.export(parsed_args, [choices[name] for name in names])
 
-    _gem_classes = GEM_ITEM_CLASSES
-    _compact_gem = staticmethod(compact_gem)
+    _gem_classes: Collection[str] = GEM_ITEM_CLASSES
+    _compact_gem: Callable[[dict[str, object]], dict[str, object]] | None = staticmethod(
+        compact_gem
+    )
 
-    def _visible(self, items, options):
+    @override
+    def _visible(self, items: Sequence[Row], options: BuilderOptions) -> Sequence[Row]:
         if options.item_scope == "gems":
-            return _visible_items(items, gems=True)
-        return _visible_items(items)
+            return list(_visible_items(items, gems=True))
+        return list(_visible_items(items))
 
-    def _components(self, kind, definition):
-        components = self._cls_map.get(kind, ())
+    @override
+    def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:
+        components: Sequence[Callable[..., object]] = self._cls_map.get(kind, ())
         if kind == "Omen":
             components = tuple(
                 type(self)._type_omen_currency if fn is type(self)._type_currency else fn
@@ -978,22 +1357,26 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 type(self)._optional_currency if fn is type(self)._type_currency else fn
                 for fn in components
             )
-        if getattr(self.specification, "poe2_patch", None) and kind in (
+        if getattr(self.specification, "poe2_patch", None) and kind in {
             "Sceptre",
             "Wand",
             "Staff",
-        ):
+        }:
             components = (*components, type(self)._type_attribute)
         return components
 
-    def _get_icon_process(self, fields, base_item_type):
-        comp = base_item_type[self.schema.visual]["Composition"]
+    @override
+    def _get_icon_process(
+        self, fields: dict[str, object], base_item_type: Row, /
+    ) -> Callable[[Image], Image] | None:
+        visual = _required_record(base_item_type, self.schema.visual)
+        comp = _lookup(visual, "Composition")
 
-        def process(img: Image):
+        def process(img: Image) -> Image:
             if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
                 img = flask_icon(img, 105, 212)
             return resize_icon(img, 420)
 
         return process
 
-    _shade_sigil = _shade_map_sigil
+    _shade_sigil: Callable[..., Image] = _shade_map_sigil

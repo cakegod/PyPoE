@@ -11,13 +11,13 @@ from PyPoE.game.schemas import load, load_for_poe2_patch
 @pytest.mark.slow
 @pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3"])
 @pytest.mark.parametrize("x64", [False, True])
-def test_every_physical_column_in_all_reader_modes(build, x64):
+def test_every_physical_column_in_all_reader_modes(build: str | None, x64: bool) -> None:
     schema = load() if build == "poe1" else load_for_poe2_patch(build)
     word = "Q" if x64 else "I"
     foreign = "Q8x" if x64 else "I4x"
     null = int.from_bytes(b"\xfe" * (8 if x64 else 4), "little")
     # Three rows per layout vary integer markers, zero and nonzero data.
-    samples = {
+    samples: dict[str, tuple[str, tuple[int | float, ...]]] = {
         "bool": ("?", (True, False)),
         "short": ("h", (-32768, 32767)),
         "int": ("i", (-16843010, -10, 42)),
@@ -30,7 +30,7 @@ def test_every_physical_column_in_all_reader_modes(build, x64):
         "ref|generic": (word, (null, 2, 0)),
     }
 
-    def encode(kind, i, payload):
+    def encode(kind: str, i: int, payload: bytearray) -> tuple[bytes, object]:
         if kind.startswith("ref|list|"):
             element = kind.removeprefix("ref|list|")
             items = [encode(element, i + j, payload) for j in range(3)]
@@ -51,7 +51,7 @@ def test_every_physical_column_in_all_reader_modes(build, x64):
         if not layout.fields:
             continue
         payload = bytearray(DAT_FILE_MAGIC_NUMBER)
-        rows = [
+        rows: list[list[tuple[bytes, object]]] = [
             [encode(field.type, i + j, payload) for j, field in enumerate(layout.fields.values())]
             for i in range(3)
         ]

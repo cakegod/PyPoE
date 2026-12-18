@@ -7,7 +7,7 @@ See also: https://code.google.com/p/smhasher/wiki/MurmurHash
 from struct import iter_unpack
 
 
-def murmur2_64a(data, seed=0x1337B33F):
+def murmur2_64a(data: bytes | bytearray | memoryview, seed: int = 0x1337B33F) -> int:
     """Hash little-endian 64-bit words and one optional partial word."""
     m = 0xC6A4A7935BD1E995
     mask = 0xFFFFFFFFFFFFFFFF

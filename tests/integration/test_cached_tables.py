@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from PyPoE.cli.frontend import main_cli
+from PyPoE.game.constants import poe1, poe2
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.manifest import download_needed
@@ -61,9 +62,13 @@ def test_all_modifier_codes_have_names(
 ) -> None:
     table = read_table("Mods.dat")
     for column in ("Domain", "GenerationType"):
-        field = game_specification["Mods.dat"].fields[column]
-        enum = getattr(game_specification.constants, field.enum)
-        codes = {mod[column] for mod in table}
+        constants = poe2 if game_specification.sequel == 2 else poe1
+        enum = constants.MOD_DOMAIN if column == "Domain" else constants.MOD_GENERATION_TYPE
+        codes: set[int] = set()
+        for mod in table:
+            value = mod[column]
+            assert isinstance(value, int)
+            codes.add(value)
         assert codes <= {member.value for member in enum}, f"Mods.dat.{column}"
 
 

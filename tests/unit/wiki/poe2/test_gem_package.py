@@ -43,7 +43,7 @@ def test_selects_distinct_gem_ids_and_named_variants() -> None:
     }
     rr = _reader([first, second], variant_index)
     with pytest.raises(ValueError, match=r"Ambiguous gem name.*Metadata/Gem1, Metadata/Gem2"):
-        select_gem(rr, "gem", None)
+        _ = select_gem(rr, "gem", None)
     assert gem_names(rr) == {"Gem (Gem 1)", "Gem (Gem 2)", "Named Variant"}
     assert select_gem(rr, "gem (Gem 1)", None) == (first, True)
     assert select_gem(rr, "Metadata/Gem2", None) == (second, True)
@@ -51,13 +51,13 @@ def test_selects_distinct_gem_ids_and_named_variants() -> None:
     assert select_gem(rr, "named variant", None) == (first, False)
     assert select_gem(rr, "Gem", "VariantPlayer") == (first, True)
     with pytest.raises(ValueError, match="No matching"):
-        select_gem(rr, "Named Variant", "BasePlayer")
+        _ = select_gem(rr, "Named Variant", "BasePlayer")
 
     match["Name"] = "Named Variant "
     assert "Named Variant" in gem_names(rr)
     match["Name"] = "Named Variant\r\n"
     with pytest.raises(ValueError, match="unsafe characters"):
-        gem_names(rr)
+        _ = gem_names(rr)
 
 
 def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -113,7 +113,7 @@ def test_uncut_gem_rejects_unknown_class_with_clear_error() -> None:
     source = object.__new__(ItemsParser)
     item = {"Id": "Metadata/Gem", "ItemClass": {"Id": "Other"}}
     with pytest.raises(ValueError, match="Unknown uncut gem class: Other"):
-        source._type_uncutgem({}, item)
+        _ = source._type_uncutgem({}, item)
 
 
 def test_gem_item_condition_renders_compact_wikitext() -> None:
@@ -163,7 +163,7 @@ def test_only_uncut_gems_can_have_no_skill_row() -> None:
 
     item[1] = {"Id": "Support Skill Gem"}
     with pytest.raises(ValueError, match="No SkillGems row"):
-        gem_source(reader, item)
+        _ = gem_source(reader, item)
 
 
 def test_unbound_monster_has_a_readable_name_and_both_lookup_forms() -> None:

@@ -14,22 +14,24 @@ from PyPoE.table_export.plan import LoadedTable, TableRequest
 @pytest.mark.parametrize("by_name", [False, True])
 @pytest.mark.parametrize("ascii_only", [False, True])
 @pytest.mark.parametrize("compact", [False, True])
-def test_json_matches_standard_encoder_across_batches(by_name, ascii_only, compact):
+def test_json_matches_standard_encoder_across_batches(
+    by_name: bool, ascii_only: bool, compact: bool
+) -> None:
     field = Field("ref|string", name="Name")
     alias = Alias("Title", "Name")
     layout = TableSpec([field], [alias])
     output = StringIO()
-    tables = []
-    expected = []
+    tables: list[LoadedTable] = []
+    expected: list[dict[str, object]] = []
     for size in (0, 1, _BATCH_ROWS, _BATCH_ROWS + 1):
         name = f"Rows{size}.dat"
         reader = Table(name, specification=Specification(2, {name: layout}))
-        rows = []
+        rows: list[object] = []
         for i in range(size):
             text = f'"波" \\ {i}\nÅ'
             row = DatRecord(reader, i)
             row.append(text)
-            reader.table_data.append(row)
+            _ = reader.table_data.append(row)
             rows.append({"Name": text} if by_name else [text])
         tables.append(LoadedTable(TableRequest(name, name), reader))
         header = {"name": "Name", "rowid": 0, **field.as_dict()}

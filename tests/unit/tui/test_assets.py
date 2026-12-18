@@ -1,9 +1,12 @@
 """Exercise live asset navigation with a simulated account and local PNGs only."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 import shutil
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pytest
@@ -14,11 +17,15 @@ from PyPoE.wiki.api import API_URL, WikiAPI
 
 from . import action_label, highlighted, pick_setting, rendered_color, toggle_setting
 
+if TYPE_CHECKING:
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.tui.shell import Shell
+
 pytest.importorskip("textual")
 
 
 @pytest.fixture
-def editor(tmp_path, monkeypatch):
+def editor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Shell, Mock]:
     from PyPoE.tui.session import ReaderLogin, Session, Source
     from PyPoE.tui.shell import Shell
 
@@ -34,11 +41,11 @@ def editor(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def folder(tmp_path):
+def folder(tmp_path: Path) -> Path:
     output = tmp_path / "art"
     images = output / "images"
     images.mkdir(parents=True)
-    rows = []
+    rows: list[dict[str, object]] = []
     for name, state in [("Key.png", "missing"), ("Orb.png", "missing"), ("Gem.png", "different")]:
         path = images / name
         Image.new("RGBA", (10, 8), {"Orb.png": "blue", "Gem.png": "red"}.get(name, "green")).save(
@@ -55,7 +62,7 @@ def folder(tmp_path):
                 "sha1": hashlib.sha1(path.read_bytes(), usedforsecurity=False).hexdigest(),
             }
         )
-    (output / "plan.json").write_text(
+    _ = (output / "plan.json").write_text(
         json.dumps(
             {
                 "format": 1,
@@ -70,11 +77,11 @@ def folder(tmp_path):
     return output
 
 
-def make_comparison(folder, output):
+def make_comparison(folder: Path, output: Path) -> None:
     from . import review_metadata
 
     output.mkdir(parents=True)
-    shutil.copytree(folder, output / "artwork")
+    _ = shutil.copytree(folder, output / "artwork")
     plan = (output / "artwork" / "plan.json").read_bytes()
     rows = json.loads(plan)["files"]
     changes = [
@@ -100,18 +107,20 @@ def make_comparison(folder, output):
         "completed": True,
         "artwork": {"plan_sha256": hashlib.sha256(plan).hexdigest()},
     }
-    (output / "report.json").write_text(json.dumps(metadata))
+    _ = (output / "report.json").write_text(json.dumps(metadata))
     (output / "todos.jsonl").touch()
-    (output / "plan.jsonl").write_text("".join(json.dumps(change) + "\n" for change in changes))
+    _ = (output / "plan.jsonl").write_text("".join(json.dumps(change) + "\n" for change in changes))
 
 
-def simulate(app, folder):
+def simulate(
+    app: Shell, folder: Path
+) -> list[tuple[tuple[str, ...], list[str] | list[dict[str, object]]]]:
     from PyPoE.tui.runner import Result
     from PyPoE.wiki.release.approval import read_approval
 
-    calls = []
+    calls: list[tuple[tuple[str, ...], list[str] | list[dict[str, object]]]] = []
 
-    async def command(argv, *, durable):
+    async def command(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         assert durable
         assert argv[1] != "publish" or "--no-input" in argv
         output = app.session.reports / DEFAULT_BUILD.value / argv[argv.index("--run-id") + 1]
@@ -120,7 +129,7 @@ def simulate(app, folder):
             assert "--login-reader" in argv
             assert "--check-existing" in argv
             assert "--create" not in argv
-            drafts = (
+            drafts: list[dict[str, object]] = (
                 [
                     json.loads(line)
                     for line in Path(argv[argv.index("--draft") + 1]).read_text().splitlines()
@@ -137,7 +146,7 @@ def simulate(app, folder):
             calls.append((argv, list(files)))
             assert len(files) == int(argv[argv.index("--limit") + 1])
             output.mkdir()
-            (output / "report.json").write_text(
+            _ = (output / "report.json").write_text(
                 json.dumps(
                     {
                         "site": API_URL,
@@ -155,7 +164,7 @@ def simulate(app, folder):
             (output / "todos.jsonl").touch()
             (output / "plan.jsonl").touch()
             first = next(iter(files))
-            (output / "coverage.jsonl").write_text(
+            _ = (output / "coverage.jsonl").write_text(
                 json.dumps(
                     {
                         "title": first,
@@ -173,7 +182,7 @@ def simulate(app, folder):
     return calls
 
 
-def live_screen(app, folder):
+def live_screen(app: Shell, folder: Path) -> ReviewScreen:
     from PyPoE.cli.contract import release_preview
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.release.review import Review
@@ -191,7 +200,9 @@ def live_screen(app, folder):
 
 
 @pytest.mark.parametrize("both", [False, True])
-async def test_one_step_live_check_and_reviewed_confirmation(editor, folder, both):
+async def test_one_step_live_check_and_reviewed_confirmation(
+    editor: tuple[Shell, Mock], folder: Path, both: bool
+) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
@@ -222,15 +233,18 @@ async def test_one_step_live_check_and_reviewed_confirmation(editor, folder, bot
             await pilot.press("down", "space")
         await pilot.press("tab", "enter")
         assert isinstance(app.screen, PublishBatch)
+        batch = app.screen
         assert len(calls) == 1
-        assert app.screen.actions.highlighted == 0
+        assert batch.actions.highlighted == 0
         await pilot.press("down", "enter")
         if app.write_task:
             await app.write_task
         await pilot.pause()
         assert calls[1][1] == (["Key.png", "Orb.png"] if both else ["Key.png"])
-        assert app.screen.publication
-        assert any(row.status == "Artwork verified" for row in app.screen.entries)
+        review_screen = app.screen
+        assert isinstance(review_screen, ReviewScreen)
+        assert review_screen.publication
+        assert any(row.status == "Artwork verified" for row in review_screen.entries)
         await pilot.press("escape")
         assert app.screen is screen
         assert [r.title for r in screen.chosen] == (["File:Orb.png"] if both else [])
@@ -239,7 +253,9 @@ async def test_one_step_live_check_and_reviewed_confirmation(editor, folder, bot
         api.upload_png.assert_not_called()
 
 
-async def test_duplicate_names_and_current_files_never_bulk_uploaded(editor, folder):
+async def test_duplicate_names_and_current_files_never_bulk_uploaded(
+    editor: tuple[Shell, Mock], folder: Path
+) -> None:
     app, _ = editor
     path = folder / "plan.json"
     plan = json.loads(path.read_text())
@@ -247,7 +263,7 @@ async def test_duplicate_names_and_current_files_never_bulk_uploaded(editor, fol
     for key in ("sha1", "sha256"):
         second[key] = first[key]
     other["status"] = "pixel_match"
-    path.write_text(json.dumps(plan))
+    _ = path.write_text(json.dumps(plan))
 
     async with app.run_test(size=(102, 30)) as pilot:
         screen = live_screen(app, folder)
@@ -263,7 +279,9 @@ async def test_duplicate_names_and_current_files_never_bulk_uploaded(editor, fol
         assert "Same pixels" in screen.entries[-1].detail()
 
 
-async def test_mark_all_label_reports_skipped_duplicate_artwork(editor, folder):
+async def test_mark_all_label_reports_skipped_duplicate_artwork(
+    editor: tuple[Shell, Mock], folder: Path
+) -> None:
     app, _ = editor
     path = folder / "plan.json"
     plan = json.loads(path.read_text())
@@ -273,7 +291,7 @@ async def test_mark_all_label_reports_skipped_duplicate_artwork(editor, folder):
     plan["files"].extend(
         dict(first, name=f"Extra{i}.png", sha1=str(i) * 40, sha256=str(i) * 64) for i in (1, 2)
     )
-    path.write_text(json.dumps(plan))
+    _ = path.write_text(json.dumps(plan))
 
     async with app.run_test(size=(102, 30)) as pilot:
         screen = live_screen(app, folder)
@@ -284,7 +302,7 @@ async def test_mark_all_label_reports_skipped_duplicate_artwork(editor, folder):
         assert {row.title for row in screen.chosen} == {"File:Extra1.png", "File:Extra2.png"}
 
 
-def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder):
+def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder: Path) -> None:
     from PyPoE.wiki.artwork import read_image
     from PyPoE.wiki.release.review import Review
 
@@ -293,7 +311,7 @@ def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder):
     plan["files"][-1].update(
         status="present", error="Pixels not compared: Wiki image changed during comparison"
     )
-    path.write_text(json.dumps(plan))
+    _ = path.write_text(json.dumps(plan))
     review = Review(folder)
     review.load_artwork(folder, saved=True)
     [issue] = review.problems
@@ -304,7 +322,9 @@ def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder):
     assert read_image(*review.pictures(issue)[0]) == (folder / "images/Gem.png").read_bytes()
 
 
-async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
+async def test_offline_png_and_notes_are_read_only_and_checked(
+    editor: tuple[Shell, Mock], folder: Path
+) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.picture import Picture
     from PyPoE.tui.readout import Readout
@@ -312,7 +332,7 @@ async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
     app, api = editor
     app.session.offline = True
     plan = folder / "plan.json"
-    plan.write_text(
+    _ = plan.write_text(
         json.dumps(json.loads(plan.read_text()) | {"issues": [["Example", "Check the mapping"]]})
     )
 
@@ -333,7 +353,7 @@ async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
         assert "Example" in app.screen.data
         assert "10 x 8" in str(app.screen.query_one(Picture).content)
         await pilot.press("escape")
-        (folder / "images" / "Key.png").write_bytes(b"tamper")
+        _ = (folder / "images" / "Key.png").write_bytes(b"tamper")
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
@@ -342,7 +362,9 @@ async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
         api.file_states.assert_not_called()
 
 
-async def test_new_draft_check_needs_no_live_article(editor, folder):
+async def test_new_draft_check_needs_no_live_article(
+    editor: tuple[Shell, Mock], folder: Path
+) -> None:
     from PyPoE.tui.artwork import Artwork
 
     app, _ = editor
@@ -359,7 +381,7 @@ async def test_new_draft_check_needs_no_live_article(editor, folder):
         assert not Path(argv[argv.index("--draft") + 1]).exists()
 
 
-async def test_wiki_artwork_saved_offline(editor, folder):
+async def test_wiki_artwork_saved_offline(editor: tuple[Shell, Mock], folder: Path) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.shell import destinations
@@ -388,7 +410,9 @@ async def test_wiki_artwork_saved_offline(editor, folder):
         api.file_states.assert_not_called()
 
 
-async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folder, monkeypatch):
+async def test_review_artwork_only_for_checked_proposals(
+    editor: tuple[Shell, Mock], tmp_path: Path, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.tui import artwork
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.release.review import Decision, Review
@@ -413,7 +437,7 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
             review.changes.append(
                 Decision(name, "update", path, file.tell(), "gems", hashlib.sha256(line).digest())
             )
-            file.write(line)
+            _ = file.write(line)
 
     async with app.run_test(size=(102, 30)) as pilot:
         screen = ReviewScreen(review, 0, history=True, marked={review.changes[1]})
@@ -445,7 +469,7 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         assert "Local bundles only" in str(actions.get_option("artwork").prompt)
         await pilot.press("f2")
         await pilot.pause()
-        await pick_setting(app, pilot, "artwork_bundles", "download")
+        _ = await pick_setting(app, pilot, "artwork_bundles", "download")
         await pilot.press("end", "enter")
         await pilot.pause()
         assert app.screen is screen
@@ -465,7 +489,7 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         assert screen.search.value == "Ice"
         assert actions.highlighted_option.id == "artwork"
         original = path.read_bytes()
-        path.write_text("changed")
+        _ = path.write_text("changed")
         await pilot.press("enter")
         if app.write_task:
             await app.write_task
@@ -475,7 +499,7 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         assert len(calls) == 1
         assert app.screen.controls.has_focus
         assert app.screen.controls.highlighted_option.prompt.label == "Retry artwork check online"
-        path.write_bytes(original)
+        _ = path.write_bytes(original)
         await pilot.press("enter")
         if app.write_task:
             await app.write_task
@@ -489,13 +513,15 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         api.snapshots.assert_not_called()
 
 
-async def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
+async def test_bundle_switch_persists_without_saving_unrelated_changes(
+    editor: tuple[Shell, Mock],
+) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.session import Session
 
     app, api = editor
     session = app.session
-    session.path.write_text("[Config]\nlanguage = French\n[Terminal]\nicons = minimal\n")
+    _ = session.path.write_text("[Config]\nlanguage = French\n[Terminal]\nicons = minimal\n")
 
     async with app.run_test(size=(102, 30)) as pilot:
         session.theme = "contrast"  # Pre-existing session change outside Settings
@@ -509,9 +535,9 @@ async def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
             await pilot.press("f2")
             await pilot.pause()
             if previous:
-                await pick_setting(app, pilot, "artwork_bundles", "local")
+                _ = await pick_setting(app, pilot, "artwork_bundles", "local")
             else:
-                await pick_setting(app, pilot, "artwork_bundles", "download")
+                _ = await pick_setting(app, pilot, "artwork_bundles", "download")
             assert session.artwork_download is not previous
             await pilot.press("escape")
             assert session.artwork_download is previous
@@ -519,9 +545,9 @@ async def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
             await pilot.press("f2")
             await pilot.pause()
             if previous:
-                await pick_setting(app, pilot, "artwork_bundles", "local")
+                _ = await pick_setting(app, pilot, "artwork_bundles", "local")
             else:
-                await pick_setting(app, pilot, "artwork_bundles", "download")
+                _ = await pick_setting(app, pilot, "artwork_bundles", "download")
             settings = app.screen
             assert session.artwork_bundle_label in str(settings.actions.highlighted_option.prompt)
             await pilot.press("end", "enter")
@@ -539,7 +565,9 @@ async def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
         api.snapshots.assert_not_called()
 
 
-async def test_settings_theme_change_refreshes_browser_header_and_actions(editor):
+async def test_settings_theme_change_refreshes_browser_header_and_actions(
+    editor: tuple[Shell, Mock],
+) -> None:
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
@@ -548,7 +576,8 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(editor
     app, api = editor
     session = app.session
 
-    async def run(argv, **kwargs):
+    async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         return Result(0, b"{{Item\n|name = Ice Nova\n}}\n", b"")
 
     app.runner = run
@@ -574,7 +603,7 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(editor
         assert screen.search.value == "ice"
         assert screen.current == ("gem", "Ice Crash")
 
-        def colors():
+        def colors() -> tuple[str, str]:
             return (
                 rendered_color(screen, "All resources", icon_slot("all")),
                 rendered_color(screen, "Save as…", "Save as…"),
@@ -605,7 +634,9 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(editor
     api.snapshots.assert_not_called()
 
 
-async def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, folder):
+async def test_settings_theme_change_refreshes_artwork_and_asset_review(
+    editor: tuple[Shell, Mock], folder: Path
+) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
@@ -629,7 +660,9 @@ async def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, 
         assert app.screen is not artwork
 
 
-async def test_theme_and_icon_change_refresh_proposed_artwork_retry(editor):
+async def test_theme_and_icon_change_refresh_proposed_artwork_retry(
+    editor: tuple[Shell, Mock],
+) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.chrome import semantic_color
     from PyPoE.tui.icons import icon_slot
@@ -661,7 +694,9 @@ async def test_theme_and_icon_change_refresh_proposed_artwork_retry(editor):
         assert old_icon not in line.text
 
 
-async def test_proposed_artwork_check_runs_after_returning_from_settings(editor):
+async def test_proposed_artwork_check_runs_after_returning_from_settings(
+    editor: tuple[Shell, Mock],
+) -> None:
     from PyPoE.tui.artwork import Artwork
 
     app, _ = editor
@@ -680,7 +715,9 @@ async def test_proposed_artwork_check_runs_after_returning_from_settings(editor)
         assert "matching PoE 2 build" in str(artwork.status.content)
 
 
-async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
+async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
+    editor: tuple[Shell, Mock],
+) -> None:
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import LIMIT, Result
 
@@ -690,7 +727,8 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
     app.gems = None
     app.session.names[app.session.source, "gem"] = ["Ice Nova"]
 
-    async def run(argv, **kwargs):
+    async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         return Result(0, draft, hold)
 
     app.runner = run
@@ -718,14 +756,17 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
         api.file_states.assert_not_called()
 
 
-async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(editor):
+async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
+    editor: tuple[Shell, Mock],
+) -> None:
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import Result
     from PyPoE.tui.shell import destinations
 
     app, api = editor
 
-    async def run(argv, **kwargs):
+    async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         return Result(0, b"{{Item\n|name = Ice Nova\n}}", b"")
 
     app.runner = run
@@ -746,7 +787,7 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(edito
         ]
         indexed = [key for key, _, _ in destinations(app.session) if key.startswith("setting:")]
         assert indexed == [f"setting:{key}" for key in ids]
-        await pick_setting(app, pilot, "artwork_bundles", "download")
+        _ = await pick_setting(app, pilot, "artwork_bundles", "download")
         await pilot.press("end", "enter")
         await pilot.pause()
         assert app.screen is menu
@@ -766,7 +807,9 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(edito
         api.snapshots.assert_not_called()
 
 
-async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(editor, folder):
+async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
+    editor: tuple[Shell, Mock], folder: Path
+) -> None:
     from PyPoE.tui.controls import Confirm
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.wiki.release.review import Review
@@ -800,7 +843,9 @@ async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
 
 
 @pytest.mark.parametrize("offline", [True, False])
-async def test_open_saved_artwork_is_separate_from_online_check(editor, folder, offline):
+async def test_open_saved_artwork_is_separate_from_online_check(
+    editor: tuple[Shell, Mock], folder: Path, offline: bool
+) -> None:
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.choices import LocalPath
     from PyPoE.tui.controls import SingleInput
@@ -842,7 +887,7 @@ async def test_open_saved_artwork_is_separate_from_online_check(editor, folder, 
         api.file_states.assert_not_called()
 
 
-async def test_browser_hides_artwork_action_without_local_build(editor):
+async def test_browser_hides_artwork_action_without_local_build(editor: tuple[Shell, Mock]) -> None:
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.runner import Result
     from PyPoE.tui.session import Source
@@ -851,7 +896,8 @@ async def test_browser_hides_artwork_action_without_local_build(editor):
     session = app.session
     session.source = Source(2)
 
-    async def run(argv, **kwargs):
+    async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         if argv[1] == "find":
             return Result(0, b"Ice Nova\n", b"")
         return Result(0, b"{{Item\n|name = Ice Nova\n}}\n", b"")

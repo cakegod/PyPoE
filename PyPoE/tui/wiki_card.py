@@ -6,6 +6,7 @@ import asyncio
 import shutil
 from functools import lru_cache
 from pathlib import Path
+from typing import final
 from urllib.parse import quote, urlsplit
 
 import requests
@@ -102,6 +103,7 @@ async def _launch(pw):
     return browser
 
 
+@final
 class GemRenderer:
     """One sandboxed, network-disabled Chromium page for local gem cards."""
 

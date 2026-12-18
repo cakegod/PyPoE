@@ -8,12 +8,12 @@ from PyPoE.wiki.poe2 import parser
 
 
 def test_tag_handler_is_built_once_per_reader(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = []
+    calls: list[object] = []
 
     class _FakeTagHandler:
-        def __init__(self, rr) -> None:
+        def __init__(self, rr: object) -> None:
             calls.append(rr)
-            self.tag_handlers = {}
+            self.tag_handlers: dict[str, object] = {}
 
     monkeypatch.setattr(parser, "TagHandler", _FakeTagHandler)
     rr = SimpleNamespace()

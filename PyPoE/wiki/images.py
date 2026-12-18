@@ -175,13 +175,16 @@ def resize_icon(img: Image.Image, limit: int) -> Image.Image:
     return img
 
 
-def _shade_sigil(_self: object, tex: Image.Image, color: RgbColor) -> Image.Image:
+def shade_sigil(_self: object, tex: Image.Image, color: RgbColor) -> Image.Image:
     color_array = np.reshape(np.array((*color, 255)), (1, 1, 4)) / 255.0
     samples = np.asarray(tex, np.float32) / 255.0
     tex_colour = np.dstack((_srgb_to_linear(samples[:, :, :3]), samples[:, :, 3]))
     final = color_array * tex_colour
     final[:, :, :3] = _linear_to_srgb(final[:, :, :3])
     return Image.fromarray(np.uint8(final * 255.0))
+
+
+_shade_sigil = shade_sigil
 
 
 def _rgb_to_hsv(
@@ -218,7 +221,7 @@ def _hsv_to_rgb(
     return np.stack((red, green, blue), axis=-1).astype(value.dtype, copy=False)
 
 
-def _shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
+def shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
     """Apply the game's gem color shifts without quantizing intermediate HSV values."""
     rgba = _srgb_to_linear(np.asarray(base, dtype=np.float32) / 255.0)
     rgb = rgba[..., :3]
@@ -232,3 +235,6 @@ def _shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
     shifted = _hsv_to_rgb(hue, saturation, value)
     rgba[..., :3] = shifted * (1.0 - mix) + rgb * mix
     return Image.fromarray(np.uint8(_linear_to_srgb(rgba) * 255.0))
+
+
+_shade_gem = shade_gem

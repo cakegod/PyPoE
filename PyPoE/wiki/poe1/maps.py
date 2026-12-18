@@ -1,32 +1,126 @@
 """Build map items, map series and atlas nodes for the PoE Wiki."""
 
-import os
+from __future__ import annotations
+
 import re
 import warnings
-from collections.abc import Callable
-from typing import ClassVar, Literal
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard
 
 from PIL import Image
-from PIL.Image import Image as PILImage
+from typing_extensions import override
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
-from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.dat import DatRecord, IndexResult, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import decode_dds
-from PyPoE.wiki.items import poe1_component
+from PyPoE.wiki.items import Component, Fields, poe1_component
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1.items import ItemsParser
+from PyPoE.wiki.poe1.parser import (
+    RowValue,
+    as_row,
+    row_field,
+    row_id,
+    row_lookup,
+    row_text,
+    row_values,
+)
 from PyPoE.wiki.selection import ItemExclusions, Row
+
+if TYPE_CHECKING:
+    from PyPoE.wiki.items import ItemBuilder
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from PIL.Image import Image as PILImage
+
+    from PyPoE.export.options import BuilderOptions
+    from PyPoE.game.formats.dat import RelationalReader
+
+
+def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
+    return isinstance(value, (list, tuple))
+
+
+def _rowid_int(row: object) -> int:
+    return row_id(row)
+
+
+def _row_nth(values: object, index: int) -> RowValue:
+    if isinstance(values, IndexResult):
+        for i, item in enumerate(values):
+            if i == index:
+                return item
+    elif _is_sequence(values) and 0 <= index < len(values):
+        row = as_row(values[index])
+        if row is not None:
+            return row
+    raise IndexError(index)
+
+
+def _first(value: object) -> object:
+    if isinstance(value, IndexResult):
+        for item in value:
+            return item
+        return None
+    if _is_sequence(value):
+        return value[0] if value else None
+    return value
+
+
+def _record_value(value: object, key: str) -> object:
+    if isinstance(value, (DatRecord, Mapping)):
+        return row_field(value, key)
+    if isinstance(value, IndexResult) or _is_sequence(value):
+        return _record_value(_first(value), key)
+    return None
+
+
+def _values(value: object) -> list[object]:
+    if isinstance(value, IndexResult):
+        return list(value)
+    if _is_sequence(value):
+        return list(value)
+    return []
+
+
+def _ids_of(value: object) -> object:
+    return [game_id(node) for node in _values(value)]
+
+
+def _area_level(value: object) -> object:
+    return row_field(value, "AreaLevel")
+
+
+def _int_value(value: object) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    msg = f"Expected an integer, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _str_value(value: object) -> str:
+    if isinstance(value, str):
+        return value
+    msg = f"Expected a string, got {type(value).__name__}"
+    raise TypeError(msg)
 
 
 def crop_map_icon(image: PILImage) -> PILImage:
     return image.crop((0, 0, 78, 78))
+
+
+_MID_TIER_MAX = 5
+_HIGH_TIER_MAX = 10
+_UBER_TIER_MIN = 16
 
 
 class MapsParser(ItemsParser):
@@ -41,7 +135,7 @@ class MapsParser(ItemsParser):
         },
     }
 
-    _exclusions: ClassVar[ItemExclusions] = ItemExclusions(
+    _exclusions: ItemExclusions = ItemExclusions(
         frozenset(
             {
                 "Metadata/Items/Maps/MapAtlasShapersRealm",
@@ -113,22 +207,26 @@ class MapsParser(ItemsParser):
     # The Atlas moved from Maps to MapKeys when the Mirage tier column was added.
     _MAP_KEYS_TIER_COLUMN: ClassVar[str] = "MirageTier"
 
-    _type_map = poe1_component(
+    _type_map: Component = poe1_component(
         "Maps",
         Column("Tier", "map_tier"),
         Column("Regular_WorldAreasKey", "map_area_id", game_id),
-        Column("Regular_WorldAreasKey", "map_area_level", lambda v: v["AreaLevel"]),
+        Column("Regular_WorldAreasKey", "map_area_level", _area_level),
         Column("Unique_WorldAreasKey", "unique_map_area_id", game_id, when=present),
         Column(
             "Unique_WorldAreasKey",
             "unique_map_area_level",
-            lambda v: v["AreaLevel"],
+            _area_level,
             when=present,
         ),
         Column("Shaped_AreaLevel", "map_area_level", when=positive),
     )
 
-    def _disambiguate(self, kind, fields, item, reader):
+    @override
+    def _disambiguate(
+        self, kind: str, fields: Fields, item: Row, reader: RelationalReader
+    ) -> str | None:
+        _ = fields, reader
         if kind != "Map":
             return None
         # Legacy titles use the generation, which can span many selected series.
@@ -138,58 +236,79 @@ class MapsParser(ItemsParser):
             key=len,
             default="",
         )
-        series = self._index_for(self._MAPSERIES_FILE_NAME, "Id").get(generation, ())
-        return self._format_map_name(item, series[0] if len(series) == 1 else None)
+        matches = self._index_for(self._MAPSERIES_FILE_NAME, "Id").get(generation)
+        series = _row_nth(matches, 0) if matches is not None and len(matches) == 1 else None
+        return self._format_map_name(item, series)
 
-    def _map_key_extra(self, infobox, base_item_type, map_key):
-        tier = map_key["MapTier"]
-        infobox["map_area_level"] = self._index_for("MapTiers.dat64", "Tier")[tier][0]["Level"]
+    def _map_key_extra(
+        self: ItemBuilder, infobox: dict[str, object], _base_item_type: Row, map_key: object
+    ) -> bool | None:
+        tier = row_field(map_key, "MapTier")
+        if not isinstance(tier, (int, str)):
+            msg = f"Expected an integer or string map tier, got {type(tier).__name__}"
+            raise TypeError(msg)
+        rows = self._index_for("MapTiers.dat64", "Tier")[tier]
+        infobox["map_area_level"] = row_field(_row_nth(rows, 0), "Level")
+        return None
 
-    _type_map_key = poe1_component(
+    _type_map_key: Component = poe1_component(
         "MapKeys", Column("MapTier", "map_tier"), key="BaseItemType", extra=_map_key_extra
     )
 
-    def _format_map_name(self, base_item_type, map_series=None, language=None):
+    def _format_map_name(
+        self, base_item_type: object, map_series: object = None, language: str | None = None
+    ) -> str:
         if language is None:
             language = self.lang
-        if "Harbinger" in game_id(base_item_type):
+        key = game_id(base_item_type)
+        if "Harbinger" in key:
             # Resolve name conflicts between Harbinger maps
-            key = re.sub(r"^.*Harbinger", "", game_id(base_item_type))
+            suffix = re.sub(r"^.*Harbinger", "", key)
             labels = self._LANG.get(language, self._LANG["English"])
-            name = f"{base_item_type['Name']} ({labels[key]})"
+            name = f"{row_text(base_item_type, 'Name')} ({labels[suffix]})"
         else:
-            name = base_item_type["Name"]
+            name = row_text(base_item_type, "Name")
         if map_series:
-            name = f"{name} ({map_series['Name']})"
+            name = f"{name} ({row_text(map_series, 'Name')})"
         return name
+
+    _parsed_args: BuilderOptions | None = None
 
     @classmethod
     def series_options(cls, root: str, *, atlas: bool) -> list[tuple[str, str]]:
-        """Expose exact IDs, excluding generations that have no atlas data."""
+        """Expose exact IDs, excluding generations that have no atlas data.
+
+        Returns:
+            The matching series IDs and names.
+
+        Raises:
+            ValueError: If the series IDs are missing, duplicated, or empty.
+        """
         source = cls(root, context=DataContext(root, Language("English"), game=1))
-        options = {}
+        options: dict[str, str] = {}
         for row in source.rr[cls._MAPSERIES_FILE_NAME]:
             key = game_id(row)
             if not key or key in options:
                 msg = f"Missing or duplicate map series ID {key!r}."
                 raise ValueError(msg)
             if not atlas or not source._is_legacy_series(key, warn=False):
-                options[key] = row["Name"]
+                options[key] = row_text(row, "Name")
         if not options:
             msg = "No matching map series in this build."
             raise ValueError(msg)
         return list(options.items())
 
-    def _get_map_series(self) -> Row:
+    def _get_map_series(self) -> RowValue:
         args = self.parsed_args
         if args.map_series_id is not None:
             column, value, label = "Id", args.map_series_id, "ID"
         elif args.map_series is not None:
             column, value, label = "Name", args.map_series, "name"
         else:
-            map_series = self.rr[self._MAPSERIES_FILE_NAME][-1]
+            rows = list(self.rr[self._MAPSERIES_FILE_NAME])
+            map_series = rows[-1]
             console(
-                'No map series specified. Using latest series "%s".' % (map_series["Name"],),
+                f'No map series specified. Using latest series "{row_text(map_series, "Name")}".',
                 msg=Msg.warning,
             )
             return map_series
@@ -205,9 +324,10 @@ class MapsParser(ItemsParser):
             ids = ", ".join(game_id(row) for row in matches)
             msg = f"Ambiguous map series {value!r}. Choose a --series-id: {ids}"
             raise ValueError(msg)
-        return matches[0]
+        return _row_nth(matches, 0)
 
-    def _get_map_generation(self, series_id: str) -> int:
+    @staticmethod
+    def _get_map_generation(series_id: str) -> int:
         return constants.MAP_SERIES_GENERATION_MAP.get(
             series_id, constants.MAP_GENERATION.WAR_FOR_THE_ATLAS
         )
@@ -238,47 +358,47 @@ class MapsParser(ItemsParser):
             return virtual.fields[0]
         return column
 
-    def _series_uses_map_keys(self, map_series: Row, table=None) -> bool:
-        table = table if table is not None else self.rr[self._MAPSERIES_FILE_NAME]
+    def _series_uses_map_keys(self, map_series: object, table: Table | None = None) -> bool:
+        rows = table if table is not None else self.rr[self._MAPSERIES_FILE_NAME]
         boundary = next(
             (
-                row.rowid
-                for row in table
+                _rowid_int(row)
+                for row in rows
                 if self._series_tier_column(game_id(row)) == self._MAP_KEYS_TIER_COLUMN
             ),
             None,
         )
-        return boundary is not None and map_series.rowid >= boundary
+        return boundary is not None and _rowid_int(map_series) >= boundary
 
-    def _get_maps_in_series(self, map_series: Row) -> list[DatRecord]:
+    def _get_maps_in_series(self, map_series: object) -> list[DatRecord]:
         parsed_args = self.parsed_args
         series_id = game_id(map_series)
         generation = self._get_map_generation(series_id)
         legacy = self._is_legacy_series(series_id)
-        names = set(parsed_args.name) if getattr(parsed_args, "name", None) else None
-        maps = []
+        names = set(parsed_args.name) if parsed_args.name else None
+        maps: list[DatRecord] = []
         for map_data in self.rr["Maps.dat64"]:
-            if map_data["MapGeneration"] != generation:
+            if row_field(map_data, "MapGeneration") != generation:
                 continue
-            item = map_data["BaseItemTypesKey"]
+            item = row_field(map_data, "BaseItemTypesKey")
             if self._in_skip_list(item):
                 continue
             # Only include named maps, if filtering by name
-            if names and item["Name"] not in names:
+            if names and row_text(item, "Name") not in names:
                 continue
             if legacy or self._get_map_series_tier(map_data, map_series) > 0:
                 maps.append(map_data)
         return maps
 
-    def _get_map_series_tier(self, map_data: DatRecord, map_series: Row) -> int:
-        tiers = self._index_for("MapSeriesTiers.dat64", "MapsKey").get(map_data.rowid)
+    def _get_map_series_tier(self, map_data: object, map_series: object) -> int:
+        tiers = self._index_for("MapSeriesTiers.dat64", "MapsKey").get(_rowid_int(map_data))
         if tiers is None:
             return 0
         column = self._series_tier_column(game_id(map_series))
-        tier = tiers[column]
+        tier = _int_value(_record_value(tiers, column))
         if tier:
             return tier
-        item = map_data.get("BaseItemTypesKey")
+        item = row_lookup(map_data, "BaseItemTypesKey")
         if item is None or game_id(item) not in self._MAPS_OFF_ATLAS:
             return 0
         # Off-atlas maps can lose their tier in a later column; carry the last
@@ -289,28 +409,33 @@ class MapsParser(ItemsParser):
         except ValueError:
             return 0
         for earlier in reversed(columns[:index]):
-            if earlier_tier := tiers.get(earlier, 0):
+            earlier_tier = _record_value(tiers, earlier)
+            if (
+                isinstance(earlier_tier, int)
+                and not isinstance(earlier_tier, bool)
+                and earlier_tier
+            ):
                 return earlier_tier
         return 0
 
-    _PLATES = {
+    _PLATES: ClassVar[dict[str, str]] = {
         "Base": "BaseIcon_DDSFile",
         "Shaper": "Shaper_DDSFile",
         "Nightmare": "Purple_DDSFile",
         "UberMemory": "UberMemory_DDSFile",
     }
 
-    def _get_map_tablet_images(self, map_series: Row) -> dict[str, PILImage | None]:
+    def _get_map_tablet_images(self, map_series: object) -> dict[str, PILImage | None]:
         parsed_args = self.parsed_args
-        images = {}
+        images: dict[str, PILImage | None] = {}
         for name, column in self._PLATES.items():
-            file = map_series[column]
+            file = row_text(map_series, column)
             if file:
                 raw = self.file_system.get_file(file)
                 image = crop_map_icon(decode_dds(self.file_system.extract_dds(raw)))
                 self._write_dds(
                     data=raw,
-                    out_path=os.path.join(self._img_path, f"{name}.dds"),
+                    out_path=str(self._img_path / f"{name}.dds"),
                     parsed_args=parsed_args,
                     process=crop_map_icon,
                     image=image,
@@ -320,19 +445,19 @@ class MapsParser(ItemsParser):
                 images[name] = None
         return images
 
-    def _plate(self, item, plates):
+    def _plate(self, item: object, plates: Mapping[str, object]) -> str:
         key = game_id(item)
         if key in self._MAPS_NIGHTMARE and plates["Nightmare"]:
             return "Nightmare"
         if key in self._MAPS_UBER_MEMORY and plates["UberMemory"]:
             return "UberMemory"
         if plates["Shaper"] and any(
-            game_id(mod) == "MapShaperInfluence" for mod in item["Implicit_ModsKeys"]
+            game_id(mod) == "MapShaperInfluence" for mod in row_values(item, "Implicit_ModsKeys")
         ):
             return "Shaper"
         return "Base"
 
-    def _icon_options(self, item, mode):
+    def _icon_options(self, item: object, mode: str) -> tuple[bool, bool]:
         key = game_id(item)
         return (
             mode == "series" and key not in self._MAPS_TO_SKIP_COLORING,
@@ -342,7 +467,7 @@ class MapsParser(ItemsParser):
     def _get_map_icon_process(
         self,
         map_tier: int,
-        base_item_type: DatRecord,
+        base_item_type: object,
         do_coloring: bool = False,
         do_compositing: bool = False,
         tablet_images: dict[str, PILImage | None] | None = None,
@@ -352,9 +477,9 @@ class MapsParser(ItemsParser):
 
         def process(img: PILImage) -> PILImage:
             # Recolor the map icon if appropriate and layer the map icon with the base icon.
-            if do_coloring and map_tier > 5:
-                shade = "mid tier" if map_tier <= 10 else "high tier"
-                if map_tier > 16:
+            if do_coloring and map_tier > _MID_TIER_MAX:
+                shade = "mid tier" if map_tier <= _HIGH_TIER_MAX else "high tier"
+                if map_tier > _UBER_TIER_MIN:
                     shade = "purple tier"
                 img = self._shade_sigil(img, self._MAP_COLORS[shade])
 
@@ -373,11 +498,23 @@ class MapsParser(ItemsParser):
 
         return process
 
-    _shade_sigil = _shade_map_sigil
+    def _shade_sigil(self, img: PILImage, color: tuple[int, int, int]) -> PILImage:
+        return _shade_map_sigil(self, img, color)
 
-    def _map_icon_name(self, infobox, item, series, name, series_name):
-        """Use the local filename even when the wiki links to the English series icon."""
-        infobox["map_series"] = series["Name"]
+    def _map_icon_name(
+        self,
+        infobox: dict[str, object],
+        item: object,
+        series: object,
+        name: str,
+        series_name: str,
+    ) -> str:
+        """Use the local filename even when the wiki links to the English series icon.
+
+        Returns:
+            The local icon filename without its extension.
+        """
+        infobox["map_series"] = row_text(series, "Name")
         if game_id(item) in self._MAPS_TO_SKIP_COMPOSITING:
             icon_name = infobox["inventory_icon"] = name
         else:
@@ -385,26 +522,37 @@ class MapsParser(ItemsParser):
 
         if self.lang != "English" and self.parsed_args.english_file_link:
             english = self.english_reader
+            base_table = english[self._BASEITEMTYPES_FILE_NAME]
+            series_table = english[self._MAPSERIES_FILE_NAME]
             infobox["map_series_icon"] = self._format_map_name(
-                english[self._BASEITEMTYPES_FILE_NAME][item.rowid],
-                english[self._MAPSERIES_FILE_NAME][series.rowid],
+                base_table[_rowid_int(item)],
+                series_table[_rowid_int(series)],
                 "English",
             )
-        return icon_name
+        return _str_value(icon_name)
 
-    def icon_series(self, item, fields):
-        """Disambiguate recurring series labels using the actual map generation."""
+    def icon_series(self, item: object, fields: Mapping[str, object]) -> tuple[object, str]:
+        """Disambiguate recurring series labels using the actual map generation.
+
+        Returns:
+            The matched series row and the local icon filename.
+
+        Raises:
+            ValueError: If the series is ambiguous or the icon fields differ.
+        """
         table = self.rr["MapSeries.dat64"]
         table.ensure_index("Name")
-        keys = game_id(item["ItemClassesKey"]) == "MapKey"
-        generation = (
-            None
-            if keys
-            else self.rr["Maps.dat64"].one("BaseItemTypesKey", item.rowid)["MapGeneration"]
-        )
+        keys = game_id(row_field(item, "ItemClassesKey")) == "MapKey"
+        if keys:
+            generation: object = None
+        else:
+            map_row = self.rr["Maps.dat64"].one("BaseItemTypesKey", _rowid_int(item))
+            generation = row_field(map_row, "MapGeneration")
+        requested = fields.get("map_series")
+        candidates = table.index["Name"].get(requested, ()) if isinstance(requested, str) else ()
         matches = [
             row
-            for row in table.index["Name"].get(fields.get("map_series"), ())
+            for row in candidates
             if self._series_uses_map_keys(row, table) == keys
             and (keys or self._get_map_generation(game_id(row)) == generation)
         ]
@@ -412,39 +560,64 @@ class MapsParser(ItemsParser):
             msg = "No unique map series for this generation"
             raise ValueError(msg)
         series = matches[0]
-        names = {}
+        names: dict[str, object] = {}
         stem = self._map_icon_name(
-            names, item, series, self._format_map_name(item), self._format_map_name(item, series)
+            names,
+            item,
+            series,
+            self._format_map_name(item),
+            self._format_map_name(item, series),
         )
         if any(fields.get(k) != v for k, v in names.items()):
             msg = "Map icon differs from the client"
             raise ValueError(msg)
         return series, stem
 
-    def render_icon(self, item, series, image, load):
-        """Load only the one plate needed by this missing file."""
-        if game_id(item["ItemClassesKey"]) == "MapKey":
+    def render_icon(
+        self,
+        item: object,
+        series: object,
+        image: PILImage,
+        load: Callable[[str], PILImage],
+    ) -> PILImage:
+        """Load only the one plate needed by this missing file.
+
+        Returns:
+            The rendered icon image.
+
+        Raises:
+            ValueError: If a required plate is missing.
+        """
+        if game_id(row_field(item, "ItemClassesKey")) == "MapKey":
             mode = "map_key"
-            tier = self.rr["MapKeys.dat64"].one("BaseItemType", item.rowid)["MapTier"]
+            map_key = self.rr["MapKeys.dat64"].one("BaseItemType", _rowid_int(item))
+            tier = _int_value(row_field(map_key, "MapTier"))
         else:
             mode = "legacy" if self._is_legacy_series(game_id(series)) else "series"
-            row = self.rr["Maps.dat64"].one("BaseItemTypesKey", item.rowid)
-            tier = row["Tier"] if mode == "legacy" else self._get_map_series_tier(row, series)
+            row = self.rr["Maps.dat64"].one("BaseItemTypesKey", _rowid_int(item))
+            tier = (
+                _int_value(row_field(row, "Tier"))
+                if mode == "legacy"
+                else self._get_map_series_tier(row, series)
+            )
         color, composite = self._icon_options(item, mode)
         tablets: dict[str, PILImage | None] = dict.fromkeys(self._PLATES)
         if composite:
-            paths = {key: series[field] for key, field in self._PLATES.items()}
+            paths: dict[str, object] = {
+                key: row_field(series, field) for key, field in self._PLATES.items()
+            }
             key = self._plate(item, paths)
-            if not paths[key]:
+            raw_path = paths[key]
+            if not raw_path:
                 msg = "Missing map plate"
                 raise ValueError(msg)
-            tablets[key] = crop_map_icon(load(paths[key]))
+            tablets[key] = crop_map_icon(load(_str_value(raw_path)))
         return self._get_map_icon_process(tier, item, color, composite, tablets)(image)
 
     def _export_map_items(
         self,
-        maps: list[DatRecord],
-        map_series: Row,
+        maps: Sequence[object],
+        map_series: object,
         *,
         mode: Literal["map_key", "legacy", "series"],
     ) -> ExporterResult:
@@ -452,13 +625,16 @@ class MapsParser(ItemsParser):
         r = ExporterResult()
         map_keys = mode == "map_key"
         item_column = "BaseItemType" if map_keys else "BaseItemTypesKey"
+        tablet_images: dict[str, PILImage | None] | None = None
 
         # Check the series-filtered rows before writing any icons or partial drafts.
-        if requested := getattr(parsed_args, "name", None):
-            missing = set(requested).difference(row[item_column]["Name"] for row in maps)
+        if requested := parsed_args.name:
+            missing = set(requested).difference(
+                row_text(row_field(row, item_column), "Name") for row in maps
+            )
             if missing:
                 names = ", ".join(sorted(map(repr, missing)))
-                msg = f"No matching map in series {map_series['Name']!r}: {names}"
+                msg = f"No matching map in series {row_text(map_series, 'Name')!r}: {names}"
                 raise ValueError(msg)
 
         if parsed_args.store_images:
@@ -466,17 +642,17 @@ class MapsParser(ItemsParser):
             tablet_images = None if mode == "legacy" else self._get_map_tablet_images(map_series)
 
         for map_data in maps:
-            base_item_type = map_data[item_column]
+            base_item_type = row_field(map_data, item_column)
             name = self._format_map_name(base_item_type)
             name_series = self._format_map_name(base_item_type, map_series)
             # Map keys only need a separate tier read when writing the icon.
-            tier = 0 if map_keys else map_data["Tier"]
+            tier = 0 if map_keys else _int_value(row_field(map_data, "Tier"))
             if mode == "series":
                 tier = self._get_map_series_tier(map_data, map_series)
 
-            infobox = {}
-            self._process_base_item_type(base_item_type, infobox)
-            alternatives = ()
+            infobox: dict[str, object] = {}
+            _ = self._process_base_item_type(base_item_type, infobox)
+            alternatives: tuple[str, ...] = ()
             if map_keys:
                 self._type_map_key(infobox, base_item_type)
                 title = name
@@ -488,7 +664,7 @@ class MapsParser(ItemsParser):
 
                 infobox["map_tier"] = tier
                 infobox["map_area_level"] = 67 + tier
-                if map_data["Unique_WorldAreasKey"]:
+                if row_field(map_data, "Unique_WorldAreasKey"):
                     infobox["unique_map_area_level"] = 67 + tier
                 # Maps drop at one tier lower, except tier 1 maps can drop early.
                 infobox["drop_level"] = 66 + tier if tier > 1 else 58
@@ -507,21 +683,23 @@ class MapsParser(ItemsParser):
             ).emit(r, self.schema, parsed_args)
 
             if parsed_args.store_images:
-                dds_file_path = base_item_type["ItemVisualIdentity"]["DDSFile"]
+                visual = as_row(row_field(base_item_type, "ItemVisualIdentity"))
+                dds_file_path = row_text(visual, "DDSFile") if visual is not None else ""
                 if not dds_file_path:
                     warnings.warn(
-                        f'Missing inventory icon for "{base_item_type["Name"]}"', stacklevel=2
+                        f'Missing inventory icon for "{row_text(base_item_type, "Name")}"',
+                        stacklevel=2,
                     )
                     continue
 
-                map_ico = os.path.join(self._img_path, f"{icon_name} inventory icon.dds")
+                map_ico = str(self._img_path / f"{icon_name} inventory icon.dds")
                 do_coloring, do_compositing = self._icon_options(base_item_type, mode)
                 self._write_dds(
                     data=self.file_system.get_file(dds_file_path),
                     out_path=map_ico,
                     parsed_args=parsed_args,
                     process=self._get_map_icon_process(
-                        map_data["MapTier"] if map_keys else tier,
+                        _int_value(row_field(map_data, "MapTier")) if map_keys else tier,
                         base_item_type,
                         do_coloring,
                         do_compositing,
@@ -530,57 +708,58 @@ class MapsParser(ItemsParser):
                 )
         return r
 
-    def _export_legacy_maps(self, map_series: Row) -> ExporterResult:
+    def _export_legacy_maps(self, map_series: object) -> ExporterResult:
         legacy = self._is_legacy_series(game_id(map_series))
         maps = self._get_maps_in_series(map_series)
-        console(f"Processing {len(maps)} maps in {map_series['Name']} series...")
+        console(f"Processing {len(maps)} maps in {row_text(map_series, 'Name')} series...")
         return self._export_map_items(maps, map_series, mode="legacy" if legacy else "series")
 
-    def _export_map_keys(self, map_series: Row) -> ExporterResult:
+    def _export_map_keys(self, map_series: object) -> ExporterResult:
         parsed_args = self.parsed_args
-        names = set(parsed_args.name) if getattr(parsed_args, "name", None) else None
-        maps = []
+        names = set(parsed_args.name) if parsed_args.name else None
+        maps: list[DatRecord] = []
         for map_data in self.rr["MapKeys.dat64"]:
-            item = map_data["BaseItemType"]
+            item = row_field(map_data, "BaseItemType")
             if self._in_skip_list(item):
                 continue
             # Only include named maps, if filtering by name
-            if names and item["Name"] not in names:
+            if names and row_text(item, "Name") not in names:
                 continue
             maps.append(map_data)
         console(f"Processing {len(maps)} maps...")
         return self._export_map_items(maps, map_series, mode="map_key")
 
-    def export_maps(self, parsed_args):
+    def export_maps(self, parsed_args: BuilderOptions) -> ExporterResult:
         self._parsed_args = parsed_args
         map_series = self._get_map_series()
         if self._series_uses_map_keys(map_series):
             return self._export_map_keys(map_series)
         return self._export_legacy_maps(map_series)
 
-    def export_map_series(self, parsed_args):
+    def export_map_series(self, _parsed_args: BuilderOptions) -> ExporterResult:
         tiers = [
-            {"ordinal": i, "id": game_id(tier), "name": tier["Name"]}
+            {"ordinal": i, "id": game_id(tier), "name": row_field(tier, "Name")}
             for i, tier in enumerate(self.rr[self._MAPSERIES_FILE_NAME], 1)
         ]
         return ExporterResult(
             [self.schema.lua.module("map_series", "Atlas/map series", tiers, topic="map-series")]
         )
 
-    def _process_atlas_nodes_old(self, map_series: Row) -> list[dict[str, object]]:
+    def _process_atlas_nodes_old(self, map_series: object) -> list[dict[str, object]]:
         console(
-            f"{map_series['Name']} is not the current map series. "
-            "The export will not be able to include all Atlas node data.",
+            f"{row_text(map_series, 'Name')} is not the current map series. The export will not be able to include all Atlas node data.",
             msg=Msg.warning,
         )
         maps = self._get_maps_in_series(map_series)
-        console(f"Processing Atlas nodes for {len(maps)} maps in {map_series['Name']} series...")
+        console(
+            f"Processing Atlas nodes for {len(maps)} maps in {row_text(map_series, 'Name')} series..."
+        )
 
         atlas_data: list[dict[str, object]] = []
         for map_data in maps:
             for world_area in (
-                map_data["Regular_WorldAreasKey"],
-                map_data["Unique_WorldAreasKey"],
+                row_field(map_data, "Regular_WorldAreasKey"),
+                row_field(map_data, "Unique_WorldAreasKey"),
             ):
                 if not world_area:
                     continue
@@ -590,11 +769,11 @@ class MapsParser(ItemsParser):
                     "tier_0": self._get_map_series_tier(map_data, map_series),
                 }
                 atlas_data.append(node_data)
-        atlas_data = sorted(atlas_data, key=lambda x: str(x["area_id"]))
+        atlas_data.sort(key=lambda x: str(x["area_id"]))
         return atlas_data
 
     def _process_atlas_nodes_current(
-        self, map_series: Row, files: list[tuple[str, str]]
+        self, map_series: object, files: list[tuple[str, str]]
     ) -> list[dict[str, object]]:
         parsed_args = self.parsed_args
 
@@ -602,16 +781,16 @@ class MapsParser(ItemsParser):
             Column("Id", "id"),
             Column("Area2", "area_id", game_id, when=bool),
             Column("Tier", "tier_0", when=positive),
-            Column(
-                "Connections", "connections", lambda v: [game_id(node) for node in v], when=bool
-            ),
+            Column("Connections", "connections", _ids_of, when=bool),
             Column("NotOnAtlas", "is_off_atlas", when=bool),
-            Column("DivCards", "div_cards", lambda v: [game_id(card) for card in v], when=bool),
+            Column("DivCards", "div_cards", _ids_of, when=bool),
             Column("Region", "region_id", game_id, when=bool),
         )
 
         nodes = list(self.rr["AtlasNode.dat64"])
-        console(f"Found {len(nodes)} Atlas nodes in {map_series['Name']} series. Processing...")
+        console(
+            f"Found {len(nodes)} Atlas nodes in {row_text(map_series, 'Name')} series. Processing..."
+        )
 
         if parsed_args.store_images:
             self._image_init(parsed_args)
@@ -627,7 +806,7 @@ class MapsParser(ItemsParser):
 
             atlas_data.append(node_data)
 
-            path = node["Node_DDSFile"]
+            path = row_text(node, "Node_DDSFile")
             name = game_id(node)
             if path:
                 files.append((name + ".png", path))
@@ -639,20 +818,21 @@ class MapsParser(ItemsParser):
                         process=crop_map_icon,
                     )
             elif parsed_args.store_images:
-                warnings.warn(f'Missing Atlas node icon for "{name}"')
+                warnings.warn(f'Missing Atlas node icon for "{name}"', stacklevel=2)
         return atlas_data
 
-    def export_atlas_nodes(self, parsed_args):
+    def export_atlas_nodes(self, parsed_args: BuilderOptions) -> ExporterResult:
         self._parsed_args = parsed_args
         r = ExporterResult()
 
         map_series = self._get_map_series()
         if self._is_legacy_series(game_id(map_series)):
-            msg = f"No Atlas node data for legacy map series {map_series['Name']}."
+            msg = f"No Atlas node data for legacy map series {row_text(map_series, 'Name')}."
             raise ValueError(msg)
 
-        files = []
-        if map_series.rowid == self.rr[self._MAPSERIES_FILE_NAME][-1].rowid:
+        files: list[tuple[str, str]] = []
+        last_row = list(self.rr[self._MAPSERIES_FILE_NAME])[-1]
+        if _rowid_int(map_series) == _rowid_int(last_row):
             atlas_data = self._process_atlas_nodes_current(map_series, files)
         else:
             atlas_data = self._process_atlas_nodes_old(map_series)

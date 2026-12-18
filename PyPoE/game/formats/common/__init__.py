@@ -50,14 +50,15 @@ def read_buffer(source: FileSource) -> Generator[ReadBuffer, None, None]:
         with Path(source).open("rb") as file:
             yield file
     else:
-        raise TypeError("Expected a file path, bytes or BytesIO")
+        msg = "Expected a file path, bytes or BytesIO"
+        raise TypeError(msg)
 
 
 class AbstractFileReadOnly(ReprMixin, Generic[ReadResult]):
-    def _read(self, buffer: ReadBuffer, *args, **kwargs) -> ReadResult:
+    def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> ReadResult:
         raise NotImplementedError
 
-    def read(self, file_path_or_raw: FileSource, *args, **kwargs) -> ReadResult:
+    def read(self, file_path_or_raw: FileSource, *args: object, **kwargs: object) -> ReadResult:
         with read_buffer(file_path_or_raw) as stream:
             return self._read(stream, *args, **kwargs)
 
@@ -73,7 +74,8 @@ class AbstractFile(AbstractFileReadOnly[None]):
             with Path(file_path_or_raw).open("wb") as file:
                 self._write(file)
         else:
-            raise TypeError("Expected a file path or a writable BytesIO")
+            msg = "Expected a file path or a writable BytesIO"
+            raise TypeError(msg)
 
 
 class FILE_SYSTEM_TYPES(IntEnum):
@@ -112,7 +114,8 @@ class AbstractFileSystemNode:
                     None,
                 )
             if child is None:
-                raise FileNotFoundError(f"{self.get_path()}/{item} not found")
+                msg = f"{self.get_path()}/{item} not found"
+                raise FileNotFoundError(msg)
             node = child
         return node
 
@@ -132,7 +135,7 @@ class AbstractFileSystemNode:
     def is_directory(self) -> bool:
         return not self.is_file
 
-    def _tree(self) -> Iterator[tuple[AbstractFileSystemNode, int]]:
+    def iter_tree(self) -> Iterator[tuple[AbstractFileSystemNode, int]]:
         pending: list[tuple[AbstractFileSystemNode, int]] = [(self, 0)]
         while pending:
             node, depth = pending.pop()
@@ -142,10 +145,10 @@ class AbstractFileSystemNode:
     def search(
         self, regex: re.Pattern | str, search_files: bool = True, search_directories: bool = True
     ) -> list[AbstractFileSystemNode]:
-        pattern = re.compile(regex)
+        pattern: re.Pattern[str] = re.compile(regex)
         return [
             node
-            for node, _ in self._tree()
+            for node, _ in self.iter_tree()
             if (search_files if node.is_file else search_directories) and pattern.search(node.name)
         ]
 
@@ -173,7 +176,7 @@ class AbstractFileSystemNode:
         self, n: int = -1, stop_at: AbstractFileSystemNode | None = None, make_list: bool = False
     ) -> list[AbstractFileSystemNode] | AbstractFileSystemNode:
         """Return the requested ancestor or the path below it, excluding the ancestor."""
-        nodes = []
+        nodes: list[AbstractFileSystemNode] = []
         node = self
         while n and node.parent is not None and node is not stop_at:
             if make_list:
@@ -183,7 +186,7 @@ class AbstractFileSystemNode:
         return nodes[::-1] if make_list else node
 
     def walk(self, function: Callable) -> None:
-        for node, depth in self._tree():
+        for node, depth in self.iter_tree():
             function(node=node, depth=depth)
 
     def _checked_extract_name(self) -> str:
@@ -197,7 +200,8 @@ class AbstractFileSystemNode:
             or PureWindowsPath(name).is_absolute()
             or PureWindowsPath(name).drive
         ):
-            raise ValueError(f"Unsafe file system node name: {name!r}")
+            msg = f"Unsafe file system node name: {name!r}"
+            raise ValueError(msg)
         return name
 
     def _validate_extract_names(self) -> None:

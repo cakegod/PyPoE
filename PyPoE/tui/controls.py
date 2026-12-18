@@ -1,20 +1,24 @@
 """Shared list navigation, search routing and cancel-first confirmations."""
 
 from collections import deque
-from typing import TYPE_CHECKING
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, ClassVar, Literal, final
 
 from rich.cells import cell_len
 from rich.segment import Segment
 from rich.style import Style
 from textual import events
 from textual.app import App, ComposeResult
+from textual.binding import BindingType
 from textual.containers import VerticalScroll
 from textual.content import Content
+from textual.geometry import Size
 from textual.screen import ModalScreen, Screen
 from textual.strip import Strip
 from textual.style import Style as TextStyle
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
+from typing_extensions import override
 
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.feedback import GLOBAL_KEYS, MINIMUM, KeyBar, RowActions, StatusLine, usable
@@ -25,6 +29,7 @@ def command_option(key: str, label: str, icon: str | None = None) -> Option:
     return Option(CommandLabel(icon or key, label), id=key)
 
 
+@final
 class SingleInput(Input):
     """Reject multi-line pastes instead of submitting their first or previous value."""
 
@@ -36,10 +41,11 @@ class SingleInput(Input):
         self.rejected = None
 
     def on_paste(self, event: events.Paste) -> None:
-        event.prevent_default()
-        event.stop()
+        _ = event.prevent_default()
+        _ = event.stop()
         self.paste_value(event.text)
 
+    @override
     def action_paste(self) -> None:
         self.paste_value(self.app.clipboard)
 
@@ -52,20 +58,48 @@ class SingleInput(Input):
         self.rejected = None
         self.replace(lines[0], *self.selection)
 
+    @override
     async def action_submit(self) -> None:
         if self.value != self.rejected:
             await super().action_submit()
 
 
+@final
 class Document(VerticalScroll):
     """Keep the end of a readout visible when its lines reflow."""
 
+    @override
     def action_scroll_end(self) -> None:
-        self.anchor()
+        _ = self.anchor()
 
-    def scroll_home(self, **kwargs) -> None:
-        self.anchor(False)
-        super().scroll_home(**kwargs)
+    @override
+    def scroll_home(
+        self,
+        *,
+        animate: bool = True,
+        speed: float | None = None,
+        duration: float | None = None,
+        easing: Callable[[float], float] | str | None = None,
+        force: bool = False,
+        on_complete: Callable[[], Awaitable[None]] | Callable[[], None] | None = None,
+        level: Literal["none", "basic", "full"] = "basic",
+        immediate: bool = False,
+        x_axis: bool = True,
+        y_axis: bool = True,
+    ) -> None:
+        _ = self.anchor(False)
+        super().scroll_home(
+            animate=animate,
+            speed=speed,
+            duration=duration,
+            easing=easing,
+            force=force,
+            on_complete=on_complete,
+            level=level,
+            immediate=immediate,
+            x_axis=x_axis,
+            y_axis=y_axis,
+        )
 
 
 class Matches(OptionList):
@@ -74,23 +108,25 @@ class Matches(OptionList):
     if TYPE_CHECKING:
 
         @property
+        @override
         def app(self) -> "TerminalApp": ...
 
     search_field: Input | None = None
-    preview_on_click = False
+    preview_on_click: bool = False
 
+    @override
     async def _on_click(self, event: events.Click) -> None:
         # Textual also dispatches to OptionList. A preview click must not
         # run its action, and a normal click must be dispatched exactly once.
         if self.preview_on_click:
-            event.prevent_default()
+            _ = event.prevent_default()
             index = event.style.meta.get("option")
             if (
                 index is not None
                 and 0 <= index < self.option_count
-                and not self._options[index].disabled
+                and not self.get_option_at_index(index).disabled
             ):
-                self.focus()
+                _ = self.focus()
                 self.highlighted = index
 
     def _step(self, direction: int) -> None:
@@ -105,14 +141,17 @@ class Matches(OptionList):
                 return
             index += direction
 
+    @override
     def action_cursor_up(self) -> None:
         self._step(-1)
 
+    @override
     def action_cursor_down(self) -> None:
         self._step(1)
 
     hints: RowActions | None = None
 
+    @override
     def on_mount(self) -> None:
         if self.has_class("inline-actions") and self.app.minimum_size == MINIMUM:
             self.hints = self.screen.query_one(RowActions)
@@ -138,14 +177,15 @@ class Matches(OptionList):
             return line
         accent = base + Style(color=self.app.current_theme.accent, bold=True)
         label = base + Style(bold=False)
-        segments = []
+        segments: list[Segment] = []
         for group in text.split("  "):
             if segments:
-                segments.append(Segment("  ", label))
+                _ = segments.append(Segment("  ", label))
             key, space, verb = group.partition(" ")
             segments.extend([Segment(key, accent), Segment(space + verb, label)])
         return Strip.join([line.crop(0, start), Strip(segments), line.crop(start + cell_len(text))])
 
+    @override
     def render_line(self, y: int) -> Strip:
         line = super().render_line(y)
         # Textual maps wrapped option lines to (index, offset). Replace just
@@ -173,7 +213,7 @@ class Matches(OptionList):
         return line
 
     def on_resize(self) -> None:
-        self.call_after_refresh(self.scroll_to_highlight)
+        _ = self.call_after_refresh(self.scroll_to_highlight)
 
     def reveal_highlight(self) -> bool:
         # The mouse wheel can scroll away from the highlight. Reveal it first.
@@ -196,6 +236,7 @@ class Matches(OptionList):
             and event.option is self.highlighted_option
         )
 
+    @override
     def action_select(self) -> None:
         if self.reveal_highlight():
             super().action_select()
@@ -205,9 +246,10 @@ class Matches(OptionList):
             (i for i, option in enumerate(self.options) if option.id == key),
             0 if self.option_count else None,
         )
-        self.call_after_refresh(self.scroll_to_highlight)
+        _ = self.call_after_refresh(self.scroll_to_highlight)
 
 
+@final
 class ReviewActions(Matches):
     """Reserve rows for commands that appear as the selection changes."""
 
@@ -220,10 +262,11 @@ class ReviewActions(Matches):
         self.styles.height = len(slots) + 1
         self.display = bool(slots)
         self.visible = self.can_focus = bool(commands)
-        self.set_options(commands)
+        _ = self.set_options(commands)
         self.restore(selected.id if selected else None)
 
 
+@final
 class MarkableMatches(Matches):
     """Only a click on the visible mark should act like Space."""
 
@@ -290,14 +333,14 @@ class MarkableMatches(Matches):
         if not actions.option_count:
             return
         if event.key == "tab" and self.search_field and self.search_field.has_focus:
-            actions.focus()
+            _ = actions.focus()
         elif (
             event.key == "down"
             and self.has_focus
             and (not self.option_count or self.highlighted == self.option_count - 1)
         ):
-            actions.action_first()
-            actions.focus()
+            _ = actions.action_first()
+            _ = actions.focus()
         elif (
             event.key == "up"
             and actions.has_focus
@@ -305,42 +348,41 @@ class MarkableMatches(Matches):
             and all(option.disabled for option in actions.options[: actions.highlighted])
         ):
             if self.option_count:
-                self.focus()
+                _ = self.focus()
             elif self.search_field and self.search_field.display:
-                self.search_field.focus()
+                _ = self.search_field.focus()
         else:
             return
-        event.stop()
-        event.prevent_default()
+        _ = event.stop()
+        _ = event.prevent_default()
 
+    @override
     async def _on_click(self, event: events.Click) -> None:
         toggle = event.style.meta.get("toggle_mark")
         if not toggle:
             return
-        event.stop()
-        event.prevent_default()
+        _ = event.stop()
+        _ = event.prevent_default()
         index = event.style.meta.get("option")
         if index is None or self.disabled or not self.screen.is_active:
             return
-        self.focus()
+        _ = self.focus()
         self.highlighted = index
         if toggle:
-            await self.app.run_action("mark", self.screen)
+            _ = await self.app.run_action("mark", self.screen)
 
 
 class TerminalApp(App[None]):
-    minimum_size = MINIMUM
-    TITLE = "PyPoE"
-    ENABLE_COMMAND_PALETTE = False
-    HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
-    VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
+    minimum_size: Size = MINIMUM
+    TITLE: str | None = "PyPoE"
+    ENABLE_COMMAND_PALETTE: ClassVar[bool] = False
 
     def __init__(self) -> None:
         super().__init__()
         self._keys: deque[events.Key | events.Paste] = deque()
-        self._editing: Screen | None = None
+        self._editing: Screen[object] | None = None
 
-    async def _flush_keys(self, screen: Screen) -> None:
+    async def _flush_keys(self, screen: Screen[object]) -> None:
         # A filter change travels through the input and back to the screen.
         # Let that round trip finish before navigation or submission. Never
         # replay buffered commands into a newly opened prompt.
@@ -361,16 +403,17 @@ class TerminalApp(App[None]):
             ):
                 break
         if self._keys:
-            self.call_after_refresh(self._flush_keys, screen)
+            _ = self.call_after_refresh(self._flush_keys, screen)
         else:
             self._editing = None
 
+    @override
     async def on_event(self, event: events.Event) -> None:
         if isinstance(event, events.Resize):
             small = not usable(event.size, self.minimum_size)
             for screen in self.screen_stack:
                 for bar in screen.query(KeyBar):
-                    bar.set_class(small, "too-small")
+                    _ = bar.set_class(small, "too-small")
                 if small:
                     for choices in screen.query(Confirmation):
                         if choices.option_count:
@@ -394,7 +437,7 @@ class TerminalApp(App[None]):
                 and (isinstance(event, events.Paste) or event.is_printable)
             ):
                 self._editing = self.screen
-                self.call_after_refresh(self._flush_keys, self.screen)
+                _ = self.call_after_refresh(self._flush_keys, self.screen)
         await self._route(event)
 
     async def _route(self, event: events.Event) -> None:
@@ -427,6 +470,7 @@ class TerminalApp(App[None]):
         await super().on_event(event)
 
 
+@final
 class Confirmation(Matches):
     DEFAULT_CLASSES = "inline-actions commands"
     BORDER_TITLE = "Confirm"
@@ -437,41 +481,50 @@ class Confirmation(Matches):
 
     # OptionList normally pages the highlight. Reading a long list of titles
     # must never arm the confirmation, even when everything fits on screen.
+    @override
     def action_page_up(self) -> None:
         if self.details:
             self.details.scroll_page_up()
 
+    @override
     def action_page_down(self) -> None:
         if self.details:
             self.details.scroll_page_down()
 
     def offer(self, action: str, kind: str = "live", *, cancel: str = "Cancel") -> None:
-        self.set_options(
+        _ = self.set_options(
             [
                 command_option("cancel", cancel, "back"),
                 command_option("confirm", action, kind),
             ]
         )
         self.highlighted = 0
-        self.focus()
+        _ = self.focus()
 
 
 class Confirm(ModalScreen[bool]):
-    BINDINGS = [("escape", "dismiss(False)", "Cancel")]
-    AUTO_FOCUS = "Confirmation"
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "dismiss(False)", "Cancel")]
+    AUTO_FOCUS: ClassVar[str | None] = "Confirmation"
+    kind: str
+    title_text: str
+    message: str
+    label: str
+    actions: Confirmation
 
-    def __init__(self, title: str, message: str, action: str, *, kind: str = "live"):
+    def __init__(self, title: str, message: str, action: str, *, kind: str = "live") -> None:
         super().__init__()
         self.kind = kind
         self.title_text, self.message, self.label = title, message, action
+        self.actions = Confirmation(markup=False)
+        details = Document(Static(self.message, markup=False), id="messages", can_focus=False)
+        self.actions.details = details
 
+    @override
     def compose(self) -> ComposeResult:
         yield HeaderLine(self.title_text, "warning")
-        self.actions = Confirmation(markup=False)
-        self.actions.details = Document(
-            Static(self.message, markup=False), id="messages", can_focus=False
-        )
-        yield self.actions.details
+        details = self.actions.details
+        if details is not None:
+            yield details
         yield self.actions
         yield RowActions(Confirmation.ROW, id="row-actions")
         yield KeyBar(Confirmation.HINT, id="keys")
@@ -481,17 +534,18 @@ class Confirm(ModalScreen[bool]):
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.actions.accepts(event):
-            self.dismiss(event.option_id == "confirm")
+            _ = self.dismiss(event.option_id == "confirm")
 
 
+@final
 class DiscardMarks(Confirm):
     @classmethod
-    def leave(cls, review: Screen, message: str) -> None:
+    def leave(cls, review: Screen[None], message: str) -> None:
         def finish(discard: bool | None) -> None:
             if discard:
-                review.dismiss()
+                _ = review.dismiss()
 
-        review.app.push_screen(cls(message), finish)
+        _ = review.app.push_screen(cls(message), finish)
 
     def __init__(self, message: str, *, quit_app: bool = False):
         super().__init__(

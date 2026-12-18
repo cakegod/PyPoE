@@ -101,7 +101,7 @@ async def _diagnostics(stream: asyncio.StreamReader | None, limit: int, tag: str
                     event = Progress(**json.loads(pending[len(marker) : end]))
                     if (
                         all(
-                            isinstance(v, str) and v.isprintable()
+                            type(v) is str and v.isprintable()
                             for v in (event.phase, event.unit, event.detail)
                         )
                         and all(
@@ -129,10 +129,10 @@ _STOP = object()
 def stop_progress(task: asyncio.Task[object]) -> None:
     def stop() -> None:
         if not task.done() and not task.cancelling():
-            task.cancel(_STOP)
+            _ = task.cancel(_STOP)
 
     # Let even a just-created task enter its try/finally before cancelling it.
-    asyncio.get_running_loop().call_soon(stop)
+    _ = asyncio.get_running_loop().call_soon(stop)
 
 
 async def run_cli(
@@ -182,16 +182,25 @@ async def _run(
         "PyPoE",
         *argv,
     )
-    spawn = channel.spawn if channel else asyncio.create_subprocess_exec
-    child = await spawn(
-        *command,
-        cwd=Path(__file__).resolve().parents[2],
-        env=env,
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    process, service = child if isinstance(child, tuple) else (child, None)
+    if channel is not None:
+        process, service = await channel.spawn(
+            *command,
+            cwd=Path(__file__).resolve().parents[2],
+            env=env,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+    else:
+        process = await asyncio.create_subprocess_exec(
+            *command,
+            cwd=Path(__file__).resolve().parents[2],
+            env=env,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        service = None
     # Keep both readers alive until the child exits, even on cancellation: waiting
     # for a child while either pipe is full can deadlock.
     limit = REPORT_LIMIT if argv[:2] == ("gem", "inspect") else LIMIT
@@ -208,17 +217,17 @@ async def _run(
             if os.name == "posix":
                 with suppress(ProcessLookupError):
                     process.send_signal(signal.SIGINT)
-                await asyncio.wait([done], timeout=2)
+                _ = await asyncio.wait([done], timeout=2)
             if process.returncode is None:
                 with suppress(ProcessLookupError):
                     process.kill()
         elif not durable:
             with suppress(ProcessLookupError):
                 process.kill()
-        await asyncio.gather(done, process.wait(), return_exceptions=True)
+        _ = await asyncio.gather(done, process.wait(), return_exceptions=True)
         raise
     finally:
         if service is not None:
-            service.cancel()
-            await asyncio.gather(service, return_exceptions=True)
+            _ = service.cancel()
+            _ = await asyncio.gather(service, return_exceptions=True)
     return Result(status, stdout, stderr)

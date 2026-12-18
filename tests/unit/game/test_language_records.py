@@ -5,7 +5,7 @@ import pytest
 from PyPoE.game.formats.languages import read_languages
 
 
-def _record(index, *strings):
+def _record(index: int, *strings: str) -> bytes:
     return (
         struct.pack("<I", index)
         + "".join(text + "\0" for text in strings).encode("utf-16-le")
@@ -13,7 +13,7 @@ def _record(index, *strings):
     )
 
 
-def test_inline_languages_preserve_native_text_empty_codes_and_unidentified_words():
+def test_inline_languages_preserve_native_text_empty_codes_and_unidentified_words() -> None:
     raw = (
         struct.pack("<I", 2)
         + _record(0, "French", "Français", "fr", "")

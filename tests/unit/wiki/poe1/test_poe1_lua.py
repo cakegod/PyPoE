@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from argparse import Namespace
+from collections.abc import Callable
 from types import SimpleNamespace
 
 import pytest
@@ -6,15 +9,15 @@ import pytest
 from PyPoE.wiki.poe1.lua import Lua, LuaFormatter
 
 
-class Row(dict):
-    rowid = 4
+class Row(dict[str, object]):
+    rowid: int = 4
 
 
-class PackRow(dict):
-    __hash__ = object.__hash__
+class PackRow(dict[str, object]):
+    __hash__: Callable[[PackRow], int] = object.__hash__
 
 
-def test_minimap_modules_keep_file_and_result_order(monkeypatch):
+def test_minimap_modules_keep_file_and_result_order(monkeypatch: pytest.MonkeyPatch) -> None:
     parser = object.__new__(Lua)
     monkeypatch.setattr(
         parser,
@@ -33,7 +36,7 @@ def test_minimap_modules_keep_file_and_result_order(monkeypatch):
     assert not lookup.related
 
 
-def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch):
+def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPatch) -> None:
     row = Row(
         DelveUpgradeTypeKey=SimpleNamespace(name="DYNAMITE_RADIUS"),
         UpgradeLevel=1,
@@ -61,7 +64,9 @@ def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch):
         parser.delve(Namespace())
 
 
-def test_harvest_extra_page_is_nested_under_module_target(monkeypatch):
+def test_harvest_extra_page_is_nested_under_module_target(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     indexable = SimpleNamespace(ensure_index=lambda name: None)
     parser = object.__new__(Lua)
     monkeypatch.setattr(
@@ -81,7 +86,9 @@ def test_harvest_extra_page_is_nested_under_module_target(monkeypatch):
     assert result.related == ("Template:Harvest/cargo/harvest_crafting_options/store_data_1",)
 
 
-def test_monster_pack_rejects_unpaired_area_weights(monkeypatch):
+def test_monster_pack_rejects_unpaired_area_weights(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     pack = PackRow(
         Id="pack",
         Unknown1=0,
@@ -110,7 +117,9 @@ def test_monster_pack_rejects_unpaired_area_weights(monkeypatch):
         parser.packs(Namespace())
 
 
-def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(monkeypatch):
+def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     pack = PackRow(Id="pack", Name="Pack", Description="One\nTwo", PackLeader2="", Mod=None)
     parser = object.__new__(Lua)
     monkeypatch.setattr(
@@ -144,7 +153,9 @@ def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(monkeypatch):
 
 
 @pytest.mark.parametrize("costs", [[], [3, 5]])
-def test_bench_recipe_rejects_unpaired_costs(monkeypatch, costs):
+def test_bench_recipe_rejects_unpaired_costs(
+    monkeypatch: pytest.MonkeyPatch, costs: list[int]
+) -> None:
     row = Row(Cost_BaseItemTypes=[Row(Name="Orb")], Cost_Values=costs)
     parser = object.__new__(Lua)
     monkeypatch.setattr(parser, "rr", {"CraftingBenchOptions.dat64": [row]}, raising=False)
@@ -152,14 +163,16 @@ def test_bench_recipe_rejects_unpaired_costs(monkeypatch, costs):
         parser.crafting_bench(Namespace())
 
 
-def test_heist_preserves_raw_stat_values_but_translates_every_integer(monkeypatch):
-    def translate(stats, values):
+def test_heist_preserves_raw_stat_values_but_translates_every_integer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def translate(stats: list[str], values: list[int | float]) -> SimpleNamespace:
         assert stats == ["a", "b"]
         assert values == [2, -3, 5]
         return SimpleNamespace(lines=["example"])
 
-    class Values(list):
-        def __getitem__(self, i):
+    class Values(list[float]):
+        def __getitem__(self, i: int) -> float:
             # A later lookup must observe the replacement, not a cached value list.
             npc["StatValues"] = [2.5, -3.25, 5]
             return super().__getitem__(i)
@@ -192,32 +205,40 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(monkeypatc
     [("Skills", "HouseIcon", "skill"), ("Supports", "GemIcon", "support")],
 )
 @pytest.mark.parametrize("failure", ["lookup", "conversion", None])
-def test_mercenary_icon_read_conversion_and_write_order(monkeypatch, table, column, role, failure):
+def test_mercenary_icon_read_conversion_and_write_order(
+    monkeypatch: pytest.MonkeyPatch,
+    table: str,
+    column: str,
+    role: str,
+    failure: str | None,
+) -> None:
     class Icon(str):
         # Keep the subtype through extension removal and basename extraction.
-        def replace(self, *args):
-            return Icon(super().replace(*args))
+        def replace(self, old: str, new: str, count: int = -1) -> Icon:
+            return Icon(super().replace(old, new, count))
 
-        def __getitem__(self, key):
+        def __getitem__(self, key: int) -> Icon:
             return Icon(super().__getitem__(key))
 
-        def __str__(self):
+        def __str__(self) -> str:
             if failure == "conversion":
-                raise OSError("conversion")
+                msg = "conversion"
+                raise OSError(msg)
             return self
 
-        def __format__(self, spec):
+        def __format__(self, spec: str) -> str:
             return "wrong filename"
 
     class LazyIcon(Row):
-        reads = 0
+        reads: int = 0
 
-        def __getitem__(self, key):
+        def __getitem__(self, key: str) -> object:
             if key != column:
                 return super().__getitem__(key)
             self.reads += 1
             if self.reads == 3 and failure == "lookup":
-                raise OSError("lookup")
+                msg = "lookup"
+                raise OSError(msg)
             return Icon("Art/Icon.dds") if self.reads == 1 else "Art/Fresh.dds"
 
     parser = object.__new__(Lua)
@@ -226,7 +247,7 @@ def test_mercenary_icon_read_conversion_and_write_order(monkeypatch, table, colu
         for name in ("Classes", "Builds", "BuildExtraStats", "Skills", "Supports")
     }
     tables[f"Mercenary{table}.dat64"].append(LazyIcon(Id="support", Stats=[]))
-    events = []
+    events: list[object] = []
     source = SimpleNamespace(get_file=lambda path: events.append(path) or b"icon")
     monkeypatch.setattr(parser, "rr", tables, raising=False)
     monkeypatch.setattr(parser, "_image_init", lambda _: None)
@@ -247,7 +268,7 @@ def test_mercenary_icon_read_conversion_and_write_order(monkeypatch, table, colu
         assert owner.files == ((f"Icon mercenary {role} icon.png", "Art/Fresh.dds"),)
 
 
-def test_compact_lua_preserves_legacy_separators_and_escaping():
+def test_compact_lua_preserves_legacy_separators_and_escaping() -> None:
     data = {"tags": [False, 'a"\r\nb'], 2: True}
     assert LuaFormatter.format_value(data, newline=False) == (
         '{tags = {false, "a\\"<br>b"}["2"] = true}'

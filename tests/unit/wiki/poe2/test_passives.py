@@ -110,7 +110,7 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections(
         "connections": "Visible,Only",
     }
     with pytest.raises(ValueError, match="out of range"):
-        normalize(65536)
+        _ = normalize(65536)
     assert normalize(65535) == 65535
 
 

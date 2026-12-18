@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Iterator
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
 from typing import Protocol, runtime_checkable
+
 from typing_extensions import override
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
@@ -23,14 +24,16 @@ __all__ = ["install_data_dependant_quantifiers"]
 
 def _text(value: object, source: str) -> str:
     if not isinstance(value, str):
-        raise TypeError(f"{source} value is not text")
+        msg = f"{source} value is not text"
+        raise TypeError(msg)
     return value
 
 
 def _field(row: object, name: str, source: str) -> object:
     if isinstance(row, (dict, DatRecord, IndexResult)):
         return row[name]
-    raise TypeError(f"{source} row is not a record")
+    msg = f"{source} row is not a record"
+    raise TypeError(msg)
 
 
 def _row_text(row: object, name: str, source: str) -> str:
@@ -43,7 +46,8 @@ def _text_field(row: object) -> str:
 
 def _skill_names(rows: object) -> str:
     if not isinstance(rows, (list, IndexResult)):
-        raise TypeError("SkillGems value is not a list")
+        msg = "SkillGems value is not a list"
+        raise TypeError(msg)
     names: list[str] = []
     for skill in rows:
         base = _field(skill, "BaseItemType", "SkillGems")
@@ -65,12 +69,14 @@ def _row_id(value: object) -> int:
         return int(value.only().rowid)
     if isinstance(value, _HasRowId):
         return int(value.rowid)
-    raise TypeError("Expected a record for rowid lookup")
+    msg = "Expected a record for rowid lookup"
+    raise TypeError(msg)
 
 
 def _integer(value: object, source: str) -> int:
     if not isinstance(value, int) or isinstance(value, bool):
-        raise TypeError(f"{source} value is not an integer")
+        msg = f"{source} value is not an integer"
+        raise TypeError(msg)
     return value
 
 
@@ -145,7 +151,8 @@ def _keystone(name: str, reader: RelationalReader) -> TranslationQuantifier:
             ):
                 matches.append(_row_text(row, "Conqueror", "Conqueror"))
         if len(matches) > 1:
-            raise ValueError(f"{name}: ambiguous keystone {(stat, version, revision)}")
+            msg = f"{name}: ambiguous keystone {(stat, version, revision)}"
+            raise ValueError(msg)
         if not matches:
             return "&lt;random Historical Figure&gt;"
         return matches[0]
@@ -245,10 +252,12 @@ class _DropClass(TranslationQuantifier):
                 continue
             key = mod["Stat2Min"]
             if not isinstance(key, int):
-                raise TypeError(f"{self.id}: drop class key is not an integer")
+                msg = f"{self.id}: drop class key is not an integer"
+                raise TypeError(msg)
             name = classes.get(match[1], re.sub(r"(?<!^)(?=[A-Z])", " ", match[1]))
             if names.setdefault(key, name) != name:
-                raise ValueError(f"{self.id}: conflicting drop classes for {key}")
+                msg = f"{self.id}: conflicting drop classes for {key}"
+                raise ValueError(msg)
         return names
 
     def select(self, value: int) -> str:
@@ -278,15 +287,18 @@ class _IndexedChoice(TranslationQuantifier):
         names = {}
         for index, name in self.rows():
             if not name or index in names:
-                raise ValueError(f"{self.id}: missing or duplicate choice {index}")
+                msg = f"{self.id}: missing or duplicate choice {index}"
+                raise ValueError(msg)
             names[index] = name
         if sorted(names) != list(range(1, len(names) + 1)):
-            raise ValueError(f"{self.id}: incomplete choice index")
+            msg = f"{self.id}: incomplete choice index"
+            raise ValueError(msg)
         return names
 
     def select(self, value: int) -> str:
         if value not in self.names:
-            raise ValueError(f"{self.id}: unknown choice {value}")
+            msg = f"{self.id}: unknown choice {value}"
+            raise ValueError(msg)
         return self.names[value]
 
     @override
@@ -354,7 +366,8 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
                 for entry in relational_reader["IndexableMonsterMods.dat64"]:
                     index = _integer(entry["ModsRow"], "ModsRow")
                     if not 0 <= index < len(mods):
-                        raise ValueError(f"Unknown monster modifier row {index}")
+                        msg = f"Unknown monster modifier row {index}"
+                        raise ValueError(msg)
                     mod = mods[index]
                     name = _text(mod["Id"] if mod["Name"] == "TBD" else mod["Name"], "Mods")
                     yield _integer(entry["Index"], "Index"), name

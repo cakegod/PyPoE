@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, final
 
 from rich.text import Text
+from typing_extensions import override
 
 from PyPoE.tui.chrome import semantic_color
 from PyPoE.tui.icons import icon_slot
@@ -36,13 +37,13 @@ _VALUES = {
     "Client": ("data", "active"),
 }
 _SOURCE = re.compile(
-    r"^(Topic|Game ID|Game id|Wiki revision|Confirmed revision|Revision|Class id|Page ID|"
-    r"Article|File|Inventory icon|Saved artwork check|Skill icon|Passive icon)(  +| · )(.+)$"
+    r"^(Topic|Game ID|Game id|Wiki revision|Confirmed revision|Revision|Class id|Page ID|Article|File|Inventory icon|Saved artwork check|Skill icon|Passive icon)(  +| · )(.+)$"
 )
 
 
 def review_text(text: str, kind: str, *, first: bool = True) -> Text:
     """Style plain text. Never interpret markup from article values or error messages."""
+    _ = first
     result = Text()
     lines = text.split("\n")
     # Each page starts outside a diff. Diff markers on the page re-enter it;
@@ -50,43 +51,50 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
     in_diff = False
     for i, line in enumerate(lines):
         if i:
-            result.append("\n")
+            _ = result.append("\n")
         if not line:
             continue
         if line.startswith(("--- ", "+++ ", "@@ ")):
             in_diff = True
-            result.append(line, semantic_color("secondary"))
+            _ = result.append(line, semantic_color("secondary"))
         elif line.startswith(("+", "-")):
-            result.append(line, semantic_color("success" if line[0] == "+" else "error"))
+            _ = result.append(line, semantic_color("success" if line[0] == "+" else "error"))
         elif in_diff:
-            result.append(line)
+            _ = result.append(line)
         elif heading := _SECTIONS.get(line):
-            result.append(icon_slot(heading) + " " + line, f"bold {semantic_color('active')}")
+            _ = result.append(icon_slot(heading) + " " + line, f"bold {semantic_color('active')}")
             in_diff = heading == "edit"
         elif match := re.match(r"^  (Confirmed|Wiki|Proposed|Client)  +(.+)$", line):
             icon, tint = _VALUES[match[1]]
-            result.append(f"   {icon_slot(icon)} {match[1]:<11}", f"bold {semantic_color(tint)}")
-            result.append(match[2], semantic_color("secondary") if match[2].startswith("(") else "")
+            _ = result.append(
+                f"   {icon_slot(icon)} {match[1]:<11}", f"bold {semantic_color(tint)}"
+            )
+            _ = result.append(
+                match[2], semantic_color("secondary") if match[2].startswith("(") else ""
+            )
         elif i + 1 < len(lines) and lines[i + 1].startswith(("  Confirmed ", "  Wiki ")):
-            result.append(icon_slot("compare") + " " + line, f"bold {semantic_color('changed')}")
+            _ = result.append(
+                icon_slot("compare") + " " + line, f"bold {semantic_color('changed')}"
+            )
         elif match := _SOURCE.fullmatch(line):
             label, _, value = match.groups()
             label = {"Game id": "Game ID", "Class id": "Class ID"}.get(label, label)
-            result.append(f"   {label:<20}", semantic_color("secondary"))
-            result.append(value)
+            _ = result.append(f"   {label:<20}", semantic_color("secondary"))
+            _ = result.append(value)
         elif i == 0:
-            result.append(icon_slot(kind) + " " + line, f"bold {semantic_color(kind)}")
+            _ = result.append(icon_slot(kind) + " " + line, f"bold {semantic_color(kind)}")
         elif line.startswith("File:"):
-            result.append(icon_slot("artwork") + " " + line, f"bold {semantic_color('active')}")
+            _ = result.append(icon_slot("artwork") + " " + line, f"bold {semantic_color('active')}")
         else:
-            result.append(line)
+            _ = result.append(line)
     return result
 
 
+@final
 class ReviewDetail(Readout):
     app: Shell
 
-    def __init__(self, screen: ReviewScreen, entry: Decision, text: str, kind: str):
+    def __init__(self, screen: ReviewScreen, entry: Decision, text: str, kind: str) -> None:
         super().__init__(
             screen.label(entry),
             text,
@@ -97,5 +105,6 @@ class ReviewDetail(Readout):
         self.results_screen = screen
         self.entry = entry
 
+    @override
     def format_page(self, text: str) -> Text:
         return review_text(text, self.outcome, first=self.index == 0)

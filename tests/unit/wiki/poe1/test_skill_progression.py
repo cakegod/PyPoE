@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections import OrderedDict
 from types import SimpleNamespace
 
@@ -25,7 +27,7 @@ def test_sparse_effect_and_stat_rows_carry_forward_independently(
     tf.read('description\n 1 damage\n 1\n # "Damage {0}"\n'.encode("utf-16"))
     monkeypatch.setattr(parser, "tc", {"gem_stat_descriptions.csd": tf}, raising=False)
     monkeypatch.setattr(skills.parser, "process_keywords", _identity)
-    effect = {
+    effect: dict[str, object] = {
         "Id": "Sparse",
         "StatSet": {"ConstantStats": [], "ConstantStatsValues": [], "ImplicitStats": []},
         "ActiveSkill": None,
@@ -34,7 +36,7 @@ def test_sparse_effect_and_stat_rows_carry_forward_independently(
         "SupportGemLetter": "",
         "Attribute": ATTRIBUTES.NONE,
     }
-    rows = {
+    rows: dict[str, object] = {
         "GrantedEffect": [
             dict.fromkeys(parser._GEPL_COPY, 0)
             | {"Level": level, "PlayerLevelReq": level, "CostAmounts": [level], "CostTypes": []}
@@ -53,10 +55,15 @@ def test_sparse_effect_and_stat_rows_carry_forward_independently(
             for level in (1, 2)
         ],
     }
-    monkeypatch.setattr(
-        parser, "_index_for", lambda _, key: SimpleNamespace(get=lambda *_: rows.get(key, ()))
-    )
-    fields = OrderedDict()
+
+    def index_for(_table: str, key: str) -> SimpleNamespace:
+        def get(*_: object) -> object:
+            return rows.get(key, ())
+
+        return SimpleNamespace(get=get)
+
+    monkeypatch.setattr(parser, "_index_for", index_for)
+    fields: OrderedDict[str, object] = OrderedDict()
     parser._skill(effect, fields, SimpleNamespace(store_images=False))
     assert fields["stat_text"] == "Damage (5-10)"
     assert fields["level2_cost_amounts"] == "1"

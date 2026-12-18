@@ -74,7 +74,8 @@ def test_exact_skill_render_failure_rejects_the_whole_selection(game, monkeypatc
 
     def fail_second(game, kind, fields, format):
         if fields["skill_id"] == "B":
-            raise ValueError("broken field")
+            msg = "broken field"
+            raise ValueError(msg)
         return original(game, kind, fields, format)
 
     monkeypatch.setattr(render, "render", fail_second)

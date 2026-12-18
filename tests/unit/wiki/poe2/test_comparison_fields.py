@@ -31,17 +31,17 @@ from PyPoE.wiki.poe2 import article
         "",
     ],
 )
-def test_projection_and_parser_agree_even_for_ambiguous_values(text: str, generated) -> None:
+def test_projection_and_parser_agree_even_for_ambiguous_values(text: str, generated: bool) -> None:
     read = article.ArticleTemplate.generated if generated else article.ArticleTemplate.read
     try:
         expected = read(text).fields
     except ValueError as exc:
         with pytest.raises(ValueError, match=re.escape(str(exc))):
-            article.comparison_fields(text, generated=generated)
+            _ = article.comparison_fields(text, generated=generated)
     else:
         fields = article.comparison_fields(text, generated=generated)
         assert fields == expected
-        fields.clear()
+        _ = fields.clear()
         assert article.comparison_fields(text, generated=generated) == expected
 
 
@@ -54,7 +54,7 @@ def test_repeated_checks_do_not_build_a_second_editable_tree(
         pytest.skip("Optional C tokenizer unavailable")
     text = "{{Item\n|name = Test\n|class_id = MapFragment\n|notes = [[one|two]]<br>ok\n}}"
 
-    def unexpected(*args) -> None:
+    def unexpected(*_args: object) -> None:
         pytest.fail("No full AST required")
 
     monkeypatch.setattr(article.ArticleTemplate, "read", unexpected)

@@ -5,7 +5,7 @@ import pytest
 from PyPoE.game.simulation import poe1_formulas as poe1formula
 from PyPoE.game.simulation import poe2_formulas
 
-gems = {
+gems: dict[str, tuple[poe1formula.GemTypes, list[int], list[list[int]]]] = {
     "Herald of Ice": (
         poe1formula.GemTypes.active,
         [60, 40],
@@ -128,20 +128,25 @@ gems = {
         for weight, expected in zip(weights, values, strict=True)
     ],
 )
-def test_stat_requirement(level, gtype, multi, expected):
-    assert poe1formula.gem_stat_requirement(level, gtype, multi) == expected
+def test_stat_requirement(
+    level: int, gtype: poe1formula.GemTypes, multi: int, expected: int
+) -> None:
+    result: int = poe1formula.gem_stat_requirement(level, gtype, multi)
+    assert result == expected
 
 
-def test_stat_requirement_invalid_gtype():
+def test_stat_requirement_invalid_gtype() -> None:
+    invalid_gtype: object = 5
     with pytest.raises(ValueError, match="Invalid gtype"):
-        poe1formula.gem_stat_requirement(1, 5, 100)
+        _ = poe1formula.gem_stat_requirement(1, invalid_gtype, 100)
 
 
-def test_stat_requirement_invalid_multi():
+def test_stat_requirement_invalid_multi() -> None:
     with pytest.raises(ValueError, match="Unsupported multi"):
-        poe1formula.gem_stat_requirement(1, poe1formula.GemTypes.active, -1)
+        _ = poe1formula.gem_stat_requirement(1, poe1formula.GemTypes.active, -1)
 
 
 @pytest.mark.parametrize(("level", "expected"), [(2, 0), (3, 9), (8, 18), (18, 35)])
-def test_poe2_rounds_half_up_before_threshold(level, expected):
-    assert poe2_formulas.gem_stat_requirement(level) == expected
+def test_poe2_rounds_half_up_before_threshold(level: int, expected: int) -> None:
+    result: int = poe2_formulas.gem_stat_requirement(level)
+    assert result == expected

@@ -4,26 +4,27 @@ from pathlib import Path
 
 import pytest
 
+from PyPoE.game.formats.dat import CastResult, Table
 from PyPoE.wiki.poe2.article import ArticleTemplate
 
-from ._typing import ExporterCli, PoeTables
+from ._typing import ExporterCli, PoeTables, TableValue
 
 
 @pytest.fixture
-def tablet_patch(poe2_tables: PoeTables) -> object:
+def tablet_patch(poe2_tables: PoeTables) -> Path:
     root, table = poe2_tables
     descriptions = root / "Data" / "StatDescriptions"
     descriptions.mkdir()
-    (descriptions / "tablet_stat_descriptions.csd").write_text(
+    _ = (descriptions / "tablet_stat_descriptions.csd").write_text(
         'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n', encoding="utf-16"
     )
     table("Stats", "Q98x", ("tablet_count",))
     table("KeywordPopups", "72x")
     null = 0xFEFEFEFEFEFEFEFE
 
-    def tablet(name, first, third):
+    def tablet(name: str, first: int, third: int) -> tuple[TableValue, ...]:
         # Id, optional mod type, level, four stat links, domain, name, generation.
-        header = (name, null, 1, first, null, third, null, 36, "", 1)
+        header: tuple[TableValue, ...] = (name, null, 1, first, null, third, null, 36, "", 1)
         # Slots 1 and 3 have distinct ranges. Slots 5-8 and BuffTemplate are null.
         return header + (9, 13, 0, 0, 4, 8) + (null,) * 5
 
@@ -37,7 +38,7 @@ def tablet_patch(poe2_tables: PoeTables) -> object:
 
 
 def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
-    tablet_patch: object, exporter_cli: ExporterCli
+    tablet_patch: Path, exporter_cli: ExporterCli
 ) -> None:
     result = exporter_cli("mod", "export", "--id", "Sparse", "--patch", tablet_patch.name)
     assert result.returncode == 0, result.stderr
@@ -54,7 +55,7 @@ def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
     ids=["out-of-range", "missing-table"],
 )
 def test_unresolved_stat_cannot_replace_a_mod_draft(
-    tablet_patch: object,
+    tablet_patch: Path,
     exporter_cli: ExporterCli,
     tmp_path: Path,
     missing_table: bool,
@@ -65,7 +66,7 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     if missing_table:
         (tablet_patch / "Data" / "Balance" / "Stats.datc64").unlink()
     output = tmp_path / "tablets.wiki"
-    output.write_text("complete draft", encoding="utf-8")
+    _ = output.write_text("complete draft", encoding="utf-8")
     result = exporter_cli(
         "mod", "export", "--domain", "tablet", "--patch", tablet_patch.name, "--quiet", "-o", output
     )
@@ -78,24 +79,24 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
 
 
 def test_misencoded_include_is_not_a_missing_stat_description(
-    tablet_patch: object, exporter_cli: ExporterCli, tmp_path: Path
+    tablet_patch: Path, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     folder = tablet_patch / "Data" / "StatDescriptions"
     source = folder / "tablet_stat_descriptions.csd"
     child = folder / "extra.csd"
     text = source.read_text(encoding="utf-16")
-    source.write_text('include "Data/StatDescriptions/extra.csd"\n', encoding="utf-16")
+    _ = source.write_text('include "Data/StatDescriptions/extra.csd"\n', encoding="utf-16")
     output = tmp_path / "draft.wiki"
     patch = tablet_patch.name
     args = ("mod", "export", "--id", "Sparse", "--patch", patch, "--quiet", "-o", output)
 
-    child.write_bytes(text.encode("utf-16-le"))  # Valid without a byte-order mark.
+    _ = child.write_bytes(text.encode("utf-16-le"))  # Valid without a byte-order mark.
     assert exporter_cli(*args).returncode == 0
     draft = output.read_bytes()
     assert b"Tablets (4-8)" in draft
 
     # An even-length UTF-8 file can decode as UTF-16 without a codec error.
-    child.write_bytes(text.encode("utf-8"))
+    _ = child.write_bytes(text.encode("utf-8"))
     failed = exporter_cli(*args)
     assert failed.returncode == 1
     assert not failed.stdout
@@ -103,7 +104,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(
     assert "UTF-16" in failed.stderr
     assert output.read_bytes() == draft
 
-    child.write_text("no_description tablet_count\n", encoding="utf-16")
+    _ = child.write_text("no_description tablet_count\n", encoding="utf-16")
     replacement = tmp_path / "next.wiki"
     assert exporter_cli(*args[:-1], replacement).returncode == 0
     assert output.read_bytes() == draft
@@ -121,7 +122,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(
     ],
 )
 def test_repeated_client_string_ranges_match_localized_descriptions(
-    tablet_patch: object,
+    tablet_patch: Path,
     poe2_tables: PoeTables,
     exporter_cli: ExporterCli,
     language: str,
@@ -134,8 +135,8 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
     assert exporter_cli("config", "set", "language", language).returncode == 0
     file = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
 
-    def render(english, french):
-        file.write_text(
+    def render(english: str, french: str) -> dict[str, str]:
+        _ = file.write_text(
             f'description\n 1 tablet_count\n 1\n # {english}\nlang "French"\n 1\n # {french}\n',
             encoding="utf-16",
         )
@@ -151,25 +152,27 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
 
 
 def test_mod_row_export_only_reads_selected_ids(
-    tablet_patch: object,
+    tablet_patch: Path,
     poe2_tables: PoeTables,
     exporter_cli: ExporterCli,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PyPoE.game.formats.dat import Table
-
     _, table = poe2_tables
     table("Stats", "Q98x", ("tablet_count",), ("other",))
     table("ReminderText", "QQQ", ("TestReminder", "Details", ""))
     description = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
-    description.write_text(
+    _ = description.write_text(
         'description\n 1 tablet_count\n 1\n # "Tablets {0}" reminderstring TestReminder\n',
         encoding="utf-16",
     )
-    ids = {"Mods.dat64": set(), "Stats.dat64": set(), "ReminderText.dat64": set()}
+    ids: dict[str, set[int]] = {
+        "Mods.dat64": set(),
+        "Stats.dat64": set(),
+        "ReminderText.dat64": set(),
+    }
     raw_cell = Table.raw_cell
 
-    def track(reader, rowid, column):
+    def track(reader: Table, rowid: int, column: int) -> CastResult:
         if reader.file_name in ids and column == reader.table_columns["Id"]:
             ids[reader.file_name].add(rowid)
         return raw_cell(reader, rowid, column)
@@ -183,7 +186,7 @@ def test_mod_row_export_only_reads_selected_ids(
     assert ids == {"Mods.dat64": {0}, "Stats.dat64": {0}, "ReminderText.dat64": {0}}
 
 
-def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch: object) -> None:
+def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch: Path) -> None:
     from PyPoE.export.context import DataContext
     from PyPoE.export.jobs import release_jobs
     from PyPoE.game.formats.identity import Language

@@ -104,4 +104,5 @@ def find_table(
             return path, read(path)
         except FileNotFoundError:
             continue
-    raise FileNotFoundError(f'Table "{name}" not found. Looked for: {", ".join(candidates)}.')
+    msg = f'Table "{name}" not found. Looked for: {", ".join(candidates)}.'
+    raise FileNotFoundError(msg)

@@ -1,3 +1,1 @@
-"""Type stub for the optional ``ooz`` extension used by bundle decompression."""
-
 def decompress(data: bytes, size: int) -> bytes: ...

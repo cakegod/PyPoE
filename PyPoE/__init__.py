@@ -3,8 +3,12 @@
 import os
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 __all__ = ["APP_DIR", "DATA_DIR", "DIR"]
+
+if TYPE_CHECKING:
+    APP_DIR: str
 
 try:
     __version__ = version("PyPoE")
@@ -16,7 +20,7 @@ DIR = str(Path(__file__).resolve().parent)
 DATA_DIR = os.path.join(DIR, "resources")
 
 
-def _get_app_dir():
+def _get_app_dir() -> str:
     """Resolve the legacy CLI directory without touching the filesystem."""
     if os.name == "nt":
         appdata = os.environ.get("APPDATA")
@@ -25,7 +29,7 @@ def _get_app_dir():
     return str(Path.home() / ".PyPoE")
 
 
-def __getattr__(name):
+def __getattr__(name: str) -> str:
     # Keep the exported path available without resolving HOME on import.
     if name == "APP_DIR":
         return _get_app_dir()

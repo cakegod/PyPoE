@@ -144,6 +144,8 @@ def _migrate_legacy(document: ConfigObj) -> None:
     if not isinstance(legacy, Section):
         raise ValueError("Write [Terminal] on its own line.")
     config = document["Config"]
+    if not isinstance(config, Section):
+        raise ValueError("Write [Config] on its own line.")
 
     for game, path_key in ((1, "ggpk_path"), (2, "poe2_data_dir")):
         folder_key = f"folder{game}"
@@ -178,7 +180,10 @@ class Settings:
 
     @property
     def option(self) -> Section:
-        return self.document.setdefault("Config", {})
+        config = self.document.setdefault("Config", {})
+        if not isinstance(config, Section):
+            raise ValueError("Write [Config] on its own line.")
+        return config
 
     def load(self, path: Path | None = None) -> None:
         filename = path.expanduser().absolute() if path else default_path()

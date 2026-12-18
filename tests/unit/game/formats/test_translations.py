@@ -404,6 +404,7 @@ class TestTranslationResults:
         self.functionality(dbase, tags, values, result, message, kwargs, rkwargs)
 
     def test_live_functionality(self, ggpk_tc):
+        del ggpk_tc
         pytest.skip(
             "no live translation fixture: live_functionality_tests is empty; "
             "add a real table under tests/unit/game/formats/fixtures"

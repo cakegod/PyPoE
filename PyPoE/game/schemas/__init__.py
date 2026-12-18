@@ -45,6 +45,7 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
 
 class _LocalSchemaLoader(SourceFileLoader):
     def get_code(self, fullname: str) -> CodeType:
+        del fullname
         # Regenerating a candidate can leave both its size and .pyc timestamp unchanged.
         return self.source_to_code(self.get_data(self.path), self.path)
 

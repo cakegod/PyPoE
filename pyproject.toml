@@ -125,6 +125,64 @@ extra-paths = ["typings"]
 [tool.ty.terminal]
 error-on-warning = true
 
+[tool.importlinter]
+root_package = "PyPoE"
+
+[[tool.importlinter.contracts]]
+name = "formats must not depend on higher layers"
+type = "forbidden"
+source_modules = ["PyPoE.game.formats"]
+forbidden_modules = [
+    "PyPoE.game.source",
+    "PyPoE.export",
+    "PyPoE.cli",
+    "PyPoE.tui",
+    "PyPoE.wiki",
+    "PyPoE.table_export",
+]
+
+[[tool.importlinter.contracts]]
+name = "storage must not depend on higher layers"
+type = "forbidden"
+source_modules = ["PyPoE.game.storage"]
+forbidden_modules = [
+    "PyPoE.game.source",
+    "PyPoE.export",
+    "PyPoE.cli",
+    "PyPoE.tui",
+    "PyPoE.wiki",
+    "PyPoE.table_export",
+]
+
+[[tool.importlinter.contracts]]
+name = "source must not depend on higher layers"
+type = "forbidden"
+source_modules = ["PyPoE.game.source"]
+forbidden_modules = [
+    "PyPoE.export",
+    "PyPoE.cli",
+    "PyPoE.tui",
+    "PyPoE.wiki",
+    "PyPoE.table_export",
+]
+
+[[tool.importlinter.contracts]]
+name = "export must not depend on CLI or TUI"
+type = "forbidden"
+source_modules = ["PyPoE.export"]
+forbidden_modules = ["PyPoE.cli", "PyPoE.tui"]
+
+[[tool.importlinter.contracts]]
+name = "wiki must not depend on CLI or TUI"
+type = "forbidden"
+source_modules = ["PyPoE.wiki"]
+forbidden_modules = ["PyPoE.cli", "PyPoE.tui"]
+
+[[tool.importlinter.contracts]]
+name = "no import cycles"
+type = "acyclic_siblings"
+ancestors = ["PyPoE"]
+
 [tool.basedpyright]
 include = ["PyPoE", "tests", "tools", "typings"]
 exclude = [

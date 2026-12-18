@@ -170,6 +170,27 @@ def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
     return choices
 
 
+CURRENCY_CLASSES = (
+    "Currency",
+    "Omen",
+    "IncubatorStackable",
+    "BrequelFruit",
+    "DivinationCard",
+    "MapFragment",
+    "AtlasCurrency",
+    "Expedition2Logbooks",
+    "PinnacleKeyStackable",
+    "Breachstone",
+    "InstanceLocalItem",
+)
+
+OPTIONAL_CURRENCY_SECTIONS = {
+    "InstanceLocalItem": "Quest",
+    "BrequelFruit": "BrequelFruit",
+    "Currency": "Usable",
+}
+
+
 class ItemsParser(ItemBuilder, SkillParserShared):
     _IGNORE_DROP_LEVEL_CLASSES = IGNORE_DROP_LEVEL_CLASSES
 
@@ -740,22 +761,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "Meta Skill Gem": (ItemBuilder._type_gem,),
         "Support Skill Gem": (_type_level, ItemBuilder._type_gem),
         **dict.fromkeys(UNCUT_GEM_CLASSES, (_type_uncutgem,)),
-        **dict.fromkeys(
-            (
-                "Currency",
-                "Omen",
-                "IncubatorStackable",
-                "BrequelFruit",
-                "DivinationCard",
-                "MapFragment",
-                "AtlasCurrency",
-                "Expedition2Logbooks",
-                "PinnacleKeyStackable",
-                "Breachstone",
-                "InstanceLocalItem",
-            ),
-            (_type_currency,),
-        ),
+        **dict.fromkeys(CURRENCY_CLASSES, (_type_currency,)),
         "StackableCurrency": (
             _type_currency,
             _type_tiered_currency,
@@ -848,11 +854,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
     def _components(self, kind, definition):
         components = self._cls_map.get(kind, ())
-        alternative = {
-            "InstanceLocalItem": "Quest",
-            "BrequelFruit": "BrequelFruit",
-            "Currency": "Usable",
-        }.get(kind)
+        alternative = OPTIONAL_CURRENCY_SECTIONS.get(kind)
         if (
             alternative
             and definition is not None

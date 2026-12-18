@@ -23,6 +23,7 @@ class Inventory:
     sources: dict[str, dict] = field(default_factory=dict)
     catalog: Catalog | None = None
     skipped: list[tuple[str, str, str]] = field(default_factory=list)
+    audit: dict[str, object] = field(default_factory=dict)
 
     def add_gems(self, build: GemBuild, selected: set[str] | None = None) -> None:
         failed = {record["id"] for record in build.records if record.get("status") == "error"}
@@ -210,6 +211,12 @@ def build_inventory(
                 if debug:
                     raise
                 inventory.failures.append((job.topic, job.name, f"{type(exc).__name__}: {exc}"))
+    if context.game == 2 and "items" in topics and targets is None:
+        from PyPoE.wiki.poe2.item_audit import audit_base_items
+
+        inventory.audit = audit_base_items(
+            context, inventory.pages.get("items", ()), inventory.skipped
+        ).as_dict()
     if targets is not None:
         for topic in sorted(topics & {"items", "gems"}):
             wanted = targets.get(topic, set())

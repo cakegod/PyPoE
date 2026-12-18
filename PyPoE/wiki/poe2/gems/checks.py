@@ -69,6 +69,12 @@ def _comma_fields(value: str) -> list[str]:
     return [field for part in value.split(",") if (field := part.strip())]
 
 
+def _add_finding(
+    findings: list[dict[str, object]], severity: str, check: str, **detail: object
+) -> None:
+    findings.append({"severity": severity, "check": check, **detail})
+
+
 def check_progression(
     args: Mapping[str, str],
     *,
@@ -84,9 +90,6 @@ def check_progression(
     """Check the compact projection against the keyed DAT axes, not another export."""
     findings: list[dict[str, object]] = []
 
-    def flag(severity: str, check: str, **detail: object) -> None:
-        findings.append({"severity": severity, "check": check, **detail})
-
     table = gem_table_rows("gem_levels", args.get("gem_levels", ""))
     static = dict(gem_table_rows("gem_static", args.get("gem_static", ""))[1:])
 
@@ -97,40 +100,55 @@ def check_progression(
     expected = {fixed_level} if fixed_level is not None else set(_contiguous_levels(primary))
     marker = fixed_level if fixed_level and fixed_level > 1 else None
     if not _numeric(args.get("gem_fixed_level"), marker):
-        flag("error", "wrong_fixed_level", expected=marker, actual=args.get("gem_fixed_level"))
+        _add_finding(
+            findings,
+            "error",
+            "wrong_fixed_level",
+            expected=marker,
+            actual=args.get("gem_fixed_level"),
+        )
     expected_keys = sorted(expected)
     if [row[0] for row in table[1:]] != list(map(str, expected_keys)):
-        flag("error", "wrong_level_keys", expected=expected_keys, actual=sorted(levels))
+        _add_finding(
+            findings, "error", "wrong_level_keys", expected=expected_keys, actual=sorted(levels)
+        )
     if gaps := sorted(level for level in primary.keys() - expected if level <= 20):
-        flag("review", "unprojected_primary_levels", levels=gaps)
+        _add_finding(findings, "review", "unprojected_primary_levels", levels=gaps)
     if not expected and not gaps:
-        flag("review", "no_primary_progression")
+        _add_finding(findings, "review", "no_primary_progression")
 
     playable = expected if support or tier <= 1 else {level for level in expected if level >= tier}
     floor = tier if not support and tier > 1 and playable else None
     if not _numeric(args.get("gem_min_level"), floor):
-        flag("error", "wrong_display_start", expected=floor, actual=args.get("gem_min_level"))
+        _add_finding(
+            findings,
+            "error",
+            "wrong_display_start",
+            expected=floor,
+            actual=args.get("gem_min_level"),
+        )
     if support and (first := timing.get(1)) and "ReservationMultiplier" in first.keys():  # noqa: SIM118
         multiplier = first["ReservationMultiplier"] or 100
         if not _numeric(args.get("reservation_multiplier", "100"), multiplier):
-            flag(
+            _add_finding(
+                findings,
                 "error",
                 "wrong_reservation_multiplier",
                 expected=multiplier,
                 actual=args.get("reservation_multiplier"),
             )
     if not support and tier > 1 and not playable:
-        flag("review", "engraving_tier_outside_projection", tier=tier)
+        _add_finding(findings, "review", "engraving_tier_outside_projection", tier=tier)
     if not support and (missing := sorted(playable - experience.keys())):
-        flag("review", "missing_playable_requirements", levels=missing)
+        _add_finding(findings, "review", "missing_playable_requirements", levels=missing)
     if missing := sorted(playable - timing.keys()):
-        flag("review", "missing_playable_effect_rows", levels=missing)
+        _add_finding(findings, "review", "missing_playable_effect_rows", levels=missing)
     if extra := sorted(
         level
         for level in timing.keys() - primary.keys()
         if fixed_level is None and not support and max(1, tier) <= level <= 20
     ):
-        flag("review", "effect_only_playable_rows", levels=extra)
+        _add_finding(findings, "review", "effect_only_playable_rows", levels=extra)
 
     mismatches: dict[str, list[dict[str, object]]] = {}
 
@@ -145,7 +163,9 @@ def check_progression(
     cost_types_text = _comma_fields(static_value("cost_types") or "")
     expected_types = list(cost_types)
     if cost_types_text != expected_types:
-        flag("error", "wrong_cost_types", expected=expected_types, actual=cost_types_text)
+        _add_finding(
+            findings, "error", "wrong_cost_types", expected=expected_types, actual=cost_types_text
+        )
     for level in sorted(expected & levels.keys()):
         if xp := experience.get(level):
             if not support:
@@ -162,7 +182,14 @@ def check_progression(
         if "SpellCritChance" in columns:
             spell, attack = row["SpellCritChance"], row["AttackCritChance"]
             if spell and attack and spell != attack:
-                flag("review", "multiple_critical_chances", level=level, spell=spell, attack=attack)
+                _add_finding(
+                    findings,
+                    "review",
+                    "multiple_critical_chances",
+                    level=level,
+                    spell=spell,
+                    attack=attack,
+                )
             else:
                 check("critical_strike_chance", level, (spell or attack) / 100, default="0")
         if effect := timing.get(level):
@@ -200,9 +227,9 @@ def check_progression(
                         {"level": level, "expected": amounts, "actual": price}
                     )
     for field, rows in mismatches.items():
-        flag("error", "wrong_progression_value", field=field, rows=rows)
+        _add_finding(findings, "error", "wrong_progression_value", field=field, rows=rows)
     if mismatched_cost_shape:
-        flag("review", "unresolved_cost_vector", levels=mismatched_cost_shape)
+        _add_finding(findings, "review", "unresolved_cost_vector", levels=mismatched_cost_shape)
     return findings
 
 
@@ -217,17 +244,18 @@ def check_stats(
     """Check both directions, including omitted stats and level-zero (static) values."""
     findings: list[dict[str, object]] = []
 
-    def flag(check: str, **detail: object) -> None:
-        findings.append({"severity": "error", "check": check, **detail})
-
     def read(table: str) -> dict[int, dict[str, str]]:
         groups: dict[int, dict[str, str]] = {}
         for group, slot, stat, amount in gem_table_rows(table, args.get(table, ""))[1:]:
             values = groups.setdefault(int(group), {})
             if stat in values:
-                flag("duplicate_stat", table=table, group=group, stat=stat)
+                _add_finding(
+                    findings, "error", "duplicate_stat", table=table, group=group, stat=stat
+                )
             if int(slot) != len(values) + 1:
-                flag("wrong_stat_slot", table=table, group=group, slot=slot)
+                _add_finding(
+                    findings, "error", "wrong_stat_slot", table=table, group=group, slot=slot
+                )
             values[stat] = amount
         return groups
 
@@ -240,7 +268,9 @@ def check_stats(
                 continue
             found = actual.get(stat)
             if not _numeric(found, want):
-                flag(
+                _add_finding(
+                    findings,
+                    "error",
                     "wrong_stat_value",
                     table=table,
                     group=group,
@@ -279,10 +309,14 @@ def check_stats(
             pairs(row, "AdditionalStats", "AdditionalStatsValues")
             dynamic = stats.pop(level, {})
             for stat in sorted(static.keys() & dynamic.keys()):
-                flag("duplicate_stat", table="gem_stats", group=level, stat=stat)
+                _add_finding(
+                    findings, "error", "duplicate_stat", table="gem_stats", group=level, stat=stat
+                )
             compare("gem_stats", level, base.at_level(row).values, static | dynamic)
     if stats or (static and (fixed_level or 1) not in primary):
-        flag("stats_outside_projection", levels=sorted(stats), static=bool(static))
+        _add_finding(
+            findings, "error", "stats_outside_projection", levels=sorted(stats), static=bool(static)
+        )
 
     # Only the standard quality vector belongs in the numeric wiki group.
     # Alternate stats have their own targets and may contribute tooltip text.
@@ -293,12 +327,12 @@ def check_stats(
             if stat is not None and value is not None:
                 key = game_id(stat)
                 if key in bonuses:
-                    flag("ambiguous_quality_stat", stat=key)
+                    _add_finding(findings, "error", "ambiguous_quality_stat", stat=key)
                 bonuses[key] = value
     exported = read("gem_quality_stats")
     compare("gem_quality_stats", 1, bonuses, exported.pop(1, {}))
     if exported:
-        flag("unexpected_quality_groups", groups=sorted(exported))
+        _add_finding(findings, "error", "unexpected_quality_groups", groups=sorted(exported))
     return findings
 
 
@@ -457,18 +491,18 @@ def variant_findings(source, arguments, gem, variant, evidence):
         support=effect["IsSupport"],
     )
 
-    def flag(severity: str, check: str, **detail: object) -> None:
-        findings.append({"severity": severity, "check": check, **detail})
-
     if evidence is not None:
         for key, gaps in evidence.missing.items():
-            flag("review", "missing_secondary_levels", owner=key, levels=sorted(gaps))
+            _add_finding(
+                findings, "review", "missing_secondary_levels", owner=key, levels=sorted(gaps)
+            )
 
     additional = variant["AdditionalGrantedEffects"]
     secondary = [game_id(other) for other in additional if other is not None]
     actual = _comma_fields(arguments.get("additional_skill_ids", ""))
     if actual != secondary or not _numeric(arguments.get("gem_tier"), gem["CraftingLevel"]):
-        flag(
+        _add_finding(
+            findings,
             "error",
             "wrong_effect_links_or_tier",
             expected_secondary=secondary,
@@ -479,7 +513,8 @@ def variant_findings(source, arguments, gem, variant, evidence):
     expected_cast = None if effect["IsSupport"] else effect["CastTime"] / 1000
     expected_speed = source._projectile_speed(effect)
     if not _numeric(arguments.get("projectile_speed"), expected_speed):
-        flag(
+        _add_finding(
+            findings,
             "error",
             "wrong_projectile_speed",
             expected=expected_speed,
@@ -488,7 +523,8 @@ def variant_findings(source, arguments, gem, variant, evidence):
     if (arguments.get("is_support") == "True") != effect["IsSupport"] or not _numeric(
         arguments.get("cast_time"), expected_cast
     ):
-        flag(
+        _add_finding(
+            findings,
             "error",
             "wrong_support_or_cast_time",
             expected_cast_time=expected_cast,
@@ -501,7 +537,7 @@ def variant_findings(source, arguments, gem, variant, evidence):
             continue
         target = command_target(source.rr, granted)
         if target is None:
-            flag("review", "unresolved_minion_command", command=game_id(granted))
+            _add_finding(findings, "review", "unresolved_minion_command", command=game_id(granted))
         elif granted == effect:
             active = target["ActiveSkill"]
     description = "<br>".join(active["Description"].splitlines()) if active is not None else ""
@@ -510,20 +546,20 @@ def variant_findings(source, arguments, gem, variant, evidence):
     with use_data_context(source.data_context):
         findings.extend(check_description(arguments, description))
     if re.search(r"\{\d+\}", arguments["name"]):
-        flag("review", "unresolved_name_placeholder")
+        _add_finding(findings, "review", "unresolved_name_placeholder")
     if any(
         "[DNT" in value or "[UNUSED" in value or "<<" in value
         for key, value in arguments.items()
         if key.startswith(("skill_section", "quality_type", "gem_description", "active_skill_name"))
     ):
-        flag("review", "unlocalized_tooltip")
+        _add_finding(findings, "review", "unlocalized_tooltip")
     quality = source._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
         effect, ()
     )
     if not arguments.get("quality_type1_stat_text") and any(
         any(row["StatsValuesPermille"]) or any(row["AltStatValuesPermille"]) for row in quality
     ):
-        flag("review", "quality_has_no_display_text")
+        _add_finding(findings, "review", "quality_has_no_display_text")
     owners: dict[str, DatRecord] = {
         game_id(stat_set): stat_set
         for granted in granted_effects
@@ -542,10 +578,11 @@ def variant_findings(source, arguments, gem, variant, evidence):
     )
     if evidence is not None:
         for message in evidence.warnings:
-            flag("review", "renderer_warning", message=message)
+            _add_finding(findings, "review", "renderer_warning", message=message)
         if evidence.partial_inputs:
             inputs = sorted(evidence.partial_inputs)
-            flag(
+            _add_finding(
+                findings,
                 "review",
                 "partial_translation_inputs",
                 stats=inputs,
@@ -561,7 +598,8 @@ def variant_findings(source, arguments, gem, variant, evidence):
                 if len(rows) != 1 or rows[0]["IsPublic"] is not False:
                     unresolved.append(key)
             if unresolved:
-                flag(
+                _add_finding(
+                    findings,
                     "review",
                     "untranslated_public_stats",
                     stats=unresolved,

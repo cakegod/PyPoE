@@ -193,7 +193,7 @@ def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(monkeypatch)
         seen.append(path.name)
         return path.name, versions.get(path.name, 0)
 
-    monkeypatch.setattr(indexes, "_version", version)
+    monkeypatch.setattr(indexes, "file_version", version)
     report = {"snapshot_sha256": "a" * 64}
     first = indexes._snapshot_key(POE2, report)
     assert {"indexes.py", "history.py", "snapshot.py", "api.py", "sites.py", "article.py"} <= set(

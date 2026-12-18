@@ -16,6 +16,7 @@ from PyPoE.game.constants.shared import (
     WORDLISTS,
     NumericEnum,
     NumericEnumMeta,
+    named_enum_member,
 )
 
 __all__ = [
@@ -53,13 +54,7 @@ class ATTRIBUTES(Enum, metaclass=NumericEnumMeta):
     NONE = (4, "none", "none", "white")
 
     def __new__(cls, id: int, lower: str, abbr: str, colour: str):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.id = id
-        obj.name_lower = lower
-        obj.abbr_lower = abbr
-        obj.colour = colour
-        return obj
+        return named_enum_member(cls, id, lower, abbr_lower=abbr, colour=colour)
 
 
 class MAP_GENERATION(NumericEnum):
@@ -215,11 +210,7 @@ class CARD_ANIMATED_EFFECTS(Enum, metaclass=NumericEnumMeta):
     ZANA = (6, "zana")
 
     def __new__(cls, id: int, lower: str):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.id = id
-        obj.name_lower = lower
-        return obj
+        return named_enum_member(cls, id, lower)
 
 
 class LIFEFORCE_TYPES(Enum, metaclass=NumericEnumMeta):
@@ -233,8 +224,4 @@ class LIFEFORCE_TYPES(Enum, metaclass=NumericEnumMeta):
     RANCOUR = (5, "rancour")
 
     def __new__(cls, id: int, lower: str):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.id = id
-        obj.name_lower = lower
-        return obj
+        return named_enum_member(cls, id, lower)

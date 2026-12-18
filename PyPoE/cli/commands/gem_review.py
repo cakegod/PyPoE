@@ -1,7 +1,6 @@
 """Build a reproducible local gem review; no wiki connection or article edits."""
 
 import argparse
-import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -41,11 +40,6 @@ def _write_report(report: dict[str, object], path: Path | None) -> int:
     return 0
 
 
-def _file_digest(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
 def _article_comparison(
     article: str,
     generated: str,
@@ -69,7 +63,7 @@ def _article_comparison(
 def review(args: argparse.Namespace) -> int:
     from PyPoE.export.context import DataContext
     from PyPoE.export.jobs import BuilderCommand
-    from PyPoE.game.source.manifest import pinned_index_sha256
+    from PyPoE.game.source.manifest import pinned_index_sha256, sha256
     from PyPoE.wiki.poe2.gems.source import read_gem_source
     from PyPoE.wiki.poe2.items import ItemsParser
     from PyPoE.wiki.wikitext import content_digest
@@ -96,7 +90,7 @@ def review(args: argparse.Namespace) -> int:
         "bundle_index_sha256": digest,
     }
     if (manifest := data_root / "manifest.json").is_file():
-        report["fetch_manifest_sha256"] = _file_digest(manifest)
+        report["fetch_manifest_sha256"] = sha256(manifest)
     if article is None:
         return _write_report(report, args.output)
 

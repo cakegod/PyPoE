@@ -9,6 +9,7 @@ from time import monotonic
 
 from PyPoE.cli.contract import ReleasePreview
 from PyPoE.support import strict_json
+from PyPoE.support.file_version import file_version
 from PyPoE.wiki.release import new_run_name, run_name
 from PyPoE.wiki.release.review import Review
 
@@ -27,14 +28,6 @@ def fresh_request(request: ReleasePreview) -> ReleasePreview:
         argv=(*request.argv[:index], name, *request.argv[index + 1 :]),
         directory=request.directory.with_name(name),
     )
-
-
-def _version(path: Path):
-    try:
-        info = path.stat()
-    except FileNotFoundError:
-        return None
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
@@ -103,9 +96,10 @@ def _inputs(request: ReleasePreview):
     if (root / "manifest.json").is_file() and (root / "Bundles2").is_dir():
         for directory, _, names in os.walk(root / "Bundles2"):
             versions.extend(
-                (directory, name, _version(Path(directory) / name)) for name in sorted(names)
+                (directory, name, file_version(Path(directory) / name, missing_ok=True))
+                for name in sorted(names)
             )
-    return tuple(map(_version, paths)), tuple(versions)
+    return tuple(file_version(path, missing_ok=True) for path in paths), tuple(versions)
 
 
 @dataclass(frozen=True)

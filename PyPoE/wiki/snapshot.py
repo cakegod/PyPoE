@@ -194,14 +194,19 @@ def import_wiki(
 
     Checkpoint every batch. Yield only pages still in the index, including moves.
     A cache hit needs a fresh starttimestamp for edit conflict detection.
-    """
+
+    Yields:
+        The generated values.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     site = api.site
     cache = site.cache_path(cache)
     cache.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(cache)) as db:
-        _ = db.execute("""CREATE TABLE IF NOT EXISTS wiki (
+        db.execute("""CREATE TABLE IF NOT EXISTS wiki (
             id INTEGER PRIMARY KEY, revision INTEGER, title TEXT, ns INTEGER, data TEXT
-        )""")
+        )""").close()
         for ns in namespaces:
             current: dict[int, tuple[int, str, str]] = {}
             titles: dict[str, int] = {}
@@ -324,7 +329,7 @@ def import_wiki(
                     msg = f"Incomplete wiki import for page IDs {sorted(missing)}. Run again."
                     raise ValueError(msg)
                 with db:
-                    _ = db.executemany(
+                    db.executemany(
                         "INSERT OR REPLACE INTO wiki VALUES(?,?,?,?,?)",
                         (
                             (
@@ -336,7 +341,7 @@ def import_wiki(
                             )
                             for key, p in seen.items()
                         ),
-                    )
+                    ).close()
             report_progress("Cached " + label, len(current), len(current), "pages", detail=detail)
             for key, raw in db.execute("SELECT id, data FROM wiki WHERE ns=?", (ns,)):
                 if key in current and key not in seeded:
@@ -365,7 +370,10 @@ class SnapshotWiki(WikiAPI):
 
     @classmethod
     def open(cls, path: Path, site: Site = POE2) -> "SnapshotWiki":
-        """Only an intact live audit proves absence across its captured namespaces."""
+        """Only an intact live audit proves absence across its captured namespaces.
+
+        Returns:
+            The computed value."""
         info = snapshot_report(path, site)
         return cls.from_report(read_snapshot(path, site), site, info)
 
@@ -391,7 +399,7 @@ class SnapshotWiki(WikiAPI):
 
     @override
     def _request(self, method: str, upload: bytes | None = None, /, **values: str | int) -> dict:
-        _ = method, upload, values
+        del method, upload, values
         msg = "A wiki snapshot is read-only"
         raise ValueError(msg)
 

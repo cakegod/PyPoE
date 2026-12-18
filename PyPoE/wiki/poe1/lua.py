@@ -6,7 +6,7 @@ import posixpath
 from collections import Counter, defaultdict
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
 
 from typing_extensions import override
 
@@ -271,7 +271,7 @@ class HarvestTagHandler(parser.TagHandler):
 
 
 class Lua(LuaTables, parser.BaseParser):
-    source_ids: bool = True
+    source_ids: ClassVar[bool] = True
 
     def _stat_text(
         self, stats: Sequence[str], values: Iterable[object], source: str = "stat_descriptions.csd"
@@ -608,7 +608,7 @@ class Lua(LuaTables, parser.BaseParser):
 
         return LuaFormatter.modules(data, "Synthesis")
 
-    _TYPES: ColumnMap = (
+    _TYPES: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("MonsterResistancesKey", "monster_resistance_id", game_id, when=bool),
         Column("Armour", "armour_multiplier", _divide_100),
@@ -616,7 +616,7 @@ class Lua(LuaTables, parser.BaseParser):
         Column("DamageSpread", "damage_spread", _divide_100),
     )
 
-    _RESISTANCES: ColumnMap = (
+    _RESISTANCES: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         *(
             Column(f"{element}{tier}", f"{part}_{element.lower()}")
@@ -625,7 +625,7 @@ class Lua(LuaTables, parser.BaseParser):
         ),
     )
 
-    _LIFE_SCALING: Mapping[str, ColumnMap] = MappingProxyType(
+    _LIFE_SCALING: ClassVar[Mapping[str, ColumnMap]] = MappingProxyType(
         {
             "MagicMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "magic"),),
             "RareMonsterLifeScalingPerLevel.dat64": (lua_column("Life", "rare"),),
@@ -689,7 +689,7 @@ class Lua(LuaTables, parser.BaseParser):
         }
         return LuaFormatter.modules(data, "Crafting bench")
 
-    _DATA: ColumnMap = (
+    _DATA: ClassVar[ColumnMap] = (
         lua_column("Id", "id"),
         lua_column("Unknown1", "min_count"),
         lua_column("Unknown2", "max_count"),
@@ -706,7 +706,7 @@ class Lua(LuaTables, parser.BaseParser):
         data: dict[str, object],
         result: ExporterResult,
     ) -> None:
-        _ = result
+        del result
         data["areas"] = [
             {
                 "area_id": game_id(area),

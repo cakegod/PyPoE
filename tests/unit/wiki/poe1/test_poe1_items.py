@@ -290,7 +290,7 @@ def test_tattoo_incomplete_data_is_not_silently_dropped(
 
     monkeypatch.setattr(source, "_index_for", index_for)
     with pytest.raises(ValueError, match=r"Incomplete tattoo data.*Missing"):
-        _ = source.tattoo({}, item)
+        pytest.fail(str(source.tattoo({}, item)))
 
 
 def test_tattoo_does_not_shadow_builtin_set(

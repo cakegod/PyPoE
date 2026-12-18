@@ -1,10 +1,12 @@
 from types import SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, Mock
 
-from PyPoE.game.formats.dat import DatRecord, IndexMap
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_properties import effect_properties
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import DatRecord, IndexMap
 
 
 def record(**fields):

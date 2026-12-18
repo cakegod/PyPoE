@@ -15,6 +15,7 @@ from typing import TypeGuard, final
 import msgspec
 
 from PyPoE.cli.contract import ReleasePublication
+from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.wiki.api import WikiRefusal, read_stop
 from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
@@ -40,6 +41,7 @@ class WikiChannel:
             raise ValueError(msg)
         self.reader = reader
         self.account = reader.api.reader_name
+        self.publisher: PublisherLogin | None = None
         self.publishing = False
         self.remaining = 0
         self._approved: dict[tuple[str | int, int, str], str] = {}
@@ -63,7 +65,7 @@ class WikiChannel:
         ):
             msg = "This review is for a different site, build or write limit."
             raise ValueError(msg)
-        _ = PublisherLogin.resolve(
+        channel.publisher = PublisherLogin.resolve(
             reader, create=bool(approval.creates), upload=bool(selection.uploads)
         )
         channel.remaining = request.limit
@@ -244,8 +246,7 @@ class WikiChannel:
     async def serve(self, sock: socket.socket) -> None:
         stream, writer = await asyncio.open_connection(sock=sock, limit=MAX_REQUEST)
         stop = Event()
-        if not self.publishing:
-            _ = read_stop.set(stop)
+        token = None if self.publishing else read_stop.set(stop)
         try:
             while packet := await stream.readline():
                 # Keep network waits and large revision encodes off the UI loop.
@@ -255,6 +256,8 @@ class WikiChannel:
             # A stopped job can close the socket at any point in a frame.
             pass
         finally:
+            if token is not None:
+                read_stop.reset(token)
             stop.set()
             writer.close()
             with suppress(OSError):
@@ -299,12 +302,12 @@ class WikiChannel:
                         if process.stdin is None:
                             msg = "Missing Wiki job bootstrap pipe."
                             raise RuntimeError(msg)
-                        _ = process.stdin.write(child.share(process.pid))
+                        process.stdin.write(child.share(process.pid))
                         process.stdin.close()
                     except Exception:
                         with suppress(ProcessLookupError):
                             process.kill()
-                        _ = await process.communicate()
+                        require_scheduled(await process.communicate(), "process cleanup")
                         raise
             return process, asyncio.create_task(self.serve(parent))
         except BaseException:

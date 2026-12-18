@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from collections.abc import Callable
 from shutil import copytree
 from typing import TypedDict, Unpack
 
@@ -13,6 +12,7 @@ import pytest
 
 pytest.importorskip("textual")
 
+from PyPoE.tui.calls import write_bytes, write_text
 from PyPoE.tui.preview import save_result
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.session import Source
@@ -70,14 +70,19 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
     alias = tmp_path / "selected"
     name = ""
     row: dict[str, object] = {}
-    refresh: Callable[[], None] = lambda: None
+
+    def refresh() -> None:
+        return None
+
     if kind == "unique":
         name = "Fábio's Bow"
         row = {"name": name, "base_item": "Bow", "class_id": "Bow", "flavour_text": "x" * 70000}
 
         def refresh() -> None:
-            _ = snapshot.write_text(
-                json.dumps({"uniques": [row], "aliases": {"Old bow": name}}), encoding="utf-8"
+            write_text(
+                snapshot,
+                json.dumps({"uniques": [row], "aliases": {"Old bow": name}}),
+                encoding="utf-8",
             )
 
         refresh()
@@ -85,7 +90,7 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         source = Source()
         suffix = ".wiki"
     else:
-        _ = copytree(Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data", root)
+        assert copytree(Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data", root)
         alias.symlink_to(root, target_is_directory=True)
         source = Source(1, root, None, "French", alias)
         name = "ItemClasses.dat"
@@ -113,9 +118,10 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         dat = root / "Data" / "ItemClasses.datc64"
         original = dat.read_bytes()
         localized = dat.parent / "French" / dat.name
-        _ = localized.parent.mkdir()
-        _ = localized.write_bytes(
-            original.replace("ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le"))
+        localized.parent.mkdir()
+        write_bytes(
+            localized,
+            original.replace("ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le")),
         )
         assert not (await save(target))[0]
         assert b"TestFlask" in target.read_bytes()
@@ -128,13 +134,13 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         alias.unlink()
         alias.symlink_to(tmp_path, target_is_directory=True)
         with pytest.raises(ValueError, match="folder changed"):
-            _ = source.export(kind, name, target)
+            assert source.export(kind, name, target)
     assert not list(tmp_path.rglob("*.part"))
 
 
 async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> None:
     target = tmp_path / "example"
-    _ = target.write_bytes(b"")
+    write_bytes(target, b"")
 
     async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         assert durable

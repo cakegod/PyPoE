@@ -79,7 +79,13 @@ def note_difference(log: ReleaseLog, row: Mapping[str, object], *, saved: bool =
 
 
 def _record_file_revisions(api: WikiAPI, folder: Path, plan: AssetPlan, digest: str) -> str:
-    """Pin the File page revision that proved each saved pixel result."""
+    """Pin the File page revision that proved each saved pixel result.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        OSError: Raised for invalid or unsupported input."""
     files: list[dict[str, object]] = []
     rows: list[dict[str, object]] = []
     for raw in plan.get("files", ()):
@@ -126,7 +132,10 @@ def _record_file_revisions(api: WikiAPI, folder: Path, plan: AssetPlan, digest: 
     plan["files"] = files
     raw = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
     with atomic_output(folder / "plan.json") as temporary:
-        _ = temporary.write_bytes(raw)
+        written = temporary.write_bytes(raw)
+        if written != len(raw):
+            msg = "Incomplete artwork plan write."
+            raise OSError(msg)
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -257,7 +266,8 @@ class ReleaseArtwork:
         if image_index:
             artwork_metadata["indexed_images"] = len(image_index)
             for name, digest in image_index.items():
-                _ = existing.setdefault(digest, name)
+                if digest not in existing:
+                    existing[digest] = name
         for change in candidates:
             if change.topic not in topics:
                 yield change
@@ -361,7 +371,13 @@ class ReleaseArtwork:
         check_existing: bool = False,
         sources: Mapping[str, Mapping[str, object]] | None = None,
     ) -> list[Change]:
-        """Use the same review and journal for PNGs without a dependent text edit."""
+        """Use the same review and journal for PNGs without a dependent text edit.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         writer = self.writer
         log = writer.log
         supplied: list[Artwork] = []
@@ -435,10 +451,11 @@ class ReleaseArtwork:
                 existing[remote] = name
                 if _text(file, "status") == "pixel_match":
                     existing[_text(file, "sha1")] = name
-        revisions: dict[str, int] = {}
-        for owner, value in object_row(plan.get("revisions", {})).items():
-            if type(value) is int:
-                revisions[owner] = value
+        revisions: dict[str, int] = {
+            owner: value
+            for owner, value in object_row(plan.get("revisions", {})).items()
+            if type(value) is int
+        }
         generated: dict[str, dict[str, object]] = {}
         changes: list[Change] = []
         for title, reason in plan.get("issues", ()):
@@ -488,7 +505,10 @@ class ReleaseArtwork:
         return changes
 
     def publish(self, articles: Iterable[Change]) -> None:
-        """Verify approved files before committing any dependent text change."""
+        """Verify approved files before committing any dependent text change.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         writer = self.writer
         batch = list(articles)
         files = unique_uploads(file for change in batch for file in change.uploads)

@@ -6,22 +6,36 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from rich.text import Text
-from textual.app import ComposeResult
-from textual.binding import BindingType
 from textual.containers import Horizontal
 from textual.screen import ModalScreen
-from textual.widget import Widget
 from textual.widgets import Static
 from typing_extensions import override
 
+from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.chrome import HeaderLine, semantic_color
 from PyPoE.tui.controls import Document
 from PyPoE.tui.feedback import KeyBar
 from PyPoE.tui.runner import plain_text
 
+
+def _highlight_diff(content: Text, pattern: str, style: str) -> None:
+    """Apply one diff highlight and check that Rich accepted the pattern.
+
+    Raises:
+        RuntimeError: Rich reported a negative highlight count.
+    """
+    if content.highlight_regex(pattern, style) < 0:
+        msg = "Rich reported an invalid diff highlight count."
+        raise RuntimeError(msg)
+
+
 __all__ = ["Readout", "plain_text"]
 
 if TYPE_CHECKING:
+    from textual.app import ComposeResult
+    from textual.binding import BindingType
+    from textual.widget import Widget
+
     from PyPoE.tui.shell import Shell
 
 
@@ -110,7 +124,7 @@ class Readout(ModalScreen[None]):
         self.action_page(0)
 
     def on_resize(self) -> None:
-        _ = self.call_after_refresh(self.update_keys)
+        require_scheduled(self.call_after_refresh(self.update_keys), "refresh callback")
 
     def update_keys(self) -> None:
         keys = self.detail_keys()
@@ -128,12 +142,16 @@ class Readout(ModalScreen[None]):
 
     def action_report(self) -> None:
         if self.report and not self.report.is_symlink():
-            _ = self.app.push_screen(Readout(self.report.name, self.report))
+            require_scheduled(
+                self.app.push_screen(Readout(self.report.name, self.report)), "screen change"
+            )
 
     def read_page(self, start: int) -> tuple[str, int, bool]:
         if isinstance(self.data, Path):
             with self.data.open(encoding="utf-8") as stream:
-                _ = stream.seek(start)
+                if stream.seek(start) != start:
+                    msg = f"Could not seek to offset {start} in {self.data}."
+                    raise OSError(msg)
                 text = stream.read(self.SIZE)
                 end = stream.tell()
                 return text, end, bool(stream.read(1))
@@ -169,6 +187,6 @@ class Readout(ModalScreen[None]):
     def format_page(self, text: str) -> Text:
         content = Text(text)
         if self.diff:
-            _ = content.highlight_regex(r"(?m)^\+.*$", "#99e6a3")
-            _ = content.highlight_regex(r"(?m)^-.*$", "#ffbfb4")
+            _highlight_diff(content, r"(?m)^\+.*$", "#99e6a3")
+            _highlight_diff(content, r"(?m)^-.*$", "#ffbfb4")
         return content

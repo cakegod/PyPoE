@@ -19,6 +19,9 @@ from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from tests.conftest import CliResult
 
+from ._checks import expect_result
+from ._io import write_text as _write_text
+
 BUILD = "1.0.0.2.8"
 
 
@@ -94,7 +97,7 @@ def drafts(
 def preview(tmp_path: Path, exporter_cli: Callable[..., CliResult]) -> Callable[..., Path]:
     def run(topic: str, *pages: Snapshot, modules: tuple[str, ...] = ()) -> Path:
         snapshot = tmp_path / "saved pages.jsonl"
-        _ = snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
+        _write_text(snapshot, "".join(json.dumps(asdict(p)) + "\n" for p in pages))
         job = release_preview(
             topic,
             patch=BUILD,
@@ -185,8 +188,10 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
         ("atlas_variant", "water"),
         ("passive_skill", "resistance"),
     ):
-        _ = (folder / f"{name}_stat_descriptions.csd").write_text(
-            f'description\n 1 {stat}\n 1\n # "{{0}} {stat}"\n', encoding="utf-16"
+        _write_text(
+            folder / f"{name}_stat_descriptions.csd",
+            f'description\n 1 {stat}\n 1\n # "{{0}} {stat}"\n',
+            encoding="utf-16",
         )
     tables["PassiveSkillTrees.dat64"] = []
     tables["PassiveSkills.dat"] = tables.add(
@@ -314,15 +319,17 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     from PyPoE.export import render
 
     common: dict[str, object] = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
-    _ = tables.add(
-        "WorldAreas.datc64",
-        common | {"Id": "East", "Name": "East Gate"},
-        common
-        | {
-            "Id": "West",
-            "Name": "West Gate",
-            "AreaLevel": None if failure == "build" else 20,
-        },
+    expect_result(
+        tables.add(
+            "WorldAreas.datc64",
+            common | {"Id": "East", "Name": "East Gate"},
+            common
+            | {
+                "Id": "West",
+                "Name": "West Gate",
+                "AreaLevel": None if failure == "build" else 20,
+            },
+        )
     )
     tables["MapPins.datc64"] = tables["EndgameMaps.datc64"] = []
     if failure == "render":
@@ -362,11 +369,13 @@ def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(
     drafts: Callable[..., dict[str, str] | str],
     preview: Callable[..., Path],
 ) -> None:
-    _ = tables.add(
-        "Ascendancy.dat",
-        {"Id": "Ranger1", "Name": "Deadeye", "FlavourText": "Aim \r\ntrue."},
-        {"Id": "Ranger2", "Name": "Unused", "Disabled": True},
-        {"Id": "Ranger3", "Name": "Pathfinder", "FlavourText": "[DNT]"},
+    expect_result(
+        tables.add(
+            "Ascendancy.dat",
+            {"Id": "Ranger1", "Name": "Deadeye", "FlavourText": "Aim \r\ntrue."},
+            {"Id": "Ranger2", "Name": "Unused", "Disabled": True},
+            {"Id": "Ranger3", "Name": "Pathfinder", "FlavourText": "[DNT]"},
+        )
     )
     files = _draft_files(drafts("ascendancy"))
     assert set(files) == {"ascendancy_Ranger1.txt"}
@@ -400,7 +409,7 @@ def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
         Snapshot("Other", 2, 3, invalid, "now"),
         Snapshot("File:Ring.png", 3, 4, "a" * 1_000_000, "now", namespace=6),
     ]
-    _ = path.write_text("".join(json.dumps(asdict(page)) + "\n" for page in pages))
+    _write_text(path, "".join(json.dumps(asdict(page)) + "\n" for page in pages))
     with ExitStack() as stack:
         ready = start_snapshot(stack, path, POE2)
         assert ready is not None
@@ -410,6 +419,6 @@ def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
         assert prepared_items.get() == {item: {"name": "Ring"}}
         assert comparison_fields(item)["name"] == "Ring"
         with pytest.raises(ValueError, match="Ambiguous"):
-            _ = comparison_fields(invalid)
+            expect_result(comparison_fields(invalid))
         assert comparison_fields(item.replace("Ring", "Other"))["name"] == "Other"
     assert prepared_items.get() is None

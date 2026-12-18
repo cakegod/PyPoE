@@ -1,31 +1,57 @@
 """Tests for base-item completeness and identity invariants."""
 
-from types import SimpleNamespace
+from collections import UserDict
+from collections.abc import Iterator, Mapping, Sequence
 
 from PyPoE.export.draft import Draft, ItemKey
-from PyPoE.wiki.poe2.item_audit import audit_base_items
+from PyPoE.wiki.poe2.item_audit import ItemAudit, audit_base_items
 
 
-class Row(dict):
-    def __init__(self, *args, rowid: int = 0, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
+class Row(UserDict[str, object]):
+    rowid: int
+
+    def __init__(self, data: Mapping[str, object] | None = None, *, rowid: int = 0) -> None:
+        super().__init__(data or {})
         self.rowid = rowid
 
 
-class Table(list):
-    def __init__(self, rows=(), *, indexes=None) -> None:
-        super().__init__(rows)
-        self._indexes = indexes or {}
+class Table:
+    _rows: list[Row]
+
+    def __init__(
+        self,
+        rows: Sequence[Row] = (),
+        *,
+        indexes: dict[str, dict[object, object]] | None = None,
+    ) -> None:
+        self._rows = list(rows)
+        self._indexes: dict[str, dict[object, object]] = indexes or {}
+
+    def __iter__(self) -> Iterator[Row]:
+        return iter(self._rows)
+
+    def __getitem__(self, item: int) -> Row:
+        return self._rows[item]
 
     @property
-    def index(self):
+    def index(self) -> dict[str, dict[object, object]]:
         return self._indexes
 
     def ensure_index(self, column: str) -> None:
-        self._indexes.setdefault(column, {})
+        if column not in self._indexes:
+            self._indexes[column] = {}
 
 
-def row(name: str, path, item_class, *, rowid: int = 0):
+class Context:
+    rr: object
+    it: object
+
+    def __init__(self, rr: object, it: object) -> None:
+        self.rr = rr
+        self.it = it
+
+
+def _row(name: str, path: str, item_class: str, *, rowid: int = 0) -> Row:
     return Row(
         {
             "Name": name,
@@ -44,20 +70,29 @@ def row(name: str, path, item_class, *, rowid: int = 0):
     )
 
 
-def draft(name: str, path, item_class, *, hold=""):
+def _draft(name: str, path: str, item_class: str, *, hold: str = "") -> Draft:
     metadata = "Metadata/Items/Test/" + path
     text = "{{Item|name=" + name + "|class_id=" + item_class + "|metadata_id=" + metadata + "}}"
     return Draft("items", name, text, ItemKey(metadata), hold=hold)
 
 
-def context(rows, *, tables=None, definitions=None):
-    rr = {"BaseItemTypes.dat64": Table(rows)}
+def context(
+    rows: Sequence[Row],
+    *,
+    tables: Mapping[str, object] | None = None,
+    definitions: Mapping[str, object] | None = None,
+) -> Context:
+    rr: dict[str, object] = {"BaseItemTypes.dat64": Table(rows)}
     rr.update(tables or {})
-    return SimpleNamespace(rr=rr, it=definitions or {})
+    return Context(rr, definitions or {})
 
 
-def issue_codes(audit):
+def issue_codes(audit: ItemAudit) -> list[str]:
     return [issue.code for issue in audit.issues]
+
+
+row = _row
+draft = _draft
 
 
 def test_clean_item_export_has_full_accounting() -> None:
@@ -83,7 +118,7 @@ def test_visible_row_without_draft_or_skip_is_reported() -> None:
 
 def test_skipped_row_and_source_contract_are_deduplicated() -> None:
     item = row("Test Key", "TestKey", "Currency")
-    metadata = item["Id"]
+    metadata = str(item["Id"])
     ctx = context(
         [item],
         tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {}})},
@@ -123,7 +158,7 @@ def test_duplicate_page_title_is_reported_for_automatic_drafts() -> None:
 
 def test_quest_component_on_stackable_currency_uses_quest_class() -> None:
     item = row("Sanguar Resin", "LowQuest", "StackableCurrency")
-    metadata = item["Id"]
+    metadata = str(item["Id"])
     ctx = context(
         [item],
         tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {0: [object()]}})},
@@ -140,7 +175,7 @@ def test_quest_component_on_stackable_currency_uses_quest_class() -> None:
 
 def test_optional_currency_section_skips_currency_join_requirement() -> None:
     item = row("Local Key", "LocalKey", "InstanceLocalItem")
-    metadata = item["Id"]
+    metadata = str(item["Id"])
     ctx = context(
         [item],
         tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {}})},
@@ -250,7 +285,7 @@ def test_blank_name_is_visible_and_unknown_draft_identity_reported() -> None:
     audit = audit_base_items(
         ctx,
         [draft("Named", "Named", "Ring"), draft("Other", "Unknown", "Ring")],
-        [("items", unnamed["Id"], "The client has no item name")],
+        [("items", str(unnamed["Id"]), "The client has no item name")],
     )
     codes = issue_codes(audit)
     assert set(codes) == {"blank_name", "unknown_draft_identity"}
@@ -260,7 +295,7 @@ def test_blank_name_is_visible_and_unknown_draft_identity_reported() -> None:
 
 
 def test_missing_base_table_is_not_a_clean_audit() -> None:
-    ctx = SimpleNamespace(rr={}, it={})
+    ctx = Context({}, {})
     drafts = [
         draft("Item", "Item", "Ring", hold="Incomplete liquid emotion outcomes: missing"),
         Draft("gems", "Gem", "{{Item|name=Gem}}", None, game=2),

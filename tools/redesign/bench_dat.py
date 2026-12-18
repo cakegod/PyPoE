@@ -34,10 +34,10 @@ def measure(label: str, count: int, run: Callable[[], object]) -> None:
     del result
     times: list[float] = []
     for _ in range(_RUNS):
-        _ = gc.collect()
+        assert gc.collect() is not None
         start = time.process_time_ns()
         for _ in range(count):
-            _ = run()
+            assert run() is not None
         times.append((time.process_time_ns() - start) / 1e6)
     print(label, count, f"{statistics.median(times):.3f}", digest, flush=True)
 

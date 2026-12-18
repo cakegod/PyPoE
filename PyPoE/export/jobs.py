@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -23,6 +22,8 @@ from PyPoE.game.formats.table_paths import table_key
 from PyPoE.support.diagnostics import Msg, console, review, single_line
 
 if TYPE_CHECKING:
+    from collections.abc import Generator, Iterable, Iterator, Sequence
+
     from PyPoE.export.context import DataContext
     from PyPoE.wiki.parser_base import WikiParser
 

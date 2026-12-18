@@ -122,10 +122,12 @@ def _check_guided_fields(
             msg = f"{' and '.join(sorted(pair))} must be reviewed together"
             raise ValueError(msg)
         scope.update(pair)
-    item_update(
+    updates = item_update(
         {key: before[key] for key in scope & before.keys()},
         {key: after[key] for key in scope & after.keys()},
     )
+    if not updates:
+        return
 
 
 _GEM_FIELDS = re.compile(
@@ -316,8 +318,11 @@ def review_article(
     if fields and ("gem_format" in before or "gem_format" in after):
         msg = "Compact gem infobox: regenerate with 'pypoe gem export' and merge manually"
         raise ValueError(msg)
-    _check_identity(before, item_id, gem_only=gem_only)
-    _check_identity(after, item_id, gem_only=gem_only)
+    before_id = _check_identity(before, item_id, gem_only=gem_only)
+    after_id = _check_identity(after, item_id, gem_only=gem_only)
+    if not before_id.metadata or not after_id.metadata:
+        msg = "Existing and generated Item need an identity"
+        raise ValueError(msg)
     gem = before.get("class_id") in GEM_CLASSES
     if any(before.get(key) != after.get(key) for key in ("class_id", "skill_id")):
         msg = "Existing and generated Item identify different skill variants"

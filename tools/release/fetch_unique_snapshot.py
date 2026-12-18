@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 """Fetch the poe2db unique item pages into one offline JSON file.
 
 Use --refresh --out candidate.json for a patch. Compare the index with a
@@ -33,6 +34,8 @@ from typing import (
     runtime_checkable,
 )
 from urllib.parse import unquote
+
+from PyPoE.cli.arguments import register_argument
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -310,8 +313,8 @@ def _download(url: str, cache_path: Path | None, delay: float) -> tuple[str, str
         if not body or "text/html" not in content_type:
             _fail(f"poe2db returned no HTML for {url} (type {content_type})")
         if cache_path is not None:
-            _ = cache_path.parent.mkdir(parents=True, exist_ok=True)
-            _ = cache_path.write_bytes(body)
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            assert cache_path.write_bytes(body) is not None
         fetched_at = datetime.now(UTC).replace(microsecond=0).isoformat()
         return body.decode("utf-8", errors="replace"), fetched_at
     _fail("unreachable")
@@ -834,9 +837,9 @@ def _validated_names(
     if len(by_name) != len(rows) or len({row.get("source_url") for row in rows}) != len(rows):
         _fail(f"Duplicate unique names or URLs in {path}")
     names = {row.get("name", "") for row in rows}
-    _ = _timestamp(str(snapshot.get("fetched_at", "")))
+    assert _timestamp(str(snapshot.get("fetched_at", ""))) is not None
     for row in rows:
-        _ = _timestamp(str(row.get("fetched_at", "")))
+        assert _timestamp(str(row.get("fetched_at", ""))) is not None
     if len({s.replace("/", "_").casefold() for s in names}) != len(rows):
         _fail(f"Conflicting output filenames in {path}")
     return by_name, names
@@ -1089,7 +1092,7 @@ def _refresh_rows(
     _apply_new_aliases(cards, previous, aliases, new_aliases)
     _validate_alias_names(cards, direct, previous, aliases)
     listed = [card for name, card in cards.items() if name not in aliases]
-    _ = _named_rows(listed, [row["name"] for row in listed], previous, aliases)
+    assert _named_rows(listed, [row["name"] for row in listed], previous, aliases) is not None
     context = _AliasContext(cards, aliases, direct, result.get("unlisted", []))
     added, changed, selected, missing, held = _changed_rows(listed, previous, context)
     _report("Added", added)
@@ -1208,38 +1211,53 @@ def _merge_item(
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument(
-        "--out",
-        type=Path,
-        required=True,
-        help="Separate candidate JSON file. Never overwrites the bundled snapshot.",
+    assert (
+        parser.add_argument(
+            "--out",
+            type=Path,
+            required=True,
+            help="Separate candidate JSON file. Never overwrites the bundled snapshot.",
+        )
+        is not None
     )
-    _ = parser.add_argument(
-        "--cache",
-        type=Path,
-        help="Reuse a capture directory. Use a new directory for each patch. Only full rebuilds default to .cache/poe2db.",
+    assert (
+        parser.add_argument(
+            "--cache",
+            type=Path,
+            help="Reuse a capture directory. Use a new directory for each patch. Only full rebuilds default to .cache/poe2db.",
+        )
+        is not None
     )
-    _ = parser.add_argument(
-        "--delay",
-        type=float,
-        default=0.5,
-        help="Seconds between network requests. The default is 2 requests per second.",
+    assert (
+        parser.add_argument(
+            "--delay",
+            type=float,
+            default=0.5,
+            help="Seconds between network requests. The default is 2 requests per second.",
+        )
+        is not None
     )
     selection = parser.add_mutually_exclusive_group()
-    _ = selection.add_argument(
-        "--limit", type=int, help="Fetch only the first N pages, for a test."
+    assert (
+        selection.add_argument(
+            "--limit", type=int, help="Fetch only the first N pages, for a test."
+        )
+        is not None
     )
-    _ = selection.add_argument(
+    register_argument(
+        selection,
         "--name",
         action="append",
         help="Refresh one exact name, bypassing the HTML cache. Repeat for more names.",
     )
-    _ = selection.add_argument(
+    register_argument(
+        selection,
         "--refresh",
         action="store_true",
         help="Reconcile all index cards and fetch only new or changed details.",
     )
-    _ = parser.add_argument(
+    register_argument(
+        parser,
         "--alias",
         action="append",
         nargs=2,
@@ -1247,7 +1265,8 @@ def _build_parser() -> argparse.ArgumentParser:
         default=[],
         help="With --refresh, record a reviewed rename or alternate spelling. Repeatable.",
     )
-    _ = parser.add_argument(
+    register_argument(
+        parser,
         "--unlisted",
         action="append",
         nargs=2,
@@ -1357,7 +1376,9 @@ class _MergeWork:
 def _merge_result(work: _MergeWork) -> None:
     work.previous.update((str(row.get("name", "")).casefold(), row) for row in work.uniques)
     for alias_name in work.aliases:
-        _ = work.previous.pop(alias_name.casefold(), None)
+        key = alias_name.casefold()
+        if key in work.previous:
+            del work.previous[key]
     work.result["uniques"] = list(work.previous.values())
     work.result["count"] = len(work.previous)
     if work.refresh:
@@ -1400,15 +1421,19 @@ def _new_snapshot(list_html: str, list_fetched_at: str, uniques: list[_Row]) -> 
 
 
 def _write_snapshot(out: Path, result: _Snapshot, *, merge: bool) -> None:
-    _ = out.parent.mkdir(parents=True, exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as workdir:
         temporary = Path(workdir) / out.name
-        _ = temporary.write_text(
-            json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-        )
+        text = json.dumps(result, ensure_ascii=False, indent=1) + "\n"
+        if temporary.write_text(text, encoding="utf-8") != len(text):
+            msg = f"Short write for {temporary}"
+            raise OSError(msg)
         if merge:
-            _ = _merge_base(temporary)
-        _ = temporary.replace(out)
+            _base_snapshot, _base_rows = _merge_base(temporary)
+        replaced = temporary.replace(out)
+        if replaced != out:
+            msg = f"Could not publish snapshot {out}"
+            raise OSError(msg)
 
 
 def main(argv: Sequence[str] | None = None) -> None:

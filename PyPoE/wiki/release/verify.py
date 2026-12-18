@@ -62,7 +62,10 @@ def _template_exists(item: object) -> bool:
 
 
 def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
-    """Probe the installed PoE 1 templates with selected infoboxes before enabling edits."""
+    """Probe the installed PoE 1 templates with selected infoboxes before enabling edits.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     checked: set[tuple[object, ...]] = set()
     for change in changes:
         if change.topic not in ARTICLE_TOPICS or not change.edits_text:
@@ -155,7 +158,13 @@ def _records(
 
 
 def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str, tuple[str, str]]:
-    """One exact render per article and one Cargo lookup per table per batch."""
+    """One exact render per article and one Cargo lookup per table per batch.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     tables: defaultdict[str, dict[int, tuple[str, str]]] = defaultdict(dict)
     issues: dict[str, tuple[str, str]] = {}
     for number, (topic, page) in enumerate(pages):

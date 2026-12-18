@@ -5,6 +5,7 @@ from pathlib import Path
 
 from PyPoE.tui.runner import run_cli
 from PyPoE.tui.session import Source
+from tests.conftest import write_text
 
 from ._typing import PoeTables
 
@@ -63,9 +64,7 @@ async def test_bilingual_source_preserves_selectors_and_rejects_build_changes(
         assert b"_.index.bin" in result.stderr
     assert snapshot() == before
 
-    _ = (root / "manifest.json").write_text(
-        json.dumps({"patch": "0.0.0", "files": {}, "tables": {}})
-    )
+    write_text(root / "manifest.json", json.dumps({"patch": "0.0.0", "files": {}, "tables": {}}))
     conflict = snapshot()
     result = await run_cli(source.find("gem"))
     assert result.returncode

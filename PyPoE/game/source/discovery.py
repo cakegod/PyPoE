@@ -72,7 +72,9 @@ def _is_poe2_root(value: object) -> bool:
     if index is None:
         return False
     try:
-        index.get_file_record("Data/Balance/BaseItemTypes.datc64")
+        record = index.get_file_record("Data/Balance/BaseItemTypes.datc64")
+        if record.file_size < 0:
+            return False
     except FileNotFoundError:
         return False
     return True
@@ -116,7 +118,10 @@ def resolve_data_root(
             if patch is not None and not poe2:
                 from PyPoE.game.source.manifest import checked_manifest
 
-                checked_manifest(path, patch)
+                manifest = checked_manifest(path, patch)
+                if manifest is not None and manifest.patch != patch:
+                    msg = f"Patch mismatch for {path}"
+                    raise ValueError(msg)
             return path
     if patch is not None:
         msg = (

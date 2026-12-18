@@ -68,7 +68,10 @@ def test_missing(file_system: FileSystem, game_specification: Specification) -> 
     for name in game_specification:
         if name.lower() not in tables:
             try:
-                _ = find_table(name, index.get_file_record, sequel=game_specification.sequel)
+                assert (
+                    find_table(name, index.get_file_record, sequel=game_specification.sequel)
+                    is not None
+                )
             except FileNotFoundError:
                 continue
             tables.add(name.lower())

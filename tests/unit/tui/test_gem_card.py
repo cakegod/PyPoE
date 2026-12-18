@@ -97,14 +97,21 @@ def test_sixel_palette_retains_near_black_gradient_and_cell_alignment() -> None:
 
     from PIL import Image
 
-    gradient = Image.linear_gradient("L").point(lambda i: i // 8).convert("RGB").resize((1320, 800))
+    gradient = (
+        Image.linear_gradient("L")
+        .point([i // 8 for i in range(256)])
+        .convert("RGB")
+        .resize((1320, 800))
+    )
     data = io.BytesIO()
     gradient.save(data, format="PNG")
     image = card.sixel_image(data.getvalue(), 660, 18)
     assert image.mode == "P"
     assert image.width == 660
     assert image.height % 18 == 0
-    assert len(image.convert("RGB").getcolors()) >= 7
+    colors = image.convert("RGB").getcolors()
+    assert colors is not None
+    assert len(colors) >= 7
 
 
 def test_sixel_keeps_wiki_text_colors_with_competing_artwork() -> None:

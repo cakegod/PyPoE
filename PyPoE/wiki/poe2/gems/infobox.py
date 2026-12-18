@@ -243,7 +243,9 @@ def compact_gem(data: Mapping[str, object]) -> dict[str, object]:
         if rows:
             rows.sort(key=lambda r: _order(key, r))
             result[key] = _table(HEADERS[key], rows)
-    decode_gem(result)
+    if not decode_gem(result):
+        msg = "Gem infobox has no fields to decode"
+        raise ValueError(msg)
     return result
 
 
@@ -323,7 +325,7 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
         msg = "gem_fixed_level requires exactly one level (1-200) and no gem_min_level"
         raise ValueError(msg)
     level_keys = [fixed] if fixed else map(str, range(1, n + 1))
-    quality_types = set()
+    quality_types: set[int] = set()
     for name in args:
         if m := re.fullmatch(r"quality_type([0-9]+)_stat_text", name):
             if not _index(m[1]):
@@ -350,7 +352,7 @@ def decode_gem(data: Mapping[str, object]) -> dict[str, str]:
         stats = key in ("gem_stats", "gem_quality_stats")
         static = key == "gem_static"
         allowed = _STATIC_COLUMNS if static else _COLUMNS
-        seen = set()
+        seen: set[tuple[str, str]] = set()
         groups: dict[str, dict[int, int]] = {}
         for i, row in enumerate(rows, 1):
             where = f"{key} row {i}"

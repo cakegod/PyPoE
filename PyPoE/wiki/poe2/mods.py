@@ -1,10 +1,10 @@
 """PoE 2 modifier infoboxes."""
 
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from enum import Enum
 from functools import cached_property
-from typing import TypeGuard
+from typing import ClassVar, TypeGuard
 
 from typing_extensions import override
 
@@ -138,7 +138,7 @@ def _int_pair(value: tuple[object, object]) -> tuple[int, int]:
 
 
 class ModParser(ModBuilder, parser.BaseParser):
-    _COPY_KEYS: ColumnMap = (
+    _COPY_KEYS: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("Families", "mod_groups", joined_ids, when=bool),
         *copied("Domain", "GenerationType"),
@@ -256,18 +256,11 @@ class ModParser(ModBuilder, parser.BaseParser):
         return self._export(parsed_args, rows)
 
     def _export(self, parsed_args: BuilderOptions, rows: Sequence[Row]) -> ExporterResult:
-        result: object = super().export(parsed_args, rows)
-        if isinstance(result, ExporterResult):
-            return result
-        msg = "Modifier export did not return an ExporterResult"
-        raise TypeError(msg)
+        return super().export(parsed_args, rows)
 
     @override
-    def _grants(
-        self, mod: Row, fields: dict[str, object], skills: Mapping[str, object]
-    ) -> list[object]:
-        result: object = super()._grants(mod, fields, skills)
-        return result if _is_list(result) else []
+    def _grants(self, mod: Row, fields: dict[str, object], skills: Collection[str]) -> list[object]:
+        return super()._grants(mod, fields, skills)
 
     @override
     def _effects(self, mod: Row, record: Record) -> None:
@@ -353,7 +346,8 @@ class ModParser(ModBuilder, parser.BaseParser):
         name = _text(mod, "Name")
         if complete and name == "TBD":
             # A name is optional. Leave any existing editor name alone.
-            _ = infobox.pop("name", None)
+            if "name" in infobox:
+                del infobox["name"]
             self.placeholder_names.append(game_id(mod))
         unused = "[DNT-UNUSED]" in name or "[DNT-UNUSED]" in text
         if (not complete and name == "TBD") or (

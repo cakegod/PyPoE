@@ -12,6 +12,7 @@ import msgspec
 from typing_extensions import override
 
 from PyPoE.export.catalog import comparisons
+from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
@@ -251,18 +252,21 @@ class WikiCopies(_LibraryChoices[Path]):
     @override
     def choose(self, key: str) -> None:
         if key == "import":
-            _ = self.app.push_screen(
-                LocalPath(
-                    "Wiki audit file",
-                    "Use pages.jsonl.gz from a PyPoE wiki audit. No network access.",
-                    str(self.import_path) if self.import_path else "",
+            require_scheduled(
+                self.app.push_screen(
+                    LocalPath(
+                        "Wiki audit file",
+                        "Use pages.jsonl.gz from a PyPoE wiki audit. No network access.",
+                        str(self.import_path) if self.import_path else "",
+                    ),
+                    self.import_file,
                 ),
-                self.import_file,
+                "screen change",
             )
         elif key == "live" and not self.app.session.offline:
             if not self.for_comparison:
                 self.app.session.wiki_copy = None
-            _ = self.dismiss("live")
+            require_scheduled(self.dismiss("live"), "screen dismissal")
         elif key == "download":
             reader = self.app.session.reader
 
@@ -277,15 +281,18 @@ class WikiCopies(_LibraryChoices[Path]):
                     self.start(None)
 
             account = reader.user if reader else "Anonymous"
-            _ = self.app.push_screen(
-                Confirm(
-                    f"Download English {self.site.label}?",
-                    plain_text(
-                        f"Account · {account}\n\nSave a local copy of public pages. This may take a while. No wiki edits."
+            require_scheduled(
+                self.app.push_screen(
+                    Confirm(
+                        f"Download English {self.site.label}?",
+                        plain_text(
+                            f"Account · {account}\n\nSave a local copy of public pages. This may take a while. No wiki edits."
+                        ),
+                        "Download now",
                     ),
-                    "Download now",
+                    approved,
                 ),
-                approved,
+                "screen change",
             )
         elif key in self.files:
             path = self.files[key]
@@ -295,7 +302,7 @@ class WikiCopies(_LibraryChoices[Path]):
                 return
             if not self.for_comparison:
                 self.app.session.wiki_copy = path
-            _ = self.dismiss(path)
+            require_scheduled(self.dismiss(path), "screen dismissal")
 
     def import_file(self, path: Path | None) -> None:
         if path is not None:
@@ -312,7 +319,7 @@ class WikiCopies(_LibraryChoices[Path]):
         self.copy_error = ""
         self.actions.disabled = self.search.disabled = True
         self.actions.display = False
-        _ = self.status.remove_class("error")
+        self.status = self.status.remove_class("error")
         self.row_actions.update("")
         self.keys.update("Esc Stop")
         self.app.write_task = asyncio.create_task(self.capture(path))
@@ -380,7 +387,7 @@ class WikiCopies(_LibraryChoices[Path]):
             self.app.write_task = None
             self.actions.display = True
             self.actions.disabled = self.search.disabled = False
-            _ = self.actions.focus()
+            self.actions = self.actions.focus()
             self.update_keys()
 
 
@@ -439,7 +446,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             topics = record.get("topics", [] if mode == "verify" else None)
             if (
                 not self.site.owns_report(record)
-                or mode not in ("preview", "publish", "verify")
+                or not isinstance(mode, str)
+                or mode not in {"preview", "publish", "verify"}
                 or not _string_list(topics)
                 or record.get("run_id") != folder.name
             ):
@@ -528,13 +536,16 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     @override
     def choose(self, key: str) -> None:
         if key == "root":
-            _ = self.app.push_screen(
-                LocalPath(
-                    "Reports folder",
-                    "Select the folder containing version folders.",
-                    str(self.root),
+            require_scheduled(
+                self.app.push_screen(
+                    LocalPath(
+                        "Reports folder",
+                        "Select the folder containing version folders.",
+                        str(self.root),
+                    ),
+                    self.set_root,
                 ),
-                self.set_root,
+                "screen change",
             )
         else:
             folder, path = self.files[key]
@@ -569,4 +580,4 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             saved=saved,
             marked=marked,
         )
-        _ = self.app.push_screen(screen, lambda _: self.scan())
+        require_scheduled(self.app.push_screen(screen, lambda _: self.scan()), "screen change")

@@ -204,9 +204,10 @@ def build_inventory(
             audit = gems.report(
                 getattr(context.patch, "value", str(context.patch)), context.language, digest
             )
-            (output / "gems.json").write_text(
-                json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-            )
+            audit_text = json.dumps(audit, ensure_ascii=False, indent=2) + "\n"
+            if (output / "gems.json").write_text(audit_text, encoding="utf-8") != len(audit_text):
+                msg = "Short write for gems.json"
+                raise OSError(msg)
             inventory.add_gems(gems, selected)
             del gems, audit
         for job in release_jobs(topics, modules, game=context.game):

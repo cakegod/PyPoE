@@ -1,3 +1,5 @@
+from collections import UserDict
+
 import pytest
 
 from PyPoE.game.schemas import load_for_poe2_patch
@@ -14,6 +16,8 @@ from PyPoE.wiki.poe2.gems.infobox import (
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
+
+from ._checks import expect_result
 
 
 def test_compact_fields_preserve_order_zero_missing_and_named_wikitext() -> None:
@@ -105,7 +109,7 @@ def test_gem_effect_emits_support_item_level_from_client_data(
     )
     tables.add("SupportGems.dat64")
 
-    class Row(dict):
+    class Row(UserDict):
         rowid = 0
 
     parser = ItemsParser.__new__(ItemsParser)
@@ -135,7 +139,7 @@ def test_gem_effect_emits_support_item_level_from_client_data(
 
 def test_compact_gem_rejects_nonconsecutive_presence_flags() -> None:
     with pytest.raises(ValueError, match="consecutive levels"):
-        _ = compact_gem({"level1": True, "level3": True})
+        expect_result(compact_gem({"level1": True, "level3": True}))
 
 
 def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
@@ -335,12 +339,12 @@ def test_legacy_grouped_stats_remain_readable() -> None:
 @pytest.mark.parametrize("version", ["1", "3"])
 def test_invalid_flat_table(key: str, value, version) -> None:
     with pytest.raises(ValueError, match=key):
-        _ = decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value})
+        expect_result(decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value}))
 
 
 def test_multiline_level_text_is_not_silently_normalized() -> None:
     with pytest.raises(ValueError, match="single-line"):
-        _ = compact_gem({"level1": True, "level1_stat_text": "a\nb"})
+        expect_result(compact_gem({"level1": True, "level1_stat_text": "a\nb"}))
 
 
 @pytest.mark.parametrize(
@@ -348,7 +352,7 @@ def test_multiline_level_text_is_not_silently_normalized() -> None:
 )
 def test_invalid_stat_group(bad: str) -> None:
     with pytest.raises(ValueError, match="gem_stats"):
-        _ = gem_table_rows("gem_stats", "stat_id\nlevel; slot; value\n" + bad)
+        expect_result(gem_table_rows("gem_stats", "stat_id\nlevel; slot; value\n" + bad))
 
 
 def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup() -> None:
@@ -361,7 +365,7 @@ def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup() -> No
 
 def test_missing_version_cannot_drop_sparse_level_count() -> None:
     with pytest.raises(ValueError, match="requires gem_format"):
-        _ = decode_gem({"gem_level_count": 1})
+        expect_result(decode_gem({"gem_level_count": 1}))
 
 
 def test_fixed_gem_has_one_row_at_its_actual_level() -> None:
@@ -380,7 +384,7 @@ def test_fixed_gem_has_one_row_at_its_actual_level() -> None:
     assert fields["gem_stats[14].flag"] == "1"
     assert "gem_levels[1]" not in fields
     with pytest.raises(ValueError, match="sole level"):
-        _ = compact_gem({"gem_fixed_level": 14, "level1": True})
+        expect_result(compact_gem({"gem_fixed_level": 14, "level1": True}))
     for change in (
         {"gem_level_count": 2},
         {"gem_fixed_level": 0},
@@ -389,4 +393,4 @@ def test_fixed_gem_has_one_row_at_its_actual_level() -> None:
         {"gem_fixed_level": 12},
     ):
         with pytest.raises(ValueError, match=r"gem_fixed_level|unknown level"):
-            _ = decode_gem(data | change)
+            expect_result(decode_gem(data | change))

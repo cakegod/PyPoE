@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import write_text
+
 from ._typing import ExporterCli, PoeTables
 
 _POE2 = 2
@@ -20,14 +22,16 @@ def test_ot_export_skips_zero_and_preserves_stat_order(
     root, _ = poe1_tables if game == 1 else poe2_tables
     descriptions = root / ("Metadata" if game == 1 else "Data") / "StatDescriptions"
     descriptions.mkdir(parents=True)
-    _ = (descriptions / "stat_descriptions.csd").write_text(
+    write_text(
+        descriptions / "stat_descriptions.csd",
         'description\n 1 first_ot\n 1\n # "[Meter|mètres] {0}"\ndescription\n 1 last_ot\n 1\n # "Final {0}"\n',
         encoding="utf-16",
     )
     for name in ("Character", "Monster"):
         path = root / "Metadata" / f"{name}s" / f"{name}.ot"
         path.parent.mkdir(parents=True)
-        _ = path.write_text(
+        write_text(
+            path,
             'version 2\nextends "nothing"\nStats\n{\nfirst_ot = 4\nzero_ot = 0\nlast_ot = -3\n}\n',
             encoding="utf-16",
         )

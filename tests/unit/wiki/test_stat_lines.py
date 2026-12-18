@@ -208,7 +208,7 @@ def test_description_tags_use_each_games_item_links(
     tags = handler.tag_handlers
     text = parse_description_tags(
         "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} "
-        + "<uniqueitem>{Twin} <corrupted>{Changed}"
+        "<uniqueitem>{Twin} <corrupted>{Changed}"
     )
     expected = (
         f"{{{{c|currency|3x {orb}}}}} {{{{c|unique|{spectrum}}}}} "

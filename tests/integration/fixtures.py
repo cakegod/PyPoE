@@ -2,6 +2,7 @@ import struct
 from pathlib import Path
 
 from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
+from tests.conftest import write_bytes
 
 _MAX_BUNDLE_SIZE = 512
 
@@ -24,4 +25,4 @@ def pin_loose_tables(root: Path) -> None:
     path = root / Index.PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     records = struct.pack("<IIIQIII", 0, 0, 1, 0x07E47507B4A92E53, 0, 0, 0)
-    _ = path.write_bytes(bundle(records + bundle(b"\0")))
+    write_bytes(path, bundle(records + bundle(b"\0")))

@@ -13,6 +13,8 @@ from typing_extensions import override
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord, IndexResult
+from PyPoE.game.formats.identity import GameId
+from PyPoE.game.formats.passive_graph import GraphGroupNode
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, add_stat_ranges, project
 from PyPoE.wiki.game_id import game_id
@@ -20,7 +22,7 @@ from PyPoE.wiki.images import passive_icon
 from PyPoE.wiki.model import GameAdapter, Record
 from PyPoE.wiki.numeric import random_stats
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import Row, TableSelection, filter_ids, index_passive_graph
+from PyPoE.wiki.selection import PassiveNodeId, Row, TableSelection, filter_ids, index_passive_graph
 
 
 def _row_value(row: object, key: str) -> object:
@@ -95,7 +97,10 @@ def add_stat_slots(
     prefix: str = "",
     suffix: str = "",
 ) -> tuple[list[str], list[object]]:
-    """Match fixed value columns to their stat links, including linked zeroes."""
+    """Match fixed value columns to their stat links, including linked zeroes.
+
+    Returns:
+        The computed value."""
     stats: list[str] = []
     values: list[object] = []
     for slot, link in enumerate(links, 1):
@@ -108,7 +113,7 @@ def add_stat_slots(
 
 
 class PassiveBuilder(TableSelection, WikiParser):
-    table_name: str = "PassiveSkills.datc64"
+    table_name: ClassVar[str] = "PassiveSkills.datc64"
     page_issues: list[str] | None = None
     _COPY_KEYS: ClassVar[ColumnMap]
     _exclude_prefixes: tuple[str, ...] = ()
@@ -211,12 +216,12 @@ class PassiveBuilder(TableSelection, WikiParser):
     def _icon_data(self, path: str) -> bytes:
         return self.file_system.get_file(path)
 
-    def _build_psg(self, filename: str) -> object:
+    def _build_psg(self, filename: str) -> dict[PassiveNodeId, GraphGroupNode[int]]:
         return index_passive_graph(self.file_system, filename)
 
     @cached_property
-    def _skill_trees(self) -> dict[str, object]:
-        trees: dict[str, object] = {}
+    def _skill_trees(self) -> dict[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]]:
+        trees: dict[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]] = {}
         for row in self.rr["PassiveSkillTrees.dat64"]:
             graph = _row_value(row, "PassiveSkillGraph")
             if isinstance(graph, str):
@@ -275,7 +280,7 @@ class PassiveBuilder(TableSelection, WikiParser):
 
 
 class AlternatePassives(PassiveBuilder):
-    table_name: str = "AlternatePassiveSkills.datc64"
+    table_name: ClassVar[str] = "AlternatePassiveSkills.datc64"
 
     def _translation_file(self, _key: str) -> str:
         return "passive_skill_stat_descriptions.csd"
@@ -287,7 +292,8 @@ class AlternatePassives(PassiveBuilder):
             "random_stats_min" in fields or "random_stats_max" in fields
         ):
             try:
-                _ = random_stats(fields)
+                stats_range = random_stats(fields)
+                del stats_range
             except ValueError as exc:
                 self.page_issues.append(str(exc))
         for size in _rows(_row_value(passive, "PassiveType")):

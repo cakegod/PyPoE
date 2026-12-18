@@ -1,4 +1,4 @@
-from collections import OrderedDict
+from collections import OrderedDict, UserDict
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
@@ -10,8 +10,10 @@ from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.wiki.poe2 import skills
 from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values
 
+from ._checks import expect_result
 
-class Row(dict[str, object]):
+
+class Row(UserDict[str, object]):
     @override
     def __hash__(self) -> int:
         return object.__hash__(self)
@@ -215,13 +217,15 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
     tf = translations('description\n 1 radius\n 1\n # "Radius {0}"\n')
     monkeypatch.setattr(source, "tc", {"trigger.csd": tf}, raising=False)
     evidence = skills.SectionEvidence()
-    _ = source._stat_sections(
-        parent,
-        {"AdditionalGrantedEffects": [child]},
-        tf,
-        [row(1)],
-        "Support",
-        evidence=evidence,
+    expect_result(
+        source._stat_sections(
+            parent,
+            {"AdditionalGrantedEffects": [child]},
+            tf,
+            [row(1)],
+            "Support",
+            evidence=evidence,
+        )
     )
     assert evidence.missing == {"Trigger": {2}}
 

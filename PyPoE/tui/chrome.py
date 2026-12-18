@@ -106,7 +106,7 @@ def destination_kind(key: str) -> str:
     group, _, name = key.partition(":")
     if group == "setting":
         return name
-    return topic_kind(name) if name and group in ("compare", "draft") else group
+    return topic_kind(name) if name and group in {"compare", "draft"} else group
 
 
 def semantic_color(key: str) -> str:
@@ -218,7 +218,7 @@ class SourceLabel(Static):
                 return Content(label)
             if len(parts) == 2 and cell_len(label) - 2 <= self.size.width:
                 return Content(" ".join(parts))
-            _ = parts.pop()
+            parts = parts[:-1]
         return Content("")
 
 

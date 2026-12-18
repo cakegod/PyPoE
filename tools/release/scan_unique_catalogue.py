@@ -33,14 +33,20 @@ class _Options(argparse.Namespace):
 
 def _parse_options(argv: Sequence[str] | None) -> _Options:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("--data-dir", default="", help="PoE 2 Bundles2 cache directory")
-    _ = parser.add_argument(
-        "--names",
-        default=_DEFAULT_NAMES,
-        help="comma-separated exact names",
+    assert (
+        parser.add_argument("--data-dir", default="", help="PoE 2 Bundles2 cache directory")
+        is not None
+    )
+    assert (
+        parser.add_argument(
+            "--names",
+            default=_DEFAULT_NAMES,
+            help="comma-separated exact names",
+        )
+        is not None
     )
     options = _Options()
-    _ = parser.parse_args(argv, namespace=options)
+    assert parser.parse_args(argv, namespace=options) is not None
     if not options.data_dir:
         parser.error("pass --data-dir")
     return options

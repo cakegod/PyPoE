@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from collections.abc import Mapping
 from pathlib import Path
-from typing import TypedDict, Unpack
+from typing import TYPE_CHECKING, TypedDict, Unpack
 from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.support.progress import Progress
 from PyPoE.tui import runner
+from PyPoE.tui.calls import write_bytes, write_text
 from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.job_api import CHANNEL
 from PyPoE.wiki.sites import POE2
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 class _SpawnKwargs(TypedDict, total=False):
@@ -31,7 +34,7 @@ async def test_runner_uses_this_package_even_in_another_checkout(
 ) -> None:
     spoof = tmp_path / "PyPoE"
     spoof.mkdir()
-    _ = (spoof / "__main__.py").write_text("raise SystemExit(51)")
+    write_text(spoof / "__main__.py", "raise SystemExit(51)")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     result = await runner.run_cli(("--version",))
@@ -53,7 +56,6 @@ sys.exit(2)
 """
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
-        _ = args
         assert args[0] == sys.executable
         assert args[-5:] == ("-m", "PyPoE", "find-test", "--", operand)
         cwd = kwargs.get("cwd")
@@ -75,7 +77,7 @@ async def test_cancel_reaps_the_child(monkeypatch: pytest.MonkeyPatch) -> None:
     started = asyncio.Event()
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
-        _ = args
+        del args
         process = await spawn(sys.executable, "-c", "import time; time.sleep(20)", **kwargs)
         children.append(process)
         started.set()
@@ -83,10 +85,10 @@ async def test_cancel_reaps_the_child(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     job = asyncio.create_task(runner.run_cli(("find-test",)))
-    _ = await asyncio.wait_for(started.wait(), timeout=5)
-    _ = job.cancel()
+    assert await asyncio.wait_for(started.wait(), timeout=5)
+    assert job.cancel()
     with pytest.raises(asyncio.CancelledError):
-        _ = await asyncio.wait_for(job, timeout=5)
+        assert (await asyncio.wait_for(job, timeout=5)).returncode >= 0
     assert children[0].returncode is not None
 
 
@@ -142,7 +144,7 @@ Path(sys.argv[1]).write_bytes(b"complete")
     children: list[asyncio.subprocess.Process] = []
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
-        _ = args
+        del args
         kwargs["stdin"] = asyncio.subprocess.PIPE
         process = await spawn(sys.executable, "-B", "-c", program, str(target), **kwargs)
         children.append(process)
@@ -151,15 +153,15 @@ Path(sys.argv[1]).write_bytes(b"complete")
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     job = asyncio.create_task(runner.run_cli(("save-test",), durable=True))
-    _ = await asyncio.wait_for(started.wait(), timeout=5)
-    _ = job.cancel()
+    assert await asyncio.wait_for(started.wait(), timeout=5)
+    assert job.cancel()
     await asyncio.sleep(0)
     process = children[0]
     assert process.stdin is not None
     process.stdin.write(b"finish")
     process.stdin.close()
     with pytest.raises(asyncio.CancelledError):
-        _ = await asyncio.wait_for(job, timeout=5)
+        assert (await asyncio.wait_for(job, timeout=5)).returncode >= 0
     assert process.returncode == 0
     assert target.read_bytes() == b"complete"
 
@@ -201,7 +203,7 @@ async def test_reader_login_only_passes_separate_credentials_to_live_preview(
     async def record(
         argv: tuple[str, ...], durable: bool, environment: Mapping[str, str]
     ) -> runner.Result:
-        _ = argv, durable
+        del argv, durable
         await asyncio.sleep(0)
         assert "PYPOE_BOT_PASSWORD" not in environment
         assert "PYPOE_READ_PASSWORD" not in environment
@@ -211,7 +213,7 @@ async def test_reader_login_only_passes_separate_credentials_to_live_preview(
     args = ("wiki", "compare", "--live")
     assert (await runner.run_cli(args)).returncode == 0
     with pytest.raises(ValueError, match="Wiki account"):
-        _ = await runner.run_cli((*args, "--login-reader"))
+        assert (await runner.run_cli((*args, "--login-reader"))).returncode >= 0
     assert (await runner.run_cli(("find-test", "--login-reader"))).returncode == 0
 
 
@@ -231,7 +233,7 @@ time.sleep(30)
 """
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
-        _ = args
+        del args
         process = await spawn(sys.executable, "-c", program, str(ready), **kwargs)
         children.append(process)
         return process
@@ -244,7 +246,7 @@ time.sleep(30)
     runner.stop_progress(job)
     runner.stop_progress(job)
     with pytest.raises(asyncio.CancelledError):
-        _ = await asyncio.wait_for(job, timeout=5)
+        assert (await asyncio.wait_for(job, timeout=5)).returncode >= 0
     assert children[0].returncode is not None
 
 
@@ -268,16 +270,18 @@ async def test_session_reader_is_only_given_to_live_reader_child(
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     live = ("wiki", "compare", "--live")
-    _ = await runner.run_cli((*live, "--login-reader"), reader=reader)
-    _ = await runner.run_cli(live, reader=reader)
-    _ = await runner.run_cli(("wiki", "publish"), reader=reader)
+    assert (await runner.run_cli((*live, "--login-reader"), reader=reader)).returncode == 0
+    assert (await runner.run_cli(live, reader=reader)).returncode == 0
+    assert (await runner.run_cli(("wiki", "publish"), reader=reader)).returncode == 0
     audit = ("wiki", "audit", "--live", "--login-reader")
-    _ = await runner.run_cli(audit, reader=reader)
-    _ = await runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader)
-    _ = await runner.run_cli((*audit, "--offline"), reader=reader)
+    assert (await runner.run_cli(audit, reader=reader)).returncode == 0
+    assert (
+        await runner.run_cli((*audit, "--wiki-snapshot", "local"), reader=reader)
+    ).returncode == 0
+    assert (await runner.run_cli((*audit, "--offline"), reader=reader)).returncode == 0
     verify = ("wiki", "verify", "publication", "--login-reader")
-    _ = await runner.run_cli(verify, reader=reader)
-    _ = await runner.run_cli((*verify, "--offline"), reader=reader)
+    assert (await runner.run_cli(verify, reader=reader)).returncode == 0
+    assert (await runner.run_cli((*verify, "--offline"), reader=reader)).returncode == 0
     assert seen == [True, False, False, True, False, False, True, False]
 
 
@@ -301,14 +305,14 @@ async def test_confirmed_publication_uses_displayed_bot_only(
         api=api,
     )
     with pytest.raises(ValueError, match="cannot create"):
-        _ = PublisherLogin.resolve(reader, create=True)
+        assert not PublisherLogin.resolve(reader, create=True).reader.closed
     publisher = PublisherLogin.resolve(reader, create=False)
     assert reader.password not in repr(publisher)
     monkeypatch.setenv("PYPOE_BOT_USER", "Other@Bot")
     monkeypatch.setenv("PYPOE_BOT_PASSWORD", "other-test-password")
     assert PublisherLogin.resolve(reader, create=False) == publisher
     with pytest.raises(ValueError, match="Wiki account"):
-        _ = PublisherLogin.resolve(None, create=False)
+        assert not PublisherLogin.resolve(None, create=False).reader.closed
     preview = release_preview(
         "area", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=tmp_path, live=True
     )
@@ -371,6 +375,6 @@ else:
     assert result.returncode == 0, result.stderr
     assert api._request.call_count == 3
     assert api._request.call_args.kwargs.get("token") == "local-only"
-    _ = approved.write_bytes(b" " + approved.read_bytes())
+    write_bytes(approved, b" " + approved.read_bytes())
     with pytest.raises(ValueError, match="SHA-256"):
-        _ = await runner.run_publication(request, publisher)
+        assert (await runner.run_publication(request, publisher)).returncode >= 0

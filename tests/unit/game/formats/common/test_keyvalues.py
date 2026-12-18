@@ -57,7 +57,7 @@ _write_file_name = "keyvalues_write.kv"
 @pytest.fixture
 def kf_file() -> KeyValuesFile:
     kf = KeyValuesFile(parent_or_file_system=FileSystem(root_path=str(data_dir)))
-    _ = kf.read(data_dir / _read_file_name)
+    kf.read(data_dir / _read_file_name)
     return kf
 
 
@@ -99,10 +99,10 @@ class TestKeyValuesFile:
             kf_memory_file.write(tmp_path)
 
             kf_should = KeyValuesFile()
-            _ = kf_should.read(data_dir / _write_file_name)
+            kf_should.read(data_dir / _write_file_name)
 
             kf_target = KeyValuesFile()
-            _ = kf_target.read(tmp_path)
+            kf_target.read(tmp_path)
 
             assert kf_target == kf_should
 
@@ -125,7 +125,7 @@ def test_inherited_repeated_values_do_not_alias_parent() -> None:
     parent["Hash"]["key"] = 1
     child = KeyValuesFile()
     child["Append"]["key"] = 2
-    _ = child.merge(parent)
+    child.merge(parent)
     child["Hash"]["key"] = 2
     assert parent["Append"]["key"] == [1]
     assert child["Append"]["key"] == [1, 2]
@@ -143,7 +143,7 @@ def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path: Path) ->
         path = tmp_path / "output"
         source.write(str(path))
         result = cls()
-        _ = result.read(str(path))
+        result.read(str(path))
         assert _items(result["Base"]["tag"]) == ["b", "a"]
         assert result["Unknown"]["active"] is False
         assert source == result
@@ -151,15 +151,15 @@ def test_object_template_repeated_keys_and_boolean_round_trip(tmp_path: Path) ->
 
 def test_cyclic_parent_is_rejected(tmp_path: Path) -> None:
     text = 'version 2\nextends "self"'.encode("utf-16")
-    (tmp_path / "self.kv").write_bytes(text)
+    assert (tmp_path / "self.kv").write_bytes(text) is not None
     with pytest.raises(ParserError, match="Cyclic inheritance"):
-        _ = KeyValuesFile(FileSystem(root_path=str(tmp_path))).read(text)
+        KeyValuesFile(FileSystem(root_path=str(tmp_path))).read(text)
 
 
 def test_effective_write_does_not_duplicate_inherited_appends(tmp_path: Path) -> None:
     file_system = FileSystem(root_path=str(data_dir))
     source = KeyValuesFile(parent_or_file_system=file_system)
-    _ = source.read(data_dir / _read_file_name)
+    source.read(data_dir / _read_file_name)
     assert source.extends == "keyvalues_base"
     assert source["Append"]["key"] == [1, 2, 3]
 
@@ -170,7 +170,7 @@ def test_effective_write_does_not_duplicate_inherited_appends(tmp_path: Path) ->
     assert "keyvalues_base" not in text
 
     result = KeyValuesFile(parent_or_file_system=file_system)
-    _ = result.read(output)
+    result.read(output)
     assert result.extends is None
     assert result == source
 
@@ -182,7 +182,7 @@ def test_abstract_flag_round_trips(tmp_path: Path) -> None:
     source.write(output)
     assert output.read_bytes().decode("utf-16").startswith('version 2\nabstract\nextends "nothing"')
     result = KeyValuesFile()
-    _ = result.read(output)
+    result.read(output)
     assert result.abstract is True
     assert result.extends is None
     assert result == source

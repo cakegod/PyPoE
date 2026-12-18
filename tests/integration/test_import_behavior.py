@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import write_text
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -22,7 +24,7 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(
         app_dir = home / ("PyPoE" if os.name == "nt" else ".PyPoE")
         app_dir.mkdir()
         config = app_dir / "exporter.conf"
-        _ = config.write_text("this is not valid INI\n", encoding="utf-8")
+        write_text(config, "this is not valid INI\n", encoding="utf-8")
         existing = [config.read_bytes()]
 
     result = subprocess.run(

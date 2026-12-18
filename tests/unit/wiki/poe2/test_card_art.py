@@ -1,14 +1,19 @@
+from collections import UserDict
 from pathlib import Path
-from typing import cast, final
+from typing import TYPE_CHECKING, cast, final
 
 import pytest
 
 from PyPoE.game.source import cdn_filesystem as command
-from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2.card_art import CardImage, card_images
 
+from ._checks import expect_result
 
-class Assets(dict[str, object]):
+if TYPE_CHECKING:
+    from PyPoE.game.storage.bundle import Index
+
+
+class Assets(UserDict[str, object]):
     def get_file_record(self, path: str) -> object:
         key = path.casefold()
         if key not in self:
@@ -89,7 +94,7 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
 
     monkeypatch.setattr(command.FileSystem, "get_file", get_file)
     with pytest.raises(FileNotFoundError, match="--allow-download"):
-        _ = fs.dds("alias.dds")
+        expect_result(fs.dds("alias.dds"))
     assert not fetched
     assert not fs.temp.exists()
     fs.cdn = cdn

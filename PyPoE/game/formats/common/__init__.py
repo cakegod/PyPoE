@@ -34,6 +34,7 @@ class ReadBuffer(Protocol):
 
 class WriteBuffer(Protocol):
     def write(self, data: bytes, /) -> int: ...
+    def seek(self, _offset: int, _whence: int = 0, /) -> int: ...
 
 
 FileSource = BytesIO | bytes | str | Path
@@ -65,7 +66,7 @@ def read_buffer(source: object) -> Generator[ReadBuffer, None, None]:
 
 class AbstractFileReadOnly(ReprMixin, Generic[ReadResult_co]):
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> ReadResult_co:
-        _ = buffer, args, kwargs
+        del buffer, args, kwargs
         raise NotImplementedError
 
     def read(self, file_path_or_raw: object, *args: object, **kwargs: object) -> ReadResult_co:
@@ -75,7 +76,7 @@ class AbstractFileReadOnly(ReprMixin, Generic[ReadResult_co]):
 
 class AbstractFile(AbstractFileReadOnly[None]):
     def _write(self, buffer: WriteBuffer) -> None:
-        _ = buffer
+        del buffer
         raise NotImplementedError
 
     def write(self, file_path_or_raw: object) -> None:
@@ -203,9 +204,9 @@ class AbstractFileSystemNode:
             n -= 1
         return nodes[::-1] if make_list else node
 
-    def walk(self, function: Callable[..., object]) -> None:
+    def walk(self, function: Callable[..., None]) -> None:
         for node, depth in self.iter_tree():
-            _ = function(node=node, depth=depth)
+            function(node=node, depth=depth)
 
     def _checked_extract_name(self) -> str:
         name = self.name
@@ -228,18 +229,24 @@ class AbstractFileSystemNode:
         return name
 
     def validate_extract_names(self) -> None:
-        _ = self._checked_extract_name()
+        name = self._checked_extract_name()
+        if name != self.name:
+            msg = f"Extract name changed: {name!r}"
+            raise ValueError(msg)
         for node in self.children.values():
             node.validate_extract_names()
 
     def extract_into(self, directory: Path) -> None:
         path = directory / self.name
         if self.is_directory:
-            _ = path.mkdir(parents=True, exist_ok=True)
+            path.mkdir(parents=True, exist_ok=True)
             for node in self.children.values():
                 node.extract_into(path)
         else:
-            _ = path.write_bytes(self.data)
+            data = self.data
+            if path.write_bytes(data) != len(data):
+                msg = f"Short write for {path}"
+                raise OSError(msg)
 
     def extract_to(self, target_directory: str) -> None:
         self.validate_extract_names()

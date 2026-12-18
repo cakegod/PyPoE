@@ -149,7 +149,10 @@ def pinned_index_sha256(root: Path, patch: PatchVersion) -> str:
         raise ValueError(msg)
     manifest = checked_manifest(root, patch)
     if manifest is None:
-        _folder_build(root, patch)
+        folder_patch = _folder_build(root, patch)
+        if folder_patch is not None and folder_patch != patch:
+            msg = f"Folder build does not match {patch.value}"
+            raise ValueError(msg)
     digest = sha256(root / Index.PATH)
     if manifest is not None:
         index = manifest.files.get(Index.PATH)
@@ -183,8 +186,11 @@ def save_manifest(path: Path, manifest: CacheManifest) -> CacheManifest:
     if manifest.partial:
         data["partial"] = True
     path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, indent=2, sort_keys=True) + "\n"
     with atomic_output(path) as temporary:
-        temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        if temporary.write_text(text, encoding="utf-8") != len(text):
+            msg = f"Short write for {path}"
+            raise OSError(msg)
     return manifest
 
 

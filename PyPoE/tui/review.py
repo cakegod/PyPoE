@@ -4,21 +4,17 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard, TypeVar, final
 
-from textual import events
-from textual.app import ComposeResult
 from textual.content import Content
 from textual.widgets import Input, Static
-from textual.widgets.option_list import Option
 from typing_extensions import override
 
 from PyPoE.cli.contract import ReleasePreview, release_verify
 from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
+from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, semantic_color
 from PyPoE.tui.comparison_cache import fresh_request
@@ -46,6 +42,13 @@ from PyPoE.wiki.release.shared_icons import shared_icons
 from PyPoE.wiki.sites import SITES
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Iterable
+    from pathlib import Path
+
+    from textual import events
+    from textual.app import ComposeResult
+    from textual.widgets.option_list import Option
+
     from PyPoE.tui.shell import Shell
 
 
@@ -64,10 +67,7 @@ def _strings(value: object) -> tuple[str, ...]:
     if isinstance(value, str):
         return (value,)
     if _is_sequence(value):
-        found: list[str] = []
-        for item in value:
-            if isinstance(item, str):
-                found.append(item)
+        found: list[str] = [item for item in value if isinstance(item, str)]
         return tuple(found)
     return ()
 
@@ -138,8 +138,8 @@ class SelectionReader:
                 self.actions.has_focus
                 and self.actions.screen.is_active
                 and self.actions.highlighted_option is current
-            ):
-                _ = callback()
+            ) and callback() is not None:
+                return
 
         worker = self.actions.run_worker(deliver())
         self.stop = cancel
@@ -326,7 +326,8 @@ class ReviewScreen(AppearanceScreen[None]):
         key = cache.key(request, app.session.reader) if reviewed is None else None
         if key:
             if refresh:
-                _ = cache.entries.pop(key, None)
+                if key in cache.entries:
+                    del cache.entries[key]
             elif hit := await asyncio.to_thread(cache.find, key):
                 return cls(hit.review, hit.code, preview=hit.request, cached_age=hit.age)
         result = await app.run_wiki_task(request.argv)
@@ -365,7 +366,7 @@ class ReviewScreen(AppearanceScreen[None]):
         saved: SavedSelection | None = None,
         marked: set[Decision] | None = None,
         outcomes: list[Decision] | None = None,
-    ):
+    ) -> None:
         super().__init__()
         self.review = review
         self.cached_age = cached_age
@@ -381,7 +382,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.error = error
         self.outcomes = outcomes
         self.run_mode = review.report.get("mode")
-        self.publication = outcomes is not None or self.run_mode in ("publish", "verify")
+        self.publication = outcomes is not None or self.run_mode in {"publish", "verify"}
         self.verifying = False
         self.uncertain: set[tuple[str, str]] = set()
         self.mode = "all" if self.publication or exit_code or not review.changes else "changes"
@@ -620,7 +621,7 @@ class ReviewScreen(AppearanceScreen[None]):
         if self.cached_age is not None:
             info = f"Cached · {self.cached_age}s old when opened · 0 requests · F5 Refresh\n" + info
         self.status.update(info.lstrip())
-        self.status.set_classes(level)
+        self.status = self.status.set_classes(level)
         self.status.display = bool(info)
         yield self.status
         issue = ""
@@ -648,7 +649,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.reader = SelectionReader(self.results, self.status)
         self.filter()
         if not self.entries:
-            _ = self.batch_actions.focus()
+            self.batch_actions = self.batch_actions.focus()
 
     @override
     def resumed(self, appearance_changed: bool) -> None:
@@ -658,7 +659,7 @@ class ReviewScreen(AppearanceScreen[None]):
             self.refresh_actions(len(self.chosen.difference(self.entries)))
         if self.return_to_articles:
             self.return_to_articles = False
-            _ = (self.results if self.entries else self.batch_actions).focus()
+            focus_widget(self.results if self.entries else self.batch_actions)
 
     def apply_publication(self, batch: list[Decision], results: list[Decision]) -> None:
         self.uncertain.update(
@@ -697,10 +698,10 @@ class ReviewScreen(AppearanceScreen[None]):
         if self.search.value != self.query_text:
             self.filter()
         if self.entries:
-            _ = self.results.focus()
+            self.results = self.results.focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        _ = event.stop()
+        stop_event(event)
         if event.value == self.search.value:
             self.action_browse()
             if self.entries:
@@ -727,7 +728,7 @@ class ReviewScreen(AppearanceScreen[None]):
         elif self.unsaved_marks:
             DiscardMarks.leave(self, self.unsaved_marks)
         else:
-            _ = self.dismiss()
+            require_scheduled(self.dismiss(), "screen dismissal")
 
     def action_compare_again(self) -> None:
         if self.app.write_task or not self.preview or self.cached_age is None:
@@ -757,7 +758,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 new.search.value = self.search.value
             if self.mode in {"all", "images", "warnings", "changes"}:
                 new.mode = self.mode
-            _ = self.app.switch_screen(new)
+            require_scheduled(self.app.switch_screen(new), "screen switch")
         except asyncio.CancelledError:
             self.status.show("Refresh stopped · Cached results · F5 Refresh", "warning")
         except (OSError, ValueError, RuntimeError) as exc:
@@ -787,9 +788,11 @@ class ReviewScreen(AppearanceScreen[None]):
             return
         self.return_to_articles = True
         if len(paths) == 1:
-            _ = self.app.push_screen(Readout(paths[0].name, paths[0]))
+            require_scheduled(
+                self.app.push_screen(Readout(paths[0].name, paths[0])), "screen change"
+            )
         else:
-            _ = self.app.push_screen(Reports(paths))
+            require_scheduled(self.app.push_screen(Reports(paths)), "screen change")
 
     def action_mark(self) -> None:
         index = self.results.highlighted
@@ -902,13 +905,16 @@ class ReviewScreen(AppearanceScreen[None]):
             self.keys.update("Esc Stop")
             self.app.write_task = asyncio.create_task(self.verify(reader is not None))
 
-        _ = self.app.push_screen(
-            Confirm(
-                "Verify saved changes?",
-                f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\nBuild {self.review.report['build']} · {self.review.directory.name}\nCheck attempted writes for this approval online. No wiki edits or uploads.",
-                "Verify online",
+        require_scheduled(
+            self.app.push_screen(
+                Confirm(
+                    "Verify saved changes?",
+                    f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\nBuild {self.review.report['build']} · {self.review.directory.name}\nCheck attempted writes for this approval online. No wiki edits or uploads.",
+                    "Verify online",
+                ),
+                start,
             ),
-            start,
+            "screen change",
         )
 
     async def verify(self, login_reader: bool) -> None:
@@ -930,7 +936,10 @@ class ReviewScreen(AppearanceScreen[None]):
                 msg = "This verification belongs to a different publication."
                 raise ValueError(msg)
             self.status.show("Verification report saved.")
-            _ = self.app.push_screen(ReviewScreen(checked, result.returncode, error))
+            require_scheduled(
+                self.app.push_screen(ReviewScreen(checked, result.returncode, error)),
+                "screen change",
+            )
         except asyncio.CancelledError:
             self.status.show("Verification stopped.", "warning")
         except (ValueError, OSError, RuntimeError) as exc:
@@ -968,13 +977,15 @@ class ReviewScreen(AppearanceScreen[None]):
             self.saved = saved
             self.status.show(f"Saved · {saved.path.name}", "success")
             if self.app.screen is self:
-                _ = self.results.focus()
+                self.results = self.results.focus()
                 if not self.can_publish:
                     self.return_to_articles = True
                     self.app.show_saved(self, saved)
         except (OSError, RuntimeError, ValueError) as exc:
             self.status.show("Selection not saved", "error")
-            _ = self.app.push_screen(Readout("Could not save selection", str(exc)))
+            require_scheduled(
+                self.app.push_screen(Readout("Could not save selection", str(exc))), "screen change"
+            )
         finally:
             self.app.write_task = None
 
@@ -991,7 +1002,7 @@ class ReviewScreen(AppearanceScreen[None]):
         self.search.value = ""
         self.search.display = False
         self.filter(remember=False)
-        _ = self.results.focus()
+        self.results = self.results.focus()
 
     def display_status(self, entry: Decision) -> str:
         if entry.status == "artwork_needed":
@@ -1124,9 +1135,11 @@ class ReviewScreen(AppearanceScreen[None]):
                     ),
                 )
             )
-        _ = self.results.set_options(options)
+        self.results = self.results.set_options(options)
         self.results.highlighted = index if visible else None
-        _ = self.results.call_after_refresh(self.results.scroll_to_highlight)
+        require_scheduled(
+            self.results.call_after_refresh(self.results.scroll_to_highlight), "refresh callback"
+        )
         hidden = len(self.chosen.difference(self.entries)) if self.chosen else 0
         noun = {"warnings": "warning", "all": self.noun, "changes": "change", "images": "image"}[
             self.mode
@@ -1275,7 +1288,8 @@ class ReviewScreen(AppearanceScreen[None]):
             elif event.option_id == "files":
                 self.action_files()
             elif event.option_id == "show":
-                _ = self.reveal_hidden()
+                if not self.reveal_hidden():
+                    return
             elif event.option_id in {"warnings", "all", "images"}:
                 self.switch(event.option_id)
             elif event.option_id == "toggle":
@@ -1305,7 +1319,7 @@ class ReviewScreen(AppearanceScreen[None]):
 
 @final
 class Reports(ActionMenu):
-    def __init__(self, paths: list[Path]):
+    def __init__(self, paths: list[Path]) -> None:
         self.paths = paths
         super().__init__(
             "Reports", [(str(i), path.name, "") for i, path in enumerate(paths)], kind="file"
@@ -1315,4 +1329,4 @@ class Reports(ActionMenu):
     def choose(self, key: str) -> None:
         path = self.paths[int(key)]
         if not path.is_symlink():
-            _ = self.app.push_screen(Readout(path.name, path))
+            require_scheduled(self.app.push_screen(Readout(path.name, path)), "screen change")

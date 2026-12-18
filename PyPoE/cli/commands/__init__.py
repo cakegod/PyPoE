@@ -15,6 +15,8 @@ from PyPoE.cli.arguments import (
     add_text,
     add_wiki_source,
     nonblank,
+    register_argument,
+    register_command,
 )
 from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.cli.resources import DRAFT_EXAMPLES, RESOURCES
@@ -57,14 +59,16 @@ def add_tui(commands: CommandGroup, launch: Callable[[argparse.Namespace], int] 
         epilog=f"Example from the checkout:\n{example}",
     )
     add_game(table)
-    table.add_argument(
+    register_argument(
+        table,
         "--data-dir",
         type=_display_value,
         required=True,
         metavar="DIR",
         help="Local game or build folder",
     )
-    table.add_argument(
+    register_argument(
+        table,
         "--language",
         type=_display_value,
         metavar="NAME",
@@ -94,14 +98,16 @@ def command_tree(
             "Run pypoe RESOURCE ACTION --help for examples."
         ),
     )
-    parser.add_argument(
+    register_argument(
+        parser,
         "-V",
         "--version",
         action="version",
         version=f"PyPoE {__version__}",
         help="Show the installed version",
     )
-    parser.add_argument(
+    register_argument(
+        parser,
         "--completion",
         action=Completion,
         choices=("bash", "zsh", "fish", "powershell"),
@@ -129,7 +135,8 @@ def command_tree(
         description="Choose a PoE 2 unique item, base item or gem. Save a local draft or print it. Nothing is published.",
         epilog='Examples:\n  pypoe start\n  pypoe start unique hail\n  pypoe start gem "Ice Nova"',
     )
-    start.add_argument(
+    register_argument(
+        start,
         "resource",
         nargs="?",
         choices=tuple(DRAFT_EXAMPLES),
@@ -149,10 +156,11 @@ def command_tree(
         "batch": "Batch export of wiki drafts",
     }
     for kind, summary in local.items():
-        commands.add_parser(
-            kind, help=summary, description=summary + ".", configure=partial(_local, kind)
+        register_command(
+            commands, kind, help=summary, description=summary + ".", configure=partial(_local, kind)
         )
-    commands.add_parser(
+    register_command(
+        commands,
         "gem",
         configure=_gems,
         help="Find, export, package or check PoE 2 gems",
@@ -161,14 +169,16 @@ def command_tree(
     )
     data.add_build(commands)
     data.add_schema(commands)
-    commands.add_parser(
+    register_command(
+        commands,
         "wiki",
         configure=_wiki,
         help="Compare, review, publish and verify wiki changes",
         description="Only wiki publish writes to the site. Save an approval with wiki review first.",
         epilog="Examples:\n  pypoe wiki compare --topic item --live\n  pypoe wiki review RUN\n  pypoe wiki audit --live --output-dir audit",
     )
-    commands.add_parser(
+    register_command(
+        commands,
         "site",
         configure=_site,
         help="Export the wiki modules, templates and CSS",
@@ -244,11 +254,15 @@ def _gems(gem: CommandParser) -> None:
         )
         if name != "check":
             selection = task.add_mutually_exclusive_group(required=True)
-            selection.add_argument(
-                "gem", nargs="?", metavar="NAME", help="One exact gem name (quote spaces)"
+            register_argument(
+                selection,
+                "gem",
+                nargs="?",
+                metavar="NAME",
+                help="One exact gem name (quote spaces)",
             )
-            selection.add_argument(
-                "--id", dest="gem_id", metavar="ID", help="Exact base metadata ID"
+            register_argument(
+                selection, "--id", dest="gem_id", metavar="ID", help="Exact base metadata ID"
             )
             if name == "export":
                 add_flag(selection, "--all", "Save all gem drafts and checks in --output-dir")

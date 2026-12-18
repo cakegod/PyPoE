@@ -30,19 +30,19 @@ def test_game_id_returns_a_game_id() -> None:
 
 def test_game_id_rejects_a_non_string_id() -> None:
     with pytest.raises(TypeError, match="column 'Id'"):
-        _ = game_id({"Id": 7})
+        pytest.fail(str(game_id({"Id": 7})))
 
 
 def test_game_id_error_names_the_table_and_row() -> None:
     with pytest.raises(TypeError, match=r"Test\.dat64 row 3 column 'Id'"):
-        _ = game_id(_record(7))
+        pytest.fail(str(game_id(_record(7))))
 
 
 def test_id_column_filter_uses_the_typed_matcher() -> None:
     item = _record("Metadata/Items/Test")
     assert list(filter_ids([item, _record("Other/Item")], "^Metadata/")) == [item]
     with pytest.raises(TypeError, match=r"Test\.dat64 row 3"):
-        _ = list(filter_ids([_record(7)], "^Metadata/"))
+        pytest.fail(str(list(filter_ids([_record(7)], "^Metadata/"))))
 
 
 def test_data_title_is_injective_and_avoids_signature_syntax() -> None:

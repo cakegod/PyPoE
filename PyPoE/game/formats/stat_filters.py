@@ -33,7 +33,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
 
     @override
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> None:
-        _ = args, kwargs
+        del args, kwargs
         text = buffer.read().decode("utf-16")
         raw_groups: dict[str, list[str]] = {}
         raw_skills: list[tuple[str, str, list[str]]] = []
@@ -77,7 +77,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
             return stats
 
         for name in raw_groups:
-            _ = expand(name, ())
+            resolved[name] = expand(name, ())
         self.groups = resolved
         self.skills = {}
         for skill, file, contents in raw_skills:

@@ -13,6 +13,7 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.images import GemShadeConstants, _shade_gem, crop_icon, decode_dds
 from PyPoE.wiki.poe1.parser import BaseParser
+from tests.conftest import write_bytes
 
 
 def _dds(image: Image.Image, pixel_format: str | None = None) -> bytes:
@@ -78,12 +79,12 @@ def test_dds_srgb_blocks_and_dxt4_atlas_compatibility() -> None:
 
 def test_dds_atlas_crop_uses_origin_and_size() -> None:
     source = Image.new("RGBA", (4, 4))
-    _ = source.putpixel((1, 2), (10, 20, 30, 40))
+    source.putpixel((1, 2), (10, 20, 30, 40))
     atlas = decode_dds(_dds(source))
     icon = crop_icon(atlas, 1, 2, 2, 1)
     assert icon.tobytes() == bytes((10, 20, 30, 40, 0, 0, 0, 0))
     with pytest.raises(ValueError, match="outside"):
-        _ = crop_icon(atlas, 3, 1, 2, 2)
+        pytest.fail(str(crop_icon(atlas, 3, 1, 2, 2)))
 
 
 @pytest.mark.parametrize("storage", ["raw", "brotli", "reference"])
@@ -93,14 +94,12 @@ def test_image_export_converts_each_storage_type(storage: str, tmp_path: Path) -
     if storage != "raw":
         contents = len(contents).to_bytes(4, "little") + brotli.compress(contents)
     if storage == "reference":
-        _ = (tmp_path / "texture.dds").write_bytes(contents)
+        write_bytes(tmp_path / "texture.dds", contents)
         contents = b"*texture.dds"
 
     context = DataContext(str(tmp_path), Language("English"), game=1)
     parser = BaseParser(tmp_path, context=context)
-    _ = parser._write_dds(
-        contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png")
-    )
+    parser._write_dds(contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(tmp_path / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
 
@@ -112,7 +111,7 @@ def test_image_export_replaces_only_the_output_suffix(tmp_path: Path) -> None:
     folder.mkdir()
     context = DataContext(str(tmp_path), Language("English"), game=1)
     parser = BaseParser(tmp_path, context=context)
-    _ = parser._write_dds(contents, str(folder / "icon.dds"), BuilderOptions(convert_images=".png"))
+    parser._write_dds(contents, str(folder / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(folder / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
     assert not (tmp_path / "texture.png.dir").exists()

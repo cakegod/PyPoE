@@ -36,9 +36,9 @@ MAIN_TEMPLATES = {
 }
 _TASK = re.compile(
     r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|"
-    + r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
-    + r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
-    + r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
+    r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
+    r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
+    r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
     re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
 _MAIN = re.compile(
@@ -182,7 +182,10 @@ def audit_command(args: AuditArgs) -> int:
             msg = f"Audit output files already exist in {output}"
             raise ValueError(msg)
         for name in names:
-            _ = (staged / name).replace(output / name)
+            moved = (staged / name).replace(output / name)
+            if moved != output / name:
+                msg = f"Could not move {name} into {output}"
+                raise OSError(msg)
     print(f"{summary} · {output}")
     return 0
 
@@ -195,7 +198,8 @@ def _write_audit(args: AuditArgs, output: Path, site: Site, api: WikiAPI | None)
         if snapshot is None:
             msg = "A snapshot path is required when auditing offline"
             raise ValueError(msg)
-        _ = snapshot_report(snapshot, site)
+        snapshot_info = snapshot_report(snapshot, site)
+        del snapshot_info
         pages = read_snapshot(snapshot, site)
     topics: Counter[str] = Counter()
     namespaces: Counter[str] = Counter()
@@ -211,16 +215,24 @@ def _write_audit(args: AuditArgs, output: Path, site: Site, api: WikiAPI | None)
         def issue(kind: str, title: str, **details: object) -> None:
             issues[kind] += 1
             url = site.origin + "/wiki/" + quote(title.replace(" ", "_"), safe="/:")
-            _ = out.write(
+            line = (
                 json.dumps(
                     {"issue": kind, "title": title, "url": url, **details}, ensure_ascii=False
                 )
                 + "\n"
             )
+            written = out.write(line)
+            if written != len(line):
+                msg = "Incomplete audit issue write"
+                raise OSError(msg)
 
         for number, page in enumerate(pages):
             report_progress("Archiving", number, unit="pages")
-            _ = archive.write(json.dumps(asdict(page), ensure_ascii=False) + "\n")
+            line = json.dumps(asdict(page), ensure_ascii=False) + "\n"
+            written = archive.write(line)
+            if written != len(line):
+                msg = "Incomplete audit archive write"
+                raise OSError(msg)
             result = review(page, site)
             namespaces[site.namespaces.get(page.namespace) or "Main"] += 1
             stamps.add(page.server_time)
@@ -274,7 +286,9 @@ def _write_audit(args: AuditArgs, output: Path, site: Site, api: WikiAPI | None)
         "missing_fields": missing,
         "unavailable": unavailable,
     }
-    _ = (output / "report.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    raw_report = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
+    written = (output / "report.json").write_text(raw_report, encoding="utf-8")
+    if written != len(raw_report):
+        msg = "Incomplete audit report write"
+        raise OSError(msg)
     return f"{topics.total():,} pages · {issues['missing_fields']:,} with field gaps · {issues['todo']:,} TODOs"

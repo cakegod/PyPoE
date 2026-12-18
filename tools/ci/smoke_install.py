@@ -177,7 +177,7 @@ def _check_tui_and_parquet(runner: _Runner) -> None:
 
 
 def _check_site_and_schema(runner: _Runner) -> None:
-    _ = runner("site", "export")
+    assert runner("site", "export") is not None
     site = runner.work / "poe2wiki-site"
     manifest = msgspec.json.Decoder(_Manifest).decode(
         (site / "site.json").read_text(encoding="utf-8")
@@ -193,7 +193,7 @@ def _check_site_and_schema(runner: _Runner) -> None:
         source = packaged_site.joinpath(name).read_text(encoding="utf-8").rstrip()
         assert payload == source.encode("utf-8"), name
 
-    _ = runner("schema", "generate", "schema.json", "-o", "schema.py")
+    assert runner("schema", "generate", "schema.json", "-o", "schema.py") is not None
     generated = (runner.work / "schema.py").read_text(encoding="utf-8")
     assert "Specification(" in generated
 
@@ -220,10 +220,10 @@ def main() -> None:
         work = Path(workdir)
         home = work / "home"
         home.mkdir()
-        _ = (work / "schema.json").write_text('{"tables": []}', encoding="utf-8")
+        assert (work / "schema.json").write_text('{"tables": []}', encoding="utf-8") is not None
         env = dict(os.environ, HOME=str(home), APPDATA=str(home), USERPROFILE=str(home))
         for variable in ("PYTHONPATH", "PYPOE2_DATA_DIR", "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
-            _ = env.pop(variable, None)
+            env.pop(variable, None)
         env.update(PYTHONNOUSERSITE="1", PYTHONIOENCODING="utf-8")
         runner = _Runner(wrapper, work, env)
         _check_help(runner)

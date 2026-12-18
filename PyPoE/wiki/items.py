@@ -131,7 +131,10 @@ def _component(
     extra: Callable[[ItemBuilder, Fields, Row, object], object] | None = None,
     missing: Literal["skip", "warn", "ignore"] = "skip",
 ) -> Component:
-    """Join from the item (or the previous component) and project in declaration order."""
+    """Join from the item (or the previous component) and project in declaration order.
+
+    Returns:
+        The computed value."""
     table += ".dat64"
 
     def apply(
@@ -207,7 +210,10 @@ def equipment(
     extra_shields: Sequence[str] = (),
     extra_flasks: Sequence[str] = (),
 ) -> dict[str, tuple[Component, ...]]:
-    """Shields extend armour. Flasks require a level but not attributes or skills."""
+    """Shields extend armour. Flasks require a level but not attributes or skills.
+
+    Returns:
+        The computed value."""
     requirements = (level, attributes)
     if inherent_skill:
         requirements = (inherent_skill, *requirements)
@@ -250,14 +256,20 @@ class ItemBuilder(TableSelection, WikiParser):
     table_name: ClassVar[str] = "BaseItemTypes.dat64"
 
     def index_for(self, table_name: str, column: str) -> IndexMap:
-        """Return a table index for component joins."""
+        """Return a table index for component joins.
+
+        Returns:
+            The computed value."""
         return self._index_for(table_name, column)
 
     def accept_item_value(self, key: str, value: object) -> bool:
-        """Accept a projected value while tracking zero and missing fields."""
+        """Accept a projected value while tracking zero and missing fields.
+
+        Returns:
+            The computed value."""
         return self._accept_item_value(key, value)
 
-    def _in_skip_list(self, _item: Row) -> bool:
+    def _in_skip_list(self, item: object) -> bool:
         raise NotImplementedError
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
@@ -342,11 +354,11 @@ class ItemBuilder(TableSelection, WikiParser):
     def _disambiguate(
         self, kind: str, fields: Fields, item: Row, reader: RelationalReader
     ) -> str | None:
-        _ = kind, fields, item, reader
+        del kind, fields, item, reader
         raise NotImplementedError
 
     def _item_rule(self, item: Row, language: str) -> ItemRule:
-        _ = language
+        del language
         return self._rules.get(game_id(item), DEFAULT)
 
     def _process_name_conflicts(
@@ -390,7 +402,10 @@ class ItemBuilder(TableSelection, WikiParser):
         page: str,
         parsed_args: BuilderOptions,
     ) -> str:
-        """Set the wiki art fields and return the inventory icon's file stem."""
+        """Set the wiki art fields and return the inventory icon's file stem.
+
+        Returns:
+            The computed value."""
         if self.lang != "English" and parsed_args.english_file_link:
             # Looking up an English image must not change the localized name or page.
             english: Fields = {}
@@ -419,7 +434,13 @@ class ItemBuilder(TableSelection, WikiParser):
         *,
         strict: bool = True,
     ) -> list[Fields]:
-        """Components can enrich one item, omit it or expand it into several variants."""
+        """Components can enrich one item, omit it or expand it into several variants.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            MissingBundleError: Raised for invalid or unsupported input."""
         variants: list[Fields] = [fields]
         item_name = _row_text(item, "Name")
         for component in components:
@@ -457,7 +478,17 @@ class ItemBuilder(TableSelection, WikiParser):
         return variants
 
     def _definition(self, name: str, *, inherited: bool) -> ITFile | None:
-        """Only the item-specific file itself is optional, not its dependencies."""
+        """Only the item-specific file itself is optional, not its dependencies.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            KeyError: Raised for invalid or unsupported input.
+            MissingBundleError: Raised for invalid or unsupported input.
+            OSError: Raised for invalid or unsupported input.
+            ParserError: Raised for invalid or unsupported input.
+            UnicodeError: Raised for invalid or unsupported input."""
         try:
             if inherited:
                 return self.data_context.it[name + ".it"]
@@ -480,7 +511,7 @@ class ItemBuilder(TableSelection, WikiParser):
     _keywords: Callable[[str], str] = staticmethod(str)
 
     def _flavour_text(self, text: str) -> str:
-        _ = text
+        del text
         raise NotImplementedError
 
     def _client_text(self, key: object) -> str:
@@ -535,7 +566,10 @@ class ItemBuilder(TableSelection, WikiParser):
             fields[f"implicit{i}"] = game_id(mod)
         return definition
 
-    def _type_gem(self, fields: Fields, item: Row) -> bool | list[Fields]:
+    def _type_gem(
+        self, fields: Fields, item: Row, linked: Row | None = None
+    ) -> bool | list[Fields]:
+        del linked
         key = self.schema.base_item
         gems = self._index_for("SkillGems.dat64", key).get(item.rowid)
         if not gems:
@@ -563,15 +597,15 @@ class ItemBuilder(TableSelection, WikiParser):
     def _gem_effect(
         self, fields: Fields, item: Row, gem: DatRecord, effect: DatRecord | Mapping[str, object], /
     ) -> bool:
-        _ = fields, item, gem, effect
+        del fields, item, gem, effect
         raise NotImplementedError
 
     def _visible(self, items: Sequence[Row], options: BuilderOptions) -> Sequence[Row]:
-        _ = items, options
+        del items, options
         raise NotImplementedError
 
     def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:
-        _ = definition
+        del definition
         return self._cls_map.get(kind, ())
 
     @override

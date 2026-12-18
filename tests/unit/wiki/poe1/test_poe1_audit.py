@@ -12,6 +12,7 @@ from PyPoE.wiki import audit
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.sites import DEFAULT_WIKI_CACHE, POE1, POE2
 from PyPoE.wiki.snapshot import SnapshotWiki
+from tests.conftest import write_bytes
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -137,7 +138,7 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     assert page
     assert page.missing
     with pytest.raises(ValueError, match=POE2.domain):
-        _ = SnapshotWiki.open(source, POE2)
+        pytest.fail(str(SnapshotWiki.open(source, POE2)))
 
     def unexpected_wiki(_game: int) -> object:
         msg = "Unexpected wiki connection"
@@ -150,7 +151,7 @@ def test_audit_identifies_masteries_and_rejects_relabelled_imports(
     assert replay.snapshots([absent])[absent] is None
     assert main_cli(["wiki", "audit", *flags, str(tmp_path / "wrong")]) == 1
     assert not (tmp_path / "wrong" / source.name).exists()
-    _ = source.write_bytes(source.read_bytes() + b" ")
+    write_bytes(source, source.read_bytes() + b" ")
     assert main_cli([*args, *flags, str(tmp_path / "changed")]) == 1
     assert not (tmp_path / "changed" / source.name).exists()
 

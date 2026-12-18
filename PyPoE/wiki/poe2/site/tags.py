@@ -17,7 +17,7 @@ def tag_rows(text: str) -> dict[str, str]:
     if not text.startswith(_HEADER) or not text.endswith(_FOOTER):
         msg = f"{TITLE} needs a manual merge. Expected a literal tag table."
         raise ValueError(msg)
-    rows = {}
+    rows: dict[str, str] = {}
     pos = len(_HEADER)
     while pos < len(text) - len(_FOOTER):
         entry = _ENTRY.match(text, pos)

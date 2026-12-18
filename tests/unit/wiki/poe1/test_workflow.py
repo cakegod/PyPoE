@@ -40,6 +40,7 @@ from PyPoE.wiki.release.approval import Approval, approve
 from PyPoE.wiki.release.review import Review
 from PyPoE.wiki.sites import POE1, POE2, Site
 from PyPoE.wiki.snapshot import SnapshotWiki
+from tests.conftest import write_bytes, write_text
 
 BUILD = PatchVersion("3.30.0.9.2")
 
@@ -265,7 +266,7 @@ class Wiki:
         self.client = root / "client"
         self.index = self.client / "Bundles2/_.index.bin"
         self.index.parent.mkdir(parents=True)
-        _ = self.index.write_bytes(b"pinned")
+        write_bytes(self.index, b"pinned")
         self.request = Comparison(
             game=1,
             patch=BUILD,
@@ -538,7 +539,7 @@ def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki: Wiki) ->
     assert result.title == A.title
     assert not result.selectable
     assert "New revision  50" in result.detail()
-    _ = result.path.write_bytes(b"")
+    write_bytes(result.path, b"")
     assert not Review.read(checked.directory, mode=None).completed
     assert (wiki.directory.parent / "poewiki.sqlite3").exists()
     assert not (wiki.directory.parent / "poe2wiki.sqlite3").exists()
@@ -559,7 +560,7 @@ def test_verify_rejects_mismatched_publication_before_connecting(
         "build": "3.30.0.6",
         "reviewed": approval.reference | {"count": 1},
     }[key]
-    _ = (run / "report.json").write_text(json.dumps(report))
+    write_text(run / "report.json", json.dumps(report))
     connect_calls: list[object] = []
 
     def connect(*_args: object, **_kwargs: object) -> object:
@@ -569,7 +570,7 @@ def test_verify_rejects_mismatched_publication_before_connecting(
 
     monkeypatch.setattr(workflow, "_connect", connect)
     with pytest.raises(ValueError, match="does not match"):
-        _ = workflow.verify(run)
+        pytest.fail(str(workflow.verify(run)))
     assert not connect_calls
 
 
@@ -579,7 +580,7 @@ def test_restart_checks_the_attempt_before_retrying(wiki: Wiki, failure: str) ->
     approval = approve(review, review.changes)
     wiki.failure = failure
     with pytest.raises(ValueError, match="connection lost"):
-        _ = wiki.publish(approval)
+        pytest.fail(str(wiki.publish(approval)))
     assert wiki.started == [A.title]
     wiki.failure = None
     wiki.enable_edits.reset_mock()
@@ -602,7 +603,7 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
     with pytest.raises(
         ValueError, match=r"Template:Mod|render cleanly|Verification incomplete|conflict"
     ):
-        _ = wiki.publish(approval, batch_size=1)
+        pytest.fail(str(wiki.publish(approval, batch_size=1)))
     if failure in {"missing", "warning"}:
         assert not wiki.enable_edits.called
         assert not wiki.started
@@ -616,7 +617,7 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
         assert history.report["counts"]["mods"]["pending"] == 1
         assert not history.references
         # Even without the separate to-do list, a saved revision can be pending.
-        _ = (history.directory / "todos.jsonl").write_bytes(b"")
+        write_bytes(history.directory / "todos.jsonl", b"")
         partial = Review.read(history.directory, mode="publish")
         assert not partial.references
         assert partial.publication_results(review.changes)[0].status == "Verification pending"
@@ -635,14 +636,14 @@ def test_stale_approval_blocks_every_write(wiki: Wiki, stale: str) -> None:
     elif stale == "content":
         wiki.drafts[1] = replace(B, text=B.text.replace("level=3", "level=9"))
     elif stale == "build":
-        _ = wiki.index.write_bytes(b"changed")
+        write_bytes(wiki.index, b"changed")
     elif stale == "site":
         wiki.site = POE2
     else:
         approval = replace(approval, digest="0" * 64)
     if stale in {"build", "site", "digest"}:
         with pytest.raises(ValueError, match=r"build changed|different wiki|SHA-256"):
-            _ = wiki.publish(approval)
+            pytest.fail(str(wiki.publish(approval)))
         assert not wiki.login_reader.calls
     else:
         assert wiki.publish(approval) == 1
@@ -819,7 +820,10 @@ def test_artwork_preview_reads_the_local_mastery_export(
         "PassiveSkillMasteryGroups.datc64",
         {"Id": "Focus", "Art": {"InactiveIcon": "Art/Snow.dds"}, "MasteryEffects": []},
     )
-    _ = rows.add("PassiveSkills.datc64", {"Id": "Cold", "Name": "Winter", "MasteryGroup": mastery})
+    assert (
+        rows.add("PassiveSkills.datc64", {"Id": "Cold", "Name": "Winter", "MasteryGroup": mastery})
+        is not None
+    )
 
     def data_context(*_args: object, **_kwargs: object) -> DataContext:
         return data
@@ -878,7 +882,7 @@ def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
     assert approval.limit == (1 if existing else 2)
     wiki.failure = "upload"
     with pytest.raises(ValueError, match="lost response"):
-        _ = wiki.publish(approval)
+        pytest.fail(str(wiki.publish(approval)))
     assert not wiki.saved
     assert images == {"Beach.png": entry.uploads[0].sha1}
     png = wiki.upload_png.calls[0][1]
@@ -954,7 +958,7 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
         assert series_id is not None
         review = wiki.compare(topics=(key,), series_id=series_id)
     selected = [d for d in review.changes if d.title == POE1.normalize(title)[0]]
-    _ = review.save_selection(selected)
+    assert review.save_selection(selected) is not None
     for role in ("READ", "BOT"):
         monkeypatch.setenv(f"PYPOE1_{role}_USER", "Edit@Bot")
         monkeypatch.setenv(f"PYPOE1_{role}_PASSWORD", "fake")
@@ -1025,9 +1029,9 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     approval = approve(review, [d for d in review.changes if d.title == A.title])
     wiki.pending.add(A.title)
     with pytest.raises(ValueError, match="Verification incomplete"):
-        _ = wiki.publish(approval)
+        pytest.fail(str(wiki.publish(approval)))
     wiki.pending.clear()
-    _ = wiki.client.rename(tmp_path / "removed")
+    assert wiki.client.rename(tmp_path / "removed") is not None
     wiki.enable_edits.reset_mock()
     page = wiki.pages[A.title]
 
@@ -1157,7 +1161,7 @@ def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(
     args = ["wiki", "compare", "--game", "1", "--topic", "mod", "--live"]
     client = tmp_path / BUILD.value
     (client / "Bundles2").mkdir(parents=True)
-    _ = (client / "Bundles2/_.index.bin").write_bytes(b"pinned")
+    write_bytes(client / "Bundles2/_.index.bin", b"pinned")
     calls: list[object] = []
 
     def unexpected(*_args: object, **_kwargs: object) -> object:

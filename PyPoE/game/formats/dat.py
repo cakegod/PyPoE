@@ -1527,10 +1527,16 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             return None
         if isinstance(value, DatValue):
             if value.child is not None:
-                _ = self._resolve(value.child, spec, target)
+                resolved_child = self._resolve(value.child, spec, target)
+                if resolved_child is None:
+                    msg = "Child value resolved to nothing"
+                    raise TypeError(msg)
             elif value.children is not None:
                 for child in value.children:
-                    _ = self._resolve(child, spec, target)
+                    resolved_child = self._resolve(child, spec, target)
+                    if resolved_child is None:
+                        msg = "Child value resolved to nothing"
+                        raise TypeError(msg)
             else:
                 if isinstance(value.value, tuple):
                     msg = "Cannot resolve a pointer offset tuple"
@@ -1618,7 +1624,10 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             # The cache registered this file before resolving relations. A completed
             # child may point back to it, so undo all files and aliases added since.
             while len(self._tables) > aliases:
-                _ = self._tables.popitem()
+                key, table = self._tables.popitem()
+                if key in self._tables:
+                    msg = "Table rollback did not remove a key"
+                    raise RuntimeError(msg)
             discarded: set[int] = set()
             while file_name in self.open_files:
                 _, entry = self.open_files.popitem()

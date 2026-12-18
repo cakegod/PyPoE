@@ -1,19 +1,18 @@
 from __future__ import annotations
 
 import json
+from collections import UserDict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict, replace
-from pathlib import Path
-from typing import Protocol, overload, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, overload, runtime_checkable
 
 import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
-from PyPoE.export import batch as batch
+from PyPoE.export import batch
 from PyPoE.export import context as export_context
 from PyPoE.export.context import DataContext, use_data_context
-from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import release_jobs
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
@@ -32,10 +31,19 @@ from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.release.contracts import merge
 from PyPoE.wiki.release.tooltips import TooltipReview
-from tests.conftest import CliResult
+
+from ._checks import expect_result
+from ._io import write_bytes as _write_bytes
+from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from PyPoE.export.draft import Draft
+    from tests.conftest import CliResult
 
 
-class ItemRow(dict[str, object]):
+class ItemRow(UserDict[str, object]):
     rowid: int = 0
 
 
@@ -159,11 +167,11 @@ def item_context(
         tables = dat_tables(context.specification)
         context.rr = tables
         tables["BaseItemTypes.dat64"] = Table(items)
-        _ = tables.add("ItemInherentSkills.dat64")
+        expect_result(tables.add("ItemInherentSkills.dat64"))
         base = tmp_path / "Metadata/Items/Test/Base.it"
         base.parent.mkdir(parents=True, exist_ok=True)
-        _ = base.write_text(
-            'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
+        _write_text(
+            base, 'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
         )
         context.quantifiers = {}
         return context
@@ -178,12 +186,16 @@ def item_data(
     item = item_row("Fixture Sceptre", "Sceptre", "Sceptre")
     context = item_context(item, patch=getattr(request, "param", None))
     effect = _tables(context).add("GrantedEffects.dat64", {"Id": "FixtureSpellPlayer"})[0]
-    _ = _tables(context).add("ItemSpirit.dat64", {"BaseItemType": 0, "SpiritGranted": 0})
-    _ = _tables(context).add(
-        "ItemInherentSkills.dat64",
-        {"BaseItemType": 0, "SkillsGranted": [{"GemEffects": [{"GrantedEffect": effect}]}]},
+    expect_result(_tables(context).add("ItemSpirit.dat64", {"BaseItemType": 0, "SpiritGranted": 0}))
+    expect_result(
+        _tables(context).add(
+            "ItemInherentSkills.dat64",
+            {"BaseItemType": 0, "SkillsGranted": [{"GemEffects": [{"GrantedEffect": effect}]}]},
+        )
     )
-    _ = _tables(context).add("GrantedEffectsPerLevel.dat64", {"GrantedEffect": effect, "Level": 40})
+    expect_result(
+        _tables(context).add("GrantedEffectsPerLevel.dat64", {"GrantedEffect": effect, "Level": 40})
+    )
     return context
 
 
@@ -233,9 +245,11 @@ def test_single_and_batch_item_builders_render_same_page(
     required_intelligence: str | None,
     exporter_cli: Callable[..., CliResult],
 ) -> None:
-    _ = _tables(item_data).add(
-        "AttributeRequirements.dat64",
-        {"BaseItemType": 0, "ReqStr": 0, "ReqInt": 18, "ReqDex": 0},
+    expect_result(
+        _tables(item_data).add(
+            "AttributeRequirements.dat64",
+            {"BaseItemType": 0, "ReqStr": 0, "ReqInt": 18, "ReqDex": 0},
+        )
     )
     job = next(release_jobs())
     command = batch.Batch([job])
@@ -275,7 +289,7 @@ def test_localized_item_icon_matches_exported_filename(
     item.update(Name="Sceptre:Étoilé", ItemVisualIdentity=art)
     source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
     source._rules = {str(item["Id"]): ItemRule(page="Star:Staff")}
-    _ = (tmp_path / "icon.dds").write_bytes(b"fixture")
+    _write_bytes(tmp_path / "icon.dds", b"fixture")
     args = replace(args, store_images=True, convert_images="md5sum")
 
     [page] = source.export(args, [item])
@@ -357,8 +371,8 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path: 
         return context.specification["GrantedEffects.dat"].fields
 
     assert "Unknown7" in fields()
-    _ = (root / "manifest.json").write_text(
-        json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}})
+    _write_text(
+        root / "manifest.json", json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}})
     )
     assert "Unknown7" not in fields()
 
@@ -402,7 +416,7 @@ def test_uncut_gem_inventory_round_trips_without_progression(
 
     _tables(item_data)["SkillGems.dat64"] = Table(BaseItemType={})
     with pytest.raises(ValueError, match="No named skill gems"):
-        _ = project_gems(item_data)
+        expect_result(project_gems(item_data))
     for targets in ({base_id}, {base_id, "Metadata/Missing"}, {base_id + "#Wrong"}, set()):
         inventory = build_inventory(
             item_data, {"gems"}, tmp_path, "digest", targets={"gems": targets}
@@ -426,7 +440,7 @@ def test_find_and_export_a_quoted_item_without_exact_case(
     assert "Fixture Sceptre" in capsys.readouterr().out
 
     target = tmp_path / "existing.wiki"
-    _ = target.write_text("unchanged", encoding="utf-8")
+    _write_text(target, "unchanged", encoding="utf-8")
     assert (
         main_cli(
             ["item", "export", "Fixture Sceptre", "Fixtur Sceptre", "-o", str(target), *options]
@@ -490,7 +504,7 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
         item["ItemVisualIdentity"] = {"Composition": 0, "DDSFile": f"Art/{item.rowid}.dds"}
     build = "1.0.0.2.8"
     source = item_context(*items, patch=build)
-    _ = _tables(source).add("SkillGems.dat64")
+    expect_result(_tables(source).add("SkillGems.dat64"))
     _tables(source)["BaseItemTypes.dat"] = _tables(source)["BaseItemTypes.dat64"]
     monkeypatch.setattr(export_context, "DataContext", _context_factory(source))
     monkeypatch.setattr(manifest, "pinned_index_sha256", _digest)
@@ -514,7 +528,7 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     assert "Fire and Cold" not in draft
     for file in (tmp_path / "wikitext").glob("*.txt"):
         with pytest.raises(ValueError, match=r"Ambiguous.*Two-Stone Ring"):
-            _ = list(article_art(source, file.read_text()))
+            expect_result(list(article_art(source, file.read_text())))
     assert (
         (tmp_path / "lua" / "item_Two-Stone Ring (Fire and Cold).lua")
         .read_text()
@@ -524,7 +538,7 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     old = expected.replace("drop_level = 14", "drop_level = 12")
     current = Snapshot("Old Ring", 1, 23, old, "now")
     snapshot = tmp_path / "offline.jsonl"
-    _ = snapshot.write_text(json.dumps(asdict(current)) + "\n")
+    _write_text(snapshot, json.dumps(asdict(current)) + "\n")
     job = release_preview(
         "item", data_dir=tmp_path, patch=build, snapshot=snapshot, state_dir=tmp_path, create=True
     )
@@ -551,7 +565,7 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     )
     quest = item_row("Ancient Crisis Fragment", "BurningMonolithKey1Quest", "QuestItem", rowid=3)
     context = item_context(retired, current, crisis, quest, patch="1.0.0.2.8")
-    _ = _tables(context).add("QuestItems.dat64", {"BaseItemType": quest.rowid})
+    expect_result(_tables(context).add("QuestItems.dat64", {"BaseItemType": quest.rowid}))
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
 
     options = ("--data-dir", tmp_path, "--quiet")
@@ -579,13 +593,21 @@ def test_quest_variant_requires_a_distinct_flag_and_shared_visual(
     if case == "two quests":
         items.append(item_row("Fragment", "OtherQuest", "QuestItem", rowid=2))
     context = item_context(*items)
-    _ = _tables(context).add(
-        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000}
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000},
+        )
     )
-    _ = _tables(context).add(
-        "QuestItems.dat64",
-        {"BaseItemType": 1, "TriggeredQuestFlag": None if case == "no flag" else {"Id": "Held"}},
-        {"BaseItemType": 2, "TriggeredQuestFlag": {"Id": "OtherHeld"}},
+    expect_result(
+        _tables(context).add(
+            "QuestItems.dat64",
+            {
+                "BaseItemType": 1,
+                "TriggeredQuestFlag": None if case == "no flag" else {"Id": "Held"},
+            },
+            {"BaseItemType": 2, "TriggeredQuestFlag": {"Id": "OtherHeld"}},
+        )
     )
     normal, variant, *_ = _item_projections(context)
     if case == "paired":
@@ -621,23 +643,30 @@ def test_shield_classes_keep_their_own_id_and_all_components(
     shield = item_row("Fixture Shield", "Shield", class_id, drop_level=17)
     context = item_context(shield, patch=patch)
     skill = {"GemEffects": [{"GrantedEffect": {"Id": "ShieldBlockPlayer"}}]}
-    _ = _tables(context).add(
-        "ItemInherentSkills.dat64", {"BaseItemType": 0, "SkillsGranted": [skill]}
+    expect_result(
+        _tables(context).add(
+            "ItemInherentSkills.dat64", {"BaseItemType": 0, "SkillsGranted": [skill]}
+        )
     )
-    _ = _tables(context).add(
-        "AttributeRequirements.dat64", {"BaseItemType": 0, "ReqStr": 31, "ReqDex": 0, "ReqInt": 0}
+    expect_result(
+        _tables(context).add(
+            "AttributeRequirements.dat64",
+            {"BaseItemType": 0, "ReqStr": 31, "ReqDex": 0, "ReqInt": 0},
+        )
     )
-    _ = _tables(context).add(
-        "ArmourTypes.dat64",
-        {
-            "BaseItemType": 0,
-            "Armour": 87,
-            "Evasion": 0,
-            "EnergyShield": 0,
-            "IncreasedMovementSpeed": 0,
-        },
+    expect_result(
+        _tables(context).add(
+            "ArmourTypes.dat64",
+            {
+                "BaseItemType": 0,
+                "Armour": 87,
+                "Evasion": 0,
+                "EnergyShield": 0,
+                "IncreasedMovementSpeed": 0,
+            },
+        )
     )
-    _ = _tables(context).add("ShieldTypes.dat64", {"BaseItemType": 0, "Block": 26})
+    expect_result(_tables(context).add("ShieldTypes.dat64", {"BaseItemType": 0, "Block": 26}))
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
 
     result = exporter_cli("item", "export", shield["Name"], "--data-dir", tmp_path, "--quiet")
@@ -664,29 +693,33 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
     life = item_row("Fixture Life Flask", "LifeFlask", "LifeFlask", drop_level=16)
     mana = item_row("Fixture Mana Flask", "ManaFlask", "ManaFlask", rowid=1, drop_level=23)
     item_data = item_context(life, mana)
-    _ = _tables(item_data).add(
-        "Flasks.dat64",
-        # Recovery is keyed by numeric BaseItemTypes row; order is deliberately reversed.
-        {
-            "BaseItemType": 1,
-            "LifePerUse": 0,
-            "ManaPerUse": 240,
-            "RecoveryTime": 50,
-            "UtilityBuff": [],
-        },
-        {
-            "BaseItemType": 0,
-            "LifePerUse": 300,
-            "ManaPerUse": 0,
-            "RecoveryTime": 40,
-            "UtilityBuff": [],
-        },
+    expect_result(
+        _tables(item_data).add(
+            "Flasks.dat64",
+            # Recovery is keyed by numeric BaseItemTypes row; order is deliberately reversed.
+            {
+                "BaseItemType": 1,
+                "LifePerUse": 0,
+                "ManaPerUse": 240,
+                "RecoveryTime": 50,
+                "UtilityBuff": [],
+            },
+            {
+                "BaseItemType": 0,
+                "LifePerUse": 300,
+                "ManaPerUse": 0,
+                "RecoveryTime": 40,
+                "UtilityBuff": [],
+            },
+        )
     )
-    _ = _tables(item_data).add(
-        "ComponentCharges.dat64",
-        # Charges have a string metadata key, not a row number.
-        {"BaseItemTypesKey": life["Id"], "MaxCharges": 70, "PerCharge": 7},
-        {"BaseItemTypesKey": mana["Id"], "MaxCharges": 75, "PerCharge": 5},
+    expect_result(
+        _tables(item_data).add(
+            "ComponentCharges.dat64",
+            # Charges have a string metadata key, not a row number.
+            {"BaseItemTypesKey": life["Id"], "MaxCharges": 70, "PerCharge": 7},
+            {"BaseItemTypesKey": mana["Id"], "MaxCharges": 75, "PerCharge": 5},
+        )
     )
     monkeypatch.setattr(export_context, "DataContext", _context_factory(item_data))
 
@@ -718,20 +751,29 @@ def test_essence_description_joins_only_present_parts_in_client_order(
     base = item_row("Fixture Essence", "Essence", "StackableCurrency")
     context = item_context(base, patch="1.0.0.2.8")
     for table in ("Words", "TieredCurrency", "BlightCraftingItems", "AbyssBenchTicketTypes"):
-        _ = _tables(context).add(table + ".dat64")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 5000, "Description": intro},
+        expect_result(_tables(context).add(table + ".dat64"))
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {
+                "BaseItemType": 0,
+                "StackSize": 10,
+                "CurrencyTab_StackSize": 5000,
+                "Description": intro,
+            },
+        )
     )
     other, essence = _tables(context).add(
         "Essences.dat64", {"BaseItemType": 1}, {"BaseItemType": 0}
     )
-    _ = _tables(context).add(
-        "EssenceMods.dat64",
-        {"Essence": essence, "TargetItemCategory": {"Text": "Rings"}, "Text": "Add 7"},
-        {"Essence": other, "Text": "Unrelated"},
-        {"Essence": essence, "TargetItemCategory": None, "Text": "Add 3"},
-        {"Essence": essence, "TargetItemCategory": {"Text": "Gloves"}, "Text": "Add 5"},
+    expect_result(
+        _tables(context).add(
+            "EssenceMods.dat64",
+            {"Essence": essence, "TargetItemCategory": {"Text": "Rings"}, "Text": "Add 7"},
+            {"Essence": other, "Text": "Unrelated"},
+            {"Essence": essence, "TargetItemCategory": None, "Text": "Add 3"},
+            {"Essence": essence, "TargetItemCategory": {"Text": "Gloves"}, "Text": "Add 5"},
+        )
     )
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
 
@@ -756,16 +798,18 @@ def _stackable_currency(
         "AbyssBenchTicketTypes",
         "ClientStrings",
     ):
-        _ = _tables(context).add(name + ".dat64")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {
-            "BaseItemType": 0,
-            "StackSize": 10,
-            "CurrencyTab_StackSize": 5000,
-            "Action": action,
-            "Description": "Intro",
-        },
+        expect_result(_tables(context).add(name + ".dat64"))
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {
+                "BaseItemType": 0,
+                "StackSize": 10,
+                "CurrencyTab_StackSize": 5000,
+                "Action": action,
+                "Description": "Intro",
+            },
+        )
     )
     return context, base
 
@@ -775,12 +819,14 @@ def test_liquid_emotion_requires_one_populated_outcome_row(
     item_context: Callable[..., DataContext], count: int
 ) -> None:
     context, base = _stackable_currency(item_context, "use_liquid_emotion")
-    _ = _tables(context).add("LiquidEmotionOutcomes.dat64", *[{"BaseItemType": base}] * count)
+    expect_result(
+        _tables(context).add("LiquidEmotionOutcomes.dat64", *[{"BaseItemType": base}] * count)
+    )
     [source] = _item_projections(context)
     assert "Incomplete liquid emotion outcomes" in source.hold
     assert ("no jewel modifiers" if count == 1 else f"found {count}") in source.hold
     with pytest.raises(ValueError, match="liquid emotion outcomes"):
-        _ = merge(source, Snapshot(source.title, 0, 0, "", "now"))
+        expect_result(merge(source, Snapshot(source.title, 0, 0, "", "now")))
 
 
 def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
@@ -796,8 +842,10 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
         "UnifiedCraftingCategorySuffix": "Suffix",
         "ModStatJewelAddToNotable": "Notables grant {0}",
     }
-    _ = _tables(context).add(
-        "ClientStrings.dat64", *({"Id": k, "Text": v} for k, v in labels.items())
+    expect_result(
+        _tables(context).add(
+            "ClientStrings.dat64", *({"Id": k, "Text": v} for k, v in labels.items())
+        )
     )
     pair = {
         "Prefix": {"RadiusJewelType": 2, "text": "(12-18)% increased Armour"},
@@ -805,7 +853,9 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
     }
     jewels = ("Ruby", "Sapphire", "Emerald")
     outcomes = {jewel + key: mod for jewel in jewels for key, mod in pair.items()}
-    _ = _tables(context).add("LiquidEmotionOutcomes.dat64", {"BaseItemType": base, **outcomes})
+    expect_result(
+        _tables(context).add("LiquidEmotionOutcomes.dat64", {"BaseItemType": base, **outcomes})
+    )
     source, args = next(release_jobs()).open(context, item_scope="items")
     assert isinstance(source, ItemsParser)
 
@@ -844,26 +894,29 @@ def test_charm_keeps_each_translated_buff_in_client_order(
         {"BuffDefinition": resistance, "StatValues": [37]},
         {"BuffDefinition": resistance, "StatValues": [41]},
     ]
-    _ = _tables(context).add(
-        "Flasks.dat64",
-        {
-            "BaseItemType": 0,
-            "LifePerUse": 0,
-            "ManaPerUse": 0,
-            "RecoveryTime": 40,
-            "UtilityBuff": buffs,
-        },
+    expect_result(
+        _tables(context).add(
+            "Flasks.dat64",
+            {
+                "BaseItemType": 0,
+                "LifePerUse": 0,
+                "ManaPerUse": 0,
+                "RecoveryTime": 40,
+                "UtilityBuff": buffs,
+            },
+        )
     )
-    _ = _tables(context).add(
-        "ComponentCharges.dat64",
-        {"BaseItemTypesKey": charm["Id"], "MaxCharges": 70, "PerCharge": 7},
+    expect_result(
+        _tables(context).add(
+            "ComponentCharges.dat64",
+            {"BaseItemTypesKey": charm["Id"], "MaxCharges": 70, "PerCharge": 7},
+        )
     )
     path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
     path.parent.mkdir(parents=True)
-    _ = path.write_text(
-        'description\n 1 resist\n 1\n # "Resistance {0}%"\n'
-        'description\n 1 speed\n 1\n # "Speed {0}%"\n'
-        'description\n 1 ward\n 1\n # "Ward active {0}"\n',
+    _write_text(
+        path,
+        'description\n 1 resist\n 1\n # "Resistance {0}%"\ndescription\n 1 speed\n 1\n # "Speed {0}%"\ndescription\n 1 ward\n 1\n # "Ward active {0}"\n',
         encoding="utf-16",
     )
     monkeypatch.setattr(export_context, "DataContext", _context_factory(context))
@@ -893,16 +946,20 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
         "RangeMax": 120,
         "ReloadTime": 850,
     }
-    _ = _tables(item_data).add(
-        "WeaponTypes.dat64",
-        {"BaseItemType": 1, **weapon},
-        {"BaseItemType": 0, **weapon},
-        weapon | {"BaseItemType": 1, "DamageMax": 100},
+    expect_result(
+        _tables(item_data).add(
+            "WeaponTypes.dat64",
+            {"BaseItemType": 1, **weapon},
+            {"BaseItemType": 0, **weapon},
+            weapon | {"BaseItemType": 1, "DamageMax": 100},
+        )
     )
-    _ = _tables(item_data).add(
-        "AttributeRequirements.dat64",
-        {"BaseItemType": 0, "ReqStr": 5, "ReqDex": 23, "ReqInt": 0},
-        {"BaseItemType": 1, "ReqStr": 1, "ReqDex": 2, "ReqInt": 0},
+    expect_result(
+        _tables(item_data).add(
+            "AttributeRequirements.dat64",
+            {"BaseItemType": 0, "ReqStr": 5, "ReqDex": 23, "ReqInt": 0},
+            {"BaseItemType": 1, "ReqStr": 1, "ReqDex": 2, "ReqInt": 0},
+        )
     )
     monkeypatch.setattr(export_context, "DataContext", _context_factory(item_data))
     options = ["--data-dir", str(tmp_path)]
@@ -939,7 +996,7 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
         assert selection[-1] in result.stderr
 
     dest = tmp_path / "existing.wiki"
-    _ = dest.write_text("unchanged", encoding="utf-8")
+    _write_text(dest, "unchanged", encoding="utf-8")
     assert exporter_cli("item", "export", duplicate["Name"], "-o", dest, *options).returncode == 1
     assert dest.read_text(encoding="utf-8") == "unchanged"
 
@@ -978,8 +1035,11 @@ def test_client_drop_level_sets_required_level(item_context: Callable[..., DataC
 @pytest.mark.parametrize("cls", ["AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable"])
 def test_atlas_items_use_currency_rows(item_context: Callable[..., DataContext], cls: str) -> None:
     context = item_context(item_row("Fragment", "Fragment", cls))
-    _ = _tables(context).add(
-        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000}
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000},
+        )
     )
     [page] = _item_projections(context)
     fields = article_fields(page.text)
@@ -1001,11 +1061,11 @@ def test_only_the_item_specific_definition_is_optional(
     child = base.with_name("Relic.it")
     if broken == "missing":
         base.unlink()
-        _ = child.write_bytes(data.replace("test".encode("utf-16le"), "child".encode("utf-16le")))
+        _write_bytes(child, data.replace("test".encode("utf-16le"), "child".encode("utf-16le")))
     elif broken == "malformed":
-        _ = base.write_text("invalid", encoding="utf-16")
+        _write_text(base, "invalid", encoding="utf-16")
     else:
-        _ = child.write_text('version 1\nextends "Missing"\n', encoding="utf-16")
+        _write_text(child, 'version 1\nextends "Missing"\n', encoding="utf-16")
     [page] = source.export(args, [item])
     assert "Incomplete item definition" in page.hold
     assert ".it" in page.hold
@@ -1016,7 +1076,7 @@ def test_only_the_item_specific_definition_is_optional(
         assert "|tags = test" in page.text
         child.unlink()
     else:
-        _ = base.write_bytes(data)
+        _write_bytes(base, data)
     [retried] = source.export(args, [item])
     assert not retried.hold
     assert "|tags = test" in retried.text
@@ -1033,26 +1093,32 @@ def test_source_zeros_authorize_only_the_matched_items_omitted_values(
 ) -> None:
     items = [item_row(name, name, "Shield", rowid=i) for i, name in enumerate(("First", "Second"))]
     context = item_context(*items)
-    _ = _tables(context).add(
-        "AttributeRequirements.dat64",
-        {"BaseItemType": 0, "ReqStr": 11, "ReqInt": 0, "ReqDex": 0},
-        {"BaseItemType": 1, "ReqStr": 0, "ReqInt": 18, "ReqDex": -1},
+    expect_result(
+        _tables(context).add(
+            "AttributeRequirements.dat64",
+            {"BaseItemType": 0, "ReqStr": 11, "ReqInt": 0, "ReqDex": 0},
+            {"BaseItemType": 1, "ReqStr": 0, "ReqInt": 18, "ReqDex": -1},
+        )
     )
-    _ = _tables(context).add(
-        "ArmourTypes.dat64",
-        *(
-            {
-                "BaseItemType": i,
-                "Armour": i,
-                "Evasion": 7,
-                "EnergyShield": 5,
-                "IncreasedMovementSpeed": 0,
-            }
-            for i in (0, 1)
-        ),
+    expect_result(
+        _tables(context).add(
+            "ArmourTypes.dat64",
+            *(
+                {
+                    "BaseItemType": i,
+                    "Armour": i,
+                    "Evasion": 7,
+                    "EnergyShield": 5,
+                    "IncreasedMovementSpeed": 0,
+                }
+                for i in (0, 1)
+            ),
+        )
     )
-    _ = _tables(context).add(
-        "ShieldTypes.dat64", *({"BaseItemType": i, "Block": 0} for i in (0, 1))
+    expect_result(
+        _tables(context).add(
+            "ShieldTypes.dat64", *({"BaseItemType": i, "Block": 0} for i in (0, 1))
+        )
     )
     first, second = _item_projections(context)
     assert first.cleared == {
@@ -1077,7 +1143,7 @@ def test_source_zeros_authorize_only_the_matched_items_omitted_values(
     assert "required_dexterity" not in result
     assert "Editor text" in result
     with pytest.raises(ValueError, match="required_dexterity"):
-        _ = merge(second, stale(second, "|required_dexterity = 12\n"))
+        expect_result(merge(second, stale(second, "|required_dexterity = 12\n")))
 
 
 @pytest.mark.parametrize("level", [None, 0, 47, "missing"])
@@ -1085,15 +1151,17 @@ def test_waystone_needs_its_own_map_level_for_release(
     item_context: Callable[..., DataContext], level: int | str | None
 ) -> None:
     context = item_context(item_row("Waystone", "Waystone", "Map"))
-    _ = _tables(context).add("Maps.dat64", {"BaseItemType": 0, "Tier": 1})
-    _ = _tables(context).add(
-        "MapTiers.dat64", {"Tier": 2 if level == "missing" else 1, "Level": level}
+    expect_result(_tables(context).add("Maps.dat64", {"BaseItemType": 0, "Tier": 1}))
+    expect_result(
+        _tables(context).add(
+            "MapTiers.dat64", {"Tier": 2 if level == "missing" else 1, "Level": level}
+        )
     )
     [source] = _item_projections(context)
-    if level in (None, "missing"):
+    if level in {None, "missing"}:
         assert "map area level" in source.hold
         with pytest.raises(ValueError, match="map area level"):
-            merge(source, Snapshot(source.title, 0, 0, "", "now"))
+            expect_result(merge(source, Snapshot(source.title, 0, 0, "", "now")))
     else:
         assert not source.hold
         assert article_fields(source.text)["map_area_level"] == str(level)
@@ -1106,9 +1174,11 @@ def test_missing_spirit_does_not_make_an_approvable_draft(
     if spirit == "missing":
         del _tables(item_data)["ItemSpirit.dat64"]
     else:
-        _ = _tables(item_data).add("ItemSpirit.dat64", {"BaseItemType": 0, "SpiritGranted": spirit})
+        expect_result(
+            _tables(item_data).add("ItemSpirit.dat64", {"BaseItemType": 0, "SpiritGranted": spirit})
+        )
     [source] = _item_projections(item_data)
-    if spirit in (None, "missing"):
+    if spirit in {None, "missing"}:
         assert "spirit" in source.hold.lower()
     else:
         assert not source.hold
@@ -1121,14 +1191,20 @@ def test_crafting_level_sources_must_agree_including_zero(
 ) -> None:
     context = item_context(item_row("Currency", "Coin", "StackableCurrency"), patch="1.0.0.2.8")
     for name in ("BlightCraftingItems", "Essences"):
-        _ = _tables(context).add(name + ".dat64")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 0}
+        expect_result(_tables(context).add(name + ".dat64"))
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 0}
+        )
     )
-    _ = _tables(context).add("TieredCurrency.dat64", {"BaseItemType": 0, "MinimumModLevel": tier})
-    _ = _tables(context).add(
-        "AbyssBenchTicketTypes.dat64",
-        {"BaseItemType": 0, "MinimumModLevel": abyss, "MaximumItemLevel": 0},
+    expect_result(
+        _tables(context).add("TieredCurrency.dat64", {"BaseItemType": 0, "MinimumModLevel": tier})
+    )
+    expect_result(
+        _tables(context).add(
+            "AbyssBenchTicketTypes.dat64",
+            {"BaseItemType": 0, "MinimumModLevel": abyss, "MaximumItemLevel": 0},
+        )
     )
     [source] = _item_projections(context)
     if tier != abyss:
@@ -1144,10 +1220,12 @@ def test_forgemark_levels_follow_the_linked_base_not_the_name(
     item_context: Callable[..., DataContext], limit: int, minimum: int
 ) -> None:
     context, _ = _stackable_currency(item_context, "conquerors_reforge_weapon")
-    _ = _tables(context).add(
-        "ConquerorsCurrencyTypes.dat64",
-        {"BaseItemType": 1, "MaximumItemLevel": 35, "MinimumModLevel": 0},
-        {"BaseItemType": 0, "MaximumItemLevel": limit, "MinimumModLevel": minimum},
+    expect_result(
+        _tables(context).add(
+            "ConquerorsCurrencyTypes.dat64",
+            {"BaseItemType": 1, "MaximumItemLevel": 35, "MinimumModLevel": 0},
+            {"BaseItemType": 0, "MaximumItemLevel": limit, "MinimumModLevel": minimum},
+        )
     )
     [source] = _item_projections(context)
     assert not source.hold
@@ -1161,7 +1239,7 @@ def test_missing_forgemark_row_cannot_clear_a_level(
     item_context: Callable[..., DataContext],
 ) -> None:
     context, _ = _stackable_currency(item_context, "conquerors_reforge_weapon")
-    _ = _tables(context).add("ConquerorsCurrencyTypes.dat64")
+    expect_result(_tables(context).add("ConquerorsCurrencyTypes.dat64"))
     [source] = _item_projections(context)
     assert "No matching ConquerorsCurrencyTypes" in source.hold
     assert not {"crafting_item_level_max", "crafting_mod_level_min"} & source.cleared
@@ -1180,17 +1258,21 @@ def test_recognize_only_the_client_stack_hint_on_stackable_items(
     item_context: Callable[..., DataContext], stack: int, suffix: str, review: bool
 ) -> None:
     context, _ = _stackable_currency(item_context, "use")
-    _ = _tables(context).add(
-        "ClientStrings.dat64", {"Id": "ItemDisplayStackDescription", "Text": "Split the stack."}
+    expect_result(
+        _tables(context).add(
+            "ClientStrings.dat64", {"Id": "ItemDisplayStackDescription", "Text": "Split the stack."}
+        )
     )
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {
-            "BaseItemType": 0,
-            "StackSize": stack,
-            "CurrencyTab_StackSize": 5000,
-            "Directions": "Apply to a ring.",
-        },
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {
+                "BaseItemType": 0,
+                "StackSize": stack,
+                "CurrencyTab_StackSize": 5000,
+                "Directions": "Apply to a ring.",
+            },
+        )
     )
     [source] = _item_projections(context)
     existing = source.text.replace("Apply to a ring.", "Apply to a ring." + suffix)
@@ -1213,24 +1295,29 @@ def _augment(
 ) -> DataContext:
     base = item_row("Augment", "Augment", "SoulCore")
     context = item_context(base, patch="1.0.0.4.3")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 5000}
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {"BaseItemType": 0, "StackSize": 10, "CurrencyTab_StackSize": 5000},
+        )
     )
     [core] = _tables(context).add(
         "SoulCores.dat64", {"BaseItemType": 0, "RequiredLevel": 10, **extra}
     )
-    _ = _tables(context).add(
-        "SoulCoreStats.dat64",
-        {
-            "SoulCore": core,
-            "StatCategory": category or {"Display": "Armour"},
-            "Stats": [{"Id": key, "IsPublic": False} for key in stats],
-            "StatsValues": values,
-        },
+    expect_result(
+        _tables(context).add(
+            "SoulCoreStats.dat64",
+            {
+                "SoulCore": core,
+                "StatCategory": category or {"Display": "Armour"},
+                "Stats": [{"Id": key, "IsPublic": False} for key in stats],
+                "StatsValues": values,
+            },
+        )
     )
     path = tmp_path / "Data" / "StatDescriptions" / "stat_descriptions.csd"
     path.parent.mkdir(parents=True)
-    _ = path.write_text(csd, encoding="utf-16")
+    _write_text(path, csd, encoding="utf-16")
     return context
 
 
@@ -1333,12 +1420,15 @@ def test_ancient_augment_directions_or_inherited_help_without_currency(
         Limit={"Id": "AncientAugment", "Text": "{0} Ancient Augment", "Limit": 1},
         Description={"Text": "Use on Armour."} if directions else None,
     )
-    _ = _tables(context).add("CurrencyItems.dat64")
-    _ = _tables(context).add(
-        "ClientStrings.dat64", {"Id": "General", "Text": "Use on a Weapon or Armour."}
+    expect_result(_tables(context).add("CurrencyItems.dat64"))
+    expect_result(
+        _tables(context).add(
+            "ClientStrings.dat64", {"Id": "General", "Text": "Use on a Weapon or Armour."}
+        )
     )
     path = tmp_path / "Metadata/Items/Test/Base.it"
-    _ = path.write_text(
+    _write_text(
+        path,
         'version 1\nextends "nothing"\nBase\n{\n description_text = "General"\n}\n',
         encoding="utf-16",
     )
@@ -1401,15 +1491,17 @@ def test_missing_client_stack_string_does_not_break_stackable_item(
     item_context: Callable[..., DataContext],
 ) -> None:
     context, _ = _stackable_currency(item_context, "use")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {
-            "BaseItemType": 0,
-            "StackSize": 10,
-            "CurrencyTab_StackSize": 5000,
-            "Action": "use",
-            "Directions": "Apply to a ring.",
-        },
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {
+                "BaseItemType": 0,
+                "StackSize": 10,
+                "CurrencyTab_StackSize": 5000,
+                "Action": "use",
+                "Directions": "Apply to a ring.",
+            },
+        )
     )
     [source] = _item_projections(context)
     assert not source.hold
@@ -1436,20 +1528,24 @@ def test_stacked_soulcore_single_target_help_keeps_stack_hint(
         'description\n 1 resist\n 1\n # "Resist {0}"\n',
         category={"Display": class_id, "TargetItemClasses": [{"Id": class_id}]},
     )
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {
-            "BaseItemType": 0,
-            "StackSize": 10,
-            "CurrencyTab_StackSize": 5000,
-            "Directions": "Place in a Weapon or Armour to apply.",
-        },
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {
+                "BaseItemType": 0,
+                "StackSize": 10,
+                "CurrencyTab_StackSize": 5000,
+                "Directions": "Place in a Weapon or Armour to apply.",
+            },
+        )
     )
-    _ = _tables(context).add(
-        "ClientStrings.dat64",
-        {"Id": "ItemDisplayStackDescription", "Text": "Split the stack."},
+    expect_result(
+        _tables(context).add(
+            "ClientStrings.dat64",
+            {"Id": "ItemDisplayStackDescription", "Text": "Split the stack."},
+        )
     )
-    _ = _tables(context).add("Words.dat64")
+    expect_result(_tables(context).add("Words.dat64"))
     [source] = _item_projections(context)
     assert not source.hold
     assert source.item_help.expanded == expected
@@ -1484,9 +1580,9 @@ def test_stackable_currency_quest_variant_is_disambiguated(
     quest["ItemVisualIdentity"] = {"Id": "FragmentIcon"}
     context = item_context(normal, quest)
     path = tmp_path / "Metadata/Items/Test/Quest.it"
-    _ = path.write_text(
-        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n'
-        'Quest\n{\n grant_flag = "Held"\n}\n',
+    _write_text(
+        path,
+        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\nQuest\n{\n grant_flag = "Held"\n}\n',
         encoding="utf-16",
     )
     for table in (
@@ -1497,15 +1593,19 @@ def test_stackable_currency_quest_variant_is_disambiguated(
         "AbyssBenchTicketTypes",
         "ClientStrings",
     ):
-        _ = _tables(context).add(table + ".dat64")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000},
-        {"BaseItemType": 1, "StackSize": 5, "CurrencyTab_StackSize": 5000},
+        expect_result(_tables(context).add(table + ".dat64"))
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000},
+            {"BaseItemType": 1, "StackSize": 5, "CurrencyTab_StackSize": 5000},
+        )
     )
-    _ = _tables(context).add(
-        "QuestItems.dat64",
-        {"BaseItemType": 1, "TriggeredQuestFlag": {"Id": "Held"}},
+    expect_result(
+        _tables(context).add(
+            "QuestItems.dat64",
+            {"BaseItemType": 1, "TriggeredQuestFlag": {"Id": "Held"}},
+        )
     )
     source, args = next(release_jobs()).open(context, item_scope="items", english_file_link=False)
     assert isinstance(source, ItemsParser)
@@ -1529,15 +1629,17 @@ def test_essence_condition_injection_ignores_zero_stat_slots(
         "AbyssBenchTicketTypes",
         "ClientStrings",
     ):
-        _ = _tables(context).add(table + ".dat64")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {
-            "BaseItemType": 0,
-            "StackSize": 10,
-            "CurrencyTab_StackSize": 5000,
-            "Description": "Intro",
-        },
+        expect_result(_tables(context).add(table + ".dat64"))
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {
+                "BaseItemType": 0,
+                "StackSize": 10,
+                "CurrencyTab_StackSize": 5000,
+                "Description": "Intro",
+            },
+        )
     )
     _, essence = _tables(context).add("Essences.dat64", {"BaseItemType": 1}, {"BaseItemType": 0})
     bolt = {"Id": "base_number_of_crossbow_bolts"}
@@ -1551,14 +1653,16 @@ def test_essence_condition_injection_ignores_zero_stat_slots(
         "Stat2Min": 0,
         "Stat2Max": 0,
     }
-    _ = _tables(context).add(
-        "EssenceMods.dat64",
-        {
-            "Essence": essence,
-            "TargetItemCategory": {"Text": "Crossbows"},
-            "Text": "",
-            mod_key: effect,
-        },
+    expect_result(
+        _tables(context).add(
+            "EssenceMods.dat64",
+            {
+                "Essence": essence,
+                "TargetItemCategory": {"Text": "Crossbows"},
+                "Text": "",
+                mod_key: effect,
+            },
+        )
     )
     source, args = next(release_jobs()).open(context, item_scope="items")
     assert isinstance(source, ItemsParser)
@@ -1604,15 +1708,17 @@ def test_augment_may_name_only_its_single_target_in_directions(
         'description\n 1 bolt\n 1\n # "Bolt"\n',
         category={"Display": "Crossbows", "TargetItemClasses": [{"Id": "Crossbow"}]},
     )
-    _ = _tables(context).add("Words.dat64")
-    _ = _tables(context).add(
-        "CurrencyItems.dat64",
-        {
-            "BaseItemType": 0,
-            "StackSize": 1,
-            "CurrencyTab_StackSize": 5000,
-            "Directions": "Place in a Weapon or Armour to apply.",
-        },
+    expect_result(_tables(context).add("Words.dat64"))
+    expect_result(
+        _tables(context).add(
+            "CurrencyItems.dat64",
+            {
+                "BaseItemType": 0,
+                "StackSize": 1,
+                "CurrencyTab_StackSize": 5000,
+                "Directions": "Place in a Weapon or Armour to apply.",
+            },
+        )
     )
     [source] = _item_projections(context)
     for name in ("Crossbow", "Bow"):

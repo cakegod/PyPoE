@@ -177,8 +177,15 @@ def _node_text(value: object) -> str:
     return ""
 
 
+def _is_bullet(node: object) -> bool:
+    return isinstance(node, _TagLike) and node.wiki_markup == "*"
+
+
 def _lines(row: _Row) -> list[str]:
-    """Plain top-level bullet lines in an active history row."""
+    """Plain top-level bullet lines in an active history row.
+
+    Returns:
+        The computed value."""
     value = row.get(2).value
     if not isinstance(value, _Nodes):
         return []
@@ -187,13 +194,11 @@ def _lines(row: _Row) -> list[str]:
     index = 0
     while index < len(nodes):
         marker = nodes[index]
-        if not (isinstance(marker, _TagLike) and marker.wiki_markup == "*"):
+        if not _is_bullet(marker):
             index += 1
             continue
         end = index + 1
-        while end < len(nodes) and not (
-            isinstance(nodes[end], _TagLike) and nodes[end].wiki_markup == "*"
-        ):
+        while end < len(nodes) and not _is_bullet(nodes[end]):
             end += 1
         segment = _node_text(nodes[index + 1 : end]).strip()
         if segment:
@@ -255,7 +260,10 @@ def _removal_line(line: str, name: str) -> str:
 
 
 def removal_note(article: ArticleTemplate, version: str, name: str = "") -> str:
-    """Require a dated, active statement. A disabled flag alone is insufficient."""
+    """Require a dated, active statement. A disabled flag alone is insufficient.
+
+    Returns:
+        The computed value."""
     rows = _rows(article)
     if not rows:
         return ""
@@ -274,7 +282,10 @@ def removal_note(article: ArticleTemplate, version: str, name: str = "") -> str:
 def _historical_removal(
     article: ArticleTemplate, released: str, build: str, name: str = ""
 ) -> tuple[str, str] | None:
-    """Find dated removal evidence for a historical-template page without removal_version."""
+    """Find dated removal evidence for a historical-template page without removal_version.
+
+    Returns:
+        The computed value."""
     try:
         release_key = _version_key(released)
         build_key = _version_key(build)
@@ -321,7 +332,9 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     drift after an item leaves the game, so they are not required to match;
     identity, release/removal interval, availability and dated history evidence
     are still validated.
-    """
+
+    Returns:
+        The computed value."""
     try:
         before = comparison_fields(page.text)
         after = comparison_fields(source.text, generated=True)

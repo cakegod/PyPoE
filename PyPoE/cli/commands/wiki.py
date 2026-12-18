@@ -20,6 +20,7 @@ from PyPoE.cli.arguments import (
     add_wiki_source,
     nonblank,
     nonblank_path,
+    register_argument,
 )
 from PyPoE.cli.commands.data import add_game, add_patch_option
 from PyPoE.export.catalog import comparisons
@@ -116,7 +117,8 @@ def add_commands(actions: CommandGroup) -> None:
     add_wiki_source(compare)
     add_patch_option(compare)
     add_text(compare, "--data-dir", "DIR", "Use this local game directory")
-    compare.add_argument(
+    register_argument(
+        compare,
         "--discovery",
         choices=DISCOVERY,
         help="Live item discovery. Quick can miss renamed or duplicate pages",
@@ -131,7 +133,8 @@ def add_commands(actions: CommandGroup) -> None:
     )
     scope = compare.add_mutually_exclusive_group()
     choices = tuple(comparisons(2) | comparisons(1))
-    scope.add_argument(
+    register_argument(
+        scope,
         "--topic",
         action="append",
         choices=choices,
@@ -155,7 +158,8 @@ def add_commands(actions: CommandGroup) -> None:
         ),
         ("mapping", "FILE", "Read PNG names and Art/...dds paths from JSON"),
     ):
-        compare.add_argument(
+        register_argument(
+            compare,
             "--" + flag,
             action="append",
             type=nonblank_path if metavar == "FILE" else nonblank,
@@ -164,7 +168,7 @@ def add_commands(actions: CommandGroup) -> None:
         )
     add_flag(compare, "--check-existing", "Compare existing image pixels for manual review")
     add_file(compare, "--marks", "Recheck saved article or Lua page marks")
-    compare.add_argument("--marks-sha256", metavar="HASH", help="Digest of the saved marks")
+    register_argument(compare, "--marks-sha256", metavar="HASH", help="Digest of the saved marks")
     compare.set_defaults(func=_compare)
     review = actions.add_parser(
         "review",
@@ -172,14 +176,15 @@ def add_commands(actions: CommandGroup) -> None:
         description="Review local changes. Approval saves a file and prints the exact publish command. This step never writes to the wiki.",
         epilog='Examples:\n  pypoe wiki review RUN --page "Crude Bow"\n  pypoe wiki review RUN --approve "Crude Bow"\n  pypoe wiki review RUN --approve-all',
     )
-    review.add_argument("run", type=nonblank_path, metavar="RUN", help="Comparison directory")
+    register_argument(review, "run", type=nonblank_path, metavar="RUN", help="Comparison directory")
     add_flag(review, "--diff", "Show all changes in detail")
     choice = review.add_mutually_exclusive_group()
     add_text(choice, "--page", "TITLE", "Inspect one page or File: name")
     add_text(choice, "--approve", "TITLE", "Approve this exact title (repeatable)", action="append")
     add_flag(choice, "--approve-all", "Approve all eligible changes in this run")
     add_file(choice, "--approve-marks", "Approve saved marks from this run")
-    review.add_argument(
+    register_argument(
+        review,
         "--icon",
         action="append",
         metavar="NAME",
@@ -191,22 +196,29 @@ def add_commands(actions: CommandGroup) -> None:
         help="Recheck and publish an approved selection",
         description="Regenerate every approved change. Stop if anything changed or verification fails. Retry the same approval to resume.",
     )
-    publish.add_argument(
-        "approval", type=nonblank_path, metavar="APPROVAL", help="File saved by wiki review"
+    register_argument(
+        publish,
+        "approval",
+        type=nonblank_path,
+        metavar="APPROVAL",
+        help="File saved by wiki review",
     )
-    publish.add_argument(
+    register_argument(
+        publish,
         "--sha256",
         required=True,
         metavar="HASH",
         help="Exact approval digest printed by wiki review",
     )
-    publish.add_argument(
+    register_argument(
+        publish,
         "--limit",
         type=_positive,
         metavar="N",
         help="Maximum writes, including PNGs (default: approved selection)",
     )
-    publish.add_argument(
+    register_argument(
+        publish,
         "--batch-size",
         type=_positive,
         choices=range(1, 51),
@@ -222,7 +234,7 @@ def add_commands(actions: CommandGroup) -> None:
         description="Verify the attempted writes for an approval without saving any wiki changes.",
     )
     verify.epilog = "Example:\n  pypoe wiki verify RUN"
-    verify.add_argument("run", type=nonblank_path, metavar="RUN", help="Publishing directory")
+    register_argument(verify, "run", type=nonblank_path, metavar="RUN", help="Publishing directory")
     add_wiki_reader(verify)
     verify.set_defaults(func=_verify, live=True)
     login = actions.add_parser(
@@ -235,7 +247,8 @@ def add_commands(actions: CommandGroup) -> None:
     add_game(login)
     add_game(compare)
     for task in (compare, publish, verify):
-        task.add_argument(
+        register_argument(
+            task,
             "--run-id",
             type=run_name,
             metavar="NAME",
@@ -408,7 +421,10 @@ def _login(args: LoginArgs) -> int:
         login = _prompt_login()
         api = WikiAPI(site.game)
         with api.session:
-            api.login_reader(*login)
+            rights = api.login_reader(*login)
+            if rights and "" in rights:
+                msg = "Invalid empty right from wiki login"
+                raise ValueError(msg)
         BotLogin.PUBLISHER.for_game(site.game).save(*login)
         print(f"{site.label} publishing login saved in the OS keyring for interactive use.")
     return 0

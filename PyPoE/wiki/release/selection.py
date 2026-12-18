@@ -8,18 +8,18 @@ from typing import Annotated
 
 import msgspec
 
-from PyPoE.export.catalog import ARTICLE_TOPICS as ARTICLE_TOPICS
-from PyPoE.export.catalog import ARTWORK_TOPICS as ARTWORK_TOPICS
+from PyPoE.export.catalog import ARTICLE_TOPICS
+from PyPoE.export.catalog import ARTWORK_TOPICS
 from PyPoE.export.catalog import LUA_TOPICS, comparisons
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.release.diagnostics import load_row
+from PyPoE.wiki.release.shared_icons import Upload
 from PyPoE.wiki.release.shared_icons import (
-    Upload as Upload,
     icon_filename,
     is_shared_icon,
     link_icon,
-    unique_uploads as unique_uploads,
 )
+from PyPoE.wiki.release.shared_icons import unique_uploads
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 
@@ -104,7 +104,13 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
         return "Update" if self.page_id else "Create"
 
     def choose(self, icons: dict[str, str]) -> "PlanRow":
-        """Resolve the reviewed icon without rewriting the saved evidence."""
+        """Resolve the reviewed icon without rewriting the saved evidence.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         selected = [
             f for f in self.uploads if f.sha256 in icons and is_shared_icon(self.topic, f.name)
         ]

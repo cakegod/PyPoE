@@ -200,7 +200,7 @@ _POE1 = {
 _BY_GAME = {1: _POE1, 2: FAMILIES}
 DATA_NAMESPACES = {
     game: {
-        rule.namespace: topic for topic, rule in families.items() if rule.namespace not in (0, 828)
+        rule.namespace: topic for topic, rule in families.items() if rule.namespace not in {0, 828}
     }
     for game, families in _BY_GAME.items()
 }
@@ -325,7 +325,13 @@ def merge(
     tooltips: TooltipReview | None = None,
     fields: tuple[str, ...] = (),
 ) -> str:
-    """Update only a positively identified template in its real namespace."""
+    """Update only a positively identified template in its real namespace.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     family = family_for(draft.game, draft.topic)
     poe1 = draft.game == 1
     if draft.hold or draft.local_only:
@@ -374,7 +380,7 @@ def merge(
             raise ValueError(msg)
     elif draft.topic == "ascendancies":
         if not after.get("name") or (
-            draft.internal_name and after["name"] not in (draft.title, draft.internal_name)
+            draft.internal_name and after["name"] not in {draft.title, draft.internal_name}
         ):
             msg = "Generated ascendancy identity mismatch"
             raise ValueError(msg)
@@ -481,7 +487,7 @@ def merge(
     if draft.topic == "ascendancies":
         if (
             not before.get("name")
-            or before["name"] not in (draft.internal_name, after["name"])
+            or before["name"] not in {draft.internal_name, after["name"]}
             or (before.get("id") and before["id"] != draft.internal_name)
         ):
             msg = "Ascendancy identity mismatch"
@@ -538,7 +544,10 @@ class Match:
 
 
 def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
-    """An alternate title can identify an existing page, never a second creation."""
+    """An alternate title can identify an existing page, never a second creation.
+
+    Returns:
+        The computed value."""
     primary = pages.get(source.title)
     if not source.alternatives:
         return Match(source, primary)

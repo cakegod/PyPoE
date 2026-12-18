@@ -254,7 +254,7 @@ class BaseParser(WikiParser):
 
     @override
     def _stat_markup(self, text: str, *, hidden: bool = False, veiled: str | None = None) -> str:
-        _ = self
+        del self
         if veiled is not None:
             text = f"{{{{Veiled|{veiled}|{text}}}}}"
         return make_inter_wiki_links(text if hidden else process_keywords(text))

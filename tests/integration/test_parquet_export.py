@@ -8,6 +8,7 @@ import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.table_export import parquet as writer
+from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli
 
@@ -66,7 +67,7 @@ def test_parquet_writes_typed_empty_tables(tmp_path: Path, exporter_cli: Exporte
     root = tmp_path / "poe2"
     file = root / "Data" / "Balance" / "ItemClasses.datc64"
     file.parent.mkdir(parents=True)
-    _ = file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    write_bytes(file, bytes(4) + DAT_FILE_MAGIC_NUMBER)
     assert exporter_cli("config", "set", "poe2_data_dir", root).returncode == 0
 
     target = tmp_path / "empty"
@@ -103,7 +104,7 @@ def test_interrupted_parquet_export_preserves_previous_file(
     target = tmp_path / "exports"
     target.mkdir()
     existing = target / "ItemClasses.parquet"
-    _ = existing.write_bytes(b"previous export")
+    write_bytes(existing, b"previous export")
     result = exporter_cli(
         "table",
         "export",
@@ -130,7 +131,7 @@ def parquet_batch(tmp_path: Path) -> tuple[str | Path, ...]:
     pytest.importorskip("pyarrow.parquet")
     folder = tmp_path / "Data"
     folder.mkdir()
-    _ = (folder / "ItemClasses.datc64").write_bytes((ROOT / "Data/ItemClasses.datc64").read_bytes())
+    write_bytes(folder / "ItemClasses.datc64", (ROOT / "Data/ItemClasses.datc64").read_bytes())
     return (
         "table",
         "export",
@@ -155,12 +156,12 @@ def test_late_parquet_failure_preserves_the_previous_batch(
     target = tmp_path / "tables"
     target.mkdir()
     first, last = target / "ItemClasses.parquet", target / "Stats.parquet"
-    _ = first.write_bytes(b"previous export")
+    write_bytes(first, b"previous export")
     if problem == "directory":
-        _ = (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+        write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
         last.mkdir()
     elif problem == "truncated":
-        _ = (tmp_path / "Data/Stats.datc64").write_bytes(b"bad")
+        write_bytes(tmp_path / "Data/Stats.datc64", b"bad")
 
     original = set(target.iterdir())
     result = exporter_cli(*parquet_batch, "--output-dir", target)
@@ -205,10 +206,10 @@ def test_completed_parquet_batch_publishes_only_selected_tables(
     notes = target / "notes.txt"
     if existing:
         target.mkdir()
-        _ = first.write_bytes(b"old")
-        _ = last.write_bytes(b"old")
-        _ = notes.write_text("keep")
-    _ = (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+        write_bytes(first, b"old")
+        write_bytes(last, b"old")
+        write_text(notes, "keep")
+    write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
 
     result = exporter_cli(*parquet_batch, "--output-dir", target)
     assert not result.stdout
@@ -234,7 +235,7 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
 
     from PyPoE.game.formats.dat import Table
 
-    _ = (tmp_path / "Data/Stats.datc64").write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
     readers: WeakSet[Table] = WeakSet()
     retained: list[tuple[str, int]] = []
     read = Table._load
@@ -270,9 +271,9 @@ def test_parquet_follows_the_binary_plan_through_nested_pointers(
     table = Table(
         "Test.dat", specification=Specification(2, {"Test.dat": TableSpec(fields)}), x64=x64
     )
-    _ = table.read(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    assert table.read(bytes(4) + DAT_FILE_MAGIC_NUMBER) == []
     path = tmp_path / "test.parquet"
-    _ = writer.write_table(path, table)
+    writer.write_table(path, table)
     schema = parquet.read_schema(path)
     assert schema.types == [
         pa.int64(),

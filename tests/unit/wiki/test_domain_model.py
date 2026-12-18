@@ -39,7 +39,7 @@ def test_one_lua_session_type_for_every_module(game: int) -> None:
     assert len({cmd.parser_class for cmd in commands}) == 1
     assert len({cmd.action for cmd in commands}) == len(commands)
     with pytest.raises(KeyError):
-        _ = module_command(game, "_write_dds")
+        pytest.fail(str(module_command(game, "_write_dds")))
 
 
 @pytest.mark.parametrize("game", BOTH)
@@ -54,7 +54,7 @@ def test_native_area_columns_produce_the_same_domain_fields(
         return {}
 
     monkeypatch.setattr(source, "_index_for", index_for)
-    _ = object.__setattr__(source, "rr", {"MapPins.datc64": [], "EndgameMaps.datc64": []})
+    object.__setattr__(source, "rr", {"MapPins.datc64": [], "EndgameMaps.datc64": []})
     tags = [{"Id": "coast"}]
     native = (
         {"TagsKeys": tags, "SpawnWeight_TagsKeys": [], "SpawnWeight_Values": []}
@@ -104,7 +104,7 @@ def test_exact_skill_render_failure_rejects_the_whole_selection(
     monkeypatch.setattr(render, "render", fail_second)
     rows = [ClientRow(Id=key) for key in ("A", "B")]
     with pytest.raises(ValueError, match=r"B.*broken field"):
-        _ = command.build(source, BuilderOptions(game=game, id=("A", "B")), rows)
+        pytest.fail(str(command.build(source, BuilderOptions(game=game, id=("A", "B")), rows)))
     pages = command.build(source, BuilderOptions(game=game), rows)
     assert [page.title for page in pages] == ["Skill:A"]
     assert pages.failures == [("Skill:B", "ValueError: broken field")]

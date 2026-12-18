@@ -1,6 +1,6 @@
 """Focused test for zero spirit values on items."""
 
-from collections import OrderedDict
+from collections import OrderedDict, UserDict
 from typing import final
 
 import pytest
@@ -25,7 +25,7 @@ class _Table:
             self.build_index(column)
 
 
-class _Record(dict[str, object]):
+class _Record(UserDict[str, object]):
     rowid: int
 
     def __init__(self, rowid: int, **values: object) -> None:

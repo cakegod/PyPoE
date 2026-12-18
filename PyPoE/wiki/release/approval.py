@@ -149,12 +149,21 @@ def _context(directory: Path, report: dict[str, object]) -> _Context:
 def _selection(
     directory: Path, report: dict[str, object], rows: tuple[_Mark, ...], icons: dict[str, str]
 ) -> Selection:
-    """Read only marked offsets. The hash pins the exact titles, revisions, text and files."""
+    """Read only marked offsets. The hash pins the exact titles, revisions, text and files.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
 
     def lines() -> Iterator[bytes]:
         with (directory / "plan.jsonl").open("rb") as stream:
             for record in rows:
-                _ = stream.seek(record.offset)
+                position = stream.seek(record.offset)
+                if position != record.offset:
+                    msg = "Could not seek to the reviewed change."
+                    raise ValueError(msg)
                 line = stream.readline()
                 if sha256(line).hexdigest() != record.sha256:
                     msg = "A reviewed change no longer matches the comparison."
@@ -221,7 +230,14 @@ def _operations(selection: Selection) -> tuple[_Operation, ...]:
 def approve(
     review: Review, chosen: Collection[Decision], *, icons: dict[str, str] | None = None
 ) -> Approval:
-    """Persist hashes only. The comparison remains the human-readable evidence."""
+    """Persist hashes only. The comparison remains the human-readable evidence.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        OSError: Raised for invalid or unsupported input.
+        ValueError: Raised for invalid or unsupported input."""
     root = review.directory.resolve()
     wanted = review.selected(chosen)
     context = _context(root, review.report)
@@ -252,7 +268,10 @@ def approve(
     if path.is_symlink() or path.exists():
         return read_approval(path, digest)
     with atomic_output(path, overwrite=False) as output:
-        _ = output.write_bytes(raw)
+        written = output.write_bytes(raw)
+        if written != len(raw):
+            msg = "Incomplete approval write."
+            raise OSError(msg)
     return Approval(path, digest, review.report, selection)
 
 

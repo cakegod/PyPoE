@@ -1,11 +1,15 @@
 """Installable PoE2Wiki readers, in dependency order."""
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from difflib import unified_diff
 from html.parser import HTMLParser
 from importlib.resources import files
 from pathlib import Path
+from typing import Protocol, TypeGuard
+
+from typing_extensions import override
 
 from PyPoE.support.diagnostics import summary_line
 from PyPoE.wiki.api import API_URL, Snapshot, WikiAPI
@@ -112,7 +116,7 @@ def inspect_site(
     api: WikiAPI, assets: tuple[Asset, ...] = ASSETS
 ) -> list[tuple[Asset, Snapshot | None, str]]:
     pages = api.snapshots(asset.title for asset in assets)
-    results = []
+    results: list[tuple[Asset, Snapshot | None, str]] = []
     for asset in assets:
         page = pages[asset.title]
         status = asset.compare(page)
@@ -122,9 +126,21 @@ def inspect_site(
     return results
 
 
-def site_command(args) -> int:
+class _SiteOptions(Protocol):
+    output: Path
+    live: bool
+
+
+def _write_text(path: Path, text: str) -> None:
+    written = path.write_text(text, encoding="utf-8", newline="\n")
+    if written != len(text):
+        msg = f"Incomplete write: {path}"
+        raise OSError(msg)
+
+
+def site_command(args: _SiteOptions) -> int:
     """Extract a portable admin kit, optionally with diffs from live revisions."""
-    output: Path = args.output
+    output = args.output
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         msg = f"Use an empty output directory: {output}"
@@ -143,12 +159,12 @@ def site_command(args) -> int:
                 rows.append((asset, page, "current" if draft == page.text else "manual merge"))
     else:
         rows = [(asset, None, "packaged") for asset in ASSETS]
-    manifest = []
+    manifest: list[dict[str, object]] = []
     for asset, page, status in rows:
         path = output / asset.filename
         # The bytes on disk must match the manifest digest on every platform.
         text = asset.text
-        path.write_text(text, encoding="utf-8", newline="\n")
+        _write_text(path, text)
         manifest.append(
             {
                 "title": asset.title,
@@ -167,14 +183,11 @@ def site_command(args) -> int:
                 asset.filename,
                 lineterm="",
             )
-            path.with_suffix(path.suffix + ".diff").write_text(
-                "\n".join(diff) + "\n", encoding="utf-8", newline="\n"
-            )
-    (output / "site.json").write_text(
+            _write_text(path.with_suffix(path.suffix + ".diff"), "\n".join(diff) + "\n")
+    _write_text(
+        output / "site.json",
         json.dumps({"wiki": API_URL, "gem_format": GEM_FORMAT, "assets": manifest}, indent=2)
         + "\n",
-        encoding="utf-8",
-        newline="\n",
     )
     # A closed status pipe must not interrupt the extraction partway through.
     for asset, _, status in rows:
@@ -185,16 +198,19 @@ def site_command(args) -> int:
 class Rendered(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
-        self.cards: list[dict] = []
-        self.error = False
-        self.mod_box = False
+        self.cards: list[dict[str, str | None]] = []
+        self.error: bool = False
+        self.mod_box: bool = False
         self.labels: set[str] = set()
 
+    @override
     def handle_data(self, data: str) -> None:
         if data.strip():
             self.labels.add(data.strip())
 
-    def handle_starttag(self, tag, attrs) -> None:
+    @override
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        del tag
         attributes = dict(attrs)
         classes = (attributes.get("class") or "").split()
         if "modbox" in classes:
@@ -205,8 +221,17 @@ class Rendered(HTMLParser):
             self.error = True
 
 
+def _is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+class _ArticleChange(Protocol):
+    title: str
+    text: str
+
+
 def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> Rendered:
-    result = api._request(
+    result = api.request(
         "POST",
         action="parse",
         title=title,
@@ -215,14 +240,19 @@ def _render(api: WikiAPI, title: str, block: ArticleTemplate) -> Rendered:
         prop="text",
         disableeditsection=1,
     )
+    parsed = result.get("parse")
+    text = parsed.get("text") if _is_object_dict(parsed) else None
+    if not isinstance(text, str):
+        msg = "Wiki parser returned no rendered text"
+        raise ValueError(msg)
     parser = Rendered()
-    parser.feed(result["parse"]["text"])
+    parser.feed(text)
     return parser
 
 
-def preview_modifiers(api: WikiAPI, changes) -> None:
+def preview_modifiers(api: WikiAPI, changes: Iterable[_ArticleChange]) -> None:
     """Render one selected article per reader feature before the first save."""
-    seen = set()
+    seen: set[tuple[str | None, bool]] = set()
     for change in changes:
         if "domain_name" not in change.text and "max_level" not in change.text:
             continue
@@ -233,7 +263,7 @@ def preview_modifiers(api: WikiAPI, changes) -> None:
             continue
         seen.add(features)
         parser = _render(api, change.title, block)
-        labels = set()
+        labels: set[str] = set()
         if fields.get("domain_name"):
             labels.add(f"{fields['domain_name']} ({fields['domain']})")
         if fields.get("max_level"):

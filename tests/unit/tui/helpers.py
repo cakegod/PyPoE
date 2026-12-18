@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypeVar
 
+from PyPoE.tui.calls import write_text
+
 _ScreenResult = TypeVar("_ScreenResult")
 _ScreenType = TypeVar("_ScreenType")
 
@@ -23,7 +25,6 @@ if TYPE_CHECKING:
 
     from PyPoE.cli.contract import ReleasePreview, ReleasePublication
     from PyPoE.tui.controls import Matches
-    from PyPoE.tui.manage import Manage
     from PyPoE.tui.shell import Shell
 
     ShellT = Shell
@@ -61,12 +62,11 @@ def rendered_color(screen: Screen[_ScreenResult], line_text: str, segment_text: 
     return segment.style.color.get_truecolor().hex
 
 
-async def pick_setting(app: Shell, pilot: Pilot[None], key: str, value: str) -> Manage:
+async def pick_setting(app: Shell, pilot: Pilot[None], key: str, value: str) -> None:
     from PyPoE.tui.choices import ActionMenu
     from PyPoE.tui.manage import Manage
 
-    menu = app.screen
-    assert isinstance(menu, Manage)
+    menu = screen_of(app.screen, Manage)
     assert menu.settings
     menu.actions.restore(key)
     await pilot.press("enter")
@@ -78,7 +78,6 @@ async def pick_setting(app: Shell, pilot: Pilot[None], key: str, value: str) -> 
     await pilot.press("enter")
     await pilot.pause()
     assert app.screen is menu
-    return menu
 
 
 async def toggle_setting(app: Shell, pilot: Pilot[None], key: str, presses: int = 1) -> None:
@@ -87,8 +86,7 @@ async def toggle_setting(app: Shell, pilot: Pilot[None], key: str, presses: int 
 
     await pilot.press("f2")
     await pilot.pause()
-    menu = app.screen
-    assert isinstance(menu, Manage)
+    menu = screen_of(app.screen, Manage)
     assert menu.settings
     menu.actions.restore(key)
     await pilot.press("enter")
@@ -136,9 +134,10 @@ def approved_request(preview: ReleasePreview, **overrides: object) -> ReleasePub
         "counts": {},
         "completed": True,
     }
-    _ = preview.report.write_text(json.dumps(metadata), encoding="utf-8")
+    write_text(preview.report, json.dumps(metadata), encoding="utf-8")
     (folder / "todos.jsonl").touch()
-    _ = (folder / "plan.jsonl").write_text(
+    write_text(
+        folder / "plan.jsonl",
         json.dumps(
             {
                 "topic": "areas",

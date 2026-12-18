@@ -53,8 +53,8 @@ async def _communicate(
         stdout, stderr = await asyncio.wait_for(process.communicate(input_data), limit_seconds)
     except TimeoutError as exc:
         process.kill()
-        _ = await process.wait()
-        msg = f"Process timed out after {limit_seconds} seconds: {command!r}"
+        status = await process.wait()
+        msg = f"Process timed out after {limit_seconds} seconds (exit {status}): {command!r}"
         raise ProcessTimeoutError(msg) from exc
     returncode = process.returncode if process.returncode is not None else -1
     return returncode, stdout, stderr

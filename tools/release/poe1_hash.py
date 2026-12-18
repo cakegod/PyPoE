@@ -38,11 +38,14 @@ class _Options(argparse.Namespace):
 def _parse_options(argv: Sequence[str] | None) -> tuple[argparse.ArgumentParser, _Options]:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    _ = source.add_argument("--patch", type=parse_patch, help="Exact PoE 1 build")
-    _ = source.add_argument("--data-dir", type=Path, help="Read a local patch directory offline")
-    _ = parser.add_argument("--only", help="Comma-separated job names")
+    assert source.add_argument("--patch", type=parse_patch, help="Exact PoE 1 build") is not None
+    assert (
+        source.add_argument("--data-dir", type=Path, help="Read a local patch directory offline")
+        is not None
+    )
+    assert parser.add_argument("--only", help="Comma-separated job names") is not None
     options = _Options()
-    _ = parser.parse_args(argv, namespace=options)
+    assert parser.parse_args(argv, namespace=options) is not None
     return parser, options
 
 

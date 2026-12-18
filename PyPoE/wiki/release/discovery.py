@@ -16,7 +16,13 @@ def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
 
 
 def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) -> set[int]:
-    """Keep unknowns and duplicates. An empty topic set checks individual game IDs."""
+    """Keep unknowns and duplicates. An empty topic set checks individual game IDs.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     identities = {s.key.metadata for s in sources if s.key}
     keep: set[int] = set()
     skip: set[int] = set()

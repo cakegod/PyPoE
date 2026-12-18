@@ -12,7 +12,10 @@ __all__ = ["PageDigest", "encode_page", "write_page_list"]
 
 
 def encode_page(title: str, body: bytes) -> bytes:
-    """Frame the UTF-8 title and text with little-endian byte lengths."""
+    """Frame the UTF-8 title and text with little-endian byte lengths.
+
+    Returns:
+        The computed value."""
     name = title.encode()
     return struct.pack("<I", len(name)) + name + struct.pack("<I", len(body)) + body
 
@@ -45,13 +48,22 @@ class PageDigest:
 
 
 def write_page_list(directory: Path, rows: Iterable[tuple[str, str]]) -> str | None:
-    """Write a title-sorted ``sha256<TAB>title`` list and return its summary."""
+    """Write a title-sorted ``sha256<TAB>title`` list and return its summary.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        OSError: Raised for invalid or unsupported input."""
     ordered = sorted(rows, key=lambda row: row[1])
     if not ordered:
         return None
     text = "".join(f"{digest}\t{title}\n" for digest, title in ordered)
     path = directory / "pages.jsonl"
     with atomic_output(path) as temporary:
-        _ = temporary.write_text(text, encoding="utf-8")
+        written = temporary.write_text(text, encoding="utf-8")
+        if written != len(text):
+            msg = "Incomplete page list write"
+            raise OSError(msg)
     digest = hashlib.sha256(text.encode()).hexdigest()
     return f"PAGE_LIST {path} SHA256 {digest} PAGES {len(ordered)}"

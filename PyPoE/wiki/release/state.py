@@ -84,21 +84,21 @@ class Baseline:
         self.publish = publish
         path = root / ("poe2wiki.sqlite3" if site.game == 2 else "poewiki.sqlite3")
         self.db = sqlite3.connect(path if publish or path.exists() else ":memory:")
-        _ = self.db.execute("""
+        self.db.execute("""
             CREATE TABLE IF NOT EXISTS confirmed (
                 topic TEXT, game_id TEXT, build TEXT, fingerprint TEXT,
                 title TEXT, page_id INTEGER, revision INTEGER, fields TEXT,
                 PRIMARY KEY(topic, game_id)
             )
-        """)
+        """).close()
         # A confirmed page can still contain manual fields. Old databases
         # didn't record which values actually came from the generator.
         if publish:
-            _ = self.db.execute("""
+            self.db.execute("""
                 CREATE TABLE IF NOT EXISTS generated_item_text (
                     game_id TEXT PRIMARY KEY, revision INTEGER, fields TEXT
                 )
-            """)
+            """).close()
         table_row: object = self.db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generated_item_text'"
         ).fetchone()
@@ -184,7 +184,13 @@ class Baseline:
     def conflict(
         self, source: Draft, page: Snapshot, proposed: str
     ) -> dict[str, dict[str, str | None]]:
-        """Retain the evidence for every field a proposal would overwrite after an edit."""
+        """Retain the evidence for every field a proposal would overwrite after an edit.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         previous = self.records.get(source.identity)
         if previous is None or previous.revision == page.revision:
             return {}
@@ -216,11 +222,11 @@ class Baseline:
                 for key in TOOLTIPS
                 if fields.get(key) and generated.get(key) == fields[key]
             }
-            _ = self.db.execute(
+            self.db.execute(
                 "INSERT OR REPLACE INTO generated_item_text VALUES (?,?,?)",
                 (source.identity[1], page.revision, json.dumps(verified, ensure_ascii=False)),
-            )
-        _ = self.db.execute(
+            ).close()
+        self.db.execute(
             "INSERT OR REPLACE INTO confirmed VALUES (?,?,?,?,?,?,?,?)",
             (
                 *source.identity,
@@ -231,4 +237,4 @@ class Baseline:
                 page.revision,
                 json.dumps(fields, ensure_ascii=False),
             ),
-        )
+        ).close()

@@ -123,7 +123,9 @@ def _download_to(url: str, destination: Path) -> None:
             start = time.monotonic()
             with destination.open("wb") as handle:
                 while block := response.read(256 * 1024):
-                    handle.write(block)
+                    if handle.write(block) != len(block):
+                        msg = f"Short write for {name}"
+                        raise OSError(msg)
                     received += len(block)
                     elapsed = time.monotonic() - start
                     report_progress(
@@ -248,7 +250,7 @@ def _incomplete(request: FetchRequest) -> ExitCode:
 
 
 def _report_selected(
-    cache: Path, names: tuple[str, ...], report: Callable[[str], object]
+    cache: Path, names: tuple[str, ...], report: Callable[[str], None]
 ) -> ExitCode:
     labels = ", ".join(map(repr, dict.fromkeys(names)))
     report(f"selected tables verified: {cache} ({labels})")
@@ -270,7 +272,7 @@ def _manifest_keys(names: tuple[str, ...], sequel: Sequel) -> list[str] | None:
     return keys
 
 
-def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> ExitCode:
+def fetch(request: FetchRequest, *, report: Callable[[str], None] = print) -> ExitCode:
     started = time.perf_counter()
     game, patch, mode = request.game, request.patch, request.mode
     cache = request.cache
@@ -377,7 +379,9 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             if names is not None:
                 return _report_selected(cache, names, report)
             if manifest.partial and mode is FetchMode.REUSE:
-                save_manifest(manifest_path, replace(manifest, tables=table_bundles, partial=False))
+                manifest = save_manifest(
+                    manifest_path, replace(manifest, tables=table_bundles, partial=False)
+                )
             # The manifest can include older, unrelated files not checked by this request.
             report(f"cache complete: {cache} ({len(required | {Index.PATH})} files)")
             return ExitCode.SUCCESS
@@ -410,7 +414,9 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
                 report_progress(
                     "Verifying bundle", len(files) - 1, len(bundle_records), "files", detail=name
                 )
-                verify_bundle(temporary, bundle_records[name])
+                if verify_bundle(temporary, bundle_records[name]) <= 0:
+                    msg = f"Invalid bundle size for {name}"
+                    raise RuntimeError(msg)
                 digest = FileDigest.from_file(temporary)
             files[relative] = digest
     except (Exception, KeyboardInterrupt):
@@ -418,7 +424,9 @@ def fetch(request: FetchRequest, *, report: Callable[[str], object] = print) -> 
             completed = {
                 table: name for table, name in table_bundles.items() if f"Bundles2/{name}" in files
             }
-            save_manifest(manifest_path, CacheManifest(patch, files, completed, partial=True))
+            manifest = save_manifest(
+                manifest_path, CacheManifest(patch, files, completed, partial=True)
+            )
             console(
                 f"Kept {len(files) - 1} verified game files. Run the same command again to resume.",
                 msg=Msg.warning,

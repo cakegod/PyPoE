@@ -5,7 +5,7 @@ import shlex
 from pathlib import Path
 from typing import Protocol
 
-from PyPoE.cli.arguments import CommandGroup
+from PyPoE.cli.arguments import CommandGroup, register_argument
 from PyPoE.support.settings import SETTINGS, config
 
 
@@ -50,9 +50,11 @@ def add_config(commands: CommandGroup) -> None:
             epilog=f"Example:\n  pypoe config {name} {example}",
         )
         task.set_defaults(func=callback, needs_config=True)
-        task.add_argument("key", metavar="KEY", choices=tuple(SETTINGS), help=", ".join(SETTINGS))
+        register_argument(
+            task, "key", metavar="KEY", choices=tuple(SETTINGS), help=", ".join(SETTINGS)
+        )
         if name == "set":
-            task.add_argument("value", metavar="VALUE", help="New value")
+            register_argument(task, "value", metavar="VALUE", help="New value")
             task.epilog = (
                 (task.epilog or "")
                 + "\n\nAccepted values:\n"

@@ -134,12 +134,16 @@ def parse_description_tags(text: str) -> Tag:
             if frame.root:
                 frame.tag.append_to_children("}")
             elif frame.body_pending:
-                frames.pop()
+                closed = frames.pop()
+                if closed.root:
+                    fail("Unexpected root frame close")
             elif frame.brace_depth:
                 frame.tag.append_to_children("}")
                 frame.brace_depth -= 1
             else:
-                frames.pop()
+                closed = frames.pop()
+                if closed.root:
+                    fail("Unexpected root frame close")
             continue
         else:
             token = part

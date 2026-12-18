@@ -461,7 +461,7 @@ def test_divination_card_tags(parserobj: _TestBaseParser) -> None:
     ]
     assert texts
     for text in texts:
-        _ = parse_description_tags(text).handle_tags(handler.tag_handlers)
+        assert parse_description_tags(text).handle_tags(handler.tag_handlers) is not None
 
 
 @pytest.mark.parametrize(("string", "result"), iwdata)
@@ -477,7 +477,7 @@ def test_link_rules_keep_priority_and_treat_plain_names_literally() -> None:
     punctuation = _compile(("?Fire", r"\Cold", "+Life"))
     assert punctuation(r"x?Fire y\Cold z+Life") == r"x[[?Fire]] y[[\Cold]] z[[+Life]]"
     with pytest.raises(ValueError, match="non-capturing"):
-        _ = _compile((("Fire(ball)", "Skill"),))
+        pytest.fail(str(_compile((("Fire(ball)", "Skill"),))))
 
 
 def test_cached_links_are_english_only(monkeypatch: pytest.MonkeyPatch) -> None:

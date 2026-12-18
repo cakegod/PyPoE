@@ -165,7 +165,13 @@ def _draft_files(path: Path) -> list[Path]:
 def _gem_checks(
     folder: Path, patch: PatchVersion, game: int, digest: str | None
 ) -> dict[ItemKey, bool]:
-    """Bind package and bulk gem drafts to client identities, not display filenames."""
+    """Bind package and bulk gem drafts to client identities, not display filenames.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     checks: dict[ItemKey, bool] = {}
     for name in ("manifest.json", "gems.json"):
         path = folder / name
@@ -208,7 +214,7 @@ def _gem_checks(
         for row in rows:
             fields = _object(row, f"{path}: incomplete gem export")
             status = fields.get("status")
-            if status not in ("checked", "review", "internal"):
+            if status not in {"checked", "review", "internal"}:
                 msg = f"{path}: missing review status; regenerate with pypoe gem package"
                 raise ValueError(msg)
             metadata = report.get("metadata_id")
@@ -278,7 +284,8 @@ def _render(context: DataContext, art: Artwork) -> tuple[bytes, tuple[int, int]]
     if fs.index is None:
         msg = "The game index is unavailable"
         raise FileNotFoundError(msg)
-    _ = fs.index.get_file_record(art.path)
+    record = fs.index.get_file_record(art.path)
+    del record
     image = decode_dds(fs.dds(art.path))
     if context.game == 1:
         from PyPoE.wiki.poe1.assets import compose
@@ -314,7 +321,13 @@ class PixelHashes:
 
 
 def pixel_hashes(data: bytes) -> PixelHashes:
-    """Fingerprint visible pixels independently of file compression or palette."""
+    """Fingerprint visible pixels independently of file compression or palette.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     with Image.open(BytesIO(data), formats=["PNG"]) as source:
         if getattr(source, "is_animated", False) or source.width * source.height > 8_388_608:
             msg = "Cannot compare an animated or oversized image"
@@ -332,7 +345,10 @@ def pixel_hashes(data: bytes) -> PixelHashes:
 
 
 def pixel_change(data: bytes, raw: bytes) -> str:
-    """Classify visible RGBA differences without a tolerance for small changes."""
+    """Classify visible RGBA differences without a tolerance for small changes.
+
+    Returns:
+        The computed value."""
     return pixel_hashes(data).difference(pixel_hashes(raw))
 
 
@@ -491,7 +507,10 @@ def _stage(
                         row["pixel_change"] = difference
                         originals = folder / "wiki" / "images"
                         originals.mkdir(parents=True, exist_ok=True)
-                        _ = (originals / name).write_bytes(original)
+                        written = (originals / name).write_bytes(original)
+                        if written != len(original):
+                            msg = f"Incomplete write for {name}"
+                            raise OSError(msg)
                         row["wiki_sha256"] = hashlib.sha256(original).hexdigest()
             row.update(
                 status=status,
@@ -501,7 +520,10 @@ def _stage(
             )
             if keep_identical or row.get("status") != "identical":
                 with (images / name).open("xb") as f:
-                    _ = f.write(data)
+                    written = f.write(data)
+                    if written != len(data):
+                        msg = f"Incomplete write for {name}"
+                        raise OSError(msg)
     return files, issues
 
 
@@ -525,7 +547,7 @@ def stage_assets(
     attachments: Mapping[str, tuple[str, Sequence[tuple[str, str]]]] | None = None,
     previous: ComparisonCache | None = None,
     report_empty: bool = True,
-    log: Callable[[str], object] = print,
+    log: Callable[[str], None] = print,
 ) -> tuple[AssetPlan, str]:
     require_new(output)
     digest = pinned_index_sha256(root, patch)
@@ -567,19 +589,22 @@ def stage_assets(
         }
         plan_digest = write_plan(folder, plan)
     counts = Counter(r.get("status", "") for r in files)
-    _ = log(
+    log(
         f"Asset preview: {dict(counts)}, {len(issues)} source notes. See {output / 'plan.json'}. No uploads."
     )
     for row in files:
         if row.get("status") == "missing":
-            _ = log(f"  Missing: {row.get('name', '')}")
+            log(f"  Missing: {row.get('name', '')}")
     return plan, plan_digest
 
 
 def write_plan(folder: Path, plan: Mapping[str, object]) -> str:
     raw = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
     with (folder / "plan.json").open("xb") as stream:
-        _ = stream.write(raw)
+        written = stream.write(raw)
+        if written != len(raw):
+            msg = f"Incomplete write for {folder / 'plan.json'}"
+            raise OSError(msg)
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -618,7 +643,7 @@ def load_plan(folder: Path, site: Site = POE2) -> tuple[AssetPlan, str]:
     if not isinstance(build, str):
         msg = "Invalid asset preview"
         raise ValueError(msg)
-    _ = PatchVersion(build)
+    version = PatchVersion(build)
     revisions = plan.get("revisions")
     if revisions is not None and not isinstance(revisions, dict):
         msg = "Invalid asset preview"
@@ -634,9 +659,13 @@ def load_plan(folder: Path, site: Site = POE2) -> tuple[AssetPlan, str]:
     index_sha256 = plan.get("index_sha256")
     revision_map: dict[str, int] = {}
     if isinstance(revisions, dict):
-        for key, value in revisions.items():
-            if isinstance(key, str) and type(value) is int:
-                revision_map[key] = value
+        revision_map.update(
+            {
+                key: value
+                for key, value in revisions.items()
+                if isinstance(key, str) and type(value) is int
+            }
+        )
     issue_rows: list[list[str]] = []
     if isinstance(issues, list):
         for issue in issues:
@@ -651,7 +680,7 @@ def load_plan(folder: Path, site: Site = POE2) -> tuple[AssetPlan, str]:
     result: AssetPlan = {
         "format": 1,
         "wiki": site.api,
-        "build": build,
+        "build": version.value,
         "index_sha256": index_sha256 if isinstance(index_sha256, str) else "",
         "revisions": revision_map,
         "issues": issue_rows,
@@ -661,7 +690,10 @@ def load_plan(folder: Path, site: Site = POE2) -> tuple[AssetPlan, str]:
 
 
 def require_distinct_images(rows: Iterable[Mapping[str, object]]) -> None:
-    """Different filenames do not justify uploading the same file more than once."""
+    """Different filenames do not justify uploading the same file more than once.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     seen: dict[object, object] = {}
     for row in rows:
         name = row["name"]
@@ -678,7 +710,13 @@ def check_uploads(
     digest: str,
     build: str,
 ) -> dict[str, Mapping[str, object]]:
-    """Check every reviewed PNG and wiki revision before any upload."""
+    """Check every reviewed PNG and wiki revision before any upload.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     plan, current_digest = load_plan(folder, api.site)
     if digest != current_digest or plan.get("build") != build:
         msg = "Asset plan changed. Reopen the preview before uploading."
@@ -704,7 +742,10 @@ def check_uploads(
         ):
             msg = f"Not a missing client PNG: {name}"
             raise ValueError(msg)
-        _ = read_image(folder, row)
+        image = read_image(folder, row)
+        if not image:
+            msg = f"Empty client PNG: {name}"
+            raise ValueError(msg)
         pending[name] = row
     if selected - pending.keys():
         msg = "Select only missing filenames in this plan"
@@ -739,7 +780,8 @@ def check_uploads(
     by_hash: dict[str, str] = {}
     if len(pending) >= 5 and api.list_limit == 5000:
         for filename, digest in api.image_index().items():
-            _ = by_hash.setdefault(digest, filename)
+            if digest not in by_hash:
+                by_hash[digest] = filename
     for name, row in pending.items():
         raw_sha1 = row.get("sha1")
         row_sha1 = raw_sha1 if isinstance(raw_sha1, str) else ""

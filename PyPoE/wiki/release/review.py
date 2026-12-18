@@ -68,7 +68,10 @@ def _text(row: dict[str, object], key: str, default: str = "") -> str:
 
 
 def valid_counts(counts: object) -> bool:
-    """Only non-negative integer counts can establish a clean comparison."""
+    """Only non-negative integer counts can establish a clean comparison.
+
+    Returns:
+        The computed value."""
     if not is_object_dict(counts):
         return False
     for values_value in counts.values():
@@ -81,7 +84,10 @@ def valid_counts(counts: object) -> bool:
 
 
 def field_summary(before: str, after: str) -> str:
-    """Show named, unambiguous top-level fields; always retain the complete diff."""
+    """Show named, unambiguous top-level fields; always retain the complete diff.
+
+    Returns:
+        The computed value."""
 
     def fields(text: str) -> dict[tuple[str, str], str]:
         result: dict[tuple[str, str], str] = {}
@@ -139,7 +145,10 @@ class Decision:
         return not self.outcome and self.path.name == "plan.jsonl" and self.topic in WRITE_TOPICS
 
     def line(self, stream: BinaryIO) -> bytes:
-        _ = stream.seek(self.offset)
+        position = stream.seek(self.offset)
+        if position != self.offset:
+            msg = f"{self.path.name} changed. Open the preview again."
+            raise ValueError(msg)
         line = stream.readline()
         if sha256(line).digest() != self.digest:
             msg = f"{self.path.name} changed. Open the preview again."
@@ -147,7 +156,10 @@ class Decision:
         return line
 
     def issue_detail(self, fallback: str) -> str:
-        """A missing note must not erase the recorded result for any page."""
+        """A missing note must not erase the recorded result for any page.
+
+        Returns:
+            The computed value."""
         try:
             return self.detail() or fallback
         except (OSError, ValueError, KeyError, TypeError):
@@ -239,7 +251,10 @@ class Review:
     image_folder: Path | None = None
 
     def load_artwork(self, folder: Path, *, saved: bool = False) -> None:
-        """Add read-only image references. Only plan.jsonl can propose uploads."""
+        """Add read-only image references. Only plan.jsonl can propose uploads.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         from PyPoE.wiki.artwork import load_plan
         from PyPoE.wiki.assets import file_name
 
@@ -299,7 +314,7 @@ class Review:
                 or owners is None
                 or targets is None
                 or sources is None
-                or any(len(source) not in (2, 3) for source in sources)
+                or any(len(source) not in {2, 3} for source in sources)
                 or any(owner not in owners for owner in targets)
             ):
                 msg = f"Invalid or repeated artwork entry for {name}."
@@ -467,7 +482,10 @@ class Review:
         return self.report.get("completed") is True and not self.errors
 
     def publication_results(self, selected: Collection[Decision]) -> list[Decision]:
-        """Resolve only the requested titles. A proposal is not evidence of an edit."""
+        """Resolve only the requested titles. A proposal is not evidence of an edit.
+
+        Returns:
+            The computed value."""
         priority = {"error": 2, "pending": 1}
         issues: dict[tuple[str, str], Decision] = {}
         for issue in self.problems:
@@ -545,7 +563,13 @@ class Review:
         return sorted(results, key=lambda row: row.status in VERIFIED_STATUSES)
 
     def restore(self, path: Path) -> tuple[set[Decision], str]:
-        """Restore only byte-identical rows of this comparison, never live authorization."""
+        """Restore only byte-identical rows of this comparison, never live authorization.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         if path.is_symlink() or not path.is_file():
             msg = "Saved review is missing or is a link. Save your marks again."
             raise ValueError(msg)
@@ -553,7 +577,7 @@ class Review:
         hashes: list[bytes] = []
         with path.open("rb") as stream:
             for line in stream:
-                _ = digest.update(line)
+                digest.update(line)
                 hashes.append(sha256(line).digest())
         wanted = set(hashes)
         marked = {d for d in self.changes if d.selectable and d.digest in wanted}
@@ -565,7 +589,13 @@ class Review:
     def with_shared_icons(
         self, chosen: Collection[Decision], icons: dict[str, str]
     ) -> list[Decision]:
-        """Resolve the same pinned proposals that will be written after confirmation."""
+        """Resolve the same pinned proposals that will be written after confirmation.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         if set(icons) != shared_icons(chosen).keys():
             msg = "Choose one name per shared inventory icon."
             raise ValueError(msg)
@@ -584,7 +614,8 @@ class Review:
                         shared_icon=plan.shared_icon,
                     )
                 resolved.append(decision)
-        _ = unique_uploads(f for d in resolved for f in d.uploads)
+        uploads = unique_uploads(f for d in resolved for f in d.uploads)
+        del uploads
         return resolved
 
     @property
@@ -593,7 +624,13 @@ class Review:
         return SITES[game] if type(game) is int else SITES[2]
 
     def selected(self, chosen: Collection[Decision]) -> list[Decision]:
-        """Validate marks and keep the plan's order for both saving and approval."""
+        """Validate marks and keep the plan's order for both saving and approval.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         if not self.completed or self.report.get("mode") != "preview":
             msg = "Choose a completed preview before saving changes."
             raise ValueError(msg)
@@ -605,7 +642,13 @@ class Review:
         return rows
 
     def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
-        """Save restorable marks. Authorization is a separate, explicit operation."""
+        """Save restorable marks. Authorization is a separate, explicit operation.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            OSError: Raised for invalid or unsupported input."""
         wanted = self.selected(chosen)
         file = self.directory / "reviewed.jsonl"
         n = 1
@@ -616,7 +659,11 @@ class Review:
         with atomic_output(file, overwrite=False) as temporary:
             with plan.open("rb") as source, temporary.open("wb") as target:
                 for decision in wanted:
-                    _ = target.write(decision.line(source))
+                    line = decision.line(source)
+                    written = target.write(line)
+                    if written != len(line):
+                        msg = "Incomplete saved selection write."
+                        raise OSError(msg)
             selection = Selection.read(
                 temporary, {d.topic for d in wanted}, create=True, site=self.site
             )
@@ -718,7 +765,13 @@ class Review:
 
     @classmethod
     def read(cls, directory: Path, *, mode: str | None = "preview") -> "Review":
-        """An interrupted run may still have usable rows before a truncated line."""
+        """An interrupted run may still have usable rows before a truncated line.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         review = cls(directory)
         try:
             report = load_row((directory / "report.json").read_bytes())
@@ -728,7 +781,7 @@ class Review:
             if mode is None:
                 raw_mode = report.get("mode")
                 mode = raw_mode if isinstance(raw_mode, str) else None
-            if mode not in ("preview", "publish", "verify") or report.get("mode") != mode:
+            if mode not in {"preview", "publish", "verify"} or report.get("mode") != mode:
                 msg = f"Expected a release {mode} report."
                 raise ValueError(msg)
             if not valid_counts(report.get("counts")):
@@ -757,7 +810,7 @@ class Review:
         review.problems = [entry for entry, _ in review._records("todos.jsonl")]
         if mode != "verify":
             review.changes = [entry for entry, _ in review._records("plan.jsonl")]
-        if mode in ("publish", "verify") and review.report:
+        if mode in {"publish", "verify"} and review.report:
             review._coverage()
         counts = _row(review.report.get("counts", {}))
         historical_value = _row(counts.get("items", {})).get("historical", 0)

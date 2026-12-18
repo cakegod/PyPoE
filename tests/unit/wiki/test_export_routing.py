@@ -160,7 +160,7 @@ def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path: Path) -> 
         ["skill", "export", "--game", "1", "--gem", "Fireball", "--data-dir", str(tmp_path)]
     )
     before = vars(args).copy()
-    _ = _command(args)
+    assert _command(args) is not None
     options = _options(args, None)
     assert options.name == ("Fireball",)
     assert not options.gem
@@ -178,8 +178,12 @@ def test_exact_preview_and_export_reject_skipped_aliases(names: tuple[str, ...])
 
     source = object.__new__(WikiParser)
     with pytest.raises(ValueError, match="'alias': missing base"):
-        _ = select_pages(
-            BuilderCommand(WikiParser, build), source, BuilderOptions(name=names), "item"
+        pytest.fail(
+            str(
+                select_pages(
+                    BuilderCommand(WikiParser, build), source, BuilderOptions(name=names), "item"
+                )
+            )
         )
 
 
@@ -192,7 +196,7 @@ def test_export_only_shows_routine_data_warnings_in_debug(
         warnings.warn("partial", PartialTagMatchWarning, stacklevel=2)
         warnings.warn("untranslated", UntranslatedSkillStatWarning, stacklevel=2)
         warnings.warn("broken relation", SpecificationWarning, stacklevel=2)
-        _ = sys.stdout.write("{{Item}}\n")
+        assert sys.stdout.write("{{Item}}\n") == len("{{Item}}\n")
         return 0
 
     monkeypatch.setattr("PyPoE.cli.commands.export._pages", export)
@@ -211,7 +215,7 @@ def test_export_only_shows_routine_data_warnings_in_debug(
 @pytest.mark.parametrize("selection", [["--gem", "Falling Thunder"]])
 def test_poe2_gems_use_the_compact_item_export(selection: list[str]) -> None:
     with pytest.raises(ValueError, match="pypoe gem export NAME"):
-        _ = _command(_parser().parse_args(["skill", "export", *selection]))
+        pytest.fail(str(_command(_parser().parse_args(["skill", "export", *selection]))))
 
 
 @pytest.mark.parametrize("words", [["check"], ["inspect", "Ice Nova"], ["export", "Ice Nova"]])
@@ -262,7 +266,7 @@ def test_bulk_page_exports_require_explicit_selection(kind: str) -> None:
     parser = _parser()
     for selection in ([], ["Name", "--all"]):
         with pytest.raises(ValueError, match="--all"):
-            _ = _command(parser.parse_args([kind, "export", *selection]))
+            pytest.fail(str(_command(parser.parse_args([kind, "export", *selection]))))
     assert _command(parser.parse_args([kind, "export", "--all"]))
 
 

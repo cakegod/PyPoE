@@ -15,7 +15,10 @@ def atomic_output(target: Path, *, overwrite: bool = True) -> Generator[Path]:
     try:
         yield temporary
         if overwrite:
-            temporary.replace(target)
+            published = temporary.replace(target)
+            if published != target:
+                msg = f"Could not publish {target}"
+                raise OSError(msg)
         else:
             # Checking exists() before replace() would still lose files created
             # while we were rendering. Link the finished inode or fail closed.
@@ -52,7 +55,10 @@ def new_directory(target: Path) -> Generator[Path]:
             staged.mkdir()
             yield staged
             require_new(target)
-            staged.rename(target)
+            published = staged.rename(target)
+            if published != target:
+                msg = f"Could not publish {target}"
+                raise OSError(msg)
     except OSError as exc:
         msg = f"Export incomplete. Could not save {target}. {exc.strerror or exc}"
         raise ValueError(msg) from exc

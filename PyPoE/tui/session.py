@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Lock
-from typing import Literal, final
+from typing import TYPE_CHECKING, Literal, final
 
 from PyPoE.cli import contract
 from PyPoE.cli.resources import RESOURCES
@@ -31,6 +30,22 @@ from PyPoE.support.settings import (
 )
 from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
 from PyPoE.wiki.sites import SITES, Site
+
+if TYPE_CHECKING:
+    from collections.abc import Generator, Mapping
+
+
+def _set_setting(profile: Settings, key: str, value: str) -> None:
+    """Set one validated preference and confirm the profile stored it.
+
+    Raises:
+        RuntimeError: The profile stored a value different from the normalized one.
+    """
+    normalized = profile.set(key, value)
+    if profile.option.get(key) != normalized:
+        msg = f"Profile did not store the normalized value for {key}."
+        raise RuntimeError(msg)
+
 
 _EXPIRED = {"assertuserfailed", "assertnameduserfailed", "notloggedin"}
 ICON_STYLES = {"nerd": "Nerd Font", "unicode": "Unicode", "minimal": "Minimal"}
@@ -87,15 +102,16 @@ class Source:
         name: str,
         output: Path | None = None,
     ) -> contract.LocalRequest:
-        if self.game != 2 or kind not in ("item", "gem"):
+        if self.game != 2 or kind not in {"item", "gem"}:
             msg = "Choose a PoE 2 base item or gem."
             raise ValueError(msg)
         if kind == "gem" and action != "find" and not self.build:
             msg = "Gem details need a known build. Use Game data to select a build or identify this folder."
             raise ValueError(msg)
         by_id = name.startswith("Metadata/")
+        resource: Literal["item", "gem"] = "gem" if kind == "gem" else "item"
         return contract.local_request(
-            kind,
+            resource,
             action,
             None if by_id else name,
             self.directory(),
@@ -342,8 +358,8 @@ class Session:
     def language_warning(self, value: str) -> None:
         if value:
             self.setting_warnings["language"] = value
-        else:
-            _ = self.setting_warnings.pop("language", None)
+        elif "language" in self.setting_warnings:
+            del self.setting_warnings["language"]
 
     @property
     def settings_repair_warning(self) -> str:
@@ -412,7 +428,8 @@ class Session:
             actual = table_language(self.source.directory(), game, language)
         except ValueError:
             return self._load_preference(config, "language")
-        _ = self.setting_warnings.pop("language", None)
+        if "language" in self.setting_warnings:
+            del self.setting_warnings["language"]
         self.repair_settings.discard("language")
         return actual
 
@@ -487,7 +504,8 @@ class Session:
                     )
                     language = SETTINGS["language"].default
             else:
-                _ = self.setting_warnings.pop("language", None)
+                if "language" in self.setting_warnings:
+                    del self.setting_warnings["language"]
                 self.repair_settings.discard("language")
         if game is None:
             try:
@@ -582,11 +600,11 @@ class Session:
         profile.load(self.path)
         source = self.source
         if only is None:
-            _ = profile.set("game", str(source.game))
-            _ = profile.set("recent", " ".join(self.recent))
+            _set_setting(profile, "game", str(source.game))
+            _set_setting(profile, "recent", " ".join(self.recent))
             folder_key = "poe2_data_dir" if source.game == 2 else "ggpk_path"
-            _ = profile.set(folder_key, str(source.directory()) if source.root else "")
-            _ = profile.set(f"build{source.game}", source.build or "")
+            _set_setting(profile, folder_key, str(source.directory()) if source.root else "")
+            _set_setting(profile, f"build{source.game}", source.build or "")
         settings = self.settings()
         edited = settings if only is None else {key: settings[key] for key in only}
         for key, value in edited.items():
@@ -594,17 +612,18 @@ class Session:
                 from PyPoE.table_export.plan import table_language
 
                 if source.root is None:
-                    _ = profile.set(key, value)
+                    _set_setting(profile, key, value)
                 else:
                     actual = table_language(source.directory(), source.game, value)
                     if actual in LANGUAGES:
-                        _ = profile.set(key, actual)
+                        _set_setting(profile, key, actual)
                     else:
                         profile.option[key] = actual
                 continue
-            _ = profile.set(key, value)
+            _set_setting(profile, key, value)
         profile.save()
         for key in edited:
-            _ = self.setting_warnings.pop(key, None)
+            if key in self.setting_warnings:
+                del self.setting_warnings[key]
             self.repair_settings.discard(key)
         self._saved.update(self.preferences() if only is None else edited)

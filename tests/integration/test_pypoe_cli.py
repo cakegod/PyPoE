@@ -14,6 +14,7 @@ import pytest
 from PyPoE import __version__
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
+from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, decode_objects
 
@@ -33,8 +34,11 @@ def module_cli(tmp_path: Path) -> Callable[..., subprocess.CompletedProcess[str]
         PYTHONIOENCODING="utf-8",
         COLUMNS="100",
     )
-    for variable in ("PYPOE2_DATA_DIR", "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
-        _ = env.pop(variable, None)
+    env = {
+        key: value
+        for key, value in env.items()
+        if key not in {"PYPOE2_DATA_DIR", "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"}
+    }
 
     def run(*args: object) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -151,7 +155,7 @@ def test_help_ignores_corrupt_profile_but_settings_reports_it(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     corrupt = tmp_path / "bad.conf"
-    _ = corrupt.write_text("[Config\nbroken", encoding="utf-8")
+    write_text(corrupt, "[Config\nbroken", encoding="utf-8")
     result = exporter_cli("--config", corrupt, "table", "export", "--help")
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("Usage: pypoe table export")
@@ -194,7 +198,7 @@ def test_settings_reset_hint_only_changes_the_selected_profile(
 ) -> None:
     assert exporter_cli("config", "set", "language", "French").returncode == 0
     profile = tmp_path / "L'équipe #2.conf"
-    _ = profile.write_text("[Config]\nlanguage = Francais\n", encoding="utf-8")
+    write_text(profile, "[Config]\nlanguage = Francais\n", encoding="utf-8")
     shown = exporter_cli("--config", profile.name, "config", "show")
     assert shown.returncode == 0
     assert "Reset with " in shown.stdout
@@ -216,14 +220,14 @@ def test_dat_discovery_and_explicit_source_overrides(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     cfg = tmp_path / "stale.conf"
-    _ = cfg.write_text(
-        f"[Config]\npoe2_data_dir = {tmp_path / 'absent-profile-data'}\n", encoding="utf-8"
+    write_text(
+        cfg, f"[Config]\npoe2_data_dir = {tmp_path / 'absent-profile-data'}\n", encoding="utf-8"
     )
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "absent-environment-data"))
     root = tmp_path / "game data"
     file = root / "Data" / "Balance" / "ItemClasses.datc64"
     file.parent.mkdir(parents=True)
-    _ = file.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    write_bytes(file, bytes(4) + DAT_FILE_MAGIC_NUMBER)
     result = exporter_cli("--config", cfg, "table", "find", "itemclasses.dat")
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines().count("ItemClasses.dat") == 1
@@ -260,7 +264,7 @@ def test_dat_discovery_and_explicit_source_overrides(
 
 def test_fetch_check_is_config_free_and_offline(exporter_cli: ExporterCli, tmp_path: Path) -> None:
     config = tmp_path / "broken.conf"
-    _ = config.write_text("invalid config file", encoding="utf-8")
+    write_text(config, "invalid config file", encoding="utf-8")
     cache = tmp_path / "custom cache"
     result = exporter_cli(
         "--config", config, "build", "verify", "--patch", "0.5.5.10", "--cache-dir", cache
@@ -295,7 +299,7 @@ def test_wiki_export_requires_the_exact_pinned_build(
         monkeypatch.setenv("PYPOE2_DATA_DIR", str(root))
     else:
         config = tmp_path / "profile.conf"
-        _ = config.write_text(f"[Config]\npoe2_data_dir = {root}\n", encoding="utf-8")
+        write_text(config, f"[Config]\npoe2_data_dir = {root}\n", encoding="utf-8")
         args = ["--config", config]
     (root / "Data" / "Balance").mkdir(parents=True)
 
@@ -448,7 +452,7 @@ def test_unknown_class_cannot_broaden_or_truncate_export(
     valid: str,
 ) -> None:
     target = tmp_path / "items.wiki"
-    _ = target.write_bytes(b"reviewed draft")
+    write_bytes(target, b"reviewed draft")
     for args in [(), (flag, valid)]:
         result = exporter_cli(*fragment_export, *args, flag, "MissingClass", "-o", target)
         assert result.returncode == 1
@@ -464,7 +468,7 @@ def test_quick_table_prints_json_without_progress(
     root = tmp_path / "game"
     table = root / "Data" / "Balance" / "ItemClasses.datc64"
     table.parent.mkdir(parents=True)
-    _ = table.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    write_bytes(table, bytes(4) + DAT_FILE_MAGIC_NUMBER)
     result = exporter_cli("table", "export", "ItemClasses", "--data-dir", root)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)[0]["filename"] == "ItemClasses.dat"
@@ -574,7 +578,7 @@ def test_lua_export_keeps_the_lookup_separate_from_the_data(
     table("MinimapIcons", "Q18xQ8x", ("Gate", "Town Gate"), ("Chest", "Treasure"))
     args = ("module", "export", "minimap", "--data-dir", root)
     prior = tmp_path / "minimap.lua"
-    _ = prior.write_bytes(b"-- reviewed module")
+    write_bytes(prior, b"-- reviewed module")
     for destination in (("-o", prior), ()):
         result = exporter_cli(*args, *destination)
         assert result.returncode == 1
@@ -667,14 +671,14 @@ def test_find_and_export_snapshot_names_without_config(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     bad_config = tmp_path / "bad.conf"
-    _ = bad_config.write_text("[Config", encoding="utf-8")
+    write_text(bad_config, "[Config", encoding="utf-8")
     result = exporter_cli("unique", "find", "WiDoWh", "--config", bad_config)
     assert result.returncode == 0
     assert not result.stderr
     assert "Widowhail" in result.stdout.splitlines()
 
     target = tmp_path / "old.wiki"
-    _ = target.write_text("unchanged", encoding="utf-8")
+    write_text(target, "unchanged", encoding="utf-8")
     typo = exporter_cli("unique", "export", "Andvarius", "widwhail", "-o", target, "--quiet")
     assert typo.returncode == 1
     assert not typo.stdout
@@ -703,7 +707,8 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(
     exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     snapshot = tmp_path / "snapshot.json"
-    _ = snapshot.write_text(
+    write_text(
+        snapshot,
         json.dumps(
             {"uniques": [{"name": "Custom Bow", "base_item": "Crude Bow", "class_id": "Bow"}]}
         ),
@@ -720,7 +725,7 @@ def test_custom_snapshot_uses_the_same_names_for_search_and_export(
     assert not unquoted.stdout
     assert exporter_cli("unique", "find", "Custom", "b", *options).returncode == 2
     assert exporter_cli("unique", "find", "Custom b", *options).stdout == result.stdout
-    _ = snapshot.write_text("[]", encoding="utf-8")
+    write_text(snapshot, "[]", encoding="utf-8")
     invalid = exporter_cli("unique", "find", *options)
     assert invalid.returncode == 1
     assert not invalid.stdout
@@ -740,7 +745,7 @@ def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
     first = destination / f"unique_First.{suffix}"
     if conflict != "none":
         destination.mkdir()
-        _ = first.write_text("manual edits")
+        write_text(first, "manual edits")
     # Apply filename sanitization and the Lua extension before checking the destination.
     last = destination / f"unique_Last_One.{suffix}"
     snapshot = last if conflict == "snapshot" else tmp_path / "input.json"
@@ -751,7 +756,7 @@ def test_split_export_checks_all_final_paths_before_replacing_any_drafts(
         for name in ("First", "Last:One")
     ]
     original = json.dumps({"uniques": rows}).encode()
-    _ = snapshot.write_bytes(original)
+    write_bytes(snapshot, original)
 
     result = exporter_cli(
         "unique",
@@ -835,7 +840,7 @@ def test_output_paths_checked_before_loading_or_fetching_data(
     reason: str,
 ) -> None:
     existing = tmp_path / "existing"
-    _ = existing.write_text("unchanged", encoding="utf-8")
+    write_text(existing, "unchanged", encoding="utf-8")
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "absent-client"))
 
     result = exporter_cli(*args, target)
@@ -852,7 +857,7 @@ def test_schema_stdout_and_nested_file_match_and_protect_source(
 ) -> None:
     source = tmp_path / "schema.json"
     original = '{"tables":[]}'
-    _ = source.write_text(original, encoding="utf-8")
+    write_text(source, original, encoding="utf-8")
     args = ["schema", "generate", source, "-o"]
     piped = exporter_cli(*args, "-")
     assert piped.returncode == 0, piped.stderr
@@ -877,7 +882,7 @@ def test_table_discovery_and_export_use_the_same_build(
     root = tmp_path / DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value
     table = root / "Data/Balance/IndexableMonsterMods.datc64"
     table.parent.mkdir(parents=True)
-    _ = table.write_bytes(struct.pack("<6i", 1, 5, 8, 2, 12, 15) + DAT_FILE_MAGIC_NUMBER)
+    write_bytes(table, struct.pack("<6i", 1, 5, 8, 2, 12, 15) + DAT_FILE_MAGIC_NUMBER)
     name = "IndexableMonsterMods"
     found = exporter_cli("table", "find", name)
     assert found.returncode == 0
@@ -905,21 +910,21 @@ def test_table_export_checks_a_renamed_cache_manifest_before_writing(
     root = tmp_path / "local-client"
     table = root / "Data/Balance/GrantedEffects.datc64"
     table.parent.mkdir(parents=True)
-    _ = table.write_bytes(bytes(4) + DAT_FILE_MAGIC_NUMBER)
+    write_bytes(table, bytes(4) + DAT_FILE_MAGIC_NUMBER)
     manifest = root / "manifest.json"
-    _ = manifest.write_text(json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}}))
+    write_text(manifest, json.dumps({"patch": "0.5.5.10", "files": {}, "tables": {}}))
 
     args = ("table", "export", "GrantedEffects", "--data-dir", root, "--objects")
     result = exporter_cli(*args)
     assert result.returncode == 0, result.stderr
     assert "Unknown7" not in json.loads(result.stdout)[0]["header"]
     target = tmp_path / "keep.json"
-    _ = target.write_text("previous export")
+    write_text(target, "previous export")
     conflict = exporter_cli(*args, "--patch", "1.0.0.1", "-o", target)
     assert conflict.returncode == 1
     assert "cache contains 0.5.5.10" in conflict.stderr
     assert target.read_text() == "previous export"
-    _ = manifest.write_text("[]")
+    write_text(manifest, "[]")
     invalid = exporter_cli(*args)
     assert invalid.returncode == 1
     assert "Invalid patch manifest" in invalid.stderr

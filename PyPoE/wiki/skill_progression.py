@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import starmap
 
@@ -15,7 +15,7 @@ StatIds = tuple[str, ...]
 StatPairs = tuple[tuple[str, StatNumber], ...]
 
 
-def _list(row: DatRecord, key: str) -> list[object]:
+def _list(row: DatRecord | Mapping[str, object], key: str) -> list[object]:
     value = row[key]
     if isinstance(value, (list, IndexResult)):
         return list(value)
@@ -37,7 +37,7 @@ class StatValues:
     values: dict[str, StatNumber]
 
     @classmethod
-    def from_set(cls, row: DatRecord) -> StatValues:
+    def from_set(cls, row: DatRecord | Mapping[str, object]) -> StatValues:
         # Implicit stats are flags. Repeated flags still contribute exactly one.
         values: dict[str, StatNumber] = {}
         for stat in _list(row, "ImplicitStats"):
@@ -54,7 +54,7 @@ class StatValues:
                 values[key] = values.get(key, 0) + _number(amount)
         return cls(tuple(dict.fromkeys((*tags, *implicit))), values)
 
-    def at_level(self, row: DatRecord) -> StatValues:
+    def at_level(self, row: DatRecord | Mapping[str, object]) -> StatValues:
         values = self.values.copy()
         tags: list[str] = []
         # A FloatStats slot can lack a value. Never shift the adjacent arrays.
@@ -73,8 +73,8 @@ class StatValues:
 @dataclass(frozen=True, slots=True)
 class SkillLevel:
     number: int
-    effect: DatRecord | None
-    stats: DatRecord
+    effect: DatRecord | Mapping[str, object] | None
+    stats: DatRecord | Mapping[str, object]
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,7 +131,7 @@ def _translate(
 
 def skill_progression(
     levels: Sequence[SkillLevel],
-    stat_set: DatRecord,
+    stat_set: DatRecord | Mapping[str, object],
     tf: TranslationFile,
     language: str,
     *,
@@ -139,7 +139,7 @@ def skill_progression(
     stat_fields: tuple[str, ...],
     first: int,
     last: int,
-    warn_missing_range: Callable[[str], object],
+    warn_missing_range: Callable[[str], None],
     missing: type[Warning] = UserWarning,
     untranslated: set[str] | None = None,
 ) -> SkillProgression:
@@ -147,7 +147,9 @@ def skill_progression(
 
     A translation can consume several stats. Its identity is the ordered tuple
     of contributing IDs. Changing presence counts as a change in value.
-    """
+
+    Returns:
+        The computed value."""
     base = StatValues.from_set(stat_set)
     rows: list[dict[StatIds, _Translation]] = []
     fields: list[dict[str, object]] = []
@@ -205,7 +207,7 @@ def skill_progression(
 
         low, high = rows[first].get(ids), rows[last].get(ids)
         if low is None and high is None:
-            _ = warn_missing_range("__".join(ids))
+            warn_missing_range("__".join(ids))
             continue
         zero = (0,) * len(ids)
         ranges: list[StatInput] = list(

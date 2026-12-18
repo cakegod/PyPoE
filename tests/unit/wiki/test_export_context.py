@@ -55,8 +55,14 @@ def test_each_operation_owns_its_build_and_language(tmp_path: Path) -> None:
 def test_exporter_rejects_other_game_before_opening_files(game: int) -> None:
     command = RESOURCES["area"].command(game, "by_rowid")
     with pytest.raises(ValueError, match=f"PoE {game}"):
-        _ = command.open(
-            ".", BuilderOptions(game=game), DataContext(".", Language("English"), game=3 - game)
+        pytest.fail(
+            str(
+                command.open(
+                    ".",
+                    BuilderOptions(game=game),
+                    DataContext(".", Language("English"), game=3 - game),
+                )
+            )
         )
 
 
@@ -107,18 +113,18 @@ def test_poe1_wiki_jobs_select_only_the_requested_builders() -> None:
 
 def test_independent_defence_bounds_need_evidence_for_both_sides() -> None:
     armour = {"armour_min": "3", "armour_max": "9"}
-    _ = item_update({}, armour, game=1)
+    assert item_update({}, armour, game=1) is not None
     with pytest.raises(ValueError, match="armour range"):
-        _ = item_update({}, armour, game=2)
+        pytest.fail(str(item_update({}, armour, game=2)))
     partial = {"armour_max": "11"}
     with pytest.raises(ValueError, match="No client evidence"):
-        _ = item_update(armour, partial, game=1)
+        pytest.fail(str(item_update(armour, partial, game=1)))
     assert item_update(armour, partial, frozenset({"armour_min"}), game=1) == {
         "armour_min": 0,
         "armour_max": 11,
     }
     with pytest.raises(ValueError, match="conflicting"):
-        _ = item_update({}, armour, frozenset({"armour_min"}), game=1)
+        pytest.fail(str(item_update({}, armour, frozenset({"armour_min"}), game=1)))
 
 
 def test_two_candidate_titles_share_frozen_content_and_a_stable_variant() -> None:
@@ -127,7 +133,7 @@ def test_two_candidate_titles_share_frozen_content_and_a_stable_variant() -> Non
     pages = ExporterResult()
     for skill in ("Fire1", "Fire2"):
         original["skill_id"] = skill
-        _ = Record(
+        Record(
             "gem",
             base,
             original,
@@ -150,7 +156,7 @@ def test_two_candidate_titles_share_frozen_content_and_a_stable_variant() -> Non
 )
 def test_ambiguous_item_identity_cannot_become_a_draft(fields: dict[str, object]) -> None:
     pages = ExporterResult()
-    _ = Record("item", "A", fields, title="Fire").emit(pages, POE1, BuilderOptions(game=1))
+    Record("item", "A", fields, title="Fire").emit(pages, POE1, BuilderOptions(game=1))
     assert not pages
     assert pages.failures == [("Fire", "ValueError: Item fields do not identify 'A'")]
 
@@ -171,14 +177,14 @@ def test_ambiguous_item_identity_cannot_become_a_draft(fields: dict[str, object]
 )
 def test_malformed_identity_cannot_be_coerced_or_truncated(change: dict[str, object]) -> None:
     with pytest.raises(ValueError, match=r"identity|skill_id"):
-        _ = ItemKey.from_fields({"metadata_id": "Metadata/A", **change})
+        pytest.fail(str(ItemKey.from_fields({"metadata_id": "Metadata/A", **change})))
 
 
 def test_exported_variant_requires_a_skill_even_if_an_artwork_lookup_does_not() -> None:
     fields = {"metadata_id": "Metadata/A", "gem_effect_id": "Variant"}
     assert ItemKey.from_fields(fields).variant == "Variant"
     with pytest.raises(ValueError, match="skill_id"):
-        _ = ItemKey.from_export(fields, "Metadata/A")
+        pytest.fail(str(ItemKey.from_export(fields, "Metadata/A")))
 
 
 def test_item_keys_preserve_the_storage_column_and_distinguish_legacy_from_current_ids() -> None:
@@ -251,7 +257,7 @@ def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(
     pages = ExporterResult()
     fields: dict[str, object] = {"metadata_id": "Metadata/Fixture", "class_id": "Helmet", **bad}
     record = Record("item", "Metadata/Fixture", fields, title="Helm")
-    _ = record.emit(pages, POE1, BuilderOptions(game=1))
+    record.emit(pages, POE1, BuilderOptions(game=1))
     [draft] = pages
     assert cause in draft.hold
     assert not record.issues
@@ -262,4 +268,4 @@ def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(
 )
 def test_malformed_marked_identity_never_selects_an_entire_item_family(bad: str) -> None:
     with pytest.raises(ValueError, match="reviewed item identity"):
-        _ = ItemKey.target_metadata(bad)
+        pytest.fail(str(ItemKey.target_metadata(bad)))

@@ -114,7 +114,7 @@ def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
     raw = make_bundle(blocks)
     if local:
         path = tmp_path / "archive"
-        path.write_bytes(b"prefix" + raw + b"suffix")
+        assert path.write_bytes(b"prefix" + raw + b"suffix") is not None
         bundle._open_local(LocalSpan(str(path), 6, len(raw)))
     else:
         bundle.read(raw)
@@ -136,9 +136,9 @@ def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
     assert bundle.decompress(1, 2) == blocks[1].upper()
     for start, end in [(-1, 1), (2, 1), (0, 4)]:
         with pytest.raises(ValueError, match="range"):
-            bundle.decompress(start, end)
+            assert bundle.decompress(start, end) is not None
     with pytest.raises(ValueError, match="span"):
-        _ = BundleSpan(-1, 1)
+        assert BundleSpan(-1, 1) is not None
 
 
 def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -174,7 +174,7 @@ def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch
     assert bundle.extract(BundleSpan(520, 0)) == b""
     assert decoded == chunks[1:]
     with pytest.raises(ValueError, match="past the unpacked bundle"):
-        bundle.extract(BundleSpan(519, 2))
+        assert bundle.extract(BundleSpan(519, 2)) is not None
     assert bundle.decompress() == b"".join(chunks)
     assert decoded == [chunks[1], chunks[2], chunks[0]]
 
@@ -210,7 +210,7 @@ def test_local_index_defers_paths_and_handles_split_records(
     raw = make_raw_index([(i, i, 1) for i in range(25)], paths)
     chunks = [raw[i : i + 256] for i in range(0, len(raw), 256)]
     path = tmp_path / "index.bin"
-    path.write_bytes(make_bundle(chunks))
+    assert path.write_bytes(make_bundle(chunks)) is not None
     decoded = []
 
     def decode(chunk: bytes, size: int) -> bytes:
@@ -231,7 +231,7 @@ def test_local_index_defers_paths_and_handles_split_records(
 
 def test_malformed_path_terminates() -> None:
     with pytest.raises(ValueError, match="Unterminated path"):
-        Index._make_paths(struct.pack("<I", 1) + b"bad")
+        assert Index._make_paths(struct.pack("<I", 1) + b"bad") is not None
 
 
 def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
@@ -253,7 +253,7 @@ def test_local_bundle_retains_only_requested_chunks(
 ) -> None:
     chunks = [b"a" * 256, b"b" * 256, b"c" * 10]
     path = tmp_path / "local.bundle.bin"
-    path.write_bytes(make_bundle(chunks))
+    assert path.write_bytes(make_bundle(chunks)) is not None
     monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _identity_decompress)
     bundle = Bundle()
     bundle._open_local(str(path))
@@ -261,7 +261,7 @@ def test_local_bundle_retains_only_requested_chunks(
     assert bundle.extract(BundleSpan(510, 5)) == b"bbccc"
     assert bundle.data == {1: chunks[1], 2: chunks[2]}
     assert bundle.decompress() == b"".join(chunks)
-    path.write_bytes(make_bundle(chunks)[:-1])
+    assert path.write_bytes(make_bundle(chunks)[:-1]) is not None
     with pytest.raises(struct.error):
         Bundle()._open_local(str(path))
 
@@ -270,23 +270,23 @@ def test_bundle_verification_decodes_every_chunk_without_caching(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "cache.bundle.bin"
-    path.write_bytes(make_bundle([b"a" * 256, b"b" * 17]))
+    assert path.write_bytes(make_bundle([b"a" * 256, b"b" * 17])) is not None
     bundle = Bundle()
     monkeypatch.setattr(bundle, "_unpack", _identity_unpack)
     assert bundle.verify_file(str(path)) == 273
     assert not bundle.data
     monkeypatch.setattr(bundle, "_unpack", _truncating_unpack)
     with pytest.raises(ValueError, match="Expected 273 decoded bytes"):
-        bundle.verify_file(str(path))
-    path.write_bytes(path.read_bytes()[:-1])
+        assert bundle.verify_file(str(path)) is not None
+    assert path.write_bytes(path.read_bytes()[:-1]) is not None
     with pytest.raises(struct.error, match="Truncated bundle chunk data"):
-        bundle.verify_file(str(path))
+        assert bundle.verify_file(str(path)) is not None
 
 
 def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path: Path) -> None:
     chunk = make_bundle([b"abc"])
     path = tmp_path / "container"
-    path.write_bytes(b"prefix" + chunk + b"following")
+    assert path.write_bytes(b"prefix" + chunk + b"following") is not None
     for length in (59, 62, len(chunk) - 1):
         with pytest.raises(struct.error, match="Truncated bundle"):
             Bundle()._open_local(LocalSpan(str(path), 6, length))

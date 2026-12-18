@@ -24,6 +24,7 @@ import msgspec
 from textual.pilot import Pilot
 from textual_image.widget import Image
 
+from PyPoE.cli.arguments import register_argument
 from PyPoE.cli.gem_cache import fingerprint as gem_cache_fingerprint
 from PyPoE.support.names import search_ranks
 from PyPoE.tui import preview_cache
@@ -109,8 +110,8 @@ class Recorder:
                     raise RuntimeError(str(view.status.content))
                 await asyncio.sleep(0.001)
             refreshed = asyncio.Event()
-            _ = view.call_after_refresh(refreshed.set)
-            _ = await refreshed.wait()
+            assert view.call_after_refresh(refreshed.set) is not None
+            assert await refreshed.wait()
         self.elapsed(label, start)
 
     async def select(self, view: Browser, index: int, label: str) -> None:
@@ -281,8 +282,8 @@ async def sample(options: SampleOptions) -> defaultdict[str, list[float]]:
             await _measure_queries(view, recorder, session.aliases)
             if options.kind in {"item", "gem"}:
                 await _measure_metadata(pilot, view, recorder, options.kind)
-            _ = watcher.cancel()
-            _ = await asyncio.gather(watcher, return_exceptions=True)
+            assert watcher.cancel() is not None
+            assert await asyncio.gather(watcher, return_exceptions=True) is not None
     recorder.data.update({k: [v] for k, v in recorder.counts.items()})
     return recorder.data
 
@@ -330,16 +331,19 @@ def _parse_options(args: argparse.Namespace) -> SampleOptions:
 
 async def _main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("root")
-    _ = parser.add_argument("build")
-    _ = parser.add_argument(
-        "--kind", choices=("all", "gem", "item", "table", "unique"), default="all"
+    assert parser.add_argument("root") is not None
+    assert parser.add_argument("build") is not None
+    assert (
+        parser.add_argument(
+            "--kind", choices=("all", "gem", "item", "table", "unique"), default="all"
+        )
+        is not None
     )
-    _ = parser.add_argument("--published", action="store_true")
-    _ = parser.add_argument("--profile", type=Path)
-    _ = parser.add_argument("--runs", type=int, default=1)
-    _ = parser.add_argument("--warm", type=int, default=2)
-    _ = parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
+    register_argument(parser, "--published", action="store_true")
+    register_argument(parser, "--profile", type=Path)
+    assert parser.add_argument("--runs", type=int, default=1) is not None
+    assert parser.add_argument("--warm", type=int, default=2) is not None
+    assert parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS) is not None
     args = parser.parse_args()
     options = _parse_options(args)
     raw_args = tuple(sys.argv[1:])
@@ -347,7 +351,7 @@ async def _main() -> None:
         print(json.dumps(await sample(options)))
         return
     if options.profile:
-        _ = options.profile.mkdir(parents=True, exist_ok=True)
+        options.profile.mkdir(parents=True, exist_ok=True)
     runs = getattr(args, "runs", 1)
     if not isinstance(runs, int) or isinstance(runs, bool):
         msg = "Invalid runs option"

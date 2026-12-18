@@ -140,7 +140,8 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
         if index is None:
             msg = "The client index is unavailable"
             raise FileNotFoundError(msg)
-        _ = index.get_file_record(path)
+        record = index.get_file_record(path)
+        del record
         return decode_dds(context.file_system.dds(path)).convert("RGBA")
 
     if art.role == "atlas-nodes":

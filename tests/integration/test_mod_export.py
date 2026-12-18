@@ -6,6 +6,7 @@ import pytest
 
 from PyPoE.game.formats.dat import CastResult, Table
 from PyPoE.wiki.poe2.article import ArticleTemplate
+from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, TableValue
 
@@ -15,8 +16,10 @@ def tablet_patch(poe2_tables: PoeTables) -> Path:
     root, table = poe2_tables
     descriptions = root / "Data" / "StatDescriptions"
     descriptions.mkdir()
-    _ = (descriptions / "tablet_stat_descriptions.csd").write_text(
-        'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n', encoding="utf-16"
+    write_text(
+        descriptions / "tablet_stat_descriptions.csd",
+        'description\n 1 tablet_count\n 1\n # "Tablets {0}"\n',
+        encoding="utf-16",
     )
     table("Stats", "Q98x", ("tablet_count",))
     table("KeywordPopups", "72x")
@@ -66,7 +69,7 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     if missing_table:
         (tablet_patch / "Data" / "Balance" / "Stats.datc64").unlink()
     output = tmp_path / "tablets.wiki"
-    _ = output.write_text("complete draft", encoding="utf-8")
+    write_text(output, "complete draft", encoding="utf-8")
     result = exporter_cli(
         "mod", "export", "--domain", "tablet", "--patch", tablet_patch.name, "--quiet", "-o", output
     )
@@ -85,18 +88,18 @@ def test_misencoded_include_is_not_a_missing_stat_description(
     source = folder / "tablet_stat_descriptions.csd"
     child = folder / "extra.csd"
     text = source.read_text(encoding="utf-16")
-    _ = source.write_text('include "Data/StatDescriptions/extra.csd"\n', encoding="utf-16")
+    write_text(source, 'include "Data/StatDescriptions/extra.csd"\n', encoding="utf-16")
     output = tmp_path / "draft.wiki"
     patch = tablet_patch.name
     args = ("mod", "export", "--id", "Sparse", "--patch", patch, "--quiet", "-o", output)
 
-    _ = child.write_bytes(text.encode("utf-16-le"))  # Valid without a byte-order mark.
+    write_bytes(child, text.encode("utf-16-le"))  # Valid without a byte-order mark.
     assert exporter_cli(*args).returncode == 0
     draft = output.read_bytes()
     assert b"Tablets (4-8)" in draft
 
     # An even-length UTF-8 file can decode as UTF-16 without a codec error.
-    _ = child.write_bytes(text.encode("utf-8"))
+    write_bytes(child, text.encode("utf-8"))
     failed = exporter_cli(*args)
     assert failed.returncode == 1
     assert not failed.stdout
@@ -104,7 +107,7 @@ def test_misencoded_include_is_not_a_missing_stat_description(
     assert "UTF-16" in failed.stderr
     assert output.read_bytes() == draft
 
-    _ = child.write_text("no_description tablet_count\n", encoding="utf-16")
+    write_text(child, "no_description tablet_count\n", encoding="utf-16")
     replacement = tmp_path / "next.wiki"
     assert exporter_cli(*args[:-1], replacement).returncode == 0
     assert output.read_bytes() == draft
@@ -136,7 +139,8 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
     file = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
 
     def render(english: str, french: str) -> dict[str, str]:
-        _ = file.write_text(
+        write_text(
+            file,
             f'description\n 1 tablet_count\n 1\n # {english}\nlang "French"\n 1\n # {french}\n',
             encoding="utf-16",
         )
@@ -161,7 +165,8 @@ def test_mod_row_export_only_reads_selected_ids(
     table("Stats", "Q98x", ("tablet_count",), ("other",))
     table("ReminderText", "QQQ", ("TestReminder", "Details", ""))
     description = tablet_patch / "Data" / "StatDescriptions" / "tablet_stat_descriptions.csd"
-    _ = description.write_text(
+    write_text(
+        description,
         'description\n 1 tablet_count\n 1\n # "Tablets {0}" reminderstring TestReminder\n',
         encoding="utf-16",
     )

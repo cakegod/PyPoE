@@ -47,13 +47,13 @@ class PreviewCache:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         payload = msgspec.json.encode(data)
         with closing(sqlite3.connect(self.path)) as db, db:
-            _ = db.execute("""CREATE TABLE IF NOT EXISTS preview_indexes (
+            db.execute("""CREATE TABLE IF NOT EXISTS preview_indexes (
                 ns INTEGER PRIMARY KEY, owner TEXT, timestamp TEXT, digest TEXT, data BLOB
-            )""")
-            _ = db.execute(
+            )""").close()
+            db.execute(
                 "INSERT OR REPLACE INTO preview_indexes VALUES(?,?,?,?,?)",
                 (ns, self.owner, timestamp, sha256(payload).hexdigest(), payload),
-            )
+            ).close()
 
     def load(
         self, api: _RequestAPI, ns: int

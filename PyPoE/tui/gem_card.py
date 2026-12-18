@@ -13,7 +13,7 @@ from typing import TypeGuard
 import msgspec
 
 from PyPoE.tui import preview_cache, wiki_card
-from PyPoE.tui.infobox import _gem_properties, _text
+from PyPoE.tui.infobox import gem_properties, text_value
 from PyPoE.tui.runner import REPORT_LIMIT
 
 _CDN = "https://cdn.poe2db.tw/image/"
@@ -67,16 +67,15 @@ def icon_path(fields: dict[str, str], report: bytes) -> str:
 
 def art_paths(fields: dict[str, str], icon: str) -> tuple[list[str], list[str]]:
     icons: list[str] = []
-    covers: list[str] = []
-    if isinstance(icon, str) and re.fullmatch(
-        r"Art/2DArt/SkillIcons/(?:[A-Za-z0-9_ -]+/)*[A-Za-z0-9_ -]+\.dds", icon
-    ):
+    if re.fullmatch(r"Art/2DArt/SkillIcons/(?:[A-Za-z0-9_ -]+/)*[A-Za-z0-9_ -]+\.dds", icon):
         parent, name = icon[:-4].rsplit("/", 1)
         icons = [f"{parent}/4k/{name}.webp".lower(), f"{parent}/{name}.webp"]
     stem = fields["metadata_id"].rsplit("/", 1)[-1].removeprefix("Unique").removeprefix("SkillGem")
-    for key in dict.fromkeys((stem, fields.get("skill_id", "").removesuffix("Player"))):
-        if re.fullmatch(r"[a-zA-Z0-9_]+", key):
-            covers.append(f"{_HOVER}GemHoverImage/GemHoverImage{key}.webp")
+    covers: list[str] = [
+        f"{_HOVER}GemHoverImage/GemHoverImage{key}.webp"
+        for key in dict.fromkeys((stem, fields.get("skill_id", "").removesuffix("Player")))
+        if re.fullmatch(r"[a-zA-Z0-9_]+", key)
+    ]
     return icons, covers
 
 
@@ -84,7 +83,7 @@ def art_paths(fields: dict[str, str], icon: str) -> tuple[list[str], list[str]]:
 def _data(url: str, mime: str) -> str:
     raw = preview_cache.get(url)
     if raw is None:
-        raw = wiki_card._get(url)
+        raw = wiki_card.get_bytes(url)
         preview_cache.put(url, raw)
     if mime == "image/webp" and raw[8:12] != b"WEBP":
         msg = "Not WebP"
@@ -121,7 +120,7 @@ def _stats(value: str, css: str = "") -> str:
             continue
         label, sep, amount = line.partition(": ")
         if sep:
-            label = _text(label)
+            label = text_value(label)
         if sep and label in {
             "Attack Damage",
             "Attack Speed",
@@ -137,7 +136,7 @@ def _stats(value: str, css: str = "") -> str:
             "Projectile Speed",
         }:
             rows.append(
-                f'<div class="attack">{label}: <span class="value">{escape(_text(amount))}</span></div>'
+                f'<div class="attack">{label}: <span class="value">{escape(text_value(amount))}</span></div>'
             )
             continue
         text = re.sub(
@@ -151,7 +150,7 @@ def _stats(value: str, css: str = "") -> str:
 
 def _description(value: str) -> str:
     return "".join(
-        f"<u>{escape(_text(s))}</u>" if s.startswith("[[") else escape(s, quote=False)
+        f"<u>{escape(text_value(s))}</u>" if s.startswith("[[") else escape(s, quote=False)
         for s in re.split(r"(\[\[.*?\]\])", value)
     )
 
@@ -160,7 +159,7 @@ def document(
     fields: dict[str, str], *, icon: str, cover: str, frame: str, fonts: str, separator: str = ""
 ) -> str:
     """Only embed escaped game text and locally encoded image and font bytes."""
-    tags = [_text(tag.strip()) for tag in fields.get("gem_tags", "").split(",") if tag.strip()]
+    tags = [text_value(tag.strip()) for tag in fields.get("gem_tags", "").split(",") if tag.strip()]
     divider = f'<div class="divider"><img src="{separator}" alt=""></div>' if separator else ""
     parts = [
         '<!doctype html><meta charset="utf-8">',
@@ -174,13 +173,12 @@ def document(
     parts.append("<header>")
     if icon:
         parts.append(f'<img class="icon" src="{icon}">')
-    parts.append(f"{escape(fields['name'])}</header>")
-    parts.append('<div class="properties">')
+    parts.extend((f"{escape(fields['name'])}</header>", '<div class="properties">'))
     if tags:
         links = ", ".join(f"<u>{escape(tag)}</u>" for tag in tags)
         parts.append(f'<div class="tags">{links}</div>')
     has_properties = bool(tags)
-    for label, value in _gem_properties(fields):
+    for label, value in gem_properties(fields):
         css = "requires" if label.startswith("Requires") else ""
         if css and has_properties:
             parts.append(divider)
@@ -204,16 +202,19 @@ def document(
     for index, key in enumerate(sections or ["stat"]):
         parts.append("<section>")
         if name := fields.get(key + "_name"):
-            parts.append(f'<div class="tab"><span>{escape(_text(name))}</span></div>')
+            parts.append(f'<div class="tab"><span>{escape(text_value(name))}</span></div>')
         parts.append('<div class="stats">' + _stats(fields.get(key + "_text", "")) + "</div>")
         if index == 0 and (quality := fields.get("quality_type1_stat_text")):
-            parts.append(divider)
-            parts.append('<div class="quality-title">Additional Effects From Quality:</div>')
-            parts.append(_stats(quality, "bonus"))
+            parts.extend(
+                (
+                    divider,
+                    '<div class="quality-title">Additional Effects From Quality:</div>',
+                    _stats(quality, "bonus"),
+                )
+            )
         parts.append("</section>")
     if help_text := fields.get("help_text"):
-        parts.append(divider)
-        parts.append(f"<footer>{escape(_text(help_text))}</footer>")
+        parts.extend((divider, f"<footer>{escape(text_value(help_text))}</footer>"))
     return "".join(parts) + "</main>"
 
 

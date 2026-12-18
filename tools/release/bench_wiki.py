@@ -55,9 +55,15 @@ def main(argv: list[str] | None = None) -> int:
         epilog="Other options go to pypoe batch export. Use --patch BUILD or --data-dir DIR.",
         allow_abbrev=False,
     )
-    _ = parser.add_argument("--runs", type=int, default=3, help="Number of exports (default: 3)")
-    _ = parser.add_argument(
-        "--expect-sha256", metavar="HASH", help="Compare against a previous export"
+    assert (
+        parser.add_argument("--runs", type=int, default=3, help="Number of exports (default: 3)")
+        is not None
+    )
+    assert (
+        parser.add_argument(
+            "--expect-sha256", metavar="HASH", help="Compare against a previous export"
+        )
+        is not None
     )
     options = _Options()
     _, args = parser.parse_known_args(argv, namespace=options)

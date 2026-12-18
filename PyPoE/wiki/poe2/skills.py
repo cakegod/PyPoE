@@ -416,7 +416,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         # From GrantedEffects.dat64
         infobox["skill_id"] = game_id(gra_eff)
 
-        if gem_item and (speed := self._projectile_speed(gra_eff)):
+        if gem_item and (speed := self.projectile_speed(gra_eff)):
             infobox["projectile_speed"] = speed
 
         is_support = bool_field(gra_eff, "IsSupport")
@@ -586,7 +586,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
 
             self._write_block(infobox, block, prefix, support=is_support)
 
-    def _projectile_speed(self, effect: Row) -> str | None:
+    def projectile_speed(self, effect: Row) -> str | None:
         projectile = _PROJECTILE_IDS.get(game_id(effect))
         if projectile:
             try:
@@ -621,7 +621,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             copied=bool(copied),
             parent_skill=parent_skill,
         )
-        if self.lang == "English" and (speed := self._projectile_speed(granted)):
+        if self.lang == "English" and (speed := self.projectile_speed(granted)):
             lead.append(f"Projectile Speed: {speed} metres per second")
         return lead
 
@@ -1094,7 +1094,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                         action_lead.extend(
                             effect_properties(action, lookup_rows(timing, action), rows, strings)
                         )
-                        if self.lang == "English" and (speed := self._projectile_speed(action)):
+                        if self.lang == "English" and (speed := self.projectile_speed(action)):
                             action_lead.append(f"Projectile Speed: {speed} metres per second")
                     action_base: list[dict[str, StatNumber]] = (
                         level_values(parent, [parent_axis.get(key) for key in keys])
@@ -1141,7 +1141,11 @@ class SkillParser(SkillBuilder, SkillParserShared):
         "ItemExperiencePerLevel.dat": ("ItemExperienceType",),
     }
 
-    standalone_only: bool = True
+    standalone_only: ClassVar[bool] = True
+
+    @classmethod
+    def relation_columns(cls) -> RelationColumns | None:
+        return cls._RELATION_COLUMNS
 
     @override
     def _project_skill(

@@ -10,7 +10,6 @@ import sys
 import threading
 import time
 import traceback
-from collections.abc import Generator, Iterable, Sequence, Set
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, replace
@@ -21,10 +20,9 @@ try:
 except ImportError:  # Windows
     resource = None
 
+from typing import TYPE_CHECKING
+
 from PyPoE.export import context as export_context
-from PyPoE.export.draft import Draft
-from PyPoE.export.jobs import BatchJob
-from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support import diagnostics
 from PyPoE.support.atomic import atomic_output
@@ -34,10 +32,24 @@ from PyPoE.wiki.page_stream import PageDigest, encode_page
 from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.sites import SITES, Site
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterable, Sequence, Set
+
+    from PyPoE.export.draft import Draft
+    from PyPoE.export.jobs import BatchJob
+    from PyPoE.game.source.builds import PatchVersion
+
 __all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
 
 
 _capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
+
+
+def _schedule_exit(stack: ExitStack, callback: Callable[[], object]) -> None:
+    scheduled = stack.callback(callback)
+    if not callable(scheduled):
+        msg = "ExitStack did not return the registered callback"
+        raise TypeError(msg)
 
 
 @contextmanager
@@ -64,14 +76,22 @@ class PageFiles:
         frame = encode_page(title or "", body)
         safe = re.sub(r"[^A-Za-z0-9._ -]+", "_", title or row.title or "").strip(" .")
         name = f"{self.digest.pages + 1:05d}_{(safe or 'page')[:150]}.wiki"
-        (self.directory / name).write_bytes(body)
+        written = (self.directory / name).write_bytes(body)
+        if written != len(body):
+            msg = f"Short write for {name}: {written} of {len(body)} bytes"
+            raise OSError(msg)
         entry = {"title": title, "file": name, "text_bytes": len(body)}
         if title is None:
             entry["draft_name"] = row.title
         if row.hold:
             entry["review"] = row.hold
-        self.manifest.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        self.stream.write(frame)
+        manifest_line = json.dumps(entry, ensure_ascii=False) + "\n"
+        if self.manifest.write(manifest_line) != len(manifest_line):
+            msg = f"Short write for manifest entry {name}"
+            raise OSError(msg)
+        if self.stream.write(frame) != len(frame):
+            msg = f"Short write for page stream entry {name}"
+            raise OSError(msg)
         self.digest.update(frame)
         report_progress("Writing drafts", self.digest.pages, unit="pages")
 
@@ -130,12 +150,13 @@ class MemorySampler:
             return 0.0
 
     def _run(self) -> None:
-        while not self._stop.is_set():
+        while True:
             rss = self._rss_mb()
             if rss:
                 self.current = rss
                 self.peak = max(self.peak, rss)
-            self._stop.wait(0.05)
+            if self._stop.wait(0.05):
+                break
 
     def reset(self) -> None:
         self.peak = self.current
@@ -161,7 +182,7 @@ class Batch:
             with Path(path).open(encoding="utf-8") as handle:
                 data: object = json.load(handle)
         except (OSError, ValueError) as exc:
-            raise ValueError("could not read --wiki-titles %s: %s" % (path, exc)) from exc
+            raise ValueError(f"could not read --wiki-titles {path}: {exc}") from exc
         if isinstance(data, list):
             return {self._title_key(str(title), site) for title in data}
         if not isinstance(data, dict):
@@ -282,13 +303,13 @@ class Batch:
             files = PageFiles(directory, stack) if directory is not None else None
             sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
             if sampler:
-                stack.callback(sampler.stop)
+                _schedule_exit(stack, sampler.stop)
             if trace:
                 import tracemalloc
 
                 if not tracemalloc.is_tracing():
                     tracemalloc.start()
-                    stack.callback(tracemalloc.stop)
+                    _schedule_exit(stack, tracemalloc.stop)
 
             for index, job in enumerate(self.jobs, 1):
                 if not quiet:
@@ -343,7 +364,9 @@ class Batch:
         # Rows refer back to their tables. Release those cycles once the shared
         # context is no longer needed, before another export can start.
         del data
-        gc.collect()
+        if gc.collect() < 0:
+            msg = "Garbage collection returned a negative count"
+            raise RuntimeError(msg)
         total_time = time.perf_counter() - started
         if resource is not None:
             peak = _peak_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
@@ -370,7 +393,10 @@ class Batch:
         if files:
             # Finalize only after the manifest and stream have closed successfully.
             with atomic_output(files.directory / "report.json") as path:
-                path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+                report_text = json.dumps(report, indent=2) + "\n"
+                if path.write_text(report_text, encoding="utf-8") != len(report_text):
+                    msg = "Short write for report.json"
+                    raise OSError(msg)
             status = "INCOMPLETE" if failed else "WROTE"
             digest = files.digest
             print(
@@ -409,7 +435,7 @@ class Batch:
         print("-" * 79)
         print_row("TOTAL", totals, total_time)
         if peak_mb:
-            print("Peak memory: %.1f MB" % peak_mb)
+            print(f"Peak memory: {peak_mb:.1f} MB")
         else:
             print("Peak memory: not available on this platform")
         for row in results:
@@ -419,7 +445,7 @@ class Batch:
                     f"{row.name}: {counts.local_drafts} local only, {counts.held} held, {counts.skipped} skipped"
                 )
             if row.not_run:
-                print("Not run: %s (%s)" % (row.name, row.not_run))
+                print(f"Not run: {row.name} ({row.not_run})")
         if game == 2 and any(row.name == "items" for row in results):
             print("For PoE 2 gems use pypoe gem export --all --output-dir gems.")
         if not titles_supplied:

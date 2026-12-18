@@ -35,9 +35,9 @@ class AppearanceScreen(Screen[ScreenResult]):
         if changed:
             self._appearance = current
             self.header.refresh_icon()
-            _ = self.status.refresh()
+            self.status = self.status.refresh()
         self.resumed(changed)
 
     def resumed(self, appearance_changed: bool) -> None:
         """Refresh any screen-specific content once after returning from another screen."""
-        _ = appearance_changed
+        del appearance_changed

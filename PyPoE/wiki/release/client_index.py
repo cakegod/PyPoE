@@ -40,7 +40,10 @@ def _files(
 
 
 def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
-    """Any changed bundle or exporter invalidates the entire local projection."""
+    """Any changed bundle or exporter invalidates the entire local projection.
+
+    Returns:
+        The computed value."""
     if not (root / "manifest.json").is_file() or (root / "Content.ggpk").exists():
         return None
     try:
@@ -97,7 +100,8 @@ class GameItems(msgspec.Struct):
 
     def inventory(self, stack: ExitStack) -> Inventory:
         lookup = {d.text: f for d, f in zip(self.drafts, self.fields, strict=True)}
-        _ = stack.callback(prepared_drafts.reset, prepared_drafts.set(lookup))
+        restore = stack.callback(prepared_drafts.reset, prepared_drafts.set(lookup))
+        del restore
         return Inventory(pages={"items": self.drafts}, skipped=self.skipped, audit=self.audit)
 
     def artwork(self, text: str) -> list[Artwork] | None:

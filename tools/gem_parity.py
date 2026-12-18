@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, NotRequired, TypeAlias, TypedDict
 
 import msgspec
 
-from PyPoE.tui.infobox import _gem_properties, _text
+from PyPoE.tui.infobox import gem_properties, text_value
 from PyPoE.wiki.poe2.gems.infobox import HEADERS
 
 if TYPE_CHECKING:
@@ -131,10 +131,10 @@ def _sections(
     for k, v in args.items():
         if re.fullmatch(r"skill_section\d+_text", k):
             if k[:-4] + "name" in args:
-                name = _text(args[k[:-4] + "name"])
+                name = text_value(args[k[:-4] + "name"])
                 labels.append(name)
-            sections[normalize(name)].extend(_text(v).splitlines())
-    quality = _text(args.get("quality_type1_stat_text", "")).splitlines()
+            sections[normalize(name)].extend(text_value(v).splitlines())
+    quality = text_value(args.get("quality_type1_stat_text", "")).splitlines()
     return sections, labels, quality
 
 
@@ -154,7 +154,7 @@ def _pool_for(kind: str, line: str, section: str, context: _Context) -> list[str
     if kind in {"property", "requirements"} and ":" in line:
         return context.properties
     if kind == "secDescrText" and not section:
-        return [_text(context.args.get("gem_description", ""))]
+        return [text_value(context.args.get("gem_description", ""))]
     return list(pool)
 
 
@@ -230,7 +230,7 @@ def _reference_differences(reference: _Reference, context: _Context) -> Iterator
 
 def differences(fields: dict[str, str], reference: _Reference) -> Iterator[_Difference]:
     args = unpack(fields)
-    properties = [f"{k}: {v}" for k, v in _gem_properties(args)]
+    properties = [f"{k}: {v}" for k, v in gem_properties(args)]
     sections, labels, quality = _sections(args)
     context = _Context(args, sections, labels, quality, properties)
     yield from _reference_differences(reference, context)
@@ -273,11 +273,11 @@ def compare(
 
 def _load_options(argv: list[str] | None = None) -> _Options:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("audit", type=Path)
-    _ = parser.add_argument("references", type=Path)
-    _ = parser.add_argument("output", type=Path)
+    assert parser.add_argument("audit", type=Path) is not None
+    assert parser.add_argument("references", type=Path) is not None
+    assert parser.add_argument("output", type=Path) is not None
     options = _Options()
-    _ = parser.parse_args(argv, namespace=options)
+    assert parser.parse_args(argv, namespace=options) is not None
     return options
 
 

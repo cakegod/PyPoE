@@ -14,6 +14,7 @@ from PyPoE.game.constants.poe1 import GEM_STYLES
 from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.poe1.skills import SkillParser
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
+from tests.conftest import write_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -45,8 +46,10 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
     data.quantifiers = {}
     rows = dat_tables(data.specification)
     monkeypatch.setattr(data, "rr", rows)
-    _ = (tmp_path / "Base.it").write_text(
-        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
+    write_text(
+        tmp_path / "Base.it",
+        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n',
+        encoding="utf-16",
     )
     ordinary = "Metadata/Items/Gems/SkillGemPrism"
     vaal = "Metadata/Items/Gems/SkillGemVaalPrism"
@@ -71,27 +74,36 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
             "ItemVisualIdentity": {"DDSFile": ""},
         }
 
-    _ = rows.add(
-        "BaseItemTypes.dat64",
-        item("Prism", ordinary),
-        item("Vaal Prism", vaal),
-        item("Other", "Metadata/Other", "Other"),
+    assert (
+        rows.add(
+            "BaseItemTypes.dat64",
+            item("Prism", ordinary),
+            item("Vaal Prism", vaal),
+            item("Other", "Metadata/Other", "Other"),
+        )
+        is not None
     )
     effects = rows.add(
         "GrantedEffects.dat64", *({"Id": key} for key in ("Prism", "Split", "VaalPrism"))
     )
     primary, split, vaal_skill = effects
-    _ = rows.add(
-        "GrantedEffectsPerLevel.dat64",
-        *(
-            {"GrantedEffect": skill, "Level": level, "PlayerLevelReq": level}
-            for skill in effects
-            for level in [1, 2]
-        ),
+    assert (
+        rows.add(
+            "GrantedEffectsPerLevel.dat64",
+            *(
+                {"GrantedEffect": skill, "Level": level, "PlayerLevelReq": level}
+                for skill in effects
+                for level in [1, 2]
+            ),
+        )
+        is not None
     )
-    _ = rows.add(
-        "ItemExperiencePerLevel.dat64",
-        {"ItemExperienceType": 1, "Experience": 5, "ItemCurrentLevel": 1},
+    assert (
+        rows.add(
+            "ItemExperiencePerLevel.dat64",
+            {"ItemExperienceType": 1, "Experience": 5, "ItemCurrentLevel": 1},
+        )
+        is not None
     )
     base: dict[str, object] = {
         "Name": "",
@@ -119,15 +131,18 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
         "IntelligenceRequirementPercent": 100,
         "ItemExperienceType": 1,
     }
-    _ = rows.add(
-        "SkillGems.dat64",
-        dict(
-            gem,
-            BaseItemTypesKey=0,
-            GemVariants=variants[:2],
-            VaalVariant_BaseItemTypesKey={"Id": vaal},
-        ),
-        dict(gem, BaseItemTypesKey=1, GemVariants=variants[1:][::-1], IsVaalVariant=True),
+    assert (
+        rows.add(
+            "SkillGems.dat64",
+            dict(
+                gem,
+                BaseItemTypesKey=0,
+                GemVariants=variants[:2],
+                VaalVariant_BaseItemTypesKey={"Id": vaal},
+            ),
+            dict(gem, BaseItemTypesKey=1, GemVariants=variants[1:][::-1], IsVaalVariant=True),
+        )
+        is not None
     )
     inventory = build_inventory(data, {"items", "gems"}, tmp_path, "", debug=True)
     assert not inventory.failures
@@ -180,43 +195,51 @@ def test_passive_drafts_match_both_wiki_trees_including_ruthless_and_zero(
     monkeypatch.setattr(data, "rr", rows)
     folder = tmp_path / "Metadata" / "StatDescriptions"
     folder.mkdir(parents=True)
-    _ = (folder / "passive_skill_stat_descriptions.csd").write_text(
-        'description\n 1 cold\n 1\n # "{0} cold"\n', encoding="utf-16"
+    write_text(
+        folder / "passive_skill_stat_descriptions.csd",
+        'description\n 1 cold\n 1\n # "{0} cold"\n',
+        encoding="utf-16",
     )
     cold = [{"Id": "cold"}]
-    _ = rows.add("PassiveSkillTrees.dat64")
-    _ = rows.add(
-        "PassiveSkills.datc64",
-        {
-            "Id": "Main",
-            "Name": "Winter",
-            "Stats": cold,
-            "StatsHardmode": cold,
-            "Stat1Value": 10,
-            "Stat1ValueHardmode": 0,
-            "PassiveSkillGraphId": 1,
-            "HasHardmodeAlternate": True,
-            "SkillPointsGranted": 0,
-            "SkillPointsGrantedHardmode": 0,
-            "Icon_DDSFile": "Art/Snow.dds",
-            "PassiveSkillBuffs": [],
-            "BuffsHardmode": [],
-        },
+    assert rows.add("PassiveSkillTrees.dat64") is not None
+    assert (
+        rows.add(
+            "PassiveSkills.datc64",
+            {
+                "Id": "Main",
+                "Name": "Winter",
+                "Stats": cold,
+                "StatsHardmode": cold,
+                "Stat1Value": 10,
+                "Stat1ValueHardmode": 0,
+                "PassiveSkillGraphId": 1,
+                "HasHardmodeAlternate": True,
+                "SkillPointsGranted": 0,
+                "SkillPointsGrantedHardmode": 0,
+                "Icon_DDSFile": "Art/Snow.dds",
+                "PassiveSkillBuffs": [],
+                "BuffsHardmode": [],
+            },
+        )
+        is not None
     )
-    _ = rows.add(
-        "AlternatePassiveSkills.datc64",
-        {
-            "Id": "Alt",
-            "Name": "Frost",
-            "StatsKeys": cold,
-            "Stat1Min": 0,
-            "Stat1Max": 7,
-            "AlternateTreeVersionsKey": {"Id": "Old"},
-            "DDSIcon": "Art/Frost.dds",
-            "PassiveType": [],
-            "RandomMin": 0,
-            "RandomMax": 0,
-        },
+    assert (
+        rows.add(
+            "AlternatePassiveSkills.datc64",
+            {
+                "Id": "Alt",
+                "Name": "Frost",
+                "StatsKeys": cold,
+                "Stat1Min": 0,
+                "Stat1Max": 7,
+                "AlternateTreeVersionsKey": {"Id": "Old"},
+                "DDSIcon": "Art/Frost.dds",
+                "PassiveType": [],
+                "RandomMin": 0,
+                "RandomMax": 0,
+            },
+        )
+        is not None
     )
     inventory = build_inventory(data, {"passives"}, tmp_path, "", debug=True)
     assert not inventory.failures
@@ -259,13 +282,16 @@ def test_mastery_export_keeps_named_drafts_without_icons_and_skips_orphans(
         {"Id": "Orphan", "Art": None, "MasteryEffects": []},
         {"Id": "Valid", "Art": {"InactiveIcon": "Art/Snow.dds"}, "MasteryEffects": []},
     )
-    _ = rows.add(
-        "PassiveSkills.datc64",
-        *(
-            {"Id": group["Id"], "Name": "Winter", "MasteryGroup": group}
-            for group in groups
-            if group["Id"] != "Orphan"
-        ),
+    assert (
+        rows.add(
+            "PassiveSkills.datc64",
+            *(
+                {"Id": group["Id"], "Name": "Winter", "MasteryGroup": group}
+                for group in groups
+                if group["Id"] != "Orphan"
+            ),
+        )
+        is not None
     )
     monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", _context_factory(data))
     job = bulk_export(
@@ -303,9 +329,9 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     data.quantifiers = {}
     rows = dat_tables(data.specification)
     monkeypatch.setattr(data, "rr", rows)
-    _ = rows.add("GrantedEffects.dat64", {"Id": "First"}, {"Id": "Next"})
+    assert rows.add("GrantedEffects.dat64", {"Id": "First"}, {"Id": "Next"}) is not None
     for table in ("SkillGems", "GemEffects", "ItemExperiencePerLevel"):
-        _ = rows.add(table + ".dat64")
+        assert rows.add(table + ".dat64") is not None
 
     def incomplete(
         _self: SkillParser, gra_eff: DatRecord, infobox: dict[str, object], **_kwargs: object
@@ -331,7 +357,7 @@ def test_named_lua_job_ignores_tables_required_only_by_other_groups(
     data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
     rows = dat_tables(data.specification)
     monkeypatch.setattr(data, "rr", rows)
-    _ = rows.add("MinimapIcons.dat64", {"Id": "Cave"})
+    assert rows.add("MinimapIcons.dat64", {"Id": "Cave"}) is not None
     inventory = build_inventory(data, {"modules"}, tmp_path, "", modules=("minimap",), debug=True)
     assert not inventory.failures
     first, lookup = inventory.pages["modules"]

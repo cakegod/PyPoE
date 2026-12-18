@@ -6,6 +6,7 @@ from textual.content import Content
 from typing_extensions import override
 
 from PyPoE.cli.commands import command_tree
+from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import NavigationLabel, command_kind, navigation_label
 from PyPoE.tui.readout import Readout
@@ -13,6 +14,7 @@ from PyPoE.tui.readout import Readout
 
 @final
 class CLIReference(Choices):
+    route_filter: str
     heading = "CLI reference"
     kind = "reference"
     prompt = "Filter by command or purpose"
@@ -29,6 +31,7 @@ class CLIReference(Choices):
             self.rows.append((route, route, summary))
         self.summaries = {key: summary for key, _, summary in self.rows}
         self.column = max(len(label) for _, label, _ in self.rows) + 2
+        self.route_filter = ""
 
     @override
     def choice_label(self, key: str, label: str) -> NavigationLabel:
@@ -50,11 +53,11 @@ class CLIReference(Choices):
         # Accept a pasted help route without interpreting any arguments.
         words = self.search.value.casefold().split()
         if words[:1] == ["pypoe"]:
-            _ = words.pop(0)
+            words = words[1:]
         if words[:1] == ["help"]:
-            _ = words.pop(0)
+            words = words[1:]
         if words[-1:] in (["--help"], ["-h"]):
-            _ = words.pop()
+            words = words[:-1]
         self.route_filter = " ".join(words)
         self.render_choices(self.rows)
 
@@ -65,6 +68,9 @@ class CLIReference(Choices):
     @override
     def choose(self, key: str) -> None:
         command = self.commands[key]
-        _ = self.app.push_screen(
-            Readout(self.heading, command.format_help().rstrip(), kind=self.kind)
+        require_scheduled(
+            self.app.push_screen(
+                Readout(self.heading, command.format_help().rstrip(), kind=self.kind)
+            ),
+            "screen change",
         )

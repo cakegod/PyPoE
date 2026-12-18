@@ -15,6 +15,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.columns import Column, positive, project
 from PyPoE.wiki.poe1.items import ItemsParser as Poe1
 from PyPoE.wiki.poe2.items import ItemsParser as Poe2
+from tests.conftest import write_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -25,8 +26,8 @@ _READ_COUNT = 3
 
 
 def definition(path: Path, tag: str) -> None:
-    _ = path.write_text(
-        f'version 1\nextends "nothing"\nBase\n{{\n tag = "{tag}"\n}}\n', encoding="utf-16"
+    write_text(
+        path, f'version 1\nextends "nothing"\nBase\n{{\n tag = "{tag}"\n}}\n', encoding="utf-16"
     )
 
 
@@ -46,7 +47,7 @@ def test_base_cache_is_per_path_and_retries_missing_files(
 ) -> None:
     base = parser._definition("Base", inherited=True)
     with pytest.raises(FileNotFoundError):
-        _ = parser._definition("Other", inherited=True)
+        pytest.fail(str(parser._definition("Other", inherited=True)))
     definition(tmp_path / "Other.it", "another")
     other = parser._definition("Other", inherited=True)
     (tmp_path / "Base.it").unlink()
@@ -75,7 +76,7 @@ def test_child_does_not_change_inherited_fields(parser: Poe1 | Poe2) -> None:
         item.update(ItemClass=kind, FlavourText=None, Implicit_Mods=mods)
     for key, tags in [("Child", "native, specific, shared"), ("Sibling", "native, shared")]:
         fields: dict[str, object] = {}
-        _ = parser._process_base_item_type(dict(item, Id=key), fields)
+        assert parser._process_base_item_type(dict(item, Id=key), fields) is not None
         assert fields == {
             "rarity_id": "normal",
             "name": "Example",

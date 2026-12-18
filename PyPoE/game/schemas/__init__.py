@@ -65,7 +65,7 @@ def load(
     if validate is None:
         validate = path is not None
     if path is None:
-        if version not in (constants.VERSION.GENERATED, constants.VERSION.POE2):
+        if version not in {constants.VERSION.GENERATED, constants.VERSION.POE2}:
             msg = f"Unknown schema version: {version}"
             raise ValueError(msg)
         schema_name = "poe2" if version == constants.VERSION.POE2 else "poe1"

@@ -12,6 +12,7 @@ from urllib.parse import quote, urlsplit
 import msgspec
 import requests
 
+from PyPoE.tui.calls import require_scheduled
 from PyPoE.wiki.api import API_URL
 
 if TYPE_CHECKING:
@@ -26,7 +27,7 @@ def wiki_url(title: str) -> str:
     return f"{_ORIGIN}/wiki/{quote(title.replace(' ', '_'), safe='')}"
 
 
-def _get(url: str, **params: str) -> bytes:
+def get_bytes(url: str, **params: str) -> bytes:
     with requests.Session() as session:
         session.trust_env = False  # Never send credentials from .netrc.
         with session.get(
@@ -58,7 +59,7 @@ def _asset(url: str) -> bytes:
     ):
         msg = "Not a wiki asset"
         raise ValueError(msg)
-    return _get(url)
+    return get_bytes(url)
 
 
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -67,7 +68,7 @@ def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
 
 def _markup(title: str) -> str:
     data = msgspec.json.decode(
-        _get(
+        get_bytes(
             API_URL,
             action="parse",
             page=title,
@@ -108,10 +109,7 @@ async def _launch(pw: Playwright) -> Browser:
             ),
             None,
         )
-    browser = await pw.chromium.launch(
-        executable_path=executable, chromium_sandbox=True, timeout=6000
-    )
-    return browser
+    return await pw.chromium.launch(executable_path=executable, chromium_sandbox=True, timeout=6000)
 
 
 @final
@@ -147,7 +145,7 @@ class GemRenderer:
                     async def abort(route: Route) -> None:
                         await route.abort()
 
-                    await page.route("**/*", abort)
+                    require_scheduled(await page.route("**/*", abort), "request routing")
                     self.page = page
                 except Error as exc:
                     await self.close()
@@ -164,7 +162,7 @@ class GemRenderer:
                 if page is None:
                     msg = "Gem renderer unavailable"
                     raise ValueError(msg)
-                _ = await page.set_content(html)
+                await page.set_content(html)
                 height = await page.evaluate("""async () => {
                     const card=document.getElementById('gem-card');
                     card.getBoundingClientRect();
@@ -214,7 +212,7 @@ async def render_card(markup: str) -> bytes:
                             body=f'<!DOCTYPE html><html lang="en" class="client-nojs"><head><link rel="stylesheet" href="{_STYLE}"></head><body class="skin-timeless"><div class="mw-body-content"><div class="mw-parser-output"><div class="infobox-page-container"></div></div></div></body></html>',
                         )
                         return
-                    if req.resource_type in ("stylesheet", "image", "font"):
+                    if req.resource_type in {"stylesheet", "image", "font"}:
                         try:
                             data = await asyncio.to_thread(_asset, req.url)
                         except (ValueError, OSError):
@@ -231,8 +229,10 @@ async def render_card(markup: str) -> bytes:
                             return
                     await route.abort()
 
-                _ = await page.route("**/*", intercept)
-                _ = await page.goto(_ORIGIN + "/")
+                require_scheduled(await page.route("**/*", intercept), "request routing")
+                if await page.goto(_ORIGIN + "/") is None:
+                    msg = "The browser did not load the card origin page."
+                    raise RuntimeError(msg)
                 # Inert template: only mount the main card, not the article's other
                 # images, recommendation hover boxes, scripts or navigation.
                 found = await page.evaluate(

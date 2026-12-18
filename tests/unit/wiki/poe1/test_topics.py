@@ -42,7 +42,7 @@ def test_poe1_default_comparison_only_includes_local_game_data() -> None:
     for game in (1, 2):
         for topic in comparisons(3 - game).keys() - comparisons(game).keys():
             with pytest.raises(ValueError, match="supported"):
-                _ = Comparison(game=game, topics=(topic,)).targets()
+                pytest.fail(str(Comparison(game=game, topics=(topic,)).targets()))
 
 
 def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path: Path) -> None:
@@ -63,14 +63,14 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path: Path) ->
         )
         api = SnapshotWiki([], site=POE1, complete=[828, 10000])
         assert set(compare_wiki(api, log, pages, topics, create=True)) == topics
-        _ = log.report(completed=True)
+        log.report(completed=True)
     review = Review.read(log.directory)
     saved = review.save_selection(review.changes)
     with pytest.raises(ValueError, match="supported"):
-        _ = Selection.read(saved.path, topics, create=True, site=POE2)
+        pytest.fail(str(Selection.read(saved.path, topics, create=True, site=POE2)))
     lua = review.save_selection([row for row in review.changes if row.topic == "modules"])
     with pytest.raises(ValueError, match="different wiki"):
-        _ = Selection.read(lua.path, {"modules"}, create=True, site=POE2)
+        pytest.fail(str(Selection.read(lua.path, {"modules"}, create=True, site=POE2)))
     approval = approve(review, review.changes)
     assert read_approval(approval.path, approval.digest).selection.site == POE1
     assert approval.limit == approval.creates == len(pages)
@@ -81,7 +81,7 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path: Path) ->
         )
     review.report["scope"] = "implicit"
     with pytest.raises(ValueError, match="live comparison"):
-        _ = approve(review, review.changes)
+        pytest.fail(str(approve(review, review.changes)))
 
 
 @pytest.mark.parametrize("same_pixels", [False, True])
@@ -122,7 +122,7 @@ def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(
         )
         draft = Draft("masteries", mastery.title, mastery.text, internal_name="Ice", game=1)
         assert log.propose(Change("masteries", mastery, mastery.text, draft, (ice,)))
-        _ = log.finish(completed=True)
+        assert log.finish(completed=True) == 0
     review = Review.read(log.directory)
     original = (log.directory / "plan.jsonl").read_bytes()
     resolved = review.with_shared_icons(review.changes, choices)
@@ -133,7 +133,7 @@ def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(
     }
     if same_pixels:
         with pytest.raises(ValueError, match="single filename for duplicate images"):
-            _ = approve(review, review.changes, icons=choices)
+            pytest.fail(str(approve(review, review.changes, icons=choices)))
         return
     approval = approve(review, review.changes, icons=choices)
     selected = read_approval(approval.path, approval.digest).selection
@@ -162,4 +162,4 @@ def test_group_and_map_filters_require_their_matching_game_and_topic(
     comparison: Comparison,
 ) -> None:
     with pytest.raises(ValueError, match=r"Lua group|series ID|seed-dump"):
-        _ = comparison.targets()
+        pytest.fail(str(comparison.targets()))

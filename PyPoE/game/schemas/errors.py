@@ -72,7 +72,7 @@ class SpecificationError(ValueError):
         self.msg = msg
 
     def __str__(self):
-        return "%s: %s" % (repr(self.code), self.msg)
+        return f"{self.code!r}: {self.msg}"
 
 
 class SpecificationWarning(UserWarning):

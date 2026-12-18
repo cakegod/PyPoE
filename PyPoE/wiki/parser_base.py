@@ -18,8 +18,8 @@ from PyPoE.game.formats.dat import (
     DatRecord,
     IndexMap,
     IndexResult,
-    RelationColumns,
     RelationalReader,
+    RelationColumns,
 )
 from PyPoE.game.formats.identity import Language, TranslationId
 from PyPoE.game.formats.translations import (
@@ -44,14 +44,23 @@ from PyPoE.wiki.selection import Row
 StatValues = tuple[int, int]
 
 
+class _PassiveSkillSizes(Protocol):
+    KEYSTONE: object
+    NOTABLE: object
+
+
 class _ParserConstants(Protocol):
     MOD_TRANSLATION_MAP: Mapping[str, str]
+    PASSIVE_SKILL_SIZES: _PassiveSkillSizes
 
 
 def mod_slots(
     mod: Row | Mapping[str, object], *, linked_only: bool = False
 ) -> Iterator[tuple[int, str, object, tuple[object, object]]]:
-    """Keep the physical ordinal, including holes, until the game validates its ranges."""
+    """Keep the physical ordinal, including holes, until the game validates its ranges.
+
+    Yields:
+        The generated values."""
     columns: Iterable[str] = ()
     if isinstance(mod, DatRecord) or isinstance(mod, Mapping):
         columns = mod.keys()
@@ -80,7 +89,10 @@ def _mod_translation_file(
 
 
 def get_language() -> Language:
-    """Return the configured language, defaulting to English when unset."""
+    """Return the configured language, defaulting to English when unset.
+
+    Returns:
+        The computed value."""
     context = active_data()
     return context.language if context else Language(config.get("language"))
 
@@ -155,7 +167,10 @@ class WikiParser:
         return self._format_lines(tr.lines)
 
     def format_translation(self, tr: TranslationResult) -> str:
-        """Format one translation result as wiki stat text."""
+        """Format one translation result as wiki stat text.
+
+        Returns:
+            The computed value."""
         return self._format_tr(tr)
 
     @cached_property
@@ -169,7 +184,10 @@ class WikiParser:
 
     @property
     def parsed_args(self) -> BuilderOptions:
-        """The CLI options for this run; accessible once parsing has started."""
+        """The CLI options for this run; accessible once parsing has started.
+
+        Raises:
+            RuntimeError: Raised for invalid or unsupported input."""
         if self._parsed_args is None:
             msg = "Parser options have not been initialized"
             raise RuntimeError(msg)
@@ -197,7 +215,10 @@ class WikiParser:
         *,
         include_display: bool = False,
     ) -> tuple[list[str], list[StatValues]]:
-        """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN."""
+        """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN.
+
+        Returns:
+            The computed value."""
         stats: list[str] = []
         values: list[StatValues] = []
         for _, _, stat, value in mod_slots(mod, linked_only=True):
@@ -215,12 +236,18 @@ class WikiParser:
         return stats, values
 
     def _stat_markup(self, text: str, *, hidden: bool = False, veiled: str | None = None) -> str:
-        """PoE 2 resolves keywords after combining the stat lines."""
+        """PoE 2 resolves keywords after combining the stat lines.
+
+        Returns:
+            The computed value."""
         del hidden, veiled
         return text
 
     def _granted_effect(self, mod: Row, result: TranslationResult) -> str | None:
-        """PoE 1 can supply an extra line for a zero-valued display stat."""
+        """PoE 1 can supply an extra line for a zero-valued display stat.
+
+        Returns:
+            The computed value."""
         del mod, result
         return None
 
@@ -239,7 +266,10 @@ class WikiParser:
     def _monster_lines(
         self, result: TranslationResult, suppressed: set[TranslationId], standalone: bool
     ) -> tuple[list[str], set[TranslationId]]:
-        """Compare game and default wording once, keeping the default stat order."""
+        """Compare game and default wording once, keeping the default stat order.
+
+        Returns:
+            The computed value."""
         default = self.tc["stat_descriptions.csd"].get_translation(
             result.source_ids,
             result.source_values,
@@ -390,14 +420,19 @@ class WikiParser:
         process: Callable[[Image], Image] | None = None,
         image: Image | None = None,
     ) -> None:
-        """Write a DDS or converted image. ``image`` is an already-processed decode."""
+        """Write a DDS or converted image. ``image`` is an already-processed decode.
+
+        Raises:
+            OSError: Raised for invalid or unsupported input."""
         path = Path(out_path)
         filename = path.name.replace('"', "'", 2).replace("\t", "").replace(":", "_")
         path = path.with_name(filename)
         if parsed_args.convert_images == "md5sum":
-            _ = Path(path.with_suffix(".md5sum")).write_text(
-                md5(data, usedforsecurity=False).hexdigest()
-            )
+            checksum = md5(data, usedforsecurity=False).hexdigest()
+            written = Path(path.with_suffix(".md5sum")).write_text(checksum)
+            if written != len(checksum):
+                msg = f"Incomplete checksum write for {path}"
+                raise OSError(msg)
         elif parsed_args.convert_images:
             out_img = image
             if out_img is None:
@@ -412,5 +447,8 @@ class WikiParser:
             # A missing alias target or failed decompression must not truncate an old icon.
             texture = self.file_system.extract_dds(data)
             with Path(path).open("wb") as f:
-                _ = f.write(texture)
+                written = f.write(texture)
+                if written != len(texture):
+                    msg = f"Incomplete image write for {path}"
+                    raise OSError(msg)
                 console('Wrote "%s"' % path)

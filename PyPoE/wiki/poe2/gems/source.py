@@ -21,7 +21,7 @@ from PyPoE.wiki.poe2.skills import SkillParser
 RowLike = DatRecord | Mapping[str, object]
 
 # Follow only useful edges; all other source columns are still copied unchanged.
-_RENDER_RELATIONS = dict(SkillParser._RELATION_COLUMNS or {})
+_RENDER_RELATIONS = dict(SkillParser.relation_columns() or {})
 _RELATIONS = _RENDER_RELATIONS | {
     "BaseItemTypes.dat": ("ItemClass",),
     "MonsterVarieties.dat": ("GrantedEffects",),
@@ -291,9 +291,7 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
             if original != resolved:
                 links[key] = resolved
                 original_items: list[object] = []
-                if isinstance(original, IndexResult):
-                    original_items = list(original)
-                elif _is_sequence(original):
+                if isinstance(original, IndexResult) or _is_sequence(original):
                     original_items = list(original)
                 resolved_items = resolved if _is_list(resolved) else []
                 if (original is not None and resolved is None) or any(
@@ -341,11 +339,13 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
         xp = _record_field(gem, "ItemExperienceType")
         if xp is not None:
             capture(xp)
-            _ = axis(
+            levels = axis(
                 _indexed(rr, "ItemExperiencePerLevel", "ItemExperienceType", xp),
                 "ItemCurrentLevel",
                 xp,
             )
+            if not levels:
+                continue
         for support in _indexed(rr, "SupportGems", "SkillGem", gem_id):
             capture(support)
             for family in _record_list(support, "Family"):

@@ -5,13 +5,16 @@ from __future__ import annotations
 import os
 import pathlib
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import brotli
 
 from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
-from PyPoE.game.storage import LocalSpan
 from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.ggpk import GGPKFile
+
+if TYPE_CHECKING:
+    from PyPoE.game.storage import LocalSpan
 
 __all__ = ["FileSystem", "MissingBundleError"]
 
@@ -159,7 +162,10 @@ class FileSystem:
             for name in directories:
                 disk[os.path.join(path, name)] = add(parent, name, FILE_SYSTEM_TYPES.DISK)
             for name in files:
-                add(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
+                node = add(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
+                if not node.is_file:
+                    msg = f"Expected file node for {name}"
+                    raise ValueError(msg)
 
         if self.ggpk:
             pending: list[tuple[AbstractFileSystemNode, FileSystemNode]] = [
@@ -184,7 +190,10 @@ class FileSystem:
                 for name in filter(None, record.path.split("/")):
                     parent = add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, merge_case=True)
                 for name in record.files:
-                    add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
+                    node = add(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
+                    if not node.is_file:
+                        msg = f"Expected file node for {name}"
+                        raise ValueError(msg)
 
         self.directory = root
         return root

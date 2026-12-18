@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import os
-from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import import_module
 from typing import TYPE_CHECKING
 
-from PyPoE.export.options import BuilderOptions
-
 if TYPE_CHECKING:
+    import os
+    from collections.abc import Callable
+
     from PyPoE.export.context import DataContext
+    from PyPoE.export.options import BuilderOptions
     from PyPoE.export.render import ExporterResult
     from PyPoE.wiki.parser_base import WikiParser
 

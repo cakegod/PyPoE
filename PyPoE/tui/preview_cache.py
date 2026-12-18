@@ -45,17 +45,17 @@ def put(key: str, value: bytes) -> None:
         path = _path()
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with closing(sqlite3.connect(path, timeout=0.3)) as db, db:
-            _ = db.execute(
+            db.execute(
                 "CREATE TABLE IF NOT EXISTS previews (key TEXT PRIMARY KEY, stored INTEGER,value BLOB,digest BLOB)"
-            )
-            _ = db.execute(
+            ).close()
+            db.execute(
                 "INSERT OR REPLACE INTO previews VALUES (?,?,?,?)",
                 (_digest(key), int(time.time()), value, hashlib.sha256(value).digest()),
-            )
+            ).close()
             # Keep the most recent 128 MiB at most. SQLite reuses freed pages.
-            _ = db.execute(
+            db.execute(
                 "DELETE FROM previews WHERE rowid IN (SELECT id FROM (SELECT rowid AS id, SUM(length(value)) OVER (ORDER BY rowid DESC) AS bytes FROM previews) WHERE bytes>134217728)"
-            )
+            ).close()
     except (OSError, sqlite3.Error):
         pass
 
@@ -74,7 +74,7 @@ class Writer:
         self.queue[key] = data
         self.queue.move_to_end(key)
         if len(self.queue) > 16:
-            _ = self.queue.popitem(last=False)
+            del self.queue[next(iter(self.queue))]
         if not self.task or self.task.done():
             self.task = asyncio.create_task(self._flush())
 

@@ -5,14 +5,17 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 from contextlib import closing
-from pathlib import Path
-from typing import NoReturn
-
-import pytest
+from typing import TYPE_CHECKING, NoReturn
 
 from PyPoE.tui import gem_reader, preview_cache
+from PyPoE.tui.calls import write_text
 from PyPoE.tui.runner import Result
 from PyPoE.tui.session import Source
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import pytest
 
 
 def test_cache_expiry_and_corruption(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -21,7 +24,7 @@ def test_cache_expiry_and_corruption(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert preview_cache.get("key") == b"png"
     assert preview_cache.get("key", days=0) is None
     with closing(sqlite3.connect(preview_cache._path())) as db, db:
-        _ = db.execute("UPDATE previews SET value=X'00'")
+        assert db.execute("UPDATE previews SET value=X'00'")
     assert preview_cache.get("key") is None
 
 
@@ -79,14 +82,16 @@ async def test_cancelled_selection_does_not_leak_into_next_reply(
 
     async def read(_selected: Source, name: gem_reader.Request) -> tuple[Result, str]:
         started.set()
-        _ = await unblock.wait()
+        assert await unblock.wait()
         return Result(0, name.selector.encode(), b""), name.selector
 
     monkeypatch.setattr(reader, "_read", read)
     task = asyncio.create_task(reader.read(source, "first"))
-    _ = await started.wait()
-    _ = task.cancel()
-    _ = await asyncio.gather(task, return_exceptions=True)
+    assert await started.wait()
+    assert task.cancel()
+    assert isinstance(
+        (await asyncio.gather(task, return_exceptions=True))[0], asyncio.CancelledError
+    )
     unblock.set()
     result, icon = await reader.read(source, "second")
     assert result.stdout == b"second"
@@ -140,19 +145,23 @@ async def test_memory_hits_bypass_inflight_read_and_invalidation(
         calls.append(request.selector)
         if request.selector == "B":
             started.set()
-            _ = await unblock.wait()
+            assert await unblock.wait()
         return Result(0, request.selector.encode(), b""), ""
 
     monkeypatch.setattr(reader, "_read", read)
     a = await reader.read(source, "A")
     slow = asyncio.create_task(reader.read(source, "B"))
-    _ = await started.wait()
-    _ = slow.cancel()
-    _ = await asyncio.gather(slow, return_exceptions=True)
+    assert await started.wait()
+    assert slow.cancel()
+    assert isinstance(
+        (await asyncio.gather(slow, return_exceptions=True))[0], asyncio.CancelledError
+    )
     stale = asyncio.create_task(reader.read(source, "C"))
     await asyncio.sleep(0)
-    _ = stale.cancel()
-    _ = await asyncio.gather(stale, return_exceptions=True)
+    assert stale.cancel()
+    assert isinstance(
+        (await asyncio.gather(stale, return_exceptions=True))[0], asyncio.CancelledError
+    )
     assert await asyncio.wait_for(reader.read(source, "A"), 1) == a
     reader.invalidate()
     unblock.set()
@@ -199,7 +208,7 @@ async def test_bundled_preview_key_tracks_package_and_rejects_links(
     assert changed != initial
     critical = source_dir / "resources/poe2/poe2db_uniques.json"
     critical.parent.mkdir(parents=True)
-    _ = critical.write_text("first", encoding="utf-8")
+    write_text(critical, "first", encoding="utf-8")
     updated = await key()
     assert updated is not None
     assert updated != changed
@@ -223,7 +232,7 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(
     await first.close()
 
     def unexpected(*args: object) -> NoReturn:
-        _ = args
+        del args
         raise AssertionError("bundled index should be cached")
 
     monkeypatch.setattr(gem_reader, "_bundled_names", unexpected)
@@ -236,7 +245,7 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(
     child = second.process
     assert child
     child.kill()
-    _ = await child.wait()
+    assert (await child.wait()) < 0
     assert (await second.read(source, target, kind="unique"))[0].stdout == draft.stdout
     assert second.process is not child
     await second.close()
@@ -266,9 +275,9 @@ async def test_cache_rejects_bad_payload_and_separates_language(
     key = await reader._key(source, gem_reader.Request.for_name("gem", "Ice"))
     assert key is not None
     preview_cache.put(key, b'[42, "", ""]')
-    _ = await reader.read(source, "Ice")
+    assert (await reader.read(source, "Ice"))[0].returncode == 0
     await reader.writer.close()
-    _ = await reader.read(other, "Ice")
+    assert (await reader.read(other, "Ice"))[0].returncode == 0
     await reader.close()
     assert calls == ["English", "French"]
 
@@ -291,14 +300,16 @@ async def test_backtrack_to_pending_read_consumes_one_reply(
     async def read(_selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
         calls.append(request.selector)
         started.set()
-        _ = await unblock.wait()
+        assert await unblock.wait()
         return Result(0, b"draft", b""), ""
 
     monkeypatch.setattr(reader, "_read", read)
     first = asyncio.create_task(reader.read(source, "A"))
-    _ = await started.wait()
-    _ = first.cancel()
-    _ = await asyncio.gather(first, return_exceptions=True)
+    assert await started.wait()
+    assert first.cancel()
+    assert isinstance(
+        (await asyncio.gather(first, return_exceptions=True))[0], asyncio.CancelledError
+    )
     returning = asyncio.create_task(reader.read(source, "A"))
     await asyncio.sleep(0)
     unblock.set()

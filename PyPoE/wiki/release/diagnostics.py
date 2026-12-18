@@ -148,7 +148,10 @@ IMAGE_CHANGES = {
 
 
 def warning_summary(record: Mapping[str, object]) -> str:
-    """One searchable line per result. Keep long values in the on-demand detail."""
+    """One searchable line per result. Keep long values in the on-demand detail.
+
+    Returns:
+        The computed value."""
     if record.get("status") == "current" and record.get("class_id"):
         return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
     if record.get("topic") == "artwork":
@@ -171,7 +174,10 @@ def warning_summary(record: Mapping[str, object]) -> str:
 
 
 def warning_search(record: Mapping[str, object]) -> str:
-    """Field names and retained values for review search, separate from display text."""
+    """Field names and retained values for review search, separate from display text.
+
+    Returns:
+        The computed value."""
     parts: list[str] = []
     for key in ("conflicts", "differences"):
         mapping = record.get(key)
@@ -360,7 +366,10 @@ def warning_detail(row: Mapping[str, object]) -> str:
 
 
 def _conflict_detail(row: Mapping[str, object]) -> str:
-    """Keep the original three versions available even after the next comparison."""
+    """Keep the original three versions available even after the next comparison.
+
+    Returns:
+        The computed value."""
     lines = ["A wiki edit changed fields this update would overwrite. The update is blocked."]
     conflicts = row["conflicts"]
     if _is_mapping(conflicts):

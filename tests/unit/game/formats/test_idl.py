@@ -2,16 +2,18 @@
 
 import os
 import pathlib
-from collections.abc import Iterable
 from itertools import starmap
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TypeAlias
+from typing import TYPE_CHECKING, TypeAlias
 
 import pytest
 
 from PyPoE.game.formats.common import ParserWarning
 from PyPoE.game.formats.idl import IDLFile, IDLRecord
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 cur_dir = os.path.split(os.path.realpath(__file__))[0]
 idl_path = os.path.join(cur_dir, "fixtures", "test.idl")
@@ -147,14 +149,14 @@ def test_local_binary_stream_lifetime_and_invalid_mutation(
     data = IDLFile()
     data.extend(idl_records)
     stream = BytesIO()
-    _ = data.write(stream)
-    stream.seek(0)
-    _ = data.read(stream)
+    data.write(stream)
+    assert stream.seek(0) is not None
+    data.read(stream)
     assert not stream.closed
     assert data == idl_records
     path = tmp_path / "atlas.idl"
-    _ = data.write(path)
-    _ = data.read(path)
+    data.write(path)
+    data.read(path)
     assert data == idl_records
     with pytest.raises(TypeError):
         data[:] = [idl_records[0], None]
@@ -165,5 +167,5 @@ def test_malformed_lines_warn_and_keep_valid_records() -> None:
     source = ('// comment\n"Art/A" "Tex/B.dds" 1 2 3 4\ngarbage\n').encode("utf-16")
     file = IDLFile()
     with pytest.warns(ParserWarning, match="Malformed IDL line 3"):
-        _ = file.read(source)
+        file.read(source)
     assert file == [IDLRecord("Art/A", "Tex/B.dds", 1, 2, 3, 4)]

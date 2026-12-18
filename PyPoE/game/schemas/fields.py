@@ -117,7 +117,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
         *args: Mapping[FieldKey, "TableSpec"] | Iterable[tuple[FieldKey, "TableSpec"]],
         **kwargs: "TableSpec",
     ) -> None:
-        if type(sequel) is not int or sequel not in (1, 2):
+        if type(sequel) is not int or sequel not in {1, 2}:
             msg = f"Unknown schema game: {sequel!r}"
             raise ValueError(msg)
         self.sequel = sequel
@@ -382,7 +382,7 @@ class TableSpec:
                 raise ValueError(msg)
             key = options = None
             unique = kind == "unique_ref"
-            if kind in ("ref", "refs", "unique_ref"):
+            if kind in {"ref", "refs", "unique_ref"}:
                 target = names[0]
                 if not isinstance(target, str) or not target:
                     msg = "A reference needs a target table"
@@ -423,7 +423,8 @@ class TableSpec:
         for virtual in self.virtual_fields.values():
             if virtual.zip or not zip_only:
                 for key in virtual.fields:
-                    columns.pop(key, None)
+                    if key in columns:
+                        del columns[key]
         return columns
 
     @cached_property

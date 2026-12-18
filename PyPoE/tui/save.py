@@ -10,6 +10,7 @@ from textual.widgets import Input, Static
 from typing_extensions import override
 
 from PyPoE.cli.arguments import single_value, suggested_file
+from PyPoE.tui.calls import require_scheduled, stop_event
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
@@ -131,15 +132,15 @@ class SaveNew(ModalScreen[None]):
     def _edit(self, error: str = "") -> None:
         self._phase = "edit"
         self._target = None
-        _ = self.status.set_class(bool(error), "error")
-        _ = self.status.update("Choose a different path" if error else "Choose a new local file")
-        _ = self.text.update(error or self.spec.subject)
+        self.status = self.status.set_class(bool(error), "error")
+        self.status.update("Choose a different path" if error else "Choose a new local file")
+        self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
-        _ = self.row_actions.update("")
+        self.row_actions.update("")
         self._edit_keys()
         self.confirmation.display = False
         self.destination.display = True
-        _ = self.destination.focus()
+        self.destination = self.destination.focus()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if (
@@ -151,7 +152,7 @@ class SaveNew(ModalScreen[None]):
             self._edit()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        _ = event.stop()
+        stop_event(event)
         if self._phase != "edit" or event.value != self.destination.value:
             return
         try:
@@ -165,9 +166,9 @@ class SaveNew(ModalScreen[None]):
             return
         self._phase = "review"
         self.destination.display = False
-        _ = self.status.set_class(False, "error")
-        _ = self.status.update("Review · New file only")
-        _ = self.text.update(
+        self.status = self.status.set_class(False, "error")
+        self.status.update("Review · New file only")
+        self.text.update(
             f"{self._target.name}\nCreate: {self._target}\n{self.spec.subject}\n\n{self.spec.effect} Changes since preview will be included.\nCreates missing folders. No wiki requests or downloads."
         )
         self.messages.scroll_home(animate=False)
@@ -176,7 +177,7 @@ class SaveNew(ModalScreen[None]):
         self._review_keys()
 
     def on_option_list_option_selected(self, event: Confirmation.OptionSelected) -> None:
-        _ = event.stop()
+        stop_event(event)
         if self._phase != "review" or not self.confirmation.accepts(event):
             return
         if event.option_id == "confirm":
@@ -222,4 +223,4 @@ class SaveNew(ModalScreen[None]):
         if self._phase == "review":
             self._edit()
         elif self._phase != "saving":
-            _ = self.dismiss()
+            require_scheduled(self.dismiss(), "screen dismissal")

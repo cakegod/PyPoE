@@ -68,7 +68,7 @@ def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPat
 
     row["StatsKeys"] = [Row(Id="other")]
     with pytest.raises(ValueError, match="longer"):
-        _ = parser.delve(BuilderOptions())
+        pytest.fail(str(parser.delve(BuilderOptions())))
 
 
 def test_harvest_extra_page_is_nested_under_module_target(
@@ -128,7 +128,7 @@ def test_monster_pack_rejects_unpaired_area_weights(
 
     monkeypatch.setattr(parser, "_index_for", index_for)
     with pytest.raises(ValueError, match="zip"):
-        _ = parser.packs(BuilderOptions())
+        pytest.fail(str(parser.packs(BuilderOptions())))
 
 
 def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(
@@ -178,7 +178,7 @@ def test_bench_recipe_rejects_unpaired_costs(
     parser = object.__new__(Lua)
     monkeypatch.setattr(parser, "rr", {"CraftingBenchOptions.dat64": [row]}, raising=False)
     with pytest.raises(ValueError, match="zip"):
-        _ = parser.crafting_bench(BuilderOptions())
+        pytest.fail(str(parser.crafting_bench(BuilderOptions())))
 
 
 def test_heist_preserves_raw_stat_values_but_translates_every_integer(
@@ -233,7 +233,7 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(
 
     npc["StatValues"] = [1]
     with pytest.raises(IndexError):
-        _ = parser.heist(BuilderOptions())
+        pytest.fail(str(parser.heist(BuilderOptions())))
 
 
 @pytest.mark.parametrize(
@@ -317,7 +317,7 @@ def test_mercenary_icon_read_conversion_and_write_order(
     args = BuilderOptions(store_images=True)
     if failure:
         with pytest.raises(OSError, match=failure):
-            _ = parser.mercenaries(args)
+            pytest.fail(str(parser.mercenaries(args)))
         assert events == ([] if failure == "lookup" else ["Art/Fresh.dds"])
     else:
         modules = parser.mercenaries(args)

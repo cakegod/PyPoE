@@ -6,6 +6,8 @@ import pytest
 
 from PyPoE.wiki.poe2 import article
 
+from ._checks import expect_result
+
 
 @pytest.mark.parametrize("generated", [True, False])
 @pytest.mark.parametrize(
@@ -37,11 +39,11 @@ def test_projection_and_parser_agree_even_for_ambiguous_values(text: str, genera
         expected = read(text).fields
     except ValueError as exc:
         with pytest.raises(ValueError, match=re.escape(str(exc))):
-            _ = article.comparison_fields(text, generated=generated)
+            expect_result(article.comparison_fields(text, generated=generated))
     else:
         fields = article.comparison_fields(text, generated=generated)
         assert fields == expected
-        _ = fields.clear()
+        fields.clear()
         assert article.comparison_fields(text, generated=generated) == expected
 
 

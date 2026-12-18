@@ -45,7 +45,7 @@ _EXACT_REMOVAL = re.compile(
 _IMPLICIT_REMOVAL = re.compile(r"^Can no longer be found\.", re.I)
 _REMOVAL = re.compile(
     r"(?:"
-    r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|required|in game)\b|"
+    r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|in game)\b|"
     r"\bcan no longer (?:drop|be obtained|be found)\b|"
     r"\b(?:is|are) unable to drop\b|"
     r"\b(?:has|have) been (?:removed|disabled)\b|"
@@ -71,6 +71,24 @@ def _rows(article: ArticleTemplate):
     return rows
 
 
+def _hidden_tag(tag: Tag) -> bool:
+    markup = (tag.wiki_markup or "").strip()
+    if markup.startswith("<"):
+        return True
+    attributes = {}
+    for attribute in tag.attributes:
+        name = str(attribute.name).strip().casefold()
+        value = "" if attribute.value is None else str(attribute.value)
+        attributes[name] = value.strip()
+    if "hidden" in attributes or attributes.get("aria-hidden", "").casefold() == "true":
+        return True
+    style = re.sub(r"\s+", "", attributes.get("style", "")).casefold()
+    if re.search(r"(?:^|;)(?:display:none|visibility:hidden)(?:!important)?(?:;|$)", style):
+        return True
+    classes = attributes.get("class", "").casefold().split()
+    return bool({"hidden", "d-none", "invisible"}.intersection(classes))
+
+
 def _node_text(value) -> str:
     if value is None:
         return ""
@@ -83,8 +101,7 @@ def _node_text(value) -> str:
     if isinstance(value, Wikilink):
         return _node_text(value.text if value.text is not None else value.title)
     if isinstance(value, Tag):
-        markup = (value.wiki_markup or "").strip()
-        if markup.startswith("<"):
+        if _hidden_tag(value):
             return ""
         return _node_text(value.contents)
     nodes = getattr(value, "nodes", None)
@@ -145,17 +162,11 @@ def _mentions_item(line: str, name: str) -> bool:
     name_stems = [_stem(word) for word in re.findall(r"[a-z0-9]+", name_text)]
     if not name_stems:
         return False
-    if len(name_stems) == 1:
-        return name_stems[0] in line_stems
-    for start in range(len(name_stems) - 1):
-        suffix = name_stems[start:]
-        width = len(suffix)
-        if any(
-            line_stems[offset : offset + width] == suffix
-            for offset in range(len(line_stems) - width + 1)
-        ):
-            return True
-    return False
+    width = len(name_stems)
+    return any(
+        line_stems[offset : offset + width] == name_stems
+        for offset in range(len(line_stems) - width + 1)
+    )
 
 
 def _removal_line(line: str, name: str) -> str:
@@ -240,8 +251,12 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     identity, release/removal interval, availability and dated history evidence
     are still validated.
     """
-    before = comparison_fields(page.text)
-    after = comparison_fields(source.text, generated=True)
+    try:
+        before = comparison_fields(page.text)
+        after = comparison_fields(source.text, generated=True)
+        history = ArticleTemplate.read(page.text)
+    except (ValueError, RecursionError):
+        return None
     historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.S)
     if _UNRELEASED_TEMPLATE.search(historical_text):
         return None
@@ -295,7 +310,6 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
 
     note = ""
     reason_version = removed
-    history = ArticleTemplate.read(page.text)
     if released and removed:
         try:
             release_key = _version_key(released)

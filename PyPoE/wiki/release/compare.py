@@ -255,18 +255,22 @@ def _compare(
             and not log.publish
             and source.game == 2
             and topic == "items"
-            and (history := check_retired_item(source, page, log.build))
         ):
-            log.note(
-                topic,
-                "historical",
-                page.title,
-                history.reason,
-                revision=page.revision,
-                game_id=source.identity[1],
-                checked_fields=history.fields,
-            )
-            return None
+            try:
+                history = check_retired_item(source, page, log.build)
+            except (ValueError, RecursionError):
+                history = None
+            if history:
+                log.note(
+                    topic,
+                    "historical",
+                    page.title,
+                    history.reason,
+                    revision=page.revision,
+                    game_id=source.identity[1],
+                    checked_fields=history.fields,
+                )
+                return None
         log.note(
             topic,
             "review",

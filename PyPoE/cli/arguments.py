@@ -560,6 +560,7 @@ class Completion(argparse.Action):
     """Generate a static script from the same tree as --help."""
 
     def __call__(self, parser, namespace, values, option_string=None):
+        del option_string
         import shtab
 
         def prepare(task: CommandParser) -> None:

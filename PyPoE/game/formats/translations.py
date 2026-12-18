@@ -310,6 +310,7 @@ class TranslationString:
         """Render values or placeholders. Range flags are accepted for older callers;
         the values themselves determine which slots contain ranges.
         """
+        del is_range
         quantified, extra_strings, markers, formats = (self.quantifier or _PLAIN).handle(values)
         # A standalone roll has no progression direction. Negating a single
         # range's bounds can also reverse the displayed magnitude (e.g.
@@ -525,6 +526,7 @@ class TranslationQuantifierHandler:
         frozenset[MarkerKind],
         list["TranslationQuantifier"],
     ]:
+        del is_range
         quantified: list[QuantifiedValue] = list(values)
         formats = [noop_quantifier] * len(values)
         for handler_name, indices in self.index_handlers.items():

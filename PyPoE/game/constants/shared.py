@@ -1,6 +1,7 @@
 """Game constants whose values agree across both clients."""
 
 from enum import Enum, EnumMeta, IntEnum
+from typing import TypeVar
 
 
 class NumericEnumMeta(EnumMeta):
@@ -12,6 +13,21 @@ class NumericEnumMeta(EnumMeta):
 
 class NumericEnum(IntEnum, metaclass=NumericEnumMeta):
     """Integer codes used in game records."""
+
+
+_EnumT = TypeVar("_EnumT", bound=Enum)
+
+
+def named_enum_member(cls: type[_EnumT], id: int, lower: str, **attributes: object) -> _EnumT:
+    obj = object.__new__(cls)
+    for name, value in {
+        "_value_": id,
+        "id": id,
+        "name_lower": lower,
+        **attributes,
+    }.items():
+        setattr(obj, name, value)
+    return obj
 
 
 MOD_MAX_STATS = 8
@@ -72,12 +88,7 @@ class RARITY(Enum, metaclass=NumericEnumMeta):
     ANY = (5, "any", "any")
 
     def __new__(cls, id: int, lower: str, colour: str):
-        obj = object.__new__(cls)
-        obj._value_ = id
-        obj.id = id
-        obj.name_lower = lower
-        obj.colour = colour
-        return obj
+        return named_enum_member(cls, id, lower, colour=colour)
 
 
 class WORDLISTS(NumericEnum):

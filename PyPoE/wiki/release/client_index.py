@@ -19,12 +19,13 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import checked_manifest, pinned_index_sha256
 from PyPoE.game.storage.bundle import Index
+from PyPoE.support.file_version import file_version
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.images import Artwork
 from PyPoE.wiki.poe2.article import comparison_fields, prepared_drafts
 from PyPoE.wiki.poe2.assets import item_art
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
-from PyPoE.wiki.release.indexes import _digest, _read, _store, _version
+from PyPoE.wiki.release.indexes import _digest, _read, _store
 
 
 def _files(root: Path, *, code: bool = False):
@@ -33,7 +34,7 @@ def _files(root: Path, *, code: bool = False):
         for name in sorted(files):
             if not code or name.endswith((".py", ".txt", ".json", ".csd")):
                 path = Path(directory) / name
-                yield str(path.relative_to(root)), _version(path)
+                yield str(path.relative_to(root)), file_version(path)
 
 
 def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
@@ -61,7 +62,7 @@ def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
                 (root / "manifest.json").read_bytes(),
                 bundles,
                 code,
-                _version(Path(__file__)),
+                file_version(Path(__file__)),
             )
         )
         return stamp, manifest.files[Index.PATH].sha256

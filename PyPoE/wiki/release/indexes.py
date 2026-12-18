@@ -11,6 +11,7 @@ import msgspec
 
 from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
 from PyPoE.support.atomic import atomic_output
+from PyPoE.support.file_version import file_version
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate, comparison_fields, prepared_items
@@ -20,11 +21,6 @@ from PyPoE.wiki.snapshot import SnapshotWiki, snapshot_report
 
 CACHE = DEFAULT_CACHE_POE2 / "comparison-index"
 _FORMAT = 1
-
-
-def _version(path: Path):
-    info = path.stat()
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def _digest(values) -> str:
@@ -74,14 +70,14 @@ def _snapshot_key(site: Site, report: dict):
             _FORMAT,
             site.api,
             report,
-            _version(Path(__file__)),
-            _version(Path(__file__).with_name("history.py")),
-            _version(Path(__file__).with_name("tooltips.py")),
-            _version(wiki / "api.py"),
-            _version(wiki / "sites.py"),
-            _version(wiki / "snapshot.py"),
-            _version(wiki / "poe2" / "article.py"),
-            _version(wiki / "poe2" / "item_constants.py"),
+            file_version(Path(__file__)),
+            file_version(Path(__file__).with_name("history.py")),
+            file_version(Path(__file__).with_name("tooltips.py")),
+            file_version(wiki / "api.py"),
+            file_version(wiki / "sites.py"),
+            file_version(wiki / "snapshot.py"),
+            file_version(wiki / "poe2" / "article.py"),
+            file_version(wiki / "poe2" / "item_constants.py"),
         )
     )
 
@@ -89,8 +85,8 @@ def _snapshot_key(site: Site, report: dict):
 def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) -> WikiItems:
     """Parse the article source independently of all builds and release history."""
     version = (
-        _version(path),
-        _version(path.with_name("report.json"))
+        file_version(path),
+        file_version(path.with_name("report.json"))
         if path.with_name("report.json").is_file()
         else None,
     )
@@ -118,7 +114,7 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
     if site == POE2 and 0 in wiki.complete:
         report = snapshot_report(path, site)
         if report.get("snapshot_sha256"):
-            if version != (_version(path), _version(path.with_name("report.json"))):
+            if version != (file_version(path), file_version(path.with_name("report.json"))):
                 raise ValueError("Snapshot changed while indexing. Compare again.")
             _store("wiki-" + report["snapshot_sha256"], _snapshot_key(site, report), index)
     return index

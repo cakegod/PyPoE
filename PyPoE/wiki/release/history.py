@@ -112,7 +112,9 @@ class _ArticleCode(Protocol):
 
 @runtime_checkable
 class _Section(Protocol):
-    def filter_templates(self, *, recursive: bool = True) -> list[object]: ...
+    def filter_templates(self, *, recursive: bool = True) -> list[object]:
+        del recursive
+        raise NotImplementedError
 
 
 def _rows(article: ArticleTemplate) -> list[_Row]:

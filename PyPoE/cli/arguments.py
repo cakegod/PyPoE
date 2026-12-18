@@ -101,8 +101,9 @@ class ParserTarget(Protocol):
         dest: str | None = ...,
         version: str = ...,
         **kwargs: object,
-    ) -> argparse.Action: ...
-    @overload
+    ) -> argparse.Action:
+        del name_or_flags, const
+        raise NotImplementedError
     def add_argument_group(
         self,
         title: str | None = None,
@@ -110,17 +111,9 @@ class ParserTarget(Protocol):
         *,
         argument_default: object = ...,
         conflict_handler: str = ...,
-    ) -> ParserTarget: ...
-    @overload
-    def add_argument_group(
-        self,
-        title: str | None = None,
-        description: str | None = None,
-        *,
-        prefix_chars: str,
-        argument_default: object = ...,
-        conflict_handler: str = ...,
-    ) -> ParserTarget: ...
+    ) -> ParserTarget:
+        del title, description, argument_default, conflict_handler
+        raise NotImplementedError
     def add_mutually_exclusive_group(self, *, required: bool = False) -> ParserTarget: ...
     def set_defaults(self, **kwargs: object) -> None: ...
 

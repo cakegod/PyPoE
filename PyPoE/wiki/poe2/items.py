@@ -20,6 +20,7 @@ from PyPoE.wiki.game_id import GameIdSource, game_id
 from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
 from PyPoE.wiki.images import flask_icon, resize_icon
 from PyPoE.wiki.items import ItemBuilder, equipment, poe2_component
+from PyPoE.wiki.parser_base import mod_slots
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.poe2.gems.infobox import (
     GEM_ITEM_CLASSES,
@@ -109,9 +110,12 @@ def _visible_items(items, *, gems=False):
 def _quest_join_index(rr):
     if rr is None:
         return None
-    table = rr["QuestItems.dat64"]
-    table.ensure_index("BaseItemType")
-    return table.index["BaseItemType"]
+    try:
+        table = rr["QuestItems.dat64"]
+        table.ensure_index("BaseItemType")
+        return table.index["BaseItemType"]
+    except (FileNotFoundError, KeyError, AttributeError, TypeError):
+        return {}
 
 
 def exportable_items(rr, items, *, gems=False):
@@ -441,12 +445,14 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         # Keep the wiki's choice of whether to include it in the tooltip.
         if infobox.get("help_text") and (currency["StackSize"] or 0) > 1:
             try:
-                hint = self._index_for("ClientStrings.dat64", "Id")["ItemDisplayStackDescription"]
-            except (FileNotFoundError, KeyError):
+                strings = self._index_for("ClientStrings.dat64", "Id")
+                hint = strings.get("ItemDisplayStackDescription")
+                text = hint["Text"] if hint is not None else ""
+            except (FileNotFoundError, KeyError, AttributeError, TypeError):
                 pass
             else:
-                if hint["Text"]:
-                    self._item_help = ItemHelp(expanded=infobox["help_text"] + " " + hint["Text"])
+                if text:
+                    self._item_help = ItemHelp(expanded=infobox["help_text"] + " " + text)
         action = currency["Action"]
         if action and action.startswith("conquerors_reforge_"):
             return self._type_forgemark(infobox, base_item_type)
@@ -602,8 +608,14 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                         effect = mod[mod_key]
                         ids, values = self._read_mod_stats(effect)
                         kind = effect.get("ModType")
-                        if kind and ids == [game_id(s) for s in kind.get("Stat", ())]:
-                            _item_conditions(ids, values)
+                        if kind:
+                            linked = [
+                                game_id(stat)
+                                for _, _, stat, _ in mod_slots(effect, linked_only=True)
+                                if stat is not None
+                            ]
+                            if linked == [game_id(s) for s in kind.get("Stat", ())]:
+                                _item_conditions(ids, values)
                         stats = self._get_stats(ids, values, mod=effect)
                         desc = "<br>".join(stats)
                         break
@@ -719,11 +731,19 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             help_text = infobox.get("help_text", "")
             if classes and len(classes) == 1 and "in a Weapon or Armour " in help_text:
                 # The editor may have named the sole permitted equipment class.
-                name = game_id(classes[0])
-                article = "an" if name[0].lower() in "aeiou" else "a"
-                self._item_help = ItemHelp(
-                    expanded=help_text.replace("in a Weapon or Armour ", f"in {article} {name} ")
-                )
+                name = _base_item_id(classes[0])
+                if name:
+                    lower = name.casefold()
+                    phrase = (
+                        f"in {name} "
+                        if lower.endswith("s")
+                        else f"in {'an' if lower[0] in 'aeiou' else 'a'} {name} "
+                    )
+                    previous = self._item_help
+                    expanded = (previous.expanded or help_text).replace(
+                        "in a Weapon or Armour ", phrase
+                    )
+                    self._item_help = ItemHelp(expanded=expanded, inherited=previous.inherited)
         if ordinary:
             infobox["augment_stat_text"] = parser.process_keywords("<br>".join(ordinary))
         if bonded:
@@ -817,16 +837,35 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "QuestItem": (_type_quest_item,),
     }
 
+    def _quest_variant(self, item) -> bool:
+        kind = game_id(item["ItemClass"])
+        if kind == "QuestItem":
+            return True
+        if kind != "StackableCurrency":
+            return False
+        try:
+            base = self._definition(item["InheritsFrom"], inherited=True)
+            definition = self._definition(game_id(item), inherited=False)
+        except (KeyError, TypeError, AttributeError, ValueError):
+            return False
+        if definition is None:
+            definition = base
+        elif base is not None:
+            definition.merge(base)
+        return definition is not None and "Quest" in definition
+
     def _quest_pair(self, reader, name):
         # Breachstone and Raven's Reflection establish the wiki convention for
         # quest versions of currency. Require a real quest and a single twin.
         pair = self._items_named(reader, name)
         if len(pair) != 2:
             return False
-        quest, other = pair
-        if game_id(quest["ItemClass"]) != "QuestItem":
-            quest, other = other, quest
-        if game_id(quest["ItemClass"]) != "QuestItem" or game_id(other["ItemClass"]) not in {
+        quests = [item for item in pair if self._quest_variant(item)]
+        if len(quests) != 1:
+            return False
+        quest = quests[0]
+        other = pair[1] if pair[0] is quest else pair[0]
+        if game_id(other["ItemClass"]) not in {
             "Breachstone",
             "PinnacleKeyStackable",
             "MapFragment",
@@ -836,7 +875,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         art, twin = quest.get("ItemVisualIdentity"), other.get("ItemVisualIdentity")
         if not art or not twin or game_id(art) != game_id(twin):
             return False
-        links = self._index_for("QuestItems.dat64", "BaseItemType").get(quest.rowid)
+        try:
+            links = self._index_for("QuestItems.dat64", "BaseItemType").get(quest.rowid)
+        except (FileNotFoundError, KeyError):
+            return False
         if not links:
             return False
         if not isinstance(links, DatRecord):
@@ -852,8 +894,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             path = game_id(item).removeprefix("Metadata/Items/QuestItems/Gallows/")
             if part := re.fullmatch(r"Act4/MapFragment([1-4])", path):
                 return f"{item['Name']} ({part[1]} of 4)"
-        if self.lang == "English" and self._quest_pair(reader, item["Name"]):
-            return item["Name"] + (" (quest item)" if kind == "QuestItem" else "")
+        if self._quest_pair(reader, item["Name"]):
+            return item["Name"] + (" (quest item)" if self._quest_variant(item) else "")
         return None
 
     def _flavour_text(self, text: str) -> str:

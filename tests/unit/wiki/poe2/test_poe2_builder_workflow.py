@@ -1147,12 +1147,181 @@ def test_missing_attribute_requirements_warns_except_reviewed_base(item_data):
     assert "No matching AttributeRequirements.dat64 record" not in source.hold
 
 
-def test_missing_quest_table_is_not_silently_treated_as_empty(item_context):
+def test_missing_quest_table_does_not_break_item_pickers(item_context):
     from PyPoE.wiki.poe2.items import exportable_items
 
     context = item_context(item_row("Lost Key", "LostKey", "QuestItem"))
-    with pytest.raises((KeyError, FileNotFoundError)):
-        list(exportable_items(context.rr, context.rr["BaseItemTypes.dat64"]))
+    assert list(exportable_items(context.rr, context.rr["BaseItemTypes.dat64"])) == []
+
+
+def test_missing_client_stack_string_does_not_break_stackable_item(item_context):
+    context, _ = _stackable_currency(item_context, "use")
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {
+            "BaseItemType": 0,
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 5000,
+            "Action": "use",
+            "Directions": "Apply to a ring.",
+        },
+    )
+    [source] = _item_projections(context)
+    assert not source.hold
+    fields = article_fields(source.text)
+    assert fields["help_text"] == "Apply to a ring."
+    assert fields["stack_size"] == "10"
+
+
+@pytest.mark.parametrize(
+    ("class_id", "expected"),
+    [
+        ("Gloves", "Place in Gloves to apply. Split the stack."),
+        ("Amulet", "Place in an Amulet to apply. Split the stack."),
+    ],
+)
+def test_stacked_soulcore_single_target_help_keeps_stack_hint(
+    item_context, tmp_path, class_id, expected
+):
+    context = _augment(
+        item_context,
+        tmp_path,
+        ["resist"],
+        [15],
+        'description\n 1 resist\n 1\n # "Resist {0}"\n',
+        category={"Display": class_id, "TargetItemClasses": [{"Id": class_id}]},
+    )
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {
+            "BaseItemType": 0,
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 5000,
+            "Directions": "Place in a Weapon or Armour to apply.",
+        },
+    )
+    context.rr.add(
+        "ClientStrings.dat64",
+        {"Id": "ItemDisplayStackDescription", "Text": "Split the stack."},
+    )
+    context.rr.add("Words.dat64")
+    [source] = _item_projections(context)
+    assert not source.hold
+    assert source.item_help.expanded == expected
+    old = source.text.replace("Place in a Weapon or Armour to apply.", expected)
+    review = TooltipReview()
+    assert merge(source, Snapshot(source.title, 5, 6, old, "now"), tooltips=review) == old
+    assert review.differences == {}
+
+
+def test_soulcore_single_target_help_ignores_empty_class_id(item_context, tmp_path):
+    context = _augment(
+        item_context,
+        tmp_path,
+        ["resist"],
+        [15],
+        'description\n 1 resist\n 1\n # "Resist {0}"\n',
+        category={"Display": "Gloves", "TargetItemClasses": [{"Id": ""}]},
+    )
+    [source] = _item_projections(context)
+    assert not source.hold
+
+
+@pytest.mark.parametrize("language", ["English", "French"])
+def test_stackable_currency_quest_variant_is_disambiguated(item_context, tmp_path, language):
+    normal = item_row("Fragment", "Fragment", "StackableCurrency")
+    quest = item_row("Fragment", "Quest", "StackableCurrency", rowid=1)
+    normal["ItemVisualIdentity"] = {"Id": "FragmentIcon"}
+    quest["ItemVisualIdentity"] = {"Id": "FragmentIcon"}
+    context = item_context(normal, quest)
+    path = tmp_path / "Metadata/Items/Test/Quest.it"
+    path.write_text(
+        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n'
+        'Quest\n{\n grant_flag = "Held"\n}\n',
+        encoding="utf-16",
+    )
+    for table in (
+        "Words",
+        "BlightCraftingItems",
+        "Essences",
+        "TieredCurrency",
+        "AbyssBenchTicketTypes",
+        "ClientStrings",
+    ):
+        context.rr.add(table + ".dat64")
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000},
+        {"BaseItemType": 1, "StackSize": 5, "CurrencyTab_StackSize": 5000},
+    )
+    context.rr.add(
+        "QuestItems.dat64",
+        {"BaseItemType": 1, "TriggeredQuestFlag": {"Id": "Held"}},
+    )
+    source, args = next(release_jobs()).open(context, item_scope="items", english_file_link=False)
+    source.lang = Language(language)
+    pages = source.by_rowid(args)
+    by_identity = {page.key.metadata: page for page in pages if page.key}
+    assert by_identity[normal["Id"]].title == "Fragment"
+    assert by_identity[quest["Id"]].title == "Fragment (quest item)"
+
+
+@pytest.mark.parametrize("mod_key", ["Mod", "DisplayMod"])
+def test_essence_condition_injection_ignores_zero_stat_slots(item_context, monkeypatch, mod_key):
+    base = item_row("Fixture Essence", "Essence", "StackableCurrency")
+    context = item_context(base, patch="1.0.0.2.8")
+    for table in (
+        "Words",
+        "TieredCurrency",
+        "BlightCraftingItems",
+        "AbyssBenchTicketTypes",
+        "ClientStrings",
+    ):
+        context.rr.add(table + ".dat64")
+    context.rr.add(
+        "CurrencyItems.dat64",
+        {
+            "BaseItemType": 0,
+            "StackSize": 10,
+            "CurrencyTab_StackSize": 5000,
+            "Description": "Intro",
+        },
+    )
+    _, essence = context.rr.add("Essences.dat64", {"BaseItemType": 1}, {"BaseItemType": 0})
+    bolt = {"Id": "base_number_of_crossbow_bolts"}
+    flag = {"Id": "quality_display_base_number_of_crossbow_bolts_is_gem"}
+    effect = {
+        "ModType": {"Stat": [bolt, flag]},
+        "Stat1": bolt,
+        "Stat1Min": 1,
+        "Stat1Max": 1,
+        "Stat2": flag,
+        "Stat2Min": 0,
+        "Stat2Max": 0,
+    }
+    context.rr.add(
+        "EssenceMods.dat64",
+        {
+            "Essence": essence,
+            "TargetItemCategory": {"Text": "Crossbows"},
+            "Text": "",
+            mod_key: effect,
+        },
+    )
+    source, args = next(release_jobs()).open(context, item_scope="items")
+    seen = {}
+
+    def get_stats(ids, values, **kwargs):
+        seen["ids"] = list(ids)
+        seen["values"] = list(values)
+        return ["Effect"]
+
+    monkeypatch.setattr(source, "_get_stats", get_stats)
+    [page] = source.by_rowid(args)
+    assert not page.hold
+    assert "quality_display_base_number_of_crossbow_bolts_is_gem" in seen["ids"]
+    assert seen["values"][-1] == 0
+    assert article_fields(page.text)["description"] == "Intro<br>Crossbows: Effect"
 
 
 def test_omen_currency_join_is_optional_only_for_reviewed_item(item_context):

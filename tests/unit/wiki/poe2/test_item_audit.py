@@ -93,20 +93,18 @@ def test_skipped_row_and_source_contract_are_deduplicated():
         [draft("Test Key", "TestKey", "Currency")],
         [("items", "Test Key", f"No matching CurrencyItems.dat64 record for {metadata}")],
     )
-    assert issue_codes(audit) == ["missing_join"]
-    assert audit.issues[0].metadata_id == metadata
-    assert "CurrencyItems.dat64" in audit.issues[0].detail
+    assert set(issue_codes(audit)) == {"missing_join", "drafted_and_skipped"}
+    assert issue_codes(audit).count("missing_join") == 1
+    missing = next(issue for issue in audit.issues if issue.code == "missing_join")
+    assert missing.metadata_id == metadata
+    assert "CurrencyItems.dat64" in missing.detail
 
 
 def test_duplicate_identity_and_page_title_are_reported():
     first = row("Same Name", "A", "Ring", rowid=0)
     second = row("Same Name", "A", "Ring", rowid=1)
     ctx = context([first, second])
-    audit = audit_base_items(
-        ctx,
-        [draft("Same Name", "A", "Ring")],
-        [("items", "Same Name", "No matching CurrencyItems.dat64 record for " + first["Id"])],
-    )
+    audit = audit_base_items(ctx, [draft("Same Name", "A", "Ring")], [])
     assert "duplicate_source_identity" in issue_codes(audit)
     # The single matching metadata ID covers both rows; the duplicate source ID
     # remains a separate invariant failure.
@@ -218,10 +216,10 @@ def test_missing_required_attribute_and_missing_table_are_reported():
     )
     audit = audit_base_items(
         ctx,
-        [draft("Test Bow", "Bow", "Bow", hold="No explicit charm-slot implicit")],
+        [draft("Test Bow", "Bow", "Bow", hold="Incomplete liquid emotion outcomes: missing")],
         [],
     )
-    assert set(issue_codes(audit)) == {"missing_join", "missing_implicit_evidence"}
+    assert set(issue_codes(audit)) == {"missing_join", "held_draft"}
     missing_table = context([weapon])
     audit = audit_base_items(missing_table, [draft("Test Bow", "Bow", "Bow")], [])
     assert issue_codes(audit) == ["missing_join"]
@@ -257,3 +255,43 @@ def test_blank_name_is_visible_and_unknown_draft_identity_reported():
     codes = issue_codes(audit)
     assert set(codes) == {"blank_name", "unknown_draft_identity"}
     assert audit.visible_rows == 2 and audit.excluded_rows == 0 and audit.skipped == 1
+
+
+def test_missing_base_table_is_not_a_clean_audit():
+    ctx = SimpleNamespace(rr={}, it={})
+    drafts = [
+        draft("Item", "Item", "Ring", hold="Incomplete liquid emotion outcomes: missing"),
+        Draft("gems", "Gem", "{{Item|name=Gem}}", None, game=2),
+        Draft("items", "Poe 1", "{{Item|name=Poe 1}}", None, game=1),
+    ]
+    audit = audit_base_items(
+        ctx, drafts, [("items", "Skipped", "No matching CurrencyItems.dat64 record")]
+    )
+    assert not audit.clean
+    assert issue_codes(audit) == ["missing_join"]
+    assert (audit.drafts, audit.skipped, audit.held) == (1, 1, 1)
+
+
+def test_malformed_soulcore_rows_do_not_raise():
+    core = row("Core", "Core", "SoulCore")
+    for bad_base in (None, 123):
+        ctx = context(
+            [core],
+            tables={
+                "CurrencyItems.dat64": Table(indexes={"BaseItemType": {}}),
+                "SoulCores.dat64": Table(
+                    [Row({"BaseItemType": bad_base, "Limit": {"Id": "AncientAugment"}})]
+                ),
+            },
+        )
+        audit = audit_base_items(ctx, [draft("Core", "Core", "SoulCore")], [])
+        assert issue_codes(audit) == ["missing_join"]
+
+
+def test_duplicate_draft_identity_is_reported():
+    item = row("Test Ring", "Ring", "Ring")
+    first = draft("Test Ring", "Ring", "Ring")
+    second = Draft("items", "Other Title", first.text, first.key)
+    audit = audit_base_items(context([item]), [first, second], [])
+    assert not audit.clean
+    assert "duplicate_draft_identity" in issue_codes(audit)

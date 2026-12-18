@@ -148,8 +148,10 @@ def test_pinned_item_release(client, tmp_path, game_build):
     items = {p.title: p for p in pages}
     assert len(items) == len(pages) == 1749
     assert sum(p.match_only for p in pages) == 12
-    assert items["Ancient Crisis Fragment (quest item)"].key.metadata.endswith("Key1Quest")
-    assert items["Ancient Crisis Fragment"].key.metadata.endswith("BurningMonolithKey1")
+    quest_item = items["Ancient Crisis Fragment (quest item)"].key
+    current_item = items["Ancient Crisis Fragment"].key
+    assert quest_item is not None and quest_item.metadata.endswith("Key1Quest")
+    assert current_item is not None and current_item.metadata.endswith("BurningMonolithKey1")
     assert len(inventory.skipped) == 16
     assert any(
         title == "The Shaper's Key" and "Metadata/Items/QuestItems/ShaperKey" in reason

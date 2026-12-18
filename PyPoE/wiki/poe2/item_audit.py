@@ -97,7 +97,15 @@ class ItemAudit:
 def _table(rr, name: str):
     try:
         return rr[name]
-    except (FileNotFoundError, KeyError, AttributeError, TypeError, ParserError, ValueError):
+    except (
+        FileNotFoundError,
+        KeyError,
+        AttributeError,
+        TypeError,
+        ParserError,
+        ValueError,
+        MissingBundleError,
+    ):
         return None
 
 
@@ -114,20 +122,59 @@ def _index(rr, name: str, key: str = "BaseItemType"):
         return None
 
 
-def _has(index, rowid: int) -> bool:
+def _has(index, rowid: int | None) -> bool:
     if index is None:
         return True  # A missing table in a small fixture cannot prove a zero.
+    if rowid is None:
+        return False
     try:
         return bool(index.get(rowid))
-    except AttributeError:
+    except (AttributeError, TypeError):
         return False
+
+
+def _row_id(row) -> str:
+    try:
+        return str(game_id(row))
+    except (KeyError, TypeError, AttributeError, ValueError, IndexError):
+        return ""
+
+
+def _row_cell(row, name: str, default: object = "") -> object:
+    try:
+        value = row[name]
+    except (KeyError, TypeError, AttributeError, IndexError):
+        return default
+    return default if value is None else value
+
+
+def _row_name(row) -> str:
+    return str(_row_cell(row, "Name", "") or "")
+
+
+def _row_kind(row) -> str:
+    return _row_id(_row_cell(row, "ItemClass", ""))
+
+
+def _safe_get(row, key: str) -> object:
+    if not hasattr(row, "get"):
+        return None
+    try:
+        return row.get(key)
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return None
+
+
+def _row_parent(row) -> str | None:
+    value = _safe_get(row, "InheritsFrom")
+    return value if isinstance(value, str) else None
 
 
 def _definitions(context, row):
     """Yield the item's own and inherited ``.it`` definitions, nearest first."""
     seen: set[str] = set()
-    metadata = game_id(row)
-    parent = row.get("InheritsFrom") if hasattr(row, "get") else None
+    metadata = _row_id(row)
+    parent = _row_parent(row)
     while metadata or parent:
         if metadata:
             path = metadata
@@ -154,16 +201,25 @@ def _definitions(context, row):
             pass
         if definition is not None:
             yield definition
-            parent = getattr(definition, "extends", None) or parent
+            extends = getattr(definition, "extends", None)
+            parent = extends if isinstance(extends, str) else parent
         metadata = ""
 
 
 def _definition_section(definitions, name: str) -> bool:
-    return any(definition is not None and name in definition for definition in definitions)
+    for definition in definitions:
+        if definition is None:
+            continue
+        try:
+            if name in definition:
+                return True
+        except (TypeError, KeyError, AttributeError):
+            continue
+    return False
 
 
 def _optional_currency(context, row) -> bool:
-    kind = game_id(row["ItemClass"])
+    kind = _row_kind(row)
     section = OPTIONAL_CURRENCY_SECTIONS.get(kind)
     if section is None:
         return False
@@ -173,11 +229,30 @@ def _optional_currency(context, row) -> bool:
     )
 
 
+def _soulcore_matches(soulcore, rowid: int | None, metadata: str) -> bool:
+    if not hasattr(soulcore, "get"):
+        return False
+    base = _safe_get(soulcore, "BaseItemType")
+    if rowid is not None and base == rowid:
+        return True
+    return bool(metadata) and _row_id(base) == metadata
+
+
+def _ancient_limit(soulcore) -> bool:
+    if not hasattr(soulcore, "get"):
+        return False
+    try:
+        limit = soulcore.get("Limit")
+        return limit is not None and game_id(limit) == "AncientAugment"
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return False
+
+
 def _currency_join_optional(context, row) -> bool:
     if _optional_currency(context, row):
         return True
-    kind = game_id(row["ItemClass"])
-    metadata = game_id(row)
+    kind = _row_kind(row)
+    metadata = _row_id(row)
     if kind == "Omen":
         return metadata in OPTIONAL_OMEN_CURRENCY
     if kind != "SoulCore":
@@ -188,30 +263,24 @@ def _currency_join_optional(context, row) -> bool:
     table = _table(rr, "SoulCores.dat64")
     if table is None:
         return False
+    rowid = getattr(row, "rowid", None)
     try:
         ensure = getattr(table, "ensure_index", None)
         if ensure is not None:
             ensure("BaseItemType")
-        matches = table.index["BaseItemType"].get(row.rowid)
-    except (AttributeError, KeyError, TypeError):
+        matches = table.index["BaseItemType"].get(rowid)
+    except (AttributeError, KeyError, TypeError, ValueError):
         matches = None
     if not matches:
-        matches = [
-            soulcore
-            for soulcore in table
-            if hasattr(soulcore, "get")
-            and (
-                soulcore.get("BaseItemType") == row.rowid
-                or game_id(soulcore.get("BaseItemType", "")) == metadata
-            )
-        ]
+        try:
+            matches = [
+                soulcore for soulcore in table if _soulcore_matches(soulcore, rowid, metadata)
+            ]
+        except (TypeError, AttributeError, KeyError, ValueError):
+            return False
     if not isinstance(matches, list):
         matches = [matches]
-    return any(
-        (limit := soulcore.get("Limit")) is not None and game_id(limit) == "AncientAugment"
-        for soulcore in matches
-        if hasattr(soulcore, "get")
-    )
+    return any(_ancient_limit(soulcore) for soulcore in matches)
 
 
 def _issue_code(reason: str) -> tuple[str, str]:
@@ -223,23 +292,22 @@ def _issue_code(reason: str) -> tuple[str, str]:
     lowered = reason.casefold()
     if "no item name" in lowered or "blank name" in lowered:
         return "blank_name", reason
-    if "charm-slot" in lowered or "charm slot" in lowered:
-        return "missing_implicit_evidence", reason
-    if "manual value" in lowered or "manual exception" in lowered:
-        return "manual_level_conflict", reason
     if "no unambiguous draft name" in lowered or "no explicit" in lowered:
         return "missing_page_identity", reason
     return "held_draft", reason
 
 
-def _normalize_skipped(skipped) -> list[tuple[str, str, str]]:
-    result = []
+def _normalize_skipped(skipped) -> list[tuple[str, str]]:
+    result: list[tuple[str, str]] = []
     for entry in skipped:
-        if len(entry) == 3:
-            topic, title, reason = entry
-        elif len(entry) == 2:
-            topic, (title, reason) = "items", entry
-        else:
+        try:
+            if len(entry) == 3:
+                topic, title, reason = entry
+            elif len(entry) == 2:
+                topic, (title, reason) = "items", entry
+            else:
+                continue
+        except (TypeError, ValueError):
             continue
         if topic == "items":
             result.append((str(title), str(reason)))
@@ -253,19 +321,55 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
     ``inventory.skipped``.  The function never raises for malformed source
     data; every anomaly becomes an :class:`ItemIssue`.
     """
+    draft_list = [draft for draft in drafts if draft.game == 2 and draft.topic == "items"]
+    normalized_skipped = _normalize_skipped(skipped)
+    held = sum(1 for draft in draft_list if draft.hold)
     rr = getattr(context, "rr", {})
+    table = _table(rr, "BaseItemTypes.dat64")
+    if table is None:
+        return ItemAudit(
+            0,
+            0,
+            0,
+            len(draft_list),
+            len(normalized_skipped),
+            held,
+            (
+                ItemIssue(
+                    "missing_join",
+                    "",
+                    "BaseItemTypes.dat64",
+                    "BaseItemTypes.dat64 is missing or unreadable",
+                ),
+            ),
+        )
     try:
-        rows = list(rr["BaseItemTypes.dat64"])
-    except (FileNotFoundError, KeyError, AttributeError, TypeError):
-        return ItemAudit(0, 0, 0, len(list(drafts)), 0, 0, ())
-
-    visible = list(_visible_items(rows))
-    by_metadata: dict[str, list[object]] = defaultdict(list)
-    for row in rows:
-        metadata = game_id(row)
-        by_metadata[metadata].append(row)
-    visible_by_metadata = {game_id(row): row for row in visible}
-    excluded = len(rows) - len(visible)
+        rows = list(table)
+    except (
+        FileNotFoundError,
+        KeyError,
+        AttributeError,
+        TypeError,
+        ParserError,
+        ValueError,
+        MissingBundleError,
+    ):
+        return ItemAudit(
+            0,
+            0,
+            0,
+            len(draft_list),
+            len(normalized_skipped),
+            held,
+            (
+                ItemIssue(
+                    "missing_join",
+                    "",
+                    "BaseItemTypes.dat64",
+                    "BaseItemTypes.dat64 is missing or unreadable",
+                ),
+            ),
+        )
 
     issues: list[ItemIssue] = []
     seen: set[tuple[str, str, str]] = set()
@@ -276,10 +380,27 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
             seen.add(key)
             issues.append(ItemIssue(code, metadata, title, detail))
 
+    visible: list[object] = []
+    for row in rows:
+        try:
+            visible.extend(_visible_items([row]))
+        except (KeyError, TypeError, AttributeError, ValueError, IndexError):
+            add(
+                "malformed_source_row",
+                _row_id(row),
+                _row_name(row),
+                "BaseItemTypes row is malformed",
+            )
+    by_metadata: dict[str, list[object]] = defaultdict(list)
+    for row in rows:
+        by_metadata[_row_id(row)].append(row)
+    visible_by_metadata = {_row_id(row): row for row in visible}
+    excluded = len(rows) - len(visible)
+
     # Duplicate client identities cannot be resolved by metadata_id alone.
     for metadata, group in by_metadata.items():
         if len(group) > 1:
-            titles = ", ".join(str(row["Name"]) for row in group)
+            titles = ", ".join(_row_name(row) for row in group)
             add(
                 "duplicate_source_identity",
                 metadata,
@@ -287,15 +408,24 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
                 f"{len(group)} BaseItemTypes rows share {metadata}",
             )
 
-    draft_list = [draft for draft in drafts if draft.game == 2 and draft.topic == "items"]
     drafted: set[str] = set()
+    drafted_titles: dict[str, str] = {}
     titles: dict[str, str] = {}
     for draft in draft_list:
         metadata = draft.key.metadata if draft.key else ""
         if not metadata:
             add("unknown_draft_identity", "", draft.title, "Draft has no game metadata ID")
             continue
-        drafted.add(metadata)
+        if metadata in drafted:
+            add(
+                "duplicate_draft_identity",
+                metadata,
+                draft.title,
+                f"Drafts for {drafted_titles.get(metadata, '')} and {draft.title} share {metadata}",
+            )
+        else:
+            drafted_titles[metadata] = draft.title
+            drafted.add(metadata)
         if metadata not in visible_by_metadata:
             add(
                 "unknown_draft_identity",
@@ -320,7 +450,7 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
             add("blank_class", metadata, draft.title, "Generated item has no class_id")
         source = visible_by_metadata.get(metadata)
         if source is not None:
-            source_class = game_id(source["ItemClass"])
+            source_class = _row_kind(source)
             expected_class = {"AtlasCurrency": "MapFragment"}.get(source_class, source_class)
             if source_class == "StackableCurrency" and _definition_section(
                 _definitions(context, source), "Quest"
@@ -347,7 +477,6 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
             code, detail = _issue_code(draft.hold)
             add(code, metadata, draft.title, detail)
 
-    normalized_skipped = _normalize_skipped(skipped)
     skipped_ids: set[str] = set()
     for title, reason in normalized_skipped:
         matches = _METADATA.findall(title + " " + reason)
@@ -358,9 +487,9 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
             skipped_ids.add(found)
         if not metadata:
             # Older skip entries name the item; resolve only an unambiguous name.
-            named = [row for row in visible if str(row["Name"]) == title]
+            named = [row for row in visible if _row_name(row) == title]
             if len(named) == 1:
-                metadata = game_id(named[0])
+                metadata = _row_id(named[0])
                 skipped_ids.add(metadata)
         source = visible_by_metadata.get(metadata)
         if source is None:
@@ -372,7 +501,17 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
             )
             continue
         code, detail = _issue_code(reason)
-        add(code, metadata, str(source["Name"] or title), detail)
+        add(code, metadata, _row_name(source) or title, detail)
+
+    for metadata in sorted(drafted & skipped_ids):
+        source = visible_by_metadata.get(metadata)
+        title = _row_name(source) if source is not None else drafted_titles.get(metadata, "")
+        add(
+            "drafted_and_skipped",
+            metadata,
+            title,
+            "Row has both a draft and a skip record",
+        )
 
     # Source joins the builder relies on. Only reviewed exceptions may skip
     # them; missing tables are integrity problems, not an empty result set.
@@ -380,21 +519,24 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
     currency_index = _index(rr, "CurrencyItems.dat64")
     attribute_index = _index(rr, "AttributeRequirements.dat64")
     for row in visible:
-        metadata = game_id(row)
-        title = str(row["Name"] or "")
-        kind = game_id(row["ItemClass"])
-        if kind == "QuestItem" and (quest_index is None or not _has(quest_index, row.rowid)):
+        metadata = _row_id(row)
+        title = _row_name(row)
+        kind = _row_kind(row)
+        rowid = getattr(row, "rowid", None)
+        if kind == "QuestItem" and (
+            quest_index is None or rowid is None or not _has(quest_index, rowid)
+        ):
             add("missing_join", metadata, title, "No matching QuestItems.dat64 record")
         if (
             (kind in CURRENCY_CLASSES or kind in {"StackableCurrency", "SoulCore"})
             and not _currency_join_optional(context, row)
-            and (currency_index is None or not _has(currency_index, row.rowid))
+            and (currency_index is None or rowid is None or not _has(currency_index, rowid))
         ):
             add("missing_join", metadata, title, "No matching CurrencyItems.dat64 record")
         if (
             kind in _ATTRIBUTE_CLASSES
             and metadata not in MISSING_ATTRIBUTE_REQUIREMENTS
-            and (attribute_index is None or not _has(attribute_index, row.rowid))
+            and (attribute_index is None or rowid is None or not _has(attribute_index, rowid))
         ):
             add("missing_join", metadata, title, "No matching AttributeRequirements.dat64 record")
 
@@ -403,7 +545,7 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
             add(
                 "unaccounted_row",
                 metadata,
-                str(row["Name"] or ""),
+                _row_name(row),
                 "Visible BaseItemTypes row has no draft or skip record",
             )
 
@@ -414,7 +556,7 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
         excluded_rows=excluded,
         drafts=len(draft_list),
         skipped=len(normalized_skipped),
-        held=sum(1 for draft in draft_list if draft.hold),
+        held=held,
         issues=tuple(issues),
     )
 

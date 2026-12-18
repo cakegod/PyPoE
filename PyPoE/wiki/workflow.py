@@ -353,6 +353,8 @@ def _compare(
     log.metadata.update(
         sources=inventory.sources, generated={k: len(v) for k, v in inventory.pages.items()}
     )
+    if inventory.audit:
+        log.metadata["item_audit"] = inventory.audit
     if selection is None:
         for group, title, reason in inventory.skipped:
             log.note(group, "review", title, reason)

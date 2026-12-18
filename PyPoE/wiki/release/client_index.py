@@ -92,11 +92,14 @@ class GameItems(msgspec.Struct):
     skipped: list[tuple[str, str, str]]
     fields: list[dict[str, str]]
     icons: dict[str, list[Artwork]]
+    audit: dict = msgspec.field(default_factory=dict)
 
     def inventory(self, stack: ExitStack) -> Inventory:
         lookup = {d.text: f for d, f in zip(self.drafts, self.fields, strict=True)}
         stack.callback(prepared_drafts.reset, prepared_drafts.set(lookup))
-        return Inventory(pages={"items": self.drafts}, skipped=self.skipped)
+        return Inventory(
+            pages={"items": self.drafts}, skipped=self.skipped, audit=self.audit
+        )
 
     def artwork(self, text: str) -> list[Artwork] | None:
         require_editable_article(text)
@@ -138,7 +141,9 @@ def store_items(
         _store(
             "items-" + patch.value,
             key[0],
-            GameItems(key[1], drafts, inventory.skipped, fields, icons),
+            GameItems(
+                key[1], drafts, inventory.skipped, fields, icons, audit=inventory.audit
+            ),
         )
 
 

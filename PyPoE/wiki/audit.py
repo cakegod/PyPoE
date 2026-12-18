@@ -3,6 +3,7 @@
 import gzip
 import json
 import re
+import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from contextlib import closing, nullcontext
@@ -150,7 +151,10 @@ def audit_command(args) -> int:
         if api and site.game == 2:
             from PyPoE.wiki.release.indexes import prepare_snapshot
 
-            prepare_snapshot(staged / "pages.jsonl.gz", site)
+            try:
+                prepare_snapshot(staged / "pages.jsonl.gz", site)
+            except Exception as exc:
+                print(f"Snapshot index skipped: {exc}", file=sys.stderr)
         names = ("issues.jsonl", "report.json", "pages.jsonl.gz")
         if any((output / name).exists() for name in names):
             raise ValueError(f"Audit output files already exist in {output}")

@@ -20,6 +20,15 @@ from PyPoE.game.schemas.shared import shared_tables
 
 @cache
 def for_patch(patch: tuple[int, ...] | None) -> Specification:
+    if patch is not None:
+        if patch >= (1, 0, 0, 5, 2):
+            patch = (1, 0, 0, 5, 2)
+        elif patch >= (1, 0, 0, 2, 6):
+            patch = (1, 0, 0, 2, 6)
+        elif patch >= (1, 0, 0, 1):
+            patch = (1, 0, 0, 1)
+        else:
+            patch = None
     tables = shared_tables() | {
         "AbyssAtlasPatterns.dat": table(
             ID,

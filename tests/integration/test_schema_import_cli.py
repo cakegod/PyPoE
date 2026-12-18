@@ -234,7 +234,7 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(tmp_path, monkeypat
     vars(shared).update(runpy.run_path(str(tmp_path / "shared.py")))
     candidate = runpy.run_path(str(tmp_path / "poe2.py"))
     assert list(candidate["specification"]) == ["Both.dat", "Local.dat"]
-    for patch in (None, (1, 0, 0, 1), (1, 0, 0, 2, 6)):
+    for patch in (None, (1, 0, 0, 1), (1, 0, 0, 2, 6), (1, 0, 0, 4, 3)):
         expected = load_for_poe2_patch(patch)
         actual = candidate["for_patch"](patch)
         assert list(actual) == list(expected)

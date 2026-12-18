@@ -311,14 +311,30 @@ class TranslationString:
         the values themselves determine which slots contain ranges.
         """
         quantified, extra_strings, markers, formats = (self.quantifier or _PLAIN).handle(values)
-        # A standalone roll has no progression direction. Negating its
-        # bounds can reverse the displayed magnitude (e.g. -15..-10 gives
-        # 10-15% reduced). Never reorder correlated multi-roll descriptions.
-        if standalone and sum(isinstance(v, tuple) for v in values) == 1:
+        # A standalone roll has no progression direction. Negating a single
+        # range's bounds can also reverse the displayed magnitude (e.g.
+        # -15..-10 gives 10-15% reduced). Never reorder correlated multi-roll
+        # descriptions or positive progression ranges.
+        if sum(isinstance(v, tuple) for v in values) == 1:
             for i, pair in enumerate(quantified):
-                if isinstance(pair, tuple) and all(isinstance(n, (int, float)) for n in pair):
-                    if pair[0] > pair[1] >= 0:
-                        quantified[i] = pair[::-1]
+                if not isinstance(pair, tuple):
+                    continue
+                lower, upper = pair
+                source = values[i]
+                negated = (
+                    isinstance(source, tuple)
+                    and len(source) == 2
+                    and all(isinstance(n, (int, float)) for n in source)
+                    and source[0] < 0
+                    and source[1] <= 0
+                )
+                if (
+                    (standalone or negated)
+                    and isinstance(lower, (int, float))
+                    and isinstance(upper, (int, float))
+                    and lower > upper >= 0
+                ):
+                    quantified[i] = (upper, lower)
 
         pieces: list[str] = []
         formatted_values: list[tuple[str, str] | None] = [None] * len(quantified)

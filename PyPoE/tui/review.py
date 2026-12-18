@@ -159,6 +159,7 @@ _ROW_GLYPHS = {
     "update": "changed",
     "create": "new",
     "missing": "warning",
+    "present": "warning",
     "conflict": "warning",
     "review": "warning",
     "saved": "success",
@@ -477,6 +478,9 @@ class ReviewScreen(AppearanceScreen[None]):
                 if counts[kind]
             )
             level = "warning"
+        elif self.artwork and self.problems:
+            info = f"{count_text(len(self.problems), self.noun)} · Check the artwork"
+            level = "warning"
         elif self.artwork and self.review.references and not self.remaining and not self.problems:
             info = (
                 "Local files · Enter to view a PNG."
@@ -500,7 +504,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 f"\n{retired:,} historical base items matched the client and their removal history."
             )
         art = report.get("artwork")
-        if not self.artwork and not self.publication and isinstance(art, dict):
+        if not self.publication and isinstance(art, dict):
             if self.art_changes:
                 details = " · ".join(
                     f"{self.art_counts[kind]:,} {label}"
@@ -515,7 +519,7 @@ class ReviewScreen(AppearanceScreen[None]):
                     if self.art_counts[kind]
                 )
                 info = f"Artwork · {details}" + (f"\n{info}" if info else "")
-            elif "checked" in art:
+            elif not self.artwork and "checked" in art:
                 if art.get("source") == "saved":
                     info += "\n" + (
                         count_text(art["checked"], "saved artwork check")
@@ -524,10 +528,11 @@ class ReviewScreen(AppearanceScreen[None]):
                     )
                 else:
                     info += f"\n{art['checked']:,} existing images checked"
-            if n := art.get("unavailable"):
-                info += f" · {n:,} unavailable"
-            if self.cached_age is None and "image_requests" in art and "cached" in art:
-                info += f"\nImages · {art['cached']:,} checks reused · {art['image_requests']:,} requested"
+            if not self.artwork:
+                if n := art.get("unavailable"):
+                    info += f" · {n:,} unavailable"
+                if self.cached_age is None and "image_requests" in art and "cached" in art:
+                    info += f"\nImages · {art['cached']:,} checks reused · {art['image_requests']:,} requested"
         if report.get("discovery") == "quick":
             info += "\nQuick: renamed or duplicate pages may be missed."
         elif (
@@ -1017,6 +1022,8 @@ class ReviewScreen(AppearanceScreen[None]):
                         self.label(e)
                         + " "
                         + e.summary
+                        + " "
+                        + e.search
                         + " "
                         + " ".join(
                             self.review.images.get(e.title, {}).get(

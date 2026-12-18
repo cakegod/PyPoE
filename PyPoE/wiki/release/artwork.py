@@ -1,5 +1,7 @@
 """One artwork check for all matched articles in a release comparison."""
 
+import hashlib
+import json
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import replace
@@ -7,6 +9,7 @@ from pathlib import Path
 
 from PyPoE.export.catalog import LUA_TOPICS
 from PyPoE.game.source.builds import PatchVersion
+from PyPoE.support.atomic import atomic_output
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.artwork import check_uploads, read_image, stage_assets
@@ -39,6 +42,50 @@ def note_difference(log: ReleaseLog, row: dict, *, saved: bool = False) -> None:
         reason_code=row["status"],
         pixel_change=row.get("pixel_change", ""),
     )
+
+
+def _record_file_revisions(api, folder: Path, plan: dict, digest: str) -> str:
+    """Pin the File page revision that proved each saved pixel result."""
+    rows = [
+        row
+        for row in plan["files"]
+        if isinstance(row, dict)
+        and isinstance(row.get("name"), str)
+        and isinstance(row.get("remote_sha1"), str)
+        and row["remote_sha1"]
+        and isinstance(row.get("sha1"), str)
+        and isinstance(row.get("sha256"), str)
+        and row.get("status")
+        in {"different", "pixel_match", "pixel_mismatch", "identical", "present"}
+    ]
+    names = sorted({row["name"] for row in rows})
+    if not names:
+        return digest
+    try:
+        pages = api.snapshots(["File:" + name for name in names])
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return digest
+    revisions = {}
+    for name in names:
+        page = pages.get("File:" + name)
+        if (
+            page is None
+            or page.missing
+            or page.redirect
+            or page.namespace != 6
+            or page.revision <= 0
+        ):
+            continue
+        revisions[name] = page.revision
+    if not revisions:
+        return digest
+    for row in rows:
+        if revision := revisions.get(row["name"]):
+            row["file_revision"] = revision
+    raw = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
+    with atomic_output(folder / "plan.json") as temporary:
+        temporary.write_bytes(raw)
+    return hashlib.sha256(raw).hexdigest()
 
 
 class ReleaseArtwork:
@@ -102,7 +149,25 @@ class ReleaseArtwork:
             report_empty=False,
             log=lambda _: None,
         )
+        if self.check_existing:
+            self.digest = _record_file_revisions(self.writer.api, self.folder, plan, self.digest)
         files = plan["files"]
+        for row in files:
+            if row.get("remote_sha1") and row["status"] in {"unavailable", "conflict"}:
+                reason = (
+                    row.get("error")
+                    or {
+                        "conflict": "Multiple client sources",
+                        "unavailable": "Client texture unavailable",
+                    }[row["status"]]
+                )
+                log.note(
+                    "artwork",
+                    "review",
+                    "File:" + row["name"],
+                    f"Existing artwork check failed: {reason}",
+                    reason_code=row["status"],
+                )
         log.metadata["artwork"] = {
             "articles": len(articles),
             "files": len(files),
@@ -215,6 +280,15 @@ class ReleaseArtwork:
                         "unmapped": "No matching client texture",
                     }.get(row["status"], "Client texture unavailable")
                     notes.append(f"{name} · {reason}")
+                elif row.get("remote_sha1") and row["status"] in {"unavailable", "conflict"}:
+                    reason = (
+                        row.get("error")
+                        or {
+                            "conflict": "Multiple client sources",
+                            "unavailable": "Client texture unavailable",
+                        }[row["status"]]
+                    )
+                    notes.append(f"{name} · {reason}")
             yield replace(change, uploads=tuple(uploads), artwork_notes=tuple(notes))
 
     def standalone(
@@ -271,6 +345,8 @@ class ReleaseArtwork:
             allow_download=self.allow_download,
             log=lambda _: None,
         )
+        if check_existing:
+            self.digest = _record_file_revisions(writer.api, self.folder, plan, self.digest)
         log.metadata["artwork"] = {"plan_sha256": self.digest, "files": len(plan["files"])}
         if pixels:
             log.metadata["artwork"].update(

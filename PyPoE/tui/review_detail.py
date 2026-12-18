@@ -45,7 +45,9 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
     """Style plain text. Never interpret markup from article values or error messages."""
     result = Text()
     lines = text.split("\n")
-    in_diff = not first
+    # Each page starts outside a diff. Diff markers on the page re-enter it;
+    # later pages must keep headings, icons and value styling.
+    in_diff = False
     for i, line in enumerate(lines):
         if i:
             result.append("\n")

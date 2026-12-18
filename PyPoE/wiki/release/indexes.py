@@ -68,6 +68,7 @@ class WikiItems(msgspec.Struct):
 
 
 def _snapshot_key(site: Site, report: dict):
+    wiki = Path(__file__).parents[1]
     return _digest(
         (
             _FORMAT,
@@ -75,7 +76,12 @@ def _snapshot_key(site: Site, report: dict):
             report,
             _version(Path(__file__)),
             _version(Path(__file__).with_name("history.py")),
-            _version(Path(__file__).parents[1] / "poe2" / "article.py"),
+            _version(Path(__file__).with_name("tooltips.py")),
+            _version(wiki / "api.py"),
+            _version(wiki / "sites.py"),
+            _version(wiki / "snapshot.py"),
+            _version(wiki / "poe2" / "article.py"),
+            _version(wiki / "poe2" / "item_constants.py"),
         )
     )
 
@@ -106,7 +112,7 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
                 removals[i] = removal_note(
                     ArticleTemplate.read(page.text), removed, str(values.get("name") or "")
                 )
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
     index = WikiItems(pages, fields, removals)
     if site == POE2 and 0 in wiki.complete:

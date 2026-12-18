@@ -14,7 +14,7 @@ from PyPoE.support import strict_json
 from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, run_name
-from PyPoE.wiki.release.diagnostics import warning_detail, warning_summary
+from PyPoE.wiki.release.diagnostics import warning_detail, warning_search, warning_summary
 from PyPoE.wiki.release.selection import (
     ARTICLE_TOPICS,
     WRITE_TOPICS,
@@ -107,6 +107,7 @@ class Decision:
     reuse_icon: Upload | None = None
     reason_code: str = ""
     summary: str = ""
+    search: str = ""
 
     @property
     def selectable(self) -> bool:
@@ -291,6 +292,7 @@ class Review:
                             b"",
                             reason_code=state,
                             summary=warning_summary(evidence),
+                            search=warning_search(evidence),
                             outcome=warning_detail(evidence),
                         )
                     )
@@ -581,6 +583,7 @@ class Review:
                             bool(row.get("diff")),
                             reason_code=row.get("reason_code", ""),
                             summary=warning_summary(row),
+                            search=warning_search(row),
                         )
                     elif (
                         not self.report
@@ -681,20 +684,33 @@ class Review:
         if mode in ("publish", "verify") and review.report:
             review._coverage()
         counts = review.report.get("counts", {})
-        if mode == "preview" and (
-            counts.get("items", {}).get("historical")
-            or (
-                any(counts.get(t, {}).get("current") for t in ARTICLE_TOPICS)
-                and (directory / "coverage.jsonl").is_file()
-            )
+        historical = counts.get("items", {}).get("historical", 0)
+        current = {topic: counts.get(topic, {}).get("current", 0) for topic in ARTICLE_TOPICS}
+        coverage = directory / "coverage.jsonl"
+        if (
+            mode == "preview"
+            and review.report
+            and (coverage.is_file() or historical or any(current.values()))
         ):
-            for entry, _ in review._records("coverage.jsonl"):
-                if entry.topic == "items" and entry.status == "historical":
-                    review.references.append(entry)
-                elif entry.topic in ARTICLE_TOPICS and entry.status == "current":
-                    review.matched.append(entry)
-            if len(review.references) != counts.get("items", {}).get("historical", 0):
+            if not coverage.is_file():
+                review.errors.append(
+                    "Missing coverage.jsonl for the recorded current or historical articles."
+                )
+            else:
+                for entry, _ in review._records("coverage.jsonl"):
+                    if entry.topic == "items" and entry.status == "historical":
+                        review.references.append(entry)
+                    elif entry.topic in ARTICLE_TOPICS and entry.status == "current":
+                        review.matched.append(entry)
+            if len(review.references) != historical:
                 review.errors.append("Historical item checks do not match the report.")
+            found = Counter(entry.topic for entry in review.matched)
+            for topic in sorted(ARTICLE_TOPICS):
+                if found[topic] != current[topic]:
+                    review.errors.append(
+                        f"Current {topic} coverage does not match the report: "
+                        f"{found[topic]} found, {current[topic]} expected."
+                    )
         if (
             mode == "preview"
             and isinstance(art := review.report.get("artwork"), dict)

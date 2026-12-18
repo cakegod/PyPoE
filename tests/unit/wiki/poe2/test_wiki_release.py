@@ -2373,11 +2373,15 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(wiki, tmp_
         "changed plan",
         "newer check",
         "linked PNG",
+        "new file revision",
+        "other version",
     ],
 )
 def test_snapshot_comparison_reuses_only_verified_existing_artwork(wiki, tmp_path, case):
     name = "Bow inventory icon.png"
     wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
+    file = Snapshot("File:" + name, 12, 31, "Summary", "now", 6)
+    wiki.pages[file.title] = file
     wiki.artwork = [Artwork(name, "Art/Bow.dds", "inventory_icon")]
     wiki.files[name] = "b" * 40
     assert run(tmp_path, "preview", "--topic", "artwork", "--page", "Bow", "--check-existing") == 0
@@ -2385,6 +2389,15 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(wiki, tmp_pat
     path = original.parent / "images" / name
     original_png = path.read_bytes()
     page = wiki.pages["Bow"]
+    if case == "match":
+        assert json.loads(original.read_text())["files"][0]["file_revision"] == 31
+    if case == "new file revision":
+        file = replace(file, revision=32)
+    if case == "other version":
+        meta = original.parents[1] / "report.json"
+        report = json.loads(meta.read_text())
+        report["pypoe_version"] = "0.0.0"
+        meta.write_text(json.dumps(report))
     if case == "changed build":
         plan = json.loads(original.read_text())
         plan["index_sha256"] = "9" * 64
@@ -2411,7 +2424,6 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(wiki, tmp_pat
         assert run(tmp_path, "preview", "--topic", "item") == 0
     wiki.file_states = Mock(side_effect=AssertionError("No online file lookups"))
     snapshot = tmp_path / "offline.jsonl"
-    file = Snapshot("File:" + name, 12, 31, "Summary", "now", 6)
     if case == "file redirect":
         file = replace(file, redirect=True)
     snapshot.write_text("".join(json.dumps(asdict(v)) + "\n" for v in (page, file)))
@@ -2440,6 +2452,27 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(wiki, tmp_pat
         assert review.report["artwork"]["checked"] == 0
         if case in {"corrupt PNG", "linked PNG"}:
             assert "verification failed" in review.detail(review.problems[0])
+
+
+@pytest.mark.parametrize("case", ["conflict", "unavailable"])
+def test_existing_artwork_failure_is_reported_on_changed_article(wiki, tmp_path, case):
+    name = "Bow inventory icon.png"
+    wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text.replace("1.2", "1.3"), "now")
+    wiki.artwork = [Artwork(name, "Art/Bow.dds", "inventory_icon")]
+    if case == "conflict":
+        wiki.artwork.append(Artwork(name, "Art/Other.dds", "inventory_icon"))
+        expected = "Multiple client sources"
+    else:
+        wiki.bundle.dds.side_effect = ValueError("bad texture")
+        expected = "bad texture"
+    wiki.files[name] = "b" * 40
+    assert run(tmp_path, "preview", "--topic", "item", "--check-existing") == 0
+    review = Review.read(next(tmp_path.glob("*/*/report.json")).parent)
+    [change] = review.changes
+    assert any(name in note and expected in note for note in change.artwork_notes)
+    [issue] = [p for p in review.problems if p.title == "File:" + name]
+    assert expected in issue.detail()
+    assert review.report["artwork"]["unavailable"] == 1
 
 
 def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(wiki, tmp_path):

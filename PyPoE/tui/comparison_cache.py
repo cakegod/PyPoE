@@ -8,7 +8,8 @@ from pathlib import Path
 from time import monotonic
 
 from PyPoE.cli.contract import ReleasePreview
-from PyPoE.wiki.release import new_run_name
+from PyPoE.support import strict_json
+from PyPoE.wiki.release import new_run_name, run_name
 from PyPoE.wiki.release.review import Review
 
 
@@ -36,6 +37,40 @@ def _version(path: Path):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
+    plan_path = folder / "artwork" / "plan.json"
+    if plan_path.is_symlink() or not plan_path.is_file():
+        return []
+    try:
+        plan = strict_json.loads(plan_path.read_bytes())
+    except (OSError, ValueError, TypeError):
+        return []
+    rows = plan.get("files") if isinstance(plan, dict) else None
+    if not isinstance(rows, list):
+        return []
+    paths: list[Path] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        origin, name = row.get("saved_run"), row.get("name")
+        if not isinstance(origin, str) or not isinstance(name, str):
+            continue
+        try:
+            saved = build / run_name(origin)
+        except ValueError:
+            continue
+        artwork = saved / "artwork"
+        paths.extend(
+            (
+                artwork,
+                artwork / "plan.json",
+                artwork / "images" / name,
+                artwork / "wiki" / "images" / name,
+            )
+        )
+    return paths
+
+
 def _inputs(request: ReleasePreview):
     """Cheap change detection for reopening only. Publishing still verifies bytes."""
     folder, root = request.directory, request.data_dir
@@ -54,6 +89,7 @@ def _inputs(request: ReleasePreview):
         folder / "coverage.jsonl",
         folder / "todos.jsonl",
         folder / "artwork" / "plan.json",
+        *_saved_artwork_paths(folder, build),
     ]
     for flag in ("--wiki-snapshot", "--cache-file"):
         if flag in request.argv:

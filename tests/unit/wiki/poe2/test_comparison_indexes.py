@@ -143,14 +143,19 @@ def test_pixel_comparison_is_exact_for_all_channels():
 
 
 def test_saved_file_resolves_only_the_actual_artwork_targets(monkeypatch, tmp_path):
-    from types import SimpleNamespace
+    from typing import cast
 
+    from PyPoE.wiki.api import Snapshot
     from PyPoE.wiki.release import snapshot_artwork
+    from PyPoE.wiki.release.log import Change, ReleaseLog
+    from PyPoE.wiki.sites import POE2
+    from PyPoE.wiki.snapshot import SnapshotWiki
 
     name = "Bow inventory icon.png"
     row = {
         "name": name,
         "remote_sha1": "b" * 40,
+        "file_revision": 31,
         "sha1": "a" * 40,
         "sha256": "c" * 64,
         "sources": [["Art/Bow.dds", "inventory_icon"]],
@@ -160,15 +165,55 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(monkeypatch, tmp_pa
     }
     plan = {"files": [row], "revisions": {"Bow": 1, "Currency table": 2}}
     articles = {
-        title: SimpleNamespace(base=SimpleNamespace(revision=rev))
+        title: Change("items", Snapshot(title, 1, rev, "", "now"), "")
         for title, rev in plan["revisions"].items()
     }
-    wiki = SimpleNamespace(
-        pages={"File:" + name: SimpleNamespace(redirect=False, missing=False, namespace=6)}
-    )
+    wiki = SnapshotWiki([Snapshot("File:" + name, 12, 31, "Summary", "now", 6)], site=POE2)
+    log = cast(ReleaseLog, None)
     monkeypatch.setattr(snapshot_artwork, "saved_plans", lambda log: [("now", tmp_path, plan)])
-    assert list(snapshot_artwork._evidence(None, wiki, articles)) == [
+    assert list(snapshot_artwork._evidence(log, wiki, articles)) == [
         ("now", tmp_path, row, {"Bow"})
     ]
+    row["file_revision"] = 32
+    assert not list(snapshot_artwork._evidence(log, wiki, articles))
+    row.pop("file_revision")
+    assert not list(snapshot_artwork._evidence(log, wiki, articles))
+    row["file_revision"] = 31
     row["targets"] = ["Not an owner"]
-    assert not list(snapshot_artwork._evidence(None, wiki, articles))
+    assert not list(snapshot_artwork._evidence(log, wiki, articles))
+
+
+def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(monkeypatch):
+    from PyPoE.wiki.release import indexes
+
+    versions = {}
+    seen = []
+
+    def version(path):
+        seen.append(path.name)
+        return path.name, versions.get(path.name, 0)
+
+    monkeypatch.setattr(indexes, "_version", version)
+    report = {"snapshot_sha256": "a" * 64}
+    first = indexes._snapshot_key(POE2, report)
+    assert {"indexes.py", "history.py", "snapshot.py", "api.py", "sites.py", "article.py"} <= set(
+        seen
+    )
+    versions["snapshot.py"] = 1
+    assert indexes._snapshot_key(POE2, report) != first
+    versions["api.py"] = 1
+    assert indexes._snapshot_key(POE2, report) != first
+
+
+def test_index_snapshot_skips_recursive_parse_errors(tmp_path, monkeypatch):
+    from PyPoE.wiki.release import indexes
+
+    monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
+    path, page = snapshot(tmp_path)
+
+    def fail(text):
+        raise RecursionError("deep template")
+
+    monkeypatch.setattr(indexes, "comparison_fields", fail)
+    index = indexes.index_snapshot(path, POE2)
+    assert index.pages == [page] and index.fields == {}

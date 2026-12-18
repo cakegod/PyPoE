@@ -3,6 +3,7 @@
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import starmap
 from typing import cast
 
 from PyPoE.game.formats.dat import DatRecord
@@ -103,7 +104,7 @@ def _translate(
             if untranslated is not None:
                 untranslated.add(key)
             warnings.warn(f"Missing translation for {key}", missing)
-        groups[(key,)] = _Translation((cast("StatNumber", value),), "", -1)
+        groups[key,] = _Translation((cast("StatNumber", value),), "", -1)
     return groups
 
 
@@ -186,12 +187,12 @@ def skill_progression(
             warn_missing_range("__".join(ids))
             continue
         zero = (0,) * len(ids)
-        ranges: list[StatInput] = [
-            StatRange(start, end)
-            for start, end in zip(
-                low.values if low else zero, high.values if high else zero, strict=True
+        ranges: list[StatInput] = list(
+            starmap(
+                StatRange,
+                zip(low.values if low else zero, high.values if high else zero, strict=True),
             )
-        ]
+        )
         translated = tf.get_translation(ids, ranges, lang=language).lines
         if translated and translated[0]:
             lines.append(translated[0])

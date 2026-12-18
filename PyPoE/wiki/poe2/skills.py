@@ -221,7 +221,8 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         for stat, value in stats_and_values:
             if stat in seen:
                 if seen[stat] != value:
-                    raise ValueError(f"Conflicting values for {global_prefix}{stat}")
+                    msg = f"Conflicting values for {global_prefix}{stat}"
+                    raise ValueError(msg)
                 continue
             seen[stat] = value
         super()._write_stats(infobox, seen.items(), global_prefix)
@@ -257,7 +258,8 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         source = SkillLevels(self, gra_eff, skill_gem)
         levels = source.projection()
         if not levels and not gem_item:
-            raise ValueError(f"{msg_name}: no primary stat-set level 1 for the legacy projection")
+            msg = f"{msg_name}: no primary stat-set level 1 for the legacy projection"
+            raise ValueError(msg)
         if evidence is not None and not gem_item:
             evidence.check_progression(source.primary, source.timing)
 
@@ -541,9 +543,8 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             for row in qual_stats:
                 quality = QualityStats(game_id(gra_eff), row)
                 if overlap := quality_values.keys() & quality.standard.keys():
-                    raise ValueError(
-                        f"{game_id(gra_eff)}: ambiguous quality Stats {sorted(overlap)}"
-                    )
+                    msg = f"{game_id(gra_eff)}: ambiguous quality Stats {sorted(overlap)}"
+                    raise ValueError(msg)
                 quality_values.update(quality.standard)
                 for bonus in (quality.standard, quality.alternate):
                     text = quality_lines(tf, bonus, self.lang, companions=companions)

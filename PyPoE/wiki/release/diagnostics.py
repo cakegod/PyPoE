@@ -1,6 +1,16 @@
 """Explain saved warnings without rerunning the export or reading a different revision."""
 
 from collections.abc import Mapping
+from typing import TypeGuard
+
+
+def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _is_str_list(value: object) -> TypeGuard[list[str]]:
+    return isinstance(value, list) and value == [item for item in value if isinstance(item, str)]
+
 
 IMAGE_CHANGES = {
     "size": "Different dimensions",
@@ -10,38 +20,39 @@ IMAGE_CHANGES = {
 }
 
 
-def warning_summary(record: dict) -> str:
+def warning_summary(record: Mapping[str, object]) -> str:
     """One searchable line per result. Keep long values in the on-demand detail."""
     if record.get("status") == "current" and record.get("class_id"):
         return "Currency" if record["class_id"] == "StackableCurrency" else str(record["class_id"])
     if record.get("topic") == "artwork":
         if record.get("reason_code") == "pixel_mismatch":
-            return IMAGE_CHANGES.get(record.get("pixel_change", ""), "Pixels differ")
+            return IMAGE_CHANGES.get(str(record.get("pixel_change", "")), "Pixels differ")
         if record.get("reason_code") == "different":
             return "File differs · Check pixels"
     if record.get("status") not in {"review", "conflict"}:
         return ""
-    if isinstance(conflicts := record.get("conflicts"), dict) and conflicts:
+    conflicts = record.get("conflicts")
+    if _is_mapping(conflicts) and conflicts:
         return ", ".join(conflicts)[:120]
-    if isinstance(differences := record.get("differences"), dict) and differences:
-        if not record.get("reason"):
-            return ", ".join(str(key) for key in differences)[:120]
+    differences = record.get("differences")
+    if _is_mapping(differences) and differences and not record.get("reason"):
+        return ", ".join(str(key) for key in differences)[:120]
     reason = str(record.get("reason", ""))
     if reason.startswith("Edited since "):
         return reason.partition(": ")[2] or reason
     return " ".join(reason.split())[:120]
 
 
-def warning_search(record: dict) -> str:
+def warning_search(record: Mapping[str, object]) -> str:
     """Field names and retained values for review search, separate from display text."""
     parts: list[str] = []
     for key in ("conflicts", "differences"):
         mapping = record.get(key)
-        if not isinstance(mapping, Mapping):
+        if not _is_mapping(mapping):
             continue
         for name, values in mapping.items():
             parts.append(str(name))
-            if isinstance(values, Mapping):
+            if _is_mapping(values):
                 for field in ("confirmed", "wiki", "proposed", "client"):
                     value = values.get(field)
                     if isinstance(value, str) and value:
@@ -49,7 +60,7 @@ def warning_search(record: dict) -> str:
     return " ".join(" ".join(parts).split())
 
 
-def _next_step(row: dict) -> str:
+def _next_step(row: Mapping[str, object]) -> str:
     reason = str(row.get("reason", "")).lower()
     topic = row.get("topic")
     if row["status"] == "conflict":
@@ -158,34 +169,45 @@ def _next_step(row: dict) -> str:
     )
 
 
-def _value(value: str | None) -> str:
-    return "(absent)" if value is None else value or "(blank)"
+def _value(value: object) -> str:
+    if value is None:
+        return "(absent)"
+    if isinstance(value, str):
+        return value or "(blank)"
+    return str(value)
 
 
-def warning_detail(row: dict) -> str:
+def warning_detail(row: Mapping[str, object]) -> str:
     if row["status"] == "conflict" and row.get("conflicts"):
         return _conflict_detail(row)
     lines = [str(row.get("reason") or row["status"]), "", "How to resolve", _next_step(row)]
-    if candidates := row.get("candidates"):
+    candidates = row.get("candidates")
+    if _is_str_list(candidates):
         lines.extend(("", "Possible articles", *candidates))
-    if availability := row.get("availability"):
+    availability = row.get("availability")
+    if _is_mapping(availability):
         lines.extend(("", "Availability on the wiki"))
         lines.extend(f"  {k}  {_value(v)}" for k, v in availability.items())
-    if changes := row.get("differences"):
+    changes = row.get("differences")
+    if _is_mapping(changes):
         lines.extend(("", "Field differences · for comparison only"))
         for key, values in changes.items():
-            if not isinstance(values, Mapping):
-                raise ValueError("Invalid field comparison. Reopen or regenerate the report.")
-            client = values["client"]
+            if not _is_mapping(values):
+                msg = "Invalid field comparison. Reopen or regenerate the report."
+                raise ValueError(msg)
+            client = values.get("client")
             lines.extend(
                 (
                     key,
-                    f"  Wiki    {_value(values['wiki'])}",
+                    f"  Wiki    {_value(values.get('wiki'))}",
                     f"  Client  {_value(client) if client is not None else '(not generated)'}",
                 )
             )
-    if excerpt := row.get("wiki_excerpt"):
-        lines.extend(("", "Wiki excerpt", excerpt, "", "Client excerpt", row["client_excerpt"]))
+    excerpt = row.get("wiki_excerpt")
+    if isinstance(excerpt, str):
+        lines.extend(
+            ("", "Wiki excerpt", excerpt, "", "Client excerpt", str(row.get("client_excerpt", "")))
+        )
     skip = {
         "title",
         "reason",
@@ -204,44 +226,48 @@ def warning_detail(row: dict) -> str:
     for key, value in row.items():
         if key not in skip:
             lines.append(f"{labels.get(key, key.replace('_', ' ').capitalize())}  {value}")
-    if diff := row.get("diff"):
+    diff = row.get("diff")
+    if isinstance(diff, str):
         lines.extend(("", diff))
     return "\n".join(lines).rstrip()
 
 
-def _conflict_detail(row: dict) -> str:
+def _conflict_detail(row: Mapping[str, object]) -> str:
     """Keep the original three versions available even after the next comparison."""
     lines = ["A wiki edit changed fields this update would overwrite. The update is blocked."]
-    for key, values in row["conflicts"].items():
-        lines.extend(
-            (
-                "",
-                key,
-                f"  Confirmed  {_value(values['confirmed'])}",
-                f"  Wiki       {_value(values['wiki'])}",
-                f"  Proposed   {_value(values['proposed'])}",
+    conflicts = row["conflicts"]
+    if _is_mapping(conflicts):
+        for key, values in conflicts.items():
+            if not _is_mapping(values):
+                continue
+            lines.extend(
+                (
+                    "",
+                    key,
+                    f"  Confirmed  {_value(values.get('confirmed'))}",
+                    f"  Wiki       {_value(values.get('wiki'))}",
+                    f"  Proposed   {_value(values.get('proposed'))}",
+                )
             )
-        )
     lines.extend(("", "How to resolve"))
-    if any(k.startswith("implicit") for k in row["conflicts"]) and row["topic"] == "items":
+    if (
+        _is_mapping(row["conflicts"])
+        and any(k.startswith("implicit") for k in row["conflicts"])
+        and row["topic"] == "items"
+    ):
         lines.append(
-            "Check Missing item modifiers first. A missing modifier page can break the "
-            "infobox if you restore its link."
+            "Check Missing item modifiers first. A missing modifier page can break the infobox if you restore its link."
         )
     lines.extend(
         (
-            (
-                "Check each value against the game and the editor's notes. If the wiki is right, "
-                "correct the export. Otherwise merge the verified fields into the article, "
-                "keeping editor text. Compare again to verify the result."
-            ),
+            "Check each value against the game and the editor's notes. If the wiki is right, correct the export. Otherwise merge the verified fields into the article, keeping editor text. Compare again to verify the result.",
             "",
             f"Confirmed revision  {row['confirmed_revision']} · build {row['confirmed_build']}",
             f"Wiki revision       {row['revision']}",
             f"Game ID             {row['game_id']}",
             "",
             "Full diff of the blocked update",
-            row["diff"],
+            str(row["diff"]),
         )
     )
     return "\n".join(lines).rstrip()

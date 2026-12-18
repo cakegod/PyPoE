@@ -7,16 +7,21 @@ from io import BytesIO
 from struct import pack, unpack_from
 
 import numpy as np
+from numpy.typing import NDArray
 from PIL import Image
 
+from PyPoE.game.formats.dat import DatRecord, RelationalReader
 
-def file_name(name: str) -> str:
+
+def file_name(name: object) -> str:
     """Normalize common MediaWiki aliases before grouping potential collisions."""
     if not isinstance(name, str) or re.search(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]', name):
-        raise ValueError(f"Invalid asset filename: {name!r}")
+        msg = f"Invalid asset filename: {name!r}"
+        raise ValueError(msg)
     name = " ".join(name.replace("_", " ").split())
     if not name or name.startswith(".") or len(name.encode()) > 240:
-        raise ValueError(f"Invalid asset filename: {name!r}")
+        msg = f"Invalid asset filename: {name!r}"
+        raise ValueError(msg)
     return name[0].upper() + name[1:]
 
 
@@ -34,23 +39,25 @@ class Artwork:
 
     def __post_init__(self):
         if not file_name(self.name).endswith(".png"):
-            raise ValueError("Client textures require a .png filename")
-        if (
-            not isinstance(self.path, str)
-            or not re.fullmatch(r"(?i)art/[^\\:\x00-\x1f]+\.dds", self.path)
-            or set(self.path.split("/")) & {"", ".", ".."}
-        ):
-            raise ValueError(f"Expected an indexed Art/...dds path, got {self.path!r}")
+            msg = "Client textures require a .png filename"
+            raise ValueError(msg)
+        if not re.fullmatch(r"(?i)art/[^\\:\x00-\x1f]+\.dds", self.path) or set(
+            self.path.split("/")
+        ) & {"", ".", ".."}:
+            msg = f"Expected an indexed Art/...dds path, got {self.path!r}"
+            raise ValueError(msg)
 
 
-def by_id(rr, table, identity):
+def by_id(rr: RelationalReader, table: str, identity: str) -> DatRecord:
     if not identity:
-        raise ValueError(f"Missing {table} ID")
+        msg = f"Missing {table} ID"
+        raise ValueError(msg)
     rows = rr[table + ".dat64"]
     rows.ensure_index("Id")
     matches = rows.index["Id"].get(identity, ())
     if len(matches) != 1:
-        raise ValueError(f"No unique {table} row for {identity!r}")
+        msg = f"No unique {table} row for {identity!r}"
+        raise ValueError(msg)
     return next(iter(matches))
 
 
@@ -123,32 +130,34 @@ def decode_dds(data: bytes) -> Image.Image:
                 flags, height, width, pitch = unpack_from("<4I", data, 8)
                 stride = max(width * bytes_per_pixel, pitch if flags & 8 else 0)
                 if not width or not height or stride * height > len(data) - 148:
-                    raise OSError("Incomplete DDS pixel data")
+                    msg = "Incomplete DDS pixel data"
+                    raise OSError(msg)
                 image = Image.frombytes(mode, (width, height), data[148:], "raw", raw_mode, stride)
                 if mode == "LA":
                     red, green = image.split()
                     return Image.merge("RGB", (red, green, Image.new("L", image.size)))
                 return image
     with Image.open(BytesIO(data), formats=["DDS"]) as image:
-        image.load()
+        _ = _ = image.load()
         return image
 
 
 def crop_icon(image: Image.Image, x: int, y: int, width: int, height: int) -> Image.Image:
     """Crop an atlas icon using the IDL's origin and size."""
     if not (0 <= x < x + width <= image.width and 0 <= y < y + height <= image.height):
-        raise ValueError(f"Icon crop {(x, y, width, height)} is outside a {image.size} atlas")
+        msg = f"Icon crop {(x, y, width, height)} is outside a {image.size} atlas"
+        raise ValueError(msg)
     return image.crop((x, y, x + width, y + height))
 
 
-def _srgb_to_linear(img):
+def _srgb_to_linear(img: NDArray[np.float32]) -> NDArray[np.float32]:
     # Evaluate the power in double precision before rounding to the image dtype.
     # A float32 power can turn a round trip through the gem shader from 64 to 63.
-    linear = np.float_power((img + 0.055) / 1.055, 2.4).astype(img.dtype)
+    linear: NDArray[np.float32] = np.float_power((img + 0.055) / 1.055, 2.4).astype(img.dtype)
     return np.where(img < 0.04045, img / 12.92, linear)
 
 
-def _linear_to_srgb(img):
+def _linear_to_srgb(img: NDArray[np.float32]) -> NDArray[np.float32]:
     return np.piecewise(
         img,
         [img < 0.0031308, img >= 0.0031308],
@@ -166,16 +175,18 @@ def resize_icon(img: Image.Image, limit: int) -> Image.Image:
     return img
 
 
-def _shade_sigil(self: object, tex: Image.Image, color: RgbColor) -> Image.Image:
-    color = np.reshape(np.array((*color, 255)), (1, 1, 4)) / 255.0
+def _shade_sigil(_self: object, tex: Image.Image, color: RgbColor) -> Image.Image:
+    color_array = np.reshape(np.array((*color, 255)), (1, 1, 4)) / 255.0
     samples = np.asarray(tex, np.float32) / 255.0
     tex_colour = np.dstack((_srgb_to_linear(samples[:, :, :3]), samples[:, :, 3]))
-    final = color * tex_colour
+    final = color_array * tex_colour
     final[:, :, :3] = _linear_to_srgb(final[:, :, :3])
     return Image.fromarray(np.uint8(final * 255.0))
 
 
-def _rgb_to_hsv(rgb):
+def _rgb_to_hsv(
+    rgb: NDArray[np.float32],
+) -> tuple[NDArray[np.float32], NDArray[np.float32], NDArray[np.float32]]:
     red, green, blue = np.moveaxis(rgb, -1, 0)
     value = rgb.max(axis=-1)
     chroma = value - rgb.min(axis=-1)
@@ -191,7 +202,9 @@ def _rgb_to_hsv(rgb):
     return hue, saturation, value
 
 
-def _hsv_to_rgb(hue, saturation, value):
+def _hsv_to_rgb(
+    hue: NDArray[np.float32], saturation: NDArray[np.float32], value: NDArray[np.float32]
+) -> NDArray[np.float32]:
     sextant = hue * 6.0
     whole = sextant.astype(int)
     frac = sextant - whole

@@ -1,5 +1,7 @@
 """One catalogue drives comparisons and the set of writable, site-specific topics."""
 
+from pathlib import Path
+
 import pytest
 
 from PyPoE.export.catalog import comparisons
@@ -10,12 +12,13 @@ from PyPoE.wiki.release.approval import approve, read_approval
 from PyPoE.wiki.release.compare import compare_wiki
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.review import Review
-from PyPoE.wiki.release.selection import Selection, Upload
+from PyPoE.wiki.release.selection import Selection
+from PyPoE.wiki.release.shared_icons import Upload
 from PyPoE.wiki.sites import POE1, POE2
 from PyPoE.wiki.snapshot import SnapshotWiki
 
 
-def test_poe1_default_comparison_only_includes_local_game_data():
+def test_poe1_default_comparison_only_includes_local_game_data() -> None:
     assert Comparison(game=1).targets() == (
         {
             "items",
@@ -39,10 +42,10 @@ def test_poe1_default_comparison_only_includes_local_game_data():
     for game in (1, 2):
         for topic in comparisons(3 - game).keys() - comparisons(game).keys():
             with pytest.raises(ValueError, match="supported"):
-                Comparison(game=game, topics=(topic,)).targets()
+                _ = Comparison(game=game, topics=(topic,)).targets()
 
 
-def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path):
+def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path: Path) -> None:
     pages = [
         Draft("map-series", "Module:Atlas/map series", "return {}", game=1),
         Draft("atlas-nodes", "Module:Atlas/nodes_Origins", "return {1}", game=1),
@@ -50,7 +53,7 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path):
         Draft("masteries", "Mastery:Focus", "{{Mastery|id=Focus}}", game=1, internal_name="Focus"),
     ]
     topics = {d.topic for d in pages}
-    with ReleaseLog(tmp_path, "3.30.0.9.2", False, site=POE1) as log:
+    with ReleaseLog(tmp_path, "3.30.0.9.2", publish=False, site=POE1) as log:
         log.metadata.update(
             topics=sorted(topics),
             language="English",
@@ -60,14 +63,14 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path):
         )
         api = SnapshotWiki([], site=POE1, complete=[828, 10000])
         assert set(compare_wiki(api, log, pages, topics, create=True)) == topics
-        log.report(True)
+        _ = log.report(completed=True)
     review = Review.read(log.directory)
     saved = review.save_selection(review.changes)
     with pytest.raises(ValueError, match="supported"):
-        Selection.read(saved.path, topics, create=True, site=POE2)
+        _ = Selection.read(saved.path, topics, create=True, site=POE2)
     lua = review.save_selection([row for row in review.changes if row.topic == "modules"])
     with pytest.raises(ValueError, match="different wiki"):
-        Selection.read(lua.path, {"modules"}, create=True, site=POE2)
+        _ = Selection.read(lua.path, {"modules"}, create=True, site=POE2)
     approval = approve(review, review.changes)
     assert read_approval(approval.path, approval.digest).selection.site == POE1
     assert approval.limit == approval.creates == len(pages)
@@ -78,15 +81,17 @@ def test_poe1_marks_approval_and_module_models_are_site_bound(tmp_path):
         )
     review.report["scope"] = "implicit"
     with pytest.raises(ValueError, match="live comparison"):
-        approve(review, review.changes)
+        _ = approve(review, review.changes)
 
 
 @pytest.mark.parametrize("same_pixels", [False, True])
-def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(tmp_path, same_pixels):
+def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(
+    tmp_path: Path, *, same_pixels: bool
+) -> None:
     digest = "c" * 64
     target = "Cold inventory icon.png"
     choices = {digest: target}
-    with ReleaseLog(tmp_path, "3.30.0.9.2", False, site=POE1) as log:
+    with ReleaseLog(tmp_path, "3.30.0.9.2", publish=False, site=POE1) as log:
         log.metadata.update(
             topics=["items", "masteries"],
             language="English",
@@ -117,7 +122,7 @@ def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(tmp_path, same_p
         )
         draft = Draft("masteries", mastery.title, mastery.text, internal_name="Ice", game=1)
         assert log.propose(Change("masteries", mastery, mastery.text, draft, (ice,)))
-        log.finish(True)
+        _ = log.finish(completed=True)
     review = Review.read(log.directory)
     original = (log.directory / "plan.jsonl").read_bytes()
     resolved = review.with_shared_icons(review.changes, choices)
@@ -128,11 +133,12 @@ def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(tmp_path, same_p
     }
     if same_pixels:
         with pytest.raises(ValueError, match="single filename for duplicate images"):
-            approve(review, review.changes, icons=choices)
+            _ = approve(review, review.changes, icons=choices)
         return
     approval = approve(review, review.changes, icons=choices)
     selected = read_approval(approval.path, approval.digest).selection
-    assert selected.site == POE1 and selected.edit_count == 1
+    assert selected.site == POE1
+    assert selected.edit_count == 1
     assert set(selected.uploads) == {target, "Fire skill icon.png", ice.name}
     assert {row.title: row.uploads for row in resolved} == {
         title: edit.uploads for title, edit in selected.pending.items()
@@ -141,17 +147,19 @@ def test_inventory_icon_choice_preserves_unrelated_poe1_artwork(tmp_path, same_p
 
 
 @pytest.mark.parametrize(
-    ("game", "topic", "options"),
+    "comparison",
     [
-        (2, "module", {"modules": ("bestiary",)}),
-        (1, "module", {"modules": ("tags",)}),
-        (1, "monster", {"modules": ("monster",)}),
-        (1, "map-series", {"series_id": "Necropolis"}),
-        (1, "map", {"series_id": " "}),
-        (2, "item", {"series_id": "Faridun"}),
-        (1, "gem", {"seed_dump": "dump.xml"}),
+        Comparison(game=2, topics=("module",), modules=("bestiary",)),
+        Comparison(game=1, topics=("module",), modules=("tags",)),
+        Comparison(game=1, topics=("monster",), modules=("monster",)),
+        Comparison(game=1, topics=("map-series",), series_id="Necropolis"),
+        Comparison(game=1, topics=("map",), series_id=" "),
+        Comparison(game=2, topics=("item",), series_id="Faridun"),
+        Comparison(game=1, topics=("gem",), seed_dump=Path("dump.xml")),
     ],
 )
-def test_group_and_map_filters_require_their_matching_game_and_topic(game, topic, options):
+def test_group_and_map_filters_require_their_matching_game_and_topic(
+    comparison: Comparison,
+) -> None:
     with pytest.raises(ValueError, match=r"Lua group|series ID|seed-dump"):
-        Comparison(game=game, topics=(topic,), **options).targets()
+        _ = comparison.targets()

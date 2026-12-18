@@ -1,4 +1,5 @@
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -65,8 +66,8 @@ from PyPoE.wiki.release.tooltips import TooltipReview
     ],
 )
 def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
-    topic, namespace, template, identity, old, new, manual
-):
+    topic: str, namespace, template, identity, old: str, new: str, manual
+) -> None:
     prefix = "Lead\n{{" + template + "|" + identity + "|"
     suffix = "|" + manual + "|release_version=Early|custom2={{Link|a|b}}}}\n{{Todo|review}}\n"
     base = Snapshot("Page", 5, 6, prefix + old + suffix, "now", namespace)
@@ -82,7 +83,7 @@ def test_owned_groups_reconcile_optional_rows_and_retain_manual_text(
         merge(page, replace(base, text="{{Nobots}}" + base.text))
 
 
-def test_legacy_ascendancy_id_changes_only_for_the_matching_class():
+def test_legacy_ascendancy_id_changes_only_for_the_matching_class() -> None:
     base = Snapshot("Deadeye", 3, 5, "{{Ascendancy class|name=Ranger1}}", "time")
     source = Draft(
         "ascendancies", "Deadeye", "{{Ascendancy class|name=Deadeye}}", internal_name="Ranger1"
@@ -96,7 +97,7 @@ def test_legacy_ascendancy_id_changes_only_for_the_matching_class():
         merge(replace(source, text="{{Ascendancy class|name=Titan}}"), base)
 
 
-def test_discovery_uses_game_ids_and_refuses_alias_collisions():
+def test_discovery_uses_game_ids_and_refuses_alias_collisions() -> None:
     source = Draft("gems", "Old", "", ItemKey("Metadata/Gem", "Effect", "A"))
     current = Snapshot(
         "Renamed", 10, 123, "{{Item|metadata_id=Metadata/Gem|skill_id=Effect}}", "now"
@@ -115,7 +116,9 @@ def test_discovery_uses_game_ids_and_refuses_alias_collisions():
 
 @pytest.mark.parametrize("modern", [True, False])
 @pytest.mark.parametrize("reverse", [True, False])
-def test_unique_id_match_wins_over_same_title_with_different_metadata(modern, reverse):
+def test_unique_id_match_wins_over_same_title_with_different_metadata(
+    modern: bool, reverse: bool
+) -> None:
     a = Draft("gems", "Herald", "", ItemKey("Metadata/Gem", "Effect", "A"))
     b = replace(a, key=ItemKey("Metadata/Granted", "GrantedEffect", "B"))
     variant = "|gem_effect_id=A" if modern else ""
@@ -127,13 +130,14 @@ def test_unique_id_match_wins_over_same_title_with_different_metadata(modern, re
     matches = {
         m.projection.key: m for m in index.resolve([b, a] if reverse else [a, b], {"Herald": page})
     }
-    assert matches[a.key].page == page and not matches[a.key].reason
+    assert matches[a.key].page == page
+    assert not matches[a.key].reason
     assert "matches this article by ID" in matches[b.key].reason
     missing = replace(page, page_id=0, revision=0, text="")
     assert all(m.reason for m in ItemIndex().resolve([a, b], {"Herald": missing}))
 
 
-def test_current_variant_id_disambiguates_shared_effects():
+def test_current_variant_id_disambiguates_shared_effects() -> None:
     a = Draft("gems", "A", "", ItemKey("Metadata/Gem", "Effect", "A"))
     b = replace(a, title="B", key=ItemKey("Metadata/Gem", "Effect", "B"))
     index = ItemIndex()
@@ -150,7 +154,7 @@ def test_current_variant_id_disambiguates_shared_effects():
     assert [m.page.title for m in index.resolve([a, b], {}) if m.page] == ["Renamed A", "Renamed B"]
 
 
-def test_bundled_unique_inventory_is_comparison_only(tmp_path):
+def test_bundled_unique_inventory_is_comparison_only(tmp_path: Path) -> None:
     inventory = build_inventory(
         DataContext(str(tmp_path), Language("English"), DEFAULT_BUILD), {"uniques"}, tmp_path, ""
     )
@@ -171,13 +175,13 @@ def test_bundled_unique_inventory_is_comparison_only(tmp_path):
         "metadata_id=Metadata/Bow|class_id=Bow|rarity_id=unique",
     ],
 )
-def test_item_creation_requires_the_declared_game_identity_and_class(properties):
+def test_item_creation_requires_the_declared_game_identity_and_class(properties) -> None:
     page = Draft("items", "Bow", "{{Item|" + properties + "}}", ItemKey("Metadata/Bow"))
     with pytest.raises(ValueError, match="identity"):
         merge(page, Snapshot("Bow", 0, 0, "", "now"))
 
 
-def test_local_variant_names_never_become_wiki_titles():
+def test_local_variant_names_never_become_wiki_titles() -> None:
     page = Draft(
         "items",
         "Ring (local)",
@@ -190,14 +194,16 @@ def test_local_variant_names_never_become_wiki_titles():
         merge(page, missing)
     index = ItemIndex()
     [unmatched] = index.resolve([page], {page.title: missing})
-    assert unmatched.page is None and "metadata ID" in unmatched.reason
+    assert unmatched.page is None
+    assert "metadata ID" in unmatched.reason
     found = Snapshot("A different title", 4, 33, page.text, "now")
     index.add(found)
     [match] = index.resolve([page], {})
-    assert match.page == found and not match.reason
+    assert match.page == found
+    assert not match.reason
 
 
-def test_mod_without_text_or_identity_cannot_erase_an_editor_description():
+def test_mod_without_text_or_identity_cannot_erase_an_editor_description() -> None:
     base = Snapshot("Modifier:X", 7, 9, "{{Mod|id=X|stat_text=Manual}}", "now", 10004)
     source = Draft("mods", base.title, "{{Mod|id=X|stat_text=}}", internal_name="X")
     with pytest.raises(ValueError, match="No replacement"):
@@ -208,7 +214,7 @@ def test_mod_without_text_or_identity_cannot_erase_an_editor_description():
             merge(replace(source, text=generated), missing)
 
 
-def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields():
+def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields() -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
     )
@@ -223,7 +229,7 @@ def test_base_item_update_keeps_editor_tooltips_and_fills_missing_fields():
     assert merge(source, bare) == source.text
 
 
-def test_unchanged_augment_preserves_commented_out_recipe():
+def test_unchanged_augment_preserves_commented_out_recipe() -> None:
     line = "Shields: +45% to [[Cold Resistance]]"
     text = _item(f"drop_level=5|augment_stat_text_bonded={line}\n")
     source = Draft("items", "Legacy", text)
@@ -236,7 +242,7 @@ def test_unchanged_augment_preserves_commented_out_recipe():
         merge(source, replace(base, text=article.replace("45%", "35%")))
 
 
-def test_liquid_emotion_merge_only_extends_an_exact_intro():
+def test_liquid_emotion_merge_only_extends_an_exact_intro() -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
         "|tags=mushrune, currency|description="
@@ -271,7 +277,9 @@ def test_liquid_emotion_merge_only_extends_an_exact_intro():
         ("#% increased Armour", False),
     ],
 )
-def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(old, refresh):
+def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(
+    old: str, refresh
+) -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
         "|tags=mushrune|description=Intro<br><br>Ruby: "
@@ -281,7 +289,7 @@ def test_liquid_emotion_refresh_without_history_requires_identical_roll_context(
     assert merge(source, base) == (source.text + "\nHistory" if refresh else base.text)
 
 
-def test_passive_without_stats_cannot_erase_an_editor_description():
+def test_passive_without_stats_cannot_erase_an_editor_description() -> None:
     base = Snapshot(
         "Passive Skill:X", 7, 9, "{{Passive skill|id=X|stat_text=Manual}}", "now", 10002
     )
@@ -294,7 +302,7 @@ def _item(fields):
     return "{{Item|metadata_id=Metadata/Items/Fixture|class_id=Bow|" + fields + "}}"
 
 
-def test_release_guard_covers_numeric_fields_without_touching_editor_values():
+def test_release_guard_covers_numeric_fields_without_touching_editor_values() -> None:
     from PyPoE.wiki.numeric import ITEM_NUMBERS, ITEM_RANGES
 
     # Exercise replacements and missing evidence for every supported column.
@@ -325,13 +333,15 @@ def test_release_guard_covers_numeric_fields_without_touching_editor_values():
         "energy_shield_min=-1|energy_shield_max=-1",
     ],
 )
-def test_invalid_item_ranges_are_not_proposed_even_on_creation(after):
+def test_invalid_item_ranges_are_not_proposed_even_on_creation(after) -> None:
     source = Draft("items", "Test", _item(after))
     with pytest.raises(ValueError, match=r"range|negative|fractional"):
         merge(source, Snapshot("Test", 0, 0, "", "now"))
 
 
-def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(tmp_path):
+def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(
+    tmp_path: Path,
+) -> None:
     from PyPoE.wiki.release.state import Baseline
 
     old = Snapshot("Test", 1, 2, _item("armour_min=5|armour_max=5|attack_speed=1.2"), "now")
@@ -378,7 +388,7 @@ def test_explicit_omitted_zeros_do_not_erase_authored_ranges_or_other_fields(tmp
         "random_stats_min={{manual}}|random_stats_max=2",
     ],
 )
-def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad):
+def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad: str) -> None:
     def template(pair):
         return "{{Passive skill|id=Node|" + pair + "}}"
 
@@ -399,7 +409,7 @@ def test_alternate_stat_ranges_are_replaced_as_one_pair_or_held(bad):
 
 
 @pytest.mark.parametrize("key", ["area_level", "tags", "loading_screen"])
-def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key):
+def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key: str) -> None:
     old = "{{Area|id=T1|" + key + "=1}}"
     base = Snapshot("Gates", 1, 23, old + "\nLocal prose", "now", 10012)
     source = Draft("areas", "Gates", old.replace("=1}", "=2}"))
@@ -410,7 +420,7 @@ def test_missing_area_fields_do_not_count_as_current_or_authorize_a_clear(key):
 
 
 @pytest.mark.parametrize("subtype", ["TowerShield", "CrestShield", "Targe"])
-def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype):
+def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype) -> None:
     old = "{{Item|metadata_id=Metadata/Shield|class_id=Shield|block=20}}"
     page = Snapshot("Shield", 1, 2, old, "now")
     source = Draft(
@@ -424,7 +434,7 @@ def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype):
         merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|")))
 
 
-def test_poe2_fixed_defence_repairs_stale_bound_when_other_matches():
+def test_poe2_fixed_defence_repairs_stale_bound_when_other_matches() -> None:
     old = Snapshot("Test", 1, 2, _item("armour_min=10|armour_max=20"), "now")
     new = Draft(
         "items",
@@ -435,7 +445,7 @@ def test_poe2_fixed_defence_repairs_stale_bound_when_other_matches():
     assert merge(new, old) == new.text
 
 
-def test_duplicate_item_parameters_use_last_value_when_editing():
+def test_duplicate_item_parameters_use_last_value_when_editing() -> None:
     old = (
         "{{Item|metadata_id=Metadata/Items/Ring|class_id=Ring"
         "|inventory_icon=First|inventory_icon=Last|required_level=10}}"
@@ -448,14 +458,14 @@ def test_duplicate_item_parameters_use_last_value_when_editing():
     )
 
 
-def test_deletion_candidate_pages_are_not_indexed():
+def test_deletion_candidate_pages_are_not_indexed() -> None:
     index = ItemIndex()
     text = "{{Item|metadata_id=Metadata/Items/Bow|class_id=Bow}}"
     for title in ("Bow (to delete)", "Bow (delete this)"):
         assert index.add(Snapshot(title, 1, 2, text, "now")) is None
 
 
-def test_retired_page_with_lettered_versions_and_name_suffix():
+def test_retired_page_with_lettered_versions_and_name_suffix() -> None:
     source = Draft(
         "items",
         "Book",
@@ -476,7 +486,7 @@ def test_retired_page_with_lettered_versions_and_name_suffix():
     assert check_retired_item(source, page, "1.0.0.5.2") is not None
 
 
-def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing():
+def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing() -> None:
     old_prose = "This Torn Map Piece can be brought to Makoru in Kingsmarch."
     new_prose = "This map piece can be given to Dannig in Kingsmarch."
     tips = TooltipReview()
@@ -520,7 +530,7 @@ def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing():
         assert "help_text" in tips.differences
 
 
-def test_liquid_emotion_legacy_outcomes_require_normalized_effect_match():
+def test_liquid_emotion_legacy_outcomes_require_normalized_effect_match() -> None:
     prefix = (
         "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
         "|tags=mushrune|description="
@@ -544,7 +554,7 @@ def test_liquid_emotion_legacy_outcomes_require_normalized_effect_match():
     assert merge(source, Snapshot("Ire", 5, 6, changed, "now")) == changed
 
 
-def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement():
+def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement() -> None:
     old_metadata = "Metadata/Items/Pinnacle/PinnacleKey1"
     new_metadata = "Metadata/Items/Pinnacle/BurningMonolithKey1"
     title = "Ancient Crisis Fragment"
@@ -618,7 +628,7 @@ def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement(
         merge(logbook_source, reviewed_art_wrong_name)
 
 
-def test_retired_item_rejects_wrong_name_and_weak_historical_evidence():
+def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
     metadata = "Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantWeapon"
     current_name = "Yaomac's Orb of Sacrifice"
     source = Draft(
@@ -765,8 +775,8 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence():
     ],
 )
 def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
-    line, name, accepted
-):
+    line, name: str, accepted
+) -> None:
     text = (
         "{{Item|metadata_id=Metadata/Items/Test|class_id=Ring|name="
         + name
@@ -777,7 +787,7 @@ def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
     assert bool(removal_note(ArticleTemplate.read(text), "0.3.0", name)) is accepted
 
 
-def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(tmp_path):
+def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(tmp_path: Path) -> None:
     from PyPoE.wiki.release.compare import _compare
     from PyPoE.wiki.release.contracts import Match
     from PyPoE.wiki.release.log import ReleaseLog

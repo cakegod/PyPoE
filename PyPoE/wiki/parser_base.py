@@ -4,6 +4,7 @@ import os
 import re
 import warnings
 from collections.abc import Callable, Iterable, Mapping
+from functools import cached_property
 from hashlib import md5
 from pathlib import Path
 from types import ModuleType
@@ -14,7 +15,7 @@ from PIL.Image import Image
 from PyPoE.export.context import DataContext, active_data
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
-from PyPoE.game.formats.dat import RelationColumns, Table
+from PyPoE.game.formats.dat import IndexMap, RelationColumns, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
     CUSTOM_HIDDEN,
@@ -57,10 +58,11 @@ def get_language() -> Language:
 class WikiParser:
     """One export session. Game adapters choose the data source and markup."""
 
-    schema: GameAdapter
+    schema: ClassVar[GameAdapter]
     _img_path: Path
+    base_path: Path
     _constants: ClassVar[ModuleType]
-    _parsed_args: BuilderOptions | None
+    _parsed_args: BuilderOptions | None = None
     lang: str
     tc: TranslationFileCache
     _merge_custom_translations: ClassVar[bool] = False
@@ -93,12 +95,13 @@ class WikiParser:
         *,
         context: DataContext | None = None,
     ) -> None:
-        self.parsed_args = parsed_args
+        self._parsed_args = parsed_args
         self.base_path = Path(base_path)
         if context is None:
             context = self._source(parsed_args)
         elif context.game != self.game:
-            raise ValueError(f"PoE {self.game} exporter requires a PoE {self.game} source")
+            msg = f"PoE {self.game} exporter requires a PoE {self.game} source"
+            raise ValueError(msg)
         self.data_context = context
         self.lang = context.language
         self.specification = context.specification
@@ -110,31 +113,34 @@ class WikiParser:
         )
         self.tc = context.translation_cache(merge_with_custom_file=self._merge_custom_translations)
 
-    def _source(self, options: BuilderOptions | None) -> DataContext:
+    def _source(self, _options: BuilderOptions | None) -> DataContext:
         raise NotImplementedError
 
     def _format_tr(self, tr: TranslationResult) -> str:
         return self._format_lines(tr.lines)
 
-    @property
+    @cached_property
     def _tags(self) -> DescriptionTags:
         raise NotImplementedError
 
-    def _format_description_tags(self, text: str, tag_handler=None) -> str:
+    def _format_description_tags(
+        self, text: str, tag_handler: DescriptionTags | None = None
+    ) -> str:
         return (tag_handler or self._tags).render(text)
 
     @property
     def parsed_args(self) -> BuilderOptions:
         """The CLI options for this run; accessible once parsing has started."""
         if self._parsed_args is None:
-            raise RuntimeError("Parser options have not been initialized")
+            msg = "Parser options have not been initialized"
+            raise RuntimeError(msg)
         return self._parsed_args
 
     @parsed_args.setter
-    def parsed_args(self, value: BuilderOptions | None) -> None:
+    def parsed_args(self, value: BuilderOptions) -> None:
         self._parsed_args = value
 
-    def _index_for(self, table_name: str, column: str):
+    def _index_for(self, table_name: str, column: str) -> IndexMap:
         table = self.rr[table_name]
         if isinstance(table, Table):
             table.ensure_readonly_relation_index(column)
@@ -236,16 +242,20 @@ class WikiParser:
         mod: Row | None = None,
         translation_file: str | None = None,
         *,
-        retained_private: frozenset[str] = frozenset(),
+        retained_private: frozenset[str] | None = None,
         standalone: bool = False,
     ) -> list[str]:
+        if retained_private is None:
+            retained_private = frozenset()
         if translation_file is None:
             if mod is None:
-                raise ValueError("A mod or translation file is required")
+                msg = "A mod or translation file is required"
+                raise ValueError(msg)
             translation_file = get_mod_translation_file(mod, self._constants)
         if stats is None or values is None:
             if mod is None:
-                raise ValueError("A mod or explicit stats and values are required")
+                msg = "A mod or explicit stats and values are required"
+                raise ValueError(msg)
             stats, values = self._read_mod_stats(mod)
 
         mod_id = game_id(mod) if mod is not None else "??"
@@ -325,8 +335,9 @@ class WikiParser:
         filename = path.name.replace('"', "'", 2).replace("\t", "").replace(":", "_")
         path = path.with_name(filename)
         if parsed_args.convert_images == "md5sum":
-            with Path(path.with_suffix(".md5sum")).open("w") as f:
-                f.write(md5(data, usedforsecurity=False).hexdigest())
+            Path(path.with_suffix(".md5sum")).write_text(
+                md5(data, usedforsecurity=False).hexdigest()
+            )
         elif parsed_args.convert_images:
             out_img = image
             if out_img is None:

@@ -19,7 +19,8 @@ class CardImage:
 def asset_stem(name: str) -> str:
     safe = re.sub(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]+', "_", name).strip(" .")
     if not safe:
-        raise ValueError(f"Gem has no usable filename: {name!r}")
+        msg = f"Gem has no usable filename: {name!r}"
+        raise ValueError(msg)
     return safe
 
 

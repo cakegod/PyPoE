@@ -28,7 +28,8 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
         )
         rows = data["cargoquery"]
         if not isinstance(rows, list) or data.get("warnings"):
-            raise ValueError("Invalid Cargo response")
+            msg = "Invalid Cargo response"
+            raise ValueError(msg)
         previous = len(keep | skip)
         for row in rows:
             fields = row["title"]
@@ -36,7 +37,8 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
             kind = fields["kind"]
             metadata = fields["metadata"]
             if pid <= 0 or (kind is not None and not isinstance(kind, str)):
-                raise ValueError("Invalid Cargo item")
+                msg = "Invalid Cargo item"
+                raise ValueError(msg)
             topic = "gems" if kind in GEM_ITEM_CLASSES else "items"
             if (
                 not kind
@@ -53,10 +55,12 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
         if len(rows) < api.list_limit:
             break
         if len(keep | skip) == previous:
-            raise ValueError("Cargo pagination did not advance")
+            msg = "Cargo pagination did not advance"
+            raise ValueError(msg)
         offset += len(rows)
     if not keep and (topics or not skip):
-        raise ValueError("Empty Cargo item index")
+        msg = "Empty Cargo item index"
+        raise ValueError(msg)
     return skip - keep
 
 

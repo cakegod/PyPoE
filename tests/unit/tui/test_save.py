@@ -77,13 +77,15 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
 
     occupied = tmp_path / ("occupied" + suffix)
     error, _ = await save(occupied)
-    assert "already exists" in error and occupied.read_bytes() == b"manual edits"
+    assert "already exists" in error
+    assert occupied.read_bytes() == b"manual edits"
     target = tmp_path / "drafts" / ("Fábio's export" + suffix)
     if kind == "unique":
         row["flavour_text"] = "new text" + row["flavour_text"]
         refresh()
         assert not (await save(target))[0]
-        assert b"new text" in target.read_bytes() and target.stat().st_size > LIMIT
+        assert b"new text" in target.read_bytes()
+        assert target.stat().st_size > LIMIT
     else:
         shadow = alias / "Data" / "French" / "ItemClasses.dat" / "nested.json"
         assert "shadow game data" in (await save(shadow.resolve()))[0]
@@ -95,7 +97,8 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
             original.replace("ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le"))
         )
         assert not (await save(target))[0]
-        assert b"TestFlask" in target.read_bytes() and dat.read_bytes() == original
+        assert b"TestFlask" in target.read_bytes()
+        assert dat.read_bytes() == original
         assert len(json.loads(target.read_bytes())[0]["data"]) == 105
         alias.unlink()
         alias.symlink_to(tmp_path, target_is_directory=True)

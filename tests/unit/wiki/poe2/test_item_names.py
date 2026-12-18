@@ -1,11 +1,13 @@
 """Only matching names require resolving item classes and exclusion rules."""
 
+import pytest
+
 from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe2.item_constants import EXCLUSIONS
 from PyPoE.wiki.poe2.items import ItemsParser
 
 
-def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_items():
+def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_items() -> None:
     assert EXCLUSIONS.matches("Example", "Active Skill Gem")
     assert EXCLUSIONS.matches("SkillGemUncut1", "UncutSkillGemStackable")
     assert EXCLUSIONS.matches("SkillGemUncut2", "UncutSkillGemStackable")
@@ -13,18 +15,20 @@ def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_it
 
 
 class NameTable:
-    def __init__(self, names):
+    def __init__(self, names) -> None:
         self.names = names
         self.index = {}
         self.builds = 0
 
-    def ensure_index(self, column):
+    def ensure_index(self, column: str) -> None:
         if column not in self.index:
             self.index[column] = self.names
             self.builds += 1
 
 
-def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(monkeypatch):
+def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     parser = object.__new__(ItemsParser)
     first = {"Id": "A", "ItemClass": {"Id": "Bow"}}
     hidden = {"Id": "Metadata/Items/Gem/SkillGemUnknown", "ItemClass": {"Id": "Active Skill Gem"}}
@@ -42,7 +46,7 @@ def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(monkeypa
     assert french.builds == 1
 
 
-def test_gem_visibility_belongs_to_the_current_export():
+def test_gem_visibility_belongs_to_the_current_export() -> None:
     builder = object.__new__(ItemsParser)
     gem = {"Id": "Example", "Name": "Gem", "ItemClass": {"Id": "Active Skill Gem"}}
     item = {"Id": "Ordinary", "Name": "Bow", "ItemClass": {"Id": "Bow"}}
@@ -52,10 +56,10 @@ def test_gem_visibility_belongs_to_the_current_export():
         assert list(builder._visible([gem, item, hidden], options)) == [gem if gems else item]
 
 
-def test_base_families_use_client_ids_and_tags_in_every_language():
+def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
     from PyPoE.game.constants.poe2 import MOD_DOMAIN
 
-    def equipment(key, name, *tags):
+    def equipment(key: str, name: str, *tags):
         return {
             "Id": "Metadata/Items/" + key,
             "ItemClass": {"Id": "Body Armour"},

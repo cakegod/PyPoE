@@ -1,5 +1,7 @@
 import hashlib
 import json
+from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -11,10 +13,11 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.uniques import UniquesParser
+from tests.conftest import CliResult
 
 
 @pytest.fixture
-def run_batch(monkeypatch, tmp_path):
+def run_batch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
 
     def run(*builders, fail_fast=False):
@@ -24,12 +27,14 @@ def run_batch(monkeypatch, tmp_path):
     return run
 
 
-def test_runs_builder_with_empty_table_and_reports_zero_pages(run_batch, capsys):
+def test_runs_builder_with_empty_table_and_reports_zero_pages(
+    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
     class Empty:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             self.rr = {"Table.dat": SimpleNamespace(table_rows=0)}
 
-        def by_rowid(self, args):
+        def by_rowid(self, args) -> None:
             pytest.fail("empty table should not need a chunk")
 
     assert run_batch(BatchJob("empty", BuilderCommand(Empty, Empty.by_rowid), 2, "Table.dat")) == 0
@@ -40,15 +45,17 @@ def test_runs_builder_with_empty_table_and_reports_zero_pages(run_batch, capsys)
 
 
 @pytest.mark.parametrize("error", [FileNotFoundError("required table"), ValueError("bad header")])
-def test_required_table_lookup_error_fails_batch(run_batch, capsys, error):
+def test_required_table_lookup_error_fails_batch(
+    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str], error: type[Exception]
+) -> None:
     class Unreadable:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             self.rr = self
 
-        def __getitem__(self, name):
+        def __getitem__(self, name: str) -> None:
             raise error
 
-        def by_rowid(self, args):
+        def by_rowid(self, args) -> None:
             pytest.fail("failed table lookup should not need a chunk")
 
     assert (
@@ -60,7 +67,12 @@ def test_required_table_lookup_error_fails_batch(run_batch, capsys, error):
     assert f"Builder required failed: {type(error).__name__}: {error}" in capsys.readouterr().err
 
 
-def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, capsys, monkeypatch):
+def test_absent_optional_snapshot_is_reported_as_not_run(
+    run_batch: Callable[..., int],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("PYPOE_ALL_DEBUG", "1")
     path = tmp_path / "missing.json"
     builder = BatchJob(
@@ -69,16 +81,19 @@ def test_absent_optional_snapshot_is_reported_as_not_run(run_batch, tmp_path, ca
     assert run_batch(builder) == 0
     out, err = capsys.readouterr()
     assert f"Not run: uniques (missing data file {path})" in out
-    assert "START uniques" in err and "START uniques" not in out
+    assert "START uniques" in err
+    assert "START uniques" not in out
     assert "TIME uniques" not in err + out
 
 
 @pytest.mark.parametrize("fail_fast", [False, True])
-def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, fail_fast):
+def test_render_failure_returns_nonzero_and_obeys_fail_fast(
+    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str], fail_fast
+) -> None:
     calls = []
 
     class Broken:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             self.rr = {"Table.dat": SimpleNamespace(table_rows=3)}
 
         def by_rowid(self, args):
@@ -89,7 +104,7 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
             return result
 
     class Next:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             calls.append("next")
 
         def run(self, args):
@@ -109,15 +124,17 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(run_batch, capsys, f
     assert calls == ([(0, 2)] if fail_fast else [(0, 2), (2, 3), "next"])
 
 
-def test_missing_optional_table_is_not_a_failure(run_batch, capsys):
+def test_missing_optional_table_is_not_a_failure(
+    run_batch: Callable[..., int], capsys: pytest.CaptureFixture[str]
+) -> None:
     class Absent:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             self.rr = self
 
-        def __getitem__(self, name):
+        def __getitem__(self, name: str) -> None:
             raise FileNotFoundError(name)
 
-        def by_rowid(self, args):
+        def by_rowid(self, args) -> None:
             pytest.fail("missing optional table should not need a chunk")
 
     job = BatchJob(
@@ -127,9 +144,11 @@ def test_missing_optional_table_is_not_a_failure(run_batch, capsys):
     assert "Not run: optional (optional table Table.dat missing)" in capsys.readouterr().out
 
 
-def test_batch_hashes_the_exact_stream_written_to_disk(run_batch, tmp_path, capsys):
+def test_batch_hashes_the_exact_stream_written_to_disk(
+    run_batch: Callable[..., int], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     class Source:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             pass
 
         def build(self, args):
@@ -155,7 +174,9 @@ def test_batch_hashes_the_exact_stream_written_to_disk(run_batch, tmp_path, caps
     assert (output / "00001__.wiki").read_bytes() == "ü".encode()
 
 
-def test_nonempty_output_directory_preserves_console_state(run_batch, tmp_path, monkeypatch):
+def test_nonempty_output_directory_preserves_console_state(
+    run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(batch.diagnostics, "quiet", False)
     (tmp_path / "existing").touch()
     assert batch.Batch([]).run(directory=tmp_path, fail_fast=True) == 1
@@ -163,12 +184,12 @@ def test_nonempty_output_directory_preserves_console_state(run_batch, tmp_path, 
 
 
 def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
-    exporter_cli, tmp_path, monkeypatch
-):
+    exporter_cli: Callable[..., CliResult], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     names = ["Aegis Aurora", "Module:Game/gem_tags", "New Title", "Skill:Blocked"]
 
     class Source:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             pass
 
         def build(self, args):
@@ -201,10 +222,10 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
 
 @pytest.mark.parametrize("broken", [False, True])
 def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
-    run_batch, tmp_path, monkeypatch, broken
-):
+    run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken
+) -> None:
     class Source:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs) -> None:
             pass
 
         def build(self, args):
@@ -217,7 +238,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
 
     if broken:
 
-        def fail(*args):
+        def fail(*args) -> None:
             raise OSError("disk full")
 
         monkeypatch.setattr(batch.PageFiles, "write", fail)
@@ -225,22 +246,25 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
     output = tmp_path / "drafts"
     assert batch.Batch([job]).run(directory=output, fail_fast=True) == int(broken)
     report = json.loads((output / "report.json").read_text())
-    assert report["execution_complete"] is not broken and not report["coverage_complete"]
+    assert report["execution_complete"] is not broken
+    assert not report["coverage_complete"]
     if not broken:
         row = json.loads((output / "pages.jsonl").read_text())
-        assert row["title"] is None and row["draft_name"] == "Ring (A)"
-        assert row["review"] == "Missing tags" and (output / row["file"]).read_text() == "Data"
+        assert row["title"] is None
+        assert row["draft_name"] == "Ring (A)"
+        assert row["review"] == "Missing tags"
+        assert (output / row["file"]).read_text() == "Data"
         assert (output / "pages.stream").read_bytes() == batch.encode_page("", b"Data")
         counts = report["jobs"][0]["counts"]
         assert counts["held"] == counts["local_drafts"] == counts["skipped"] == 1
 
 
-def test_peak_memory_units_follow_platform():
+def test_peak_memory_units_follow_platform() -> None:
     assert batch._peak_mb(1024, platform="linux") == 1.0
     assert batch._peak_mb(1048576, platform="darwin") == 1.0
 
 
-def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path):
+def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path: Path) -> None:
     from PyPoE.wiki.sites import POE1
 
     snapshot = tmp_path / "titles.json"
@@ -251,9 +275,11 @@ def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path):
     assert batch.Batch._title_key("File:Foo", POE1) in keys
 
 
-def test_poe1_batch_uses_its_own_namespace_and_includes_gems(tmp_path, exporter_cli, monkeypatch):
+def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
+    tmp_path: Path, exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
+) -> None:
     class Source:
-        def __init__(self, base_path, parsed_args, context):
+        def __init__(self, base_path, parsed_args, context) -> None:
             assert context.game == parsed_args.game == 1
             assert parsed_args.item_scope is None
 
@@ -270,5 +296,6 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(tmp_path, exporter_
     assert "PoE 1 builder summary" in result.stdout
     assert "Not run" not in result.stdout
     report = json.loads((folder / "report.json").read_text())
-    assert report["coverage_complete"] and not report["excluded"]
+    assert report["coverage_complete"]
+    assert not report["excluded"]
     assert report["jobs"][0]["counts"]["blocked"] == 0

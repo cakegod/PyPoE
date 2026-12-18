@@ -1,11 +1,12 @@
 from argparse import Namespace
+from pathlib import Path
 
 import pytest
 
 from PyPoE.wiki.poe2 import lua
 
 
-def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch):
+def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch: pytest.MonkeyPatch) -> None:
     class Keyword(dict):
         rowid = 0
 
@@ -25,7 +26,9 @@ def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch):
     assert lookup.text == "local data = {\n\tArmour = 1,\n}\nreturn data"
 
 
-def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(monkeypatch):
+def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     with pytest.raises(ValueError, match=r"duplicate lookup ID.*Armour"):
         lua._indexed_rows([{"Id": "Armour"}] * 2, ())
 
@@ -39,7 +42,9 @@ def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(monkeypa
         builder.gemtags(Namespace())
 
 
-def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(monkeypatch):
+def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class Pack(dict):
         __hash__ = object.__hash__
 
@@ -68,7 +73,9 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(mon
     text = " ".join(pages[0].text.split())
     assert "min_count = 2, max_count = 4, boss_count = 1, boss_chance = 33" in text
     assert "area_id = 'A', name = 'One', }, { area_id = 'B', name = 'Two'" in text
-    assert "weight = 0" in text and "weight = 9" not in text and "NULL" not in text
+    assert "weight = 0" in text
+    assert "weight = 9" not in text
+    assert "NULL" not in text
     assert "boss_monsters = { { monster_id = 'Wolf'" in text
     assert "additional_monsters = { { monster_id = 'Wolf', name = 'Hungry Wolf', } }" in text
     assert "unresolved_monsters = { { position = 1, entry_id = 'missing', weight = 37," in text
@@ -79,19 +86,20 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(mon
     ]
 
 
-def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch):
+def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch: pytest.MonkeyPatch) -> None:
     builder = object.__new__(lua.Lua)
     row = {"Id": "Hit", "Term": "Hit Damage", "Definition": ""}
     monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": [row]}, raising=False)
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"HitDamage": {"default": "Hit"}})
     result = builder.keywords(Namespace())
-    assert not result.skipped and "default = 'Hit'" in result[0].text
+    assert not result.skipped
+    assert "default = 'Hit'" in result[0].text
     assert "HitDamage" not in result[1].text
     row["Term"] = "Different"
     assert builder.keywords(Namespace()).skipped
 
 
-def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels():
+def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:
     from PyPoE.wiki.poe2.site.tags import merge_tags, tag_rows
 
     render = lua.LuaFormatter.format_module
@@ -108,7 +116,7 @@ def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels():
         merge_tags("local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new)
 
 
-def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path):
+def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path: Path) -> None:
     import json
 
     from PyPoE.export.draft import Draft
@@ -126,5 +134,6 @@ def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path):
         assert edits["modules"][0].base == page
         assert not log.history.exists()
     row = json.loads((log.directory / "plan.jsonl").read_bytes())
-    assert row["revision"] == 27 and row["before"] == page.text
+    assert row["revision"] == 27
+    assert row["before"] == page.text
     assert row["after"] == render({"old": {}, "fire_implicit_skill": {}})

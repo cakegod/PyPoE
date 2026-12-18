@@ -1,10 +1,13 @@
 """PoE 1 icon sources and transformations used by the shared artwork review."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+
+from PIL import Image
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import ItemKey
 from PyPoE.game.constants.poe1 import GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
+from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import Artwork, by_id, decode_dds
 from PyPoE.wiki.item_fields import gem_effects
@@ -21,18 +24,19 @@ from PyPoE.wiki.poe1.items import (
 from PyPoE.wiki.poe1.maps import MapsParser, crop_map_icon
 
 
-def skill_art(effect, fields, fallback: str) -> Iterator[Artwork]:
+def skill_art(effect: DatRecord, fields: Mapping[str, object], fallback: str) -> Iterator[Artwork]:
     from PyPoE.wiki.poe1.parser import skill_icon_name
 
     active = effect["ActiveSkill"]
     if active and active["Icon_DDSFile"]:
         stem = skill_icon_name(active) or fallback
         if fields.get("skill_icon", stem) != stem:
-            raise ValueError("Skill icon differs from the client")
+            msg = "Skill icon differs from the client"
+            raise ValueError(msg)
         yield Artwork(stem + " skill icon.png", active["Icon_DDSFile"], "skill_icon")
 
 
-def _gem(rr, item, skill):
+def _gem(rr: RelationalReader, item: DatRecord, skill: str) -> DatRecord:
     gems = rr["SkillGems.dat64"]
     gems.ensure_index("BaseItemTypesKey")
     rows = gems.index["BaseItemTypesKey"].get(item.rowid, ())
@@ -42,18 +46,20 @@ def _gem(rr, item, skill):
         if game_id(effect["GrantedEffect"]) == skill
     ]
     if len(matches) != 1:
-        raise ValueError(f"No unique client gem variant for {skill!r}")
+        msg = f"No unique client gem variant for {skill!r}"
+        raise ValueError(msg)
     return matches[0]
 
 
-def item_art(context: DataContext, fields) -> Iterator[Artwork]:
+def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Artwork]:
     rr = context.rr
     parsed = ItemKey.from_fields(fields)
     key = parsed.metadata
     item = by_id(rr, "BaseItemTypes", key)
     kind = game_id(item["ItemClassesKey"])
     if fields.get("rarity_id", "normal") != "normal" or fields.get("class_id") != kind:
-        raise ValueError("Check the base item class and rarity before using its artwork")
+        msg = "Check the base item class and rarity before using its artwork"
+        raise ValueError(msg)
     visual = item["ItemVisualIdentity"]
     if kind in {"Map", "MapKey"}:
         if visual and (path := visual["DDSFile"]):
@@ -67,7 +73,8 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
         skill = parsed.skill
         effect = _gem(rr, item, skill)
         if bool(effect["Name"]) != (parsed.column == "base_item_id"):
-            raise ValueError("The gem variant does not match the article")
+            msg = "The gem variant does not match the article"
+            raise ValueError(msg)
         yield from skill_art(effect["GrantedEffect"], fields, name)
         name = effect["Name"] or name
         identity = f"{key}#{skill}"
@@ -84,13 +91,14 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
         return
     comp = ITEM_VISUAL_COMPOSITIONS(visual["Composition"])
     if comp == ITEM_VISUAL_COMPOSITIONS.GEM and not identity:
-        raise ValueError("Gem artwork needs an exact variant")
+        msg = "Gem artwork needs an exact variant"
+        raise ValueError(msg)
     role = "flask" if comp == ITEM_VISUAL_COMPOSITIONS.FLASK else "inventory_icon"
     yield Artwork(stem + " inventory icon.png", path, role, identity)
 
 
-def compose(context: DataContext, art: Artwork, image):
-    def layer(path):
+def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Image:
+    def layer(path: str) -> Image.Image:
         context.file_system.index.get_file_record(path)
         return decode_dds(context.file_system.dds(path)).convert("RGBA")
 
@@ -99,20 +107,23 @@ def compose(context: DataContext, art: Artwork, image):
     if art.role == "incursion_icon":
         record = context.ui_images[art.identity]
         if record.source != art.path:
-            raise ValueError("The Incursion atlas changed")
+            msg = "The Incursion atlas changed"
+            raise ValueError(msg)
         return room_image(image, record)
     if art.role == "card_art":
         return card_art(image)
     if art.role == "flask":
         if image.width < 234 or image.height < 156:
-            raise ValueError("Not a three-layer PoE 1 flask texture")
+            msg = "Not a three-layer PoE 1 flask texture"
+            raise ValueError(msg)
         return inventory_icon(image.convert("RGBA"), flask=True)
     if art.role == "map_icon":
         key, _, series_id = art.identity.partition("#")
         item = by_id(context.rr, "BaseItemTypes", key)
         series = by_id(context.rr, "MapSeries", series_id)
         if item["ItemVisualIdentity"]["DDSFile"] != art.path:
-            raise ValueError("The map sigil changed")
+            msg = "The map sigil changed"
+            raise ValueError(msg)
         parser = MapsParser(context.base_path, context=context)
         return parser.render_icon(
             item,
@@ -131,10 +142,12 @@ def compose(context: DataContext, art: Artwork, image):
     comp = ITEM_VISUAL_COMPOSITIONS(visual["Composition"])
     width = 234 if comp == ITEM_VISUAL_COMPOSITIONS.GEM else 78
     if visual["DDSFile"] != art.path or image.width < width or image.height < 78:
-        raise ValueError("The gem texture no longer matches the client")
+        msg = "The gem texture no longer matches the client"
+        raise ValueError(msg)
     attribute = variant["GrantedEffect"]["Attribute"]
     if not isinstance(attribute, GemAttribute):
-        raise ValueError(f"Unknown gem attribute for {skill}")
+        msg = f"Unknown gem attribute for {skill}"
+        raise ValueError(msg)
     return gem_icon(
         image.convert("RGBA"),
         comp,

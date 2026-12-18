@@ -2,12 +2,17 @@
 
 import hashlib
 import json
+from pathlib import Path
+
+import pytest
 
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.release import client_index
 
 
-def test_client_index_key_tracks_support_and_release_code(tmp_path, monkeypatch):
+def test_client_index_key_tracks_support_and_release_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     patch = PatchVersion("1.0.0.5.2")
     root = tmp_path / "data"
     bundles = root / "Bundles2"
@@ -42,13 +47,16 @@ def test_client_index_key_tracks_support_and_release_code(tmp_path, monkeypatch)
     )
 
     original = client_index.client_key(root, patch)
-    assert original is not None and original == client_index.client_key(root, patch)
+    assert original is not None
+    assert original == client_index.client_key(root, patch)
 
     (package / "support" / "murmur2.py").write_text("value = 222\n", encoding="utf-8")
     changed_support = client_index.client_key(root, patch)
-    assert changed_support is not None and changed_support != original
+    assert changed_support is not None
+    assert changed_support != original
 
     (package / "wiki" / "release" / "indexes.py").write_text("value = 22222\n", encoding="utf-8")
 
     changed_release = client_index.client_key(root, patch)
-    assert changed_release is not None and changed_release != changed_support
+    assert changed_release is not None
+    assert changed_release != changed_support

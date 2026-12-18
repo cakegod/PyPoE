@@ -33,7 +33,8 @@ def _cached_patch(patch: PatchVersion, game: int = 2) -> Path:
         client, patch, client.cache_root.absolute(), None, fetch.FetchMode.CHECK
     )
     if fetch.fetch(request, report=console) != 0:
-        raise ValueError(f"Game data could not be verified for build {patch.value}.")
+        msg = f"Game data could not be verified for build {patch.value}."
+        raise ValueError(msg)
     return request.cache
 
 
@@ -115,7 +116,8 @@ def _connect(log: ReleaseLog, *, login_reader: bool = False) -> WikiAPI:
     job = JobAPI.inherited() if login_reader or log.publish else None
     api = job or WikiAPI(log.site.game)
     if api.site != log.site:
-        raise ValueError("This session is for a different wiki. Sign in to the selected site.")
+        msg = "This session is for a different wiki. Sign in to the selected site."
+        raise ValueError(msg)
     if not job and hasattr(api, "session"):
         log.callback(api.session.close)
     log.metadata["wiki_requests"] = api.request_stats
@@ -200,18 +202,21 @@ def _compare(
             log.metadata["indexed_items"] = len(client.drafts)
         log.metadata.update(data_dir=str(root.absolute()), bundle_index_sha256=digest)
         if approval and digest != approval.report["bundle_index_sha256"]:
-            raise ValueError("The client build changed. Compare again before publishing.")
+            msg = "The client build changed. Compare again before publishing."
+            raise ValueError(msg)
     selection = None
     if opts.marks:
         selection = Selection.read(opts.marks.expanduser(), topics, create=opts.create, site=site)
         if not opts.marks_digest or selection.digest != opts.marks_digest:
-            raise ValueError("The saved marks changed. Review again.")
+            msg = "The saved marks changed. Review again."
+            raise ValueError(msg)
         if (
             scope
             and SCOPES[scope].create_only
             and any(row.page_id for row in selection.pending.values())
         ):
-            raise ValueError("This scope only accepts missing pages.")
+            msg = "This scope only accepts missing pages."
+            raise ValueError(msg)
         topics = {row.topic for row in selection.pending.values()}
         log.metadata["topics"] = sorted(topics)
     if approval:
@@ -249,7 +254,8 @@ def _compare(
 
     def login():
         if not credentials:
-            raise ValueError("Publisher credentials required.")
+            msg = "Publisher credentials required."
+            raise ValueError(msg)
         return credentials(site)
 
     writer = ReleaseWriter(api, log, login, approval=approval, batch_size=batch_size, limit=limit)
@@ -430,7 +436,8 @@ def publish(
     approval = read_approval(path, digest)
     report = approval.report
     if limit is not None and (limit < 1 or (approval.selection.uploads and limit < approval.limit)):
-        raise ValueError("Set --limit high enough for all selected article edits and PNG uploads.")
+        msg = "Set --limit high enough for all selected article edits and PNG uploads."
+        raise ValueError(msg)
     opts = Comparison(
         game=report["game"],
         patch=PatchVersion(report["build"]),
@@ -490,14 +497,17 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
         or report.get("mode") != "publish"
         or report.get("run_id") != directory.name
     ):
-        raise ValueError("Choose a publishing run to verify.")
+        msg = "Choose a publishing run to verify."
+        raise ValueError(msg)
     reviewed = report.get("reviewed")
     if not isinstance(reviewed, dict) or not isinstance(reviewed.get("path"), str):
-        raise ValueError("This publication has no recorded approval.")
+        msg = "This publication has no recorded approval."
+        raise ValueError(msg)
     approval = read_approval(Path(reviewed["path"]), reviewed.get("sha256", ""))
     site = approval.selection.site
     if not approval.matches(report) or directory.parent != approval.path.parent.parent:
-        raise ValueError("This publication does not match the approval site or build.")
+        msg = "This publication does not match the approval site or build."
+        raise ValueError(msg)
     with ReleaseLog(
         directory.parents[1],
         report["build"],
@@ -515,7 +525,8 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
                 topics=sorted({e.topic for e in approval.selection.pending.values()}),
             )
             if not log.attempts:
-                raise ValueError("No attempted writes for this approval.")
+                msg = "No attempted writes for this approval."
+                raise ValueError(msg)
             recover(_connect(log, login_reader=login_reader), log, approval, retry=False)
             complete = True
         except Exception as exc:

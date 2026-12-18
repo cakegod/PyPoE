@@ -4,6 +4,7 @@ import hashlib
 import json
 from contextlib import ExitStack
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -16,7 +17,7 @@ from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.sites import POE1, POE2
 
 
-def test_only_publish_accepts_approved_writes():
+def test_only_publish_accepts_approved_writes() -> None:
     for command in ("upload-assets", "apply", "publish"):
         with pytest.raises(SystemExit):
             _parser().parse_args(["wiki", command, "review"])
@@ -84,7 +85,7 @@ def publish_files(api, folder, names=None, *, batch_size=25, verified=None):
 
 
 @pytest.fixture
-def plan(tmp_path, monkeypatch):
+def plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     fs = Mock()
     buf = BytesIO()
     Image.new("RGBA", (3, 5), "red").save(buf, format="DDS")
@@ -119,7 +120,7 @@ def plan(tmp_path, monkeypatch):
     return api, folder, {r["name"]: r for r in data["files"]}
 
 
-def test_review_and_upload_only_missing_and_verify(plan):
+def test_review_and_upload_only_missing_and_verify(plan) -> None:
     api, folder, rows = plan
     assert {name: r["status"] for name, r in rows.items()} == {
         "A.png": "missing",
@@ -154,7 +155,7 @@ def test_review_and_upload_only_missing_and_verify(plan):
         ("symlink", "Refusing image symlink"),
     ],
 )
-def test_block_before_login(plan, reason, error):
+def test_block_before_login(plan, reason, error) -> None:
     api, folder, _ = plan
     image = folder / "images" / "A.png"
     selected = ["A.png"]
@@ -180,7 +181,7 @@ def test_block_before_login(plan, reason, error):
     api.upload_png.assert_not_called()
 
 
-def test_upload_verification_failure_never_retries(plan):
+def test_upload_verification_failure_never_retries(plan) -> None:
     api, folder, _ = plan
     api.file_states.return_value = {"A.png": None}
     with pytest.raises(ValueError, match="Cannot verify"):
@@ -188,7 +189,7 @@ def test_upload_verification_failure_never_retries(plan):
     api.upload_png.assert_called_once()
 
 
-def test_read_nested_wiki_and_same_build_jsonl(tmp_path):
+def test_read_nested_wiki_and_same_build_jsonl(tmp_path: Path) -> None:
     draft = tmp_path / "drafts" / "gem.wiki"
     draft.parent.mkdir()
     draft.write_text("{{Item}}")
@@ -212,7 +213,7 @@ def test_read_nested_wiki_and_same_build_jsonl(tmp_path):
             list(assets._drafts([batch], DEFAULT_BUILD))
 
 
-def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_path):
+def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_path: Path) -> None:
     nested = tmp_path / "sub"
     nested.mkdir()
     article = nested / "item_Snow.txt"
@@ -229,7 +230,7 @@ def test_folder_includes_split_articles_but_not_held_drafts_notes_or_lua(tmp_pat
         list(assets._drafts([nested / "area_Home - review.txt"], DEFAULT_BUILD))
 
 
-def test_artwork_rejects_malformed_gem_export_manifests(tmp_path):
+def test_artwork_rejects_malformed_gem_export_manifests(tmp_path: Path) -> None:
     (tmp_path / "gem.wiki").write_text("{{Item}}", encoding="utf-8")
     manifest = tmp_path / "manifest.json"
     manifest.write_text("[]", encoding="utf-8")
@@ -244,7 +245,7 @@ def test_artwork_rejects_malformed_gem_export_manifests(tmp_path):
         list(assets._drafts([tmp_path], DEFAULT_BUILD))
 
 
-def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path):
+def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path: Path) -> None:
     from PyPoE.export.batch import PageFiles
     from PyPoE.export.draft import Draft
 
@@ -266,7 +267,7 @@ def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path):
             list(assets._drafts([path], DEFAULT_BUILD))
 
 
-def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path):
+def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path: Path) -> None:
     held = tmp_path / "Ice - review.wiki"
     held.write_text("{{Item}}")
     link = tmp_path / "Ice.wiki"
@@ -278,7 +279,7 @@ def test_explicit_symlink_does_not_bypass_review_suffix(tmp_path):
         list(assets._drafts([link], DEFAULT_BUILD))
 
 
-def test_bound_selection_cannot_follow_a_changed_plan(plan):
+def test_bound_selection_cannot_follow_a_changed_plan(plan) -> None:
     api, folder, _ = plan
     _, digest = assets.load_plan(folder)
     path = folder / "plan.json"
@@ -289,7 +290,9 @@ def test_bound_selection_cannot_follow_a_changed_plan(plan):
     api.upload_png.assert_not_called()
 
 
-def test_shared_filename_groups_references_and_uploads_once(tmp_path, monkeypatch):
+def test_shared_filename_groups_references_and_uploads_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api = Mock(spec=WikiAPI, site=POE2)
     api.linked_images.return_value = [("Key one", "Common_key.png"), ("Key two", "Common key.png")]
     api.file_states.return_value = {"Common key.png": None}
@@ -326,7 +329,7 @@ def test_shared_filename_groups_references_and_uploads_once(tmp_path, monkeypatc
     api.upload_png.assert_called_once()
 
 
-def test_existing_remote_duplicate_blocks_before_login(plan):
+def test_existing_remote_duplicate_blocks_before_login(plan) -> None:
     api, folder, rows = plan
     api.file_states.return_value = {"A.png": None}
     api.image_for_sha1.return_value = "Shared.png"
@@ -337,7 +340,7 @@ def test_existing_remote_duplicate_blocks_before_login(plan):
     api.upload_png.assert_not_called()
 
 
-def test_duplicate_batch_blocks_before_first_upload(plan):
+def test_duplicate_batch_blocks_before_first_upload(plan) -> None:
     api, folder, rows = plan
     path = folder / "plan.json"
     data = json.loads(path.read_text())
@@ -355,7 +358,9 @@ def test_duplicate_batch_blocks_before_first_upload(plan):
     ("color", "expected"),
     [("red", "pixel_match"), ("blue", "pixel_mismatch"), ((255, 0, 0, 100), "pixel_mismatch")],
 )
-def test_compare_pixel_values_instead_of_png_encoding(tmp_path, monkeypatch, color, expected):
+def test_compare_pixel_values_instead_of_png_encoding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, color, expected
+) -> None:
     api = Mock(spec=WikiAPI, site=POE2)
     api.linked_images.return_value = []
 
@@ -388,7 +393,7 @@ def test_compare_pixel_values_instead_of_png_encoding(tmp_path, monkeypatch, col
         ((0, 0, 0, 254), "opacity"),
     ],
 )
-def test_image_comparison_explains_every_visible_change(pixel, change):
+def test_image_comparison_explains_every_visible_change(pixel, change) -> None:
     a = Image.new("RGBA", (3, 3), "black")
     a.putpixel((0, 0), (0, 0, 0, 0))
     b = a.copy()
@@ -403,7 +408,7 @@ def test_image_comparison_explains_every_visible_change(pixel, change):
     assert assets.pixel_change(png(b), png(a.resize((2, 2)))) == "size"
 
 
-def test_reject_untrusted_or_changed_images():
+def test_reject_untrusted_or_changed_images() -> None:
     api = WikiAPI()
     api.session = Mock()
     with pytest.raises(ValueError, match="trusted"):
@@ -418,7 +423,9 @@ def test_reject_untrusted_or_changed_images():
         api.image_bytes("https://www.poe2wiki.net/images/x.png", "0" * 40)
 
 
-def test_bulk_pixels_use_the_index_and_defer_uncached_originals(tmp_path, monkeypatch):
+def test_bulk_pixels_use_the_index_and_defer_uncached_originals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.wiki.release.artwork_cache import PreviewPixels
 
     log = Mock(directory=tmp_path / "build" / "test")
@@ -431,14 +438,17 @@ def test_bulk_pixels_use_the_index_and_defer_uncached_originals(tmp_path, monkey
     rows, _ = assets._stage(
         tmp_path, api, Mock(), [], [], [mapping], True, links=set(), previous=checks, image_index={}
     )
-    assert checks.deferred == 2 and checks.requests == 0
+    assert checks.deferred == 2
+    assert checks.requests == 0
     assert all(r["status"] == "different" and "Pixels not compared" in r["error"] for r in rows)
     api.image_index.assert_called_once_with(preview=True)
     api.file_states.assert_not_called()
     api.image_bytes.assert_not_called()
 
 
-def test_image_rate_limit_pauses_further_transfers(tmp_path, monkeypatch):
+def test_image_rate_limit_pauses_further_transfers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from contextlib import nullcontext
 
     from PyPoE.wiki import api as module
@@ -460,13 +470,14 @@ def test_image_rate_limit_pauses_further_transfers(tmp_path, monkeypatch):
     with pytest.raises(LookupError, match="rate limit"):
         checks.compare("Orb.png", "1" * 40, b"", api, url)
     waits.assert_called_once_with(1)
-    assert api.next_query == 130 and api.request_stats["images"] == 1
+    assert api.next_query == 130
+    assert api.request_stats["images"] == 1
     assert api.session.get.call_count == 1
     assert not api.session.get.call_args.kwargs["allow_redirects"]
 
 
 @pytest.mark.parametrize("issue", [None, "duplicate", "interrupted", "mismatch"])
-def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, issue):
+def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, issue) -> None:
     api, folder, rows = plan
     api.list_limit = 5000
     path = folder / "plan.json"
@@ -536,7 +547,9 @@ def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(plan, iss
     api.image_for_sha1.assert_not_called()
 
 
-def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(tmp_path, monkeypatch):
+def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.game.source.builds import DEFAULT_BUILD_POE1
     from PyPoE.game.source.fetch import FetchGame
     from PyPoE.wiki.release.review import Review
@@ -564,7 +577,8 @@ def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(tmp_path, monkeypatc
     assert plan["files"][0]["status"] == "missing"
     saved = Review(folder, report={"game": 1})
     saved.load_artwork(folder, saved=True)
-    assert saved.report["site"] == POE1.api and not saved.changes
+    assert saved.report["site"] == POE1.api
+    assert not saved.changes
     with pytest.raises(ValueError, match=r"poe2wiki\.net"):
         assets.load_plan(folder, POE2)
     api.site = POE2

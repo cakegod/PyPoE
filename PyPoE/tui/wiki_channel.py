@@ -19,9 +19,11 @@ from PyPoE.wiki.wikitext import content_digest
 class WikiChannel:
     def __init__(self, reader: ReaderLogin) -> None:
         if reader.closed or not reader.api or not reader.api.reader_name:
-            raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
+            msg = "Wiki session ended. Sign in again in Settings → Wiki account."
+            raise ValueError(msg)
         if reader.api.site.game != reader.game:
-            raise ValueError("This account belongs to a different wiki.")
+            msg = "This account belongs to a different wiki."
+            raise ValueError(msg)
         self.reader = reader
         self.account = reader.api.reader_name
         self.publishing = False
@@ -45,7 +47,8 @@ class WikiChannel:
             or request.directory.parent != approval.path.parent.parent
             or request.limit != approval.limit
         ):
-            raise ValueError("This review is for a different site, build or write limit.")
+            msg = "This review is for a different site, build or write limit."
+            raise ValueError(msg)
         PublisherLogin.resolve(
             reader, create=bool(approval.creates), upload=bool(selection.uploads)
         )
@@ -69,7 +72,8 @@ class WikiChannel:
             or values.get("assertuser") != self.account
             or not isinstance(values.get("text"), str)
         ):
-            raise ValueError("This Wiki edit was not approved.")
+            msg = "This Wiki edit was not approved."
+            raise ValueError(msg)
         fields = {
             "action",
             "text",
@@ -89,22 +93,26 @@ class WikiChannel:
             fields.update(("title", "createonly", "contentmodel"))
             target, revision = values.get("title"), 0
         else:
-            raise ValueError("Expected a revision-pinned edit or an approved creation.")
+            msg = "Expected a revision-pinned edit or an approved creation."
+            raise ValueError(msg)
         if not isinstance(target, (str, int)) or not isinstance(revision, int):
-            raise ValueError("Invalid target or base revision.")
+            msg = "Invalid target or base revision."
+            raise ValueError(msg)
         key = (target, revision, after)
         if (
             values.keys() - fields
             or key not in self._approved
             or (not key[1] and values.get("contentmodel") != self._approved[key])
         ):
-            raise ValueError("This change does not match the confirmed review.")
+            msg = "This change does not match the confirmed review."
+            raise ValueError(msg)
         del self._approved[key]
         self.remaining -= 1
 
     def exchange(self, method: str, values: dict) -> dict:
         if self.reader.closed:
-            raise ValueError("Wiki session ended. Sign in again in Settings → Wiki account.")
+            msg = "Wiki session ended. Sign in again in Settings → Wiki account."
+            raise ValueError(msg)
         if method == "session":
             return {
                 "account": self.account,
@@ -133,12 +141,15 @@ class WikiChannel:
                     self.remaining -= 1
                     with self.reader.asset_session() as api:
                         if api.reader_name != self.account:
-                            raise ValueError("Wiki account changed. Confirm again.")
+                            msg = "Wiki account changed. Confirm again."
+                            raise ValueError(msg)
                         if api.account != self.account or api.csrf != self._token:
-                            raise ValueError("Wiki session changed. Confirm again.")
+                            msg = "Wiki session changed. Confirm again."
+                            raise ValueError(msg)
                         api.upload_png(name, data, self._build)
                     return {}
-            raise ValueError("This file does not match the confirmed review.")
+            msg = "This file does not match the confirmed review."
+            raise ValueError(msg)
         action = values.get("action")
         if method == "GET" and action in {"query", "cargoquery", "parse", "expandtemplates"}:
             if "meta" not in values:
@@ -154,7 +165,8 @@ class WikiChannel:
                 # receives only the job placeholder, never the real token.
                 with self.reader.asset_session() as api:
                     if api.reader_name != self.account:
-                        raise ValueError("Wiki account changed. Confirm again.")
+                        msg = "Wiki account changed. Confirm again."
+                        raise ValueError(msg)
                     api.enable_edits()
                     self._token = api.csrf
                 return {
@@ -176,7 +188,8 @@ class WikiChannel:
                 return self.reader.request(
                     method, {**values, "token": self._token}, publishing=True
                 )
-        raise ValueError("This Wiki request was not approved for this task.")
+        msg = "This Wiki request was not approved for this task."
+        raise ValueError(msg)
 
     def _reply(self, packet: bytes) -> bytes:
         try:
@@ -184,7 +197,8 @@ class WikiChannel:
             if not isinstance(values, dict) or not all(
                 type(v) in (str, int) for v in values.values()
             ):
-                raise ValueError("Invalid Wiki parameters.")
+                msg = "Invalid Wiki parameters."
+                raise ValueError(msg)
             reply = {"result": self.exchange(method, values)}
         except WikiRefusal as exc:
             reply = {"refusal": exc.code, "error": exc.info}
@@ -230,7 +244,8 @@ class WikiChannel:
                 if sys.platform == "win32":
                     try:
                         if process.stdin is None:
-                            raise RuntimeError("Missing Wiki job bootstrap pipe.")
+                            msg = "Missing Wiki job bootstrap pipe."
+                            raise RuntimeError(msg)
                         process.stdin.write(child.share(process.pid))
                         process.stdin.close()
                     except Exception:

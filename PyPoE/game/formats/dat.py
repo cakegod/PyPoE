@@ -4,27 +4,21 @@ Use DatFile for a single table. RelationalReader manages references among
 tables and can defer lookups until a record is accessed.
 """
 
+from __future__ import annotations
+
 import operator
 import struct
 import sys
 import warnings
 from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import cached_property, lru_cache, partial
 from io import BytesIO
 from types import MappingProxyType
-from typing import (
-    Generic,
-    Literal,
-    NamedTuple,
-    Protocol,
-    TypeAlias,
-    TypeVar,
-    Union,
-    cast,
-)
+from typing import Literal, NamedTuple, Protocol, SupportsIndex, TypeAlias, cast, final, overload
+from typing_extensions import override
 from weakref import WeakKeyDictionary
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
@@ -55,7 +49,8 @@ DAT_FILE_MAGIC_NUMBER = b"\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb"
 ColumnName: TypeAlias = FieldName
 RelationColumns: TypeAlias = Mapping[str, Collection[ColumnName]]
 CellValue: TypeAlias = int | float | str | bool | None
-DatCell: TypeAlias = Union[CellValue, bytes, list["DatCell"], "DatRecord", "IndexResult", Enum]
+ResolvedValue: TypeAlias = "DatCell"
+DatCell: TypeAlias = "CellValue | bytes | tuple[int, ...] | list[DatCell] | DatRecord | IndexResult | Enum | DatValue | Iterator[tuple[DatCell, ...]]"
 
 
 class CastType(Enum):
@@ -181,6 +176,7 @@ def _row_plan(table: TableSpec, file_name: str, x64: bool) -> _RowPlan:
     return plans[x64]
 
 
+@final
 @dataclass(slots=True, eq=False, repr=False)
 class DatValue:
     """A stored value and its location. Comparisons use the dereferenced value.
@@ -193,9 +189,9 @@ class DatValue:
     value: DatCell | tuple[int, ...] = None
     offset: int | None = None
     size: int | None = None
-    parent: Union["DatValue", "Table", None] = None
+    parent: "DatValue | Table | None" = None
     specification: SpecField | None = None
-    target: Union["DatValue", list["DatValue"], None] = field(init=False, default=None)
+    target: "DatValue | list[DatValue] | None" = field(init=False, default=None)
 
     @property
     def child(self) -> "DatValue | None":
@@ -205,23 +201,25 @@ class DatValue:
     def children(self) -> list["DatValue"] | None:
         return self.target if isinstance(self.target, list) else None
 
+    @override
     def __repr__(self) -> str:
         return f"DatValue({self.get_value()!r})"
 
-    def __lt__(self, other):
-        return self.get_value() < _unwrap(other)
+    def __lt__(self, other: object) -> bool:
+        return _compare(self.get_value(), _unwrap(other), "lt")
 
-    def __le__(self, other):
-        return self.get_value() <= _unwrap(other)
+    def __le__(self, other: object) -> bool:
+        return _compare(self.get_value(), _unwrap(other), "le")
 
-    def __eq__(self, other):
-        return self.get_value() == _unwrap(other)
+    @override
+    def __eq__(self, other: object) -> bool:
+        return bool(self.get_value() == _unwrap(other))
 
-    def __gt__(self, other):
-        return self.get_value() > _unwrap(other)
+    def __gt__(self, other: object) -> bool:
+        return _compare(self.get_value(), _unwrap(other), "gt")
 
-    def __ge__(self, other):
-        return self.get_value() >= _unwrap(other)
+    def __ge__(self, other: object) -> bool:
+        return _compare(self.get_value(), _unwrap(other), "ge")
 
     @property
     def data_size(self) -> int:
@@ -261,7 +259,7 @@ class DatValue:
     def is_parsed(self) -> bool:
         return not isinstance(self.value, bytes)
 
-    def get_value(self):
+    def get_value(self) -> ResolvedValue:
         """Recursively resolve pointers and lists, preserving empty lists."""
         if isinstance(self.target, DatValue):
             return self.target.get_value()
@@ -270,8 +268,67 @@ class DatValue:
         return self.value
 
 
-def _unwrap(value):
+def _unwrap(value: object) -> object:
     return value.get_value() if isinstance(value, DatValue) else value
+
+
+def _as_dat_cell(value: object) -> DatCell:
+    if isinstance(value, list):
+        return [_as_dat_cell(item) for item in value]
+    if (
+        isinstance(value, (int, float, str, bool, bytes, Enum, DatValue, DatRecord, IndexResult))
+        or value is None
+    ):
+        return value
+    raise TypeError(f"Unsupported cell type: {type(value).__name__}")
+
+
+def _index_key(value: object) -> IndexKey:
+    if isinstance(value, (int, float, str, bool, bytes, Enum, DatRecord)) or value is None:
+        return value
+    raise TypeError(f"Unsupported index key type: {type(value).__name__}")
+
+
+def _compare(left: object, right: object, operation: Literal["lt", "le", "gt", "ge"]) -> bool:
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        if operation == "lt":
+            return left < right
+        if operation == "le":
+            return left <= right
+        if operation == "gt":
+            return left > right
+        return left >= right
+    if isinstance(left, str) and isinstance(right, str):
+        if operation == "lt":
+            return left < right
+        if operation == "le":
+            return left <= right
+        if operation == "gt":
+            return left > right
+        return left >= right
+    if isinstance(left, bytes) and isinstance(right, bytes):
+        if operation == "lt":
+            return left < right
+        if operation == "le":
+            return left <= right
+        if operation == "gt":
+            return left > right
+        return left >= right
+    if isinstance(left, (list, tuple)) and isinstance(right, (list, tuple)):
+        for left_item, right_item in zip(left, right, strict=False):
+            if left_item == right_item:
+                continue
+            return _compare(
+                _unwrap(left_item), _unwrap(right_item), "lt" if operation in ("lt", "le") else "gt"
+            )
+        if len(left) == len(right):
+            return operation in ("le", "ge")
+        return len(left) < len(right) if operation in ("lt", "le") else len(left) > len(right)
+    raise TypeError(f"Cannot compare {type(left).__name__} and {type(right).__name__}")
+
+
+class EnumLookup(Protocol):
+    def __getitem__(self, value: int | str) -> Enum: ...
 
 
 class DatRecordParent(Protocol):
@@ -287,22 +344,36 @@ class DatRecordParent(Protocol):
     def specification(self) -> TableSpec: ...
 
 
-_Parent = TypeVar("_Parent", bound=DatRecordParent)
-
-
-class DatRecord(list, Generic[_Parent]):
+class DatRecord(list[DatCell]):
     """Table row with positional, named and virtual column lookups."""
 
-    __slots__ = ("parent", "rowid")
+    __slots__: tuple[str, ...] = ("parent", "rowid")
+    parent: DatRecordParent
+    rowid: RowId
 
-    def __init__(self, parent: _Parent, rowid: int) -> None:
+    def __init__(self, parent: DatRecordParent, rowid: int) -> None:
         super().__init__()
         self.parent = parent
         self.rowid = RowId(rowid)
 
-    _cell = list.__getitem__
+    @overload
+    def __getitem__(self, item: SupportsIndex) -> DatCell: ...
 
-    def __getitem__(self, item):
+    @overload
+    def __getitem__(self, item: slice) -> list[DatCell]: ...
+
+    @overload
+    def __getitem__(self, item: str) -> DatCell: ...
+
+    def _cell(self, index: SupportsIndex | slice) -> DatCell | list[DatCell]:
+        if isinstance(index, slice):
+            return list.__getitem__(self, index)
+        return list.__getitem__(self, index)
+
+    @override
+    def __getitem__(self, item: SupportsIndex | slice | str) -> DatCell | list[DatCell]:
+        if isinstance(item, slice):
+            return self._cell(item)
         if not isinstance(item, str):
             return self._cell(item)
         column = self.parent.table_columns.get(item)
@@ -311,13 +382,13 @@ class DatRecord(list, Generic[_Parent]):
             return value.get_value() if isinstance(value, DatValue) else value
         return self._virtual(item)
 
-    def get(self, key: str, default=None):
+    def get(self, key: str, default: DatCell = None) -> DatCell:
         """Use a default for absent schema fields only. Link errors still propagate."""
         if key in self.parent.table_columns or key in self.parent.specification.virtual_fields:
             return self[key]
         return default
 
-    def _virtual(self, item: str):
+    def _virtual(self, item: str) -> DatCell:
         field = self.parent.specification.virtual_fields.get(item)
         if field is None:
             raise KeyError(
@@ -331,7 +402,14 @@ class DatRecord(list, Generic[_Parent]):
         if not field.zip:
             return values
         # A caller may consume only the first pair. Validate even nested zips up front.
-        columns = [tuple(v) if isinstance(v, zip) else v for v in values]
+        columns: list[list[DatCell] | tuple[DatCell, ...]] = []
+        for value in values:
+            if isinstance(value, zip):
+                columns.append(tuple(_as_dat_cell(item) for item in value))
+            elif isinstance(value, list):
+                columns.append(value)
+            else:
+                raise TypeError("Zip virtual field requires list-like inputs")
         padded = [self.parent.specification.is_scalar_group(key) for key in field.fields]
 
         def unequal() -> ValueError:
@@ -358,12 +436,12 @@ class DatRecord(list, Generic[_Parent]):
             raise unequal()
         return zip(*columns, strict=True)
 
-    def _read_cell(self, table: "Table", column: int):
+    def _read_cell(self, table: "Table", column: int) -> "CastResult":
         if self.rowid >= len(table._rows) or table._rows[self.rowid] is not self:
             raise ValueError(f"{table.file_name}: row no longer belongs to this table")
         return table.raw_cell(self.rowid, column)
 
-    def raw(self, key: str):
+    def raw(self, key: str) -> object:
         """Read a physical field without following links. Binary sources require deferred cells."""
         if isinstance(self.parent, Table) and self.parent.file_length:
             key = self.parent._aliases.get(key, key)
@@ -371,14 +449,17 @@ class DatRecord(list, Generic[_Parent]):
         # Hand-built rows have no backing bytes.
         return self[key]
 
-    def __repr__(self):
+    @override
+    def __repr__(self) -> str:
         fields = (f"{{{key}: {value}}}" for key, value in zip(self.keys(), self, strict=False))
         return "[" + ", ".join(fields) + "]"
 
-    def __hash__(self):
+    @override
+    def __hash__(self) -> int:
         return hash((self.parent.file_name, self.rowid))
 
-    def __eq__(self, other):
+    @override
+    def __eq__(self, other: object) -> bool:
         if isinstance(other, DatRecord):
             return self.parent.file_name == other.parent.file_name and self.rowid == other.rowid
         if isinstance(other, IndexResult):
@@ -388,22 +469,27 @@ class DatRecord(list, Generic[_Parent]):
     # Invert row identity, not list's comparison of possibly unread cells.
     __ne__ = object.__ne__
 
-    def iter(self):
+    def iter(self) -> Iterable[tuple[str, DatCell, int]]:
         """Yield column name, dereferenced value and positional index."""
         for index, key in enumerate(self.keys()):
             yield key, self[key], index
 
-    def keys(self):
+    def keys(self) -> Iterable[str]:
         return self.parent.table_columns.keys()
 
 
-_UNREAD = object()
+class _Unread(Enum):
+    UNREAD = auto()
 
 
-class _DeferredDatRecord(DatRecord["Table"]):
+_UNREAD = _Unread.UNREAD
+
+
+@final
+class _DeferredDatRecord(DatRecord):
     """Decode and resolve only the cells an exporter needs."""
 
-    __slots__ = ["_resolved"]
+    __slots__: tuple[str, ...] = ("_resolved",)
 
     def __init__(self, parent: "Table", rowid: int) -> None:
         super().__init__(parent, rowid)
@@ -411,20 +497,24 @@ class _DeferredDatRecord(DatRecord["Table"]):
             self.extend(parent._blank_row)
         self._resolved = 0
 
-    def _cell(self, index):
-        if type(index) is not int or index < 0:
-            if isinstance(index, slice):
-                return [self._cell(i) for i in range(*index.indices(len(self)))]
-            index = range(len(self))[index]
-        table = self.parent
-        value = list.__getitem__(self, index)
+    @override
+    def _cell(self, index: SupportsIndex | slice) -> DatCell | list[DatCell]:
+        if isinstance(index, slice):
+            return [self[i] for i in range(*index.indices(len(self)))]
+        position = operator.index(index)
+        if position < 0:
+            position = range(len(self))[position]
+        parent = self.parent
+        if not isinstance(parent, Table):
+            raise TypeError("Deferred row requires a Table parent")
+        value = list.__getitem__(self, position)
         if value is _UNREAD:
-            value = self[index] = self._read_cell(table, index)
+            value = self[position] = self._read_cell(parent, position)
         # Unique indexes can cache raw keys before resolvers are registered.
-        resolve = table.deferred_relations.get(index)
-        if resolve is not None and value is not None and not self._resolved & (1 << index):
-            value = self[index] = resolve(value)
-            self._resolved |= 1 << index
+        resolve = parent.deferred_relations.get(position)
+        if resolve is not None and value is not None and not self._resolved & (1 << position):
+            value = self[position] = resolve(value)
+            self._resolved |= 1 << position
         return value
 
     # list's native readers inspect the backing slots, bypassing lazy resolution.
@@ -432,16 +522,21 @@ class _DeferredDatRecord(DatRecord["Table"]):
     __reversed__ = Sequence.__reversed__
     count = Sequence.count
 
-    def index(self, value, start=0, stop=sys.maxsize, /):
+    def index(
+        self, value: DatCell, start: SupportsIndex = 0, stop: SupportsIndex = sys.maxsize, /
+    ) -> int:
         return Sequence.index(self, value, operator.index(start), operator.index(stop))
 
-    def __iter__(self):
-        return (self._cell(i) for i in range(len(self)))
+    @override
+    def __iter__(self) -> Iterator[DatCell]:
+        return (self[i] for i in range(len(self)))
 
-    def copy(self):
+    @override
+    def copy(self) -> list[DatCell]:
         return list(self)
 
 
+@final
 class IndexResult(list[DatRecord]):
     """All rows matching an index key, once each in table order.
 
@@ -449,7 +544,7 @@ class IndexResult(list[DatRecord]):
     attributes require exactly one result, independent of schema uniqueness.
     """
 
-    __slots__ = ["_reader", "_column"]
+    __slots__: tuple[str, ...] = ("_reader", "_column")
 
     def __init__(self, reader: "Table", column: ColumnName):
         super().__init__()
@@ -487,7 +582,7 @@ class IndexResult(list[DatRecord]):
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
 
-CastResult: TypeAlias = DatValue | CellValue | list["CastResult"]
+CastResult: TypeAlias = DatCell
 """A raw value produced by a cast, before it is stored in a row."""
 
 
@@ -498,6 +593,7 @@ IndexMap: TypeAlias = Mapping[IndexKey, IndexResult]
 """One column's lookup map from a cell value to its rows."""
 
 
+@final
 class _RowIndex(Mapping[IndexKey, IndexResult]):
     """Store a row number until lookup or a duplicate requires a result list."""
 
@@ -509,11 +605,20 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
         multiple = is_list_field_type(slot.field.type)
         for i in range(table.table_rows):
             value = _unwrap(table.raw_cell(i, slot.column))
-            for key in dict.fromkeys(value or ()) if multiple else (value,):
-                if key in self.entries:
-                    self[key].append(table[i])
+            if multiple:
+                if value is None:
+                    continue
+                if not isinstance(value, (list, tuple)):
+                    raise TypeError("List field index value is not a sequence")
+                keys: Iterable[object] = dict.fromkeys(value)
+            else:
+                keys = (value,)
+            for key in keys:
+                index_key = _index_key(key)
+                if index_key in self.entries:
+                    self[index_key].append(table[i])
                 else:
-                    self.entries[key] = i
+                    self.entries[index_key] = i
 
     def __len__(self):
         return len(self.entries)
@@ -538,6 +643,7 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
         return result
 
 
+@final
 class _LazyIndexes(dict[ColumnName, IndexMap]):
     """Keep direct index[column] lookups working without scanning unrelated columns."""
 
@@ -552,6 +658,7 @@ class _LazyIndexes(dict[ColumnName, IndexMap]):
         return self[name]
 
 
+@final
 class Table(ReprMixin):
     """Decode rows with a compiled binary layout and index them by column."""
 
@@ -602,9 +709,9 @@ class Table(ReprMixin):
 
         plan = self._plan = _row_plan(self.specification, file_name, x64)
         self.table_columns = plan.positions.copy()
-        self.deferred_relations: dict[int, Callable[[object], object]] = {}
+        self.deferred_relations: dict[int, Callable[[DatCell], DatCell]] = {}
         self.cast_size = plan.row.size
-        self._blank_row = [_UNREAD] * len(plan.columns) if defer_cells else []
+        self._blank_row: list[DatCell] = [_UNREAD] * len(plan.columns) if defer_cells else []
         self._aliases = plan.aliases
 
     def column_cast(self, name: str) -> Cast:
@@ -618,17 +725,24 @@ class Table(ReprMixin):
             self._rows = list(self)
         return cast("list[DatRecord]", self._rows)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[DatRecord]:
         if self._defer_cells and "table_data" not in self.__dict__:
-            return map(self.__getitem__, range(len(self._rows)))
-        return iter(self._rows)
+            return (self[i] for i in range(len(self._rows)))
+        return (row for row in self._rows if row is not None)
 
-    def __getitem__(self, item):
+    @overload
+    def __getitem__(self, item: int) -> DatRecord: ...
+
+    @overload
+    def __getitem__(self, item: slice) -> list[DatRecord]: ...
+
+    def __getitem__(self, item: int | slice) -> DatRecord | list[DatRecord]:
         if isinstance(item, slice):
             return [self[i] for i in range(*item.indices(len(self._rows)))]
         row = self._rows[item]
         if row is None:
-            row = self._rows[item] = _DeferredDatRecord(self, range(len(self._rows))[item])
+            position = item if item >= 0 else range(len(self._rows))[item]
+            row = self._rows[position] = _DeferredDatRecord(self, position)
         return row
 
     def release_rows(self) -> None:
@@ -669,12 +783,14 @@ class Table(ReprMixin):
             if is_list_field_type(self.specification.fields[name].type):
                 for row in self:
                     values = row[name]
+                    if not isinstance(values, (list, tuple)):
+                        raise TypeError("List field row value is not a sequence")
                     if not values:
                         continue
                     # Preserve first occurrence order without changing the source list.
                     keys = values if len(values) == 1 else dict.fromkeys(values)
                     for key in keys:
-                        lookup[key].append(row)
+                        lookup[_index_key(key)].append(row)
             else:
                 for row in self:
                     lookup[row[name]].append(row)
@@ -917,6 +1033,7 @@ class Table(ReprMixin):
             raise
 
 
+@final
 class DatFile(AbstractFileReadOnly[Table]):
     """Bind the compiled schema to a physical file and expose its rows."""
 
@@ -933,6 +1050,7 @@ class DatFile(AbstractFileReadOnly[Table]):
         return reader
 
 
+@final
 class RelationalReader(AbstractFileCache[DatFile, Table]):
     """Resolve foreign keys to rows and enum values to game constants.
 
@@ -996,7 +1114,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             ) from cause
         warnings.warn(message, SpecificationWarning)
 
-    def _target(self, file_name: str, spec: SpecField):
+    def _target(self, file_name: str, spec: SpecField) -> EnumLookup | Table | None:
         if spec.enum:
             return getattr(self.specification.constants, spec.enum)
         if not spec.key:
@@ -1016,7 +1134,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
             table.ensure_index(spec.key_id)
         return table
 
-    def _resolve(self, value, spec: SpecField, target):
+    def _resolve(self, value: DatCell, spec: SpecField, target: EnumLookup | Table) -> DatCell:
         """Resolve leaves in a raw cell or its DatValue metadata tree."""
         if value is None:
             return None
@@ -1027,29 +1145,36 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                 for child in value.children:
                     self._resolve(child, spec, target)
             else:
+                if isinstance(value.value, tuple):
+                    raise TypeError("Cannot resolve a pointer offset tuple")
                 value.value = self._resolve(value.value, spec, target)
             return value
         if isinstance(value, list):
             return [self._resolve(item, spec, target) for item in value]
-
+        if isinstance(target, Table):
+            if spec.key_id:
+                rows = target.index[spec.key_id].get(value)
+                if rows:
+                    return rows
+                self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
+            elif not isinstance(value, (int, float)):
+                raise TypeError("Row index value must be numeric")
+            else:
+                index = int(value) - spec.key_offset
+                if 0 <= index < target.table_rows:
+                    return target[index]
+                self._missing(f"No row at index {index} in {target.file_name}")
+            return None
         if spec.enum:
             try:
+                if not isinstance(value, (int, str)):
+                    raise TypeError("Enum value must be an int or str")
                 return target[value]
             except (KeyError, ValueError) as exc:
                 self._missing(f"Unknown value {value} for {spec.enum}", exc)
-        elif spec.key_id:
-            rows = target.index[spec.key_id].get(value)
-            if rows:
-                return rows
-            self._missing(f"No row with {spec.key_id}={value!r} in {target.file_name}")
-        else:
-            index = value - spec.key_offset
-            if 0 <= index < target.table_rows:
-                return target[index]
-            self._missing(f"No row at index {index} in {target.file_name}")
         return None
 
-    def _deferred_value(self, file_name: str, spec: SpecField, value):
+    def _deferred_value(self, file_name: str, spec: SpecField, value: DatCell) -> DatCell:
         raw = _unwrap(value)
         if raw is None or (isinstance(raw, list) and not raw):
             return value

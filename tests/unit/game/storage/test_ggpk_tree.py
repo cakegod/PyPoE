@@ -19,7 +19,7 @@ def _read(tree, version=2):
 
 
 @pytest.mark.parametrize("version", [2, 4])
-def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version):
+def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version) -> None:
     archive = _read({"Data": {"Épée": b"first", "épée": b"second"}, "top": b"file"}, version)
     root = archive["ROOT"]
     seen = []
@@ -48,7 +48,7 @@ def test_archive_lookup_and_walk_preserve_case_collisions_and_order(version):
         root["Data"]["missing"]
 
 
-def test_directory_ignores_absent_offsets_but_rejects_non_content_records():
+def test_directory_ignores_absent_offsets_but_rejects_non_content_records() -> None:
     archive = _read({"missing": b"", "good": b"payload"})
     entry = archive["ROOT"].record.entries[0]
     entry.offset = -1
@@ -58,7 +58,7 @@ def test_directory_ignores_absent_offsets_but_rejects_non_content_records():
         archive.build_directory()
 
 
-def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path):
+def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path) -> None:
     new = _read({"data": {"z": b"1", "same": b"ok", "a": b"2"}, "added": b""})
     old = _read({"data": {"a": b"3", "same": b"ok", "z": b"4", "gone": b""}})
     report = tmp_path / "diff.txt"
@@ -66,7 +66,7 @@ def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path):
     assert report.read_text().endswith("Changed files\n\ndata/a\ndata/z\n")
 
 
-def test_archive_diff_writes_utf8_report(tmp_path):
+def test_archive_diff_writes_utf8_report(tmp_path) -> None:
     new = _read({"é": b"1"})
     old = _read({"a": b"1"})
     report = tmp_path / "diff.txt"
@@ -74,7 +74,7 @@ def test_archive_diff_writes_utf8_report(tmp_path):
     assert "é\n" in report.read_bytes().decode("utf-8")
 
 
-def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path):
+def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path) -> None:
     archive = _archive(
         {
             "Data": {"a": b"data-a", "Épée": b"first", "épée": b"second"},
@@ -90,7 +90,7 @@ def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path):
     assert root["Data/épée"].data == b"second"
 
 
-def test_exact_duplicate_names_resolve_to_the_last_disk_entry(tmp_path):
+def test_exact_duplicate_names_resolve_to_the_last_disk_entry(tmp_path) -> None:
     raw = bytearray(_archive({"a": b"first", "b": b"second"}))
     position = raw.find(b"b\x00\x00\x00")
     assert position >= 0
@@ -102,7 +102,7 @@ def test_exact_duplicate_names_resolve_to_the_last_disk_entry(tmp_path):
     assert archive["a"].data == b"second"
 
 
-def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path):
+def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path) -> None:
     compared = []
 
     class CheckedDigest(int):
@@ -123,7 +123,7 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path):
     assert not report.exists()
 
 
-def test_joint_directory_keeps_case_distinct_parents(tmp_path):
+def test_joint_directory_keeps_case_distinct_parents(tmp_path) -> None:
     for name in ("Data", "data"):
         directory = tmp_path / name
         if directory.exists():
@@ -140,7 +140,9 @@ def test_joint_directory_keeps_case_distinct_parents(tmp_path):
     assert root["data/data.txt"].data == b"data"
 
 
-def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(tmp_path, monkeypatch):
+def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (tmp_path / "Data").mkdir()
     (tmp_path / "Data" / "local.txt").write_bytes(b"disk")
     fs = FileSystem(str(tmp_path))
@@ -152,7 +154,9 @@ def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(tmp_path, 
     assert "data" not in root.children
 
 
-def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):
+def test_joint_directory_preserves_source_precedence(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (tmp_path / "Content.ggpk").write_bytes(_archive({"Data": {"a": b"ggpk", "b": b""}}))
     (tmp_path / "loose").write_bytes(b"disk")
     (tmp_path / "Data").mkdir()
@@ -174,7 +178,7 @@ def test_joint_directory_preserves_source_precedence(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("version", [2, 4, 8])
-def test_archive_record_headers_round_trip_without_writing_file_data(version):
+def test_archive_record_headers_round_trip_without_writing_file_data(version) -> None:
     raw = _archive({"Épée": {"☃🌙": b"\x00payload", "empty": b""}}, version)
     archive = GGPKFile()
     archive.read(raw)
@@ -196,7 +200,7 @@ def test_archive_record_headers_round_trip_without_writing_file_data(version):
     assert output.getvalue() == raw
 
 
-def test_archive_invalid_header_does_not_write_a_partial_record():
+def test_archive_invalid_header_does_not_write_a_partial_record() -> None:
     archive = _read({"file": b"data"})
     directory = archive["ROOT"].record
     file = archive["file"].record
@@ -211,7 +215,7 @@ def test_archive_invalid_header_does_not_write_a_partial_record():
     assert output.getvalue() == b""
 
 
-def test_archive_failed_read_is_not_an_empty_file():
+def test_archive_failed_read_is_not_an_empty_file() -> None:
     class FailedRead(BytesIO):
         def read(self, size=-1):
             return None
@@ -220,7 +224,7 @@ def test_archive_failed_read_is_not_an_empty_file():
         _read({"file": b"data"})["file"].record.extract(FailedRead())
 
 
-def test_archive_rejected_view_does_not_pin_source_in_traceback():
+def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
     source = bytearray(b"abcdefghij")
 
     class StridedRead(BytesIO):
@@ -236,8 +240,8 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback():
 
 @pytest.mark.parametrize("sparse", [True, False])
 def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
-    tmp_path, monkeypatch, sparse
-):
+    tmp_path, monkeypatch: pytest.MonkeyPatch, sparse
+) -> None:
     from PyPoE.game.storage.bundle import fnv1a_64
 
     chunks = [b"a" * 256, b"b" * 256, b"c" * 6]
@@ -270,13 +274,14 @@ def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
         for _ in range(2):
             assert fs.get_file("Data/Test") == b"bbccc"
         assert decoded == [raw, *chunks[1:]]
-    assert fs.ggpk and fs.ggpk.directory is None
+    assert fs.ggpk
+    assert fs.ggpk.directory is None
     assert "do-not-scan" not in {getattr(record, "name", "") for record in fs.ggpk.records.values()}
     assert fs.get_file("Data/other") == b"plain"
     assert fs.ggpk.file("Data/test").extract().read() == b"unpacked"
 
 
-def test_invalid_ggpk_spans_and_cycles_fail_before_extraction(tmp_path):
+def test_invalid_ggpk_spans_and_cycles_fail_before_extraction(tmp_path) -> None:
     raw = bytearray(_archive({"file": b"payload"}))
     for length in (0, 7, len(raw) + 1):
         raw[28:32] = pack("<I", length)

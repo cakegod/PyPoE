@@ -63,7 +63,8 @@ class Result(NamedTuple):
 
 async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> bytes:
     if stream is None:
-        raise RuntimeError("Missing CLI output pipe.")
+        msg = "Missing CLI output pipe."
+        raise RuntimeError(msg)
     data = bytearray()
     while block := await stream.read(16384):
         if len(data) <= limit:
@@ -149,7 +150,8 @@ async def run_cli(
     ):
         if reader is not None:
             return await _run(argv, durable, environment, channel=WikiChannel(reader))
-        raise ValueError("Select a verified account under Settings → Wiki account.")
+        msg = "Select a verified account under Settings → Wiki account."
+        raise ValueError(msg)
     return await _run(argv, durable, environment)
 
 

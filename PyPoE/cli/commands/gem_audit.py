@@ -4,6 +4,8 @@ import argparse
 import json
 import sys
 from collections import Counter
+from pathlib import Path
+from typing import Protocol
 
 from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import (
@@ -14,9 +16,10 @@ from PyPoE.cli.arguments import (
     nonblank_path,
     write_output,
 )
-from PyPoE.cli.data_paths import gem_source
+from PyPoE.cli.data_paths import LanguageArgs, SourceArgs, gem_source
 from PyPoE.cli.destinations import Destination
 from PyPoE.export.context import DataContext
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, summary_line
 from PyPoE.wiki.parser_base import get_language
@@ -26,6 +29,17 @@ from PyPoE.wiki.poe2.gems.comparison import (
     compare_audits,
 )
 from PyPoE.wiki.poe2.gems.projection import project_gems
+
+
+class GemAuditArgs(SourceArgs, LanguageArgs, Protocol):
+    """Typed values produced by argparse for gem check."""
+
+    baseline: Path | None
+    debug: bool
+    fail_on_change: bool
+    format: str
+    output: Path | None
+    patch: PatchVersion | None
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -46,11 +60,12 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.set_defaults(func=audit, needs_config=True)
 
 
-def audit(args: argparse.Namespace) -> int:
+def audit(args: GemAuditArgs) -> int:
     path = file_or_stdout(args.output)
     previous = args.baseline.expanduser() if args.baseline is not None else None
     if previous is not None and path and previous.resolve() == path.resolve():
-        raise ValueError("The audit output must be separate from --baseline")
+        msg = "The audit output must be separate from --baseline"
+        raise ValueError(msg)
     destination = Destination(path)
     with destination.after_validation():
         language = get_language()

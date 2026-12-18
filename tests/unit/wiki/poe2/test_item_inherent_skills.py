@@ -9,15 +9,15 @@ from PyPoE.wiki.poe2.items import ItemsParser
 
 
 class _Table:
-    def __init__(self, index):
+    def __init__(self, index) -> None:
         self.index = index
 
-    def ensure_index(self, column):
+    def ensure_index(self, column: str) -> None:
         assert column in self.index
 
 
 class _Record(dict):
-    def __init__(self, rowid, **values):
+    def __init__(self, rowid: int, **values) -> None:
         super().__init__(**values)
         self.rowid = rowid
 
@@ -31,7 +31,7 @@ def _parser(**tables):
     return parser
 
 
-def _base_item(cls_id="Wand", rowid=1):
+def _base_item(cls_id="Wand", rowid: int = 1):
     return _Record(
         rowid,
         Id="Metadata/Items/Test",
@@ -41,7 +41,7 @@ def _base_item(cls_id="Wand", rowid=1):
 
 
 @pytest.mark.parametrize("kind", ["Bow", "Sceptre", "Staff", "Wand"])
-def test_inherent_skill_on_weapon_gets_level_range(kind):
+def test_inherent_skill_on_weapon_gets_level_range(kind: str) -> None:
     effect = _Record(3, Id="TestPlayer")
     gems = [{"GemEffects": [{"GrantedEffect": effect}]}]
     inherent = _Table({"BaseItemType": {1: [{"SkillsGranted": gems}]}})
@@ -60,7 +60,7 @@ def test_inherent_skill_on_weapon_gets_level_range(kind):
     assert infobox["inherent_skill1_max_level"] == 20
 
 
-def test_inherent_skill_keeps_level_caps_separate():
+def test_inherent_skill_keeps_level_caps_separate() -> None:
     effects = [_Record(i, Id=f"Skill{i}") for i in range(3)]
     skills = [{"GemEffects": [{"GrantedEffect": effect}]} for effect in effects]
     parser = _parser(
@@ -86,7 +86,7 @@ def test_inherent_skill_keeps_level_caps_separate():
     }
 
 
-def test_spear_throw_needs_no_level_lookup():
+def test_spear_throw_needs_no_level_lookup() -> None:
     parser = _parser(**{"ItemInherentSkills.dat64": _Table({"BaseItemType": {}})})
     infobox = {}
     parser._type_inherent_skill(infobox, _base_item("Spear"))

@@ -15,7 +15,8 @@ def test_local_source_keeps_the_requested_game_and_exact_id(tmp_path):
 
     source = Source(2, tmp_path, "1.2", "French")
     report = source.gem_report(GEM_ID)
-    assert report.metadata_id == GEM_ID and report.argv[-2:] == ("--id", GEM_ID)
+    assert report.metadata_id == GEM_ID
+    assert report.argv[-2:] == ("--id", GEM_ID)
     assert source.gem_report("Spark").metadata_id is None
     assert source.export("item", GEM_ID)[-2:] == report.argv[-2:]
     first = Source(1, tmp_path, "3.30.0.9.2")
@@ -39,7 +40,7 @@ def _report(**changes):
 
 def test_invalid_or_clipped_json_never_becomes_a_source_summary():
     pytest.importorskip("textual")
-    from PyPoE.tui.preview import _inspect
+    from PyPoE.tui.preview import inspect_report
 
     request = contract.gem_inspect(gem_id=GEM_ID, data_dir=".", language="French", patch="1.2")
     valid = _report()
@@ -60,12 +61,12 @@ def test_invalid_or_clipped_json_never_becomes_a_source_summary():
         _report(source={"tables": {}}),
     ):
         with pytest.raises(ValueError, match="complete gem source"):
-            _inspect(data, request)
+            inspect_report(data, request)
     with pytest.raises(ValueError, match="complete gem source"):
-        _inspect(
+        inspect_report(
             _report(source={"item": {"Id": "Metadata/Other"}, "tables": {"Items": [{}]}}), request
         )
     with pytest.raises(ValueError, match="No partial report"):
-        _inspect(valid.ljust(LIMIT + 1), request)
-    result = _inspect(valid.ljust(LIMIT), request)
+        inspect_report(valid.ljust(LIMIT + 1), request)
+    result = inspect_report(valid.ljust(LIMIT), request)
     assert result == valid.decode().ljust(LIMIT)

@@ -7,13 +7,13 @@ from PyPoE.wiki.poe2.item_audit import audit_base_items
 
 
 class Row(dict):
-    def __init__(self, *args, rowid=0, **kwargs):
+    def __init__(self, *args, rowid: int = 0, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.rowid = rowid
 
 
 class Table(list):
-    def __init__(self, rows=(), *, indexes=None):
+    def __init__(self, rows=(), *, indexes=None) -> None:
         super().__init__(rows)
         self._indexes = indexes or {}
 
@@ -21,11 +21,11 @@ class Table(list):
     def index(self):
         return self._indexes
 
-    def ensure_index(self, column):
+    def ensure_index(self, column: str) -> None:
         self._indexes.setdefault(column, {})
 
 
-def row(name, path, item_class, *, rowid=0):
+def row(name: str, path, item_class, *, rowid: int = 0):
     return Row(
         {
             "Name": name,
@@ -44,7 +44,7 @@ def row(name, path, item_class, *, rowid=0):
     )
 
 
-def draft(name, path, item_class, *, hold=""):
+def draft(name: str, path, item_class, *, hold=""):
     metadata = "Metadata/Items/Test/" + path
     text = "{{Item|name=" + name + "|class_id=" + item_class + "|metadata_id=" + metadata + "}}"
     return Draft("items", name, text, ItemKey(metadata), hold=hold)
@@ -60,7 +60,7 @@ def issue_codes(audit):
     return [issue.code for issue in audit.issues]
 
 
-def test_clean_item_export_has_full_accounting():
+def test_clean_item_export_has_full_accounting() -> None:
     item = row("Test Ring", "Ring", "Ring")
     audit = audit_base_items(context([item]), [draft("Test Ring", "Ring", "Ring")], [])
     assert audit.clean
@@ -74,14 +74,14 @@ def test_clean_item_export_has_full_accounting():
     assert issue_codes(audit) == []
 
 
-def test_visible_row_without_draft_or_skip_is_reported():
+def test_visible_row_without_draft_or_skip_is_reported() -> None:
     item = row("Missing Draft", "Missing", "Ring")
     audit = audit_base_items(context([item]), [], [])
     assert not audit.clean
     assert issue_codes(audit) == ["unaccounted_row"]
 
 
-def test_skipped_row_and_source_contract_are_deduplicated():
+def test_skipped_row_and_source_contract_are_deduplicated() -> None:
     item = row("Test Key", "TestKey", "Currency")
     metadata = item["Id"]
     ctx = context(
@@ -100,7 +100,7 @@ def test_skipped_row_and_source_contract_are_deduplicated():
     assert "CurrencyItems.dat64" in missing.detail
 
 
-def test_duplicate_identity_and_page_title_are_reported():
+def test_duplicate_identity_and_page_title_are_reported() -> None:
     first = row("Same Name", "A", "Ring", rowid=0)
     second = row("Same Name", "A", "Ring", rowid=1)
     ctx = context([first, second])
@@ -111,7 +111,7 @@ def test_duplicate_identity_and_page_title_are_reported():
     assert audit.issues[0].code == "duplicate_source_identity"
 
 
-def test_duplicate_page_title_is_reported_for_automatic_drafts():
+def test_duplicate_page_title_is_reported_for_automatic_drafts() -> None:
     first = row("First", "A", "Ring", rowid=0)
     second = row("Second", "B", "Ring", rowid=1)
     d1 = draft("First", "A", "Ring")
@@ -121,7 +121,7 @@ def test_duplicate_page_title_is_reported_for_automatic_drafts():
     assert "duplicate_page_title" in issue_codes(audit)
 
 
-def test_quest_component_on_stackable_currency_uses_quest_class():
+def test_quest_component_on_stackable_currency_uses_quest_class() -> None:
     item = row("Sanguar Resin", "LowQuest", "StackableCurrency")
     metadata = item["Id"]
     ctx = context(
@@ -138,7 +138,7 @@ def test_quest_component_on_stackable_currency_uses_quest_class():
     assert audit.clean
 
 
-def test_optional_currency_section_skips_currency_join_requirement():
+def test_optional_currency_section_skips_currency_join_requirement() -> None:
     item = row("Local Key", "LocalKey", "InstanceLocalItem")
     metadata = item["Id"]
     ctx = context(
@@ -150,7 +150,7 @@ def test_optional_currency_section_skips_currency_join_requirement():
     assert audit.clean
 
 
-def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowed():
+def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowed() -> None:
     omen = row("Omen", "Omen", "Omen")
     ctx = context(
         [omen],
@@ -172,7 +172,7 @@ def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowe
     assert audit.clean
 
 
-def test_soulcore_currency_join_requires_data_evidence_or_reviewed_exception():
+def test_soulcore_currency_join_requires_data_evidence_or_reviewed_exception() -> None:
     core = row("Core", "Core", "SoulCore")
     ctx = context(
         [core],
@@ -208,7 +208,7 @@ def test_soulcore_currency_join_requires_data_evidence_or_reviewed_exception():
     assert audit_base_items(ctx, [ld], []).clean
 
 
-def test_missing_required_attribute_and_missing_table_are_reported():
+def test_missing_required_attribute_and_missing_table_are_reported() -> None:
     weapon = row("Test Bow", "Bow", "Bow")
     ctx = context(
         [weapon],
@@ -237,13 +237,13 @@ def test_missing_required_attribute_and_missing_table_are_reported():
     assert audit.clean
 
 
-def test_missing_quest_table_is_reported_not_treated_as_empty():
+def test_missing_quest_table_is_reported_not_treated_as_empty() -> None:
     item = row("Quest Key", "QuestKey", "QuestItem")
     audit = audit_base_items(context([item]), [draft("Quest Key", "QuestKey", "QuestItem")], [])
     assert issue_codes(audit) == ["missing_join"]
 
 
-def test_blank_name_is_visible_and_unknown_draft_identity_reported():
+def test_blank_name_is_visible_and_unknown_draft_identity_reported() -> None:
     named = row("Named", "Named", "Ring")
     unnamed = row("", "Unnamed", "Ring", rowid=1)
     ctx = context([named, unnamed])
@@ -254,10 +254,12 @@ def test_blank_name_is_visible_and_unknown_draft_identity_reported():
     )
     codes = issue_codes(audit)
     assert set(codes) == {"blank_name", "unknown_draft_identity"}
-    assert audit.visible_rows == 2 and audit.excluded_rows == 0 and audit.skipped == 1
+    assert audit.visible_rows == 2
+    assert audit.excluded_rows == 0
+    assert audit.skipped == 1
 
 
-def test_missing_base_table_is_not_a_clean_audit():
+def test_missing_base_table_is_not_a_clean_audit() -> None:
     ctx = SimpleNamespace(rr={}, it={})
     drafts = [
         draft("Item", "Item", "Ring", hold="Incomplete liquid emotion outcomes: missing"),
@@ -272,7 +274,7 @@ def test_missing_base_table_is_not_a_clean_audit():
     assert (audit.drafts, audit.skipped, audit.held) == (1, 1, 1)
 
 
-def test_malformed_soulcore_rows_do_not_raise():
+def test_malformed_soulcore_rows_do_not_raise() -> None:
     core = row("Core", "Core", "SoulCore")
     for bad_base in (None, 123):
         ctx = context(
@@ -288,7 +290,7 @@ def test_malformed_soulcore_rows_do_not_raise():
         assert issue_codes(audit) == ["missing_join"]
 
 
-def test_duplicate_draft_identity_is_reported():
+def test_duplicate_draft_identity_is_reported() -> None:
     item = row("Test Ring", "Ring", "Ring")
     first = draft("Test Ring", "Ring", "Ring")
     second = Draft("items", "Other Title", first.text, first.key)

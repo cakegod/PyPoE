@@ -12,7 +12,8 @@ def render(game: int, kind: str, fields: Mapping[str, object], format: str) -> s
     if format == "module":
         return format_template_module(fields)
     if format != "template":
-        raise ValueError(f'Unknown output format "{format}"')
+        msg = f'Unknown output format "{format}"'
+        raise ValueError(msg)
     resource = RESOURCES[kind]
     if game == 2 and resource.template == "Item":
         from PyPoE.wiki.poe2.item_infobox import format_item_infobox

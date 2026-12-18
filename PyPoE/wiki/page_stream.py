@@ -4,6 +4,7 @@ import hashlib
 import struct
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Protocol
 
 from PyPoE.support.atomic import atomic_output
 
@@ -16,8 +17,18 @@ def encode_page(title: str, body: bytes) -> bytes:
     return struct.pack("<I", len(name)) + name + struct.pack("<I", len(body)) + body
 
 
+class _Hash(Protocol):
+    def update(self, data: bytes, /) -> None: ...
+    def hexdigest(self) -> str: ...
+
+
 class PageDigest:
     """Hash pages in builder order without retaining rendered text."""
+
+    _hash: _Hash
+    pages: int
+    byte_count: int
+    failures: int
 
     def __init__(self) -> None:
         self._hash = hashlib.sha256()
@@ -41,6 +52,6 @@ def write_page_list(directory: Path, rows: Iterable[tuple[str, str]]) -> str | N
     text = "".join(f"{digest}\t{title}\n" for digest, title in ordered)
     path = directory / "pages.jsonl"
     with atomic_output(path) as temporary:
-        temporary.write_text(text, encoding="utf-8")
+        _ = temporary.write_text(text, encoding="utf-8")
     digest = hashlib.sha256(text.encode()).hexdigest()
     return f"PAGE_LIST {path} SHA256 {digest} PAGES {len(ordered)}"

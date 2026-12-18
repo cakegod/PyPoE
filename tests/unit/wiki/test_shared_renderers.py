@@ -90,7 +90,8 @@ def texture():
 def test_sigil_shader_preserves_channels_and_input(shade, texture):
     original = texture.tobytes()
     result = shade(None, texture, (32, 96, 208))
-    assert result.mode == "RGBA" and result.size == (2, 1)
+    assert result.mode == "RGBA"
+    assert result.size == (2, 1)
     assert result.tobytes() == bytes((12, 80, 233, 42, 88, 8, 99, 255))
     assert texture.tobytes() == original
 

@@ -30,13 +30,15 @@ class ArticleTemplate:
             if node.name.matches((name, f"Template:{name}"))
         ]
         if len(nodes) != 1 or not any(node is nodes[0] for node in code.nodes):
-            raise ValueError(f"Expected exactly one top-level {name} template")
+            msg = f"Expected exactly one top-level {name} template"
+            raise ValueError(msg)
         repeatable = _REPEATABLE_PARAMS.get(name, frozenset())
         params = {}
         for param in nodes[0].params:
             key = str(param.name).strip()
             if not param.showkey or not key or (key in params and key not in repeatable):
-                raise ValueError(f"Ambiguous {name} parameter {key!r}")
+                msg = f"Ambiguous {name} parameter {key!r}"
+                raise ValueError(msg)
             params[key] = param
         return cls(code, nodes[0], params)
 
@@ -45,7 +47,8 @@ class ArticleTemplate:
         """An export owns exactly one infobox. Surrounding text belongs to the article."""
         block = cls.read(text, name)
         if str(block.template) != text.strip():
-            raise ValueError("Generated page is not a single infobox")
+            msg = "Generated page is not a single infobox"
+            raise ValueError(msg)
         return block
 
     @property
@@ -72,7 +75,8 @@ class ArticleTemplate:
                 if content == after[key]:
                     changed.remove(key)
                     continue
-            raise ValueError(f"Field {key} contains an editor comment")
+            msg = f"Field {key} contains an editor comment"
+            raise ValueError(msg)
         if not regroup:
             for key in changed & self.params.keys() & source.params.keys():
                 replace_value(self.params[key], after[key])

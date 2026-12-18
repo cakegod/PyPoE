@@ -4,9 +4,12 @@ from PyPoE.cli.commands.export import _command
 from PyPoE.cli.frontend import _parser
 from PyPoE.wiki.items import ItemBuilder
 
+_EXIT_OK = 0
+_EXIT_USAGE = 2
+
 
 @pytest.mark.parametrize("game", ["1", "2"])
-def test_item_filter_flags_and_help(game, capsys):
+def test_item_filter_flags_and_help(game: str, capsys: pytest.CaptureFixture[str]) -> None:
     parser = _parser()
     command = ["item", "export", "--game", game]
     defaults = parser.parse_args(command)
@@ -37,11 +40,11 @@ def test_item_filter_flags_and_help(game, capsys):
     assert parser.parse_args([*command, "--class-id", "BowId"]).item_class_id == ["BowId"]
     with pytest.raises(SystemExit) as exc:
         parser.parse_args([*command, "--class", "Bow", "--class-id", "BowId"])
-    assert exc.value.code == 2
+    assert exc.value.code == _EXIT_USAGE
 
     with pytest.raises(SystemExit) as exc:
         parser.parse_args([*command, "--help"])
-    assert exc.value.code == 0
+    assert exc.value.code == _EXIT_OK
     help_text = capsys.readouterr().out
     for flag in ("--filter-name", "--filter-id", "--class ", "--class-id"):
         assert flag in help_text

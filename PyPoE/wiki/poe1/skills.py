@@ -153,9 +153,10 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             quality_stat_ids: list[str] = [game_id(r) for r in row["StatsKeys"]]
             raw_values = row["StatsValuesPermille"]
             if len(quality_stat_ids) != len(raw_values):
-                raise ValueError(
+                msg = (
                     f"{game_id(gra_eff)}: quality StatsKeys and StatsValuesPermille length mismatch"
                 )
+                raise ValueError(msg)
             if not quality_stat_ids:
                 continue
 
@@ -189,7 +190,8 @@ class SkillParser(SkillBuilder, parser.BaseParser):
                     try:
                         raw_value = raw_values[quality_stat_ids.index(stat_id)]
                         if not isinstance(raw_value, (int, float)):
-                            raise TypeError("Expected a numeric permille stat value")
+                            msg = "Expected a numeric permille stat value"
+                            raise TypeError(msg)
                         values.append(StatRange(raw_value / 1000, raw_value / 50))
                     except ValueError:
                         values.append(0)
@@ -203,9 +205,8 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             for stat_id, value in zip(quality_stat_ids, raw_values, strict=True):
                 if stat_id in seen:
                     if seen[stat_id] != value:
-                        raise ValueError(
-                            f"{game_id(gra_eff)}: conflicting quality Stats for {stat_id}"
-                        )
+                        msg = f"{game_id(gra_eff)}: conflicting quality Stats for {stat_id}"
+                        raise ValueError(msg)
                     continue
                 seen[stat_id] = value
                 stats.append((stat_id, value))

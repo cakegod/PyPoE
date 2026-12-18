@@ -29,9 +29,8 @@ class UniquesParser:
             with self.path.open(encoding="utf-8") as handle:
                 data = json.load(handle)
         except FileNotFoundError as exc:
-            raise FileNotFoundError(
-                f"Unique data file not found: {self.path}. Check the path to your JSON snapshot."
-            ) from exc
+            msg = f"Unique data file not found: {self.path}. Check the path to your JSON snapshot."
+            raise FileNotFoundError(msg) from exc
         except ValueError as exc:
             raise ValueError(
                 'Unique data file "%s" is not valid JSON: %s' % (self.path, exc)
@@ -46,25 +45,26 @@ class UniquesParser:
                 isinstance(row.get(key), str) and row[key].strip()
                 for key in ("name", "base_item", "class_id")
             ):
-                raise ValueError(
-                    f"{self.path}: unique item {index} needs a name, base_item and class_id."
-                )
+                msg = f"{self.path}: unique item {index} needs a name, base_item and class_id."
+                raise ValueError(msg)
 
             if type(row.get("is_corrupted", False)) is not bool:
-                raise ValueError(f"{self.path}: unique item {index} needs a boolean is_corrupted.")
+                msg = f"{self.path}: unique item {index} needs a boolean is_corrupted."
+                raise ValueError(msg)
             if type(row.get("jewel_limit", 1)) is not int or row.get("jewel_limit", 1) < 1:
-                raise ValueError(f"{self.path}: unique item {index} needs a positive jewel_limit.")
+                msg = f"{self.path}: unique item {index} needs a positive jewel_limit."
+                raise ValueError(msg)
             for key in ("flavour_text", "drop_info", "review_note"):
                 if not isinstance(row.get(key, ""), str):
-                    raise ValueError(f"{self.path}: unique item {index} needs a string for {key}.")
+                    msg = f"{self.path}: unique item {index} needs a string for {key}."
+                    raise ValueError(msg)
             for key in ("implicit_mods", "explicit_mods"):
                 mods = row.get(key, [])
                 if not isinstance(mods, list) or not all(
                     isinstance(mod, str) and mod.strip() for mod in mods
                 ):
-                    raise ValueError(
-                        f"{self.path}: unique item {index} needs a list of non-blank strings for {key}."
-                    )
+                    msg = f"{self.path}: unique item {index} needs a list of non-blank strings for {key}."
+                    raise ValueError(msg)
 
         self.aliases = data.get("aliases", {})
         self._position = {row["name"]: i for i, row in enumerate(self.uniques)}
@@ -73,10 +73,12 @@ class UniquesParser:
             not alias.strip() or not isinstance(target, str) or target not in self.names
             for alias, target in self.aliases.items()
         ):
-            raise ValueError(f"{self.path}: invalid unique aliases or unknown targets.")
+            msg = f"{self.path}: invalid unique aliases or unknown targets."
+            raise ValueError(msg)
         self._choices = self.names | self.aliases.keys()
         if len({s.casefold() for s in self._choices}) != len(self.uniques) + len(self.aliases):
-            raise ValueError(f"{self.path}: duplicate unique name or alias.")
+            msg = f"{self.path}: duplicate unique name or alias."
+            raise ValueError(msg)
 
     def search(self, query):
         """Aliases are lookup keys, not separate drafts or additional search results."""

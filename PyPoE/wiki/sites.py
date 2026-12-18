@@ -55,12 +55,12 @@ class Site:
     def live(self) -> str:
         return "Live " + self.label
 
-    def owns_report(self, report: Mapping) -> bool:
+    def owns_report(self, report: Mapping[str, object]) -> bool:
         """Only legacy PoE 2 previews can lack a game and an endpoint."""
         if "game" not in report and "site" not in report:
             return self.game == 2 and report.get("mode") == "preview"
         game = report.get("game")
-        return type(game) is int and game == self.game and report.get("site") == self.api
+        return isinstance(game, int) and game == self.game and report.get("site") == self.api
 
     @property
     def origin(self) -> str:

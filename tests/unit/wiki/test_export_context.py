@@ -19,7 +19,8 @@ def test_each_operation_owns_its_build_and_language(tmp_path):
     two = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3", game=2)
     other = DataContext(str(tmp_path), Language("English"), "1.0.0.1", game=2)
     assert one.specification is not two.specification
-    assert one.rr is not two.rr and two.rr is not other.rr
+    assert one.rr is not two.rr
+    assert two.rr is not other.rr
     assert one.translation_cache().sequel == 1
     assert two.translation_cache().sequel == 2
     assert two.translation_cache() is not other.translation_cache()
@@ -47,7 +48,8 @@ def test_comparison_scope_changes_selection_without_expanding_release():
     [job] = release_jobs({"implicit"})
     scope = SCOPES["implicit"]
     assert job.command.action.__name__ == scope.action
-    assert scope.create_only and job.topic == "mods"
+    assert scope.create_only
+    assert job.topic == "mods"
     assert all(other.command != job.command for other in release_jobs())
 
 
@@ -66,7 +68,8 @@ def test_new_scope_uses_the_same_catalogue_for_both_games(monkeypatch):
 
 def test_poe1_wiki_jobs_select_only_the_requested_builders():
     jobs = list(release_jobs(game=1))
-    assert len(jobs) == 25 and not any(j.chunk for j in jobs)
+    assert len(jobs) == 25
+    assert not any(j.chunk for j in jobs)
     assert {j.name for j in release_jobs(set(comparisons(1).values()), game=1) if j.chunk} == {
         "items",
         "skills",
@@ -123,8 +126,10 @@ def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
     assert first.titles == second.titles == ("Fire", "Fire (gem)")
     assert first.identity == ("gems", "Metadata/Items/Fire#Fire1")
     assert first.identity != second.identity
-    assert first.fields and first.fields["skill_id"] == "Fire1"
-    assert "Fire2" not in first.text and "Fire1" in first.text
+    assert first.fields
+    assert first.fields["skill_id"] == "Fire1"
+    assert "Fire2" not in first.text
+    assert "Fire1" in first.text
 
 
 @pytest.mark.parametrize(
@@ -168,7 +173,9 @@ def test_exported_variant_requires_a_skill_even_if_an_artwork_lookup_does_not():
 def test_item_keys_preserve_the_storage_column_and_distinguish_legacy_from_current_ids():
     direct = ItemKey.from_fields({"metadata_id": "Metadata/A", "skill_id": "Shared"})
     named = ItemKey.from_fields({"base_item_id": "Metadata/A", "skill_id": "Shared"})
-    assert direct == named and direct.column == "metadata_id" and named.column == "base_item_id"
+    assert direct == named
+    assert direct.column == "metadata_id"
+    assert named.column == "base_item_id"
     current = ItemKey.from_fields(
         {"base_item_id": "Metadata/A", "skill_id": "Other", "gem_effect_id": "Shared"}
     )

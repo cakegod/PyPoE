@@ -277,7 +277,8 @@ def test_partial_skill_is_held_even_if_an_id_was_already_rendered(
     monkeypatch.setattr(SkillParser, "_skill", incomplete)
     inventory = build_inventory(data, {"skills"}, tmp_path, "", debug=True)
     [page] = inventory.pages["skills"]
-    assert page.hold and "Unresolved stats" in page.hold
+    assert page.hold
+    assert "Unresolved stats" in page.hold
     assert inventory.skipped == [("skills", "Next", "Incomplete skill Next: Unresolved stats")]
 
 
@@ -290,7 +291,8 @@ def test_named_lua_job_ignores_tables_required_only_by_other_groups(tmp_path, da
     first, lookup = inventory.pages["modules"]
     assert first.title == "Module:Minimap/minimap_icons"
     assert lookup.title == "Module:Minimap/minimap_icons_lookup"
-    assert 'id = "Cave"' in first.text and "Cave = 1" in lookup.text
+    assert 'id = "Cave"' in first.text
+    assert "Cave = 1" in lookup.text
     selected = build_inventory(
         data,
         {"modules"},

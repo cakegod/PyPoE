@@ -29,7 +29,8 @@ def test_minimap_modules_keep_file_and_result_order(monkeypatch):
     assert lookup.text == 'local data = {\n\tportal = 5, \n\t["new-waypoint"] = 5, \n}\nreturn data'
     assert lookup.out_file == "minimap_icons_lookup.lua"
     assert lookup.titles == ("Module:Minimap/minimap_icons_lookup",)
-    assert lookup.game == 1 and not lookup.related
+    assert lookup.game == 1
+    assert not lookup.related
 
 
 def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch):
@@ -50,8 +51,10 @@ def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch):
     monkeypatch.setattr(parser, "rr", tables, raising=False)
     modules = {draft.out_file: draft.text for draft in parser.delve(Namespace())}
     stats = modules["delve_upgrade_stats.lua"]
-    assert stats.count("delve_dynamite_radius_+%") == 1 and "value = 25" in stats
-    assert "cost" not in stats and "cost = 110" in modules["delve_upgrades.lua"]
+    assert stats.count("delve_dynamite_radius_+%") == 1
+    assert "value = 25" in stats
+    assert "cost" not in stats
+    assert "cost = 110" in modules["delve_upgrades.lua"]
 
     row["StatsKeys"] = [Row(Id="other")]
     with pytest.raises(ValueError, match="longer"):
@@ -151,7 +154,8 @@ def test_bench_recipe_rejects_unpaired_costs(monkeypatch, costs):
 
 def test_heist_preserves_raw_stat_values_but_translates_every_integer(monkeypatch):
     def translate(stats, values):
-        assert stats == ["a", "b"] and values == [2, -3, 5]
+        assert stats == ["a", "b"]
+        assert values == [2, -3, 5]
         return SimpleNamespace(lines=["example"])
 
     class Values(list):
@@ -175,7 +179,8 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(monkeypatc
     assert 'stat_text = "example"' in modules["heist_npcs.lua"]
     stats = " ".join(modules["heist_npc_stats.lua"].split())
     assert stats.count('npc_id = "Npc"') == 2
-    assert 'stat_id = "a", value = 2.5' in stats and 'stat_id = "b", value = -3.25' in stats
+    assert 'stat_id = "a", value = 2.5' in stats
+    assert 'stat_id = "b", value = -3.25' in stats
 
     npc["StatValues"] = [1]
     with pytest.raises(IndexError):

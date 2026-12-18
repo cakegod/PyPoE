@@ -19,7 +19,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from difflib import get_close_matches
 from pathlib import Path
-from typing import NoReturn, TextIO
+from typing import NoReturn, Protocol, TextIO, TypedDict, Unpack, overload
 
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.atomic import new_directory as new_directory
@@ -38,6 +38,66 @@ _NEGATIVE_NUMBER = re.compile(r"^-\d+$|^-\d*\.\d+$")
 
 class UsageError(ValueError):
     """The operands or options conflict, before any work can begin."""
+
+
+class ArgumentOptions(TypedDict, total=False):
+    action: str | type[argparse.Action]
+    nargs: int | str | None
+    choices: Iterable[object]
+    required: bool
+    dest: str
+    default: object
+    const: object
+
+
+class CommandGroup(Protocol):
+    """Typed view of the argparse subcommand container."""
+
+    choices: dict[str, CommandParser]
+
+    def add_parser(self, name: str, **kwargs: object) -> CommandParser: ...
+
+
+class ParserTarget(Protocol):
+    """Public surface shared by argparse parsers, argument groups and scopes."""
+
+    def add_argument(
+        self,
+        *name_or_flags: str,
+        action: str | type[argparse.Action] = ...,
+        nargs: int | str | None = None,
+        const: object = ...,
+        default: object = ...,
+        type: Callable[[str], object] | str = ...,
+        choices: Iterable[object] | None = ...,
+        required: bool = ...,
+        help: str | None = ...,
+        metavar: str | tuple[str, ...] | None = ...,
+        dest: str | None = ...,
+        version: str = ...,
+        **kwargs: object,
+    ) -> argparse.Action: ...
+    @overload
+    def add_argument_group(
+        self,
+        title: str | None = None,
+        description: str | None = None,
+        *,
+        argument_default: object = ...,
+        conflict_handler: str = ...,
+    ) -> ParserTarget: ...
+    @overload
+    def add_argument_group(
+        self,
+        title: str | None = None,
+        description: str | None = None,
+        *,
+        prefix_chars: str,
+        argument_default: object = ...,
+        conflict_handler: str = ...,
+    ) -> ParserTarget: ...
+    def add_mutually_exclusive_group(self, *, required: bool = False) -> ParserTarget: ...
+    def set_defaults(self, **kwargs: object) -> None: ...
 
 
 def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
@@ -85,24 +145,37 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
         )
 
 
-def add_flag(parser: argparse._ActionsContainer, name: str, help_text: str) -> None:
-    parser.add_argument(name, action="store_true", help=help_text)
+def add_flag(parser: ParserTarget, name: str, help_text: str) -> None:
+    _ = parser.add_argument(name, action="store_true", help=help_text)
 
 
 def add_text(
-    parser: argparse._ActionsContainer, name: str, metavar: str, help_text: str, **options
+    parser: ParserTarget,
+    name: str,
+    metavar: str,
+    help_text: str,
+    **options: Unpack[ArgumentOptions],
 ) -> None:
-    parser.add_argument(name, metavar=metavar, type=nonblank, help=help_text, **options)
+    _ = parser.add_argument(name, metavar=metavar, type=nonblank, help=help_text, **options)
 
 
-def add_file(parser: argparse._ActionsContainer, name: str, help_text: str, **options) -> None:
-    parser.add_argument(name, type=nonblank_path, metavar="FILE", help=help_text, **options)
+def add_file(
+    parser: ParserTarget,
+    name: str,
+    help_text: str,
+    **options: Unpack[ArgumentOptions],
+) -> None:
+    _ = parser.add_argument(name, type=nonblank_path, metavar="FILE", help=help_text, **options)
 
 
 def add_output_dir(
-    parser: argparse._ActionsContainer, help_text: str, *, flag: str = "--output-dir", **options
+    parser: ParserTarget,
+    help_text: str,
+    *,
+    flag: str = "--output-dir",
+    **options: Unpack[ArgumentOptions],
 ) -> None:
-    parser.add_argument(flag, type=output_directory, metavar="DIR", help=help_text, **options)
+    _ = parser.add_argument(flag, type=output_directory, metavar="DIR", help=help_text, **options)
 
 
 def add_destination(parser: argparse.ArgumentParser, *, directory: bool = False) -> None:
@@ -146,7 +219,8 @@ def add_wiki_source(parser: argparse.ArgumentParser) -> None:
 def nonblank(value: str) -> str:
     """An explicitly empty selector or path must not silently choose a default."""
     if not value.strip():
-        raise argparse.ArgumentTypeError("expected a non-blank value")
+        msg = "expected a non-blank value"
+        raise argparse.ArgumentTypeError(msg)
     return value
 
 
@@ -157,9 +231,11 @@ def nonblank_path(value: str) -> Path:
 def output_directory(value: str | Path) -> Path:
     path = nonblank_path(str(value)).expanduser()
     if path == Path("-"):
-        raise argparse.ArgumentTypeError("this command needs an output directory, not stdout")
+        msg = "this command needs an output directory, not stdout"
+        raise argparse.ArgumentTypeError(msg)
     if path.exists() and not path.is_dir():
-        raise argparse.ArgumentTypeError(f"expected a directory, found a file: {path}")
+        msg = f"expected a directory, found a file: {path}"
+        raise argparse.ArgumentTypeError(msg)
     return path
 
 
@@ -168,7 +244,8 @@ def file_or_stdout(path: Path | None) -> Path | None:
         return None
     path = path.expanduser()
     if path.is_dir():
-        raise ValueError(f"Expected an output file, found a directory: {path}")
+        msg = f"Expected an output file, found a directory: {path}"
+        raise ValueError(msg)
     return path
 
 
@@ -343,7 +420,7 @@ class CommandParser(argparse.ArgumentParser):
         self.register("type", Path, nonblank_path)
         self.set_defaults(command_parser=self)
         self._configure = configure
-        self._commands: argparse._SubParsersAction | None = None
+        self._commands: CommandGroup | None = None
         self._positionals.title = "Arguments"
         self._optionals.title = "Options"
         self.add_argument(
@@ -532,7 +609,7 @@ class CommandParser(argparse.ArgumentParser):
 
     def commands(
         self, dest: str = argparse.SUPPRESS, *, groups: Mapping[str, Sequence[str]] | None = None
-    ) -> argparse._SubParsersAction:
+    ) -> CommandGroup:
         tasks = self.add_subparsers(prog=self.prog, title="Commands", metavar="COMMAND", dest=dest)
         if groups:
             vars(tasks)["display_groups"] = groups

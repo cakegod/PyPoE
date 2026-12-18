@@ -128,7 +128,8 @@ def test_gem_selector_maps_to_names_without_mutating_the_cli(tmp_path):
     before = vars(args).copy()
     _command(args)
     options = _options(args, None)
-    assert options.name == ("Fireball",) and options.gem == ""
+    assert options.name == ("Fireball",)
+    assert options.gem == ""
     assert vars(args) == before
 
 
@@ -277,4 +278,5 @@ def test_monster_export_preserves_each_games_zero_policy(game):
     assert draft.out_file == "monster_Metadata_Monsters_Test.txt"
     assert ("minimum_attack_distance" in draft.text) == (game == 2)
     assert ("experience_multiplier" in draft.text) == (game == 2)
-    assert "1.5" in draft.text and "1.2" in draft.text
+    assert "1.5" in draft.text
+    assert "1.2" in draft.text

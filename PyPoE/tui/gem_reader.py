@@ -95,7 +95,8 @@ def _serve() -> None:
         nonlocal checked
         kind, operation, name = request
         if request != Request.for_name(kind, name):
-            raise ValueError("Invalid preview request")
+            msg = "Invalid preview request"
+            raise ValueError(msg)
         if kind == "unique" and name:
             from PyPoE.wiki.poe2.uniques import UniquesParser
 
@@ -106,9 +107,11 @@ def _serve() -> None:
         if root and kind == "table" and name:
             return _table_preview(context, name, int(game)), ""
         if not root or not patch:
-            raise ValueError("Choose a known local build first.")
+            msg = "Choose a known local build first."
+            raise ValueError(msg)
         if kind not in ("gem", "item"):
-            raise ValueError("Invalid preview request")
+            msg = "Invalid preview request"
+            raise ValueError(msg)
         if operation == "names":
             names = context_names(kind + "s", context)
             return "\n".join(matching_names(names, "", kind)) + "\n", ""
@@ -158,7 +161,8 @@ def _serve() -> None:
                 request = Request(*json.loads(line))
                 text, icon = read(request)
                 if len(text.encode()) > LIMIT:
-                    raise ValueError("Preview exceeds 64 KiB.")
+                    msg = "Preview exceeds 64 KiB."
+                    raise ValueError(msg)
                 reply = (0, text, log.getvalue()[:LIMIT], icon)
             except Exception as exc:
                 reply = (1, "", str(exc)[:LIMIT], "")
@@ -240,11 +244,13 @@ class GemReader:
             )
             if generation != self.generation:
                 await self._stop()
-                raise RuntimeError("Source changed during startup")
+                msg = "Source changed during startup"
+                raise RuntimeError(msg)
             self.source = source
         child = self.process
         if not child.stdin or not child.stdout:
-            raise RuntimeError("Gem reader pipes unavailable")
+            msg = "Gem reader pipes unavailable"
+            raise RuntimeError(msg)
         child.stdin.write((json.dumps(request) + "\n").encode())
         await child.stdin.drain()
         reply = json.loads(await child.stdout.readline())
@@ -254,7 +260,8 @@ class GemReader:
             or type(reply[0]) is not int
             or not all(isinstance(part, str) for part in reply[1:])
         ):
-            raise ValueError("Invalid preview reader response")
+            msg = "Invalid preview reader response"
+            raise ValueError(msg)
         status, text, log, icon = reply
         return Result(status, text.encode(), log.encode()), icon
 
@@ -365,7 +372,8 @@ class GemReader:
                             if not isinstance(aliases, dict) or not all(
                                 isinstance(v, str) and v in canonical for v in aliases.values()
                             ):
-                                raise ValueError("Invalid cached aliases")
+                                msg = "Invalid cached aliases"
+                                raise ValueError(msg)
                             self.aliases = aliases
                         return self._remember(
                             request, (Result(0, text.encode(), log.encode()), icon)

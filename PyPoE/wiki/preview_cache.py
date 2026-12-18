@@ -1,12 +1,14 @@
 """Short-lived, preview-only indexes. Never substitute them for publish checks."""
 
-import json
 import sqlite3
+from collections.abc import Mapping, Sequence
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+import msgspec
 
 if TYPE_CHECKING:
     from PyPoE.wiki.api import WikiAPI
@@ -15,26 +17,32 @@ if TYPE_CHECKING:
 class PreviewCache:
     """Avoid relisting thousands of titles when a complete change feed is quiet."""
 
+    path: Path
+    owner: str
+    reused: list[int]
+
     def __init__(self, path: Path, account: str) -> None:
         self.path = path
         self.owner = sha256(account.encode()).hexdigest()
-        self.reused: list[int] = []
+        self.reused = []
 
-    def store(self, ns: int, timestamp: str, data: dict | list) -> None:
+    def store(self, ns: int, timestamp: str, data: Mapping[str, object] | Sequence[object]) -> None:
         # Save only after the whole paginated read. The timestamp precedes
         # the first batch, so changes during pagination also invalidate it.
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps(data, ensure_ascii=False).encode()
+        payload = msgspec.json.encode(data)
         with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("""CREATE TABLE IF NOT EXISTS preview_indexes (
+            _ = db.execute("""CREATE TABLE IF NOT EXISTS preview_indexes (
                 ns INTEGER PRIMARY KEY, owner TEXT, timestamp TEXT, digest TEXT, data BLOB
             )""")
-            db.execute(
+            _ = db.execute(
                 "INSERT OR REPLACE INTO preview_indexes VALUES(?,?,?,?,?)",
                 (ns, self.owner, timestamp, sha256(payload).hexdigest(), payload),
             )
 
-    def load(self, api: "WikiAPI", ns: int) -> tuple[dict | list, str] | None:
+    def load(
+        self, api: "WikiAPI", ns: int
+    ) -> tuple[Mapping[str, object] | Sequence[object], str] | None:
         if not self.path.is_file():
             return None
         with closing(sqlite3.connect(self.path)) as db:
@@ -49,13 +57,15 @@ class PreviewCache:
         if not row:
             return None
         timestamp, digest, payload = row
+        if not isinstance(timestamp, str) or not isinstance(digest, str):
+            return None
         if not isinstance(payload, bytes) or sha256(payload).hexdigest() != digest:
             return None
         try:
             start = datetime.fromisoformat(timestamp)
             if start.tzinfo is None or datetime.now(UTC) - start > timedelta(minutes=15):
                 return None
-            data = json.loads(payload)
+            data = msgspec.json.decode(payload, type=dict[str, object] | list[object])
         except (ValueError, TypeError):
             return None
         # Do not filter by namespace on the server: a move into the namespace

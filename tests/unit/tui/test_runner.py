@@ -19,7 +19,8 @@ async def test_runner_uses_this_package_even_in_another_checkout(tmp_path, monke
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     result = await runner.run_cli(("--version",))
-    assert result.returncode == 0 and result.stdout.startswith(b"PyPoE ")
+    assert result.returncode == 0
+    assert result.stdout.startswith(b"PyPoE ")
 
 
 async def test_process_gets_literal_argv_and_bounded_separate_streams(monkeypatch):
@@ -133,7 +134,8 @@ Path(sys.argv[1]).write_bytes(b"complete")
     process.stdin.close()
     with pytest.raises(asyncio.CancelledError):
         await asyncio.wait_for(job, timeout=5)
-    assert process.returncode == 0 and target.read_bytes() == b"complete"
+    assert process.returncode == 0
+    assert target.read_bytes() == b"complete"
 
 
 async def test_progress_survives_fragmentation_and_full_diagnostics():
@@ -159,7 +161,8 @@ async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_pa
         result = await runner.run_cli(
             ("build", "verify", "--offline", "--patch", "1.2.3", "--cache-dir", str(tmp_path))
         )
-        assert result.returncode and b"incomplete" in result.stderr
+        assert result.returncode
+        assert b"incomplete" in result.stderr
         assert b"\x1e" not in result.stderr
         assert runner.Progress("Reading manifest") in events
     finally:
@@ -220,7 +223,8 @@ async def test_session_reader_is_only_given_to_live_reader_child(monkeypatch):
     seen = []
 
     async def child(*args, **kwargs):
-        assert reader.password not in args and reader.user not in args
+        assert reader.password not in args
+        assert reader.user not in args
         env = kwargs["env"]
         assert not {"PYPOE_READ_USER", "PYPOE_READ_PASSWORD"}.intersection(env)
         seen.append(CHANNEL in env)
@@ -275,10 +279,12 @@ async def test_confirmed_publication_uses_displayed_bot_only(monkeypatch, tmp_pa
     spawn = asyncio.create_subprocess_exec
 
     async def child(*args, **kwargs):
-        assert reader.password not in args and publisher.user not in args
+        assert reader.password not in args
+        assert publisher.user not in args
         env = kwargs["env"]
         assert "PYPOE_READ_PASSWORD" not in env
-        assert "PYPOE_BOT_USER" not in env and "PYPOE_BOT_PASSWORD" not in env
+        assert "PYPOE_BOT_USER" not in env
+        assert "PYPOE_BOT_PASSWORD" not in env
         assert CHANNEL in env
         return await spawn(sys.executable, "-c", program, **kwargs)
 

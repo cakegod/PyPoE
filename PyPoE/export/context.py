@@ -1,9 +1,13 @@
 """Readers scoped to one game, source, build and language."""
 
+from __future__ import annotations
+
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
 from PyPoE.game.formats.identity import Language
@@ -13,6 +17,7 @@ from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.formats.translation_quantifiers import install_data_dependant_quantifiers
 from PyPoE.game.formats.translations import (
     TranslationFileCache,
+    TranslationQuantifier,
     use_translation_quantifiers,
 )
 from PyPoE.game.schemas import load, load_for_poe2_patch
@@ -20,6 +25,9 @@ from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import PatchVersion, Sequel
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.game.storage.filesystem import FileSystem
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.idl import IDLRecord
 
 _ACTIVE_DATA_CONTEXT: ContextVar["DataContext | None"] = ContextVar("export_data", default=None)
 
@@ -61,25 +69,25 @@ class DataContext:
         *,
         game: int = 2,
     ) -> None:
-        self.game = Sequel(game)
-        self.base_path = base_path
-        self.language = language
-        self.patch = PatchVersion(patch) if isinstance(patch, str) else patch
-        self._translations = {}
-        self.inventory_icons: dict | None = None
+        self.game: Sequel = Sequel(game)
+        self.base_path: str = base_path
+        self.language: Language = language
+        self.patch: PatchVersion | None = PatchVersion(patch) if isinstance(patch, str) else patch
+        self._translations: dict[tuple[str, bool], TranslationFileCache] = {}
+        self.inventory_icons: dict[str, object] | None = None
 
     @cached_property
-    def specification(self):
+    def specification(self) -> Specification:
         if self.game == 1:
             return load()
         return load_for_poe2_patch(poe2_build(Path(self.base_path), self.patch))
 
     @cached_property
-    def file_system(self):
+    def file_system(self) -> FileSystem:
         return FileSystem(root_path=self.base_path, sparse_lookup=True)
 
     @cached_property
-    def rr(self):
+    def rr(self) -> RelationalReader:
         return self.relational_reader()
 
     def table(self, name: str) -> Table:
@@ -94,7 +102,7 @@ class DataContext:
         return wiki_reader(self.file_system, self.specification, self.language, relation_columns)
 
     @cached_property
-    def ui_images(self):
+    def ui_images(self) -> dict[str, IDLRecord]:
         from PyPoE.game.formats.idl import IDLFile
 
         icons = IDLFile()
@@ -102,8 +110,8 @@ class DataContext:
         return icons.as_dict()
 
     @cached_property
-    def quantifiers(self):
-        overrides = {}
+    def quantifiers(self) -> dict[str, TranslationQuantifier]:
+        overrides: dict[str, TranslationQuantifier] = {}
         with use_translation_quantifiers(overrides):
             install_data_dependant_quantifiers(self.rr)
         return overrides
@@ -124,22 +132,23 @@ class DataContext:
         return self._translations[key]
 
     @cached_property
-    def ot(self):
+    def ot(self) -> OTFileCache:
         return OTFileCache(path_or_file_system=self.file_system)
 
     @cached_property
-    def it(self):
+    def it(self) -> ITFileCache:
         return ITFileCache(path_or_file_system=self.file_system)
 
     @cached_property
-    def keywords(self):
+    def keywords(self) -> Table:
         if self.game != 2:
-            raise ValueError("Keyword popups require PoE 2")
+            msg = "Keyword popups require PoE 2"
+            raise ValueError(msg)
         return _read_keywords(self.file_system, self.specification)
 
 
 @contextmanager
-def use_data_context(context):
+def use_data_context(context: DataContext | None) -> Generator[None]:
     token = _ACTIVE_DATA_CONTEXT.set(context)
     try:
         with use_translation_quantifiers(context.quantifiers if context else None):
@@ -148,13 +157,14 @@ def use_data_context(context):
         _ACTIVE_DATA_CONTEXT.reset(token)
 
 
-def _read_keywords(file_system: FileSystem, specification) -> Table:
+def _read_keywords(file_system: FileSystem, specification: Specification) -> Table:
     # The keyword renderer only needs one table, not a full relational read.
     path, raw = find_table("KeywordPopups.dat", file_system.get_file, sequel=2)
     dat_file = DatFile("KeywordPopups.dat", specification)
-    dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path), use_dat_value=False)
+    _ = dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path), use_dat_value=False)
     reader = dat_file.reader
     if reader is None:
-        raise ValueError("KeywordPopups.dat has no parsed reader")
+        msg = "KeywordPopups.dat has no parsed reader"
+        raise ValueError(msg)
     reader.ensure_index("Id")
     return reader

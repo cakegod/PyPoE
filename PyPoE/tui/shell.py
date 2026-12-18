@@ -437,7 +437,8 @@ class Shell(TerminalApp):
 
     async def run_wiki_task(self, argv: tuple[str, ...]) -> Result:
         if self.session.offline and ("--live" in argv or argv[:2] == ("wiki", "verify")):
-            raise ValueError("Wiki access is disabled offline.")
+            msg = "Wiki access is disabled offline."
+            raise ValueError(msg)
         if self.runner is run_cli and "--login-reader" in argv:
             return await run_cli(argv, durable=True, reader=self.session.reader)
         return await self.runner(argv, durable=True)
@@ -446,7 +447,8 @@ class Shell(TerminalApp):
         self, request: ReleasePublication, publisher: PublisherLogin
     ) -> Result:
         if self.session.offline:
-            raise ValueError("Publishing is disabled offline.")
+            msg = "Publishing is disabled offline."
+            raise ValueError(msg)
         self.comparisons.clear()
         if self.runner is run_cli:
             return await run_publication(request, publisher)
@@ -454,7 +456,8 @@ class Shell(TerminalApp):
 
     def start_save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:
         if self.screen is not dialog or self.write_task:
-            raise ValueError("Return to the preview and try again.")
+            msg = "Return to the preview and try again."
+            raise ValueError(msg)
         self.write_task = asyncio.create_task(self.save(dialog, target, argv))
 
     async def save(self, dialog: SaveNew, target: Path, argv: tuple[str, ...]) -> None:

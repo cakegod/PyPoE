@@ -41,9 +41,9 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
                     or page.missing
                     or page.namespace != 6
                     or getattr(page, "revision", None) != revision
-                    or not re.fullmatch("[a-f0-9]{40}", remote)
-                    or not re.fullmatch("[a-f0-9]{40}", row.get("sha1", ""))
-                    or not re.fullmatch("[a-f0-9]{64}", row.get("sha256", ""))
+                    or not re.fullmatch(r"[a-f0-9]{40}", remote)
+                    or not re.fullmatch(r"[a-f0-9]{40}", row.get("sha1", ""))
+                    or not re.fullmatch(r"[a-f0-9]{64}", row.get("sha256", ""))
                     or len(row["sources"]) != 1
                     or not isinstance(row["owners"], list)
                 ):
@@ -124,7 +124,8 @@ def check_saved_artwork(
                     },
                 )
                 if client_image is None:
-                    raise ValueError("Missing client image")
+                    msg = "Missing client image"
+                    raise ValueError(msg)
                 change = client_image.difference(original)
                 row = row | {
                     "status": "pixel_mismatch" if change else "pixel_match",

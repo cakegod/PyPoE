@@ -10,7 +10,7 @@ from PyPoE.wiki.assets import article_art as resolve_art
 from PyPoE.wiki.poe2 import assets
 
 
-def article_art(rr, index, text):
+def article_art(rr, index, text: str):
     context = DataContext(".", Language("English"))
     context.rr = rr
     context.file_system = Mock(index=index)
@@ -21,7 +21,7 @@ def table(**values):
     return SimpleNamespace(index={"Id": {k: [v] for k, v in values.items()}}, ensure_index=Mock())
 
 
-def test_areas_and_passives_use_article_identity_and_client_filenames():
+def test_areas_and_passives_use_article_identity_and_client_filenames() -> None:
     rr = {
         "WorldAreas.dat64": table(a={"LoadingScreens": ["Art/Forest.dds", "Art/Other.dds"]}),
         "AlternatePassiveSkills.dat64": table(
@@ -39,7 +39,7 @@ def test_areas_and_passives_use_article_identity_and_client_filenames():
         list(article_art(rr, Mock(), "{{Area|id=a|loading_screen=Atlas}}"))
 
 
-def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
+def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.MonkeyPatch) -> None:
     rr = {
         "BaseItemTypes.dat64": table(
             **{
@@ -96,8 +96,8 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch):
 
 @pytest.mark.parametrize("alias", ["snow_orb", "Sno:w orb"])
 def test_item_icon_checks_canonical_names_and_composition_without_blocking_shared_art(
-    monkeypatch, alias
-):
+    monkeypatch: pytest.MonkeyPatch, alias
+) -> None:
     monkeypatch.setattr(assets, "gem_variants", lambda *args: ())
     icon = {"Composition": 0, "DDSFile": "Art/Snow.dds"}
     other = {"Name": alias, "ItemVisualIdentity": icon.copy()}
@@ -127,7 +127,7 @@ def test_item_icon_checks_canonical_names_and_composition_without_blocking_share
     assert not list(article_art(rr, None, item + "|inventory_icon=Shared}}"))
 
 
-def test_normalize_wiki_names_and_reject_non_client_paths():
+def test_normalize_wiki_names_and_reject_non_client_paths() -> None:
     assert file_name("a_key.png") == "A key.png"
     for path in ("Art/../A.dds", "/Art/A.dds", "Art/A.svg"):
         with pytest.raises(ValueError, match="indexed Art"):

@@ -72,9 +72,11 @@ class LocalPath(ModalScreen[Path | None]):
             path = contract.local_path(value, self.label.lower())
             if self.new_folder:
                 if path.exists() or path.is_symlink():
-                    raise ValueError("That name is taken. Enter a new folder name.")
+                    msg = "That name is taken. Enter a new folder name."
+                    raise ValueError(msg)
                 if path.parent.exists() and not path.parent.is_dir():
-                    raise ValueError("The parent path is a file. Choose a folder.")
+                    msg = "The parent path is a file. Choose a folder."
+                    raise ValueError(msg)
             self.dismiss(path)
         except (ValueError, OSError, RuntimeError) as exc:
             self.status.update(plain_text(str(exc)))

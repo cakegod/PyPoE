@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import ClassVar
 
 from rich.text import Text
 from textual.app import ComposeResult
@@ -16,19 +17,34 @@ from PyPoE.tui.controls import Document
 from PyPoE.tui.feedback import KeyBar
 from PyPoE.tui.runner import plain_text
 
+__all__ = ["Readout", "plain_text"]
+
 
 class Readout(ModalScreen[None]):
     """Read one bounded page at a time, keeping file offsets safe for UTF-8."""
 
-    AUTO_FOCUS = "#messages"
-    BINDINGS = [
+    AUTO_FOCUS: ClassVar[str | None] = "#messages"
+    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [
         ("escape", "dismiss", "Back"),
         ("enter", "report", "View report"),
         ("left", "page(-1)", "Previous page"),
         ("right", "page(1)", "Next page"),
     ]
-    SIZE = 12000
-    empty_text = "This file is empty."
+    SIZE: ClassVar[int] = 12000
+    empty_text: ClassVar[str] = "This file is empty."
+    heading: str
+    kind: str
+    pictures: list[tuple[Path, dict[str, object]]] | None
+    data: str | Path
+    report: Path | None
+    outcome: str
+    diff: bool
+    offsets: list[int]
+    index: int
+    heading_bar: HeaderLine
+    content_text: Static
+    panel: Document
+    keys: KeyBar
 
     def __init__(
         self,
@@ -39,7 +55,7 @@ class Readout(ModalScreen[None]):
         outcome: str = "",
         diff: bool = False,
         kind: str = "file",
-        pictures: list[tuple[Path, dict]] | None = None,
+        pictures: list[tuple[Path, dict[str, object]]] | None = None,
     ) -> None:
         super().__init__()
         self.heading = title

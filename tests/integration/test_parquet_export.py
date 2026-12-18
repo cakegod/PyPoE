@@ -6,18 +6,25 @@ import pytest
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.table_export import parquet as writer
 
+from ._typing import ExporterCli
+
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"
+_EXPECTED_ITEM_CLASSES = 105
 
 
-def test_parquet_cli_help_explains_the_required_output_directory(exporter_cli):
+def test_parquet_cli_help_explains_the_required_output_directory(
+    exporter_cli: ExporterCli,
+) -> None:
     result = exporter_cli("table", "export", "--help")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Parquet requires --output-dir DIR" in " ".join(result.stdout.split())
     assert not result.stderr
 
 
-def test_parquet_matches_all_json_columns_on_real_table(tmp_path, exporter_cli, monkeypatch):
+def test_parquet_matches_all_json_columns_on_real_table(
+    tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
+) -> None:
     pa = pytest.importorskip("pyarrow")
     parquet = pytest.importorskip("pyarrow.parquet")
     # Exercise multiple full batches and one short tail with just 105 real rows.
@@ -42,7 +49,7 @@ def test_parquet_matches_all_json_columns_on_real_table(tmp_path, exporter_cli, 
     assert table.to_pylist() == [dict(row, _rowid=i) for i, row in enumerate(expected_rows)]
 
 
-def test_parquet_writes_typed_empty_tables(tmp_path, exporter_cli):
+def test_parquet_writes_typed_empty_tables(tmp_path: Path, exporter_cli: ExporterCli) -> None:
     pa = pytest.importorskip("pyarrow")
     parquet = pytest.importorskip("pyarrow.parquet")
     root = tmp_path / "poe2"
@@ -68,13 +75,16 @@ def test_parquet_writes_typed_empty_tables(tmp_path, exporter_cli):
     assert table.schema.field("Id").type == pa.string()
 
 
-def test_interrupted_parquet_export_preserves_previous_file(tmp_path, exporter_cli, monkeypatch):
+def test_interrupted_parquet_export_preserves_previous_file(
+    tmp_path: Path, exporter_cli: ExporterCli, monkeypatch: pytest.MonkeyPatch
+) -> None:
     parquet = pytest.importorskip("pyarrow.parquet")
     original_write = parquet.ParquetWriter.write_batch
 
-    def write_then_fail(self, batch, **kwargs):
+    def write_then_fail(self: object, batch: object, **kwargs: object) -> None:
         original_write(self, batch, **kwargs)
-        raise OSError("no space left after writing a row group")
+        message = "no space left after writing a row group"
+        raise OSError(message)
 
     monkeypatch.setattr(parquet.ParquetWriter, "write_batch", write_then_fail)
     target = tmp_path / "exports"
@@ -95,14 +105,15 @@ def test_interrupted_parquet_export_preserves_previous_file(tmp_path, exporter_c
         tmp_path / "candidate",
     )
     assert result.returncode == 1
-    assert "no space left" in result.stderr and not (tmp_path / "candidate").exists()
+    assert "no space left" in result.stderr
+    assert not (tmp_path / "candidate").exists()
     assert not result.stdout
     assert existing.read_bytes() == b"previous export"
     assert list(target.iterdir()) == [existing]
 
 
 @pytest.fixture
-def parquet_batch(tmp_path):
+def parquet_batch(tmp_path: Path) -> tuple[str, ...]:
     pytest.importorskip("pyarrow.parquet")
     folder = tmp_path / "Data"
     folder.mkdir()
@@ -123,8 +134,11 @@ def parquet_batch(tmp_path):
 
 @pytest.mark.parametrize("problem", ["missing", "truncated", "directory"])
 def test_late_parquet_failure_preserves_the_previous_batch(
-    tmp_path, exporter_cli, parquet_batch, problem
-):
+    tmp_path: Path,
+    exporter_cli: ExporterCli,
+    parquet_batch: tuple[str, ...],
+    problem: str,
+) -> None:
     target = tmp_path / "tables"
     target.mkdir()
     first, last = target / "ItemClasses.parquet", target / "Stats.parquet"
@@ -137,29 +151,39 @@ def test_late_parquet_failure_preserves_the_previous_batch(
 
     original = set(target.iterdir())
     result = exporter_cli(*parquet_batch, "--output-dir", target)
-    assert result.returncode == 1 and not result.stdout
+    assert result.returncode == 1
+    assert not result.stdout
     assert "already exists" in result.stderr
     if problem != "directory":
         failed = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "candidate")
-        assert failed.returncode == 1 and "Stats" in failed.stderr
+        assert failed.returncode == 1
+        assert "Stats" in failed.stderr
         assert not (tmp_path / "candidate").exists()
     assert set(target.iterdir()) == original
     assert first.read_bytes() == b"previous export"
     if problem == "directory":
-        assert last.is_dir() and str(target) in result.stderr
+        assert last.is_dir()
+        assert str(target) in result.stderr
 
 
-def test_failed_parquet_batch_leaves_no_new_directory(tmp_path, exporter_cli, parquet_batch):
+def test_failed_parquet_batch_leaves_no_new_directory(
+    tmp_path: Path, exporter_cli: ExporterCli, parquet_batch: tuple[str, ...]
+) -> None:
     original = set(tmp_path.iterdir())
     result = exporter_cli(*parquet_batch, "--output-dir", tmp_path / "tables")
-    assert result.returncode == 1 and "Stats" in result.stderr
+    assert result.returncode == 1
+    assert "Stats" in result.stderr
     assert set(tmp_path.iterdir()) == original
 
 
 @pytest.mark.parametrize("existing", [False, True], ids=["new", "refresh"])
 def test_completed_parquet_batch_publishes_only_selected_tables(
-    tmp_path, exporter_cli, parquet_batch, existing
-):
+    tmp_path: Path,
+    exporter_cli: ExporterCli,
+    parquet_batch: tuple[str, ...],
+    *,
+    existing: bool,
+) -> None:
     parquet = pytest.importorskip("pyarrow.parquet")
     target = tmp_path / "tables"
     first, last = target / "ItemClasses.parquet", target / "Stats.parquet"
@@ -174,19 +198,23 @@ def test_completed_parquet_batch_publishes_only_selected_tables(
     result = exporter_cli(*parquet_batch, "--output-dir", target)
     assert not result.stdout
     if existing:
-        assert result.returncode == 1 and "already exists" in result.stderr
+        assert result.returncode == 1
+        assert "already exists" in result.stderr
         assert first.read_bytes() == last.read_bytes() == b"old"
         assert notes.read_text() == "keep"
         return
     assert result.returncode == 0, result.stderr
     assert "Wrote 2 Parquet file(s)" in result.stderr
-    assert parquet.read_table(first).num_rows == 105
+    assert parquet.read_table(first).num_rows == _EXPECTED_ITEM_CLASSES
     assert parquet.read_table(last).num_rows == 0
 
 
 def test_parquet_releases_finished_rows_before_loading_next_table(
-    tmp_path, exporter_cli, parquet_batch, monkeypatch
-):
+    tmp_path: Path,
+    exporter_cli: ExporterCli,
+    parquet_batch: tuple[str, ...],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from weakref import WeakSet
 
     from PyPoE.game.formats.dat import Table
@@ -208,7 +236,9 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
 
 
 @pytest.mark.parametrize("x64", [False, True])
-def test_parquet_follows_the_binary_plan_through_nested_pointers(tmp_path, x64):
+def test_parquet_follows_the_binary_plan_through_nested_pointers(
+    tmp_path: Path, *, x64: bool
+) -> None:
     pa = pytest.importorskip("pyarrow")
     parquet = pytest.importorskip("pyarrow.parquet")
     from PyPoE.game.formats.dat import Table

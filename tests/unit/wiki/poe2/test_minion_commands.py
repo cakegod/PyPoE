@@ -23,7 +23,7 @@ def stats(*flags, **values):
     }
 
 
-def test_command_uses_zero_based_offset_among_commandable_actions_only():
+def test_command_uses_zero_based_offset_among_commandable_actions_only() -> None:
     def command(**values):
         return record(
             Id="CommandWaterDjinnESRechargePlayer",
@@ -48,7 +48,7 @@ def test_command_uses_zero_based_offset_among_commandable_actions_only():
         assert command_target(rr, command(command_minion_skill_index_offset=offset)) is None
 
 
-def test_command_cost_uses_client_units_and_omits_action_timings():
+def test_command_cost_uses_client_units_and_omits_action_timings() -> None:
     command = record(CostTypes=[{"FormatText": "{0} Mana per second", "Divisor": 60}])
     strings = cast("IndexMap", {"ItemDisplaySkillGemManaCost": index({"Text": "Cost"})})
     times = [record(Level=3, CostAmounts=[600]), record(Level=1, CostAmounts=[300])]
@@ -59,7 +59,7 @@ def test_command_cost_uses_client_units_and_omits_action_timings():
     assert effect_properties(command, times[:1], levels, strings, command=True) == []
 
 
-def test_triggered_attack_uses_supported_levels_and_client_hint():
+def test_triggered_attack_uses_supported_levels_and_client_hint() -> None:
     attack = record(ActiveSkill={"ActiveSkillTypes": [{"Id": "Attack"}]})
     strings = cast(
         "IndexMap",
@@ -84,7 +84,7 @@ def test_triggered_attack_uses_supported_levels_and_client_hint():
     ]
 
 
-def test_variable_cooldown_charges_use_both_level_endpoints():
+def test_variable_cooldown_charges_use_both_level_endpoints() -> None:
     strings = cast(
         "IndexMap",
         {
@@ -98,7 +98,7 @@ def test_variable_cooldown_charges_use_both_level_endpoints():
     assert result == ["Cooldown Time: 0.15s ((3-4) uses)"]
 
 
-def test_ball_lightning_secondary_crit_uses_parent_offset():
+def test_ball_lightning_secondary_crit_uses_parent_offset() -> None:
     from PyPoE.wiki.poe2.skill_properties import section_critical_chance
 
     strings = cast(
@@ -111,7 +111,7 @@ def test_ball_lightning_secondary_crit_uses_parent_offset():
     assert section_critical_chance([child], [None], strings) == ""
 
 
-def test_socketed_support_has_its_own_cooldown_and_cost_multiplier():
+def test_socketed_support_has_its_own_cooldown_and_cost_multiplier() -> None:
     strings = cast(
         "IndexMap",
         {
@@ -127,7 +127,7 @@ def test_socketed_support_has_its_own_cooldown_and_cost_multiplier():
     assert result == ["Cost Multiplier: 200%", "Cooldown Time: 0.2s"]
 
 
-def test_triggered_hit_uses_parent_timing_label_and_own_duration():
+def test_triggered_hit_uses_parent_timing_label_and_own_duration() -> None:
     strings = cast(
         "IndexMap",
         {

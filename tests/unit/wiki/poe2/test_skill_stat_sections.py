@@ -12,7 +12,7 @@ class Row(dict):
     __hash__ = object.__hash__
 
 
-def stat_set(key, label, constants=(), implicit=(), ignored=()):
+def stat_set(key: str, label, constants=(), implicit=(), ignored=()):
     return Row(
         Id=key,
         Label={"Id": label, "Text": label},
@@ -23,11 +23,13 @@ def stat_set(key, label, constants=(), implicit=(), ignored=()):
     )
 
 
-def translations(text):
+def translations(text: str):
     return TranslationFile(text.encode("utf-16"))
 
 
-def test_falling_thunder_renders_secondary_sections_and_inherited_values(monkeypatch):
+def test_falling_thunder_renders_secondary_sections_and_inherited_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     melee = stat_set("MeleeId", "Melee", [("convert", 60), ("cone", 4)])
     projectile = stat_set(
         "ProjectileId",
@@ -72,7 +74,7 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(monkeyp
     ]
 
 
-def test_command_action_without_active_skill_is_skipped(monkeypatch):
+def test_command_action_without_active_skill_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
     owner = stat_set("Owner", "Owner", [("radius", 1)])
     effect = Row(
         StatSet=owner,
@@ -111,7 +113,7 @@ def test_command_action_without_active_skill_is_skipped(monkeypatch):
     assert result == [("", "Radius 1", False)]
 
 
-def test_section_stats_keep_companion_values_and_respect_ignored_stats():
+def test_section_stats_keep_companion_values_and_respect_ignored_stats() -> None:
     statset = stat_set("variant", "Variant", [("min", 7)], ignored=["min"])
     tags, values = section_values(
         statset, [None, None], [{"min": 1, "max": 15}, {"min": 2, "max": 20}]
@@ -120,7 +122,9 @@ def test_section_stats_keep_companion_values_and_respect_ignored_stats():
     assert values == {"min": 7, "max": (15, 20)}
 
 
-def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(monkeypatch):
+def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     support = stat_set("Support", "")
     trigger = stat_set("Trigger", "")
     hidden = stat_set("Unused", "Hidden")
@@ -133,7 +137,7 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
         IsSupport=False,
     )
 
-    def row(number):
+    def row(number: int):
         return Row(
             GemLevel=number,
             FloatStats=[],
@@ -161,7 +165,9 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
     assert evidence.missing == {"Trigger": {2}}
 
 
-def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(monkeypatch):
+def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     base = stat_set("Base", "Command")
     pulse = stat_set("Pulse", "Pulse")
     command = Row(Id="Command", StatSet=base, AdditionalStatSets=[])
@@ -198,7 +204,7 @@ def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(monkey
     assert render() == ("Power 80", {})
 
 
-def test_quality_renders_restricted_and_unrestricted_text_from_zero():
+def test_quality_renders_restricted_and_unrestricted_text_from_zero() -> None:
     tf = translations(
         'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\n'
         'description\n 1 save_charges\n 1\n # "{0}% chance to not remove Charges"\n'
@@ -209,7 +215,9 @@ def test_quality_renders_restricted_and_unrestricted_text_from_zero():
     ]
 
 
-def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(monkeypatch):
+def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     owner = stat_set("Primary", "Primary")
     effect = Row(
         Id="TestEffect",
@@ -223,7 +231,7 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(monke
     experience = Row()
     gem = Row(ItemExperienceType=experience, Str=0, Dex=0, Int=0)
 
-    def set_level(key):
+    def set_level(key: int) -> dict[str, object]:
         return {
             "GemLevel": key,
             "FloatStats": [],
@@ -235,7 +243,7 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(monke
             "BaseMultiplier": 100 * key,
         }
 
-    def effect_level(key, cost):
+    def effect_level(key: int, cost: int) -> dict[str, object]:
         return dict.fromkeys(skills.SkillParser._GEPL_COPY, 0) | {
             "Level": key,
             "CostAmounts": [cost],
@@ -270,14 +278,17 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(monke
     assert "level2_level_requirement" not in generated
     assert generated["level3_cost_amounts"] == "18"
     assert generated["level3_level_requirement"] == 6
-    assert "level4" not in generated and "level5" not in generated
+    assert "level4" not in generated
+    assert "level5" not in generated
 
     indexes["GrantedEffectStatSetsPerLevel.dat64"][owner] = [set_level(3)]
     with pytest.raises(ValueError, match="no primary stat-set level 1"):
         source._skill(effect, OrderedDict(), SimpleNamespace(store_images=False), skill_gem=gem)
 
 
-def test_meta_tooltip_uses_the_support_effects_own_translations(monkeypatch):
+def test_meta_tooltip_uses_the_support_effects_own_translations(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     primary = stat_set("Primary", "", [("trigger", 1)])
     support = stat_set("Socketed", "", [("trigger", 1), ("damage", 20)])
     parent = {
@@ -319,7 +330,7 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(monkeypatch):
     ]
 
 
-def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail():
+def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail() -> None:
     source = object.__new__(skills.SkillParser)
     fields = {}
     source._write_stats(fields, [("shared", -5), ("shared", -5), ("other", 0)], "level2_")
@@ -333,7 +344,9 @@ def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail():
         source._write_stats({}, [("shared", -5), ("shared", 5)], "static_")
 
 
-def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(monkeypatch):
+def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     source = object.__new__(skills.SkillParser)
     tags = {"spell": SimpleNamespace(only=lambda: {"Name": "[Spell|Sort]"})}
     monkeypatch.setattr(source, "_index_for", lambda *_: tags)
@@ -344,7 +357,9 @@ def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(monke
     assert source._section_label("<<new_context>>") == "<<new_context>>"
 
 
-def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(monkeypatch):
+def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     primary = stat_set("Nova", "", [("radius", 3)])
     hidden = stat_set("Frostbolt", "Hidden", [("radius", 1)])
     hidden["Label"]["Text"] = "Masqué"
@@ -374,7 +389,7 @@ def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(monkeypat
     assert result == [("", "Nova radius 3", False), ("Cold-Infused", "Ground radius 5", False)]
 
 
-def test_blade_orbit_interval():
+def test_blade_orbit_interval() -> None:
     tf = translations(
         'description\n 1 speed\n 1\n # "Every {0} seconds" degrees_per_second_to_degrees_2dp_if_required 1\n'
     )
@@ -405,8 +420,8 @@ def test_blade_orbit_interval():
     ],
 )
 def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
-    effect, stat, amount, expected, monkeypatch
-):
+    effect, stat, amount, expected, monkeypatch: pytest.MonkeyPatch
+) -> None:
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
     skill = Row(Id=effect, AdditionalStatSets=[])
@@ -427,7 +442,9 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     assert fields["quality_type1_stat_text"] == "Official bonus"
 
 
-def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(monkeypatch):
+def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     weapon = "main_hand_weapon_minimum_physical_damage"
     primary = stat_set(
         "AcidicConcoctionPlayer", "Flask", [(weapon, 9), ("base_number_of_projectiles", 1)]
@@ -471,7 +488,7 @@ def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(monkeypatc
     assert result[2][1] == "Attack Damage: (180-735)%<br>Fires 1 [Projectile]"
 
 
-def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch):
+def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
     damage = "spell_minimum_base_fire_damage"
     primary = stat_set("Fireball", "Projectile", [(damage, 16)])
     explosion = stat_set("Explosion", "Explosion", [("radius", 17)])
@@ -501,7 +518,9 @@ def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch):
     assert result[2][1] == "Radius 20"
 
 
-def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(monkeypatch):
+def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
     skill = Row(Id="ShieldWallPlayer", AdditionalStatSets=[])
@@ -527,7 +546,7 @@ def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(mon
     assert fields == {"quality_type1_stat_text": "Gains (0-20)% as Fire"}
 
 
-def test_quality_uses_base_duration_without_scaling_or_displaying_it_separately():
+def test_quality_uses_base_duration_without_scaling_or_displaying_it_separately() -> None:
     tf = translations(
         'description\n 2 recovery duration\n 1\n # # "Recovers {0}% over {1} seconds"\n'
     )
@@ -536,7 +555,7 @@ def test_quality_uses_base_duration_without_scaling_or_displaying_it_separately(
     ) == ["Recovers (0-30)% over 4 seconds"]
 
 
-def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon():
+def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon() -> None:
     groups = [["Ammunition"], ["Projectile", "Explosion"], [], ["Charge"]]
     assert skills._display_sections(groups, [1, 2, 3, 0]) == [
         "Projectile",
@@ -578,8 +597,8 @@ def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon():
 )
 @pytest.mark.parametrize("alternate", [False, True])
 def test_bad_quality_vector_cannot_produce_a_partial_infobox(
-    monkeypatch, stats, amounts, alternate
-):
+    monkeypatch: pytest.MonkeyPatch, stats, amounts, alternate
+) -> None:
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
     skill = Row(Id="ShieldWallPlayer", AdditionalStatSets=[])
@@ -595,7 +614,9 @@ def test_bad_quality_vector_cannot_produce_a_partial_infobox(
     assert not fields
 
 
-def test_standard_quality_cannot_be_overwritten_by_a_second_row(monkeypatch):
+def test_standard_quality_cannot_be_overwritten_by_a_second_row(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     source = object.__new__(skills.SkillParser)
     source.lang = "English"
     skill = Row(Id="ShieldWallPlayer", AdditionalStatSets=[])
@@ -616,7 +637,9 @@ def test_standard_quality_cannot_be_overwritten_by_a_second_row(monkeypatch):
 
 
 @pytest.mark.parametrize("case", ["inherited", "ignored", "local", "hidden", "no_value"])
-def test_child_duration_must_render_the_inherited_value(monkeypatch, case):
+def test_child_duration_must_render_the_inherited_value(
+    monkeypatch: pytest.MonkeyPatch, case
+) -> None:
     duration = "base_skill_effect_duration"
     parent = stat_set("Parent", "Impact", [(duration, 12)])
     child = stat_set(

@@ -8,7 +8,7 @@ from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
 
 
 @pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])
-def test_bundled_schema_references_and_binary_layouts(version):
+def test_bundled_schema_references_and_binary_layouts(version) -> None:
     spec = load(version=version, validate=True)
     for name in spec:
         Table(name, specification=spec, x64=version == VERSION.POE2)
@@ -18,7 +18,7 @@ def test_bundled_schema_references_and_binary_layouts(version):
     ("build", "reward_size", "passive_size"),
     [("1.0.0.1", 208, 73), ("1.0.0.2.6", 224, 89), ("1.0.0.2.8", 224, 89)],
 )
-def test_poe2_client_layouts(build, reward_size, passive_size):
+def test_poe2_client_layouts(build, reward_size, passive_size) -> None:
     spec = load_for_poe2_patch(build)
     spec.validate()
     for name, size in {
@@ -35,7 +35,7 @@ def test_poe2_client_layouts(build, reward_size, passive_size):
     assert "VeiledModArt.dat" not in load_for_poe2_patch("0.5.5.10")
 
 
-def test_default_schema_is_the_current_poe1_client(tmp_path):
+def test_default_schema_is_the_current_poe1_client(tmp_path) -> None:
     current = load(version=VERSION.GENERATED)
     assert load() is current
     assert RelationalReader(path_or_file_system=str(tmp_path)).specification is current
@@ -46,20 +46,21 @@ def test_default_schema_is_the_current_poe1_client(tmp_path):
 
 
 @pytest.mark.parametrize("name", ["Mods", "PassiveSkills", "PassiveSkillMasteryEffects"])
-def test_poe1_generator_groups_match_shipped_slots(name):
+def test_poe1_generator_groups_match_shipped_slots(name) -> None:
     shipped = load()[f"{name}.dat"].virtual_fields
     for template in VIRTUAL_FIELDS[1][name]:
         assert template.as_dict() == shipped[template.name].as_dict()
 
 
-def test_poe1_legacy_stat_groups_keep_distinct_widths():
+def test_poe1_legacy_stat_groups_keep_distinct_widths() -> None:
     values, floats, stats, _ = VIRTUAL_FIELDS[1]["GrantedEffectsPerLevel"]
     assert values.fields == tuple(f"Stat{i}Value" for i in range(1, 10))
     assert floats.fields == tuple(f"Stat{i}Float" for i in range(1, 9))
-    assert stats.zip and stats.fields == ("StatsKeys", values.name)
+    assert stats.zip
+    assert stats.fields == ("StatsKeys", values.name)
 
 
-def test_virtual_column_views_are_independent_and_keep_disk_order():
+def test_virtual_column_views_are_independent_and_keep_disk_order() -> None:
     spec = TableSpec(
         [Field("int", name="Id", unique=True), Field("ref|list|int", name="Values")],
         [Alias("Key", "Id"), Zip("Pairs", ["Values"])],
@@ -71,7 +72,7 @@ def test_virtual_column_views_are_independent_and_keep_disk_order():
     assert list(spec.columns_unique) == ["Id"]
 
 
-def test_generated_layout_is_lazy_and_caches_the_same_fields():
+def test_generated_layout_is_lazy_and_caches_the_same_fields() -> None:
     table = TableSpec(layout=(("int", "Id", {"unique": True}), ("ref|string", "Name")))
     assert isinstance(table._physical, tuple)
     assert "virtual_fields" not in vars(table)
@@ -82,7 +83,7 @@ def test_generated_layout_is_lazy_and_caches_the_same_fields():
         TableSpec(layout=(("int", "A", "A"),)).as_dict()
 
 
-def test_shared_layouts_have_read_only_fields():
+def test_shared_layouts_have_read_only_fields() -> None:
     first = load()["AbyssObjects.dat"]
     second = load(version=VERSION.POE2)["AbyssObjects.dat"]
     assert first.as_dict() == second.as_dict()
@@ -93,7 +94,7 @@ def test_shared_layouts_have_read_only_fields():
     assert first.as_dict() == second.as_dict()
 
 
-def test_map_pins_select_the_new_passive_lists_only_for_the_new_build():
+def test_map_pins_select_the_new_passive_lists_only_for_the_new_build() -> None:
     old = load_for_poe2_patch("1.0.0.4.3")
     updated = load_for_poe2_patch("1.0.0.5.2")
     assert Table("MapPins.dat", specification=old, x64=True).cast_size == 226
@@ -103,7 +104,7 @@ def test_map_pins_select_the_new_passive_lists_only_for_the_new_build():
         assert updated["MapPins.dat"].fields[key].key == "PassiveSkills.dat"
 
 
-def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader():
+def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader() -> None:
     from PyPoE.game.schemas.poe2 import for_patch
 
     old = for_patch((1, 0, 0, 4, 3))
@@ -118,14 +119,14 @@ def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader():
     assert for_patch((0, 0, 0, 1)).poe2_patch is None
 
 
-def test_latest_schema_is_canonical_and_patch_field_maps_are_independent():
+def test_latest_schema_is_canonical_and_patch_field_maps_are_independent() -> None:
     current = load(version=VERSION.POE2)
     assert current is load_for_poe2_patch("1.0.0.5.2")
     builds = [current, load_for_poe2_patch("1.0.0.1"), load_for_poe2_patch("0.5.5.10")]
     assert len({id(build["AbyssObjects.dat"].fields) for build in builds}) == 3
 
 
-def test_reference_groups_default_only_the_identical_name_and_keep_unique_local():
+def test_reference_groups_default_only_the_identical_name_and_keep_unique_local() -> None:
     table = TableSpec(
         layout=(
             ("ref", "Mods", "Prefix", "Suffix"),
@@ -143,35 +144,35 @@ def test_reference_groups_default_only_the_identical_name_and_keep_unique_local(
 
 
 @pytest.mark.parametrize("group", [("refs",), ("ref", ""), ("unique_ref", {"key": "Mods.dat"})])
-def test_malformed_reference_groups_fail_before_decoding(group):
+def test_malformed_reference_groups_fail_before_decoding(group) -> None:
     with pytest.raises(ValueError, match=r"column group|target table"):
         TableSpec(layout=(group,)).as_dict()
 
 
 @pytest.mark.parametrize("game", [True, 0, 3, "1", None])
-def test_invalid_game_cannot_silently_select_poe2_constants(game):
+def test_invalid_game_cannot_silently_select_poe2_constants(game) -> None:
     with pytest.raises(ValueError, match="Unknown schema game"):
         Specification(game)
 
 
-def test_duplicate_derived_columns_cannot_silently_replace_an_alias():
+def test_duplicate_derived_columns_cannot_silently_replace_an_alias() -> None:
     spec = TableSpec(virtual_fields=[Alias("Key", "A"), Alias("Key", "B")])
     with pytest.raises(ValueError, match=r"unique.*Key"):
         spec.as_dict()
 
 
 @pytest.mark.parametrize("flags", [{"alias": True, "zip": True}])
-def test_virtual_operations_are_exclusive(flags):
+def test_virtual_operations_are_exclusive(flags) -> None:
     with pytest.raises(ValueError, match="both an alias and a zip"):
         VirtualField("Broken", ("A", "B"), **flags)
 
 
-def test_virtual_inputs_cannot_split_a_column_name_into_characters():
+def test_virtual_inputs_cannot_split_a_column_name_into_characters() -> None:
     with pytest.raises(TypeError, match="sequence"):
         Zip("Pair", "Id")
 
 
-def test_historical_edit_checks_name_type_target_and_order_before_decoding():
+def test_historical_edit_checks_name_type_target_and_order_before_decoding() -> None:
     original = (("int", "Min", "Max"), ("ref", "Mods", "Key"))
     table = TableSpec(layout=original)
     for wrong in (
@@ -182,14 +183,15 @@ def test_historical_edit_checks_name_type_target_and_order_before_decoding():
         with pytest.raises(ValueError, match="Stale schema"):
             table.replace_groups(0, wrong, ())
     previous = table.replace_groups(0, original, (("int", "Value"),))
-    assert isinstance(previous._physical, tuple) and isinstance(table._physical, tuple)
+    assert isinstance(previous._physical, tuple)
+    assert isinstance(table._physical, tuple)
     assert list(previous.fields) == ["Value"]
     assert list(table.fields) == ["Min", "Max", "Key"]
     with pytest.raises(ValueError, match="Stale schema"):
         table.replace_groups(0, original, ())
 
 
-def test_layout_digest_distinguishes_same_width_swaps_and_retargeted_keys():
+def test_layout_digest_distinguishes_same_width_swaps_and_retargeted_keys() -> None:
     def layout(*fields):
         return Specification(2, {"Pair.dat": TableSpec(fields)}).layout_digest()
 
@@ -199,19 +201,20 @@ def test_layout_digest_distinguishes_same_width_swaps_and_retargeted_keys():
     assert layout(first, second) != layout(Field("int", name="First", key="B.dat"), second)
 
 
-def test_shared_field_identity_includes_its_reference_and_uniqueness():
+def test_shared_field_identity_includes_its_reference_and_uniqueness() -> None:
     def column(kind, target):
         return TableSpec(layout=((kind, target, "Source"),)).fields["Source"]
 
     regular = column("ref", "Mods")
     assert regular is column("ref", "Mods")
-    assert regular.key == "Mods.dat" and not regular.unique
+    assert regular.key == "Mods.dat"
+    assert not regular.unique
     assert column("unique_ref", "Mods").unique
     assert column("ref", "Stats").key == "Stats.dat"
     assert column("refs", "Mods").type == "ref|list|ref|out"
 
 
-def test_patch_loader_accepts_tuples_and_rejects_malformed_builds():
+def test_patch_loader_accepts_tuples_and_rejects_malformed_builds() -> None:
     current = load(version=VERSION.POE2)
     assert load_for_poe2_patch((1, 0, 0, 5, 2)) is current
     assert load_for_poe2_patch((1, 0, 0, 4, 3)) is load_for_poe2_patch("1.0.0.2.6")

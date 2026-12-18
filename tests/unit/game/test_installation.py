@@ -7,14 +7,18 @@ from PyPoE.game.constants import DISTRIBUTOR
 from PyPoE.game.storage.bundle import Index
 
 
-def test_standalone_client_is_found_with_default_schema(tmp_path, monkeypatch):
+def test_standalone_client_is_found_with_default_schema(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (tmp_path / "Content.ggpk").touch()
     monkeypatch.setattr(installation, "_registry", lambda key, name, **kwargs: tmp_path)
     assert installation.poe1_installation() == tmp_path
     assert installation.poe1_installation(DISTRIBUTOR.GARENA) == tmp_path
 
 
-def test_steam_uses_extra_libraries_and_skips_empty_installs(tmp_path, monkeypatch):
+def test_steam_uses_extra_libraries_and_skips_empty_installs(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     steam = tmp_path / "Steam"
     library = tmp_path / "My Games"
     client = "steamapps/common/Path of Exile"
@@ -31,14 +35,16 @@ def test_steam_uses_extra_libraries_and_skips_empty_installs(tmp_path, monkeypat
     assert installation.poe1_installation(DISTRIBUTOR.GGG) is None
 
 
-def test_malformed_steam_configuration_is_ignored(tmp_path):
+def test_malformed_steam_configuration_is_ignored(tmp_path) -> None:
     folders = tmp_path / "steamapps/libraryfolders.vdf"
     folders.parent.mkdir()
     folders.write_bytes(b"\xff")
     assert list(installation._steam_libraries(tmp_path)) == [tmp_path]
 
 
-def test_texture_fallback_requires_the_same_game_and_exact_bundle_index(tmp_path, monkeypatch):
+def test_texture_fallback_requires_the_same_game_and_exact_bundle_index(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = tmp_path / "build"
     steam = tmp_path / "Steam"
     game = steam / "steamapps/common/Path of Exile 2"

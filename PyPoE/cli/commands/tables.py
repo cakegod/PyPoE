@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import importlib
 import sys
-from argparse import Namespace
 from pathlib import Path
 from shutil import copyfileobj
 from tempfile import SpooledTemporaryFile, TemporaryDirectory
+from typing import Protocol
 
 from PyPoE.cli.arguments import UsageError, json_needs_ascii
 from PyPoE.cli.destinations import Destination
 from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import table_candidates
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console
@@ -27,29 +29,45 @@ from PyPoE.table_export.plan import (
 )
 
 
-def list_tables(args: Namespace) -> int:
+class TablesArgs(Protocol):
+    """Typed values produced by argparse for table commands."""
+
+    ascii: bool
+    compact: bool
+    data_dir: str | None
+    files: list[str] | None
+    game: int
+    language: Language | None
+    objects: bool
+    patch: PatchVersion | None
+    query: str
+    record_length: bool
+    target: Path | None
+    virtual_fields: bool
+
+
+def list_tables(args: TablesArgs) -> int:
     if args.patch and args.game != 2:
-        raise UsageError("Table names vary by patch only for PoE 2.")
+        msg = "Table names vary by patch only for PoE 2."
+        raise UsageError(msg)
     specification = search_schema(args.game, args.patch)
     print("\n".join(matching_names(specification, args.query, "table")))
     return 0
 
 
-def _plan(args: Namespace) -> tuple[ExportPlan, Path]:
-    language: object = config.get("language") if args.language is None else args.language
-    names: object = args.files
-    if not isinstance(language, str) or not language:
-        raise DatExportError("Invalid language")
-    if names is not None and (
-        not isinstance(names, list) or not all(isinstance(n, str) for n in names)
-    ):
-        raise DatExportError("Expected a list of DAT table names")
+def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
+    language = config.get("language") if args.language is None else args.language
+    names = args.files
+    if not language:
+        msg = "Invalid language"
+        raise DatExportError(msg)
     # Older configurations stored PoE 2 installations under ggpk_path.
-    legacy_path: object = None if args.data_dir else config.option.get("ggpk_path")
+    legacy_value = None if args.data_dir else config.option.get("ggpk_path")
+    legacy_path = legacy_value if isinstance(legacy_value, str) else None
     try:
         root = resolve_data_root(
             poe2=args.game == 2,
-            base_path=legacy_path if isinstance(legacy_path, str) else None,
+            base_path=legacy_path,
             data_dir=args.data_dir,
             patch=args.patch,
         )
@@ -84,9 +102,8 @@ def _check_shadow_destination(
     def protect(name: str) -> None:
         source = (root / name).resolve()
         if resolved.is_relative_to(source) or (not directory and source.is_relative_to(resolved)):
-            raise DatExportError(
-                f"Output would shadow game data at {name}. Choose a separate destination."
-            )
+            msg = f"Output would shadow game data at {name}. Choose a separate destination."
+            raise DatExportError(msg)
 
     for name in ("manifest.json", "Content.ggpk", Index.PATH):
         protect(name)
@@ -100,7 +117,7 @@ def _check_shadow_destination(
             protect(name)
 
 
-def export_json(args: Namespace) -> int:
+def export_json(args: TablesArgs) -> int:
     from PyPoE.table_export.json import JsonOptions, can_stream_directly, write_tables
 
     target: Path | None = args.target.expanduser() if args.target is not None else None
@@ -137,18 +154,19 @@ def export_json(args: Namespace) -> int:
     return 0
 
 
-def export_parquet(args: Namespace) -> int:
+def export_parquet(args: TablesArgs) -> int:
     try:
-        import pyarrow.parquet  # noqa: F401 - Check the optional dependency before loading data.
+        _ = importlib.import_module("pyarrow.parquet")
     except ModuleNotFoundError as exc:
         if exc.name != "pyarrow":
             raise
-        raise DatExportError(
+        msg = (
             "Parquet needs PyArrow. From the PyPoE project folder, choose your install method:\n"
             '  uv tool: uv tool install --force ".[parquet]"\n'
             '  pip (active virtual environment): python -m pip install ".[parquet]"\n'
             "  From source: replace pypoe with uv run --locked --no-dev --extra parquet pypoe"
-        ) from exc
+        )
+        raise DatExportError(msg) from exc
 
     from PyPoE.table_export.parquet import write_table
 
@@ -168,7 +186,8 @@ def export_parquet(args: Namespace) -> int:
         for table in iter_dat_files(plan, root):
             target = target_dir / Path(table.request.key).with_suffix(".parquet").name
             if (staged / target.name).exists():
-                raise DatExportError(f"Multiple tables would write {target.name}")
+                msg = f"Multiple tables would write {target.name}"
+                raise DatExportError(msg)
             write_table(staged / target.name, table.reader)
             # Rows point back to their table. Drop them before decoding the next one.
             table.reader.release_rows()

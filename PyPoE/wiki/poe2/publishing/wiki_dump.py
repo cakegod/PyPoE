@@ -29,11 +29,13 @@ def _pages(path: Path) -> Iterator[Snapshot]:
             if element.tag == "siteinfo":
                 base = element.findtext("base", "")
                 if urlsplit(base).hostname != urlsplit(API_URL).hostname:
-                    raise ValueError("Expected an English PoE2Wiki XML export.")
+                    msg = "Expected an English PoE2Wiki XML export."
+                    raise ValueError(msg)
                 verified = True
             elif element.tag == "page":
                 if not verified:
-                    raise ValueError("Missing PoE2Wiki site information in XML export.")
+                    msg = "Missing PoE2Wiki site information in XML export."
+                    raise ValueError(msg)
                 revisions = element.findall("revision")
                 if revisions:
                     revision = max(revisions, key=lambda r: int(r.findtext("id", "0")))
@@ -77,7 +79,9 @@ def seed_dump(path: Path, cache: Path) -> int:
                 count += 1
                 report_progress("Reading wiki dump", count, unit="pages")
         except (ET.ParseError, EOFError, OSError) as exc:
-            raise ValueError(f"Cannot read wiki XML dump: {exc}") from exc
+            msg = f"Cannot read wiki XML dump: {exc}"
+            raise ValueError(msg) from exc
         if not count:
-            raise ValueError("No readable pages in this XML dump.")
+            msg = "No readable pages in this XML dump."
+            raise ValueError(msg)
         return count

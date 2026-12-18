@@ -38,12 +38,14 @@ async def test_new_reader_reuses_only_drafts_with_matching_inputs(tmp_path, monk
     reader = gem_reader.GemReader()
     b = await reader.read(source, "Gem")
     await reader.close()
-    assert a == b and calls == ["Gem"]
+    assert a == b
+    assert calls == ["Gem"]
     reader = gem_reader.GemReader()
     version = "second"
     c = await reader.read(source, "Gem")
     await reader.close()
-    assert c != a and calls == ["Gem", "Gem"]
+    assert c != a
+    assert calls == ["Gem", "Gem"]
 
 
 async def test_cancelled_selection_does_not_leak_into_next_reply(tmp_path, monkeypatch):
@@ -66,7 +68,8 @@ async def test_cancelled_selection_does_not_leak_into_next_reply(tmp_path, monke
     await asyncio.gather(task, return_exceptions=True)
     unblock.set()
     result, icon = await reader.read(source, "second")
-    assert result.stdout == b"second" and icon == "second"
+    assert result.stdout == b"second"
+    assert icon == "second"
     await reader.close()
 
 
@@ -133,7 +136,9 @@ async def test_async_writer_bounds_and_coalesces(monkeypatch):
         writer.submit(str(i), b"old")
     writer.submit("31", b"new")
     await writer.close()
-    assert len(writes) == 16 and writes["31"] == b"new" and "0" not in writes
+    assert len(writes) == 16
+    assert writes["31"] == b"new"
+    assert "0" not in writes
 
 
 async def test_bundled_preview_key_tracks_package_and_rejects_links(tmp_path, monkeypatch):
@@ -154,12 +159,14 @@ async def test_bundled_preview_key_tracks_package_and_rejects_links(tmp_path, mo
     assert initial is not None
     (source_dir / "unrelated.py").touch()
     changed = await key()
-    assert changed is not None and changed != initial
+    assert changed is not None
+    assert changed != initial
     critical = source_dir / "resources/poe2/poe2db_uniques.json"
     critical.parent.mkdir(parents=True)
     critical.write_text("first", encoding="utf-8")
     updated = await key()
-    assert updated is not None and updated != changed
+    assert updated is not None
+    assert updated != changed
     critical.unlink()
     critical.symlink_to(tmp_path / "outside.py")
     assert await key() is None
@@ -171,7 +178,8 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(tmp_p
 
     first = gem_reader.GemReader()
     names, _ = await first.read(source, kind="unique")
-    assert first.aliases and first.process is None
+    assert first.aliases
+    assert first.process is None
     alias, target = next(iter(first.aliases.items()))
     assert target in names.stdout.decode().splitlines()
     await first.close()
@@ -184,7 +192,8 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(tmp_p
     assert (await second.read(source, kind="unique"))[0] == names
     assert second.aliases == first.aliases
     draft, _ = await second.read(source, alias, kind="unique")
-    assert not draft.returncode and target in draft.stdout.decode()
+    assert not draft.returncode
+    assert target in draft.stdout.decode()
     child = second.process
     assert child
     child.kill()

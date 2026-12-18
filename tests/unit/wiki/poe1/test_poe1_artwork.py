@@ -70,7 +70,8 @@ def test_direct_art_uses_the_matching_template_and_client_filename(
     client.rr.add(table + ".dat64", {"Id": "ice", **row})
     text = "{{" + name + "|id=ice|" + field + "=" + stem + "}}"
     [icon] = article_art(client, text)
-    assert icon.path.endswith("/Cold.dds") and icon.role == role
+    assert icon.path.endswith("/Cold.dds")
+    assert icon.role == role
     suffix = "passive skill icon" if role == "passive_icon" else role.replace("_", " ")
     assert icon.name == f"{stem} {suffix}.png"
     with pytest.raises(ValueError, match="differs"):

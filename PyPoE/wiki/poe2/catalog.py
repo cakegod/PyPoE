@@ -42,7 +42,8 @@ def literal(value: object) -> str:
         return "{" + ",".join(map(literal, value)) + "}"
     if isinstance(value, Mapping):
         return "{" + ",".join(f"[{literal(k)}]={literal(v)}" for k, v in value.items()) + "}"
-    raise ValueError(f"Unrepresentable field value: {value!r}")
+    msg = f"Unrepresentable field value: {value!r}"
+    raise ValueError(msg)
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,11 +57,14 @@ class Dataset:
     def __post_init__(self) -> None:
         PatchVersion(self.build)
         if not re.fullmatch(r"[a-zA-Z0-9_]+", self.name) or not re.fullmatch(r"\w*", self.key):
-            raise ValueError(f"Invalid catalog table or key: {self.name!r}, {self.key!r}")
+            msg = f"Invalid catalog table or key: {self.name!r}, {self.key!r}"
+            raise ValueError(msg)
         if type(self.count) is not int or self.count < 0:
-            raise ValueError(f"Invalid row count for {self.name}")
+            msg = f"Invalid row count for {self.name}"
+            raise ValueError(msg)
         if not re.fullmatch(r"[a-f0-9]{64}", self.digest):
-            raise ValueError(f"Invalid table digest for {self.name}")
+            msg = f"Invalid table digest for {self.name}"
+            raise ValueError(msg)
 
 
 class TableIssue(StrEnum):
@@ -82,16 +86,19 @@ class Catalog:
 
     def record(self, name: str, outcome: Dataset | TableIssue) -> None:
         if name in self._outcomes:
-            raise ValueError(f"Duplicate table outcome: {name}")
+            msg = f"Duplicate table outcome: {name}"
+            raise ValueError(msg)
         if isinstance(outcome, Dataset):
             if (
                 outcome.name != name
                 or outcome.build != self.build
                 or outcome.digest not in self.shards
             ):
-                raise ValueError(f"Dataset does not belong to this catalog: {name}")
+                msg = f"Dataset does not belong to this catalog: {name}"
+                raise ValueError(msg)
         elif not isinstance(outcome, TableIssue):
-            raise TypeError(f"Invalid table outcome: {name}")
+            msg = f"Invalid table outcome: {name}"
+            raise TypeError(msg)
         self._outcomes[name] = outcome
 
     @property
@@ -105,7 +112,8 @@ class Catalog:
     def store(self, body: str) -> str:
         text = "return " + body
         if len(text.encode()) > self.page_bytes:
-            raise ValueError("A single row or table directory exceeds the module size budget")
+            msg = "A single row or table directory exceeds the module size budget"
+            raise ValueError(msg)
         digest = content_digest(text)
         if digest not in self.shards:
             self.directory.mkdir(exist_ok=True, parents=True)
@@ -134,11 +142,13 @@ class Catalog:
     def add(self, name: str, table: Table) -> Dataset:
         """Publish all physical columns in client order, including zero and false."""
         if table.table_rows and table.cast_size != table.table_record_length:
-            raise ValueError(
+            msg = (
                 f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
             )
+            raise ValueError(msg)
         if table.table_rows != len(table.table_data):
-            raise ValueError(f"{name}: decoded row count differs from the DAT header")
+            msg = f"{name}: decoded row count differs from the DAT header"
+            raise ValueError(msg)
         return self.add_rows(name, table.specification, table.table_data)
 
     def add_rows(self, name: str, spec: TableSpec, records: Sequence[Sequence[object]]) -> Dataset:
@@ -162,7 +172,8 @@ class Catalog:
         for number, row in enumerate(records, 1):
             values = list(row)
             if len(values) != len(fields):
-                raise ValueError(f"Unexpected field count in row {number - 1}")
+                msg = f"Unexpected field count in row {number - 1}"
+                raise ValueError(msg)
             rows.append(literal(values))
             if col is None:
                 continue
@@ -270,14 +281,18 @@ class CatalogRelease:
         self, draft: Catalog, previous: Mapping[str, Dataset], build: str, index_digest: str
     ) -> None:
         if build != draft.build:
-            raise ValueError("Catalog and release builds differ")
+            msg = "Catalog and release builds differ"
+            raise ValueError(msg)
         if not re.fullmatch(r"[a-f0-9]{64}", index_digest):
-            raise ValueError("Missing or invalid bundle index digest")
+            msg = "Missing or invalid bundle index digest"
+            raise ValueError(msg)
         outcomes = draft._outcomes
         if not draft.expected or draft.expected != outcomes.keys():
-            raise ValueError("Catalog does not account for every discovered table")
+            msg = "Catalog does not account for every discovered table"
+            raise ValueError(msg)
         if len({n.casefold() for n in outcomes}) != len(outcomes):
-            raise ValueError("Duplicate table names in catalog")
+            msg = "Duplicate table names in catalog"
+            raise ValueError(msg)
         retained = draft.retained(previous)
         covered = {name.casefold() for name in retained}
         missing = sorted(name for name in draft.failures if name.casefold() not in covered)
@@ -285,13 +300,16 @@ class CatalogRelease:
             raise ValueError("Unreadable tables without a prior version: " + ", ".join(missing))
         tables = draft.tables
         if not tables or any(t.digest not in draft.shards for t in tables.values()):
-            raise ValueError("Missing catalog table directories")
+            msg = "Missing catalog table directories"
+            raise ValueError(msg)
         if audit := _AUDITED.get(build):
             digest, layout, expected = audit
             if index_digest != digest:
-                raise ValueError(f"Bundle index differs from the audited {build} client")
+                msg = f"Bundle index differs from the audited {build} client"
+                raise ValueError(msg)
             if draft.layout_digest != layout:
-                raise ValueError(f"Physical schema differs from the reviewed {build} layout")
+                msg = f"Physical schema differs from the reviewed {build} layout"
+                raise ValueError(msg)
             actual = CatalogCoverage(
                 tables=len(tables),
                 absent=sum(v is TableIssue.ABSENT for v in outcomes.values()),
@@ -303,9 +321,8 @@ class CatalogRelease:
                 ),
             )
             if actual != expected:
-                raise ValueError(
-                    f"Incomplete catalog for {build}: expected {expected}, found {actual}"
-                )
+                msg = f"Incomplete catalog for {build}: expected {expected}, found {actual}"
+                raise ValueError(msg)
         shards = draft.shards.copy()
         roots = {table.digest: table.count for table in tables.values()}
         required = set(roots)
@@ -313,19 +330,21 @@ class CatalogRelease:
             try:
                 payload = path.read_bytes()
             except OSError as exc:
-                raise ValueError(f"Unreadable catalog shard {digest}") from exc
+                msg = f"Unreadable catalog shard {digest}"
+                raise ValueError(msg) from exc
             if sha256(payload).hexdigest() != digest:
-                raise ValueError(f"Corrupt catalog shard {digest}")
+                msg = f"Corrupt catalog shard {digest}"
+                raise ValueError(msg)
             if digest in roots:
                 required.update(referenced_shards(payload.decode("utf-8"), roots[digest]))
         if required != shards.keys():
-            raise ValueError(
-                f"Missing or unreferenced catalog shards: {sorted(required ^ shards.keys())}"
-            )
+            msg = f"Missing or unreferenced catalog shards: {sorted(required ^ shards.keys())}"
+            raise ValueError(msg)
 
         text = draft.manifest(previous)
         if read_manifest(text) != {**retained, **tables}:
-            raise ValueError("Catalog manifest failed its round trip")
+            msg = "Catalog manifest failed its round trip"
+            raise ValueError(msg)
         object.__setattr__(self, "text", text)
         object.__setattr__(self, "retained", MappingProxyType(retained))
         object.__setattr__(self, "shards", MappingProxyType(shards))
@@ -348,16 +367,19 @@ def read_manifest(text: str) -> dict[str, Dataset]:
         or not _HEADER.fullmatch(lines[0])
         or lines[-1] != "}}"
     ):
-        raise ValueError("Existing catalog is edited or uses a different reader format")
+        msg = "Existing catalog is edited or uses a different reader format"
+        raise ValueError(msg)
     result = {}
     seen = set()
     for line in lines[1:-1]:
         match = _ENTRY.fullmatch(line)
         if not match:
-            raise ValueError("Unrecognized table entry in existing catalog")
+            msg = "Unrecognized table entry in existing catalog"
+            raise ValueError(msg)
         name, digest, count, key, build = match.groups()
         if name.casefold() in seen:
-            raise ValueError(f"Duplicate table entry in existing catalog: {name}")
+            msg = f"Duplicate table entry in existing catalog: {name}"
+            raise ValueError(msg)
         seen.add(name.casefold())
         result[name] = Dataset(name, digest, int(count), key, build)
     return result
@@ -375,11 +397,13 @@ def referenced_shards(text: str, count: int) -> set[str]:
         return set()
     if not split:
         if '["keyParts"]=' in text or '["parts"]=' in text:
-            raise ValueError("Malformed retained table directory")
+            msg = "Malformed retained table directory"
+            raise ValueError(msg)
         return set()  # Inline data is entirely covered by the module hash.
     rows, split, keys = tail.partition('},["keyParts"]={')
     if not split or not keys.endswith("}}") or not prefix.startswith("return {"):
-        raise ValueError("Malformed retained table directory")
+        msg = "Malformed retained table directory"
+        raise ValueError(msg)
     result = set()
     end = 0
     for is_row, entries in ((True, rows), (False, keys[:-2])):
@@ -387,17 +411,21 @@ def referenced_shards(text: str, count: int) -> set[str]:
         while cursor < len(entries):
             match = _PART.match(entries, cursor)
             if not match or bool(match[1]) != is_row:
-                raise ValueError("Malformed retained shard reference")
+                msg = "Malformed retained shard reference"
+                raise ValueError(msg)
             if is_row:
                 if int(match[1]) <= end:
-                    raise ValueError("Out-of-order retained row shards")
+                    msg = "Out-of-order retained row shards"
+                    raise ValueError(msg)
                 end = int(match[1])
             result.add(match[2])
             cursor = match.end()
             if cursor < len(entries):
                 if entries[cursor] != "," or cursor + 1 == len(entries):
-                    raise ValueError("Malformed retained shard separator")
+                    msg = "Malformed retained shard separator"
+                    raise ValueError(msg)
                 cursor += 1
     if end != count:
-        raise ValueError("Retained row shards disagree with the catalog")
+        msg = "Retained row shards disagree with the catalog"
+        raise ValueError(msg)
     return result

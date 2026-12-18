@@ -48,7 +48,8 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
         # would overwrite a complete draft and report success, even in quiet mode.
         if rows:
             unmatched = ", ".join(map(repr, missing))
-            raise ValueError(f"No match for {unmatched}. Refusing a partial export.")
+            msg = f"No match for {unmatched}. Refusing a partial export."
+            raise ValueError(msg)
         console(f"No match for {', '.join(missing)}.", msg=Msg.warning)
     return rows
 
@@ -81,7 +82,8 @@ class TableSelection:
 
 def normalize(id: int) -> PassiveNodeId:
     if id < 0 or id > 2**16 - 1:
-        raise ValueError(f"PassiveSkillGraphId {id} out of range")
+        msg = f"PassiveSkillGraphId {id} out of range"
+        raise ValueError(msg)
     return PassiveNodeId(id)
 
 
@@ -103,7 +105,7 @@ def index_passive_graph(
             else:
                 nodes[node_id] = node
     for node_id, node in nodes.items():
-        kept = []
+        kept: list[int] = []
         for connection in node.connections:
             if (target := nodes.get(normalize(connection))) is not None:
                 if node_id not in target.connections:
@@ -122,7 +124,8 @@ def _connection_row(
         return result
     rows = list(result)
     if not rows:
-        raise KeyError("Empty passive connection index")
+        msg = "Empty passive connection index"
+        raise KeyError(msg)
     return min(rows, key=lambda row: (not bool(row["Id"]), row.rowid))
 
 
@@ -138,7 +141,7 @@ def add_tree_links(
         node = nodes.get(graph_id)
         if not node or not node.connections:
             continue
-        targets = []
+        targets: list[str] = []
         for connection in node.connections:
             result = by_id.get(normalize(connection))
             if not result:
@@ -160,7 +163,7 @@ class ItemExclusions:
 
     ids: frozenset[str]
     classes: frozenset[str] = frozenset()
-    patterns: Mapping[str, re.Pattern[str]] = field(default_factory=dict)
+    patterns: Mapping[str, re.Pattern[str]] = field(default_factory=dict[str, re.Pattern[str]])
 
     @classmethod
     def compile(

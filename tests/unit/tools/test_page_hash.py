@@ -9,14 +9,14 @@ from tools.release import page_hash
 from tools.release.page_hash import PageHash, encode_pages, hash_pages
 
 
-def test_encode_pages_uses_little_endian_byte_lengths():
+def test_encode_pages_uses_little_endian_byte_lengths() -> None:
     stream = encode_pages([("A", "B")])
 
     assert stream == b"\x01\x00\x00\x00A\x01\x00\x00\x00B"
     assert len(stream) == 10
 
 
-def test_encode_pages_counts_utf8_bytes_not_characters():
+def test_encode_pages_counts_utf8_bytes_not_characters() -> None:
     title = "é"
     text = "ü"
 
@@ -25,7 +25,7 @@ def test_encode_pages_counts_utf8_bytes_not_characters():
     assert stream == b"\x02\x00\x00\x00\xc3\xa9\x02\x00\x00\x00\xc3\xbc"
 
 
-def test_hash_pages_returns_the_known_stream_hash():
+def test_hash_pages_returns_the_known_stream_hash() -> None:
     result = hash_pages([("A", "B")])
 
     assert result == PageHash(
@@ -35,7 +35,9 @@ def test_hash_pages_returns_the_known_stream_hash():
     )
 
 
-def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys):
+def test_main_restores_the_renderer_and_starts_with_no_pages(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     original = batch.Batch._render_result
 
     def fake_export_main(argv):
@@ -56,14 +58,15 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(monkeypatch, capsys
     assert batch.Batch._render_result is original
 
 
-def test_write_page_list_sorts_titles(tmp_path):
+def test_write_page_list_sorts_titles(tmp_path) -> None:
     summary = write_page_list(tmp_path, [("b", "Zebra"), ("a", "Alpha")])
 
-    assert summary is not None and "PAGES 2" in summary
+    assert summary is not None
+    assert "PAGES 2" in summary
     assert (tmp_path / "pages.jsonl").read_text().splitlines() == ["a\tAlpha", "b\tZebra"]
 
 
-def test_main_skips_the_page_list_on_failure(monkeypatch, tmp_path):
+def test_main_skips_the_page_list_on_failure(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     cache = tmp_path / "cache" / "test"
     cache.mkdir(parents=True)
     monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
@@ -73,7 +76,9 @@ def test_main_skips_the_page_list_on_failure(monkeypatch, tmp_path):
     assert not (cache / "pages.jsonl").exists()
 
 
-def test_main_writes_a_sorted_page_list(monkeypatch, tmp_path, capsys):
+def test_main_writes_a_sorted_page_list(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
     (tmp_path / "cache" / "test").mkdir(parents=True)
     monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
 
@@ -94,7 +99,7 @@ def test_main_writes_a_sorted_page_list(monkeypatch, tmp_path, capsys):
     assert "PAGE_LIST" in capsys.readouterr().out
 
 
-def test_main_restores_the_renderer_after_a_failure(monkeypatch):
+def test_main_restores_the_renderer_after_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     original = batch.Batch._render_result
 
     def fake_export_main(argv):

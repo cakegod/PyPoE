@@ -35,7 +35,7 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.gem_reader import coalesce
 from PyPoE.tui.icons import icon_style
 from PyPoE.tui.infobox import render_infobox
-from PyPoE.tui.preview import Table, _decode, _inspect, _literal, _names
+from PyPoE.tui.preview import Table, decode_table, inspect_report, literal, parse_names
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.runner import LIMIT, REPORT_LIMIT, Result
 from PyPoE.tui.save import SaveNew, SaveSpec, review_warning
@@ -103,12 +103,12 @@ class Report(Readout):
             self.diagnostics = shlex.join(("pypoe", *request.argv))
             with self.status.activity("Reading gem JSON"):
                 result = await self.app.runner(request.argv)
-            messages = _literal(result.stderr)
+            messages = literal(result.stderr)
             if messages:
                 self.diagnostics += "\n" + messages
             if result.returncode:
                 raise ValueError(messages or f"CLI exit {result.returncode}")
-            self.data = plain_text(_inspect(result.stdout, request, limit=REPORT_LIMIT))
+            self.data = plain_text(inspect_report(result.stdout, request, limit=REPORT_LIMIT))
             self.status.show("See Technical details for warnings." if messages else "", "warning")
         except (ValueError, RuntimeError, OSError) as exc:
             self.status.show("Gem JSON unavailable", "error")
@@ -304,8 +304,8 @@ class Browser(AppearanceScreen[None]):
                     if generation != self.generation:
                         return
                     if result.returncode:
-                        raise ValueError(_literal(result.stderr))
-                    names = _names(result.stdout, 4096, valid=is_local_label)
+                        raise ValueError(literal(result.stderr))
+                    names = parse_names(result.stdout, 4096, valid=is_local_label)
                     if kind == "unique" and self.app.gems and self.app.gems.aliases is not None:
                         self.app.session.aliases = self.app.gems.aliases
                     elif kind == "unique":
@@ -615,33 +615,32 @@ class Browser(AppearanceScreen[None]):
     def _display_preview(self, entry: tuple[str, str], result: Result, icon: str | None) -> None:
         kind, name = entry
         self.icon_id = icon
-        diagnostics = _literal(result.stderr)
+        diagnostics = literal(result.stderr)
         self.diagnostics += "\n\n" + diagnostics
         if result.returncode:
             raise ValueError(diagnostics or f"CLI exit {result.returncode}")
         if not result.stdout.strip():
-            raise ValueError("Empty preview.")
+            msg = "Empty preview."
+            raise ValueError(msg)
         if kind == "table":
             self.details.remove_class("wiki-card")
             if len(result.stdout) > LIMIT:
-                raise ValueError(
-                    "Over 64 KiB. No partial rows shown. See Actions → Technical details."
-                )
-            self.table = _decode(name, result.stdout)
+                msg = "Over 64 KiB. No partial rows shown. See Actions → Technical details."
+                raise ValueError(msg)
+            self.table = decode_table(name, result.stdout)
             self.row = 0
             self.render_row()
             self.ready = self.table.previewable
         else:
             if len(result.stdout) > LIMIT:
-                raise ValueError(
-                    "Over 64 KiB. No partial cards shown. See Actions → Technical details."
-                )
+                msg = "Over 64 KiB. No partial cards shown. See Actions → Technical details."
+                raise ValueError(msg)
             # Check holds before clipping terminal output; a full capture may be incomplete.
             if len(result.stderr) >= LIMIT:
                 self.review_warning = "Export diagnostics truncated."
             else:
                 warning = review_warning(result.stderr.decode(errors="replace"))
-                self.review_warning = _literal(warning.encode())
+                self.review_warning = literal(warning.encode())
             self.draft = plain_text(result.stdout.decode().replace("\r\n", "\n"))
             card = render_infobox(kind, self.draft, selected_name=plain_text(name))
             self._card_status()
@@ -1090,7 +1089,8 @@ class Browser(AppearanceScreen[None]):
                 or self.app.session.source != source
                 or not self.ready
             ):
-                raise ValueError("Selection changed. Preview it again.")
+                msg = "Selection changed. Preview it again."
+                raise ValueError(msg)
             self.app.start_save(dialog, target, source.export(kind, name, target))
 
         dialog = SaveNew(spec, start)

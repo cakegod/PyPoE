@@ -154,24 +154,22 @@ def select_gem(
             matches.append((base, primary))
     if not matches:
         if effect:
-            raise ValueError(
+            msg = (
                 f"No matching PoE 2 gem: {query!r} with granted effect {effect!r}.\n"
                 "Check the granted effects with pypoe gem inspect NAME or pypoe gem inspect --id ID."
             )
+            raise ValueError(msg)
         hint = suggestion(query, names) if not by_id else ""
-        raise ValueError(
-            f"No matching PoE 2 gem: {query!r}.{hint}\nFind names with pypoe gem find TEXT."
-        )
+        msg = f"No matching PoE 2 gem: {query!r}.{hint}\nFind names with pypoe gem find TEXT."
+        raise ValueError(msg)
     if len(matches) > 6:
-        raise ValueError(
-            f"{len(matches)} gems match {query!r}. Choose a full name from pypoe gem find."
-        )
+        msg = f"{len(matches)} gems match {query!r}. Choose a full name from pypoe gem find."
+        raise ValueError(msg)
     if len(matches) > 1:
         choices = ", ".join(_qualified(query, base) for base, _ in matches)
         ids = ", ".join(game_id(base) for base, _ in matches)
-        raise ValueError(
-            f"Ambiguous gem name {query!r}. Choose {choices} or use --id with an exact metadata ID: {ids}"
-        )
+        msg = f"Ambiguous gem name {query!r}. Choose {choices} or use --id with an exact metadata ID: {ids}"
+        raise ValueError(msg)
     return matches[0]
 
 
@@ -232,7 +230,8 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
     capture(item)
     gem_rows = _indexed(rr, "SkillGems", "BaseItemType", item.rowid)
     if not gem_rows and game_id(item["ItemClass"]) not in UNCUT_GEM_CLASSES:
-        raise ValueError(f"No SkillGems row for {game_id(item)}")
+        msg = f"No SkillGems row for {game_id(item)}"
+        raise ValueError(msg)
     variants = []
     seen_effects = set()
     commands = []

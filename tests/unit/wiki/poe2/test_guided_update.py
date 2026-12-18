@@ -1,3 +1,4 @@
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from unittest.mock import Mock
 
@@ -48,7 +49,7 @@ ITEM_CANDIDATE = article_fields(ITEM_ARTICLE) | {
 APPROVED_TEXT = ITEM_ARTICLE.replace("physical_damage_min = 10", "physical_damage_min = 11")
 
 
-def prepare_edit(base, candidate, fields):
+def prepare_edit(base: Snapshot, candidate: Mapping[str, object], fields: Sequence[str]) -> str:
     before = article_fields(base.text)
     return review_article(
         base.text,
@@ -59,11 +60,11 @@ def prepare_edit(base, candidate, fields):
     ).proposed
 
 
-def test_single_field_preserves_notes_prose_and_history():
+def test_single_field_preserves_notes_prose_and_history() -> None:
     assert prepare_edit(ITEM, ITEM_CANDIDATE, ("physical_damage_min",)) == APPROVED_TEXT
 
 
-def test_changed_damage_bounds_are_reviewed_together_and_round_trip():
+def test_changed_damage_bounds_are_reviewed_together_and_round_trip() -> None:
     low, high = "physical_damage_min", "physical_damage_max"
     generated = ITEM_CANDIDATE | {low: 46, high: 62}
     for key in (low, high):
@@ -76,7 +77,7 @@ def test_changed_damage_bounds_are_reviewed_together_and_round_trip():
 
 
 @pytest.mark.parametrize("stem", ["armour", "evasion", "energy_shield"])
-def test_guided_defence_requires_equal_old_and_new_bounds(stem):
+def test_guided_defence_requires_equal_old_and_new_bounds(stem) -> None:
     low, high = stem + "_min", stem + "_max"
     text = ITEM.text.replace("physical_damage", stem).replace("max = 25", "max = 10")
     base = replace(ITEM, text=text)
@@ -103,13 +104,13 @@ def test_guided_defence_requires_equal_old_and_new_bounds(stem):
         ("-1", "25", "negative"),
     ],
 )
-def test_guided_damage_rejects_bad_client_pair(minimum, maximum, reason):
+def test_guided_damage_rejects_bad_client_pair(minimum, maximum, reason: str) -> None:
     candidate = ITEM_CANDIDATE | {"physical_damage_min": minimum, "physical_damage_max": maximum}
     with pytest.raises(ValueError, match=reason):
         prepare_edit(ITEM, candidate, ())
 
 
-def test_review_does_not_replace_editor_expression_or_ignore_missing_partner():
+def test_review_does_not_replace_editor_expression_or_ignore_missing_partner() -> None:
     low = "physical_damage_min"
     for text, reason in [
         (ITEM.text.replace("min = 10", "min = {{calc|5+5}}"), "nonstandard"),
@@ -120,7 +121,7 @@ def test_review_does_not_replace_editor_expression_or_ignore_missing_partner():
             prepare_edit(page, ITEM_CANDIDATE, [low, "physical_damage_max"])
 
 
-def test_static_stat_id_and_value_are_not_split():
+def test_static_stat_id_and_value_are_not_split() -> None:
     before = article_fields(ARTICLE) | {"static_stat1_id": "old", "static_stat1_value": "10"}
     after = before | {"static_stat1_id": "new", "static_stat1_value": "20"}
     with pytest.raises(ValueError, match="reviewed together"):
@@ -128,7 +129,7 @@ def test_static_stat_id_and_value_are_not_split():
     assert selected_fields(before, after, ()) == ["static_stat1_id", "static_stat1_value"]
 
 
-def test_quality_requires_explicit_review_of_the_whole_change():
+def test_quality_requires_explicit_review_of_the_whole_change() -> None:
     text, value = "quality_type1_stat_text", "quality_type1_stat1_value"
     before = article_fields(ARTICLE) | {text: "Old quality text", value: "10"}
     after = before | {text: "New quality text", value: "20"}
@@ -158,7 +159,7 @@ def test_quality_requires_explicit_review_of_the_whole_change():
         ("|class_id = UncutSkillGemStackable", "Gem infobox"),
     ],
 )
-def test_ineligible_article_is_not_proposed(marker, reason):
+def test_ineligible_article_is_not_proposed(marker: str, reason: str) -> None:
     if marker.startswith("{{"):
         text = marker + ITEM.text
     elif marker.startswith("|class_id"):
@@ -172,7 +173,9 @@ def test_ineligible_article_is_not_proposed(marker, reason):
         prepare_edit(article, ITEM_CANDIDATE, ("physical_damage_min",))
 
 
-def test_local_publishing_login(monkeypatch, capsys):
+def test_local_publishing_login(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     from contextlib import nullcontext
 
     from PyPoE.support import bot_login
@@ -213,7 +216,7 @@ def test_local_publishing_login(monkeypatch, capsys):
     assert "No saved" in capsys.readouterr().out
 
 
-def test_publish_command_uses_windows_quoting(monkeypatch):
+def test_publish_command_uses_windows_quoting(monkeypatch: pytest.MonkeyPatch) -> None:
     from PyPoE.cli.commands import wiki
 
     monkeypatch.setattr(wiki.os, "name", "nt")
@@ -223,7 +226,9 @@ def test_publish_command_uses_windows_quoting(monkeypatch):
     )
 
 
-def test_keyring_context_does_not_misreport_with_body_errors(monkeypatch):
+def test_keyring_context_does_not_misreport_with_body_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from contextlib import nullcontext
 
     from PyPoE.support import bot_login
@@ -242,7 +247,7 @@ def test_keyring_context_does_not_misreport_with_body_errors(monkeypatch):
     assert "secret backend detail" not in str(error.value)
 
 
-def test_unavailable_keyring_does_not_save(monkeypatch):
+def test_unavailable_keyring_does_not_save(monkeypatch: pytest.MonkeyPatch) -> None:
     import keyring
 
     from PyPoE.support.bot_login import BotLogin

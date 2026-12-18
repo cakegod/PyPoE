@@ -92,7 +92,8 @@ def test_atlas_books_separate_page_titles_sparse_icons_and_exclusions():
     rules = poe2.RULES
     assert rules[prefix + "1"].name is None
     assert rules[prefix + "1"].page == rules[prefix + "15"].icon == "Crystalline Core of Knowledge"
-    assert rules[prefix + "15"].page is None and rules[prefix + "2"].icon is None
+    assert rules[prefix + "15"].page is None
+    assert rules[prefix + "2"].icon is None
     assert [i for i in range(1, 17) if prefix + str(i) in poe2.EXCLUSIONS.ids] == list(range(2, 16))
 
 
@@ -152,6 +153,8 @@ def test_specialisation_books_and_case_sensitive_item_exceptions():
     prefix = "Metadata/Items/QuestItems/Gallows/"
     hidden, normal = prefix + "Act1/UnaSkillBook", prefix + "Act4/BlindBeastSkillBook"
     assert rules[hidden].icon == rules[normal].icon == "Book of Specialisation"
-    assert rules[hidden].suffix == " (The Lost Lute)" and rules[normal].suffix is None
-    assert hidden in poe2.EXCLUSIONS.ids and normal not in poe2.EXCLUSIONS.ids
+    assert rules[hidden].suffix == " (The Lost Lute)"
+    assert rules[normal].suffix is None
+    assert hidden in poe2.EXCLUSIONS.ids
+    assert normal not in poe2.EXCLUSIONS.ids
     assert "metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook" not in rules

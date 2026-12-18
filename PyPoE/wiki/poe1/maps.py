@@ -4,7 +4,7 @@ import os
 import re
 import warnings
 from collections.abc import Callable
-from typing import Literal
+from typing import ClassVar, Literal
 
 from PIL import Image
 from PIL.Image import Image as PILImage
@@ -30,9 +30,9 @@ def crop_map_icon(image: PILImage) -> PILImage:
 
 
 class MapsParser(ItemsParser):
-    _BASEITEMTYPES_FILE_NAME = "BaseItemTypes.datc64"
-    _MAPSERIES_FILE_NAME = "MapSeries.datc64"
-    _LANG = {
+    _BASEITEMTYPES_FILE_NAME: ClassVar[str] = "BaseItemTypes.datc64"
+    _MAPSERIES_FILE_NAME: ClassVar[str] = "MapSeries.datc64"
+    _LANG: ClassVar[dict[str, dict[str, str]]] = {
         "English": {
             "Low": "Low Tier",
             "Mid": "Mid Tier",
@@ -41,7 +41,7 @@ class MapsParser(ItemsParser):
         },
     }
 
-    _exclusions = ItemExclusions(
+    _exclusions: ClassVar[ItemExclusions] = ItemExclusions(
         frozenset(
             {
                 "Metadata/Items/Maps/MapAtlasShapersRealm",
@@ -50,47 +50,50 @@ class MapsParser(ItemsParser):
         )
     )
 
-    _MAP_COLORS = {
+    _MAP_COLORS: ClassVar[dict[str, tuple[int, int, int]]] = {
         "mid tier": (252, 159, 14),
         "high tier": (235, 3, 0),
         "purple tier": (131, 54, 231),
     }
 
     # Keep MapWorlds IDs separate from the older MapAtlas and newer MapKey items.
-    _GUARDIANS = (
+    _GUARDIANS: ClassVar[tuple[str, ...]] = (
         "Metadata/Items/Maps/MapWorldsChimera",
         "Metadata/Items/Maps/MapWorldsHydra",
         "Metadata/Items/Maps/MapWorldsMinotaur",
         "Metadata/Items/Maps/MapWorldsPhoenix",
     )
-    _VAAL_TEMPLE = "Metadata/Items/Maps/MapWorldsVaalTemple"
-    _HARBINGER_TIERS = {
+    _VAAL_TEMPLE: ClassVar[str] = "Metadata/Items/Maps/MapWorldsVaalTemple"
+    _HARBINGER_TIERS: ClassVar[dict[str, int]] = {
         "Metadata/Items/Maps/MapWorldsHarbingerLow": 5,
         "Metadata/Items/Maps/MapWorldsHarbingerMid": 10,
         "Metadata/Items/Maps/MapWorldsHarbingerHigh": 15,
         "Metadata/Items/Maps/MapWorldsHarbingerUber": 16,
     }
-    _TRIALMASTER = "Metadata/Items/Maps/MapWorldsTrialmaster"
-    _NIGHTMARE_WORLDS = (
+    _TRIALMASTER: ClassVar[str] = "Metadata/Items/Maps/MapWorldsTrialmaster"
+    _NIGHTMARE_WORLDS: ClassVar[tuple[str, ...]] = (
         "Metadata/Items/Maps/MapWorldsSanctuary",
         "Metadata/Items/Maps/MapWorldsCitadel",
         "Metadata/Items/Maps/MapWorldsFortress",
         "Metadata/Items/Maps/MapWorldsAbomination",
         "Metadata/Items/Maps/MapWorldsZiggurat",
     )
-    _MAPS_NIGHTMARE = {*_NIGHTMARE_WORLDS, "Metadata/Items/Maps/MapKeyNightmareBoss"}
-    _MAPS_UBER_MEMORY = {
+    _MAPS_NIGHTMARE: ClassVar[set[str]] = {
+        *_NIGHTMARE_WORLDS,
+        "Metadata/Items/Maps/MapKeyNightmareBoss",
+    }
+    _MAPS_UBER_MEMORY: ClassVar[set[str]] = {
         "Metadata/Items/Maps/MapWorldsCourtyardOfWasting",
         "Metadata/Items/Maps/MapWorldsChambersOfImpurity",
         "Metadata/Items/Maps/MapWorldsTheatreOfLies",
     }
 
-    _PRECOMPOSED_WORLDS = {
+    _PRECOMPOSED_WORLDS: ClassVar[set[str]] = {
         "Metadata/Items/Maps/MapWorldsSynthesisedWorld",
         *_HARBINGER_TIERS,
         _TRIALMASTER,
     }
-    _MAPS_OFF_ATLAS = {
+    _MAPS_OFF_ATLAS: ClassVar[set[str]] = {
         *_PRECOMPOSED_WORLDS,
         *_GUARDIANS,
         _VAAL_TEMPLE,
@@ -98,8 +101,8 @@ class MapsParser(ItemsParser):
         *_MAPS_UBER_MEMORY,
     }
     # Nightmare maps still receive their purple tier colour.
-    _MAPS_TO_SKIP_COLORING = _MAPS_OFF_ATLAS - _MAPS_NIGHTMARE
-    _MAPS_TO_SKIP_COMPOSITING = {
+    _MAPS_TO_SKIP_COLORING: ClassVar[set[str]] = _MAPS_OFF_ATLAS - _MAPS_NIGHTMARE
+    _MAPS_TO_SKIP_COMPOSITING: ClassVar[set[str]] = {
         *_PRECOMPOSED_WORLDS,
         "Metadata/Items/Maps/MapAtlasHarbingerLow",
         "Metadata/Items/Maps/MapAtlasHarbingerMid",
@@ -108,7 +111,7 @@ class MapsParser(ItemsParser):
     }
 
     # The Atlas moved from Maps to MapKeys when the Mirage tier column was added.
-    _MAP_KEYS_TIER_COLUMN = "MirageTier"
+    _MAP_KEYS_TIER_COLUMN: ClassVar[str] = "MirageTier"
 
     _type_map = poe1_component(
         "Maps",
@@ -168,11 +171,13 @@ class MapsParser(ItemsParser):
         for row in source.rr[cls._MAPSERIES_FILE_NAME]:
             key = game_id(row)
             if not key or key in options:
-                raise ValueError(f"Missing or duplicate map series ID {key!r}.")
+                msg = f"Missing or duplicate map series ID {key!r}."
+                raise ValueError(msg)
             if not atlas or not source._is_legacy_series(key, warn=False):
                 options[key] = row["Name"]
         if not options:
-            raise ValueError("No matching map series in this build.")
+            msg = "No matching map series in this build."
+            raise ValueError(msg)
         return list(options.items())
 
     def _get_map_series(self) -> Row:
@@ -191,14 +196,15 @@ class MapsParser(ItemsParser):
 
         matches = self._index_for(self._MAPSERIES_FILE_NAME, column).get(value)
         if not matches:
-            raise ValueError(
-                f"Unknown map series {label} {value!r}. List series with 'pypoe map export --kind series'."
-            )
+            msg = f"Unknown map series {label} {value!r}. List series with 'pypoe map export --kind series'."
+            raise ValueError(msg)
         if len(matches) > 1:
             if column == "Id":
-                raise ValueError(f"Duplicate map series ID {value!r} in MapSeries.")
+                msg = f"Duplicate map series ID {value!r} in MapSeries."
+                raise ValueError(msg)
             ids = ", ".join(game_id(row) for row in matches)
-            raise ValueError(f"Ambiguous map series {value!r}. Choose a --series-id: {ids}")
+            msg = f"Ambiguous map series {value!r}. Choose a --series-id: {ids}"
+            raise ValueError(msg)
         return matches[0]
 
     def _get_map_generation(self, series_id: str) -> int:
@@ -403,14 +409,16 @@ class MapsParser(ItemsParser):
             and (keys or self._get_map_generation(game_id(row)) == generation)
         ]
         if len(matches) != 1:
-            raise ValueError("No unique map series for this generation")
+            msg = "No unique map series for this generation"
+            raise ValueError(msg)
         series = matches[0]
         names = {}
         stem = self._map_icon_name(
             names, item, series, self._format_map_name(item), self._format_map_name(item, series)
         )
         if any(fields.get(k) != v for k, v in names.items()):
-            raise ValueError("Map icon differs from the client")
+            msg = "Map icon differs from the client"
+            raise ValueError(msg)
         return series, stem
 
     def render_icon(self, item, series, image, load):
@@ -428,7 +436,8 @@ class MapsParser(ItemsParser):
             paths = {key: series[field] for key, field in self._PLATES.items()}
             key = self._plate(item, paths)
             if not paths[key]:
-                raise ValueError("Missing map plate")
+                msg = "Missing map plate"
+                raise ValueError(msg)
             tablets[key] = crop_map_icon(load(paths[key]))
         return self._get_map_icon_process(tier, item, color, composite, tablets)(image)
 
@@ -449,7 +458,8 @@ class MapsParser(ItemsParser):
             missing = set(requested).difference(row[item_column]["Name"] for row in maps)
             if missing:
                 names = ", ".join(sorted(map(repr, missing)))
-                raise ValueError(f"No matching map in series {map_series['Name']!r}: {names}")
+                msg = f"No matching map in series {map_series['Name']!r}: {names}"
+                raise ValueError(msg)
 
         if parsed_args.store_images:
             self._image_init(parsed_args)
@@ -638,7 +648,8 @@ class MapsParser(ItemsParser):
 
         map_series = self._get_map_series()
         if self._is_legacy_series(game_id(map_series)):
-            raise ValueError(f"No Atlas node data for legacy map series {map_series['Name']}.")
+            msg = f"No Atlas node data for legacy map series {map_series['Name']}."
+            raise ValueError(msg)
 
         files = []
         if map_series.rowid == self.rr[self._MAPSERIES_FILE_NAME][-1].rowid:

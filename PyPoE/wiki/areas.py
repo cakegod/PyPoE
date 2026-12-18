@@ -1,24 +1,29 @@
 """Project playable world areas and their client-specific map annotations."""
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.columns import ColumnMap, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import TableSelection
+from PyPoE.wiki.selection import Row, TableSelection
 
 
 class AreaBuilder(TableSelection, WikiParser):
     table_name = "WorldAreas.datc64"
     _COPY_KEYS: ColumnMap
 
-    def _available(self, area, key, pages):
+    def _available(self, area: Row, key: str, pages: ExporterResult) -> bool:
         raise NotImplementedError
 
-    def _annotate(self, area, record: Record):
+    def _annotate(self, area: Row, record: Record) -> None:
         raise NotImplementedError
 
-    def export(self, parsed_args, areas):
+    def export(self, parsed_args: BuilderOptions, areas: Sequence[Row]) -> ExporterResult:
         pages = ExporterResult()
         for area in areas:
             key = game_id(area)

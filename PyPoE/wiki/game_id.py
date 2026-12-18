@@ -1,23 +1,27 @@
 """Typed reads of the game ``Id`` column at the wiki boundary."""
 
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.formats.identity import GameId
 
 
+@runtime_checkable
 class GameIdSource(Protocol):
     """A row-like value that can return its ``Id`` column."""
 
     def __getitem__(self, column: str, /) -> object: ...
 
 
-def game_id(row: GameIdSource) -> GameId:
+def game_id(row: object) -> GameId:
     """Return the row's game ``Id`` as GameId.
 
     The value must be a string. The error names the table and row when the
     source carries them.
     """
+    if not isinstance(row, GameIdSource):
+        msg = f"Expected a row with an 'Id' column, got {type(row).__name__}"
+        raise TypeError(msg)
     value = row["Id"]
     if isinstance(value, str):
         return GameId(value)
@@ -29,12 +33,13 @@ def game_id(row: GameIdSource) -> GameId:
         where = f"{record.parent.file_name} row {record.rowid}"
     else:
         where = "row"
-    raise TypeError(f"Expected a string in {where} column 'Id'; got {type(value).__name__}")
+    msg = f"Expected a string in {where} column 'Id'; got {type(value).__name__}"
+    raise TypeError(msg)
 
 
 def _title_identity(identity: str) -> str:
     """Encode underscores without losing bytes or creating ``~~~`` signatures."""
-    parts = []
+    parts: list[str] = []
     i = 0
     while i < len(identity):
         char = identity[i]

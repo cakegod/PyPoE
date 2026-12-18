@@ -85,7 +85,8 @@ def _part_labels(keys: Sequence[str], separator: str) -> dict[str, str]:
     total = len(keys)
     labels = {f"{prefix}{i}": f"{i} of {total}" for i in range(1, total + 1)}
     if labels.keys() != set(keys):
-        raise ValueError(f"Incomplete or ambiguous item series: {prefix}")
+        msg = f"Incomplete or ambiguous item series: {prefix}"
+        raise ValueError(msg)
     return labels
 
 
@@ -137,9 +138,8 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             )
             infobox["description"] = stat_text
         except KeyError as exc:
-            raise ValueError(
-                f"Incomplete tattoo data for {game_id(base_item_type)}: missing {exc.args[0]!r}"
-            ) from exc
+            msg = f"Incomplete tattoo data for {game_id(base_item_type)}: missing {exc.args[0]!r}"
+            raise ValueError(msg) from exc
         return True
 
     def _gem_effect(self, infobox: dict, base_item_type, skill_gem, gem_effect):

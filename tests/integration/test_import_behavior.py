@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.parametrize("invalid_config", [False, True])
-def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_path, invalid_config):
+def test_library_and_config_import_do_not_touch_config_or_warning_policy(
+    tmp_path: Path, *, invalid_config: bool
+) -> None:
     home = tmp_path / "home"
     home.mkdir()
     env = dict(os.environ, HOME=str(home), APPDATA=str(home))
@@ -20,7 +22,7 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_pat
         app_dir = home / ("PyPoE" if os.name == "nt" else ".PyPoE")
         app_dir.mkdir()
         config = app_dir / "exporter.conf"
-        config.write_text("this is not valid INI\n", encoding="utf-8")
+        _ = config.write_text("this is not valid INI\n", encoding="utf-8")
         existing = [config.read_bytes()]
 
     result = subprocess.run(
@@ -48,6 +50,7 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_pat
         env=env,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     files = list(home.rglob("*"))
@@ -56,7 +59,7 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(tmp_pat
         assert files == []
 
 
-def test_game_and_gem_libraries_do_not_load_cli_or_publisher():
+def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
     result = subprocess.run(
         [
             sys.executable,
@@ -75,5 +78,6 @@ def test_game_and_gem_libraries_do_not_load_cli_or_publisher():
         cwd=ROOT,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr

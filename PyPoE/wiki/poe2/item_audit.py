@@ -483,8 +483,7 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
         metadata = matches[0] if matches else ""
         # A skipped row may name several IDs through repeated text; attach all
         # IDs so none can be reported as silently missing.
-        for found in matches:
-            skipped_ids.add(found)
+        skipped_ids.update(matches)
         if not metadata:
             # Older skip entries name the item; resolve only an unambiguous name.
             named = [row for row in visible if _row_name(row) == title]

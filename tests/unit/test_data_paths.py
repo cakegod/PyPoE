@@ -4,7 +4,7 @@ from PyPoE.game.source import discovery, fetch
 from PyPoE.game.storage.bundle import Index
 
 
-def test_latest_build_reads_current_json(monkeypatch):
+def test_latest_build_reads_current_json(monkeypatch: pytest.MonkeyPatch) -> None:
     class Response:
         def __enter__(self):
             return self
@@ -15,7 +15,7 @@ def test_latest_build_reads_current_json(monkeypatch):
         def read(self):
             return b'{"games": {"poe1": "3.30.0.9", "poe2": "1.0.0.2.5"}}'
 
-    def read_version(request, **kwargs):
+    def read_version(request: pytest.FixtureRequest, **kwargs):
         assert request.full_url == fetch.CURRENT_URL
         assert request.get_header("User-agent").startswith("PyPoE/")
         return Response()
@@ -25,7 +25,9 @@ def test_latest_build_reads_current_json(monkeypatch):
     assert fetch.latest_build(fetch.FetchGame.POE1).value == "3.30.0.9"
 
 
-def test_explicit_latest_does_not_substitute_a_different_build(monkeypatch):
+def test_explicit_latest_does_not_substitute_a_different_build(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     def offline(*args, **kwargs):
         raise OSError("offline")
 
@@ -35,7 +37,9 @@ def test_explicit_latest_does_not_substitute_a_different_build(monkeypatch):
             fetch.latest_build(game)
 
 
-def test_poe2_cache_uses_default_build_not_highest_version(tmp_path, monkeypatch):
+def test_poe2_cache_uses_default_build_not_highest_version(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("PYPOE2_DATA_DIR", raising=False)
     monkeypatch.setattr(discovery, "DEFAULT_CACHE_POE2", tmp_path / "patches")
@@ -55,7 +59,9 @@ def test_poe2_cache_uses_default_build_not_highest_version(tmp_path, monkeypatch
     )
 
 
-def test_checkout_cache_is_found_outside_the_checkout(tmp_path, monkeypatch):
+def test_checkout_cache_is_found_outside_the_checkout(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     checkout = tmp_path / "checkout"
     monkeypatch.setattr(discovery, "DIR", str(checkout / "PyPoE"))
     monkeypatch.chdir(tmp_path)
@@ -68,8 +74,8 @@ def test_checkout_cache_is_found_outside_the_checkout(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("poe2", [False, True])
 def test_explicit_build_ignores_local_overrides_and_never_uses_another_patch(
-    tmp_path, monkeypatch, poe2
-):
+    tmp_path, monkeypatch: pytest.MonkeyPatch, poe2
+) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "not-the-build"))
@@ -86,7 +92,7 @@ def test_explicit_build_ignores_local_overrides_and_never_uses_another_patch(
         )
 
 
-def test_poe1_discovery_rejects_a_poe2_ggpk_path(tmp_path, monkeypatch):
+def test_poe1_discovery_rejects_a_poe2_ggpk_path(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
     settings = discovery.Settings()
@@ -103,7 +109,9 @@ def test_poe1_discovery_rejects_a_poe2_ggpk_path(tmp_path, monkeypatch):
     assert discovery.resolve_data_root(poe2=False, settings=settings) == poe1
 
 
-def test_poe1_only_checks_the_manifest_for_an_explicit_patch(tmp_path, monkeypatch):
+def test_poe1_only_checks_the_manifest_for_an_explicit_patch(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
     patch = discovery.PatchVersion("3.4.5")

@@ -66,7 +66,8 @@ def source_variants(gems: Iterable[DatRecord]) -> dict[str, tuple[DatRecord, Dat
     for gem, variant in gem_effects(gems, GEM_STYLES.DEFAULT):
         key = game_id(variant)
         if key in variants:
-            raise ValueError(f"Ambiguous source variant {key}")
+            msg = f"Ambiguous source variant {key}"
+            raise ValueError(msg)
         variants[key] = (gem, variant)
     return variants
 
@@ -78,14 +79,16 @@ def check_gem_page(
 
     metadata, cls, name = game_id(base), game_id(base["ItemClass"]), base["Name"]
     if page.topic != "gems" or page.fields is None:
-        raise ValueError("Expected an Item infobox")
+        msg = "Expected an Item infobox"
+        raise ValueError(msg)
     packed = page.fields
     text = page.text
     rendered_text = text.rstrip()
     arguments = ArticleTemplate.generated(text).fields
     parsed = CompactGem.parse(arguments)
     if not arguments.get("name"):
-        raise ValueError(f"Missing gem name for {metadata}")
+        msg = f"Missing gem name for {metadata}"
+        raise ValueError(msg)
     key = parsed.key
     effect = key.skill or None
     findings: list[dict[str, object]] = []
@@ -100,12 +103,14 @@ def check_gem_page(
     if cls in GEM_CLASSES:
         variant_id = key.variant
         if not variant_id or variant_id not in variants:
-            raise ValueError(f"Unknown gem variant {variant_id!r} for {metadata}")
+            msg = f"Unknown gem variant {variant_id!r} for {metadata}"
+            raise ValueError(msg)
         gem, variant = variants[variant_id]
         if effect != game_id(variant["GrantedEffect"]) or arguments["name"] != gem_name(
             variant["Name"] or name
         ):
-            raise ValueError(f"Wrong granted effect or name for {variant_id}")
+            msg = f"Wrong granted effect or name for {variant_id}"
+            raise ValueError(msg)
         internal = internal_reason(variant)
         findings.extend(
             variant_findings(source, parsed.decoded, gem, variant, section_sources.get(variant_id))
@@ -172,7 +177,8 @@ def project_gems(
         metadata = game_id(base)
         try:
             if gems and cls not in GEM_CLASSES:
-                raise ValueError(f"Unsupported SkillGems item class {cls!r}")
+                msg = f"Unsupported SkillGems item class {cls!r}"
+                raise ValueError(msg)
             variants = source_variants(gems)
             # Scope source evidence to this base. Different variants can have
             # the same granted effect or use different subsets of its stats.
@@ -181,7 +187,8 @@ def project_gems(
             rendered = []
             cacheable = True
             if not pages:
-                raise ValueError("No generated infobox")
+                msg = "No generated infobox"
+                raise ValueError(msg)
             seen = set()
             for page in pages:
                 record, rendered_text = check_gem_page(
@@ -195,11 +202,13 @@ def project_gems(
                 rendered.append(rendered_text)
                 identity_key = (metadata, variant_id)
                 if identity_key in text_by_variant:
-                    raise ValueError(f"Duplicate export {identity_key}")
+                    msg = f"Duplicate export {identity_key}"
+                    raise ValueError(msg)
                 text_by_variant[identity_key] = rendered_text
                 records.append(record)
             if missing := variants.keys() - seen:
-                raise ValueError(f"Missing variants: {sorted(missing)}")
+                msg = f"Missing variants: {sorted(missing)}"
+                raise ValueError(msg)
             if on_export is not None:
                 # Only a selectable variant can shadow another base name in the export cache.
                 names = {name.casefold(), gem_name(name).casefold()}
@@ -227,7 +236,8 @@ def project_gems(
     # A targeted recheck can legitimately contain only uncut gems. The caller
     # accounts for missing targets. A full audit must still cover skill gems.
     if metadata_ids is None and not any(item["game_class"] in GEM_CLASSES for item in records):
-        raise ValueError("No named skill gems in this build; cannot audit the export")
+        msg = "No named skill gems in this build; cannot audit the export"
+        raise ValueError(msg)
     counts: Counter[str] = Counter()
     for item in records:
         status = audit_status(item)
@@ -284,7 +294,8 @@ def build_gem_drafts(
     seen = set()
     for page in pages:
         if page.topic != "gems" or page.fields is None:
-            raise ValueError("Gem builder did not produce Item arguments")
+            msg = "Gem builder did not produce Item arguments"
+            raise ValueError(msg)
         data = page.fields
         key = data.get("gem_effect_id")
         if key in variants and key not in expected:
@@ -292,7 +303,8 @@ def build_gem_drafts(
         record, _ = check_gem_page(source, base, variants, page, evidence)
         key = record["variant"]
         if key in seen or key not in expected:
-            raise ValueError(f"Unexpected or duplicate gem variant {key!r}")
+            msg = f"Unexpected or duplicate gem variant {key!r}"
+            raise ValueError(msg)
         seen.add(key)
         label = f"{record['name']} ({key or record['id']})"
         reasons = []
@@ -300,14 +312,17 @@ def build_gem_drafts(
             reasons.append(internal)
         for finding in record["findings"]:
             if finding["severity"] == "error":
-                raise ValueError(f"{label}: {_finding_text(finding)}")
+                msg = f"{label}: {_finding_text(finding)}"
+                raise ValueError(msg)
             reasons.append(_finding_text(finding))
         if reasons:
             page = replace(page, hold="; ".join(reasons))
             on_review(f"{label} · {page.hold}")
         selected.append(page)
     if not selected:
-        raise ValueError(f"No exportable gem infobox for {args.gem!r}")
+        msg = f"No exportable gem infobox for {args.gem!r}"
+        raise ValueError(msg)
     if missing := expected - seen:
-        raise ValueError(f"Missing gem variants: {sorted(map(str, missing))}")
+        msg = f"Missing gem variants: {sorted(map(str, missing))}"
+        raise ValueError(msg)
     return base, selected

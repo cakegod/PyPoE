@@ -165,7 +165,8 @@ class Batch:
         if isinstance(data, list):
             return {self._title_key(str(title), site) for title in data}
         if not isinstance(data, dict):
-            raise ValueError("--wiki-titles must contain a JSON object or list")
+            msg = "--wiki-titles must contain a JSON object or list"
+            raise ValueError(msg)
         titles = set()
         for values in data.values():
             if isinstance(values, str):

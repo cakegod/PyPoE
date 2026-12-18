@@ -16,7 +16,7 @@ from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirmation, Document, Matches, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine, usable
-from PyPoE.tui.preview import _literal
+from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text, publish_label
 from PyPoE.tui.session import PublisherLogin
@@ -148,7 +148,8 @@ class SharedIconPicker(ModalScreen[None]):
             if any(name == target and key != digest for key, name in self.names.items()) or any(
                 f.name == target and f.sha256 != digest for row in self.changes for f in row.uploads
             ):
-                raise ValueError("Another image already uses this name. Choose a different name.")
+                msg = "Another image already uses this name. Choose a different name."
+                raise ValueError(msg)
             self.names[digest] = target
             if self.index + 1 < len(self.groups):
                 self.index += 1
@@ -277,16 +278,18 @@ class PublishBatch(ModalScreen[None]):
 
     def check_source(self) -> None:
         if self.app.session.offline:
-            raise ValueError("Publishing is disabled offline.")
+            msg = "Publishing is disabled offline."
+            raise ValueError(msg)
         if not self.preview.live:
-            raise ValueError("Publishing requires a live comparison.")
+            msg = "Publishing requires a live comparison."
+            raise ValueError(msg)
         if set(self.originals) != self.owner.chosen:
-            raise ValueError("The marks changed. Review them again before publishing.")
+            msg = "The marks changed. Review them again before publishing."
+            raise ValueError(msg)
         files = unique_uploads(file for row in self.changes for file in row.uploads)
         if len({file.sha256 for file in files.values()}) != len(files):
-            raise ValueError(
-                "These identical PNGs cannot share an inventory icon link. Return to the results and unmark the conflicting articles with Space."
-            )
+            msg = "These identical PNGs cannot share an inventory icon link. Return to the results and unmark the conflicting articles with Space."
+            raise ValueError(msg)
         source = self.app.session.source
         if (
             source.site != self.site
@@ -294,7 +297,8 @@ class PublishBatch(ModalScreen[None]):
             or source.build != self.preview.patch
             or source.directory() != self.preview.data_dir
         ):
-            raise ValueError("The game source changed. Compare again before publishing.")
+            msg = "The game source changed. Compare again before publishing."
+            raise ValueError(msg)
 
     def action_publish(self) -> None:
         if not self.publisher or self.app.write_task or not usable(self.app.size):
@@ -313,7 +317,8 @@ class PublishBatch(ModalScreen[None]):
                 )
                 != publisher
             ):
-                raise ValueError("The wiki account changed. Confirm again before publishing.")
+                msg = "The wiki account changed. Confirm again before publishing."
+                raise ValueError(msg)
             with self.status.activity("Checking selected changes", keys=self.keys):
                 saved = await asyncio.to_thread(
                     approve, self.owner.review, self.originals, icons=self.icons
@@ -324,7 +329,8 @@ class PublishBatch(ModalScreen[None]):
                 or saved.creates != self.creates
                 or saved.selection.edit_count != len(self.changes) - self.artwork_only
             ):
-                raise ValueError("The selection changed. Compare again before publishing.")
+                msg = "The selection changed. Compare again before publishing."
+                raise ValueError(msg)
             request = contract.release_publish(
                 self.preview,
                 approval=saved.path,
@@ -338,7 +344,7 @@ class PublishBatch(ModalScreen[None]):
             try:
                 with self.status.activity("Checking revisions and publishing", keys=self.keys):
                     result = await self.app.publish_reviewed(request, publisher)
-                code, error = result.returncode, _literal(result.stderr)
+                code, error = result.returncode, literal(result.stderr)
             except (OSError, RuntimeError) as exc:
                 code, error = 1, str(exc) or "Connection lost during publication."
             report = await asyncio.to_thread(Review.read, request.directory, mode="publish")
@@ -410,4 +416,5 @@ class SavedReview(Choices):
             data = path.read_bytes()
             if sha256(data).hexdigest() == self.selection.digest:
                 return data.decode("utf-8")
-        raise ValueError("Saved review changed. Save it again.")
+        msg = "Saved review changed. Save it again."
+        raise ValueError(msg)

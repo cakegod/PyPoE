@@ -15,6 +15,8 @@ import pytest
 
 from PyPoE.cli.commands import terminal
 
+from ._typing import ExporterCli
+
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -31,11 +33,18 @@ REPO = Path(__file__).resolve().parents[2]
         (["unique"], "invalid choice"),
     ],
 )
-def test_invalid_views_never_probe_the_extra(exporter_cli, monkeypatch, words, hint):
+def test_invalid_views_never_probe_the_extra(
+    exporter_cli: ExporterCli,
+    monkeypatch: pytest.MonkeyPatch,
+    words: list[str],
+    hint: str,
+) -> None:
     monkeypatch.setattr(terminal, "find_spec", lambda _: pytest.fail("unexpected launch"))
     result = exporter_cli("tui", *words)
-    assert result.returncode == 2 and not result.stdout
-    assert hint in result.stderr and "\x1b" not in result.stderr
+    assert result.returncode == 2
+    assert not result.stdout
+    assert hint in result.stderr
+    assert "\x1b" not in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -48,22 +57,31 @@ def test_invalid_views_never_probe_the_extra(exporter_cli, monkeypatch, words, h
 )
 @pytest.mark.parametrize("installed", [False, True])
 def test_unavailable_browser_offers_a_direct_command(
-    exporter_cli, monkeypatch, words, example, installed
-):
+    exporter_cli: ExporterCli,
+    monkeypatch: pytest.MonkeyPatch,
+    words: list[str],
+    example: str,
+    installed: bool,
+) -> None:
     monkeypatch.setattr(terminal, "find_spec", lambda _: object() if installed else None)
     result = exporter_cli("tui", *words)
-    assert result.returncode == 1 and not result.stdout
-    assert example in result.stderr and "\x1b" not in result.stderr
+    assert result.returncode == 1
+    assert not result.stdout
+    assert example in result.stderr
+    assert "\x1b" not in result.stderr
     if installed:
         assert "interactive terminal" in result.stderr
     else:
-        assert "--extra tui pypoe tui" in result.stderr and 'pip install ".[tui]"' in result.stderr
+        assert "--extra tui pypoe tui" in result.stderr
+        assert 'pip install ".[tui]"' in result.stderr
 
 
 @pytest.mark.parametrize(
     "pipe", ["stdin", "stdout", "stderr", "__stdin__", "__stdout__", "__stderr__"]
 )
-def test_any_redirected_terminal_stream_disables_the_browser(monkeypatch, pipe):
+def test_any_redirected_terminal_stream_disables_the_browser(
+    monkeypatch: pytest.MonkeyPatch, pipe: str
+) -> None:
     with monkeypatch.context() as streams:
         for name in ("stdin", "stdout", "stderr", "__stdin__", "__stdout__", "__stderr__"):
             streams.setattr(sys, name, SimpleNamespace(isatty=lambda key=name: key != pipe))
@@ -72,7 +90,7 @@ def test_any_redirected_terminal_stream_disables_the_browser(monkeypatch, pipe):
 
 
 @pytest.fixture
-def apps(monkeypatch):
+def apps(monkeypatch: pytest.MonkeyPatch) -> Mock:
     monkeypatch.setattr(terminal, "find_spec", lambda _: object())
     monkeypatch.setattr(terminal, "_interactive", lambda: True)
     shell = Mock()
@@ -80,10 +98,14 @@ def apps(monkeypatch):
     return shell
 
 
-def test_default_opens_home_and_propagates_textual_failure(exporter_cli, apps):
+def test_default_opens_home_and_propagates_textual_failure(
+    exporter_cli: ExporterCli, apps: Mock
+) -> None:
     apps.return_value.return_code = 7
     result = exporter_cli("--offline", "tui", "--config", ".")
-    assert result.returncode == 7 and not result.stdout and not result.stderr
+    assert result.returncode == 7
+    assert not result.stdout
+    assert not result.stderr
     apps.assert_called_once_with(config_path=Path(), offline=True, session=None, initial=None)
     apps.return_value.run.assert_called_once_with()
 
@@ -98,8 +120,15 @@ def test_default_opens_home_and_propagates_textual_failure(exporter_cli, apps):
     ],
 )
 def test_table_launch_uses_explicit_directory_and_resolves_language(
-    exporter_cli, apps, monkeypatch, tmp_path, flags, saved, game, language
-):
+    exporter_cli: ExporterCli,
+    apps: Mock,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    flags: list[str],
+    saved: str | None,
+    game: int,
+    language: str,
+) -> None:
     apps.return_value.return_code = None
     monkeypatch.setenv("PYPOE2_DATA_DIR", "absent")
     root = tmp_path / "Fábio's game data"
@@ -108,7 +137,9 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     if saved is not None:
         profile.write_text(f"[Terminal]\nlanguage = {saved}\nfolder{game} = saved-folder\n")
     result = exporter_cli("--config", profile, "tui", "table", "--data-dir", root.name, *flags)
-    assert result.returncode == 0 and not result.stdout and not result.stderr
+    assert result.returncode == 0
+    assert not result.stdout
+    assert not result.stderr
     kwargs = apps.call_args.kwargs
     assert kwargs["initial"] == "table"
     source = kwargs["session"].source
@@ -116,23 +147,33 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     apps.return_value.run.assert_called_once_with()
 
 
-def test_a_missing_root_never_opens_a_different_source(exporter_cli, apps, monkeypatch, tmp_path):
+def test_a_missing_root_never_opens_a_different_source(
+    exporter_cli: ExporterCli,
+    apps: Mock,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
     result = exporter_cli("tui", "table", "--data-dir", "missing")
-    assert result.returncode == 1 and "missing" in result.stderr and not result.stdout
+    assert result.returncode == 1
+    assert "missing" in result.stderr
+    assert not result.stdout
     apps.assert_not_called()
 
 
-def test_an_unrelated_import_error_is_not_a_missing_extra(exporter_cli, apps):
+def test_an_unrelated_import_error_is_not_a_missing_extra(
+    exporter_cli: ExporterCli, apps: Mock
+) -> None:
     apps.side_effect = ModuleNotFoundError("other dependency", name="other")
     result = exporter_cli("tui")
-    assert result.returncode == 1 and "other dependency" in result.stderr
+    assert result.returncode == 1
+    assert "other dependency" in result.stderr
     assert "--extra tui" not in result.stderr
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Native Linux PTY")
 @pytest.mark.parametrize("tables", [False, True], ids=["uniques", "tables"])
-def test_linux_tty_interactive_preview_and_restore(tables, tmp_path):
+def test_linux_tty_interactive_preview_and_restore(tables: bool, tmp_path: Path) -> None:
     pytest.importorskip("textual")
     import termios
 

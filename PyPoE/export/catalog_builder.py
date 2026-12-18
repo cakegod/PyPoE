@@ -23,11 +23,13 @@ _INLINE = {
 
 def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str, dict]]:
     if context.game != 2 or context.patch is None or context.language != "English":
-        raise ValueError("A pinned English PoE 2 client is required for catalog data")
+        msg = "A pinned English PoE 2 client is required for catalog data"
+        raise ValueError(msg)
     report_progress("Finding game tables")
     fs, spec = context.file_system, context.specification
     if fs.index is None:
-        raise ValueError("An indexed PoE 2 client is required for table discovery")
+        msg = "An indexed PoE 2 client is required for table discovery"
+        raise ValueError(msg)
     records: dict[str, dict] = {}
     entries = list(poe2_tables(fs.index, spec))
     expected = frozenset(e.key.removesuffix(".dat") for e in entries)
@@ -67,7 +69,8 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
                 # A .dat extension alone does not establish a DAT row count.
                 row["size"] = len(raw)
                 issue = TableIssue.UNKNOWN
-                raise ValueError("Unknown client file layout. Cannot decode its fields.")
+                msg = "Unknown client file layout. Cannot decode its fields."
+                raise ValueError(msg)
             row.update(asdict(dataset))
             if name in catalog.unindexed:
                 row["unindexed"] = catalog.unindexed[name]

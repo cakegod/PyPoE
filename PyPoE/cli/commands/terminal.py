@@ -1,8 +1,9 @@
 """Launch optional terminal views without importing Textual during CLI discovery."""
 
-import argparse
 import sys
 from importlib.util import find_spec
+from pathlib import Path
+from typing import Protocol
 
 
 def _interactive() -> bool:
@@ -21,23 +22,36 @@ def _interactive() -> bool:
     )
 
 
-def launch(args: argparse.Namespace) -> int:
+class TerminalArgs(Protocol):
+    """Typed values produced by argparse for the terminal launcher."""
+
+    config: Path | None
+    data_dir: str | None
+    game: int
+    language: str | None
+    offline: bool
+    view: str | None
+
+
+def launch(args: TerminalArgs) -> int:
     tables = args.view == "table"
     fallback = f"pypoe table find Item --game {args.game}" if tables else "pypoe unique find hail"
     if find_spec("textual") is None:
         view = f" table --game {args.game} --data-dir DIR" if tables else ""
-        raise RuntimeError(
+        message = (
             "The terminal browser needs Textual. From the PyPoE checkout:\n"
             f"  Run once: uv run --locked --no-dev --extra tui pypoe tui{view}\n"
             '  uv tool: uv tool install --force ".[tui]"\n'
             '  pip (active virtual environment): python -m pip install ".[tui]"\n'
             f"Without the browser: {fallback}"
         )
+        raise RuntimeError(message)
     if not _interactive():
-        raise RuntimeError(
+        msg = (
             "The browser needs an interactive terminal for stdin, stdout and stderr. "
             f"For scripts or pipes, try: {fallback}"
         )
+        raise RuntimeError(msg)
 
     from PyPoE.tui.session import Session
     from PyPoE.tui.shell import Shell

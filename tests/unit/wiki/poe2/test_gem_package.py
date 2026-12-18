@@ -9,7 +9,7 @@ from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 
 class Record(dict):
-    def __init__(self, rowid, **fields):
+    def __init__(self, rowid: int, **fields) -> None:
         super().__init__(fields)
         self.rowid = rowid
 
@@ -26,7 +26,7 @@ def _reader(bases, variant_index):
     )
 
 
-def test_selects_distinct_gem_ids_and_named_variants():
+def test_selects_distinct_gem_ids_and_named_variants() -> None:
     item_class = {"Id": "Active Skill Gem"}
     first = Record(1, Id="Metadata/Gem1", Name="Gem", ItemClass=item_class)
     second = Record(2, Id="Metadata/Gem2", Name="Gem", ItemClass=item_class)
@@ -60,7 +60,7 @@ def test_selects_distinct_gem_ids_and_named_variants():
         gem_names(rr)
 
 
-def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch):
+def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.MonkeyPatch) -> None:
     from PyPoE.game.schemas.fields import Field, TableSpec
     from PyPoE.wiki.poe2.items import ItemsParser
 
@@ -107,7 +107,7 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch):
     assert fields == {"augment_type_id": "SoulCoreStrength", "augment_type": "Strength"}
 
 
-def test_uncut_gem_rejects_unknown_class_with_clear_error():
+def test_uncut_gem_rejects_unknown_class_with_clear_error() -> None:
     from PyPoE.wiki.poe2.items import ItemsParser
 
     source = object.__new__(ItemsParser)
@@ -116,14 +116,14 @@ def test_uncut_gem_rejects_unknown_class_with_clear_error():
         source._type_uncutgem({}, item)
 
 
-def test_gem_item_condition_renders_compact_wikitext():
+def test_gem_item_condition_renders_compact_wikitext() -> None:
     fields = {"name": "Gem", "gem_format": 1, "gem_levels": "\nlevel; cost_amounts\n1; 0"}
     card = format_item_infobox(fields)
     assert card.startswith("{{Item\n|gem_format = 1\n|name = Gem\n")
     assert "1     ; 0" in card
 
 
-def test_item_layout_is_shared_across_base_items_uniques_and_gems():
+def test_item_layout_is_shared_across_base_items_uniques_and_gems() -> None:
     fields = {"name": "Example", "rarity_id": "normal", "class_id": "Bow", "required_level": 0}
     for extra in (
         {},
@@ -140,7 +140,7 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems():
             assert result.index("explicit2_text") < result.index("explicit10_text")
 
 
-def test_only_uncut_gems_can_have_no_skill_row():
+def test_only_uncut_gems_can_have_no_skill_row() -> None:
     from PyPoE.game.schemas.fields import Field, TableSpec
     from PyPoE.wiki.poe2.gems.source import gem_source
 
@@ -158,14 +158,15 @@ def test_only_uncut_gems_can_have_no_skill_row():
     source = gem_source(reader, item)
     assert source["variants"] == []
     tables = source["tables"]
-    assert isinstance(tables, dict) and list(tables) == [base.file_name]
+    assert isinstance(tables, dict)
+    assert list(tables) == [base.file_name]
 
     item[1] = {"Id": "Support Skill Gem"}
     with pytest.raises(ValueError, match="No SkillGems row"):
         gem_source(reader, item)
 
 
-def test_unbound_monster_has_a_readable_name_and_both_lookup_forms():
+def test_unbound_monster_has_a_readable_name_and_both_lookup_forms() -> None:
     from PyPoE.wiki.poe2.gems.infobox import gem_name
 
     base = Record(7, Id="Metadata/Gem", Name="Spectre: {0}", ItemClass={"Id": "Active Skill Gem"})
@@ -181,7 +182,7 @@ def test_unbound_monster_has_a_readable_name_and_both_lookup_forms():
     assert gem_name("Gem {0} Power") == "Gem {0} Power"
 
 
-def test_unrendered_bases_and_aliases_do_not_shadow_an_uncut_gem():
+def test_unrendered_bases_and_aliases_do_not_shadow_an_uncut_gem() -> None:
     bases = [
         Record(1, Id="Metadata/Cut", Name="Prism", ItemClass={"Id": "Active Skill Gem"}),
         Record(2, Id="Metadata/Uncut", Name="Prism", ItemClass={"Id": "UncutSkillGemStackable"}),

@@ -13,7 +13,7 @@ from PyPoE.export.catalog import comparisons
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
 from PyPoE.tui.controls import Confirm
-from PyPoE.tui.preview import _literal
+from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader
 from PyPoE.tui.runner import stop_progress
@@ -302,9 +302,11 @@ class WikiCopies(_LibraryChoices[Path]):
         )
         try:
             if path is not None and not available_copy(path):
-                raise ValueError(f"{path} is missing or is a link.")
+                msg = f"{path} is missing or is a link."
+                raise ValueError(msg)
             if _linked(self.root):
-                raise ValueError(f"Choose a copy directory that is not a link: {self.root}")
+                msg = f"Choose a copy directory that is not a link: {self.root}"
+                raise ValueError(msg)
             with self.status.activity(
                 "Checking imported pages" if path else "Downloading English pages", keys=self.keys
             ):
@@ -325,7 +327,7 @@ class WikiCopies(_LibraryChoices[Path]):
             )
             if result.returncode or saved is None:
                 raise ValueError(
-                    _literal(result.stderr) or "No pages saved. Check the source and try again."
+                    literal(result.stderr) or "No pages saved. Check the source and try again."
                 )
             if self.search.display:
                 self.search.value = ""

@@ -19,7 +19,7 @@ def candidate(article):
     }
 
 
-def test_falling_thunder_legacy_round_trip_and_selective_update():
+def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     original = FIXTURE.read_text(encoding="utf-8") + "\n\nManually maintained prose.\n"
     generated = candidate(original)
     unchanged = review_article(original, generated, FALLING_THUNDER)
@@ -41,7 +41,7 @@ def test_falling_thunder_legacy_round_trip_and_selective_update():
     assert "-Manually maintained prose." not in result.diff
 
 
-def test_inspect_article_report_has_differences_but_no_edit_proposal():
+def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
     from PyPoE.cli.commands.gem_review import _article_comparison
 
     original = FIXTURE.read_text(encoding="utf-8")
@@ -68,13 +68,13 @@ def test_inspect_article_report_has_differences_but_no_edit_proposal():
         (lambda s: s.replace("FallingThunderPlayer", "WrongSkill"), "skill variants"),
     ],
 )
-def test_ambiguous_or_mismatched_articles_are_not_edited(alter, error):
+def test_ambiguous_or_mismatched_articles_are_not_edited(alter, error: str) -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     with pytest.raises(ValueError, match=error):
         review_article(alter(original), candidate(original), FALLING_THUNDER)
 
 
-def test_target_fields_cannot_delete_editorial_data_or_swallow_unowned_fields():
+def test_target_fields_cannot_delete_editorial_data_or_swallow_unowned_fields() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original)
     with pytest.raises(ValueError, match="Not a selectable mechanical"):
@@ -86,7 +86,7 @@ def test_target_fields_cannot_delete_editorial_data_or_swallow_unowned_fields():
         review_article(original, generated, FALLING_THUNDER, ["stat_text"])
 
 
-def test_adds_only_selected_field_and_refuses_overwriting_comment():
+def test_adds_only_selected_field_and_refuses_overwriting_comment() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original) | {"static_example": "0", "stat_text": "Changed"}
     result = review_article(original, generated, FALLING_THUNDER, ["static_example"])
@@ -96,7 +96,7 @@ def test_adds_only_selected_field_and_refuses_overwriting_comment():
         review_article(commented, generated, FALLING_THUNDER, ["stat_text"])
 
 
-def test_legacy_proposal_cannot_write_into_a_compact_article():
+def test_legacy_proposal_cannot_write_into_a_compact_article() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     compact = original.replace("{{Item", "{{Item\n|gem_format = 1", 1)
     with pytest.raises(ValueError, match="regenerate with 'pypoe gem export'"):
@@ -114,14 +114,15 @@ def export_thunder():
     return format_item_infobox(compact_gem(fields))
 
 
-def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose():
+def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose() -> None:
     article = FIXTURE.read_text(encoding="utf-8").replace(
         "|skill_icon", "|custom = {{Hint|[[A|B]]}} <!-- keep -->\n|skill_icon"
     )
     prefix, suffix = "{{Other}}\n", "\n== History ==\n{{Todo|check sources}}\n"
     source = export_thunder()
     result = merge_gem(prefix + article + suffix, source)
-    assert result.startswith(prefix + "{{Item") and result.endswith(suffix)
+    assert result.startswith(prefix + "{{Item")
+    assert result.endswith(suffix)
     assert "|custom = {{Hint|[[A|B]]}} <!-- keep -->" in result
     assert "\n|gem_format = 1\n|gem_effect_id = ThunderVariant\n" in result
     assert "\n    |" not in result
@@ -129,16 +130,18 @@ def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose():
     assert fields["release_version"] == "0.1.0"
     assert fields["skill_icon"] == "Falling Thunder"
     assert fields["quality_type1_weight"] == "1"
-    assert fields["gem_format"] == "1" and fields["gem_level_count"] == "20"
+    assert fields["gem_format"] == "1"
+    assert fields["gem_level_count"] == "20"
     assert fields["gem_effect_id"] == "ThunderVariant"
-    assert "stat_text" not in fields and "skill_section1_text" in fields
+    assert "stat_text" not in fields
+    assert "skill_section1_text" in fields
     assert not any(key.startswith(("level", "static_")) for key in fields)
     assert projection_fields(fields)["gem_levels[20].cost_amounts"] == "0"
     assert merge_gem(result, source) == result
 
 
 @pytest.mark.parametrize("version", [1, 2, 3])
-def test_compact_update_removes_obsolete_effects_as_a_group(version):
+def test_compact_update_removes_obsolete_effects_as_a_group(version) -> None:
     old = (
         "{{Item|gem_format="
         + str(version)
@@ -148,8 +151,10 @@ def test_compact_update_removes_obsolete_effects_as_a_group(version):
     )
     result = candidate(merge_gem(old, export_thunder()))
     assert result["gem_format"] == "1"
-    assert "skill_section2_text" not in result and "additional_skill_ids" not in result
-    assert "metadata_id" not in result and result["base_item_id"] == FALLING_THUNDER
+    assert "skill_section2_text" not in result
+    assert "additional_skill_ids" not in result
+    assert "metadata_id" not in result
+    assert result["base_item_id"] == FALLING_THUNDER
 
 
 @pytest.mark.parametrize(
@@ -162,13 +167,13 @@ def test_compact_update_removes_obsolete_effects_as_a_group(version):
         ("gem_format=4", "Unsupported gem_format"),
     ],
 )
-def test_hold_unsafe_migrations(field, message):
+def test_hold_unsafe_migrations(field: str, message: str) -> None:
     article = FIXTURE.read_text(encoding="utf-8").replace("{{Item", "{{Item|" + field)
     with pytest.raises(ValueError, match=message):
         merge_gem(article, export_thunder())
 
 
-def test_migration_will_not_delete_an_entire_progression_on_missing_data():
+def test_migration_will_not_delete_an_entire_progression_on_missing_data() -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     fields = {k: v for k, v in candidate(original).items() if not k.startswith("level")}
     fields["gem_effect_id"] = "ThunderVariant"
@@ -176,7 +181,7 @@ def test_migration_will_not_delete_an_entire_progression_on_missing_data():
         merge_gem(original, format_item_infobox(compact_gem(fields)))
 
 
-def test_support_item_level_is_reviewable_and_updated():
+def test_support_item_level_is_reviewable_and_updated() -> None:
     assert editable_field("support_item_level", gem=True)
     assert not editable_field("support_item_level", gem=False)
     article = (
@@ -217,8 +222,8 @@ def test_support_item_level_is_reviewable_and_updated():
     ],
 )
 def test_update_client_gem_properties_without_guessing_unmapped_values(
-    name, cls, effect, field, old, new
-):
+    name: str, cls, effect, field: str, old: str, new: str
+) -> None:
     gem = (
         "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=" + cls + " Skill Gem"
         "|skill_id=" + effect + "|gem_effect_id=Fixture|name=" + name
@@ -239,7 +244,7 @@ def test_update_client_gem_properties_without_guessing_unmapped_values(
         "|gem_format=3|gem_level_count=1|gem_levels=level;field;value\n1;cost_amounts;0",
     ],
 )
-def test_migrate_wide_or_flat_gem_to_current_layout(layout):
+def test_migrate_wide_or_flat_gem_to_current_layout(layout) -> None:
     old = (
         "{{Item|metadata_id=" + FALLING_THUNDER + "|class_id=Active Skill Gem"
         "|skill_id=FallingThunderPlayer" + layout + "}}"

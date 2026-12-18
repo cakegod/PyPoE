@@ -95,7 +95,7 @@ class Record:
         issues = self.issues
         if self.kind == "item":
             try:
-                item_update({}, fields, self.cleared, game=adapter.game)
+                _ = item_update({}, fields, self.cleared, game=adapter.game)
             except ValueError as exc:
                 issues = [*issues, str(exc)]
         try:

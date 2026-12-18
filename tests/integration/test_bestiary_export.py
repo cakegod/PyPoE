@@ -1,9 +1,15 @@
 """Bestiary recipe joins through the PoE 1 CLI using synthetic DATC64 rows."""
 
+from pathlib import Path
+
 from PyPoE.wiki.poe1.lua import LuaFormatter
 
+from ._typing import ExporterCli, PoeTables
 
-def test_bestiary_export_counts_each_component_per_recipe(poe1_tables, exporter_cli, tmp_path):
+
+def test_bestiary_export_counts_each_component_per_recipe(
+    poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
     root, table = poe1_tables
     null = 0xFEFEFEFEFEFEFEFE
     table("BestiaryRecipeCategories", "QQ", ("Divide", "Split an item"), ("Forge", "Craft an item"))

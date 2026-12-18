@@ -3,9 +3,13 @@
 import argparse
 import sys
 from collections.abc import Callable
+from pathlib import Path
+from typing import Protocol
 
 from PyPoE.cli.arguments import (
+    CommandGroup,
     CommandParser,
+    ParserTarget,
     UsageError,
     add_file,
     add_flag,
@@ -15,8 +19,9 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from PyPoE.cli.resources import NAMES
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.generator import import_schema
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, DEFAULT_BUILDS
+from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, DEFAULT_BUILDS, PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.names import checked_local_name, matching_names
 
@@ -27,7 +32,31 @@ def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
     )
 
 
-def add_patch_option(parser) -> None:
+class DownloadArgs(Protocol):
+    cache: Path | None
+    check: bool
+    force: bool
+    game: int
+    latest: bool
+    patch: PatchVersion | None
+    table: list[str] | None
+
+
+class SearchArgs(Protocol):
+    data_dir: str | None
+    game: int
+    kind: str
+    language: Language | None
+    patch: PatchVersion | None
+    query: str
+
+
+class GenerateArgs(Protocol):
+    source: str | None
+    upstream: bool
+
+
+def add_patch_option(parser: ParserTarget) -> None:
     parser.add_argument(
         "--patch",
         type=parse_patch,
@@ -36,7 +65,7 @@ def add_patch_option(parser) -> None:
     )
 
 
-def _download(args: argparse.Namespace) -> int:
+def _download(args: DownloadArgs) -> int:
     from PyPoE.game.source import fetch
 
     game = fetch.FetchGame(args.game)
@@ -69,7 +98,7 @@ def _download(args: argparse.Namespace) -> int:
     return result
 
 
-def available_names(kind: str, args: argparse.Namespace) -> set[str]:
+def available_names(kind: str, args: SearchArgs) -> set[str]:
     from PyPoE.export.context import DataContext
     from PyPoE.game.schemas.errors import SpecificationError
     from PyPoE.game.source.manifest import poe2_build
@@ -89,7 +118,7 @@ def available_names(kind: str, args: argparse.Namespace) -> set[str]:
         return context_names(kind, DataContext(str(root), data.language, DEFAULT_BUILD))
 
 
-def name_search(kind: str, args: argparse.Namespace) -> Callable[[str], list[str]]:
+def name_search(kind: str, args: SearchArgs) -> Callable[[str], list[str]]:
     """Load once for either a single command or repeated searches in the guide."""
     if kind == "unique":
         from PyPoE.wiki.poe2.uniques import UniquesParser
@@ -103,12 +132,12 @@ def name_search(kind: str, args: argparse.Namespace) -> Callable[[str], list[str
     return lambda query: matching_names(names, query, label)
 
 
-def _search(args: argparse.Namespace) -> None:
+def _search(args: SearchArgs) -> None:
     search = name_search(args.kind, args)
     print("\n".join(search(args.query)))
 
 
-def add_build(commands: argparse._SubParsersAction) -> None:
+def add_build(commands: CommandGroup) -> None:
     commands.add_parser(
         "build",
         configure=_build,
@@ -157,7 +186,7 @@ def add_snapshot(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_find(actions: argparse._SubParsersAction, kind: str) -> argparse.ArgumentParser:
+def add_find(actions: CommandGroup, kind: str) -> argparse.ArgumentParser:
     example = {"table": "Item", "item": "bow", "gem": "ice", "unique": "hail"}[kind]
     source = {
         "table": "the bundled schema",
@@ -189,7 +218,7 @@ def add_find(actions: argparse._SubParsersAction, kind: str) -> argparse.Argumen
     return search
 
 
-def add_schema(commands: argparse._SubParsersAction) -> None:
+def add_schema(commands: CommandGroup) -> None:
     resource = commands.add_parser(
         "schema",
         help="Generate DAT schema modules from JSON",
@@ -206,7 +235,8 @@ def add_schema(commands: argparse._SubParsersAction) -> None:
     task.set_defaults(func=_generate)
 
 
-def _generate(args: argparse.Namespace) -> None:
+def _generate(args: GenerateArgs) -> None:
     if not args.upstream and not args.source:
-        raise UsageError("Give a local JSON file, an HTTP(S) URL, or --upstream.")
+        msg = "Give a local JSON file, an HTTP(S) URL, or --upstream."
+        raise UsageError(msg)
     import_schema.generate(args)

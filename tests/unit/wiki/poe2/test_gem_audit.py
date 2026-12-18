@@ -1,6 +1,9 @@
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import Mock
+
+import pytest
 
 from PyPoE.cli.commands import gem_audit
 from PyPoE.export.render import ExporterResult
@@ -17,7 +20,7 @@ def row(**fields: object) -> DatRecord:
     return cast("DatRecord", fields)
 
 
-def test_shared_lines_must_belong_to_distinct_named_source_blocks():
+def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
     fields = {
         "skill_section1_name": "Projectile",
         "skill_section1_text": "Deals 10 damage\nKnocks Back",
@@ -40,7 +43,7 @@ def test_shared_lines_must_belong_to_distinct_named_source_blocks():
     assert check(fields, {"hit": source["hit"]})[0]["lines"] == ["Deals 10 damage"]
 
 
-def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners():
+def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners() -> None:
     class Owner(dict):
         __hash__ = object.__hash__
 
@@ -76,7 +79,9 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
     assert check(text | {"trigger": "Duration 2"}) == []
 
 
-def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
+def test_release_and_audit_share_the_rendered_variant_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class Base(dict):
         rowid = 12
 
@@ -104,7 +109,8 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
 
     def render(source, options, bases):
         assert bases == [base]
-        assert options.item_scope == "gems" and not options.store_images
+        assert options.item_scope == "gems"
+        assert not options.store_images
         options.skill_diagnostics["test"] += 1
         result = ExporterResult()
         for key in ("A", "B"):
@@ -150,7 +156,7 @@ def test_release_and_audit_share_the_rendered_variant_identity(monkeypatch):
         assert article_fields(text)["gem_effect_id"] == data["variant"]
 
 
-def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference():
+def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference() -> None:
     fields = {
         "gem_min_level": "1",
         "gem_levels": "level; level_requirement; cost_amounts\n1; 0; 11\n2; 3; 29",
@@ -180,7 +186,7 @@ def test_audit_catches_level_floor_and_a_mismatch_not_a_format_difference():
     ]
 
 
-def test_audit_reports_sparse_source_without_fabricating_levels():
+def test_audit_reports_sparse_source_without_fabricating_levels() -> None:
     assert check_progression(
         {},
         primary={8: row(BaseMultiplier=0)},
@@ -196,7 +202,7 @@ def test_audit_reports_sparse_source_without_fabricating_levels():
     ]
 
 
-def test_audit_round_trips_aligned_rows_and_retains_zero():
+def test_audit_round_trips_aligned_rows_and_retains_zero() -> None:
     record = {
         "name": "Gem",
         "gem_levels": "\nlevel; cost_amounts\n1; 0\n2; ",
@@ -213,7 +219,7 @@ def test_audit_round_trips_aligned_rows_and_retains_zero():
     assert "gem_levels[1].cost_amounts" not in projection_fields(fields)
 
 
-def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions():
+def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions() -> None:
     owner = row(
         ImplicitStats=[row(Id="flag")], ConstantStats=[row(Id="bonus")], ConstantStatsValues=[-2]
     )
@@ -255,7 +261,7 @@ def test_audit_checks_mixed_static_level_and_standard_quality_in_both_directions
     }
 
 
-def test_audit_checks_support_multiplier_and_timing_units():
+def test_audit_checks_support_multiplier_and_timing_units() -> None:
     args = {
         "reservation_multiplier": "110",
         "gem_levels": "level\n1",
@@ -303,7 +309,7 @@ def test_audit_checks_support_multiplier_and_timing_units():
     }
 
 
-def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source():
+def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source() -> None:
     owner = row(
         ImplicitStats=[row(Id="never_freeze"), row(Id="never_freeze")],
         ConstantStats=[],
@@ -316,7 +322,9 @@ def test_implicit_flag_is_presence_only_even_if_repeated_in_the_source():
     ]
 
 
-def test_audit_can_pipe_json_and_still_signal_errors(monkeypatch, tmp_path, capsys):
+def test_audit_can_pipe_json_and_still_signal_errors(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     import json
     from collections import Counter
 
@@ -338,7 +346,7 @@ def test_audit_can_pipe_json_and_still_signal_errors(monkeypatch, tmp_path, caps
     assert not (tmp_path / "-").exists()
 
 
-def test_internal_status_uses_client_identity_and_primary_text_only():
+def test_internal_status_uses_client_identity_and_primary_text_only() -> None:
     def variant(effect="Normal", description="", support_text=""):
         active = row(Description=description) if description else None
         return row(
@@ -355,7 +363,7 @@ def test_internal_status_uses_client_identity_and_primary_text_only():
     assert checks.internal_reason(variant(description="Trigger a spell")) is None
 
 
-def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values():
+def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values() -> None:
     fields = {
         "gem_fixed_level": "14",
         "gem_levels": "level; level_requirement\n14; 58",
@@ -382,7 +390,7 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values():
     assert check()[0]["check"] == "wrong_fixed_level"
 
 
-def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats():
+def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats() -> None:
     from PyPoE.wiki.poe2.skill_stats import single_gem_level
 
     static = row(
@@ -396,7 +404,8 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
     xp, effect = row(Level=26), row(Reservation=60)
     owner = row(Id="FixedLevel8")
     level = single_gem_level(owner, {8: xp}, {8: effect}, {1: static})
-    assert level and (level.number, level.effect, level.stats) == (8, effect, static)
+    assert level
+    assert (level.number, level.effect, level.stats) == (8, effect, static)
     assert single_gem_level(owner, {8: xp}, {1: effect}, {1: static}) is None
     assert single_gem_level(row(Id="Normal"), {8: xp}, {8: effect}, {8: static}) is None
     static = row(FloatStats=[row(Id="scaling")])
@@ -404,10 +413,11 @@ def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_
     level = single_gem_level(
         row(Id="GemProgressionSingleLevel"), {1: xp}, {1: effect, 2: effect}, {1: static, 2: static}
     )
-    assert level and level.number == 1
+    assert level
+    assert level.number == 1
 
 
-def test_stat_only_gem_needs_text_and_cannot_lose_supplied_prose():
+def test_stat_only_gem_needs_text_and_cannot_lose_supplied_prose() -> None:
     fields = {"skill_section1_text": "Supported Skills have 10% chance to Freeze"}
     assert checks.check_description(fields, "") == []
     assert checks.check_description({"skill_section1_name": "Support"}, "") == [

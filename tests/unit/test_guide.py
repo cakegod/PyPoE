@@ -15,7 +15,7 @@ from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
 
 
 @pytest.fixture
-def start(tmp_path, monkeypatch, capsys):
+def start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("APPDATA", str(tmp_path))
@@ -29,7 +29,7 @@ def start(tmp_path, monkeypatch, capsys):
     return run
 
 
-def test_defaults_make_an_offline_draft_without_overwriting(start):
+def test_defaults_make_an_offline_draft_without_overwriting(start) -> None:
     draft = Path("Widowhail.wiki")
     draft.write_text("custom edits")
     result = start("\n\n\n")
@@ -42,7 +42,7 @@ def test_defaults_make_an_offline_draft_without_overwriting(start):
 
 
 @pytest.fixture
-def unique_catalogue(tmp_path, monkeypatch):
+def unique_catalogue(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     from PyPoE.wiki.poe2 import uniques
 
     def install(*names, aliases=None):
@@ -55,17 +55,20 @@ def unique_catalogue(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("query", ["Old Relic", "old re", "relic"])
-def test_guide_resolves_old_names_to_one_current_draft(start, unique_catalogue, query):
+def test_guide_resolves_old_names_to_one_current_draft(start, unique_catalogue, query) -> None:
     unique_catalogue("New Relic", aliases={"Old Relic": "New Relic"})
     result = start(f"1\n{query}\n\n")
     assert "Selected New Relic" in result.err
-    assert "Pick a number" not in result.err and "Search again" not in result.err
+    assert "Pick a number" not in result.err
+    assert "Search again" not in result.err
     assert "New Relic" in result.err.partition("Print this draft again with ")[2]
     assert [path.name for path in Path.cwd().glob("*.wiki")] == ["New Relic.wiki"]
     assert "|name = New Relic" in Path("New Relic.wiki").read_text(encoding="utf-8")
 
 
-def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(start, unique_catalogue):
+def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(
+    start, unique_catalogue
+) -> None:
     unique_catalogue(
         "First",
         "Second",
@@ -77,7 +80,7 @@ def test_guide_lists_each_renamed_match_once_before_a_numbered_choice(start, uni
     assert not list(Path.cwd().glob("*.wiki"))
 
 
-def test_select_number_fix_typo_and_choose_another_file(start, unique_catalogue):
+def test_select_number_fix_typo_and_choose_another_file(start, unique_catalogue) -> None:
     # The second match is part of this scripted dialogue, not the live catalogue's order.
     unique_catalogue("Against the Darkness", "Belly of the Beast", "Widowhail")
     existing = Path("notes.txt")
@@ -90,13 +93,14 @@ def test_select_number_fix_typo_and_choose_another_file(start, unique_catalogue)
 
 
 @pytest.mark.parametrize("answers", ["", "q\n", "1\nq\n", "1\nWidowhail\n", "1\nWidowhail\nq\n"])
-def test_quit_or_end_of_input_cancels_the_draft(start, answers):
+def test_quit_or_end_of_input_cancels_the_draft(start, answers) -> None:
     result = start(answers)
-    assert not result.out and "Cancelled" in result.err
+    assert not result.out
+    assert "Cancelled" in result.err
     assert not list(Path.cwd().glob("*.wiki"))
 
 
-def test_decline_download_and_print_offline_instead(start, monkeypatch):
+def test_decline_download_and_print_offline_instead(start, monkeypatch: pytest.MonkeyPatch) -> None:
     def missing(**kwargs):
         raise FileNotFoundError
 
@@ -104,22 +108,26 @@ def test_decline_download_and_print_offline_instead(start, monkeypatch):
     result = start("3\n\n1\nWidowhail\n-\n")
     assert DEFAULT_BUILD.value in result.err
     assert "Download skipped" in result.err
-    assert result.out.startswith("{{Item\n") and "Widowhail" in result.out
+    assert result.out.startswith("{{Item\n")
+    assert "Widowhail" in result.out
     assert not Path(".cache").exists()
 
 
 @pytest.mark.parametrize("ambiguous", [False, True])
-def test_partial_name_prompts_only_when_another_item_matches(start, unique_catalogue, ambiguous):
+def test_partial_name_prompts_only_when_another_item_matches(
+    start, unique_catalogue, ambiguous
+) -> None:
     unique_catalogue("Widowhail", "Spinehail" if ambiguous else "Andvarius")
     result = start("1\nhail\n" + ("Widowhail\n" if ambiguous else "") + "-\n")
     assert ("Pick a number" in result.err) is ambiguous
-    assert "|name = Widowhail" in result.out and "Spinehail" not in result.out
+    assert "|name = Widowhail" in result.out
+    assert "Spinehail" not in result.out
     assert not list(Path.cwd().glob("*.wiki"))
 
 
 def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
-    start, monkeypatch, tmp_path
-):
+    start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setattr(data, "available_names", lambda *_: {"Bleed I", "Bleeding Concoction"})
     options = ("--data-dir", str(tmp_path), "--patch", DEFAULT_BUILD.value)
     result = start("3\nBleedI\nq\n", *options)
@@ -128,7 +136,9 @@ def test_guide_asks_before_selecting_a_literal_substring_over_a_full_gem_name(
     assert "Selected Bleed I\n" in start("3\nBleedI\n1\nq\n", *options).err
 
 
-def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):
+def test_explicit_download_pins_search_and_gem_export(
+    start, monkeypatch: pytest.MonkeyPatch
+) -> None:
     calls = []
 
     def missing(**kwargs):
@@ -139,7 +149,8 @@ def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):
         return 0
 
     def search(kind, args):
-        assert kind == "gems" and args.patch == DEFAULT_BUILD
+        assert kind == "gems"
+        assert args.patch == DEFAULT_BUILD
         return {"Ice Nova"}
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
@@ -159,7 +170,9 @@ def test_explicit_download_pins_search_and_gem_export(start, monkeypatch):
     assert export[-4:] == ["-o", str(Path.cwd() / "Ice Nova.wiki"), "--", "Ice Nova"]
 
 
-def test_an_interrupted_download_offers_to_resume_before_search(start, monkeypatch):
+def test_an_interrupted_download_offers_to_resume_before_search(
+    start, monkeypatch: pytest.MonkeyPatch
+) -> None:
     cache = DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value / "Bundles2"
     cache.mkdir(parents=True)
     (cache / "_.index.bin").write_bytes(b"index only")
@@ -175,11 +188,14 @@ def test_an_interrupted_download_offers_to_resume_before_search(start, monkeypat
     assert "Resume downloading" in start("2\nn\nq\n").err
     assert not calls
     start("2\ny\n\n-\n")
-    assert calls[0].patch == DEFAULT_BUILD and calls[0].mode == fetch.FetchMode.REUSE
+    assert calls[0].patch == DEFAULT_BUILD
+    assert calls[0].mode == fetch.FetchMode.REUSE
     assert calls[1][:2] == ["item", "export"]
 
 
-def test_checkout_relative_partial_cache_offers_resume(start, tmp_path, monkeypatch):
+def test_checkout_relative_partial_cache_offers_resume(
+    start, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.game.source import discovery
 
     checkout = tmp_path / "checkout"
@@ -199,11 +215,14 @@ def test_checkout_relative_partial_cache_offers_resume(start, tmp_path, monkeypa
     monkeypatch.setattr(data, "available_names", lambda *args: {"Crude Bow"})
     result = start("2\nn\nq\n")
     assert "Resume downloading" in result.err
-    assert str(cache) in result.err and not calls
+    assert str(cache) in result.err
+    assert not calls
 
 
 @pytest.mark.parametrize("interactive", [False, True])
-def test_bare_command_only_prompts_in_a_terminal(interactive, monkeypatch, capsys):
+def test_bare_command_only_prompts_in_a_terminal(
+    interactive, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(sys, "argv", ["pypoe"])
     monkeypatch.setattr(sys, "stdin", io.StringIO("q\n"))
     for stream in (sys.stdin, sys.stdout, sys.stderr):
@@ -214,50 +233,61 @@ def test_bare_command_only_prompts_in_a_terminal(interactive, monkeypatch, capsy
     assert ("Usage: pypoe" in result.out) is not interactive
 
 
-def test_offline_guide_never_offers_or_starts_download(start, monkeypatch):
+def test_offline_guide_never_offers_or_starts_download(
+    start, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def missing(**kwargs):
         raise FileNotFoundError
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
     monkeypatch.setattr(fetch, "fetch", lambda *_, **kw: pytest.fail("unexpected download"))
     result = start("3\nq\n", "--offline")
-    assert "disabled by --offline" in result.err and "[y/N]" not in result.err
+    assert "disabled by --offline" in result.err
+    assert "[y/N]" not in result.err
 
 
 def test_guide_does_not_invent_a_gem_build_for_unversioned_files(
-    exporter_cli, tmp_path, monkeypatch
-):
+    exporter_cli: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(sys, "stdin", io.StringIO("3\n"))
     guided = exporter_cli("start", "--data-dir", tmp_path)
     direct = exporter_cli("gem", "export", "--data-dir", tmp_path, "Ice Nova")
     for result in (direct, guided):
-        assert result.returncode == 1 and not result.stdout
-        assert "Unknown PoE 2 build" in result.stderr and "--patch BUILD" in result.stderr
+        assert result.returncode == 1
+        assert not result.stdout
+        assert "Unknown PoE 2 build" in result.stderr
+        assert "--patch BUILD" in result.stderr
         assert "Download game data now" not in result.stderr
 
 
-def test_start_with_query_and_back_out_of_destination_without_losing_guide(start, unique_catalogue):
+def test_start_with_query_and_back_out_of_destination_without_losing_guide(
+    start, unique_catalogue
+) -> None:
     unique_catalogue("Bow", "Ring")
     direct = start("-\n", "unique", "bow")
     assert "|name = Bow" in direct.out
-    assert "Choose 1" not in direct.err and "Name or part" not in direct.err
+    assert "Choose 1" not in direct.err
+    assert "Name or part" not in direct.err
     changed = start("back\nRing\n-\n", "unique", "bow")
-    assert "|name = Ring" in changed.out and "|name = Bow" not in changed.out
+    assert "|name = Ring" in changed.out
+    assert "|name = Bow" not in changed.out
     assert not list(Path.cwd().glob("*.wiki"))
 
 
-def test_guide_retries_a_bad_number_and_goes_back_a_page(start, unique_catalogue):
+def test_guide_retries_a_bad_number_and_goes_back_a_page(start, unique_catalogue) -> None:
     unique_catalogue(*(f"Bow {index}" for index in range(1, 11)))
     result = start("\n4\nback\n2\n-\n", "unique", "bow")
-    assert "Matches 9-10 of 10" in result.err and "Choose 1 to 2" in result.err
+    assert "Matches 9-10 of 10" in result.err
+    assert "Choose 1 to 2" in result.err
     assert "|name = Bow 2" in result.out
 
 
-def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(start):
+def test_back_from_lookup_changes_resource_and_folder_uses_fresh_name(start) -> None:
     folder = Path("my drafts")
     folder.mkdir()
     original = folder / "Widowhail.wiki"
     original.write_text("manual edits")
     result = start("1\nback\n1\n\n'my drafts'\n")
     assert original.read_text() == "manual edits"
-    assert (folder / "Widowhail (2).wiki").is_file() and not result.out
+    assert (folder / "Widowhail (2).wiki").is_file()
+    assert not result.out

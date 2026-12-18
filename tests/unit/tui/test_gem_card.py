@@ -79,8 +79,10 @@ def test_hover_card_order_and_escaping(card):
     html = card.document(
         fields, icon="icon", cover="art", frame="header", fonts="", separator="wiki-divider"
     )
-    assert 'class="cover" src="art"' in html and "fallback" not in html.split("</style>")[1]
-    assert "<u>Fire damage</u>" in html and "<script>" not in html
+    assert 'class="cover" src="art"' in html
+    assert "fallback" not in html.split("</style>")[1]
+    assert "<u>Fire damage</u>" in html
+    assert "<script>" not in html
     assert (
         html.index("<span>Projectile")
         < html.index("Additional Effects")
@@ -102,7 +104,9 @@ def test_sixel_palette_retains_near_black_gradient_and_cell_alignment(card):
     data = io.BytesIO()
     gradient.save(data, format="PNG")
     image = card.sixel_image(data.getvalue(), 660, 18)
-    assert image.mode == "P" and image.width == 660 and image.height % 18 == 0
+    assert image.mode == "P"
+    assert image.width == 660
+    assert image.height % 18 == 0
     assert len(image.convert("RGB").getcolors()) >= 7
 
 

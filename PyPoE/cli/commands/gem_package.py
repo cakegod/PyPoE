@@ -5,6 +5,7 @@ import json
 from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Protocol
 
 from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import (
@@ -20,19 +21,36 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
 from PyPoE.cli.destinations import Destination
 from PyPoE.export.context import DataContext
-from PyPoE.export.jobs import BuilderCommand
+from PyPoE.export.catalog import BuilderCommand
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.game.source.fetch import FetchGame
+from PyPoE.game.formats.identity import Language
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, review
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.parser_base import decode_dds
+from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.gems.projection import build_gem_drafts
 from PyPoE.wiki.poe2.gems.source import gem_variants
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+
+
+class GemPackageArgs(Protocol):
+    """Typed values produced by argparse for gem package exports."""
+
+    all: bool
+    allow_download: bool
+    data_dir: str | None
+    debug: bool
+    effect: str | None
+    gem: str
+    language: Language | None
+    output: Path | None
+    output_dir: Path | None
+    patch: PatchVersion | None
 
 
 def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
@@ -81,7 +99,7 @@ def _export_all(context: DataContext, output: Path, digest: str, debug: bool) ->
     return 0
 
 
-def export_gem_package(args: argparse.Namespace) -> int:
+def export_gem_package(args: GemPackageArgs) -> int:
     target = file_or_stdout(args.output)
     output = args.output_dir
     package_destination = Destination(
@@ -91,21 +109,25 @@ def export_gem_package(args: argparse.Namespace) -> int:
     destination = Destination(target)
     if target and getattr(args, "all", False):
         destination.before_work()
-    root, args.patch = gem_source(args)
+    root, patch = gem_source(args)
+    args.patch = patch
     language = read_language(args)
     version = query = None
     if not (output or args.data_dir or args.debug):
         query = gem_cache.query_key(args.gem, args.effect)
-        version = gem_cache.fingerprint(root, args.patch.value, language)
+        version = gem_cache.fingerprint(root, patch.value, language)
         if cached := gem_cache.read(root, version, query):
             destination.check()
             write_output(cached, target, overwrite=False)
             return 0
     from PyPoE.wiki.poe2.items import ItemsParser
 
-    digest = pinned_index_sha256(root, args.patch)
-    context = DataContext(str(root), language, args.patch)
+    digest = pinned_index_sha256(root, patch)
+    context = DataContext(str(root), language, patch)
     if getattr(args, "all", False):
+        if output is None:
+            msg = "Choose --output-dir DIR for --all."
+            raise ValueError(msg)
         return _export_all(context, output, digest, args.debug)
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -152,15 +174,19 @@ def export_gem_package(args: argparse.Namespace) -> int:
         variants = gem_variants(source.rr, base)
         index = fs.index
         if index is None:
-            raise ValueError("Gem packages need the pinned build's Bundles2 index")
-        manifest = []
-        written = {}
-        filenames = set()
+            msg = "Gem packages need the pinned build's Bundles2 index"
+            raise ValueError(msg)
+        manifest: list[dict[str, object]] = []
+        written: dict[str, str] = {}
+        filenames: set[str] = set()
 
-        def save_image(asset, upload_name, role, owner=None):
+        def save_image(
+            asset: str, upload_name: str, role: str, owner: str | None = None
+        ) -> dict[str, str | None]:
             key = upload_name.casefold()
             if key in written and written[key] != asset:
-                raise ValueError(f"Multiple textures map to {upload_name!r}")
+                msg = f"Multiple textures map to {upload_name!r}"
+                raise ValueError(msg)
             if key not in written:
                 decode_dds(fs.dds(asset)).save(image_dir / upload_name, format="PNG")
                 written[key] = asset
@@ -189,7 +215,8 @@ def export_gem_package(args: argparse.Namespace) -> int:
                 stem = asset_stem(f"{stem} ({skill_id})")
             filename = stem + ".wiki"
             if filename.casefold() in filenames:
-                raise ValueError(f"Multiple gem variants map to {filename!r}")
+                msg = f"Multiple gem variants map to {filename!r}"
+                raise ValueError(msg)
             filenames.add(filename.casefold())
             images = []
 

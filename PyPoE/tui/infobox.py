@@ -67,7 +67,8 @@ def _gem_properties(
     last = next(reversed(levels), first)
     if level is not None:
         if str(level) not in levels or level < int(first):
-            raise ValueError(f"Level {level} outside visible gem progression")
+            msg = f"Level {level} outside visible gem progression"
+            raise ValueError(msg)
         first = last = str(level)
     if levels and (not support or len(levels) >= 20):
         yield "Level", _span(first, last)
@@ -206,7 +207,8 @@ def _item_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
 
 def _card(kind: str, fields: dict[str, str]) -> Content:
     if not (name := fields.get("name", "")):
-        raise ValueError("Item template has no name. See View wikitext.")
+        msg = "Item template has no name. See View wikitext."
+        raise ValueError(msg)
     color = RESOURCE_COLORS[kind]
     lines = Content.assemble((_text(name), f"bold {color}"))
 
@@ -263,7 +265,8 @@ def render_infobox(kind: str, draft: str, *, selected_name: str = "") -> Content
         if t.name.matches(("Item", "Template:Item"))
     ]
     if not cards:
-        raise ValueError("No complete Item template. See View wikitext.")
+        msg = "No complete Item template. See View wikitext."
+        raise ValueError(msg)
     if len(cards) == 1 and selected_name and str(cards[0]).partition("\n")[0] == selected_name:
         card = cards[0]
         body = str(card)[len(selected_name) :].lstrip("\n")

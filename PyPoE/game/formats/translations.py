@@ -20,6 +20,7 @@ from functools import cached_property
 from string import ascii_letters
 from types import ModuleType
 from typing import ClassVar, NamedTuple, NewType
+from typing_extensions import override
 
 from PyPoE import DATA_DIR
 from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ParserWarning
@@ -617,7 +618,23 @@ noop_quantifier = TranslationQuantifier(id="tq_noop")
 
 
 class TQNumberFormat(TranslationQuantifier):
-    def __init__(self, id, multiplier=1, divisor=1, addend=0, exponent=1, dp=None, fixed=False):
+    multiplier: float
+    divisor: float
+    addend: float
+    exponent: float
+    dp: int | None
+    fixed: bool
+
+    def __init__(
+        self,
+        id: str,
+        multiplier: float = 1,
+        divisor: float = 1,
+        addend: float = 0,
+        exponent: float = 1,
+        dp: int | None = None,
+        fixed: bool = False,
+    ) -> None:
         self.multiplier = multiplier
         self.divisor = divisor
         self.addend = addend
@@ -630,14 +647,16 @@ class TQNumberFormat(TranslationQuantifier):
             handler=self.handle,
         )
 
-    def handle(self, v):
+    def handle(self, v: StatInput) -> QuantifiedScalar:
+        if not isinstance(v, (int, float)):
+            raise TypeError("Numeric quantifier requires a scalar input")
         return v**self.exponent * self.multiplier / self.divisor + self.addend
 
-    def _format_number(self, v):
+    def _format_number(self, v: QuantifiedScalar) -> str:
         if self.dp is None:
-            return str(v) if isinstance(v, int) else f"{v:g}"
+            return str(v) if isinstance(v, int) else f"{v:g}" if isinstance(v, float) else str(v)
         if self.dp == 0:
-            return str(int(v))
+            return str(int(v)) if isinstance(v, (int, float)) else str(v)
         formatted = "{0:.{dp}f}".format(v, dp=self.dp)
         if self.fixed:
             return formatted
@@ -655,10 +674,10 @@ class TQRelationalData(TranslationQuantifier):
         predicate: tuple[str, object] | None = None,
         placeholder: str | None = None,
         convert_type: str | None = None,
-        format_value: Callable | None = None,
+        format_value: Callable[[object], str] | None = None,
         index_start: int = 0,
         arg_size: int = 1,
-    ):
+    ) -> None:
         self._reader = relational_reader
         self._table_name = table
         self.index_column = index_column
@@ -682,6 +701,7 @@ class TQRelationalData(TranslationQuantifier):
             table.ensure_index(self.index_column)
         return table
 
+    @override
     def range_format(
         self,
         value: tuple[QuantifiedScalar, QuantifiedScalar],
@@ -694,7 +714,7 @@ class TQRelationalData(TranslationQuantifier):
             return self.placeholder
         return f"({lower}-{upper})"
 
-    def handle(self, v):
+    def handle(self, v: int) -> str:
         if self.convert_type == "short" and v < 0:
             v += 0x10000
         key = v - self.index_start

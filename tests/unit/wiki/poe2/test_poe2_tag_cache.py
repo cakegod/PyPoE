@@ -4,11 +4,11 @@ from PyPoE.wiki.poe2 import parser
 
 
 class _Table:
-    def __init__(self):
+    def __init__(self) -> None:
         self.index = {}
         self.built = []
 
-    def ensure_index(self, column):
+    def ensure_index(self, column: str) -> None:
         if column not in self.index:
             self.built.append(column)
             self.index[column] = {}
@@ -18,7 +18,7 @@ class _Reader(dict):
     pass
 
 
-def test_tag_handler_reuses_reader_indexes():
+def test_tag_handler_reuses_reader_indexes() -> None:
     reader = _Reader()
     base_items = _Table()
     words = _Table()
@@ -33,7 +33,7 @@ def test_tag_handler_reuses_reader_indexes():
     assert words.built == ["Text"]
 
 
-def test_tag_handler_keeps_existing_indexes():
+def test_tag_handler_keeps_existing_indexes() -> None:
     reader = _Reader()
     base_items = _Table()
     words = _Table()

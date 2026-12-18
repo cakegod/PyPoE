@@ -10,7 +10,9 @@ import pytest
 
 from PyPoE.game.formats import translation_quantifiers, translations
 from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.identity import TranslationId
 from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.storage.filesystem import FileSystem
 
 cur_dir = os.path.split(os.path.realpath(__file__))[0]
 data_dir = os.path.join(cur_dir, "fixtures")
@@ -19,35 +21,35 @@ dextended_path = os.path.join(data_dir, "Metadata", "StatDescriptions", "descrip
 
 
 @pytest.fixture(scope="module")
-def dbase():
+def dbase() -> translations.TranslationFile:
     tf = translations.TranslationFile()
     tf.read(dbase_path)
     return tf
 
 
 @pytest.fixture(scope="module")
-def dextended():
+def dextended() -> translations.TranslationFile:
     tf = translations.TranslationFile(base_dir=data_dir)
     tf.read(dextended_path)
     return tf
 
 
 @pytest.fixture(scope="module")
-def tcache():
+def tcache() -> translations.TranslationFileCache:
     return translations.TranslationFileCache(
         path_or_file_system=data_dir,
     )
 
 
 @pytest.fixture(scope="module")
-def ggpk_tc(file_system):
+def ggpk_tc(file_system: FileSystem) -> translations.TranslationFileCache:
     return translations.TranslationFileCache(
         path_or_file_system=file_system,
     )
 
 
 @pytest.fixture(scope="module")
-def tf_data(rr):
+def tf_data(rr: RelationalReader) -> translations.TranslationFile:
     translation_quantifiers.install_data_dependant_quantifiers(rr)
     tf = translations.TranslationFile()
     tf.read(dbase_path)
@@ -55,14 +57,15 @@ def tf_data(rr):
 
 
 @pytest.fixture(scope="module")
-def ts(dbase):
-    t = dbase.translations_hash[translations.TranslationId("test_multiple_values")][0]
+def ts(dbase: translations.TranslationFile) -> translations.TranslationString:
+    t = dbase.translations_hash[TranslationId("test_multiple_values")][0]
     tl = t.get_language("English")
+    assert tl is not None
     # This only has one entry
     return tl.strings[0]
 
 
-def get_test(size, unid, nresults, values):
+def get_test(size: int, unid: int, nresults: int, values: list[int]) -> tuple[list[str], list[str]]:
     tags = ["tag_size%s_uq%s_no%s" % (size, unid, i) for i in range(1, size + 1)]
     results = [
         "tag_size%s_uq%s_v%s:%s" % (size, unid, i, " %s" * size) for i in range(1, nresults + 1)
@@ -77,10 +80,15 @@ def get_test(size, unid, nresults, values):
 # Move it up here so install_data_dependant_quantifiers doesn't mess this test
 # up
 class TestTranslationFileCache:
-    def test_init(self, tcache):
-        pass
+    def test_init(self, tcache: translations.TranslationFileCache) -> None:
+        assert tcache is not None
 
-    def test_get_file(self, tcache, dbase, dextended):
+    def test_get_file(
+        self,
+        tcache: translations.TranslationFileCache,
+        dbase: translations.TranslationFile,
+        dextended: translations.TranslationFile,
+    ) -> None:
         assert tcache.get_file("Metadata/StatDescriptions/descriptions_base.txt") == dbase, (
             "Files should be identical"
         )
@@ -88,11 +96,16 @@ class TestTranslationFileCache:
             tcache.get_file("Metadata/StatDescriptions/descriptions_extended.txt") == dextended
         ), "Files should be identical"
 
-    def test_getitem(self, tcache, dbase, dextended):
+    def test_getitem(
+        self,
+        tcache: translations.TranslationFileCache,
+        dbase: translations.TranslationFile,
+        dextended: translations.TranslationFile,
+    ) -> None:
         assert tcache["descriptions_base.txt"] == dbase, "Files should be identical"
         assert tcache["descriptions_extended.txt"] == dextended, "Files should be identical"
 
-    def test_is_cache_working(self, tcache):
+    def test_is_cache_working(self, tcache: translations.TranslationFileCache) -> None:
         a = tcache["descriptions_extended.txt"]
         # Should have cached the included file
         tcache.open_files["Metadata/StatDescriptions/descriptions_base.txt"]
@@ -387,30 +400,36 @@ class TestTranslationResults:
     # Actual tests
     #
 
-    def test_read(self, dbase):
+    def test_read(self, dbase: translations.TranslationFile) -> None:
         pass
 
-    def test_read_with_include(self, dextended):
+    def test_read_with_include(self, dextended: translations.TranslationFile) -> None:
         pass
 
     @pytest.mark.parametrize(("tags", "values", "result"), test_data)
-    def test_get_translation_simple(self, dbase, tags, values, result):
+    def test_get_translation_simple(
+        self, dbase: translations.TranslationFile, tags, values, result
+    ) -> None:
         assert dbase.get_translation(tags, list(values)).lines[0] == result
 
     @pytest.mark.parametrize(
         ("tags", "values", "result", "message", "kwargs", "rkwargs"), functionality_tests
     )
-    def test_functionality(self, dbase, tags, values, result, message, kwargs, rkwargs):
+    def test_functionality(
+        self, dbase: translations.TranslationFile, tags, values, result, message, kwargs, rkwargs
+    ) -> None:
         self.functionality(dbase, tags, values, result, message, kwargs, rkwargs)
 
-    def test_live_functionality(self, ggpk_tc):
+    def test_live_functionality(self, ggpk_tc: translations.TranslationFileCache) -> None:
         del ggpk_tc
         pytest.skip(
             "no live translation fixture: live_functionality_tests is empty; "
             "add a real table under tests/unit/game/formats/fixtures"
         )
 
-    def test_quantifier_mod_value_to_item_class(self, tf_data, rr):
+    def test_quantifier_mod_value_to_item_class(
+        self, tf_data: translations.TranslationFile, rr
+    ) -> None:
         rr["ItemClasses.dat"].build_index("Id")
         row = rr["ItemClasses.dat"].index["Id"]["Bow"]
         index = row.rowid
@@ -426,7 +445,7 @@ class TestTranslationResults:
             "Item class: %s" % row["Name"],
         ]
 
-    def test_quantifier_tempest_mod_text(self, tf_data, rr):
+    def test_quantifier_tempest_mod_text(self, tf_data: translations.TranslationFile, rr) -> None:
         rr["Mods.dat"].build_index("Id")
         row = rr["Mods.dat"].index["Id"]["MapEclipseItemsDropCorrupted"]
         tags = [
@@ -441,7 +460,7 @@ class TestTranslationResults:
 
         assert tf_data.get_translation(tags, values).lines == result, "normal failed"
 
-    def test_reminderstring(self, tf_data, rr):
+    def test_reminderstring(self, tf_data: translations.TranslationFile, rr) -> None:
         table = rr["ClientStrings.dat"]
         table.build_index("Id")
         try:
@@ -476,10 +495,12 @@ class TestTranslationLanguage:
 
 
 class TestTranslationString:
-    def test_original_string(self, ts):
+    def test_original_string(self, ts: translations.TranslationString) -> None:
         assert ts.string == "Multiple: {0} {1} {0} {1}"
 
-    def test_formats_range_and_custom_placeholders(self, ts):
+    def test_formats_range_and_custom_placeholders(
+        self, ts: translations.TranslationString
+    ) -> None:
         formatted = ts.format_string([(1, 3), 5], [True, False])
         assert formatted.string == "Multiple: (1-3) 5 (1-3) 5"
         assert formatted.formatted_values == [("1", "3"), ("5", "5")]
@@ -490,7 +511,9 @@ class TestTranslationString:
 
 
 @pytest.mark.parametrize(("game", "other"), [(1, 2), (2, 1)])
-def test_custom_translation_override_only_replaces_the_selected_game(dbase, game, other):
+def test_custom_translation_override_only_replaces_the_selected_game(
+    dbase: translations.TranslationFile, game, other
+) -> None:
     unchanged = translations.get_custom_translation_file(sequel=other)
     try:
         translations.set_custom_translation_file(dbase_path, sequel=game)
@@ -536,8 +559,8 @@ def test_tag2_value1():
     ],
 )
 def test_localized_cache_keeps_english_fallback_through_includes(
-    tmp_path, language, damage, parsed
-):
+    tmp_path: Path, language, damage, parsed
+) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     (source / "specific.csd").write_text(
@@ -558,13 +581,15 @@ def test_localized_cache_keeps_english_fallback_through_includes(
         damage,
         "Life 5",
     ]
-    block = tf.translations_hash[translations.TranslationId("damage")][0]
+    block = tf.translations_hash[TranslationId("damage")][0]
     assert [entry.language for entry in block.languages] == parsed
 
 
 @pytest.mark.parametrize("language", [None, "English", "German", "French"])
 @pytest.mark.parametrize("share_includes", [False, True])
-def test_localized_override_keeps_the_same_stat_order(tmp_path, language, share_includes):
+def test_localized_override_keeps_the_same_stat_order(
+    tmp_path: Path, language, share_includes: bool
+) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     damage = 'description\n 1 damage\n 1\n # "Damage {0}"\nlang "French"\n 1\n # "Dégâts {0}"\n'
@@ -585,14 +610,16 @@ def test_localized_override_keeps_the_same_stat_order(tmp_path, language, share_
     assert result.tf_indices == [2, 1]
 
 
-def test_translation_error_identifies_stat_and_does_not_print_client_text(capsys):
+def test_translation_error_identifies_stat_and_does_not_print_client_text(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     source = "description\r\n\t1 strength\r\n\t1\r\n\t\tbroken\r\n"
     with pytest.raises(translations.ParserError, match="strength"):
         translations.TranslationFile().read(source.encode("utf-16"))
     assert capsys.readouterr().out == ""
 
 
-def test_missing_companion_is_zero_in_the_text_and_result():
+def test_missing_companion_is_zero_in_the_text_and_result() -> None:
     tf = translations.TranslationFile()
     tf.read('description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'.encode("utf-16"))
     with pytest.warns(translations.PartialTagMatchWarning, match="low, high"):
@@ -608,10 +635,11 @@ def test_missing_companion_is_zero_in_the_text_and_result():
             tf.get_translation(["high"], [7])
         with translations.collect_partial_inputs() as second:
             tf.get_translation(["high"], {"high": 7, "low": 0})
-    assert first == {"low"} and second == set()
+    assert first == {"low"}
+    assert second == set()
 
 
-def test_virtual_stat_alias_preserves_the_original_values():
+def test_virtual_stat_alias_preserves_the_original_values() -> None:
     key = "corrosive_shroud_maximum_stored_poison_damage"
     alias = "virtual_plague_bearer_maximum_stored_poison_damage"
     tf = translations.TranslationFile()
@@ -624,7 +652,7 @@ def test_virtual_stat_alias_preserves_the_original_values():
     assert values == {key: 10}
 
 
-def test_merge_offsets_each_description_once_and_keeps_cached_order():
+def test_merge_offsets_each_description_once_and_keeps_cached_order() -> None:
     source = translations.TranslationFile()
     source.read(
         (
@@ -643,7 +671,9 @@ def test_merge_offsets_each_description_once_and_keeps_cached_order():
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
-def test_merged_stat_order_accounts_for_removed_entries(tmp_path, share_includes):
+def test_merged_stat_order_accounts_for_removed_entries(
+    tmp_path: Path, share_includes: bool
+) -> None:
     root = tmp_path / "Data" / "StatDescriptions"
     root.mkdir(parents=True)
     (root / "base.csd").write_text(
@@ -663,11 +693,12 @@ def test_merged_stat_order_accounts_for_removed_entries(tmp_path, share_includes
     result = child.get_translation(["life", "mana"], [5, 6])
     assert result.tf_indices == [1, 2]
     assert child.get_translation(["companion"], [1]).lines == []
-    assert child.suppresses("old") and not child.suppresses("companion")
+    assert child.suppresses("old")
+    assert not child.suppresses("companion")
     assert [entry.ids for entry in child.translations] == [["life"], ["mana"]]
 
 
-def test_custom_hidden_is_a_marker_not_text(tmp_path):
+def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
     source = tmp_path / "custom.csd"
     source.write_text(
         'description\n 1 first\n 1\n # "First {0}" custom_hidden\n'
@@ -698,7 +729,7 @@ def test_custom_hidden_is_a_marker_not_text(tmp_path):
         ("per_minute_to_per_second", 60),
     ],
 )
-def test_fixed_and_optional_quantifier_decimals(name, divisor):
+def test_fixed_and_optional_quantifier_decimals(name, divisor) -> None:
     source = (
         'description\n 4 a b c d\n 1\n # # # # "{0}/{1}/{2}/{3}" '
         f"{name}_0dp 1 {name}_1dp 2 {name}_2dp 3 {name}_2dp_if_required 4\n"
@@ -709,7 +740,9 @@ def test_fixed_and_optional_quantifier_decimals(name, divisor):
     assert file.get_translation(["a", "b", "c", "d"], values).lines == ["1/1.0/0.50/0.5"]
 
 
-def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables(tmp_path):
+def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables(
+    tmp_path: Path,
+) -> None:
     registry = translations.TranslationQuantifierHandler
     defaults = dict(registry.handlers)
 
@@ -755,7 +788,7 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     assert registry.handlers == defaults
 
 
-def test_client_lookup_uses_unsigned_wager_hash_and_soul_index():
+def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
     class Reader(dict):
         specification = Specification(2)
 
@@ -795,7 +828,7 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index():
             file.get_translation(["a"], [234])
 
 
-def test_poe2_drop_choices_are_not_item_class_rows():
+def test_poe2_drop_choices_are_not_item_class_rows() -> None:
     class Reader(dict):
         specification = Specification(2)
 
@@ -821,7 +854,7 @@ def test_poe2_drop_choices_are_not_item_class_rows():
         assert file.get_translation(["a", "b"], [5, 1]).lines == ["5 Rare &lt;item class 1&gt;"]
 
 
-def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows():
+def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() -> None:
     class Reader(dict):
         specification = Specification(2)
 
@@ -857,7 +890,7 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows():
             file.get_translation(["a"], [3])
 
 
-def test_reader_quantifier_resolves_a_real_item_class_only_when_used():
+def test_reader_quantifier_resolves_a_real_item_class_only_when_used() -> None:
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
     with translations.use_translation_quantifiers({}):
@@ -873,7 +906,7 @@ def test_reader_quantifier_resolves_a_real_item_class_only_when_used():
         assert list(reader.open_files) == ["Data/ItemClasses.datc64"]
 
 
-def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path):
+def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path: Path) -> None:
     spec = Specification(1)
     spec.constants = ModuleType("incomplete")
     reader = RelationalReader(specification=spec, path_or_file_system=str(tmp_path))
@@ -885,7 +918,7 @@ def test_missing_tempest_enum_stops_registration_at_the_same_lookup(tmp_path):
     assert not reader.open_files
 
 
-def test_marker_and_text_quantifiers_are_handled_differently():
+def test_marker_and_text_quantifiers_are_handled_differently() -> None:
     # The default keeps the result constructor compatible for existing callers.
     assert translations.TranslationStringFormatResult("x", [], [], {}, []).markers == frozenset()
 
@@ -914,7 +947,9 @@ def test_marker_and_text_quantifiers_are_handled_differently():
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
-def test_include_overrides_and_removes_translations_without_reordering(tmp_path, share_includes):
+def test_include_overrides_and_removes_translations_without_reordering(
+    tmp_path: Path, share_includes: bool
+) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     (source / "base.csd").write_text(
@@ -950,7 +985,9 @@ def test_include_overrides_and_removes_translations_without_reordering(tmp_path,
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
-def test_quality_only_description_preserves_shared_normal_text(tmp_path, share_includes):
+def test_quality_only_description_preserves_shared_normal_text(
+    tmp_path: Path, share_includes: bool
+) -> None:
     directory = tmp_path / "Data" / "StatDescriptions"
     directory.mkdir(parents=True)
     (directory / "base.csd").write_text(
@@ -979,7 +1016,7 @@ def test_quality_only_description_preserves_shared_normal_text(tmp_path, share_i
         assert len(child.translations) == 3  # Materialize the include before looking up again.
 
 
-def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path):
+def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path: Path) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     (source / "base.csd").write_text('description\n 1 life\n 1\n # "Life {0}"\n', encoding="utf-16")
@@ -1003,7 +1040,7 @@ def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path):
     assert custom.translations[0].tf_index == 0
 
 
-def test_per_second_rounds_damage_at_half_tenths():
+def test_per_second_rounds_damage_at_half_tenths() -> None:
     source = 'description\n 1 damage\n 1\n # "{0}" per_minute_to_per_second 1\n'
     file = translations.TranslationFile()
     file.read(source.encode("utf-16"))
@@ -1011,7 +1048,7 @@ def test_per_second_rounds_damage_at_half_tenths():
     assert file.get_translation(["damage"], [12087]).lines == ["201.5"]
 
 
-def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes():
+def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes() -> None:
     source = (
         'description\n 1 delay\n 1\n # "{0}" milliseconds_to_seconds_1dp 1\n'
         'description\n 1 interval\n 1\n # "{0}" milliseconds_to_seconds_2dp_if_required 1\n'
@@ -1022,7 +1059,7 @@ def test_millisecond_precision_uses_decimal_ties_and_preserves_fixed_zeroes():
     assert file.get_translation(["delay", "interval"], [1000, 10000]).lines == ["1.0", "10"]
 
 
-def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path):
+def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path: Path) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     base = (
@@ -1040,7 +1077,7 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         encoding="utf-16",
     )
 
-    def load(defer):
+    def load(defer: bool):
         cache = translations.TranslationFileCache(
             path_or_file_system=str(tmp_path),
             sequel=2,
@@ -1056,26 +1093,31 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         a, b = (tf.get_translation(tags, values) for tf in (eager, lazy))
         assert (a.lines, a.tf_indices) == (b.lines, b.tf_indices)
     assert not lazy.describes("gone")
-    assert lazy.suppresses("gone") and not lazy.suppresses("missing")
+    assert lazy.suppresses("gone")
+    assert not lazy.suppresses("missing")
     assert "unused" in lazy._included._pending
     assert lazy == eager
     assert [t.tf_index for t in lazy.translations] == [t.tf_index for t in eager.translations]
 
 
-def test_description_can_replace_suppression_and_reread_resets_it():
+def test_description_can_replace_suppression_and_reread_resets_it() -> None:
     tf = translations.TranslationFile()
     tf.read(
         'no_description old\nno_description back\ndescription\n 1 back\n 1\n # "Back"\n'.encode(
             "utf-16"
         )
     )
-    assert tf.suppresses("old") and not tf.suppresses("back")
+    assert tf.suppresses("old")
+    assert not tf.suppresses("back")
     tf.read("no_description other\n".encode("utf-16"))
-    assert not tf.suppresses("old") and tf.suppresses("other")
+    assert not tf.suppresses("old")
+    assert tf.suppresses("other")
 
 
 @pytest.mark.parametrize("defer", [False, True])
-def test_client_crlf_suppresses_inherited_stat_with_punctuation(tmp_path, defer):
+def test_client_crlf_suppresses_inherited_stat_with_punctuation(
+    tmp_path: Path, defer: bool
+) -> None:
     root = tmp_path / "Data" / "StatDescriptions"
     root.mkdir(parents=True)
     (root / "base.csd").write_bytes(
@@ -1102,7 +1144,7 @@ def test_client_crlf_suppresses_inherited_stat_with_punctuation(tmp_path, defer)
     assert cache["base.csd"].get_translation(["action_speed_-%"], [1]).lines == ["Speed 1"]
 
 
-def test_no_matching_branch_keeps_input_and_does_not_shift_markers():
+def test_no_matching_branch_keeps_input_and_does_not_shift_markers() -> None:
     tf = translations.TranslationFile()
     source = (
         'description\n 1 first\n 1\n 1 "Only one"\n'
@@ -1111,13 +1153,15 @@ def test_no_matching_branch_keeps_input_and_does_not_shift_markers():
     tf.read(source.encode("utf-16"))
     result = tf.get_translation(["first", "second", "unknown"], [2, 4, 9])
     skipped, shown = result.matches
-    assert skipped.inputs == [2] and skipped.output is None
-    assert shown.output and shown.output.markers == {"custom_hidden"}
+    assert skipped.inputs == [2]
+    assert skipped.output is None
+    assert shown.output
+    assert shown.output.markers == {"custom_hidden"}
     assert result.lines == ["Other 4"]
     assert result.missing == [("unknown", 9)]
 
 
-def test_negated_bounds_and_implicit_slots_keep_client_order():
+def test_negated_bounds_and_implicit_slots_keep_client_order() -> None:
     source = """description
     2 a b
     3
@@ -1131,7 +1175,7 @@ def test_negated_bounds_and_implicit_slots_keep_client_order():
     assert file.get_translation(["a", "b"], [1, -1]).lines == ["fallback"]
 
 
-def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row():
+def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
     with translations.use_translation_quantifiers({}):
@@ -1146,7 +1190,7 @@ def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row():
             required.handle(-1)
 
 
-def test_keystone_uses_original_tree_and_revision_not_just_stat_value():
+def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
     class Reader(dict):
         specification = Specification(1)
 
@@ -1185,7 +1229,7 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value():
             render(1, 2, 0)
 
 
-def test_per_minute_precision_variants_use_decimal_ties():
+def test_per_minute_precision_variants_use_decimal_ties() -> None:
     source = 'description\n 1 damage\n 1\n # "{0}" per_minute_to_per_second_1dp 1\n'
     file = translations.TranslationFile()
     file.read(source.encode("utf-16"))
@@ -1193,7 +1237,7 @@ def test_per_minute_precision_variants_use_decimal_ties():
     assert file.get_translation(["damage"], [15]).lines == ["0.3"]
 
 
-def test_custom_client_string_formats_scalar_quantifier_values():
+def test_custom_client_string_formats_scalar_quantifier_values() -> None:
     def client_text(name):
         return "{0}" if name == "plain" else "Signed {0:+d}"
 
@@ -1218,14 +1262,14 @@ def test_custom_client_string_formats_scalar_quantifier_values():
 
 
 @pytest.mark.parametrize("position", [0, 2])
-def test_single_quantifier_rejects_out_of_range_stat_positions(position):
+def test_single_quantifier_rejects_out_of_range_stat_positions(position) -> None:
     file = translations.TranslationFile()
     file.read(f'description\n 1 damage\n 1\n # "{{0}}" negate {position}\n'.encode("utf-16"))
     with pytest.raises(ValueError, match=rf"Invalid stat positions for negate: \[{position}\]"):
         file.get_translation(["damage"], [5])
 
 
-def test_reforge_placeholder_is_escaped():
+def test_reforge_placeholder_is_escaped() -> None:
     class Reader(dict):
         specification = Specification(2)
 
@@ -1244,7 +1288,9 @@ def test_reforge_placeholder_is_escaped():
 
 @pytest.mark.parametrize("defer", [False, True])
 @pytest.mark.parametrize("share_includes", [False, True])
-def test_no_description_before_include_suppresses_included_stat(tmp_path, share_includes, defer):
+def test_no_description_before_include_suppresses_included_stat(
+    tmp_path: Path, share_includes: bool, defer: bool
+) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
     (source / "base.csd").write_text(
@@ -1262,19 +1308,20 @@ def test_no_description_before_include_suppresses_included_stat(tmp_path, share_
         read_options={"defer_descriptions": defer},
     )
     tf = cache["child.csd"]
-    assert tf.suppresses("hidden") and not tf.describes("hidden")
+    assert tf.suppresses("hidden")
+    assert not tf.describes("hidden")
     assert tf.get_translation(["hidden", "visible"], [1, 2]).lines == ["Visible 2"]
     assert [entry.ids for entry in tf.translations] == [["visible"]]
 
 
-def test_number_formatting_is_locale_independent():
+def test_number_formatting_is_locale_independent() -> None:
     handlers = translations.TranslationQuantifierHandler.handlers
     assert handlers["divide_by_three"].format(1234567) == "1234567"
     assert handlers["divide_by_three"].format(10 / 3) == "3.33333"
     assert handlers["divide_by_two_0dp"].format(2.6) == "2"
 
 
-def test_negative_modifier_roll_orders_display_magnitudes_not_progression():
+def test_negative_modifier_roll_orders_display_magnitudes_not_progression() -> None:
     tf = translations.TranslationFile(
         'description\n 1 penalty\n 1\n # "{0}% reduced" negate 1\n'.encode("utf-16")
     )

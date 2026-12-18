@@ -17,7 +17,8 @@ from PyPoE.wiki.release.review import Review
 def _run_id(request: ReleasePreview) -> int:
     index = request.argv.index("--run-id") + 1
     if request.argv[index] != request.directory.name:
-        raise ValueError("This comparison does not match the report folder.")
+        msg = "This comparison does not match the report folder."
+        raise ValueError(msg)
     return index
 
 

@@ -218,7 +218,8 @@ class Artwork(AppearanceScreen):
             return
         try:
             if self.output.rejected is not None:
-                raise ValueError("Enter one folder or plan.json file.")
+                msg = "Enter one folder or plan.json file."
+                raise ValueError(msg)
             folder = local_path(single_value(self.output.value), "preview folder or plan.json file")
         except ValueError as exc:
             self.status.show(plain_text(str(exc)), "error")
@@ -260,13 +261,14 @@ class Artwork(AppearanceScreen):
                     else "Offline · Open a saved artwork folder instead."
                 )
             if source.site != self.site or not source.build or not source.root:
-                raise ValueError(f"Select a local PoE {self.site.game} build in Game data first.")
+                msg = f"Select a local PoE {self.site.game} build in Game data first."
+                raise ValueError(msg)
             if self.build and source.build != self.build:
-                raise ValueError(
-                    f"Select the matching PoE {self.site.game} build {self.build} first."
-                )
+                msg = f"Select the matching PoE {self.site.game} build {self.build} first."
+                raise ValueError(msg)
             if any(field.rejected is not None for field in self.query(SingleInput)):
-                raise ValueError("Enter one line per field.")
+                msg = "Enter one line per field."
+                raise ValueError(msg)
             titles, drafts, maps = [], [], []
             if not self.proposed:
                 titles = list(
@@ -283,7 +285,8 @@ class Artwork(AppearanceScreen):
                     else []
                 )
                 if not (titles or drafts or maps):
-                    raise ValueError("Enter a wiki title, draft path or mapping file.")
+                    msg = "Enter a wiki title, draft path or mapping file."
+                    raise ValueError(msg)
             root = source.directory()
         except (OSError, ValueError, RuntimeError) as exc:
             self.check_failed(str(exc))

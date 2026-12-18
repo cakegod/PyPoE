@@ -144,7 +144,8 @@ def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
             continue
         for mod in item["Implicit_Mods"]:
             if not isinstance(mod, DatRecord):
-                raise ValueError(f"{game_id(item)}: unresolved implicit modifier")
+                msg = f"{game_id(item)}: unresolved implicit modifier"
+                raise ValueError(msg)
             rows[mod.rowid] = mod
     return [rows[key] for key in sorted(rows)]
 
@@ -407,7 +408,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             stats = [game_id(stat) for stat in (*definition["StatsKeys"], *flags)]
             values = buff["StatValues"] + [1] * len(flags)
             if len(stats) != len(values):
-                raise ValueError("Flask buff stats and values have different lengths")
+                msg = "Flask buff stats and values have different lengths"
+                raise ValueError(msg)
             lines = self._get_stats(stats, values, translation_file="stat_descriptions.csd")
             if text := parser.process_keywords(self._format_lines(lines)):
                 parts.append(text)
@@ -474,14 +476,16 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         index = self._index_for("LiquidEmotionOutcomes.dat64", "BaseItemType")
         rows = index.get(item, ())
         if len(rows) != 1:
-            raise ValueError(f"expected one LiquidEmotionOutcomes row, found {len(rows)}")
+            msg = f"expected one LiquidEmotionOutcomes row, found {len(rows)}"
+            raise ValueError(msg)
         row = rows[0]
         strings = self._index_for("ClientStrings.dat64", "Id")
 
         def label(key: str) -> str:
             text = strings[key]["Text"]
             if not text:
-                raise ValueError(f"empty client string {key}")
+                msg = f"empty client string {key}"
+                raise ValueError(msg)
             return text
 
         choices = {
@@ -509,17 +513,20 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 )
                 text = self._format_lines(stats)
                 if not text:
-                    raise ValueError(f"no text for {game_id(mod)}")
+                    msg = f"no text for {game_id(mod)}"
+                    raise ValueError(msg)
                 radius = mod["RadiusJewelType"]
                 if radius in (1, 2):
                     wrapper = label(
                         "ModStatJewelAddToSmall" if radius == 1 else "ModStatJewelAddToNotable"
                     )
                     if "{0}" not in wrapper:
-                        raise ValueError("missing radius stat placeholder")
+                        msg = "missing radius stat placeholder"
+                        raise ValueError(msg)
                     text = wrapper.replace("{0}", text)
                 elif radius != 3:
-                    raise ValueError(f"unknown jewel radius type {radius}")
+                    msg = f"unknown jewel radius type {radius}"
+                    raise ValueError(msg)
                 # The wiki lists the roll text in plain language. Several
                 # internal jewel keywords have no matching wiki article.
                 text = parser.strip_keywords(text)
@@ -531,7 +538,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 lines.append(f"{label(heading)} {affix}: {text}")
                 heading = "LiquidEmotionAllGemsEitherMod"
         if not lines:
-            raise ValueError("no jewel modifiers")
+            msg = "no jewel modifiers"
+            raise ValueError(msg)
         return lines
 
     _type_currency = poe2_component(
@@ -781,7 +789,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             desc_text = "PersistentBuffSkillGemBlueText"
             help_text = "ItemDescriptionUncutBuffGem"
         else:
-            raise ValueError(f"Unknown uncut gem class: {class_id}")
+            msg = f"Unknown uncut gem class: {class_id}"
+            raise ValueError(msg)
 
         infobox["help_text"] = self.rr["ClientStrings.dat64"].index["Id"][help_text]["Text"]
         infobox["description"] = (

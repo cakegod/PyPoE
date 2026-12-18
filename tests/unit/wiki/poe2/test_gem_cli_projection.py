@@ -2,8 +2,10 @@
 
 import hashlib
 import json
+from collections.abc import Callable
 from functools import partial
 from io import BytesIO
+from pathlib import Path
 from types import SimpleNamespace
 
 import mwparserfromhell
@@ -24,11 +26,12 @@ from PyPoE.wiki.assets import article_art
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
+from tests.conftest import CliResult
 
 BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
-def _effect(name, description, cast, path, stat_set):
+def _effect(name: str, description, cast, path, stat_set):
     return {
         "Id": name + "Player",
         "IsSupport": False,
@@ -47,7 +50,7 @@ def _effect(name, description, cast, path, stat_set):
     }
 
 
-def _timing(effect, level, mana, life):
+def _timing(effect, level: int, mana, life):
     return {
         "GrantedEffect": effect,
         "Level": level,
@@ -142,7 +145,7 @@ def _add_prism_variants(
     return hot, cold, pulse, xp
 
 
-def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels):
+def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels) -> None:
     # Each source deliberately has a different order. Level 5 has stats but no timing.
     rr.add(
         "ItemExperiencePerLevel.dat64",
@@ -202,7 +205,7 @@ def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels):
 
 
 @pytest.fixture
-def build_prism_client(tmp_path, monkeypatch, dat_tables):
+def build_prism_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dat_tables):
     client = tmp_path / "synthetic-client"
     descriptions = client / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
@@ -239,11 +242,11 @@ def build_prism_client(tmp_path, monkeypatch, dat_tables):
 
 
 @pytest.fixture
-def prism_client(build_prism_client):
+def prism_client(build_prism_client: Callable[..., Path]):
     return build_prism_client()
 
 
-def _pages(text):
+def _pages(text: str):
     templates = mwparserfromhell.parse(text).filter_templates(recursive=False)
     pages = [article_fields(str(template)) for template in templates]
     by_variant = {fields["gem_effect_id"]: fields for fields in pages}
@@ -251,7 +254,7 @@ def _pages(text):
     return by_variant
 
 
-def _row_values(page, field):
+def _row_values(page, field: str):
     return [
         (int(level), value)
         for level, name, value in gem_table_rows("gem_levels", page["gem_levels"])[1:]
@@ -259,7 +262,9 @@ def _row_values(page, field):
     ]
 
 
-def test_bulk_drafts_keep_both_variants_and_the_audit(exporter_cli, prism_client, tmp_path):
+def test_bulk_drafts_keep_both_variants_and_the_audit(
+    exporter_cli: Callable[..., CliResult], prism_client, tmp_path: Path
+) -> None:
     request = bulk_export(
         "gem",
         game=2,
@@ -273,7 +278,8 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(exporter_cli, prism_client
     drafts = sorted(request.directory.glob("*.wiki"))
     assert len(drafts) == 2
     audit = json.loads((request.directory / "gems.json").read_bytes())
-    assert audit["build"] == DEFAULT_BUILD.value and len(audit["records"]) == 2
+    assert audit["build"] == DEFAULT_BUILD.value
+    assert len(audit["records"]) == 2
     one = exporter_cli(
         "gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "Prism"
     )
@@ -283,7 +289,7 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(exporter_cli, prism_client
     assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
 
 
-def _check_artwork_drafts(report, held):
+def _check_artwork_drafts(report, held) -> None:
     folder = report.parent
     digest = json.loads(report.read_bytes())["bundle_index_sha256"]
     (checked,) = [file for file in folder.glob("*.wiki") if file != held]
@@ -311,8 +317,8 @@ def _check_artwork_drafts(report, held):
 
 
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
-    exporter_cli, build_prism_client, tmp_path
-):
+    exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
+) -> None:
     def export(label, levels):
         client = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=levels)
         out = tmp_path / label
@@ -367,11 +373,15 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
         ("--all", "--output-dir", "folder", "Prism"),
     ],
 )
-def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(exporter_cli, options):
+def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(
+    exporter_cli: Callable[..., CliResult], options
+) -> None:
     assert exporter_cli("gem", "export", *options).returncode == 2
 
 
-def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cli, prism_client):
+def test_export_routes_variants_by_identity_and_progression_by_level(
+    exporter_cli: Callable[..., CliResult], prism_client
+) -> None:
     args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value)
     result = exporter_cli(*args, "Prism")
     assert result.returncode == 0, result.stderr
@@ -411,7 +421,8 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
     assert "(0-2)% pulse speed" in hot["quality_type1_stat_text"]
     assert "(0-5)% bonus damage" in hot["quality_type1_stat_text"]
     assert "(0-10)% bonus pulse damage" in hot["quality_type1_stat_text"]
-    assert "gem_quality_stats" not in cold and "quality_type1_stat_text" not in cold
+    assert "gem_quality_stats" not in cold
+    assert "quality_type1_stat_text" not in cold
     for page in (hot, cold):
         assert page["gem_min_level"] == "2"
         assert page["gem_level_count"] == "3"
@@ -432,34 +443,42 @@ def test_export_routes_variants_by_identity_and_progression_by_level(exporter_cl
         assert exporter_cli(*request.argv) == selected
 
     wrong = exporter_cli(*export("Prism", effect="PrismHot").argv)
-    assert wrong.returncode == 1 and not wrong.stdout and "PrismHot" in wrong.stderr
+    assert wrong.returncode == 1
+    assert not wrong.stdout
+    assert "PrismHot" in wrong.stderr
 
 
 def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
-    exporter_cli, build_prism_client, monkeypatch
-):
+    exporter_cli: Callable[..., CliResult],
+    build_prism_client: Callable[..., Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     root = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=[(2, 30)])
     for command in (gem_package, gem_audit):
         monkeypatch.setattr(command, "gem_source", lambda _: (root, DEFAULT_BUILD))
     monkeypatch.setattr(gem_cache, "fingerprint", lambda *_: "build")
 
-    def cached(name, effect=None):
+    def cached(name: str, effect=None):
         return gem_cache.read(root, "build", gem_cache.query_key(name, effect))
 
     audit = exporter_cli("gem", "check", "--quiet")
     assert audit.returncode == 0, audit.stderr
-    assert cached("Prism") is None and cached(BASE_ID) is None
+    assert cached("Prism") is None
+    assert cached(BASE_ID) is None
     for query in (("Prism",), ("--id", BASE_ID, "--effect", "HotPrismPlayer")):
         for _ in range(2):
             output = exporter_cli("gem", "export", "--quiet", *query)
             assert output.returncode == 0, output.stderr
             assert output.stderr.startswith("Review Prism (PrismHot)")
             assert "Missing secondary levels (PulseStats): 3" in output.stderr
-            assert "PrismCold" not in output.stderr and "Review " not in output.stdout
+            assert "PrismCold" not in output.stderr
+            assert "Review " not in output.stdout
             assert "pulse power (30-0)" in _pages(output.stdout)["PrismHot"]["skill_section2_text"]
-    assert cached("Prism") is None and cached(BASE_ID, "HotPrismPlayer") is None
+    assert cached("Prism") is None
+    assert cached(BASE_ID, "HotPrismPlayer") is None
     clean = exporter_cli("gem", "export", "--quiet", "Cold Prism")
-    assert clean.returncode == 0 and not clean.stderr
+    assert clean.returncode == 0
+    assert not clean.stderr
     assert list(_pages(clean.stdout)) == ["PrismCold"]
     assert cached("Cold Prism") == clean.stdout.rstrip()
 
@@ -467,8 +486,8 @@ def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
 @pytest.mark.parametrize("effect", ["", " \t"])
 @pytest.mark.parametrize("action", ["export", "package"])
 def test_empty_effect_does_not_expand_to_every_variant(
-    exporter_cli, prism_client, action, effect, tmp_path
-):
+    exporter_cli: Callable[..., CliResult], prism_client, action, effect, tmp_path: Path
+) -> None:
     target = tmp_path / "draft"
     destination = "--output-dir" if action == "package" else "-o"
     result = exporter_cli(
@@ -484,14 +503,19 @@ def test_empty_effect_does_not_expand_to_every_variant(
         destination,
         target,
     )
-    assert result.returncode == 2 and not result.stdout
-    assert "--effect" in result.stderr and "non-blank" in result.stderr
+    assert result.returncode == 2
+    assert not result.stdout
+    assert "--effect" in result.stderr
+    assert "non-blank" in result.stderr
     assert not target.exists()
 
 
 def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normalized(
-    exporter_cli, build_prism_client, tmp_path, monkeypatch
-):
+    exporter_cli: Callable[..., CliResult],
+    build_prism_client: Callable[..., Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     client = build_prism_client(base_name="Prism: {0}")
     out = tmp_path / "package"
     texture = BytesIO()
@@ -518,7 +542,8 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     )
     assert result.returncode == 0, result.stderr
     assert "Review Prism (PrismHot)" in result.stderr
-    assert "Unprojected primary levels: 5" in result.stderr and "PrismCold" not in result.stderr
+    assert "Unprojected primary levels: 5" in result.stderr
+    assert "PrismCold" not in result.stderr
     assert not result.stdout
     variants = json.loads((out / "manifest.json").read_bytes())["variants"]
     icons = {
@@ -560,17 +585,24 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
         pytest.param({"vaal": True, "hot_style": GEM_STYLES.UNUSED_2}, set(), id="vaal-no-draft"),
     ],
 )
-def test_discovery_only_offers_renderable_gems(exporter_cli, build_prism_client, styles, expected):
+def test_discovery_only_offers_renderable_gems(
+    exporter_cli: Callable[..., CliResult],
+    build_prism_client: Callable[..., Path],
+    styles,
+    expected,
+) -> None:
     client = build_prism_client(**styles)
     args = ("--data-dir", client, "--patch", DEFAULT_BUILD.value)
     result = exporter_cli("gem", "find", *args)
     if not expected:
-        assert result.returncode == 1 and "No gem names available" in result.stderr
+        assert result.returncode == 1
+        assert "No gem names available" in result.stderr
         assert not result.stdout
         return
 
     names = ["Cold Prism", "Prism"] if "PrismCold" in expected else ["Prism"]
-    assert result.returncode == 0 and result.stdout.splitlines() == names
+    assert result.returncode == 0
+    assert result.stdout.splitlines() == names
     for name in names:
         draft = exporter_cli("gem", "export", name, *args)
         assert draft.returncode == 0, draft.stderr
@@ -580,14 +612,16 @@ def test_discovery_only_offers_renderable_gems(exporter_cli, build_prism_client,
         target.write_text("manual edits")
         for query in (("Cold Prism",), ("--id", BASE_ID, "--effect", "ColdPrismPlayer")):
             rejected = exporter_cli("gem", "export", *query, *args, "-o", target)
-            assert rejected.returncode == 1 and "No matching PoE 2 gem" in rejected.stderr
-            assert query[-1] in rejected.stderr and not rejected.stdout
+            assert rejected.returncode == 1
+            assert "No matching PoE 2 gem" in rejected.stderr
+            assert query[-1] in rejected.stderr
+            assert not rejected.stdout
             assert target.read_text() == "manual edits"
 
 
 def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant(
-    exporter_cli, build_prism_client, tmp_path
-):
+    exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
+) -> None:
     client = build_prism_client(vaal=True, cold_style=GEM_STYLES.DEFAULT)
     check = (
         "gem",
@@ -611,19 +645,21 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     saved = candidate.read_bytes()
     diff = json.loads(saved)["comparison"]
     assert [row["variant"] for row in diff["removed"]] == ["PrismCold"]
-    assert not diff["added"] and not diff["changed"]
+    assert not diff["added"]
+    assert not diff["changed"]
 
     # A review-only extract still claims it contains the checked variant.
     report["records"] = [row for row in report["records"] if row["status"] == "review"]
     baseline.write_text(json.dumps(report), encoding="utf-8")
     rejected = exporter_cli(*compare)
-    assert rejected.returncode == 1 and "baseline counts" in rejected.stderr
+    assert rejected.returncode == 1
+    assert "baseline counts" in rejected.stderr
     assert candidate.read_bytes() == saved
 
 
 def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
-    exporter_cli, prism_client, monkeypatch
-):
+    exporter_cli: Callable[..., CliResult], prism_client, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def audit(status, counts):
         result = exporter_cli(
             "gem",
@@ -673,14 +709,19 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     ]
     args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "--quiet")
     rejected = exporter_cli(*args, "Prism", "--effect", "HotPrismPlayer")
-    assert rejected.returncode == 1 and not rejected.stdout
-    assert "Wrong progression value" in rejected.stderr and "PrismHot" in rejected.stderr
+    assert rejected.returncode == 1
+    assert not rejected.stdout
+    assert "Wrong progression value" in rejected.stderr
+    assert "PrismHot" in rejected.stderr
     accepted = exporter_cli(*args, "Prism", "--effect", "ColdPrismPlayer")
-    assert accepted.returncode == 0 and list(_pages(accepted.stdout)) == ["PrismCold"]
+    assert accepted.returncode == 0
+    assert list(_pages(accepted.stdout)) == ["PrismCold"]
     assert not accepted.stderr
 
 
-def test_gem_inspect_pipe_preserves_the_hashed_source(tmp_path, ascii_pipe_cli, monkeypatch):
+def test_gem_inspect_pipe_preserves_the_hashed_source(
+    tmp_path: Path, ascii_pipe_cli, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (tmp_path / "Bundles2").mkdir()
     (tmp_path / "Bundles2" / "_.index.bin").write_bytes(b"fixture")
     source = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
@@ -705,8 +746,8 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(tmp_path, ascii_pipe_cli, 
 
 @pytest.mark.parametrize("destination", ["-", "report.json"])
 def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
-    ascii_pipe_cli, build_prism_client, tmp_path, destination
-):
+    ascii_pipe_cli, build_prism_client: Callable[..., Path], tmp_path: Path, destination
+) -> None:
     client = build_prism_client(base_name="Prï雪m")
     result, output = ascii_pipe_cli(
         "gem",

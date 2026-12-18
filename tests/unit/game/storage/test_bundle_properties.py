@@ -29,7 +29,7 @@ _entries = st.lists(st.tuples(_hashes, _u32, _u32), max_size=30)
 
 
 @given(_entries)
-def test_index_records_and_duplicate_hashes(entries):
+def test_index_records_and_duplicate_hashes(entries) -> None:
     index = _UncompressedIndex()
     index.read(_bundle([_raw_index(entries)]))
     assert list(index.files) == [row[0] for row in entries]
@@ -46,7 +46,7 @@ def test_index_records_and_duplicate_hashes(entries):
 
 
 @given(_entries.filter(bool), st.data())
-def test_index_rejects_truncated_file_record_sections(entries, data):
+def test_index_rejects_truncated_file_record_sections(entries, data) -> None:
     cutoff = data.draw(st.integers(20, 20 + 20 * len(entries) - 1))
     index = _UncompressedIndex()
     with pytest.raises(struct.error):
@@ -54,7 +54,7 @@ def test_index_rejects_truncated_file_record_sections(entries, data):
 
 
 @given(st.lists(st.binary(min_size=1, max_size=30), min_size=1, max_size=8), st.data())
-def test_bundle_chunk_boundaries_and_truncation(chunks, data):
+def test_bundle_chunk_boundaries_and_truncation(chunks, data) -> None:
     raw = _bundle(chunks)
     bundle = Bundle()
     bundle.read(raw)
@@ -66,7 +66,7 @@ def test_bundle_chunk_boundaries_and_truncation(chunks, data):
         Bundle().read(raw[:cutoff])
 
 
-def test_path_hash_normalizes_case_and_detects_directories():
+def test_path_hash_normalizes_case_and_detects_directories() -> None:
     index = Index()
     index.hash_algorithm = HASH_ALGORITHM.FNV1A64
     assert index.get_hash("Data/") == index.get_hash(b"Data", PATH_TYPES.DIR) == fnv1a_64(b"Data++")
@@ -79,8 +79,8 @@ def test_path_hash_normalizes_case_and_detects_directories():
 
 @pytest.mark.parametrize("local", [False, True])
 def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
-    tmp_path, monkeypatch, local
-):
+    tmp_path, monkeypatch: pytest.MonkeyPatch, local
+) -> None:
     bundle = Bundle()
     blocks = [b"a" * 256, b"b" * 256, b"c" * 5]
     raw = _bundle(blocks)
@@ -113,7 +113,7 @@ def test_decode_returns_only_requested_chunks_and_opens_local_spans_once(
         BundleSpan(-1, 1)
 
 
-def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch):
+def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch: pytest.MonkeyPatch) -> None:
     bundle = Bundle()
     block = b"x" * 256
     bundle.read(_bundle([block, block]))
@@ -129,7 +129,7 @@ def test_full_final_chunk_uses_the_full_chunk_size(monkeypatch):
     assert bundle.payload == block * 2
 
 
-def test_extract_decodes_overlapping_chunks_once(monkeypatch):
+def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch) -> None:
     chunks = [b"a" * 256, b"b" * 256, b"c" * 8]
     bundle = Bundle()
     bundle.read(_bundle(chunks))
@@ -151,7 +151,7 @@ def test_extract_decodes_overlapping_chunks_once(monkeypatch):
     assert decoded == [chunks[1], chunks[2], chunks[0]]
 
 
-def test_sparse_index_uses_last_duplicate_and_supports_large_lookups():
+def test_sparse_index_uses_last_duplicate_and_supports_large_lookups() -> None:
     index = _UncompressedIndex(sparse_lookup=True)
     key = 2**64 - 1
     index.read(_bundle([_raw_index([(key, 1, 3), (key, 2, 4)])]))
@@ -163,7 +163,7 @@ def test_sparse_index_uses_last_duplicate_and_supports_large_lookups():
     assert index.files[key].file_offset == 2
 
 
-def test_hash_bucket_checks_the_whole_key_and_preserves_input_order():
+def test_hash_bucket_checks_the_whole_key_and_preserves_input_order() -> None:
     entries = [(5, 1, 2), (65541, 3, 4), (5, 7, 8), (2**63 + 5, 9, 10)]
     index = _UncompressedIndex()
     index.read(_bundle([_raw_index(entries)]))
@@ -174,7 +174,9 @@ def test_hash_bucket_checks_the_whole_key_and_preserves_input_order():
     assert 131077 not in index.files
 
 
-def test_local_index_defers_paths_and_handles_split_records(tmp_path, monkeypatch):
+def test_local_index_defers_paths_and_handles_split_records(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Split the packed file and directory records, then leave several path chunks.
     paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
     raw = _raw_index([(i, i, 1) for i in range(25)], paths)
@@ -199,12 +201,14 @@ def test_local_index_defers_paths_and_handles_split_records(tmp_path, monkeypatc
     assert len(decoded) == size
 
 
-def test_malformed_path_terminates():
+def test_malformed_path_terminates() -> None:
     with pytest.raises(ValueError, match="Unterminated path"):
         Index._make_paths(struct.pack("<I", 1) + b"bad")
 
 
-def test_directory_name_does_not_expand_or_retain_its_whole_file_list(monkeypatch):
+def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
     monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", lambda raw, size: raw)
     index = _UncompressedIndex()
@@ -216,7 +220,9 @@ def test_directory_name_does_not_expand_or_retain_its_whole_file_list(monkeypatc
     assert index.files[5].file_offset == 7
 
 
-def test_local_bundle_retains_only_requested_chunks(tmp_path, monkeypatch):
+def test_local_bundle_retains_only_requested_chunks(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     chunks = [b"a" * 256, b"b" * 256, b"c" * 10]
     path = tmp_path / "local.bundle.bin"
     path.write_bytes(_bundle(chunks))
@@ -232,7 +238,9 @@ def test_local_bundle_retains_only_requested_chunks(tmp_path, monkeypatch):
         Bundle()._open_local(str(path))
 
 
-def test_bundle_verification_decodes_every_chunk_without_caching(tmp_path, monkeypatch):
+def test_bundle_verification_decodes_every_chunk_without_caching(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     path = tmp_path / "cache.bundle.bin"
     path.write_bytes(_bundle([b"a" * 256, b"b" * 17]))
     bundle = Bundle()
@@ -247,7 +255,7 @@ def test_bundle_verification_decodes_every_chunk_without_caching(tmp_path, monke
         bundle.verify_file(str(path))
 
 
-def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path):
+def test_local_source_cannot_borrow_bytes_from_a_neighbour(tmp_path) -> None:
     chunk = _bundle([b"abc"])
     path = tmp_path / "container"
     path.write_bytes(b"prefix" + chunk + b"following")

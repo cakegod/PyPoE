@@ -500,6 +500,14 @@ def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing():
         owned = tips.updates({"help_text": old}, {"help_text": new}, item_help=ItemHelp())
         assert (owned == {"help_text"}) == (old == "This is Delirousness.")
         assert ("help_text" in tips.differences) == (not owned)
+    for old, new in (
+        ("Open the gate.", "Open the late."),
+        ("Use on a ring.", "Use on a bring."),
+        ("This is Delirousness.", "This is Delirous."),
+    ):
+        tips = TooltipReview()
+        assert tips.updates({"help_text": old}, {"help_text": new}, item_help=ItemHelp()) == set()
+        assert "help_text" in tips.differences
 
     old_hint = {"class_id": "Currency", "help_text": "Apply to a ring. Shift click to unstack."}
     new_hint = {"class_id": "Currency", "help_text": "Apply to a ring."}
@@ -726,6 +734,17 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence():
         ("<!--* Drop disabled.-->", "Vision Rune", False),
         ("{{Note|* Drop disabled.}}", "Vision Rune", False),
         ('<span style="display:none">* Drop disabled.</span>', "Vision Rune", False),
+        ('<span style="display:none">Drop disabled.</span>', "Vision Rune", False),
+        ('<span style="display: none !important">Drop disabled.</span>', "Vision Rune", False),
+        ("<span hidden>Drop disabled.</span>", "Vision Rune", False),
+        ('<span aria-hidden="true">Drop disabled.</span>', "Vision Rune", False),
+        ('<span class="hidden">Drop disabled.</span>', "Vision Rune", False),
+        ('<div style="visibility:hidden">The item can no longer drop.</div>', "Vision Rune", False),
+        ('<span style="color:red">Drop disabled.</span>', "Vision Rune", True),
+        ("The item no longer required level 10.", "Vision Rune", False),
+        ("This item is no longer required.", "Vision Rune", False),
+        ("Crisis Fragment can no longer drop.", "Ancient Crisis Fragment", False),
+        ("Ancient Crisis Fragment can no longer drop.", "Ancient Crisis Fragment", True),
         ("A bug that caused the item to disappear has been removed.", "Vision Rune", False),
         (
             "A bug where Vision Rune was removed from vendors has been removed.",
@@ -756,3 +775,28 @@ def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
         + "\n}}"
     )
     assert bool(removal_note(ArticleTemplate.read(text), "0.3.0", name)) is accepted
+
+
+def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(tmp_path):
+    from PyPoE.wiki.release.compare import _compare
+    from PyPoE.wiki.release.contracts import Match
+    from PyPoE.wiki.release.log import ReleaseLog
+
+    source = Draft(
+        "items",
+        "Bow",
+        "{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|rarity_id=normal}}",
+        ItemKey("Metadata/Bow"),
+    )
+    page = Snapshot(
+        "Bow",
+        5,
+        6,
+        "{{Historical content}}\n"
+        "{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|name=Other}}",
+        "now",
+    )
+    assert check_retired_item(source, page, "1.0.0.5.2") is None
+    with ReleaseLog(tmp_path, "1.0.0.5.2", False) as log:
+        assert _compare(Match(source, page), log, False, None, ()) is None
+        assert log.counts["items"]["review"] == 1

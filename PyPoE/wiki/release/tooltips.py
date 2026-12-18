@@ -1,6 +1,5 @@
 """Reconcile generated item text without losing an editor's additions."""
 
-import difflib
 import re
 from dataclasses import dataclass, field
 
@@ -39,18 +38,29 @@ def _outcome_effects(text: str) -> list[str]:
     return effects
 
 
+# Only verified legacy spelling corrections are owned without review. A general
+# one-character difference can change the meaning of a tooltip word.
+_LEGACY_HELP_TYPOS = {("delirousness", "deliriousness")}
+
+
 def _one_character_edit(old: str, new: str) -> bool:
     if old == new:
         return False
-    match = difflib.SequenceMatcher(None, old, new, autojunk=False)
-    changed = [op for op in match.get_opcodes() if op[0] != "equal"]
+    old_parts = re.findall(r"[A-Za-z]+|[^A-Za-z]+", old)
+    new_parts = re.findall(r"[A-Za-z]+|[^A-Za-z]+", new)
+    if len(old_parts) != len(new_parts):
+        return False
+    changed = [
+        (before, after)
+        for before, after in zip(old_parts, new_parts, strict=True)
+        if before != after
+    ]
     if len(changed) != 1:
         return False
-    tag, i1, i2, j1, j2 = changed[0]
-    if tag not in {"replace", "insert", "delete"} or max(i2 - i1, j2 - j1) != 1:
+    before, after = changed[0]
+    if not before.isalpha() or not after.isalpha():
         return False
-    changed_text = old[i1:i2] + new[j1:j2]
-    return bool(changed_text) and all(char.isalpha() for char in changed_text)
+    return (before.casefold(), after.casefold()) in _LEGACY_HELP_TYPOS
 
 
 def _jewel_update(old: str, new: str) -> bool:

@@ -699,11 +699,12 @@ class WikiAPI:
 
         if not self.account or not self.csrf:
             raise ValueError("Log in before replacing an image.")
+        digest = hashlib.sha1(data, usedforsecurity=False).hexdigest()
         if (
             file_name(name) != name
             or not name.endswith(".png")
             or not re.fullmatch(r"[a-f0-9]{40}", expected)
-            or hashlib.sha1(data, usedforsecurity=False).hexdigest() == expected
+            or digest == expected
         ):
             raise ValueError("Expected a different version of an existing PNG.")
 
@@ -759,6 +760,12 @@ class WikiAPI:
         ):
             raise ValueError(
                 f"Replacement not confirmed for {name}. Inspect the wiki before retrying."
+            )
+        # MediaWiki has no conditional overwrite for files. Verify the final
+        # hash so a changed or missing upload is never reported as confirmed.
+        if self.file_states([name]).get(name) != digest:
+            raise ValueError(
+                f"Replacement not confirmed for {name}: final file hash differs. Inspect the wiki."
             )
 
     def listings(self, kind: str, **values: str | int) -> Iterator[dict]:

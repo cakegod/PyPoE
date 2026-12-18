@@ -103,6 +103,21 @@ def test_map_pins_select_the_new_passive_lists_only_for_the_new_build():
         assert updated["MapPins.dat"].fields[key].key == "PassiveSkills.dat"
 
 
+def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader():
+    from PyPoE.game.schemas.poe2 import for_patch
+
+    old = for_patch((1, 0, 0, 4, 3))
+    assert old.poe2_patch == (1, 0, 0, 2, 6)
+    assert Table("MapPins.dat", specification=old, x64=True).cast_size == 226
+    later = for_patch((1, 0, 0, 2, 8))
+    assert later.poe2_patch == (1, 0, 0, 2, 6)
+    assert Table("MapPins.dat", specification=later, x64=True).cast_size == 226
+    current = for_patch((1, 0, 0, 5, 2))
+    assert current.poe2_patch == (1, 0, 0, 5, 2)
+    assert Table("MapPins.dat", specification=current, x64=True).cast_size == 258
+    assert for_patch((0, 0, 0, 1)).poe2_patch is None
+
+
 def test_latest_schema_is_canonical_and_patch_field_maps_are_independent():
     current = load(version=VERSION.POE2)
     assert current is load_for_poe2_patch("1.0.0.5.2")

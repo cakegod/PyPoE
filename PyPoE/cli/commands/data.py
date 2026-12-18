@@ -1,6 +1,7 @@
 """Commands for acquiring and locating game data, and generating schemas."""
 
 import argparse
+import sys
 from collections.abc import Callable
 
 from PyPoE.cli.arguments import (
@@ -61,7 +62,10 @@ def _download(args: argparse.Namespace) -> int:
     if not result and args.game == 2 and not args.table and not args.check:
         from PyPoE.wiki.release.client_index import prepare_client
 
-        prepare_client(request.cache, patch)
+        try:
+            prepare_client(request.cache, patch)
+        except Exception as exc:
+            print(f"Build index skipped: {exc}", file=sys.stderr)
     return result
 
 

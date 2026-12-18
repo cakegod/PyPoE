@@ -29,9 +29,7 @@ from PyPoE.wiki.release.indexes import _digest, _read, _store, _version
 
 def _files(root: Path, *, code: bool = False):
     for directory, subdirs, files in os.walk(root):
-        subdirs[:] = sorted(
-            d for d in subdirs if d != "__pycache__" and not (code and d == "release")
-        )
+        subdirs[:] = sorted(d for d in subdirs if d != "__pycache__")
         for name in sorted(files):
             if not code or name.endswith((".py", ".txt", ".json", ".csd")):
                 path = Path(directory) / name
@@ -54,7 +52,7 @@ def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
         package = Path(__file__).parents[2]
         code = [
             list(_files(package / folder, code=True))
-            for folder in ("export", "game", "wiki", "resources/poe2")
+            for folder in ("export", "game", "wiki", "resources/poe2", "support")
         ]
         stamp = _digest(
             (
@@ -97,9 +95,7 @@ class GameItems(msgspec.Struct):
     def inventory(self, stack: ExitStack) -> Inventory:
         lookup = {d.text: f for d, f in zip(self.drafts, self.fields, strict=True)}
         stack.callback(prepared_drafts.reset, prepared_drafts.set(lookup))
-        return Inventory(
-            pages={"items": self.drafts}, skipped=self.skipped, audit=self.audit
-        )
+        return Inventory(pages={"items": self.drafts}, skipped=self.skipped, audit=self.audit)
 
     def artwork(self, text: str) -> list[Artwork] | None:
         require_editable_article(text)
@@ -141,9 +137,7 @@ def store_items(
         _store(
             "items-" + patch.value,
             key[0],
-            GameItems(
-                key[1], drafts, inventory.skipped, fields, icons, audit=inventory.audit
-            ),
+            GameItems(key[1], drafts, inventory.skipped, fields, icons, audit=inventory.audit),
         )
 
 

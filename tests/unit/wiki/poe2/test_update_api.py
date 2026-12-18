@@ -1,3 +1,4 @@
+import hashlib
 import json
 from io import BytesIO
 from unittest.mock import Mock, call
@@ -732,7 +733,8 @@ def test_replace_png_acknowledges_only_the_stashed_target_file(monkeypatch):
     success = {"upload": {"result": "Success", "warnings": {"exists": name}, "filename": name}}
     send = Mock(side_effect=[staged, success])
     monkeypatch.setattr(api, "_request", send)
-    states = Mock(return_value={name: prior})
+    uploaded = hashlib.sha1(b"reviewed", usedforsecurity=False).hexdigest()
+    states = Mock(side_effect=[{name: prior}, {name: uploaded}])
     monkeypatch.setattr(api, "file_states", states)
     api.replace_png(name, b"reviewed", "1.0", prior)
     stash, publish = send.call_args_list
@@ -742,7 +744,30 @@ def test_replace_png_acknowledges_only_the_stashed_target_file(monkeypatch):
     assert publish.kwargs["ignorewarnings"] == 1 and publish.kwargs["filekey"] == "key.1.png"
     assert publish.kwargs["filename"] == name and "text" not in publish.kwargs
     assert publish.kwargs["assertuser"] == "Editor" and publish.kwargs["assert"] == "user"
-    states.assert_called_with([name])
+    assert states.call_args_list == [call([name]), call([name])]
+
+
+@pytest.mark.parametrize("final", [None, "b" * 40])
+def test_replace_png_rejects_a_final_file_hash_mismatch(monkeypatch, final):
+    api = WikiAPI()
+    api.account, api.csrf = "Editor", "csrf"
+    name = "Test icon.png"
+    prior = "a" * 40
+    staged = {
+        "upload": {
+            "result": "Warning",
+            "warnings": {"exists": "Test_icon.png"},
+            "filekey": "key.1.png",
+        }
+    }
+    success = {"upload": {"result": "Success", "warnings": {"exists": name}, "filename": name}}
+    send = Mock(side_effect=[staged, success])
+    monkeypatch.setattr(api, "_request", send)
+    states = Mock(side_effect=[{name: prior}, {name: final}])
+    monkeypatch.setattr(api, "file_states", states)
+    with pytest.raises(ValueError, match="final file hash"):
+        api.replace_png(name, b"reviewed", "1.0", prior)
+    assert send.call_count == 2 and states.call_count == 2
 
 
 @pytest.mark.parametrize(

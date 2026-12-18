@@ -115,7 +115,7 @@ markers = [
     "slow: full-table specification checks; run with -m slow",
 ]
 filterwarnings = ["error"]
-addopts = "-m 'not slow' --strict-markers --strict-config"
+addopts = "-m 'not slow' --strict-markers --strict-config -W error"
 
 [tool.ty.environment]
 python-version = "3.11"
@@ -124,6 +124,10 @@ extra-paths = ["typings"]
 
 [tool.ty.terminal]
 error-on-warning = true
+
+[tool.vulture]
+paths = ["PyPoE", "tests", "tools", "typings"]
+min_confidence = 80
 
 [tool.importlinter]
 root_package = "PyPoE"

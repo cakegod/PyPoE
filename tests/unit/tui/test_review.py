@@ -275,7 +275,13 @@ async def test_damaged_history_is_not_a_clean_comparison(shell):
     root = shell.session.reports
     comparison(root, "bad", count=0, counts={"mods": {"current": True}})
     comparison(root, "short", count=0, counts={"mods": {"current": 3, "update": 1}})
-    comparison(root, "ok", count=0, counts={"mods": {"current": 3}})
+    ok = comparison(root, "ok", count=0, counts={"mods": {"current": 3}})
+    (ok / "coverage.jsonl").write_text(
+        "".join(
+            json.dumps({"title": f"Mod {i}", "topic": "mods", "status": "current"}) + "\n"
+            for i in range(3)
+        )
+    )
     unreadable = comparison(root, "broken")
     (unreadable / "report.json").write_text("[" * 1200 + "]" * 1200)
 
@@ -342,6 +348,7 @@ def test_every_publication_status_has_an_explicit_glyph():
     assert row_glyph("saved with errors") == "error"
     assert row_glyph("Update") == "changed"
     assert row_glyph("Needs art") == "warning"
+    assert row_glyph("Present") == "warning"
     assert row_glyph("Unknown") == "error"
 
 
@@ -1769,3 +1776,174 @@ def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechec
     assert cache.find(key) is None
     cache.remember(key, request, review, 2)
     assert cache.find(key) is None
+
+
+def test_paged_review_text_keeps_section_formatting():
+    from PyPoE.tui.icons import icon_slot
+    from PyPoE.tui.review_detail import review_text
+
+    text = review_text("How to resolve\nCheck the page.", "warning", first=False)
+    assert icon_slot("help") in text.plain
+    assert "How to resolve" in text.plain
+
+
+def test_warning_summary_and_search_include_field_differences():
+    from PyPoE.wiki.release.diagnostics import warning_search, warning_summary
+
+    record = {
+        "status": "review",
+        "reason": "",
+        "differences": {"damage_min": {"wiki": "10", "client": "12"}},
+    }
+    assert "damage_min" in warning_summary(record)
+    assert "damage_min" in warning_search(record) and "12" in warning_search(record)
+
+
+async def test_review_search_matches_field_differences(shell, tmp_path):
+    from PyPoE.tui.review import ReviewScreen
+
+    folder = comparison(tmp_path, warnings=1)
+    (folder / "todos.jsonl").write_text(
+        json.dumps(
+            {
+                "title": "Check 0",
+                "topic": "mods",
+                "status": "review",
+                "reason": "",
+                "differences": {"damage_min": {"wiki": "10", "client": "12"}},
+            }
+        )
+        + "\n"
+    )
+    review = Review.read(folder)
+    screen = ReviewScreen(review, 0, history=True)
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        screen.switch("warnings")
+        screen.search.value = "damage_min"
+        screen.filter()
+        assert [entry.title for entry in screen.entries] == ["Check 0"]
+        screen.search.value = "12"
+        screen.filter()
+        assert [entry.title for entry in screen.entries] == ["Check 0"]
+
+
+async def test_standalone_artwork_warning_has_status_summary(shell, tmp_path):
+    from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.artwork import write_plan
+
+    folder = tmp_path / BUILD / "art"
+    art = folder / "artwork"
+    art.mkdir(parents=True)
+    digest = write_plan(
+        art,
+        {
+            "format": 1,
+            "wiki": POE2.api,
+            "build": BUILD,
+            "files": [],
+            "issues": [],
+            "revisions": {},
+        },
+    )
+    (folder / "report.json").write_text(
+        json.dumps(
+            {
+                "mode": "preview",
+                "run_id": "art",
+                "topics": ["artwork"],
+                "build": BUILD,
+                "completed": True,
+                "counts": {"artwork": {"review": 1}},
+                "artwork": {"plan_sha256": digest, "files": 0},
+            }
+        )
+    )
+    (folder / "plan.jsonl").write_text("")
+    (folder / "coverage.jsonl").write_text("")
+    (folder / "todos.jsonl").write_text(
+        json.dumps(
+            {
+                "title": "File:Key.png",
+                "topic": "artwork",
+                "status": "review",
+                "reason_code": "pixel_mismatch",
+                "reason": "Pixels differ",
+            }
+        )
+        + "\n"
+    )
+    review = Review.read(folder)
+    assert review.completed and review.problems
+    screen = ReviewScreen(review, 0, history=True)
+    async with shell.run_test(size=(102, 30)) as pilot:
+        await shell.push_screen(screen)
+        await pilot.pause()
+        assert screen.status.display
+        assert "Check the artwork" in str(screen.status.content)
+        assert "Artwork ·" in str(screen.status.content)
+
+
+def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path):
+    from PyPoE.cli.contract import ReleasePreview
+    from PyPoE.tui.comparison_cache import _inputs
+
+    folder = tmp_path / BUILD / "run1"
+    art = folder / "artwork"
+    art.mkdir(parents=True)
+    (art / "plan.json").write_text(
+        json.dumps({"files": [{"name": "Key.png", "saved_run": "run0"}]})
+    )
+    saved = tmp_path / BUILD / "run0" / "artwork" / "images" / "Key.png"
+    saved.parent.mkdir(parents=True)
+    saved.write_bytes(b"one")
+    request = ReleasePreview(
+        argv=(),
+        directory=folder,
+        topic="artwork",
+        patch=BUILD,
+        data_dir=tmp_path / "data",
+        live=False,
+        create=False,
+        game=2,
+    )
+    before = _inputs(request)
+    saved.write_bytes(b"two")
+    assert _inputs(request) != before
+
+
+def test_preview_rejects_missing_or_extra_current_coverage(tmp_path):
+    def read(name, counts, coverage):
+        folder = tmp_path / BUILD / name
+        folder.mkdir(parents=True)
+        (folder / "report.json").write_text(
+            json.dumps(
+                {
+                    "mode": "preview",
+                    "run_id": name,
+                    "topics": ["items"],
+                    "build": BUILD,
+                    "completed": True,
+                    "counts": counts,
+                }
+            )
+        )
+        (folder / "plan.jsonl").write_text("")
+        (folder / "todos.jsonl").write_text("")
+        if coverage is not None:
+            (folder / "coverage.jsonl").write_text(
+                "".join(json.dumps(row) + "\n" for row in coverage)
+            )
+        return Review.read(folder)
+
+    missing = read("missing", {"items": {"current": 1}}, None)
+    assert not missing.completed
+    assert any("coverage.jsonl" in error for error in missing.errors)
+    extra = read(
+        "extra",
+        {"items": {"current": 0}},
+        [{"title": "Bow", "topic": "items", "status": "current"}],
+    )
+    assert not extra.completed
+    assert any("coverage" in error for error in extra.errors)

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from PyPoE import __version__
 from PyPoE.wiki import artwork
 from PyPoE.wiki.api import WikiRefusal
 from PyPoE.wiki.release.log import ReleaseLog
@@ -32,6 +33,7 @@ def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, dict]]:
                 or report.get("run_id") != run.name
                 or report.get("build") != log.build
                 or report.get("bundle_index_sha256") != log.metadata["bundle_index_sha256"]
+                or report.get("pypoe_version") != __version__
                 or not isinstance(report.get("finished"), str)
             ):
                 continue

@@ -23,10 +23,30 @@ def warning_summary(record: dict) -> str:
         return ""
     if isinstance(conflicts := record.get("conflicts"), dict) and conflicts:
         return ", ".join(conflicts)[:120]
+    if isinstance(differences := record.get("differences"), dict) and differences:
+        if not record.get("reason"):
+            return ", ".join(str(key) for key in differences)[:120]
     reason = str(record.get("reason", ""))
     if reason.startswith("Edited since "):
         return reason.partition(": ")[2] or reason
     return " ".join(reason.split())[:120]
+
+
+def warning_search(record: dict) -> str:
+    """Field names and retained values for review search, separate from display text."""
+    parts: list[str] = []
+    for key in ("conflicts", "differences"):
+        mapping = record.get(key)
+        if not isinstance(mapping, Mapping):
+            continue
+        for name, values in mapping.items():
+            parts.append(str(name))
+            if isinstance(values, Mapping):
+                for field in ("confirmed", "wiki", "proposed", "client"):
+                    value = values.get(field)
+                    if isinstance(value, str) and value:
+                        parts.append(value)
+    return " ".join(" ".join(parts).split())
 
 
 def _next_step(row: dict) -> str:
@@ -65,6 +85,11 @@ def _next_step(row: dict) -> str:
             "Compare the client preview with the original wiki PNG. Different file hashes "
             "can come from PNG compression. Verify the artwork and its owners before "
             "replacing a shared image. This check cannot overwrite an existing file."
+        )
+    if topic == "artwork" and row.get("reason_code") in {"unavailable", "conflict"}:
+        return (
+            "Check the mapped client texture and every source for this File page. "
+            "Fix the export or the article link, then compare again."
         )
     if "historical" in reason or "unavailable" in reason:
         return (

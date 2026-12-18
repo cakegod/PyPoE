@@ -25,7 +25,14 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
             try:
                 name = artwork.file_name(row["name"])
                 remote = row["remote_sha1"]
-                if name != row["name"] or latest.setdefault(name, remote) != remote or name in seen:
+                revision = row.get("file_revision")
+                if (
+                    name != row["name"]
+                    or latest.setdefault(name, remote) != remote
+                    or name in seen
+                    or type(revision) is not int
+                    or revision <= 0
+                ):
                     continue
                 page = wiki.pages.get("File:" + name)
                 if (
@@ -33,6 +40,7 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
                     or page.redirect
                     or page.missing
                     or page.namespace != 6
+                    or getattr(page, "revision", None) != revision
                     or not re.fullmatch("[a-f0-9]{40}", remote)
                     or not re.fullmatch("[a-f0-9]{40}", row.get("sha1", ""))
                     or not re.fullmatch("[a-f0-9]{64}", row.get("sha256", ""))

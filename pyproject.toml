@@ -36,12 +36,16 @@ pypoe = "PyPoE.cli.frontend:main_cli"
 
 [dependency-groups]
 dev = [
+    "basedpyright>=1.40.2",
     "hypothesis>=6.170.40,<7",
+    "import-linter>=2.18",
     "pre-commit>=4.7.0,<5",
     "pytest>=9.2.0,<10",
     "pytest-asyncio>=1,<2",
     "ruff==0.17.7",
+    "semgrep>=1.190.0",
     "ty==1.4.0",
+    "vulture>=2.16",
 ]
 
 [build-system]
@@ -58,18 +62,16 @@ target-version = "py311"
 extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
-select = [
-    "E", "W", "F", "I",          # pycodestyle, Pyflakes, import order
-    "B", "C4", "UP",              # bug patterns, collections, modern Python
-    "S", "PLE",                   # unsafe constructs and probable runtime errors
-    "PT", "DTZ", "G", "LOG",       # pytest, time zones, logging
-    "RUF",                        # additional correctness checks
-    "SIM110", "SIM114", "SIM118", "SIM300",  # direct equivalents only
-    "ISC004",                     # accidentally concatenated list entries
-    "ANN001", "ANN002", "ANN003", "ANN2", "ANN401", "TID251",
-]
+preview = true
+explicit-preview-rules = true
+select = ["ALL"]
 ignore = [
-    "E203", "E501",                # formatter decides line layout
+    "D", "DOC",                    # docstring style and section rules are too noisy for this codebase
+    "COM812", "ISC001", "E501", "E203",  # formatter decides layout and trailing commas
+    "CPY001",                      # repository does not use copyright headers
+    "TRY003", "EM101", "EM102",   # inline exception messages are part of the public error text
+    "PLC0415",                     # lazy imports keep optional dependencies and startup fast
+    "PLR2004",                     # protocol and domain constants are compared directly
     "B028",                        # warning stack attribution requires a caller-by-caller audit
     "PT018",                       # composite assertions can express one invariant
     "RUF023",                      # binary layouts and reprs can depend on slot order
@@ -78,10 +80,24 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["S101", "S603"]  # pytest assertions and controlled CLI subprocesses.
-"tools/ci/smoke_install.py" = ["S101", "S603", "S607"]  # Runs fixed commands from the wheel venv.
-# Require complete signatures on typed modules; expand this list as legacy code is typed.
-"!{PyPoE/game/source/*.py,PyPoE/cli/commands/tables.py,PyPoE/game/formats/table_paths.py,PyPoE/wiki/wikitext.py,PyPoE/wiki/selection.py,PyPoE/export/render.py,PyPoE/export/batch.py,PyPoE/table_export/*.py}" = ["ANN001", "ANN002", "ANN003", "ANN2"]
+# Tests use assertions, controlled subprocesses, private fixtures and literal expectations.
+"tests/**/*.py" = [
+    "S101", "S603", "S607", "SLF001", "PLR2004", "ARG001", "ARG002", "ARG005",
+    "FBT001", "FBT003", "T201", "ERA001",
+]
+# Tool scripts are standalone entry points with controlled subprocesses and console output.
+"tools/**/*.py" = [
+    "S101", "S603", "S607", "S310", "SLF001", "PLR2004", "ARG001", "ARG002",
+    "ARG005", "FBT001", "FBT003", "T201", "ERA001",
+]
+# Generated DAT schema tables are produced by the schema generator.
+"PyPoE/game/schemas/poe1.py" = ["ALL"]
+"PyPoE/game/schemas/poe2.py" = ["ALL"]
+"PyPoE/game/schemas/shared.py" = ["ALL"]
+# Package initializers export symbols and register optional components.
+"PyPoE/**/__init__.py" = ["RUF067"]
+# CLI modules write user-facing output to stdout/stderr.
+"PyPoE/cli/**/*.py" = ["T201"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "typing.Any" = { msg = "Use a concrete type, an overload, or object with validation at an input boundary." }
@@ -98,7 +114,8 @@ asyncio_default_fixture_loop_scope = "function"
 markers = [
     "slow: full-table specification checks; run with -m slow",
 ]
-addopts = "-m 'not slow'"
+filterwarnings = ["error"]
+addopts = "-m 'not slow' --strict-markers --strict-config"
 
 [tool.ty.environment]
 python-version = "3.11"
@@ -107,3 +124,33 @@ extra-paths = ["typings"]
 
 [tool.ty.terminal]
 error-on-warning = true
+
+[tool.basedpyright]
+include = ["PyPoE", "tests", "tools", "typings"]
+exclude = [
+    "**/.venv",
+    "**/__pycache__",
+    "**/.pytest_cache",
+    "**/.ruff_cache",
+    "**/.hypothesis",
+    "**/build",
+    "**/dist",
+]
+pythonVersion = "3.11"
+typeCheckingMode = "all"
+reportAny = "error"
+reportExplicitAny = "error"
+reportUnknownParameterType = "error"
+reportUnknownArgumentType = "error"
+reportUnknownVariableType = "error"
+reportUnknownMemberType = "error"
+reportMissingTypeStubs = "error"
+reportIgnoreCommentWithoutRule = "error"
+reportPrivateUsage = "error"
+reportUnreachable = "error"
+reportImplicitOverride = "error"
+reportImportCycles = "error"
+reportUnsafeMultipleInheritance = "error"
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true

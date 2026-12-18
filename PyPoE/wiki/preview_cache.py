@@ -6,12 +6,27 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Protocol, TypeGuard
 
 import msgspec
 
-if TYPE_CHECKING:
-    from PyPoE.wiki.api import WikiAPI
+
+class _RequestAPI(Protocol):
+    def request(
+        self, method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]: ...
+
+
+def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
+    return isinstance(value, Mapping)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _is_three_tuple(value: object) -> TypeGuard[tuple[object, object, object]]:
+    return isinstance(value, tuple) and len(value) == 3
 
 
 class PreviewCache:
@@ -41,7 +56,7 @@ class PreviewCache:
             )
 
     def load(
-        self, api: "WikiAPI", ns: int
+        self, api: _RequestAPI, ns: int
     ) -> tuple[Mapping[str, object] | Sequence[object], str] | None:
         if not self.path.is_file():
             return None
@@ -50,13 +65,13 @@ class PreviewCache:
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='preview_indexes'"
             ).fetchone():
                 return None
-            row = db.execute(
+            raw_row: object = db.execute(
                 "SELECT timestamp, digest, data FROM preview_indexes WHERE ns=? AND owner=?",
                 (ns, self.owner),
             ).fetchone()
-        if not row:
+        if not _is_three_tuple(raw_row):
             return None
-        timestamp, digest, payload = row
+        timestamp, digest, payload = raw_row
         if not isinstance(timestamp, str) or not isinstance(digest, str):
             return None
         if not isinstance(payload, bytes) or sha256(payload).hexdigest() != digest:
@@ -70,7 +85,7 @@ class PreviewCache:
             return None
         # Do not filter by namespace on the server: a move into the namespace
         # can be logged under its old title. Hidden and unknown events invalidate.
-        result = api._request(
+        result = api.request(
             "GET",
             action="query",
             list="recentchanges",
@@ -83,7 +98,8 @@ class PreviewCache:
         now = result.get("curtimestamp")
         if not isinstance(now, str):
             return None
-        changes = result.get("query", {}).get("recentchanges")
+        raw_query = result.get("query")
+        raw_changes = raw_query.get("recentchanges") if _is_mapping(raw_query) else None
         try:
             age = datetime.fromisoformat(now) - start
         except (ValueError, TypeError):
@@ -93,13 +109,13 @@ class PreviewCache:
             or result.get("batchcomplete") is not True
             or "continue" in result
             or result.get("warnings")
-            or not isinstance(changes, list)
+            or not _is_list(raw_changes)
             or any(
-                not isinstance(change, dict)
+                not _is_mapping(change)
                 or change.get("type") not in {"edit", "new"}
                 or type(change.get("ns")) is not int
                 or change["ns"] == ns
-                for change in changes
+                for change in raw_changes
             )
         ):
             return None

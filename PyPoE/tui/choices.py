@@ -135,7 +135,12 @@ class ChoiceList(Matches):
 class Choices(AppearanceScreen[object]):
     """A searchable list. Labels and aliases are both searchable, IDs are not."""
 
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     header: HeaderLine
     actions: ChoiceList
     info: Static

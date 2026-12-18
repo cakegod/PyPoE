@@ -82,7 +82,7 @@ def _gem_properties(
             return ""
         return _span(format(float(a), fmt), format(float(b), fmt))
 
-    costs = []
+    costs: list[str] = []
     for kind, a, b in zip(
         static.get("cost_types", "").split(","),
         value(first, "cost_amounts").split(","),
@@ -131,7 +131,7 @@ def _gem_properties(
 
     if speed := fields.get("projectile_speed"):
         yield "Projectile Speed", f"{speed} metres per second"
-    requirements = []
+    requirements: list[str] = []
     if levels and not support:
         start, end = value(first, "level_requirement"), value(last, "level_requirement")
         if (
@@ -195,7 +195,7 @@ def _item_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
     ):
         if amount := fields.get(key):
             yield label, amount + ("%" if key in ("block", "critical_strike_chance") else "")
-    requirements = []
+    requirements: list[str] = []
     if (level := fields.get("required_level")) and level != "1":
         requirements.append(f"Level {level}")
     for attr, short in _ATTRS:

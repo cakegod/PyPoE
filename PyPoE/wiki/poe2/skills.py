@@ -1144,7 +1144,9 @@ class SkillParser(SkillBuilder, SkillParserShared):
     standalone_only: bool = True
 
     @override
-    def _project_skill(self, skill: Row, record: Record, parsed_args: BuilderOptions) -> None:
+    def _project_skill(
+        self, skill: DatRecord | Mapping[str, object], record: Record, parsed_args: BuilderOptions
+    ) -> None:
         evidence = SectionEvidence()
         self._skill(skill, record.fields, parsed_args, evidence=evidence)
         if hold := evidence.standalone_hold():

@@ -7,8 +7,9 @@ import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, TypeGuard, final
 
+import msgspec
 from textual.app import ComposeResult
 from textual.containers import VerticalScroll
 from textual.widget import Widget
@@ -18,7 +19,6 @@ from typing_extensions import override
 
 from PyPoE.cli.arguments import single_value
 from PyPoE.cli.contract import local_path, release_preview
-from PyPoE.support.strict_json import loads as _loads_json
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import HeaderLine
@@ -33,16 +33,28 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
 
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
 def _proposal_text(decisions: Iterable[Decision]) -> Iterator[tuple[str, object]]:
     for decision in decisions:
         with decision.path.open("rb") as stream:
-            row = _loads_json(decision.line(stream))
-        yield decision.title, row["after"]
+            raw = msgspec.json.decode(decision.line(stream), type=object)
+        if not _is_dict(raw):
+            msg = "Expected a JSON object in the review log"
+            raise ValueError(msg)
+        yield decision.title, raw.get("after")
 
 
 @final
 class Artwork(AppearanceScreen[None]):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     BINDINGS = [
         ("escape", "back", "Back"),
     ]
@@ -286,7 +298,9 @@ class Artwork(AppearanceScreen[None]):
             if any(field.rejected is not None for field in self.query(SingleInput)):
                 msg = "Enter one line per field."
                 raise ValueError(msg)
-            titles, drafts, maps = [], [], []
+            titles: list[str] = []
+            drafts: list[Path] = []
+            maps: list[Path] = []
             if not self.proposed:
                 titles = list(
                     dict.fromkeys(t.strip() for t in self.titles.value.split("|") if t.strip())

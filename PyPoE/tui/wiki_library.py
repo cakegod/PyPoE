@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Generic, Literal, TypeGuard, TypeVar, final
 
 import msgspec
-
 from typing_extensions import override
 
 from PyPoE.export.catalog import comparisons
@@ -162,20 +161,20 @@ class WikiCopies(_LibraryChoices[Path]):
         self.site: Site = POE2
         self.root = Path()
 
-    @property
-    @override
-    def help_text(self) -> str:
-        guide = self.guide.format(game=self.app.session.source.game)
+    def _refresh_help_text(self) -> None:
+        guide = self.guide.format(game=self.site.game)
         problem = self.root_problem or self.copy_error
-        return f"{problem}\n\n{guide}" if problem else guide
+        self.help_text = f"{problem}\n\n{guide}" if problem else guide
 
     def show_error(self, summary: str, details: str) -> None:
         self.copy_error = plain_text(details)
+        self._refresh_help_text()
         self.status.show(summary, "error")
 
     @override
     def on_mount(self) -> None:
         self.site = self.app.session.source.site
+        self._refresh_help_text()
         self.root = self.app.session.copies_root
         if not self.for_comparison:
             self.current = self.app.session.wiki_copy
@@ -192,6 +191,7 @@ class WikiCopies(_LibraryChoices[Path]):
     @override
     def collect_rows(self) -> None:
         self.root_problem = self._root_problem(self.root)
+        self._refresh_help_text()
         if self.root_problem:
             return
         for path in sorted(self.root.glob("*/pages.jsonl.gz"), reverse=True):

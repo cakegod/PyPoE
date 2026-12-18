@@ -39,7 +39,9 @@ def _discover(api: WikiAPI, topics: set[str]) -> Iterable[str]:
             eifilterredir="nonredirects",
             eilimit=500,
         ):
-            yield page["title"]
+            title = page.get("title")
+            if isinstance(title, str):
+                yield title
 
 
 def _reference(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
@@ -114,7 +116,7 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
     stem = re.sub(r"[^\w.-]", "_", source.title)[:120]
     digest = sha256(source.title.encode()).hexdigest()[:16]
     name = f"{stem}-{digest}.lua"
-    (folder / name).write_text(text, encoding="utf-8", newline="")
+    _ = (folder / name).write_text(text, encoding="utf-8", newline="")
     log.note(
         source.topic,
         "missing" if page.missing else "review",
@@ -126,10 +128,10 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
     )
 
 
-def _review_inputs(match: Match) -> dict:
+def _review_inputs(match: Match) -> dict[str, object]:
     """Report source differences without treating an incomplete draft as an edit."""
     source, page = match.projection, match.page
-    inputs: dict = {"game_id": source.identity[1]}
+    inputs: dict[str, object] = {"game_id": source.identity[1]}
     if match.candidates:
         inputs["candidates"] = match.candidates
     if not page or page.missing:
@@ -158,7 +160,7 @@ def _review_inputs(match: Match) -> dict:
         keys.update(k for k in current if re.fullmatch(r"required_\w+|implicit\d+_text", k))
     # Keep identity ahead of the other differences on a mismatched article.
     priority = ("metadata_id", "id", "class_id", "name", "skill_id", "gem_effect_id", "stat_text")
-    changes = {}
+    changes: dict[str, dict[str, object]] = {}
     for key in (*priority, *sorted(keys.difference(priority))):
         if key in keys and current.get(key) != draft.get(key):
             changes[key] = {"wiki": current.get(key), "client": draft.get(key)}
@@ -311,7 +313,7 @@ def _check_dependencies(
     issues = dependency_issues(api, candidates)
     if not issues:
         return candidates
-    ready = []
+    ready: list[Change] = []
     for change in candidates:
         if reason := issues.get(change.title):
             log.note(
@@ -356,7 +358,7 @@ def compare_wiki(
     if live_api is not None:
         log.recheck_script_errors(live_api, set(selection.pending) if selection else None)
     wanted = {log.site.normalize(t)[0] for t in titles_filter}
-    ready = []
+    ready: list[Draft] = []
     for source in sources:
         if any(
             not title.strip() or re.search(r"[\n\r#|\[\]{}<>]|\b(?:DNT|UNUSED)\b", title)
@@ -374,7 +376,7 @@ def compare_wiki(
             ready.append(source)
     # Partial selections cannot establish removals outside the requested records.
     partial = create_only or selection or wanted or log.metadata.get("scope")
-    complete = set() if partial else topics.copy()
+    complete: set[str] = set() if partial else topics.copy()
     if log.metadata.get("modules"):
         complete.discard("modules")
     if log.site.game == 1:
@@ -400,7 +402,7 @@ def compare_wiki(
                 f"Last confirmed in {record.build}. Check removal or a changed game ID.",
                 revision=record.revision,
             )
-    batch = []
+    batch: list[Draft] = []
     for source in ready:
         if source.local_only:
             if selection is None:
@@ -420,7 +422,9 @@ def compare_wiki(
     pages: dict[str, Snapshot | None] = {}
     if item_pages is not None:
         pages.update((page.title, page) for page in item_pages)
-    titles = dict.fromkeys(_discover(api, topics)) if item_pages is None and not selection else {}
+    titles: dict[str, None] = (
+        dict.fromkeys(_discover(api, topics)) if item_pages is None and not selection else {}
+    )
     if selection:
         # Use the actual reviewed wiki title for ID matches, including renamed
         # and shared-name items. Other topics must still resolve their aliases.
@@ -484,7 +488,7 @@ def compare_wiki(
     for number, page in enumerate(unique.values()):
         report_progress("Indexing wiki", number, len(unique), "pages")
         if items and page.namespace == 0 and "{{" in page.text:
-            index.add(page)
+            _ = index.add(page)
         if "todos" in topics and page.model in {"wikitext", "Scribunto"}:
             for line, task in tasks(page.text):
                 log.note(
@@ -498,9 +502,9 @@ def compare_wiki(
     changes: dict[str, list[Change]] = defaultdict(list)
     candidates: list[Change] = []
     proposed = 0
-    matched = set()
+    matched: set[int] = set()
     unmatched = 0
-    reviewed_titles = set()
+    reviewed_titles: set[str] = set()
     for number, match in enumerate(index.resolve(batch, pages, inventory=ready)):
         report_progress(
             "Comparing",

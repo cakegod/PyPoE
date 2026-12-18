@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _MIDDLE_LEVEL = 2
+_READ_COUNT = 3
 
 
 def definition(path: Path, tag: str) -> None:
@@ -32,7 +34,7 @@ def definition(path: Path, tag: str) -> None:
 def parser(request: pytest.FixtureRequest, tmp_path: Path) -> Poe1 | Poe2:
     definition(tmp_path / "Base.it", "shared")
     definition(tmp_path / "Child.it", "specific")
-    cls: type[Poe1] | type[Poe2] = Poe1 if request.param is Poe1 else Poe2
+    cls: type[Poe1 | Poe2] = Poe1 if request.param is Poe1 else Poe2
     builder = object.__new__(cls)
     builder.data_context = DataContext(str(tmp_path), Language("English"), game=builder.game)
     builder.file_system = builder.data_context.file_system
@@ -44,7 +46,7 @@ def test_base_cache_is_per_path_and_retries_missing_files(
 ) -> None:
     base = parser._definition("Base", inherited=True)
     with pytest.raises(FileNotFoundError):
-        parser._definition("Other", inherited=True)
+        _ = parser._definition("Other", inherited=True)
     definition(tmp_path / "Other.it", "another")
     other = parser._definition("Other", inherited=True)
     (tmp_path / "Base.it").unlink()
@@ -73,7 +75,7 @@ def test_child_does_not_change_inherited_fields(parser: Poe1 | Poe2) -> None:
         item.update(ItemClass=kind, FlavourText=None, Implicit_Mods=mods)
     for key, tags in [("Child", "native, specific, shared"), ("Sibling", "native, shared")]:
         fields: dict[str, object] = {}
-        parser._process_base_item_type(dict(item, Id=key), fields)
+        _ = parser._process_base_item_type(dict(item, Id=key), fields)
         assert fields == {
             "rarity_id": "normal",
             "name": "Example",
@@ -106,7 +108,8 @@ def test_plant_booster_joins_from_harvest_object_not_seed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     builder = object.__new__(Poe1)
-    item = SimpleNamespace(rowid=2)
+    parser_item: object = SimpleNamespace(rowid=2)
+    item = parser_item
     table = object.__new__(Table)
     objects = IndexResult(table, "BaseItemTypesKey")
     objects.append(DatRecord(table, 17))
@@ -128,6 +131,7 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> No
     class Source(dict[str, object]):
         reads: int = 0
 
+        @override
         def __getitem__(self, key: str) -> object:
             self.reads += 1
             return super().__getitem__(key)
@@ -143,7 +147,7 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> No
         ),
         accept=parser._accept_item_value,
     )
-    assert row.reads == 3
+    assert row.reads == _READ_COUNT
     assert not fields
     assert parser._cleared(fields) == {"required_strength"}
     assert parser.page_issues == [
@@ -160,11 +164,9 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(
 
     parser.lang = Language("French")
     parser.parsed_args = BuilderOptions(english_file_link=True)
-    setattr(
-        parser,
-        "english_reader",
-        {"GemEffects.dat64": [{"Name": "Other"}, {"Name": "Variant"}]},
-    )
+    parser.__dict__["english_reader"] = {
+        "GemEffects.dat64": [{"Name": "Other"}, {"Name": "Variant"}]
+    }
     gem: dict[str, object] = {
         "IsVaalVariant": False,
         "VaalVariant_" + parser.schema.base_item: None,
@@ -187,7 +189,9 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(
     monkeypatch.setattr(parser, "_index_for", index_for)
     monkeypatch.setattr(parser, "_gem_effect", gem_effect)
     monkeypatch.setattr(parser, "_process_name_conflicts", name_conflicts)
-    [variant] = parser._type_gem({"name": "Variante", "base_item_id": "Gem"}, item)
+    result = parser._type_gem({"name": "Variante", "base_item_id": "Gem"}, item)
+    assert isinstance(result, list)
+    variant = result[0]
     assert (
         parser._inventory_icon_name(
             variant, item, "Active Skill Gem", "Variante", parser.parsed_args

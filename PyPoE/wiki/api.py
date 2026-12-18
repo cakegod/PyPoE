@@ -9,7 +9,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import cached_property
 from threading import Event
-from typing import TypedDict
+from typing import TypeGuard, TypedDict
 from urllib.parse import quote_plus
 
 import requests
@@ -34,8 +34,16 @@ class PageQuery(TypedDict, total=False):
     redirects: list[dict[str, object]]
 
 
+def _is_dict(value: object) -> TypeGuard[dict[object, object]]:
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
 def _dict(value: object, error: str = "Invalid wiki response") -> dict[str, object]:
-    if not isinstance(value, dict):
+    if not _is_dict(value):
         raise ValueError(error)
     result: dict[str, object] = {}
     for key, item in value.items():
@@ -46,7 +54,7 @@ def _dict(value: object, error: str = "Invalid wiki response") -> dict[str, obje
 
 
 def _dicts(value: object, error: str = "Invalid wiki response") -> list[dict[str, object]]:
-    if not isinstance(value, list):
+    if not _is_list(value):
         raise ValueError(error)
     return [_dict(item, error) for item in value]
 
@@ -131,10 +139,9 @@ class Snapshot:
         error = f"Could not read the current revision of {title!r}"
         try:
             revisions = page["revisions"]
-            if not isinstance(revisions, list):
+            if not _is_list(revisions) or len(revisions) != 1:
                 raise ValueError(error)
-            [revision_value] = revisions
-            revision = _dict(revision_value, error)
+            revision = _dict(revisions[0], error)
             slots = _dict(revision.get("slots"), error)
             slot = _dict(slots.get("main"), error)
             pid, rev, model, text = (
@@ -389,6 +396,12 @@ class WikiAPI:
         self.list_limit = 500
         self.write_intervals = {"edit": 1.0, "upload": 1.0}
 
+    def request(
+        self, method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
+        """Perform one rate-limited API request."""
+        return self._request(method, upload, **values)
+
     def _request(
         self, method: str, upload: bytes | None = None, /, **values: str | int
     ) -> dict[str, object]:
@@ -454,7 +467,7 @@ class WikiAPI:
                 msg = f"Could not reach {self.site.label}. No edit will be retried automatically."
                 raise ValueError(msg) from exc
             retry = response.headers.get("Retry-After", "")
-            if isinstance(retry, str) and retry.isdecimal():
+            if retry.isdecimal():
                 delay = max(delay, int(retry))
             if response.status_code != 200:
                 if reading and attempt < 3 and response.status_code in {429, 502, 503, 504}:
@@ -465,13 +478,10 @@ class WikiAPI:
                 msg = f"{self.site.label} returned HTTP {response.status_code}"
                 raise ValueError(msg)
             try:
-                raw_result = response.json()
+                raw_result: object = response.json()
             except ValueError as exc:
                 msg = f"{self.site.label} returned an unreadable response"
                 raise ValueError(msg) from exc
-            if not isinstance(raw_result, dict):
-                msg = f"{self.site.label} returned an unexpected response"
-                raise ValueError(msg)
             result = _dict(raw_result, f"{self.site.label} returned an unexpected response")
             error_value = result.get("error")
             if not error_value:
@@ -1078,7 +1088,7 @@ class WikiAPI:
             **target,
         )
         raw_edit = result.get("edit", {})
-        edit = _dict(raw_edit) if isinstance(raw_edit, dict) else {}
+        edit = _dict(raw_edit) if _is_dict(raw_edit) else {}
         if edit.get("result") != "Success":
             msg = f"Could not confirm the edit to {base.title}. Check the wiki before retrying."
             raise ValueError(msg)

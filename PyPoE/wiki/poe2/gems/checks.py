@@ -5,7 +5,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from itertools import starmap, takewhile
-from typing import Protocol
+from typing import Protocol, TypeGuard
 
 from PyPoE.export.context import DataContext, use_data_context
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
@@ -15,7 +15,7 @@ from PyPoE.wiki.poe2.gems.comparison import SECTION_TEXT, normalized_field
 from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.parser import process_keywords
-from PyPoE.wiki.poe2.skill_stats import SkillLevels, hidden_stat_set
+from PyPoE.wiki.poe2.skill_stats import Row, SkillLevels, hidden_stat_set
 from PyPoE.wiki.poe2.skills import SectionEvidence
 from PyPoE.wiki.skill_progression import StatValues
 
@@ -25,7 +25,7 @@ class _CheckSource(Protocol):
     data_context: DataContext
 
     def _index_for(self, table_name: str, column: str) -> IndexMap: ...
-    def _projectile_speed(self, effect: DatRecord) -> str | None: ...
+    def _projectile_speed(self, effect: Row) -> str | None: ...
 
 
 _LABELS = {
@@ -69,15 +69,32 @@ def _numeric(value: str | None, expected: object) -> bool:
         return False
 
 
-def _contiguous_levels(
-    primary: Mapping[int, DatRecord], fixed_level: int | None = None
-) -> Iterator[int]:
+def _contiguous_levels(primary: Mapping[int, Row], fixed_level: int | None = None) -> Iterator[int]:
     levels = range(1, 21) if fixed_level is None else (fixed_level,)
     return takewhile(primary.__contains__, levels)
 
 
-def _number(row: DatRecord, key: str, default: float = 0) -> int | float:
-    value = row.get(key)
+def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _get(row: Row, key: str) -> object:
+    if isinstance(row, DatRecord):
+        return row.get(key)
+    return row.get(key)
+
+
+def _raw_list(row: Row, key: str) -> list[object]:
+    value = _get(row, key)
+    if not isinstance(value, list):
+        return []
+    result: list[object] = []
+    result.extend(value)
+    return result
+
+
+def _number(row: Row, key: str, default: float = 0) -> int | float:
+    value = _get(row, key)
     if isinstance(value, (int, float)):
         return value
     if value is None:
@@ -86,8 +103,8 @@ def _number(row: DatRecord, key: str, default: float = 0) -> int | float:
     raise TypeError(msg)
 
 
-def _numbers(row: DatRecord, key: str) -> list[int | float | None]:
-    value = row[key]
+def _numbers(row: Row, key: str) -> list[int | float | None]:
+    value = _get(row, key)
     if not isinstance(value, list):
         return []
     result: list[int | float | None] = []
@@ -102,29 +119,23 @@ def _numbers(row: DatRecord, key: str) -> list[int | float | None]:
     return result
 
 
-def _records(row: DatRecord, key: str) -> list[object]:
-    value = row[key]
-    if isinstance(value, DatRecord):
+def _records(row: Row, key: str) -> list[Row]:
+    value = _get(row, key)
+    if isinstance(value, DatRecord) or _is_mapping(value):
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
     if isinstance(value, list):
-        return list(value)
-    if isinstance(value, Mapping):
-        return [value]
+        return [item for item in value if isinstance(item, DatRecord) or _is_mapping(item)]
     return []
 
 
-def _dat_records(row: DatRecord, key: str) -> list[DatRecord]:
-    records: list[DatRecord] = []
-    for item in _records(row, key):
-        if isinstance(item, DatRecord):
-            records.append(item)
-    return records
+def _dat_records(row: Row, key: str) -> list[DatRecord]:
+    return [item for item in _records(row, key) if isinstance(item, DatRecord)]
 
 
-def _record(row: DatRecord, key: str) -> DatRecord | None:
-    value = row[key]
+def _record(row: Row, key: str) -> DatRecord | None:
+    value = _get(row, key)
     if isinstance(value, DatRecord):
         return value
     if isinstance(value, IndexResult) and len(value) == 1:
@@ -132,26 +143,26 @@ def _record(row: DatRecord, key: str) -> DatRecord | None:
     return None
 
 
-def _record_like(row: DatRecord, key: str) -> object | None:
-    value = row[key]
+def _record_like(row: Row, key: str) -> Row | None:
+    value = _get(row, key)
     if isinstance(value, IndexResult):
         return value.only() if len(value) == 1 else None
-    if isinstance(value, (DatRecord, Mapping)):
+    if isinstance(value, DatRecord) or _is_mapping(value):
         return value
     return None
 
 
-def _ids(row: DatRecord, key: str) -> list[str]:
+def _ids(row: Row, key: str) -> list[str]:
     return [str(game_id(item)) for item in _records(row, key)]
 
 
-def _flag(row: DatRecord, key: str) -> bool:
-    value = row.get(key)
+def _flag(row: Row, key: str) -> bool:
+    value = _get(row, key)
     return value if isinstance(value, bool) else False
 
 
-def _int(row: DatRecord, key: str, default: int = 0) -> int:
-    value = row.get(key)
+def _int(row: Row, key: str, default: int = 0) -> int:
+    value = _get(row, key)
     if type(value) is int:
         return value
     if value is None:
@@ -160,11 +171,10 @@ def _int(row: DatRecord, key: str, default: int = 0) -> int:
     raise TypeError(msg)
 
 
-def _text(row: object, key: str, default: str = "") -> str:
-    if isinstance(row, Mapping) or isinstance(row, DatRecord):
-        value = row.get(key)
-    else:
+def _text(row: Row | None, key: str, default: str = "") -> str:
+    if row is None:
         return default
+    value = _get(row, key)
     if isinstance(value, str):
         return value
     if value is None:
@@ -186,9 +196,9 @@ def _add_finding(
 def check_progression(
     args: Mapping[str, str],
     *,
-    primary: Mapping[int, DatRecord],
-    timing: Mapping[int, DatRecord],
-    experience: Mapping[int, DatRecord],
+    primary: Mapping[int, Row],
+    timing: Mapping[int, Row],
+    experience: Mapping[int, Row],
     cost_types: Sequence[str],
     attributes: Mapping[str, int],
     tier: int,
@@ -347,9 +357,9 @@ def check_progression(
 
 def check_stats(
     args: Mapping[str, str],
-    owner: DatRecord | None,
-    primary: Mapping[int, DatRecord],
-    quality: Sequence[DatRecord],
+    owner: Row | None,
+    primary: Mapping[int, Row],
+    quality: Sequence[Row],
     *,
     fixed_level: int | None = None,
 ) -> list[dict[str, object]]:
@@ -396,12 +406,9 @@ def check_stats(
                     actual=found,
                 )
 
-    def pairs(row: DatRecord, ids: str, amounts: str) -> Iterator[tuple[object, object]]:
-        raw_stats = row[ids]
-        raw_values = row[amounts]
-        if not isinstance(raw_stats, list) or not isinstance(raw_values, list):
-            msg = f"Expected lists for {ids!r} and {amounts!r}"
-            raise TypeError(msg)
+    def pairs(row: Row, ids: str, amounts: str) -> Iterator[tuple[object, object]]:
+        raw_stats = _raw_list(row, ids)
+        raw_values = _raw_list(row, amounts)
         if len(raw_stats) != len(raw_values) or None in raw_stats or None in raw_values:
             findings.append(
                 {
@@ -457,9 +464,11 @@ def check_stats(
     return findings
 
 
-def internal_reason(variant: DatRecord) -> str | None:
+def internal_reason(variant: Row) -> str | None:
     """Keep placeholders inspectable without proposing them as public wiki pages."""
-    granted = variant["GrantedEffect"]
+    granted = _record_like(variant, "GrantedEffect")
+    if granted is None:
+        return None
     effect = game_id(granted)
     if effect == "DoLiterallyNothingPlayer":
         return "Placeholder effect"
@@ -467,9 +476,11 @@ def internal_reason(variant: DatRecord) -> str | None:
         return "Removed skill"
     if effect in {"PlaytestAttack", "PlaytestSlam", "PlaytestSpell"}:
         return "Playtest skill"
-    active = granted["ActiveSkill"]
-    description = active["Description"] if active is not None else variant["SupportText"]
-    if description and description.startswith(("[DNT", "[UNUSED")):
+    active = _record_like(granted, "ActiveSkill")
+    description = (
+        _text(active, "Description") if active is not None else _text(variant, "SupportText")
+    )
+    if description.startswith(("[DNT", "[UNUSED")):
         return "Primary description marked internal by the client"
     return None
 
@@ -494,23 +505,21 @@ def check_description(arguments: Mapping[str, str], description: str) -> list[di
     return []
 
 
-def _control_only(owner: DatRecord, rows: Sequence[DatRecord], *, primary: bool) -> bool:
+def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
     """Untranslated trigger, targeting and movement controls do not make a tooltip."""
-    if not rows or any(row["FloatStats"] or row["AdditionalStats"] for row in rows):
+    if not rows or any(_get(row, "FloatStats") or _get(row, "AdditionalStats") for row in rows):
         return False
-    for stat in owner["ImplicitStats"]:
+    for stat in _raw_list(owner, "ImplicitStats"):
         # A new public flag without a translation still needs an editor.
-        if stat is None or (
-            stat["IsPublic"]
-            and game_id(stat)
-            not in {
-                "disable_all_skill_indicators",
-                "ignore_talisman_inherent_form_restriction",
-                "projectile_uses_contact_direction",
-                "projectile_uses_contact_position",
-                "skill_unusable",
-            }
-        ):
+        if stat is None or not isinstance(stat, (DatRecord, Mapping)):
+            return False
+        if _get(stat, "IsPublic") and game_id(stat) not in {
+            "disable_all_skill_indicators",
+            "ignore_talisman_inherent_form_restriction",
+            "projectile_uses_contact_direction",
+            "projectile_uses_contact_position",
+            "skill_unusable",
+        }:
             return False
     controls = {
         "skill_disabled_unless_cloned",
@@ -519,13 +528,15 @@ def _control_only(owner: DatRecord, rows: Sequence[DatRecord], *, primary: bool)
         "movement_speed_acceleration_+%_per_second_while_performing_action",
         "movement_speed_while_performing_action_locked_duration_%",
     }
-    for stat, amount in zip(owner["ConstantStats"], owner["ConstantStatsValues"], strict=True):
-        if stat is None:
+    for stat, amount in zip(
+        _raw_list(owner, "ConstantStats"), _raw_list(owner, "ConstantStatsValues"), strict=True
+    ):
+        if stat is None or not isinstance(stat, (DatRecord, Mapping)):
             return False
         key = game_id(stat)
         # The primary spear's reach is stored and independently checked in
         # gem_stats. It is not a second damage/radius line for the explosion.
-        if primary and key == "main_hand_weapon_range_+" and not stat["IsPublic"]:
+        if primary and key == "main_hand_weapon_range_+" and not _get(stat, "IsPublic"):
             continue
         if key == "support_%_chance_to_trigger_forward_sword_on_attack_hit" and amount == 100:
             continue
@@ -534,13 +545,23 @@ def _control_only(owner: DatRecord, rows: Sequence[DatRecord], *, primary: bool)
     return True
 
 
+def _level_rows(value: object) -> Sequence[Row]:
+    if isinstance(value, DatRecord) or _is_mapping(value):
+        return [value]
+    if isinstance(value, IndexResult):
+        return list(value)
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, DatRecord) or _is_mapping(item)]
+    return []
+
+
 def _section_findings(
     arguments: Mapping[str, str],
-    owners: Mapping[str, DatRecord],
-    levels: Mapping[int, DatRecord],
+    owners: Mapping[str, Row],
+    levels: Mapping[object, object],
     source_text: Mapping[str, str],
     *,
-    primary: DatRecord | None,
+    primary: Row | None,
 ) -> Iterator[dict[str, object]]:
     """Check the final wikitext against each stat set before grouping and display order."""
 
@@ -582,7 +603,7 @@ def _section_findings(
                 if translated and any(f"\n{translated}\n" in block for block in blocks):
                     continue
                 if not translated and _control_only(
-                    owner, levels.get(owner, ()), primary=owner == primary
+                    owner, _level_rows(levels.get(owner, ())), primary=owner == primary
                 ):
                     continue
             unexplained.append(key)
@@ -599,8 +620,8 @@ def _section_findings(
 def variant_findings(
     source: _CheckSource,
     arguments: Mapping[str, str],
-    gem: DatRecord,
-    variant: DatRecord,
+    gem: Row,
+    variant: Row,
     evidence: SectionEvidence | None,
 ) -> list[dict[str, object]]:
     effect = _record(variant, "GrantedEffect")
@@ -700,7 +721,7 @@ def variant_findings(
         for row in quality
     ):
         _add_finding(findings, "review", "quality_has_no_display_text")
-    owners: dict[str, DatRecord] = {}
+    owners: dict[str, Row] = {}
     for granted in granted_effects:
         candidates: list[DatRecord] = []
         stat_set = _record(granted, "StatSet")
@@ -714,7 +735,7 @@ def variant_findings(
         _section_findings(
             arguments,
             owners,
-            source._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet"),
+            dict(source._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")),
             evidence.text if evidence is not None else {},
             primary=owner,
         )

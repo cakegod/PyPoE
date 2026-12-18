@@ -1,28 +1,59 @@
 """Modifier grants, spawn weights and publication shared by both games."""
 
+from collections.abc import Collection, Sequence
+from typing import ClassVar, TypeGuard
+
+from typing_extensions import override
+
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
+from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import ColumnMap, add_weights, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.parser_base import WikiParser
-from PyPoE.wiki.selection import TableSelection, filter_ids
+from PyPoE.wiki.selection import Row, TableSelection, filter_ids
+
+
+def _is_object_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _records(value: object) -> list[DatRecord]:
+    if isinstance(value, DatRecord):
+        return [value]
+    if isinstance(value, IndexResult):
+        return [item for item in value if isinstance(item, DatRecord)]
+    if _is_object_list(value):
+        return [item for item in value if isinstance(item, DatRecord)]
+    return []
+
+
+def _integers(value: object) -> list[int]:
+    if isinstance(value, IndexResult):
+        return [item for item in value if type(item) is int]
+    if _is_object_list(value):
+        return [item for item in value if type(item) is int]
+    if type(value) is int:
+        return [value]
+    return []
 
 
 class ModBuilder(TableSelection, WikiParser):
-    _merge_custom_translations = True
-    _COPY_KEYS: ColumnMap
+    _merge_custom_translations: ClassVar[bool] = True
+    _COPY_KEYS: ClassVar[ColumnMap]
+    table_name: ClassVar[str] = "Mods.datc64"
+    page_issues: list[str] | None
 
-    table_name = "Mods.datc64"
-
+    @override
     def by_filter(self, parsed_args: BuilderOptions) -> ExporterResult:
         domain, generation, mode = (
             parsed_args.domain,
             parsed_args.generation_type,
             parsed_args.game_mode,
         )
-        mods = [
+        mods: list[Row] = [
             mod
             for mod in filter_ids(self.rr[self.table_name], parsed_args.re_id)
             if (not domain or getattr(mod["Domain"], "name", None) == domain)
@@ -31,31 +62,38 @@ class ModBuilder(TableSelection, WikiParser):
         ]
         return self.export(parsed_args, mods)
 
-    def _grants(self, mod, fields, skills):
-        extra = mod.get("BuffTemplate2") or ()
-        buffs = [buff for buff in (mod["BuffTemplate"], *extra) if buff is not None]
+    def _grants(self, mod: Row, fields: dict[str, object], skills: Collection[str]) -> list[object]:
+        buffs = [*_records(mod["BuffTemplate"]), *_records(mod.get("BuffTemplate2"))]
         if len(buffs) > 1 and self.page_issues is not None:
             self.page_issues.append("Multiple granted buffs cannot share one wiki field")
-        if buffs and (definition := buffs[0][self.schema.buff_definition]):
-            fields["granted_buff_id"] = game_id(definition)
-            fields["granted_buff_value"] = buffs[0]["AuraRadius"]
+        if buffs:
+            definition = buffs[0].get(self.schema.buff_definition)
+            if isinstance(definition, DatRecord):
+                fields["granted_buff_id"] = game_id(definition)
+                fields["granted_buff_value"] = buffs[0]["AuraRadius"]
         if skills:
             fields["granted_skill"] = ", ".join(skills)
-        return [stat for buff in buffs for stat in buff["StatsKey"]]
+        return [stat for buff in buffs for stat in _records(buff["StatsKey"])]
 
-    def _effects(self, mod, record: Record) -> None:
+    def _effects(self, mod: Row, record: Record) -> None:
+        del mod, record
         raise NotImplementedError
 
-    def _weights(self, mod, fields, prices):
-        add_weights(fields, "spawn", mod[self.schema.spawn_tags], mod["SpawnWeight_Values"])
+    def _weights(
+        self, mod: Row, fields: dict[str, object], prices: dict[str, dict[str, object]]
+    ) -> None:
+        del prices
+        tags = _records(mod[self.schema.spawn_tags])
+        add_weights(fields, "spawn", tags, _integers(mod["SpawnWeight_Values"]))
 
-    def export(self, parsed_args, mods):
+    @override
+    def export(self, parsed_args: BuilderOptions, mods: Sequence[Row]) -> ExporterResult:
         pages = ExporterResult()
         if not mods:
             console("No modifiers found.", msg=Msg.warning)
             return pages
         console(f"Found {len(mods)} mods. Processing...")
-        prices = {}
+        prices: dict[str, dict[str, object]] = {}
         for mod in mods:
             record = Record("mod", game_id(mod), project(mod, self._COPY_KEYS))
             self.page_issues = record.issues

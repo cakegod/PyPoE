@@ -92,7 +92,12 @@ class SearchRow(Visual):
 
 @final
 class Report(Readout):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     empty_text = ""
 
     def __init__(self, source: Source, name: str) -> None:
@@ -145,7 +150,12 @@ class Browser(AppearanceScreen[None]):
         "Typing in Actions filters the commands. Returning to results keeps your selection. "
         "Saving creates a local file and never edits the wiki."
     )
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     AUTO_FOCUS = "#query"
     BINDINGS = [
         ("escape", "back", "Back"),
@@ -692,7 +702,7 @@ class Browser(AppearanceScreen[None]):
     def preview_keys(self) -> None:
         opened = self.actions.display
         field = self.action_filter if opened else self.search
-        movement = []
+        movement: list[str] = []
         primary = ""
         back = "Esc Clear" if field.value else "Esc Back"
         scrollable = bool(self.details.max_scroll_y)

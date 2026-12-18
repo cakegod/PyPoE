@@ -163,8 +163,10 @@ async def test_home_search_inspect_export_and_resume(
         assert readout.index == 1
         assert "pypoe gem inspect" not in readout.data
         await p.press("escape", "end", "enter")
+        readout = screen_of(app.screen, Readout)
         assert readout.data.count("pypoe gem inspect") == 1
         await p.press("escape", "home", "down", "enter")
+        readout = screen_of(app.screen, Readout)
         assert "{{Item" in readout.data
         await p.press("escape", "home", "enter")
         dialog = screen_of(app.screen, SaveNew)
@@ -295,6 +297,7 @@ async def test_version_lookup_does_not_authorize_download(
 
 async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Path) -> None:
     from PyPoE.tui.browser import Browser
+    from PyPoE.tui.manage import Manage
     from PyPoE.tui.readout import Readout
     from PyPoE.tui.session import Source
 
@@ -306,16 +309,18 @@ async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Pa
     async with app.run_test(size=(120, 36)) as p:
         await p.press(*"gems", "enter")
         assert not calls
-        browser = screen_of(app.screen, Browser)
-        assert browser.actions.has_focus
+        manage = screen_of(app.screen, Manage)
+        assert manage.actions.has_focus
         await p.press("enter")
         await settle(app, p)
+        browser = screen_of(app.screen, Browser)
         assert browser.kind == "gem"
         assert "1.2.4" in calls[-1][0]
         await p.press(
             *"ice", "escape", "escape", *"build", "enter", "down", "enter", *"gems", "enter"
         )
         await settle(app, p)
+        browser = screen_of(app.screen, Browser)
         assert browser.search.value == ""
         assert browser.source.build == "1.2.3"
         assert "1.2.3" in calls[-1][0]

@@ -13,9 +13,13 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from typing import Protocol, TypeGuard, runtime_checkable
 
+from PyPoE.export.draft import Draft
 from PyPoE.game.formats.common import ParserError
+from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.article import comparison_fields
@@ -48,6 +52,67 @@ _ATTRIBUTE_CLASSES = frozenset(
         "CrestShield",
     )
 )
+
+
+@runtime_checkable
+class _NamedRow(Protocol):
+    def __getitem__(self, key: str, /) -> object: ...
+
+
+@runtime_checkable
+class _LookupRow(Protocol):
+    def get(self, key: str, /) -> object: ...
+
+
+@runtime_checkable
+class _Container(Protocol):
+    def __contains__(self, key: object, /) -> bool: ...
+
+
+@runtime_checkable
+class _Extends(Protocol):
+    extends: object
+
+
+@runtime_checkable
+class _Reader(Protocol):
+    def __getitem__(self, name: str, /) -> object: ...
+
+
+@runtime_checkable
+class _TableLike(Protocol):
+    index: Mapping[str, object]
+
+    def __getitem__(self, item: int, /) -> object: ...
+
+    def __iter__(self) -> Iterator[object]: ...
+
+    def ensure_index(self, column: str, /) -> None: ...
+
+
+@runtime_checkable
+class _HasRowId(Protocol):
+    rowid: object
+
+
+@runtime_checkable
+class _AuditContext(Protocol):
+    rr: object
+    it: object
+
+
+def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
+    return isinstance(value, Mapping)
+
+
+def _is_sequence(value: object) -> TypeGuard[tuple[object, ...] | list[object]]:
+    return isinstance(value, (tuple, list))
+
+
+def _row_rowid(row: object) -> int | None:
+    if isinstance(row, _HasRowId) and type(row.rowid) is int:
+        return row.rowid
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,9 +159,11 @@ class ItemAudit:
         }
 
 
-def _table(rr, name: str):
+def _table(rr: object, name: str) -> _TableLike | None:
+    if not isinstance(rr, _Reader):
+        return None
     try:
-        return rr[name]
+        table = rr[name]
     except (
         FileNotFoundError,
         KeyError,
@@ -107,22 +174,23 @@ def _table(rr, name: str):
         MissingBundleError,
     ):
         return None
+    return table if isinstance(table, _TableLike) else None
 
 
-def _index(rr, name: str, key: str = "BaseItemType"):
+def _index(rr: object, name: str, key: str = "BaseItemType") -> Mapping[object, object] | None:
     table = _table(rr, name)
     if table is None:
         return None
     try:
-        ensure = getattr(table, "ensure_index", None)
-        if ensure is not None:
-            ensure(key)
-        return table.index[key]
+        if hasattr(table, "ensure_index"):
+            table.ensure_index(key)
+        value = table.index.get(key)
     except (AttributeError, FileNotFoundError, KeyError, TypeError, ParserError, ValueError):
         return None
+    return value if _is_mapping(value) else None
 
 
-def _has(index, rowid: int | None) -> bool:
+def _has(index: Mapping[object, object] | None, rowid: int | None) -> bool:
     if index is None:
         return True  # A missing table in a small fixture cannot prove a zero.
     if rowid is None:
@@ -133,14 +201,16 @@ def _has(index, rowid: int | None) -> bool:
         return False
 
 
-def _row_id(row) -> str:
+def _row_id(row: object) -> str:
     try:
         return str(game_id(row))
     except (KeyError, TypeError, AttributeError, ValueError, IndexError):
         return ""
 
 
-def _row_cell(row, name: str, default: object = "") -> object:
+def _row_cell(row: object, name: str, default: object = "") -> object:
+    if not isinstance(row, _NamedRow):
+        return default
     try:
         value = row[name]
     except (KeyError, TypeError, AttributeError, IndexError):
@@ -148,16 +218,16 @@ def _row_cell(row, name: str, default: object = "") -> object:
     return default if value is None else value
 
 
-def _row_name(row) -> str:
+def _row_name(row: object) -> str:
     return str(_row_cell(row, "Name", "") or "")
 
 
-def _row_kind(row) -> str:
+def _row_kind(row: object) -> str:
     return _row_id(_row_cell(row, "ItemClass", ""))
 
 
-def _safe_get(row, key: str) -> object:
-    if not hasattr(row, "get"):
+def _safe_get(row: object, key: str) -> object:
+    if not isinstance(row, _LookupRow):
         return None
     try:
         return row.get(key)
@@ -165,16 +235,17 @@ def _safe_get(row, key: str) -> object:
         return None
 
 
-def _row_parent(row) -> str | None:
+def _row_parent(row: object) -> str | None:
     value = _safe_get(row, "InheritsFrom")
     return value if isinstance(value, str) else None
 
 
-def _definitions(context, row):
+def _definitions(context: _AuditContext, row: object) -> Iterator[object]:
     """Yield the item's own and inherited ``.it`` definitions, nearest first."""
     seen: set[str] = set()
     metadata = _row_id(row)
     parent = _row_parent(row)
+    it = context.it
     while metadata or parent:
         if metadata:
             path = metadata
@@ -186,29 +257,30 @@ def _definitions(context, row):
             metadata = ""
             continue
         seen.add(path)
-        definition = None
-        try:
-            definition = context.it[path + ".it"]
-        except (
-            AttributeError,
-            FileNotFoundError,
-            KeyError,
-            MissingBundleError,
-            ParserError,
-            TypeError,
-            ValueError,
-        ):
-            pass
+        definition: object = None
+        if isinstance(it, _Reader):
+            try:
+                definition = it[path + ".it"]
+            except (
+                AttributeError,
+                FileNotFoundError,
+                KeyError,
+                MissingBundleError,
+                ParserError,
+                TypeError,
+                ValueError,
+            ):
+                definition = None
         if definition is not None:
             yield definition
-            extends = getattr(definition, "extends", None)
-            parent = extends if isinstance(extends, str) else parent
+            if isinstance(definition, _Extends) and isinstance(definition.extends, str):
+                parent = definition.extends
         metadata = ""
 
 
-def _definition_section(definitions, name: str) -> bool:
+def _definition_section(definitions: Iterable[object], name: str) -> bool:
     for definition in definitions:
-        if definition is None:
+        if definition is None or not isinstance(definition, _Container):
             continue
         try:
             if name in definition:
@@ -218,7 +290,7 @@ def _definition_section(definitions, name: str) -> bool:
     return False
 
 
-def _optional_currency(context, row) -> bool:
+def _optional_currency(context: _AuditContext, row: object) -> bool:
     kind = _row_kind(row)
     section = OPTIONAL_CURRENCY_SECTIONS.get(kind)
     if section is None:
@@ -229,8 +301,8 @@ def _optional_currency(context, row) -> bool:
     )
 
 
-def _soulcore_matches(soulcore, rowid: int | None, metadata: str) -> bool:
-    if not hasattr(soulcore, "get"):
+def _soulcore_matches(soulcore: object, rowid: int | None, metadata: str) -> bool:
+    if not isinstance(soulcore, _LookupRow):
         return False
     base = _safe_get(soulcore, "BaseItemType")
     if rowid is not None and base == rowid:
@@ -238,8 +310,8 @@ def _soulcore_matches(soulcore, rowid: int | None, metadata: str) -> bool:
     return bool(metadata) and _row_id(base) == metadata
 
 
-def _ancient_limit(soulcore) -> bool:
-    if not hasattr(soulcore, "get"):
+def _ancient_limit(soulcore: object) -> bool:
+    if not isinstance(soulcore, _LookupRow):
         return False
     try:
         limit = soulcore.get("Limit")
@@ -248,7 +320,19 @@ def _ancient_limit(soulcore) -> bool:
         return False
 
 
-def _currency_join_optional(context, row) -> bool:
+def _match_rows(matches: object) -> list[object]:
+    if isinstance(matches, IndexResult):
+        return list(matches)
+    if isinstance(matches, (DatRecord, Mapping)):
+        return [matches]
+    if _is_sequence(matches):
+        result: list[object] = []
+        result.extend(matches)
+        return result
+    return []
+
+
+def _currency_join_optional(context: _AuditContext, row: object) -> bool:
     if _optional_currency(context, row):
         return True
     kind = _row_kind(row)
@@ -259,28 +343,25 @@ def _currency_join_optional(context, row) -> bool:
         return False
     if metadata in OPTIONAL_SOULCORE_CURRENCY:
         return True
-    rr = getattr(context, "rr", {})
-    table = _table(rr, "SoulCores.dat64")
+    table = _table(context.rr, "SoulCores.dat64")
     if table is None:
         return False
-    rowid = getattr(row, "rowid", None)
+    rowid = _row_rowid(row)
+    matches: object = None
     try:
-        ensure = getattr(table, "ensure_index", None)
-        if ensure is not None:
-            ensure("BaseItemType")
-        matches = table.index["BaseItemType"].get(rowid)
+        table.ensure_index("BaseItemType")
+        bucket = table.index.get("BaseItemType")
+        if _is_mapping(bucket):
+            matches = bucket.get(rowid)
     except (AttributeError, KeyError, TypeError, ValueError):
         matches = None
-    if not matches:
+    rows = _match_rows(matches)
+    if not rows:
         try:
-            matches = [
-                soulcore for soulcore in table if _soulcore_matches(soulcore, rowid, metadata)
-            ]
+            rows = [soulcore for soulcore in table if _soulcore_matches(soulcore, rowid, metadata)]
         except (TypeError, AttributeError, KeyError, ValueError):
             return False
-    if not isinstance(matches, list):
-        matches = [matches]
-    return any(_ancient_limit(soulcore) for soulcore in matches)
+    return any(_ancient_limit(soulcore) for soulcore in rows)
 
 
 def _issue_code(reason: str) -> tuple[str, str]:
@@ -297,24 +378,26 @@ def _issue_code(reason: str) -> tuple[str, str]:
     return "held_draft", reason
 
 
-def _normalize_skipped(skipped) -> list[tuple[str, str]]:
+def _normalize_skipped(skipped: Iterable[object]) -> list[tuple[str, str]]:
     result: list[tuple[str, str]] = []
     for entry in skipped:
-        try:
-            if len(entry) == 3:
-                topic, title, reason = entry
-            elif len(entry) == 2:
-                topic, (title, reason) = "items", entry
-            else:
-                continue
-        except (TypeError, ValueError):
+        if not _is_sequence(entry):
+            continue
+        if len(entry) == 3:
+            topic, title, reason = entry
+        elif len(entry) == 2:
+            topic = "items"
+            title, reason = entry
+        else:
             continue
         if topic == "items":
             result.append((str(title), str(reason)))
     return result
 
 
-def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
+def audit_base_items(
+    context: _AuditContext, drafts: Iterable[Draft], skipped: Iterable[object] = ()
+) -> ItemAudit:
     """Audit one PoE 2 base-item export against its client rows.
 
     ``drafts`` is usually ``inventory.pages["items"]`` and ``skipped`` is
@@ -400,11 +483,11 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
     # Duplicate client identities cannot be resolved by metadata_id alone.
     for metadata, group in by_metadata.items():
         if len(group) > 1:
-            titles = ", ".join(_row_name(row) for row in group)
+            duplicate_titles = ", ".join(_row_name(row) for row in group)
             add(
                 "duplicate_source_identity",
                 metadata,
-                titles,
+                duplicate_titles,
                 f"{len(group)} BaseItemTypes rows share {metadata}",
             )
 
@@ -521,7 +604,7 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
         metadata = _row_id(row)
         title = _row_name(row)
         kind = _row_kind(row)
-        rowid = getattr(row, "rowid", None)
+        rowid = _row_rowid(row)
         if kind == "QuestItem" and (
             quest_index is None or rowid is None or not _has(quest_index, rowid)
         ):

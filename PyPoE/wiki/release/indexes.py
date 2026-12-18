@@ -6,6 +6,7 @@ import hashlib
 import zlib
 from contextlib import ExitStack
 from pathlib import Path
+from typing import TypeVar
 
 import msgspec
 
@@ -21,26 +22,27 @@ from PyPoE.wiki.snapshot import SnapshotWiki, snapshot_report
 
 CACHE = DEFAULT_CACHE_POE2 / "comparison-index"
 _FORMAT = 1
+_T = TypeVar("_T")
 
 
-def _digest(values) -> str:
+def digest(values: object) -> str:
     return hashlib.sha256(msgspec.msgpack.encode(values)).hexdigest()
 
 
-def _store(name: str, key: str, data) -> None:
+def store(name: str, key: str, data: object) -> None:
     if CACHE.is_symlink():
         return
     raw = zlib.compress(msgspec.msgpack.encode(data), 1)
     try:
         CACHE.mkdir(parents=True, exist_ok=True)
         with atomic_output(CACHE / name) as temp:
-            temp.write_bytes(key.encode() + hashlib.sha256(raw).digest() + raw)
+            _ = temp.write_bytes(key.encode() + hashlib.sha256(raw).digest() + raw)
     except OSError:
         # A read-only installation can always compare without an index.
         return
 
 
-def _read(name: str, key: str, model):
+def read(name: str, key: str, model: type[_T]) -> _T | None:
     path = CACHE / name
     try:
         if path.is_symlink() or CACHE.is_symlink():
@@ -63,9 +65,9 @@ class WikiItems(msgspec.Struct):
     removals: dict[int, str]
 
 
-def _snapshot_key(site: Site, report: dict):
+def _snapshot_key(site: Site, report: dict[str, object]) -> str:
     wiki = Path(__file__).parents[1]
-    return _digest(
+    return digest(
         (
             _FORMAT,
             site.api,
@@ -92,12 +94,14 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
     )
     if wiki is None:
         wiki = SnapshotWiki.open(path, site)
-    titles = {
-        row["title"] for row in wiki.listings("embeddedin", eititle="Template:Item", einamespace=0)
-    }
+    titles: set[str] = set()
+    for row in wiki.listings("embeddedin", eititle="Template:Item", einamespace=0):
+        title = row.get("title")
+        if isinstance(title, str):
+            titles.add(title)
     pages = list(wiki.pages.values())
-    fields = {}
-    removals = {}
+    fields: dict[int, dict[str, str]] = {}
+    removals: dict[int, str] = {}
     for i, page in enumerate(pages):
         if page.title not in titles:
             continue
@@ -113,29 +117,30 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
     index = WikiItems(pages, fields, removals)
     if site == POE2 and 0 in wiki.complete:
         report = snapshot_report(path, site)
-        if report.get("snapshot_sha256"):
+        snapshot_sha = report.get("snapshot_sha256")
+        if isinstance(snapshot_sha, str) and snapshot_sha:
             if version != (file_version(path), file_version(path.with_name("report.json"))):
                 msg = "Snapshot changed while indexing. Compare again."
                 raise ValueError(msg)
-            _store("wiki-" + report["snapshot_sha256"], _snapshot_key(site, report), index)
+            store("wiki-" + snapshot_sha, _snapshot_key(site, report), index)
     return index
 
 
 def install_fields(stack: ExitStack, index: WikiItems) -> None:
     fields = {index.pages[i].text: value for i, value in index.fields.items()}
     notes = {index.pages[i].text: value for i, value in index.removals.items()}
-    stack.callback(prepared_items.reset, prepared_items.set(fields))
-    stack.callback(prepared_removals.reset, prepared_removals.set(notes))
+    _ = stack.callback(prepared_items.reset, prepared_items.set(fields))
+    _ = stack.callback(prepared_removals.reset, prepared_removals.set(notes))
 
 
 def indexed_snapshot(stack: ExitStack, path: Path, site: Site) -> SnapshotWiki | None:
     if site != POE2:
         return None
     report = snapshot_report(path, site)
-    digest = report.get("snapshot_sha256")
-    if not digest or report.get("source") != "live":
+    snapshot_sha = report.get("snapshot_sha256")
+    if not isinstance(snapshot_sha, str) or not snapshot_sha or report.get("source") != "live":
         return None
-    index = _read("wiki-" + digest, _snapshot_key(site, report), WikiItems)
+    index = read("wiki-" + snapshot_sha, _snapshot_key(site, report), WikiItems)
     if index is None:
         return None
     wiki = SnapshotWiki.from_report(index.pages, site, report)
@@ -146,4 +151,4 @@ def indexed_snapshot(stack: ExitStack, path: Path, site: Site) -> SnapshotWiki |
 def prepare_snapshot(path: Path, site: Site) -> None:
     if site == POE2 and path.stat().st_size >= 1_000_000:
         report_progress("Indexing item articles")
-        index_snapshot(path, site)
+        _ = index_snapshot(path, site)

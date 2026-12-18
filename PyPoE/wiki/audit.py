@@ -10,6 +10,7 @@ from contextlib import closing, nullcontext
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Protocol
 from urllib.parse import quote
 
 from PyPoE.game.source.manifest import sha256
@@ -35,9 +36,9 @@ MAIN_TEMPLATES = {
 }
 _TASK = re.compile(
     r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|"
-    r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
-    r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
-    r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
+    + r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
+    + r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
+    + r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
     re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
 _MAIN = re.compile(
@@ -51,12 +52,20 @@ def tasks(text: str) -> Iterator[tuple[int, str]]:
         yield text.count("\n", 0, match.start()) + 1, " ".join(match[0].split())[:500]
 
 
+def _page_title(page: dict[str, object]) -> str:
+    value = page.get("title")
+    if not isinstance(value, str):
+        msg = "Invalid wiki listing page title"
+        raise ValueError(msg)
+    return value
+
+
 def discover(api: WikiAPI, namespaces: Iterable[int]) -> Iterator[str]:
     for namespace in namespaces:
         for page in api.listings(
             "allpages", apnamespace=namespace, apfilterredir="nonredirects", aplimit=500
         ):
-            yield page["title"]
+            yield _page_title(page)
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,7 +107,7 @@ def review(page: Snapshot, site: Site = POE2) -> Review:
         "no",
     }:
         return Review("historical")
-    required = []
+    required: list[str] = []
     reason = ""
     if name == "Item":
         required.extend(("class_id", "release_version"))
@@ -130,7 +139,15 @@ def review(page: Snapshot, site: Site = POE2) -> Review:
     return Review(topic, tuple(key for key in required if not fields.get(key)), reason)
 
 
-def audit_command(args) -> int:
+class AuditArgs(Protocol):
+    snapshot: Path | None
+    login_reader: bool
+    game: int
+    output: Path | None
+    cache: Path
+
+
+def audit_command(args: AuditArgs) -> int:
     if args.snapshot and args.login_reader:
         msg = "--login-reader requires --live"
         raise ValueError(msg)
@@ -165,32 +182,36 @@ def audit_command(args) -> int:
             msg = f"Audit output files already exist in {output}"
             raise ValueError(msg)
         for name in names:
-            (staged / name).replace(output / name)
+            _ = (staged / name).replace(output / name)
     print(f"{summary} · {output}")
     return 0
 
 
-def _write_audit(args, output: Path, site: Site, api: WikiAPI | None) -> str:
+def _write_audit(args: AuditArgs, output: Path, site: Site, api: WikiAPI | None) -> str:
     if api:
         pages = import_wiki(api, site.cache_path(args.cache.expanduser()), site.namespaces)
     else:
-        snapshot_report(args.snapshot, site)
-        pages = read_snapshot(args.snapshot, site)
+        snapshot = args.snapshot
+        if snapshot is None:
+            msg = "A snapshot path is required when auditing offline"
+            raise ValueError(msg)
+        _ = snapshot_report(snapshot, site)
+        pages = read_snapshot(snapshot, site)
     topics: Counter[str] = Counter()
     namespaces: Counter[str] = Counter()
     issues: Counter[str] = Counter()
     missing: Counter[str] = Counter()
-    unavailable = []
-    stamps = set()
+    unavailable: list[str] = []
+    stamps: set[str] = set()
     with (
         (output / "issues.jsonl").open("x", encoding="utf-8") as out,
         gzip.open(output / "pages.jsonl.gz", "xt", encoding="utf-8") as archive,
     ):
 
-        def issue(kind: str, title: str, **details):
+        def issue(kind: str, title: str, **details: object) -> None:
             issues[kind] += 1
             url = site.origin + "/wiki/" + quote(title.replace(" ", "_"), safe="/:")
-            out.write(
+            _ = out.write(
                 json.dumps(
                     {"issue": kind, "title": title, "url": url, **details}, ensure_ascii=False
                 )
@@ -199,7 +220,7 @@ def _write_audit(args, output: Path, site: Site, api: WikiAPI | None) -> str:
 
         for number, page in enumerate(pages):
             report_progress("Archiving", number, unit="pages")
-            archive.write(json.dumps(asdict(page), ensure_ascii=False) + "\n")
+            _ = archive.write(json.dumps(asdict(page), ensure_ascii=False) + "\n")
             result = review(page, site)
             namespaces[site.namespaces.get(page.namespace) or "Main"] += 1
             stamps.add(page.server_time)
@@ -235,10 +256,10 @@ def _write_audit(args, output: Path, site: Site, api: WikiAPI | None) -> str:
             for report in ("Wantedpages", "Wantedtemplates", "Wantedfiles"):
                 try:
                     for wanted in api.listings("querypage", qppage=report, qplimit=api.list_limit):
-                        issue(report, wanted["title"], links=wanted.get("value"))
+                        issue(report, _page_title(wanted), links=wanted.get("value"))
                 except ValueError as exc:
                     unavailable.append(str(exc))
-    summary = {
+    summary: dict[str, object] = {
         "wiki": site.api,
         "source": str(args.snapshot or "live"),
         "snapshot_sha256": sha256(output / "pages.jsonl.gz"),
@@ -253,7 +274,7 @@ def _write_audit(args, output: Path, site: Site, api: WikiAPI | None) -> str:
         "missing_fields": missing,
         "unavailable": unavailable,
     }
-    (output / "report.json").write_text(
+    _ = (output / "report.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     return f"{topics.total():,} pages · {issues['missing_fields']:,} with field gaps · {issues['todo']:,} TODOs"

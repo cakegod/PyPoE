@@ -32,11 +32,16 @@ async def test_new_reader_reuses_only_drafts_with_matching_inputs(
     source = Source(root=tmp_path, build="1.2.3")
     calls: list[str] = []
     version = "first"
-    monkeypatch.setattr(gem_reader, "fingerprint", lambda *_: version)
+
+    def fingerprint(*_args: object) -> str:
+        return version
+
+    monkeypatch.setattr(gem_reader, "fingerprint", fingerprint)
 
     async def read(
-        reader: gem_reader.GemReader, selected: Source, name: gem_reader.Request
+        _reader: gem_reader.GemReader, _selected: Source, name: gem_reader.Request
     ) -> tuple[Result, str]:
+        await asyncio.sleep(0)
         calls.append(name.selector)
         return Result(0, version.encode(), b""), "icon"
 
@@ -62,13 +67,17 @@ async def test_cancelled_selection_does_not_leak_into_next_reply(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     reader = gem_reader.GemReader()
-    monkeypatch.setattr(gem_reader, "fingerprint", lambda *_: None)
+
+    def fingerprint(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr(gem_reader, "fingerprint", fingerprint)
     source = Source(root=tmp_path, build="1.2.3")
 
     started = asyncio.Event()
     unblock = asyncio.Event()
 
-    async def read(selected: Source, name: gem_reader.Request) -> tuple[Result, str]:
+    async def read(_selected: Source, name: gem_reader.Request) -> tuple[Result, str]:
         started.set()
         _ = await unblock.wait()
         return Result(0, name.selector.encode(), b""), name.selector
@@ -91,9 +100,14 @@ async def test_shared_reader_keeps_kind_and_selector_separate(
     reader = gem_reader.GemReader()
     source = Source(root=tmp_path, build="1.2.3")
     calls: list[gem_reader.Request] = []
-    monkeypatch.setattr(gem_reader, "fingerprint", lambda *_: None)
 
-    async def read(selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
+    def fingerprint(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr(gem_reader, "fingerprint", fingerprint)
+
+    async def read(_selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
+        await asyncio.sleep(0)
         calls.append(request)
         return Result(0, request.kind.encode(), b""), ""
 
@@ -112,13 +126,17 @@ async def test_memory_hits_bypass_inflight_read_and_invalidation(
 ) -> None:
     source = Source(root=tmp_path, build="1.2.3")
     reader = gem_reader.GemReader()
-    monkeypatch.setattr(gem_reader, "fingerprint", lambda *_: None)
+
+    def fingerprint(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr(gem_reader, "fingerprint", fingerprint)
 
     started = asyncio.Event()
     unblock = asyncio.Event()
     calls: list[str] = []
 
-    async def read(selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
+    async def read(_selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
         calls.append(request.selector)
         if request.selector == "B":
             started.set()
@@ -144,7 +162,7 @@ async def test_memory_hits_bypass_inflight_read_and_invalidation(
 
 
 async def test_async_writer_bounds_and_coalesces(monkeypatch: pytest.MonkeyPatch) -> None:
-    writes = {}
+    writes: dict[str, bytes] = {}
     monkeypatch.setattr(preview_cache, "put", writes.__setitem__)
 
     writer = preview_cache.Writer()
@@ -205,6 +223,7 @@ async def test_bundled_names_and_aliases_survive_restart_without_game_data(
     await first.close()
 
     def unexpected(*args: object) -> NoReturn:
+        _ = args
         raise AssertionError("bundled index should be cached")
 
     monkeypatch.setattr(gem_reader, "_bundled_names", unexpected)
@@ -228,12 +247,17 @@ async def test_cache_rejects_bad_payload_and_separates_language(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
-    monkeypatch.setattr(gem_reader, "fingerprint", lambda *_: "same")
+
+    def fingerprint(*_args: object) -> str:
+        return "same"
+
+    monkeypatch.setattr(gem_reader, "fingerprint", fingerprint)
     source = Source(root=tmp_path, build="1.0.0.1")
     other = Source(root=tmp_path, build="1.0.0.1", language="French")
-    calls = []
+    calls: list[str] = []
 
-    async def read(selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
+    async def read(selected: Source, _request: gem_reader.Request) -> tuple[Result, str]:
+        await asyncio.sleep(0)
         calls.append(selected.language)
         return Result(0, selected.language.encode(), b""), ""
 
@@ -254,13 +278,17 @@ async def test_backtrack_to_pending_read_consumes_one_reply(
 ) -> None:
     source = Source(root=tmp_path, build="1.2.3")
     reader = gem_reader.GemReader()
-    monkeypatch.setattr(gem_reader, "fingerprint", lambda *_: None)
+
+    def fingerprint(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr(gem_reader, "fingerprint", fingerprint)
 
     calls: list[str] = []
     started = asyncio.Event()
     unblock = asyncio.Event()
 
-    async def read(selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
+    async def read(_selected: Source, request: gem_reader.Request) -> tuple[Result, str]:
         calls.append(request.selector)
         started.set()
         _ = await unblock.wait()

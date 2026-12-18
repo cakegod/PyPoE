@@ -168,9 +168,7 @@ class SaveNew(ModalScreen[None]):
         _ = self.status.set_class(False, "error")
         _ = self.status.update("Review · New file only")
         _ = self.text.update(
-            f"{self._target.name}\nCreate: {self._target}\n{self.spec.subject}\n\n"
-            f"{self.spec.effect} Changes since preview will be included."
-            "\nCreates missing folders. No wiki requests or downloads."
+            f"{self._target.name}\nCreate: {self._target}\n{self.spec.subject}\n\n{self.spec.effect} Changes since preview will be included.\nCreates missing folders. No wiki requests or downloads."
         )
         self.messages.scroll_home(animate=False)
         self.confirmation.display = True

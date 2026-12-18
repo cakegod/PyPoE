@@ -118,13 +118,11 @@ def _check_bases(
             msg = f"Invalid ItemClass {key!r} in BaseItemTypes"
             raise ValueError(msg)
         pairs.add((_text(base, "Name"), _text(classes[key], "Id")))
-    unmatched = [
-        row for row in snapshot.uniques if (row["base_item"], row["class_id"]) not in pairs
-    ]
+    unmatched = [row for row in snapshot.uniques if (row.base_item, row.class_id) not in pairs]
     total = len(snapshot.uniques)
     print(f"Known client base/class pairs: {total - len(unmatched)}/{total} drafts")
     for row in unmatched:
-        print(f"Review base: {row['name']} -> {row['base_item']} ({row['class_id']})")
+        print(f"Review base: {row.name} -> {row.base_item} ({row.class_id})")
     return not unmatched
 
 

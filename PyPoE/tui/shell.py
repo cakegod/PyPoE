@@ -89,7 +89,7 @@ class Destinations(Matches):
         current = self.highlighted_option
         if current and not self.active_query:
             self.section = current.id or self.section
-        options = []
+        options: list[Option] = []
         session = self.app.session
         if query:
             for key, label, aliases in ranked_choices(destinations(session, query), query):
@@ -348,8 +348,8 @@ class Shell(TerminalApp):
         menu = Manage(True)
         _ = self.push_screen(menu, lambda _: self.managed(menu))
 
-    def navigate(self, key: str | None) -> None:
-        if not key or self.screen is not self.home.screen:
+    def navigate(self, key: object) -> None:
+        if not isinstance(key, str) or not key or self.screen is not self.home.screen:
             return
         self.notice.display = False
         if key == "browse":
@@ -400,6 +400,8 @@ class Shell(TerminalApp):
     ) -> None:
         from PyPoE.tui.wiki_updates import Recheck, WikiTask
 
+        raw_build = review.report.get("build")
+        build = raw_build if isinstance(raw_build, str) else None
         _ = self.push_screen(
             WikiTask(
                 self.session.source,
@@ -408,7 +410,7 @@ class Shell(TerminalApp):
                 direct=True,
                 selection=Recheck(review, rows, saved),
                 create=any(row.status == "Create" for row in rows),
-                build=review.report["build"],
+                build=build,
             )
         )
 
@@ -484,7 +486,7 @@ class Shell(TerminalApp):
         if self.write_task:
             return
         # Quitting leaves every stacked review, not just the visible one.
-        warnings = []
+        warnings: list[str] = []
         for screen in reversed(self.screen_stack):
             if isinstance(screen, DiscardMarks):
                 return

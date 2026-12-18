@@ -57,7 +57,12 @@ def settings_rows() -> list[tuple[str, str, str]]:
 
 @final
 class Manage(ModalScreen[None]):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     BINDINGS = [
         ("escape", "back", "Back"),
         ("f1", "help", "Help"),
@@ -457,8 +462,7 @@ class Manage(ModalScreen[None]):
         )
         self.info.update(
             plain_text(
-                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\n{size}\n"
-                f"Missing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
+                f"Download PoE {self.session.source.game} build {build} from poecdn.com?\n{size}\nMissing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
             )
         )
         _ = self.add_class("confirming")
@@ -564,8 +568,8 @@ class Manage(ModalScreen[None]):
             partial(self.set_choice, key),
         )
 
-    def set_choice(self, key: str, choice: str | None) -> None:
-        if not choice:
+    def set_choice(self, key: str, choice: object) -> None:
+        if not isinstance(choice, str) or not choice:
             return
         if key == "language":
             self.session.source = replace(self.session.source, language=choice)

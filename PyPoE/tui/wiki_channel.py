@@ -10,13 +10,23 @@ from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 from threading import Event
-from typing import final
+from typing import TypeGuard, final
+
+import msgspec
 
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.wiki.api import WikiRefusal, read_stop
 from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.wikitext import content_digest
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
 
 
 @final
@@ -207,17 +217,18 @@ class WikiChannel:
 
     def _reply(self, packet: bytes) -> bytes:
         try:
-            raw: object = json.loads(packet)
-            if not isinstance(raw, list) or len(raw) != 2:
+            raw = msgspec.json.decode(packet, type=object)
+            if not _is_list(raw) or len(raw) != 2:
                 msg = "Invalid Wiki parameters."
                 raise ValueError(msg)
-            method, raw_values = raw
-            if not isinstance(method, str) or not isinstance(raw_values, dict):
+            request = raw
+            method, raw_values = request
+            if not isinstance(method, str) or not _is_dict(raw_values):
                 msg = "Invalid Wiki parameters."
                 raise ValueError(msg)
             values: dict[str, object] = {}
             for key, value in raw_values.items():
-                if type(key) is not str or type(value) not in (str, int):
+                if not isinstance(value, (str, int)) or isinstance(value, bool):
                     msg = "Invalid Wiki parameters."
                     raise ValueError(msg)
                 values[key] = value

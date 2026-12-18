@@ -10,19 +10,54 @@ import json
 import os
 import socket
 import sys
+from typing import Protocol, TypeGuard
+
+import msgspec
+from typing_extensions import override
 
 from PyPoE.wiki.api import WikiAPI, WikiRefusal
+from PyPoE.wiki.sites import SITES, Site
 
 CHANNEL = "PYPOE_WIKI_CHANNEL"
 # Bound work submitted to the supervisor. Replies can contain large revision batches.
 MAX_REQUEST = 32 * 1024 * 1024
 
 
+class _Stream(Protocol):
+    def write(self, data: bytes, /) -> int: ...
+    def flush(self) -> None: ...
+    def readline(self) -> bytes: ...
+    def close(self) -> None: ...
+
+
+def _is_dict(value: object) -> TypeGuard[dict[object, object]]:
+    return isinstance(value, dict)
+
+
+def _object_dict(value: object) -> dict[str, object]:
+    if not _is_dict(value):
+        msg = "Expected a JSON object response"
+        raise ValueError(msg)
+    result: dict[str, object] = {}
+    for key, item in value.items():
+        if not isinstance(key, str):
+            msg = "Expected string JSON object keys"
+            raise ValueError(msg)
+        result[key] = item
+    return result
+
+
 class JobAPI(WikiAPI):
     """Use the same page parsing, preflight and save logic with a different transport."""
 
+    _stream: _Stream
+    _reader: str
+    title_limit: int
+    list_limit: int
+    site: Site
+
     def __init__(self, endpoint: str) -> None:
-        self._reset_login()
+        super().__init__()
         if sys.platform == "win32":
             sock = socket.fromshare(sys.stdin.buffer.read())
         else:
@@ -30,28 +65,38 @@ class JobAPI(WikiAPI):
             sock.set_inheritable(False)
         with sock:
             self._stream = sock.makefile("rwb")
-        atexit.register(self._stream.close)
+        _ = atexit.register(self._stream.close)
         ready = self._send("session")
-        from PyPoE.wiki.sites import SITES
-
-        self.site = SITES[ready["game"]]
-        self._reader = ready["account"]
-        self.title_limit = ready["title_limit"]
-        self.list_limit = self.title_limit * 10
+        game = ready.get("game")
+        account = ready.get("account")
+        title_limit = ready.get("title_limit")
+        if type(game) is not int or not isinstance(account, str) or type(title_limit) is not int:
+            msg = "Invalid wiki session handshake"
+            raise ValueError(msg)
+        self.site = SITES[game]
+        self._reader = account
+        self.title_limit = title_limit
+        self.list_limit = title_limit * 10
 
     @classmethod
     def inherited(cls) -> "JobAPI | None":
         endpoint = os.environ.pop(CHANNEL, None)
         return cls(endpoint) if endpoint is not None else None
 
+    @override
     def image_bytes(self, url: str, expected: str) -> bytes:
         self.request_stats["images"] = self.request_stats.get("images", 0) + 1
         result = self._send("image", url=url, expected=expected)
-        return base64.b64decode(result["png"], validate=True)
+        image = result.get("png")
+        if not isinstance(image, str):
+            msg = "Invalid wiki image response"
+            raise ValueError(msg)
+        return base64.b64decode(image, validate=True)
 
+    @override
     def upload_png(self, name: str, data: bytes, build: str) -> None:
         # The supervisor independently checks the confirmed file and sends the multipart request.
-        self._request(
+        _ = self._request(
             "upload",
             filename=name,
             build=build,
@@ -59,7 +104,10 @@ class JobAPI(WikiAPI):
             png=base64.b64encode(data).decode("ascii"),
         )
 
-    def _send(self, method: str, upload: bytes | None = None, /, **values: str | int) -> dict:
+    @override
+    def _send(
+        self, method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
         if upload is not None:
             msg = "Use the reviewed PNG upload operation."
             raise ValueError(msg)
@@ -68,14 +116,21 @@ class JobAPI(WikiAPI):
             msg = "Wiki request exceeds the session channel limit."
             raise ValueError(msg)
         try:
-            self._stream.write(packet)
-            self._stream.flush()
-            reply = json.loads(self._stream.readline())
-        except (OSError, ValueError):
+            _ = self._stream.write(packet)
+            _ = self._stream.flush()
+            raw_reply: object = msgspec.json.decode(self._stream.readline(), type=object)
+        except (OSError, ValueError, msgspec.DecodeError):
             msg = "Wiki session disconnected. Check the report before retrying."
             raise ValueError(msg) from None
+        reply = _object_dict(raw_reply)
         if "refusal" in reply:
-            raise WikiRefusal(reply["refusal"], reply["error"])
+            code, info = reply.get("refusal"), reply.get("error")
+            if not isinstance(code, str) or not isinstance(info, str):
+                msg = "Invalid wiki refusal response"
+                raise ValueError(msg)
+            raise WikiRefusal(code, info)
         if "error" in reply:
-            raise ValueError(reply["error"])
-        return reply["result"]
+            error = reply.get("error")
+            msg = error if isinstance(error, str) else "Wiki session error"
+            raise ValueError(msg)
+        return _object_dict(reply.get("result"))

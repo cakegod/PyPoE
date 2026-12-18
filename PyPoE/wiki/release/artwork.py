@@ -19,8 +19,6 @@ from PyPoE.wiki.release.diagnostics import (
     IMAGE_CHANGES,
     object_row,
     string_list,
-    string_lists,
-    string_tuple,
 )
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS
@@ -31,6 +29,29 @@ from PyPoE.wiki.release.writer import ReleaseWriter
 def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
     value = row.get(key)
     return value if isinstance(value, str) else default
+
+
+def _text_values(value: object) -> list[str] | None:
+    if not isinstance(value, (list, tuple)):
+        return None
+    found: list[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            return None
+        found.append(item)
+    return found
+
+
+def _text_groups(value: object) -> list[list[str]] | None:
+    if not isinstance(value, (list, tuple)):
+        return None
+    groups: list[list[str]] = []
+    for item in value:
+        group = _text_values(item)
+        if group is None:
+            return None
+        groups.append(group)
+    return groups
 
 
 def note_difference(log: ReleaseLog, row: Mapping[str, object], *, saved: bool = False) -> None:
@@ -285,7 +306,7 @@ class ReleaseArtwork:
             notes = issues.pop(change.title, [])
             for name, row in rows.items():
                 status = _text(row, "status")
-                sources = string_lists(row.get("sources")) or []
+                sources = _text_groups(row.get("sources")) or []
                 if status == "missing":
                     if (
                         change.topic in {"items", "gems"}
@@ -348,7 +369,7 @@ class ReleaseArtwork:
             owners: dict[str, int] = {}
             for name in writer.selection.uploads:
                 source = sources[name]
-                texture = string_tuple(source.get("texture"))
+                texture = _text_values(source.get("texture"))
                 if texture is None:
                     msg = f"Invalid texture source for {name}."
                     raise ValueError(msg)
@@ -446,9 +467,9 @@ class ReleaseArtwork:
                     "artwork", "review", title, f"Reuse existing File:{match}. No upload needed."
                 )
                 continue
-            sources_list = string_lists(row.get("sources")) or []
+            sources_list = _text_groups(row.get("sources")) or []
             texture = sources_list[0] if sources_list else []
-            owners_list = string_list(row.get("owners")) or []
+            owners_list = _text_values(row.get("owners")) or []
             generated[name] = {
                 "texture": texture,
                 "revisions": {

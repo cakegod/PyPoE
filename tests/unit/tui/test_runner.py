@@ -11,7 +11,9 @@ from unittest.mock import Mock
 
 import pytest
 
+from PyPoE.support.progress import Progress
 from PyPoE.tui import runner
+from PyPoE.tui.session import ReaderLogin
 from PyPoE.wiki.job_api import CHANNEL
 from PyPoE.wiki.sites import POE2
 
@@ -51,6 +53,7 @@ sys.exit(2)
 """
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
+        _ = args
         assert args[0] == sys.executable
         assert args[-5:] == ("-m", "PyPoE", "find-test", "--", operand)
         cwd = kwargs.get("cwd")
@@ -72,6 +75,7 @@ async def test_cancel_reaps_the_child(monkeypatch: pytest.MonkeyPatch) -> None:
     started = asyncio.Event()
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
+        _ = args
         process = await spawn(sys.executable, "-c", "import time; time.sleep(20)", **kwargs)
         children.append(process)
         started.set()
@@ -135,9 +139,10 @@ Path(sys.argv[1]).write_bytes(b"complete")
 """
 
     started = asyncio.Event()
-    children = []
+    children: list[asyncio.subprocess.Process] = []
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
+        _ = args
         kwargs["stdin"] = asyncio.subprocess.PIPE
         process = await spawn(sys.executable, "-B", "-c", program, str(target), **kwargs)
         children.append(process)
@@ -150,6 +155,7 @@ Path(sys.argv[1]).write_bytes(b"complete")
     _ = job.cancel()
     await asyncio.sleep(0)
     process = children[0]
+    assert process.stdin is not None
     process.stdin.write(b"finish")
     process.stdin.close()
     with pytest.raises(asyncio.CancelledError):
@@ -160,7 +166,7 @@ Path(sys.argv[1]).write_bytes(b"complete")
 
 async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
     stream = asyncio.StreamReader()
-    events = []
+    events: list[Progress] = []
     token = runner.progress_listener.set(events.append)
     try:
         job = asyncio.create_task(runner._diagnostics(stream, 8, "test"))
@@ -169,13 +175,13 @@ async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
             await asyncio.sleep(0)
         stream.feed_eof()
         assert await job == b"warning!!"
-        assert events == [runner.Progress("Checking", 4, 5)]
+        assert events == [Progress("Checking", 4, 5)]
     finally:
         runner.progress_listener.reset(token)
 
 
 async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_path: Path) -> None:
-    events = []
+    events: list[Progress] = []
     token = runner.progress_listener.set(events.append)
     try:
         result = await runner.run_cli(
@@ -184,7 +190,7 @@ async def test_real_build_child_reports_progress_without_polluting_stderr(tmp_pa
         assert result.returncode
         assert b"incomplete" in result.stderr
         assert b"\x1e" not in result.stderr
-        assert runner.Progress("Reading manifest") in events
+        assert Progress("Reading manifest") in events
     finally:
         runner.progress_listener.reset(token)
 
@@ -195,6 +201,8 @@ async def test_reader_login_only_passes_separate_credentials_to_live_preview(
     async def record(
         argv: tuple[str, ...], durable: bool, environment: Mapping[str, str]
     ) -> runner.Result:
+        _ = argv, durable
+        await asyncio.sleep(0)
         assert "PYPOE_BOT_PASSWORD" not in environment
         assert "PYPOE_READ_PASSWORD" not in environment
         return runner.Result(0, b"", b"")
@@ -223,6 +231,7 @@ time.sleep(30)
 """
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
+        _ = args
         process = await spawn(sys.executable, "-c", program, str(ready), **kwargs)
         children.append(process)
         return process
@@ -242,8 +251,6 @@ time.sleep(30)
 async def test_session_reader_is_only_given_to_live_reader_child(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PyPoE.tui.session import ReaderLogin
-
     spawn = asyncio.create_subprocess_exec
     reader = ReaderLogin(
         "Test@Reader", "test-generated-secret", 500, api=Mock(reader_name="Test", site=POE2)
@@ -253,7 +260,8 @@ async def test_session_reader_is_only_given_to_live_reader_child(
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         assert reader.password not in args
         assert reader.user not in args
-        env = kwargs["env"]
+        env = kwargs.get("env")
+        assert env is not None
         assert not {"PYPOE_READ_USER", "PYPOE_READ_PASSWORD"}.intersection(env)
         seen.append(CHANNEL in env)
         return await spawn(sys.executable, "-c", "pass", **kwargs)
@@ -311,7 +319,8 @@ async def test_confirmed_publication_uses_displayed_bot_only(
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         assert reader.password not in args
         assert publisher.user not in args
-        env = kwargs["env"]
+        env = kwargs.get("env")
+        assert env is not None
         assert "PYPOE_READ_PASSWORD" not in env
         assert "PYPOE_BOT_USER" not in env
         assert "PYPOE_BOT_PASSWORD" not in env

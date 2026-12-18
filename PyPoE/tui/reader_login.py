@@ -26,7 +26,12 @@ if TYPE_CHECKING:
 
 @final
 class ReaderSetup(ModalScreen[bool]):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     AUTO_FOCUS = "#actions"
     BINDINGS = [("escape", "back", "Cancel"), ("f1", "help", "Help")]
     ACCOUNT_KEYS = "↑↓ Move  Esc Back  F1 Help  Ctrl+Q Quit"

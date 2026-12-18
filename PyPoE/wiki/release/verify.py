@@ -1,7 +1,8 @@
 """Verify the revision MediaWiki rendered and the identity Cargo actually indexed."""
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import TypeGuard
 
 from PyPoE.export.catalog import ARTICLE_TOPICS
 from PyPoE.export.draft import ItemKey
@@ -10,35 +11,59 @@ from PyPoE.wiki.api import SCRIPT_ERRORS, Snapshot, WikiAPI
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.site import Rendered
 from PyPoE.wiki.release.contracts import family_for
+from PyPoE.wiki.release.diagnostics import is_object_dict, object_list, object_row
 from PyPoE.wiki.release.log import Change
 
 
-def _parse(api: WikiAPI, expected: str, **params) -> dict:
+def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _has_script_error(categories: list[object]) -> bool:
+    for category in categories:
+        if _mapping_str(category):
+            value = category.get("category")
+            if isinstance(value, str) and "Category:" + value.replace("_", " ") == SCRIPT_ERRORS:
+                return True
+    return False
+
+
+def _parse(api: WikiAPI, expected: str, **params: str | int) -> dict[str, object]:
     result = api._request("POST", action="parse", disableeditsection=1, **params)
-    parsed = result.get("parse", {})
+    raw_parsed = result.get("parse")
+    if not is_object_dict(raw_parsed):
+        msg = f"{expected} did not render cleanly."
+        raise ValueError(msg)
+    parsed = object_row(raw_parsed)
+    categories = object_list(parsed.get("categories"))
+    text = parsed.get("text")
     if (
         result.get("warnings")
         or parsed.get("title") != expected
-        or not isinstance(parsed.get("categories"), list)
-        or not isinstance(parsed.get("text"), str)
-        or not parsed["text"].strip()
+        or categories is None
+        or not isinstance(text, str)
+        or not text.strip()
         or parsed.get("parsewarnings") != []
     ):
         msg = f"{expected} did not render cleanly."
         raise ValueError(msg)
     output = Rendered()
-    output.feed(parsed["text"])
-    if output.error or any(
-        "Category:" + c["category"].replace("_", " ") == SCRIPT_ERRORS for c in parsed["categories"]
-    ):
+    output.feed(text)
+    if output.error or _has_script_error(categories):
         msg = f"{expected} has parser or script errors."
         raise ValueError(msg)
     return parsed
 
 
+def _template_exists(item: object) -> bool:
+    if not _mapping_str(item):
+        return False
+    return item.get("ns") == 10 and item.get("exists") is True
+
+
 def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
     """Probe the installed PoE 1 templates with selected infoboxes before enabling edits."""
-    checked = set()
+    checked: set[tuple[object, ...]] = set()
     for change in changes:
         if change.topic not in ARTICLE_TOPICS or not change.edits_text:
             continue
@@ -63,11 +88,10 @@ def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
             contentmodel="wikitext",
             prop="text|templates|parsewarnings|categories",
         )
-        if not any(
-            t.get("ns") == 10
-            and t.get("title") == "Template:" + template
-            and t.get("exists") is True
-            for t in parsed.get("templates", ())
+        templates = object_list(parsed.get("templates"))
+        if templates is None or not any(
+            _template_exists(t) and _mapping_str(t) and t.get("title") == "Template:" + template
+            for t in templates
         ):
             msg = f"{change.title} did not load Template:{template}. Check the installed reader."
             raise ValueError(msg)
@@ -96,24 +120,29 @@ def _records(
         order_by=f"{table}._ID",
         limit=500,
     )
-    rows = result.get("cargoquery")
-    if (
-        result.get("warnings")
-        or "continue" in result
-        or not isinstance(rows, list)
-        or len(rows) >= 500
-    ):
+    rows = object_list(result.get("cargoquery"))
+    if result.get("warnings") or "continue" in result or rows is None or len(rows) >= 500:
         msg = f"Incomplete Cargo response for {table}."
         raise ValueError(msg)
-    indexed = defaultdict(list)
+    indexed: defaultdict[int, list[object]] = defaultdict(list)
     for row in rows:
-        record = row["title"]
-        pid = int(record["pid"])
+        if not _mapping_str(row):
+            msg = f"Incomplete Cargo response for {table}."
+            raise ValueError(msg)
+        record = row.get("title")
+        if not _mapping_str(record):
+            msg = f"Incomplete Cargo response for {table}."
+            raise ValueError(msg)
+        raw_pid = record.get("pid")
+        if not isinstance(raw_pid, (int, str)):
+            msg = f"Incomplete Cargo response for {table}."
+            raise ValueError(msg)
+        pid = int(raw_pid)
         if pid not in pages:
             msg = f"Unexpected page ID from Cargo for {table}."
             raise ValueError(msg)
-        indexed[pid].append(record["value"])
-    issues = {}
+        indexed[pid].append(record.get("value"))
+    issues: dict[str, tuple[str, str]] = {}
     for pid, (title, value) in pages.items():
         if len(indexed[pid]) > 1:
             issues[title] = ("error", f"Duplicate Cargo records in {table} for page {pid}.")
@@ -127,8 +156,8 @@ def _records(
 
 def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str, tuple[str, str]]:
     """One exact render per article and one Cargo lookup per table per batch."""
-    tables = defaultdict(dict)
-    issues = {}
+    tables: defaultdict[str, dict[int, tuple[str, str]]] = defaultdict(dict)
+    issues: dict[str, tuple[str, str]] = {}
     for number, (topic, page) in enumerate(pages):
         report_progress("Checking rendered pages", number, len(pages), "articles")
         try:

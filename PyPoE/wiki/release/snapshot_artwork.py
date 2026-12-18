@@ -1,6 +1,9 @@
 """Join a text-only wiki copy to matching, previously captured artwork evidence."""
 
 import re
+from collections.abc import Iterable, Iterator, Mapping
+from pathlib import Path
+from typing import Protocol
 
 from PIL import Image
 
@@ -8,30 +11,58 @@ from PyPoE.export.context import DataContext
 from PyPoE.game.formats.common import ParserError
 from PyPoE.support.atomic import new_directory
 from PyPoE.wiki import artwork
+from PyPoE.wiki.assets import article_art
+from PyPoE.wiki.images import Artwork, file_name
 from PyPoE.wiki.release.artwork import note_difference
 from PyPoE.wiki.release.artwork_cache import INVALID_PREVIEW, saved_plans
+from PyPoE.wiki.release.diagnostics import object_list
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.preview_images import PreviewImages
 from PyPoE.wiki.snapshot import SnapshotWiki
 
 
-def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
+class _ArtworkClient(Protocol):
+    def artwork(self, text: str) -> Iterable[Artwork] | None: ...
+
+
+def _text_list(value: object) -> list[str] | None:
+    items = object_list(value)
+    if items is None or not all(isinstance(item, str) for item in items):
+        return None
+    return [item for item in items if isinstance(item, str)]
+
+
+def _evidence(
+    log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]
+) -> Iterator[tuple[str, Path, Mapping[str, object], set[str]]]:
     # A newer file lookup can invalidate an older pixel check even if the new
     # lookup only checked presence. Article revision IDs do not pin file bytes.
-    latest = {}
-    seen = set()
+    latest: dict[str, object] = {}
+    seen: set[str] = set()
     for finished, folder, plan in saved_plans(log):
-        for row in plan["files"]:
+        plan_files = plan.get("files")
+        plan_revisions = plan.get("revisions")
+        if plan_files is None or plan_revisions is None:
+            continue
+        for row in plan_files:
             try:
-                name = artwork.file_name(row["name"])
-                remote = row["remote_sha1"]
+                raw_name = row.get("name")
+                name = file_name(raw_name)
+                remote = row.get("remote_sha1")
                 revision = row.get("file_revision")
+                raw_sha1 = row.get("sha1")
+                raw_sha256 = row.get("sha256")
+                raw_sources = object_list(row.get("sources"))
                 if (
-                    name != row["name"]
+                    name != raw_name
+                    or not isinstance(remote, str)
                     or latest.setdefault(name, remote) != remote
                     or name in seen
                     or type(revision) is not int
                     or revision <= 0
+                    or raw_sources is None
+                    or len(raw_sources) != 1
+                    or _text_list(raw_sources[0]) is None
                 ):
                     continue
                 page = wiki.pages.get("File:" + name)
@@ -42,33 +73,34 @@ def _evidence(log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]):
                     or page.namespace != 6
                     or getattr(page, "revision", None) != revision
                     or not re.fullmatch(r"[a-f0-9]{40}", remote)
-                    or not re.fullmatch(r"[a-f0-9]{40}", row.get("sha1", ""))
-                    or not re.fullmatch(r"[a-f0-9]{64}", row.get("sha256", ""))
-                    or len(row["sources"]) != 1
-                    or not isinstance(row["owners"], list)
+                    or not isinstance(raw_sha1, str)
+                    or not re.fullmatch(r"[a-f0-9]{40}", raw_sha1)
+                    or not isinstance(raw_sha256, str)
+                    or not re.fullmatch(r"[a-f0-9]{64}", raw_sha256)
                 ):
                     continue
-                state = row["status"]
-                if state == "present" and row["sha1"] != remote:
+                state = row.get("status")
+                if state == "present" and raw_sha1 != remote:
                     state = "different"  # Earlier previews lost the failed pixel check.
                 if state not in {"different", "pixel_match", "pixel_mismatch", "identical"} or (
-                    (state == "identical") != (row["sha1"] == remote)
+                    (state == "identical") != (raw_sha1 == remote)
                 ):
                     continue
                 # The wiki also reports transclusions (e.g. the currency
                 # table). Only actual client targets can establish identity.
-                targets = row.get("targets", row["owners"])
-                if not isinstance(targets, list) or not set(targets).issubset(row["owners"]):
+                owners_value = _text_list(row.get("owners"))
+                targets = _text_list(row.get("targets", owners_value))
+                if not owners_value or targets is None or not set(targets).issubset(owners_value):
                     continue
                 owners = {
                     owner
                     for owner in targets
                     if owner in articles
-                    and plan["revisions"].get(owner) == articles[owner].base.revision
+                    and plan_revisions.get(owner) == articles[owner].base.revision
                 }
                 if owners:
                     seen.add(name)
-                    yield finished, folder, row | {"status": state}, owners
+                    yield finished, folder, {**row, "status": state}, owners
             except INVALID_PREVIEW:
                 continue
 
@@ -79,68 +111,75 @@ def check_saved_artwork(
     context: DataContext,
     candidates: list[Change],
     *,
-    client=None,
+    client: _ArtworkClient | None = None,
 ) -> list[Change]:
     """Record read-only image reviews separately from the article edit plan."""
     articles = {c.title: c for c in candidates if not c.base.missing}
-    stats = {"source": "saved", "checked": 0, "articles": len(articles)}
+    stats: dict[str, object] = {"source": "saved", "checked": 0, "articles": len(articles)}
     log.metadata["artwork"] = stats
-    resolved = {}
-    files = []
-    revisions = {}
+    resolved: dict[str, set[tuple[str, tuple[str, ...]]]] = {}
+    files: list[dict[str, object]] = []
+    revisions: dict[str, int] = {}
     pixels = PreviewImages(log.directory.parent)
     for finished, folder, row, owners in _evidence(log, wiki, articles):
-        name = row["name"]
-        matching = []
+        raw_name = row.get("name")
+        if not isinstance(raw_name, str):
+            continue
+        name = raw_name
+        matching: list[str] = []
         for owner in sorted(owners):
             if owner not in resolved:
                 try:
                     text = articles[owner].base.text
                     assets = client.artwork(text) if client else None
                     if assets is None:
-                        assets = artwork.article_art(context, text)
-                    resolved[owner] = {(artwork.file_name(art.name), art.source) for art in assets}
+                        assets = article_art(context, text)
+                    resolved[owner] = {(file_name(art.name), art.source) for art in assets}
                 except (ValueError, LookupError, OSError, ParserError):
                     resolved[owner] = set()
             sources = [src for filename, src in resolved[owner] if filename == name]
-            if len(sources) == 1 and [list(sources[0])] == row["sources"]:
+            if len(sources) == 1 and [list(sources[0])] == row.get("sources"):
                 matching.append(owner)
         if not matching:
             continue
+        updated_row: dict[str, object] = dict(row)
         try:
             # An exact file match in an article check normally has no staged
             # PNG. Its two recorded hashes still agree. Never invent a preview.
             has_image = (folder / "images" / name).is_file()
             client_image = (
-                pixels.read(folder, row) if has_image or row["status"] != "identical" else None
+                pixels.read(folder, row) if has_image or row.get("status") != "identical" else None
             )
-            if row.get("wiki_sha256"):
+            wiki_sha256 = row.get("wiki_sha256")
+            if isinstance(wiki_sha256, str) and wiki_sha256:
                 original = pixels.read(
                     folder / "wiki",
                     {
                         "name": name,
-                        "sha1": row["remote_sha1"],
-                        "sha256": row["wiki_sha256"],
+                        "sha1": row.get("remote_sha1"),
+                        "sha256": wiki_sha256,
                     },
                 )
                 if client_image is None:
                     msg = "Missing client image"
                     raise ValueError(msg)
                 change = client_image.difference(original)
-                row = row | {
+                updated_row = {
+                    **updated_row,
                     "status": "pixel_mismatch" if change else "pixel_match",
                     "pixel_change": change,
                 }
         except (*INVALID_PREVIEW, Image.DecompressionBombError) as exc:
             log.note("artwork", "review", "File:" + name, f"Saved PNG verification failed. {exc}")
             continue
-        row = row | {
+        updated_row = {
+            **updated_row,
             "owners": matching,
             "targets": matching,
             "saved_at": finished,
             "saved_run": folder.parent.name,
         }
-        files.append(row)
+        files.append(updated_row)
         revisions.update({title: articles[title].base.revision for title in matching})
     pixels.save()
     if not files:

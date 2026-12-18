@@ -1,6 +1,8 @@
 """Readers, selectors and caches belong to one game and build."""
 
 from dataclasses import replace
+from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -9,12 +11,29 @@ from PyPoE.export.context import DataContext, active_data, use_data_context
 from PyPoE.export.draft import ItemKey
 from PyPoE.export.jobs import release_jobs
 from PyPoE.export.options import BuilderOptions
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.identity import Language
+from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.model import POE1, Record
+from PyPoE.wiki.numeric import item_update
 from PyPoE.wiki.parser_base import get_language
+from PyPoE.wiki.release import Comparison
+from PyPoE.wiki.release.verify import verify_articles
+
+_SECOND_SEQUEL = 2
+_START_ROW = 100
+_POE1_JOB_COUNT = 25
+_POE1_MODULE_COUNT = 13
+_ALPHA_REVID = 12
+_EXPECTED_REQUESTS = 4
 
 
-def test_each_operation_owns_its_build_and_language(tmp_path):
+def _interrupted() -> None:
+    msg = f"interrupted {get_language()}"
+    raise RuntimeError(msg)
+
+
+def test_each_operation_owns_its_build_and_language(tmp_path: Path) -> None:
     one = DataContext(str(tmp_path), Language("French"), "3.30.0.9.2", game=1)
     two = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3", game=2)
     other = DataContext(str(tmp_path), Language("English"), "1.0.0.1", game=2)
@@ -22,30 +41,29 @@ def test_each_operation_owns_its_build_and_language(tmp_path):
     assert one.rr is not two.rr
     assert two.rr is not other.rr
     assert one.translation_cache().sequel == 1
-    assert two.translation_cache().sequel == 2
+    assert two.translation_cache().sequel == _SECOND_SEQUEL
     assert two.translation_cache() is not other.translation_cache()
     with use_data_context(one):
         assert active_data() is one
         with pytest.raises(RuntimeError, match="interrupted English"), use_data_context(two):
-            msg = f"interrupted {get_language()}"
-            raise RuntimeError(msg)
+            _interrupted()
         assert get_language() == "French"
     assert active_data() is None
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_exporter_rejects_other_game_before_opening_files(game):
+def test_exporter_rejects_other_game_before_opening_files(game: int) -> None:
     command = RESOURCES["area"].command(game, "by_rowid")
     with pytest.raises(ValueError, match=f"PoE {game}"):
-        command.open(
+        _ = command.open(
             ".", BuilderOptions(game=game), DataContext(".", Language("English"), game=3 - game)
         )
 
 
-def test_comparison_scope_changes_selection_without_expanding_release():
-    args = BuilderOptions(start=100)
+def test_comparison_scope_changes_selection_without_expanding_release() -> None:
+    args = BuilderOptions(start=_START_ROW)
     assert replace(args, start=0).start == 0
-    assert args.start == 100
+    assert args.start == _START_ROW
     [job] = release_jobs({"implicit"})
     scope = SCOPES["implicit"]
     assert job.command.action.__name__ == scope.action
@@ -54,9 +72,7 @@ def test_comparison_scope_changes_selection_without_expanding_release():
     assert all(other.command != job.command for other in release_jobs())
 
 
-def test_new_scope_uses_the_same_catalogue_for_both_games(monkeypatch):
-    from PyPoE.wiki.release import Comparison
-
+def test_new_scope_uses_the_same_catalogue_for_both_games(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(SCOPES, "named", Scope("mod", "named modifiers", "by_name"))
     for game in (1, 2):
         assert comparisons(game)["named"] == "mods"
@@ -67,9 +83,9 @@ def test_new_scope_uses_the_same_catalogue_for_both_games(monkeypatch):
     assert not list(release_jobs({"implicit"}, game=1))
 
 
-def test_poe1_wiki_jobs_select_only_the_requested_builders():
+def test_poe1_wiki_jobs_select_only_the_requested_builders() -> None:
     jobs = list(release_jobs(game=1))
-    assert len(jobs) == 25
+    assert len(jobs) == _POE1_JOB_COUNT
     assert not any(j.chunk for j in jobs)
     assert {j.name for j in release_jobs(set(comparisons(1).values()), game=1) if j.chunk} == {
         "items",
@@ -85,37 +101,33 @@ def test_poe1_wiki_jobs_select_only_the_requested_builders():
     assert [job.name for job in release_jobs({"modules"}, game=1)] == [
         "lua-" + k for k in MODULES[1]
     ]
-    assert len(MODULES[1]) == 13
+    assert len(MODULES[1]) == _POE1_MODULE_COUNT
     assert not list(release_jobs({"implicit", "ascendancies", "data"}, game=1))
 
 
-def test_independent_defence_bounds_need_evidence_for_both_sides():
-    from PyPoE.wiki.numeric import item_update
-
+def test_independent_defence_bounds_need_evidence_for_both_sides() -> None:
     armour = {"armour_min": "3", "armour_max": "9"}
-    item_update({}, armour, game=1)
+    _ = item_update({}, armour, game=1)
     with pytest.raises(ValueError, match="armour range"):
-        item_update({}, armour, game=2)
+        _ = item_update({}, armour, game=2)
     partial = {"armour_max": "11"}
     with pytest.raises(ValueError, match="No client evidence"):
-        item_update(armour, partial, game=1)
+        _ = item_update(armour, partial, game=1)
     assert item_update(armour, partial, frozenset({"armour_min"}), game=1) == {
         "armour_min": 0,
         "armour_max": 11,
     }
     with pytest.raises(ValueError, match="conflicting"):
-        item_update({}, armour, frozenset({"armour_min"}), game=1)
+        _ = item_update({}, armour, frozenset({"armour_min"}), game=1)
 
 
-def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
-    from PyPoE.export.render import ExporterResult
-
+def test_two_candidate_titles_share_frozen_content_and_a_stable_variant() -> None:
     base = "Metadata/Items/Fire"
     original: dict[str, object] = {"base_item_id": base, "skill_id": "Fire1", "name": "Fire"}
     pages = ExporterResult()
     for skill in ("Fire1", "Fire2"):
         original["skill_id"] = skill
-        Record(
+        _ = Record(
             "gem",
             base,
             original,
@@ -136,11 +148,9 @@ def test_two_candidate_titles_share_frozen_content_and_a_stable_variant():
 @pytest.mark.parametrize(
     "fields", [{}, {"metadata_id": "wrong"}, {"metadata_id": "A", "base_item_id": "A"}]
 )
-def test_ambiguous_item_identity_cannot_become_a_draft(fields):
-    from PyPoE.export.render import ExporterResult
-
+def test_ambiguous_item_identity_cannot_become_a_draft(fields: dict[str, object]) -> None:
     pages = ExporterResult()
-    Record("item", "A", fields, title="Fire").emit(pages, POE1, BuilderOptions(game=1))
+    _ = Record("item", "A", fields, title="Fire").emit(pages, POE1, BuilderOptions(game=1))
     assert not pages
     assert pages.failures == [("Fire", "ValueError: Item fields do not identify 'A'")]
 
@@ -159,19 +169,19 @@ def test_ambiguous_item_identity_cannot_become_a_draft(fields):
         {"skill_id": "Fire", "gem_effect_id": "B#A"},
     ],
 )
-def test_malformed_identity_cannot_be_coerced_or_truncated(change):
+def test_malformed_identity_cannot_be_coerced_or_truncated(change: dict[str, object]) -> None:
     with pytest.raises(ValueError, match=r"identity|skill_id"):
-        ItemKey.from_fields({"metadata_id": "Metadata/A", **change})
+        _ = ItemKey.from_fields({"metadata_id": "Metadata/A", **change})
 
 
-def test_exported_variant_requires_a_skill_even_if_an_artwork_lookup_does_not():
+def test_exported_variant_requires_a_skill_even_if_an_artwork_lookup_does_not() -> None:
     fields = {"metadata_id": "Metadata/A", "gem_effect_id": "Variant"}
     assert ItemKey.from_fields(fields).variant == "Variant"
     with pytest.raises(ValueError, match="skill_id"):
-        ItemKey.from_export(fields, "Metadata/A")
+        _ = ItemKey.from_export(fields, "Metadata/A")
 
 
-def test_item_keys_preserve_the_storage_column_and_distinguish_legacy_from_current_ids():
+def test_item_keys_preserve_the_storage_column_and_distinguish_legacy_from_current_ids() -> None:
     direct = ItemKey.from_fields({"metadata_id": "Metadata/A", "skill_id": "Shared"})
     named = ItemKey.from_fields({"base_item_id": "Metadata/A", "skill_id": "Shared"})
     assert direct == named
@@ -185,12 +195,7 @@ def test_item_keys_preserve_the_storage_column_and_distinguish_legacy_from_curre
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_verify_queries_the_identity_column_used_in_each_infobox(game):
-    from unittest.mock import Mock
-
-    from PyPoE.wiki.api import Snapshot
-    from PyPoE.wiki.release.verify import verify_articles
-
+def test_verify_queries_the_identity_column_used_in_each_infobox(game: int) -> None:
     api = Mock()
     api.site.game = game
     pages = [
@@ -198,30 +203,37 @@ def test_verify_queries_the_identity_column_used_in_each_infobox(game):
         ("gems", Snapshot("Beta", 13, 14, "{{Item|base_item_id=Metadata/B|skill_id=Y}}", "now")),
     ]
 
-    def request(method, action, **args):
+    def request(method: str, action: str, **args: object) -> dict[str, object]:
+        del method
         if action == "parse":
+            oldid = args["oldid"]
+            assert isinstance(oldid, int)
             return {
                 "parse": {
-                    "pageid": args["oldid"] - 1,
-                    "revid": args["oldid"],
-                    "title": "Alpha" if args["oldid"] == 12 else "Beta",
+                    "pageid": oldid - 1,
+                    "revid": oldid,
+                    "title": "Alpha" if oldid == _ALPHA_REVID else "Beta",
                     "text": "rendered",
                     "categories": [],
                     "parsewarnings": [],
                 }
             }
         assert action == "cargoquery"
-        if args["fields"].endswith("items.base_item_id=value"):
+        fields_arg = args["fields"]
+        assert isinstance(fields_arg, str)
+        if fields_arg.endswith("items.base_item_id=value"):
             pid, metadata = "13", "Metadata/B"
         else:
-            assert args["fields"].endswith("items.metadata_id=value")
+            assert fields_arg.endswith("items.metadata_id=value")
             pid, metadata = "11", "Metadata/A"
-        assert args["where"] == f"items._pageID IN ({pid})"
+        where = args["where"]
+        assert isinstance(where, str)
+        assert where == f"items._pageID IN ({pid})"
         return {"cargoquery": [{"title": {"pid": pid, "value": metadata}}]}
 
     api._request.side_effect = request
     assert verify_articles(api, pages) == {}
-    assert api._request.call_count == 4
+    assert api._request.call_count == _EXPECTED_REQUESTS
 
 
 @pytest.mark.parametrize(
@@ -233,13 +245,13 @@ def test_verify_queries_the_identity_column_used_in_each_infobox(game):
         ({"physical_damage_min": 9, "physical_damage_max": 3}, "physical_damage range"),
     ],
 )
-def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(bad, cause):
-    from PyPoE.export.render import ExporterResult
-
+def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(
+    bad: dict[str, object], cause: str
+) -> None:
     pages = ExporterResult()
-    fields = {"metadata_id": "Metadata/Fixture", "class_id": "Helmet", **bad}
+    fields: dict[str, object] = {"metadata_id": "Metadata/Fixture", "class_id": "Helmet", **bad}
     record = Record("item", "Metadata/Fixture", fields, title="Helm")
-    record.emit(pages, POE1, BuilderOptions(game=1))
+    _ = record.emit(pages, POE1, BuilderOptions(game=1))
     [draft] = pages
     assert cause in draft.hold
     assert not record.issues
@@ -248,8 +260,6 @@ def test_incomplete_or_invalid_numbers_hold_the_local_item_before_review(bad, ca
 @pytest.mark.parametrize(
     "bad", ["", "Fixture", "Metadata/Test#", "Metadata/Test#A#B", "Metadata//Item"]
 )
-def test_malformed_marked_identity_never_selects_an_entire_item_family(bad):
-    from PyPoE.export.draft import ItemKey
-
+def test_malformed_marked_identity_never_selects_an_entire_item_family(bad: str) -> None:
     with pytest.raises(ValueError, match="reviewed item identity"):
-        ItemKey.target_metadata(bad)
+        _ = ItemKey.target_metadata(bad)

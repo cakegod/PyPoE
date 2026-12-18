@@ -35,7 +35,12 @@ if TYPE_CHECKING:
 class SharedIconPicker(ModalScreen[None]):
     """Choose one filename per shared PNG before the normal publication review."""
 
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     AUTO_FOCUS = "#actions"
     BINDINGS = [("escape", "back", "Back"), ("down", "names", "Names"), ("f1", "help", "Help")]
     DEFAULT_CSS = """
@@ -179,7 +184,12 @@ class SharedIconPicker(ModalScreen[None]):
 class PublishBatch(ModalScreen[None]):
     """Only a confirmed batch produces a selection file or starts a release."""
 
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     BINDINGS = [("escape", "back", "Cancel")]
 
     def __init__(
@@ -212,7 +222,7 @@ class PublishBatch(ModalScreen[None]):
         yield Static(
             f"{self.preview.patch} · {count_text(len(self.changes), self.owner.noun)}", markup=False
         )
-        details = []
+        details: list[str] = []
         for original, row in zip(self.originals, self.changes, strict=True):
             link = ""
             if row.reuse_icon:

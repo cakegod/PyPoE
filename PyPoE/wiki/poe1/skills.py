@@ -321,7 +321,9 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         return effects.values()
 
     @override
-    def _project_skill(self, skill: DatRecord, record: Record, parsed_args: BuilderOptions) -> None:
+    def _project_skill(
+        self, skill: DatRecord | Mapping[str, object], record: Record, parsed_args: BuilderOptions
+    ) -> None:
         data = record.fields
         max_level: int | None = None
         gem_effect: RowValue | None = None

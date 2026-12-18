@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import NotRequired, TypedDict
 
@@ -73,10 +73,10 @@ def decoded_fields(decoded: Mapping[str, str]) -> dict[str, str]:
     return fields
 
 
-def _index(records):
-    index = {}
+def _index(records: Iterable[Record]) -> dict[tuple[str, str | None], Record]:
+    index: dict[tuple[str, str | None], Record] = {}
     for row in records:
-        key = row["id"], row["variant"]
+        key = (row["id"], row["variant"])
         if key in index:
             msg = f"Duplicate gem audit identity: {key}"
             raise ValueError(msg)
@@ -168,17 +168,22 @@ class Baseline:
             msg = "Incomplete gem audit baseline"
             raise ValueError(msg)
         records = _index(rows)
-        artwork = {_baseline_key(row): row["status"] == "checked" for row in rows}
+        artwork = {_baseline_key(row): row.get("status") == "checked" for row in rows}
         counts = report["counts"]
         if counts.keys() - {"checked", "review", "internal", "error"} or Counter(counts) != Counter(
-            row["status"] for row in rows
+            row.get("status") for row in rows
         ):
             msg = "Gem audit baseline counts do not match its records; use the complete, unfiltered report"
             raise ValueError(msg)
         return cls(build.value, digest, records, artwork)
 
 
-def compare_audits(baseline: Baseline, records: Sequence[Record]):
+def _fields(row: Record) -> dict[str, str]:
+    fields = row.get("fields")
+    return fields if fields is not None else {}
+
+
+def compare_audits(baseline: Baseline, records: Sequence[Record]) -> dict[str, object]:
     """Report changes separately from same-build correctness checks."""
     before = baseline.records
     # Even a failed projection may contain fields for diagnostics. A failed
@@ -186,35 +191,41 @@ def compare_audits(baseline: Baseline, records: Sequence[Record]):
     failed = {row["id"] for row in records if "fields" not in row or row.get("status") == "error"}
     after = _index(row for row in records if "fields" in row and row.get("status") != "error")
 
-    def identity(row):
-        return {key: row[key] for key in ("id", "variant", "effect", "name")}
+    def identity(row: Record) -> dict[str, object]:
+        return {
+            "id": row["id"],
+            "variant": row["variant"],
+            "effect": row["effect"],
+            "name": row["name"],
+        }
 
     added = [identity(row) for key, row in after.items() if key not in before]
     removed = [
         identity(row) for key, row in before.items() if key not in after and key[0] not in failed
     ]
-    changed = []
+    changed: list[dict[str, object]] = []
     for key, row in after.items():
         if key not in before:
             continue
-        old, new = before[key]["fields"], row["fields"]
+        old, new = _fields(before[key]), _fields(row)
         differences = {
             name: {"before": old.get(name), "after": new.get(name)}
             for name in sorted(old.keys() | new.keys())
             if old.get(name) != new.get(name)
         }
+        previous = before[key]
         if (
             differences
-            or before[key]["findings"] != row["findings"]
-            or before[key].get("untranslated_stats") != row.get("untranslated_stats")
-            or before[key].get("internal_reason") != row.get("internal_reason")
+            or previous["findings"] != row["findings"]
+            or previous.get("untranslated_stats") != row.get("untranslated_stats")
+            or previous.get("internal_reason") != row.get("internal_reason")
         ):
             changed.append(
                 identity(row)
                 | {
                     "fields": differences,
-                    "previous_findings": before[key]["findings"],
-                    "previous_status": before[key]["status"],
+                    "previous_findings": previous["findings"],
+                    "previous_status": previous.get("status"),
                 }
             )
     return {

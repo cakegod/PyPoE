@@ -28,7 +28,12 @@ if TYPE_CHECKING:
 class Readout(ModalScreen[None]):
     """Read one bounded page at a time, keeping file offsets safe for UTF-8."""
 
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     AUTO_FOCUS: ClassVar[str | None] = "#messages"
     BINDINGS: ClassVar[list[BindingType]] = [
         ("escape", "dismiss", "Back"),

@@ -1,3 +1,5 @@
+import argparse
+
 import pytest
 
 from PyPoE.cli.commands.export import _command
@@ -8,12 +10,21 @@ _EXIT_OK = 0
 _EXIT_USAGE = 2
 
 
+def _arg_value(args: argparse.Namespace, name: str) -> object:
+    return getattr(args, name, None)
+
+
 @pytest.mark.parametrize("game", ["1", "2"])
 def test_item_filter_flags_and_help(game: str, capsys: pytest.CaptureFixture[str]) -> None:
     parser = _parser()
     command = ["item", "export", "--game", game]
     defaults = parser.parse_args(command)
-    assert (defaults.re_name, defaults.re_id, defaults.item_class, defaults.item_class_id) == (
+    assert (
+        _arg_value(defaults, "re_name"),
+        _arg_value(defaults, "re_id"),
+        _arg_value(defaults, "item_class"),
+        _arg_value(defaults, "item_class_id"),
+    ) == (
         None,
         None,
         None,
@@ -33,17 +44,19 @@ def test_item_filter_flags_and_help(game: str, capsys: pytest.CaptureFixture[str
             "Staff",
         ]
     )
-    assert args.re_name == "Bow$"
-    assert args.re_id == "Metadata/Items"
-    assert args.item_class == ["Bow", "Staff"]
+    assert _arg_value(args, "re_name") == "Bow$"
+    assert _arg_value(args, "re_id") == "Metadata/Items"
+    assert _arg_value(args, "item_class") == ["Bow", "Staff"]
     assert _command(args).action is ItemBuilder.by_filter
-    assert parser.parse_args([*command, "--class-id", "BowId"]).item_class_id == ["BowId"]
+    assert _arg_value(parser.parse_args([*command, "--class-id", "BowId"]), "item_class_id") == [
+        "BowId"
+    ]
     with pytest.raises(SystemExit) as exc:
-        parser.parse_args([*command, "--class", "Bow", "--class-id", "BowId"])
+        _ = parser.parse_args([*command, "--class", "Bow", "--class-id", "BowId"])
     assert exc.value.code == _EXIT_USAGE
 
     with pytest.raises(SystemExit) as exc:
-        parser.parse_args([*command, "--help"])
+        _ = parser.parse_args([*command, "--help"])
     assert exc.value.code == _EXIT_OK
     help_text = capsys.readouterr().out
     for flag in ("--filter-name", "--filter-id", "--class ", "--class-id"):

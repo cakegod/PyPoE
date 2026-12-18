@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import shutil
@@ -15,7 +16,15 @@ from PIL import Image
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.api import API_URL, WikiAPI
 
-from . import action_label, highlighted, pick_setting, rendered_color, toggle_setting
+from . import (
+    action_label,
+    highlighted,
+    pick_setting,
+    rendered_color,
+    review_metadata,
+    screen_of,
+    toggle_setting,
+)
 
 if TYPE_CHECKING:
     from PyPoE.tui.review import ReviewScreen
@@ -78,8 +87,6 @@ def folder(tmp_path: Path) -> Path:
 
 
 def make_comparison(folder: Path, output: Path) -> None:
-    from . import review_metadata
-
     output.mkdir(parents=True)
     _ = shutil.copytree(folder, output / "artwork")
     plan = (output / "artwork" / "plan.json").read_bytes()
@@ -328,6 +335,7 @@ async def test_offline_png_and_notes_are_read_only_and_checked(
     from PyPoE.tui.artwork import Artwork
     from PyPoE.tui.picture import Picture
     from PyPoE.tui.readout import Readout
+    from PyPoE.tui.review import ReviewScreen
 
     app, api = editor
     app.session.offline = True
@@ -342,6 +350,7 @@ async def test_offline_png_and_notes_are_read_only_and_checked(
         form.open_saved(folder)
         await pilot.pause()
         screen = app.screen
+        assert isinstance(screen, ReviewScreen)
         assert not screen.selectable
         assert screen.entries[0].detail() == "Check the mapping"
         await pilot.press("down", "space", "enter")
@@ -349,9 +358,11 @@ async def test_offline_png_and_notes_are_read_only_and_checked(
         await pilot.pause()
         assert not screen.chosen
         assert isinstance(app.screen, Readout)
-        assert "Art/Icon.dds" in app.screen.data
-        assert "Example" in app.screen.data
-        assert "10 x 8" in str(app.screen.query_one(Picture).content)
+        readout = app.screen
+        assert isinstance(readout.data, str)
+        assert "Art/Icon.dds" in readout.data
+        assert "Example" in readout.data
+        assert "10 x 8" in str(readout.query_one(Picture).content)
         await pilot.press("escape")
         _ = (folder / "images" / "Key.png").write_bytes(b"tamper")
         await pilot.press("enter")
@@ -377,7 +388,9 @@ async def test_new_draft_check_needs_no_live_article(
             await app.write_task
         [(argv, drafts)] = calls
         assert "--page" not in argv
-        assert drafts[0]["text"] == "{{Item}}"
+        payload = drafts[0]
+        assert isinstance(payload, dict)
+        assert payload["text"] == "{{Item}}"
         assert not Path(argv[argv.index("--draft") + 1]).exists()
 
 
@@ -521,7 +534,11 @@ async def test_bundle_switch_persists_without_saving_unrelated_changes(
 
     app, api = editor
     session = app.session
-    _ = session.path.write_text("[Config]\nlanguage = French\n[Terminal]\nicons = minimal\n")
+    path = session.path
+    assert path is not None
+    _ = path.write_text(
+        "[Config]\nlanguage = French\n[Terminal]\nicons = minimal\n", encoding="utf-8"
+    )
 
     async with app.run_test(size=(102, 30)) as pilot:
         session.theme = "contrast"  # Pre-existing session change outside Settings
@@ -728,7 +745,8 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
     app.session.names[app.session.source, "gem"] = ["Ice Nova"]
 
     async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        _ = durable
+        _ = argv, durable
+        await asyncio.sleep(0)
         return Result(0, draft, hold)
 
     app.runner = run
@@ -739,19 +757,21 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         assert menu.current == ("gem", "Ice Nova")
+        current = menu.current
+        assert current is not None
         for diagnostics, reason in (
             (hold, "Missing field"),
             (b"x" * 19000 + b"\n" + hold, "Missing field"),
             (b"x" * LIMIT, "truncated"),
         ):
-            menu._display_preview(menu.current, Result(0, draft, diagnostics), None)
+            menu._display_preview(current, Result(0, draft, diagnostics), None)
             assert reason in menu.review_warning
             keys = {action.key for action in menu.available_actions()}
             assert {"draft", "save"} <= keys
             assert "artwork" not in keys
             menu.action_artwork()
             assert app.screen is menu
-        menu._display_preview(menu.current, Result(0, draft, b"Informational"), None)
+        menu._display_preview(current, Result(0, draft, b"Informational"), None)
         assert "artwork" in {action.key for action in menu.available_actions()}
         api.file_states.assert_not_called()
 
@@ -760,13 +780,15 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
     editor: tuple[Shell, Mock],
 ) -> None:
     from PyPoE.tui.browser import Browser
+    from PyPoE.tui.manage import Manage
     from PyPoE.tui.runner import Result
     from PyPoE.tui.shell import destinations
 
     app, api = editor
 
     async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        _ = durable
+        _ = argv, durable
+        await asyncio.sleep(0)
         return Result(0, b"{{Item\n|name = Ice Nova\n}}", b"")
 
     app.runner = run
@@ -779,7 +801,7 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.press("down", "down", "f2")
-        settings = app.screen
+        settings = screen_of(app.screen, Manage)
         ids = [
             row.id
             for row in settings.actions.options
@@ -791,9 +813,11 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(
         await pilot.press("end", "enter")
         await pilot.pause()
         assert app.screen is menu
-        assert menu.actions.highlighted_option.id == "artwork"
+        option = menu.actions.highlighted_option
+        assert option is not None
+        assert option.id == "artwork"
         assert app.session.artwork_download
-        assert "Download missing" in str(menu.actions.highlighted_option.prompt)
+        assert "Download missing" in str(option.prompt)
         app.session.offline = True
         assert {
             "setting:language",
@@ -815,6 +839,7 @@ async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
     from PyPoE.wiki.release.review import Review
 
     app, api = editor
+    _ = folder
 
     async with app.run_test(size=(102, 30)) as pilot:
         articles = ReviewScreen(Review(folder), 0)
@@ -874,7 +899,9 @@ async def test_open_saved_artwork_is_separate_from_online_check(
             assert form.controls.highlighted_option is form.controls.get_option("open")
             await pilot.press("enter")
             assert isinstance(app.screen, LocalPath)
-        app.focused.value = f'"{folder / "plan.json"}"'
+        focused = app.focused
+        assert isinstance(focused, SingleInput)
+        focused.value = f'"{folder / "plan.json"}"'
         await pilot.press("enter")
         assert isinstance(app.screen, ReviewScreen)
         assert app.screen.review.directory == folder

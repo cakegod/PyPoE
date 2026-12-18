@@ -8,13 +8,14 @@ import pytest
 
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
+pytest.importorskip("textual")
+
+from PyPoE.tui.infobox import render_infobox
+
 
 @pytest.fixture
 def render() -> Callable[..., str]:
-    pytest.importorskip("textual")
-    from PyPoE.tui.infobox import render_infobox
-
-    def card(kind: str, *fields):
+    def card(kind: str, *fields: dict[str, object]) -> str:
         draft = "\n\n".join(format_item_infobox(record) for record in fields)
         return str(render_infobox(kind, draft))
 
@@ -218,8 +219,5 @@ def test_single_level_requirement_floor_and_scaling_support(render: Callable[...
 
 
 def test_item_template_without_name_reports_value_error() -> None:
-    pytest.importorskip("textual")
-    from PyPoE.tui.infobox import render_infobox
-
     with pytest.raises(ValueError, match="no name"):
         _ = render_infobox("item", "{{Item|class_id=Bow}}")

@@ -6,7 +6,7 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, TypeGuard, final
 
 from textual.app import ComposeResult
 from textual.screen import Screen
@@ -32,7 +32,7 @@ from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text, review_noun
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.session import Session, Source
-from PyPoE.tui.wiki_library import CopyChoice, History, WikiCopies, available_copy, copy_label
+from PyPoE.tui.wiki_library import History, WikiCopies, available_copy, copy_label
 from PyPoE.wiki.release.review import Decision, Review, SavedSelection
 
 if TYPE_CHECKING:
@@ -40,6 +40,10 @@ if TYPE_CHECKING:
 
 TOPICS = {key: entry.label for key, entry in (RESOURCES | SCOPES).items()}
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
+
+
+def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
+    return isinstance(value, (list, tuple))
 
 
 def workflows(offline: bool) -> list[tuple[str, str, str]]:
@@ -75,7 +79,7 @@ def task_verb(key: str) -> str:
     return "Open"
 
 
-def task_screen(source: Source, key: str) -> Screen:
+def task_screen(source: Source, key: str) -> Screen[object] | Screen[str | None]:
     """Resolve the same task from the topic menu or a search result."""
     if key == "draft:module":
         return WikiUpdates("modules")
@@ -90,7 +94,7 @@ def task_screen(source: Source, key: str) -> Screen:
 
 def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str, str, str]]:
     """The same direct searches work on Home and in Wiki."""
-    rows = []
+    rows: list[tuple[str, str, str]] = []
     comparable = [key for key in comparisons(game) if key not in {"unique", "todo", "artwork"}]
     for key in comparable if section == "compare" else TOPICS:
         label = TOPICS[key]
@@ -142,8 +146,8 @@ def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
         _ = app.push_screen(History())
     elif key == "copies":
 
-        def selected(choice: CopyChoice) -> None:
-            if choice is None:
+        def selected(choice: object) -> None:
+            if not isinstance(choice, (Path, str)):
                 return
             message = (
                 f"{app.session.source.site.live} selected."
@@ -304,7 +308,12 @@ class Recheck:
 
 @final
 class WikiTask(AppearanceScreen[str | None]):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     AUTO_FOCUS = "#actions"
     BINDINGS = [
         ("escape", "back", "Back"),
@@ -767,15 +776,15 @@ class WikiTask(AppearanceScreen[str | None]):
                 self.update_keys()
                 _ = self.actions.focus()
 
-    def set_series(self, key: str | None) -> None:
-        if key:
+    def set_series(self, key: object) -> None:
+        if isinstance(key, str) and key:
             self.series_id = None if key == "latest" else key
             self.refresh_mode("series")
         elif self.is_active:
             _ = self.actions.focus()
 
-    def set_module(self, name: str | None) -> None:
-        if name:
+    def set_module(self, name: object) -> None:
+        if isinstance(name, str) and name:
             self.module = None if name == "all" else name
             self.refresh_mode("module")
 
@@ -784,8 +793,8 @@ class WikiTask(AppearanceScreen[str | None]):
             self.seed_dump = path
             self.refresh_mode("seed")
 
-    def set_copy(self, choice: CopyChoice) -> None:
-        if self.reviewed or choice is None:
+    def set_copy(self, choice: object) -> None:
+        if self.reviewed or not isinstance(choice, (Path, str)):
             return
         if choice == "live" and not self.app.session.offline:
             self.snapshot = None
@@ -862,7 +871,20 @@ class WikiTask(AppearanceScreen[str | None]):
             msg = "Saved review not found. Reopen Wiki → Review history."
             raise ValueError(msg)
         report = self.reviewed.review.report if self.reviewed else {}
-        fields = tuple(report.get("fields", ()))
+        raw_fields = report.get("fields")
+        fields = (
+            tuple(item for item in raw_fields if isinstance(item, str))
+            if _is_sequence(raw_fields)
+            else ()
+        )
+        raw_modules = report.get("modules")
+        modules = (
+            tuple(item for item in raw_modules if isinstance(item, str))
+            if _is_sequence(raw_modules)
+            else ()
+        )
+        raw_series = report.get("series_id")
+        series_id = raw_series if isinstance(raw_series, str) else self.series_id
         return contract.release_preview(
             self.topic,
             game=source.game,
@@ -880,8 +902,8 @@ class WikiTask(AppearanceScreen[str | None]):
             if fields and self.reviewed
             else (),
             fields=fields,
-            modules=(self.module,) if self.module else tuple(report.get("modules", ())),
-            series_id=report.get("series_id", self.series_id),
+            modules=(self.module,) if self.module else modules,
+            series_id=series_id,
             create=self.create,
             reviewed=reviewed[0] if reviewed else None,
             reviewed_sha256=reviewed[1] if reviewed else None,

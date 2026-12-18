@@ -6,7 +6,9 @@ import re
 import stat
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, TypeGuard
+
+import msgspec
 
 from PyPoE.cli.contract import LocalRequest
 from PyPoE.tui.readout import plain_text
@@ -58,6 +60,14 @@ class Table(NamedTuple):
         )
 
 
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
 def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     fields = dict(pairs)
     if len(fields) != len(pairs):
@@ -69,34 +79,40 @@ def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
 def decode_table(name: str, data: bytes) -> Table:
     """Map the CLI's single-table JSON response to literal cells, never a partial row."""
     try:
-        document = json.loads(data.decode(), object_pairs_hook=_object)
-        if not isinstance(document, list) or len(document) != 1:
+        text = data.decode()
+        _ = json.loads(text, object_pairs_hook=_object)
+        document = msgspec.json.decode(text, type=object)
+        if not _is_list(document) or len(document) != 1:
             raise ValueError
         table = document[0]
-        if not isinstance(table, dict) or table.get("filename") != name:
+        if not _is_dict(table) or table.get("filename") != name:
             raise ValueError
         header, rows = table.get("header"), table.get("data")
-        if not isinstance(header, list) or not header or not isinstance(rows, list):
+        if not _is_list(header) or not header or not _is_list(rows):
             raise ValueError
-        columns = []
-        for index, field in enumerate(header):
-            if (
-                not isinstance(field, dict)
-                or type(field.get("rowid")) is not int
-                or field["rowid"] != index
-            ):
+        columns: list[str] = []
+        for index, field_value in enumerate(header):
+            if not _is_dict(field_value):
                 raise ValueError
-            key = field.get("name")
+            if field_value.get("rowid") != index or type(field_value.get("rowid")) is not int:
+                raise ValueError
+            key = field_value.get("name")
             if not isinstance(key, str) or not key.strip() or not key.isprintable():
                 raise ValueError
             columns.append(key)
-        if any(not isinstance(row, list) or len(row) != len(columns) for row in rows):
-            raise ValueError
-        total = table.get("preview_total")
-        if "preview_total" in table and (type(total) is not int or not 0 < len(rows) < total):
-            raise ValueError
+        parsed_rows: list[list[str]] = []
         encode = json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode
-        return Table(columns, [[plain_text(encode(value)) for value in row] for row in rows], total)
+        for row_value in rows:
+            if not _is_list(row_value) or len(row_value) != len(columns):
+                raise ValueError
+            parsed_rows.append([plain_text(encode(value)) for value in row_value])
+        sample_total: int | None = None
+        if "preview_total" in table:
+            total = table.get("preview_total")
+            if type(total) is not int or not 0 < len(rows) < total:
+                raise ValueError
+            sample_total = total
+        return Table(columns, parsed_rows, sample_total)
     except (ValueError, RecursionError) as exc:
         msg = f"Expected one complete JSON table for {name}."
         raise ValueError(msg) from exc
@@ -116,11 +132,20 @@ def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) ->
         raise ValueError(msg)
     try:
         text = data.decode()
-        report = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
+        _ = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
+        raw_report = msgspec.json.decode(text, type=object)
+        if not _is_dict(raw_report):
+            raise ValueError
+        report = raw_report
         patch = report["patch"]
-        source = report["source"]
-        item = source["item"]["Id"]
-        tables = source["tables"]
+        raw_source = report["source"]
+        if not _is_dict(raw_source):
+            raise ValueError
+        raw_item = raw_source["item"]
+        if not _is_dict(raw_item):
+            raise ValueError
+        item = raw_item["Id"]
+        tables = raw_source["tables"]
         hashes = (report["bundle_index_sha256"], report["source_sha256"])
         if (
             type(report["report_version"]) is not int
@@ -128,17 +153,21 @@ def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) ->
             or "article" in report
             or report["language"] != request.language
             or (request.patch is not None and request.patch != patch)
+            or not isinstance(patch, str)
             or not isinstance(item, str)
             or not item.isprintable()
             or not item.startswith("Metadata/")
             or (request.metadata_id is not None and item != request.metadata_id)
-            or not isinstance(tables, dict)
+            or not _is_dict(tables)
             or not tables
             or not all(
-                isinstance(rows, list) and rows and all(isinstance(row, dict) for row in rows)
+                _is_list(rows) and rows and all(_is_dict(row) for row in rows)
                 for rows in tables.values()
             )
-            or not all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes)
+            or not all(
+                isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)
+                for digest in hashes
+            )
         ):
             raise ValueError
         _ = PatchVersion(patch)

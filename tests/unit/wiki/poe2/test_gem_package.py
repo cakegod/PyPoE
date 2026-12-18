@@ -103,7 +103,7 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch):
     )
     fields = {}
     assert source._type_soulcore(fields, base)
-    assert source.page_issues == []
+    assert "No matching CurrencyItems.dat64 record" in source.page_issues
     assert fields == {"augment_type_id": "SoulCoreStrength", "augment_type": "Strength"}
 
 

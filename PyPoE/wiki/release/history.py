@@ -4,7 +4,7 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-from mwparserfromhell.nodes import Tag
+from mwparserfromhell.nodes import Tag, Text, Wikilink
 
 from PyPoE.export.draft import Draft
 from PyPoE.wiki.api import Snapshot
@@ -36,21 +36,22 @@ def _version_key(version: str) -> tuple[tuple[int, ...], str]:
 
 
 _HISTORICAL_TEMPLATE = re.compile(
-    r"\{\{\s*(?:Template\s*:\s*)?(?:Historical[\s_]+content|Unreleased)\s*[|}]", re.I
+    r"\{\{\s*(?:Template\s*:\s*)?Historical[\s_]+content\s*[|}]", re.I
 )
+_UNRELEASED_TEMPLATE = re.compile(r"\{\{\s*(?:Template\s*:\s*)?Unreleased\s*[|}]", re.I)
+_EXACT_REMOVAL = re.compile(
+    r"^(?:Drop disabled|Removed from the game|No longer in game|Can no longer be found)\.$", re.I
+)
+_IMPLICIT_REMOVAL = re.compile(r"^Can no longer be found\.", re.I)
 _REMOVAL = re.compile(
-    r"^(?:"
-    r"Drop disabled\.|"
-    r"Removed from the game\.|"
-    r"No longer in game\.|"
-    r".*?\bno longer drop(?:s)? and have been disabled\b|"
-    r".*?\bcan no longer be obtained\b|"
-    r".*?\b(?:is|are) no longer obtainable\b|"
-    r".*?\bdisabled from dropping\b|"
-    r".*?\bunable to drop\b|"
-    r".*?\bno longer drop(?:s)?\b|"
-    r".*?\bhas been (?:removed|disabled)\b|"
-    r".*?\bLegacy Expedition Currency can now be sold to vendors for Gold\."
+    r"(?:"
+    r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|required|in game)\b|"
+    r"\bcan no longer (?:drop|be obtained|be found)\b|"
+    r"\b(?:is|are) unable to drop\b|"
+    r"\b(?:has|have) been (?:removed|disabled)\b|"
+    r"\bdisabled from dropping\b|"
+    r"\bwill be deleted\b|"
+    r"\bmarks the removal of\b"
     r")",
     re.I,
 )
@@ -70,6 +71,28 @@ def _rows(article: ArticleTemplate):
     return rows
 
 
+def _node_text(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, Text):
+        return str(value)
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (list, tuple)):
+        return "".join(_node_text(node) for node in value)
+    if isinstance(value, Wikilink):
+        return _node_text(value.text if value.text is not None else value.title)
+    if isinstance(value, Tag):
+        markup = (value.wiki_markup or "").strip()
+        if markup.startswith("<"):
+            return ""
+        return _node_text(value.contents)
+    nodes = getattr(value, "nodes", None)
+    if nodes is not None:
+        return "".join(_node_text(node) for node in nodes)
+    return ""
+
+
 def _lines(row) -> list[str]:
     """Plain top-level bullet lines in an active history row."""
     value = row.get(2).value
@@ -86,7 +109,7 @@ def _lines(row) -> list[str]:
             isinstance(nodes[end], Tag) and getattr(nodes[end], "wiki_markup", None) == "*"
         ):
             end += 1
-        segment = "".join(map(str, nodes[index + 1 : end])).strip()
+        segment = _node_text(nodes[index + 1 : end]).strip()
         if segment:
             lines.append(segment.splitlines()[0].strip())
         index = end
@@ -94,25 +117,62 @@ def _lines(row) -> list[str]:
 
 
 def _clean_line(line: str) -> str:
-    line = re.sub(r"<ref[^>]*>.*?</ref>", "", line, flags=re.I)
-    line = re.sub(r"<ref[^>]*/\s*>", "", line, flags=re.I)
-    line = re.sub(r"\{\{\s*Undocumented\s*\}\}", "", line, flags=re.I)
-    return line.strip()
+    return " ".join(line.split())
 
 
 def _reintroduced(line: str) -> bool:
-    if not re.search(
-        r"\b(?:reintroduced|drop enabled|obtainable again|available again|re-enabled|reenabled)\b",
-        line,
-        re.I,
-    ):
+    return bool(
+        re.search(
+            r"\b(?:reintroduced|drop enabled|obtainable again|available again|re-enabled|reenabled)\b",
+            line,
+            re.I,
+        )
+    )
+
+
+def _stem(word: str) -> str:
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+def _mentions_item(line: str, name: str) -> bool:
+    if not name:
         return False
-    # This note is about unique items that can drop from the key, not the key
-    # itself being re-enabled.
-    return not re.search(r"uniques can no longer drop.*will be reintroduced", line, re.I)
+    cleaned = re.sub(r"[']s\b", "", line.casefold())
+    line_stems = [_stem(word) for word in re.findall(r"[a-z0-9]+", cleaned)]
+    name_text = re.sub(r"[']s\b", "", name.casefold())
+    name_stems = [_stem(word) for word in re.findall(r"[a-z0-9]+", name_text)]
+    if not name_stems:
+        return False
+    if len(name_stems) == 1:
+        return name_stems[0] in line_stems
+    for start in range(len(name_stems) - 1):
+        suffix = name_stems[start:]
+        width = len(suffix)
+        if any(
+            line_stems[offset : offset + width] == suffix
+            for offset in range(len(line_stems) - width + 1)
+        ):
+            return True
+    return False
 
 
-def removal_note(article: ArticleTemplate, version: str) -> str:
+def _removal_line(line: str, name: str) -> str:
+    if _EXACT_REMOVAL.fullmatch(line) or _IMPLICIT_REMOVAL.match(line):
+        return line
+    if re.match(r"^(?:A|An) bug\b|^Fixed\b", line, re.I):
+        return ""
+    if not _REMOVAL.search(line):
+        return ""
+    if _mentions_item(line, name):
+        return line
+    if re.match(r"^(?:The|This) item\b", line, re.I):
+        return line
+    return ""
+
+
+def removal_note(article: ArticleTemplate, version: str, name: str = "") -> str:
     """Require a dated, active statement. A disabled flag alone is insufficient."""
     rows = _rows(article)
     if not rows:
@@ -124,13 +184,13 @@ def removal_note(article: ArticleTemplate, version: str) -> str:
             continue
         for line in _lines(row):
             cleaned = _clean_line(line)
-            if _REMOVAL.search(cleaned):
-                return cleaned
+            if matched := _removal_line(cleaned, name):
+                return matched
     return ""
 
 
 def _historical_removal(
-    article: ArticleTemplate, released: str, build: str
+    article: ArticleTemplate, released: str, build: str, name: str = ""
 ) -> tuple[str, str] | None:
     """Find dated removal evidence for a historical-template page without removal_version."""
     try:
@@ -155,8 +215,8 @@ def _historical_removal(
             continue
         for line in _lines(row):
             cleaned = _clean_line(line)
-            if _REMOVAL.search(cleaned):
-                return version, cleaned
+            if matched := _removal_line(cleaned, name):
+                return version, matched
     return None
 
 
@@ -166,6 +226,10 @@ def _retirement_fields(before: dict[str, str], after: dict[str, str]) -> list[st
         "id",
     }
     return sorted(keys)
+
+
+def _explicit_true(value: str) -> bool:
+    return value.strip().casefold() in {"true", "yes", "1"}
 
 
 def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement | None:
@@ -178,7 +242,10 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
     """
     before = comparison_fields(page.text)
     after = comparison_fields(source.text, generated=True)
-    historical = bool(_HISTORICAL_TEMPLATE.search(page.text))
+    historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.S)
+    if _UNRELEASED_TEMPLATE.search(historical_text):
+        return None
+    historical = bool(_HISTORICAL_TEMPLATE.search(historical_text))
     released = before.get("release_version", "").strip()
     removed = before.get("removal_version", "").strip()
     if (released and not _VERSION.fullmatch(released)) or (
@@ -187,18 +254,24 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         return None
     in_game_false = before.get("is_in_game", "").strip().casefold() in {"false", "no", "0"}
     drop_disabled = before.get("drop_enabled", "").strip().casefold() == "false"
-    if not (historical or in_game_false or drop_disabled):
+    if historical and (
+        _explicit_true(before.get("is_in_game", ""))
+        or _explicit_true(before.get("drop_enabled", ""))
+    ):
+        return None
+    if not (in_game_false or drop_disabled):
+        return None
+    if historical and not (released or removed):
         return None
     if not before.get("name"):
         return None
-    name_matches = before.get("name") == after.get("name")
+    name = before.get("name", "")
+    after_name = after.get("name", "")
+    name_matches = name == after_name
     if not name_matches and historical and released and removed:
-        before_name, after_name = before.get("name", ""), after.get("name", "")
-        if after_name.startswith(before_name + " ") and _ROMAN.fullmatch(
-            after_name[len(before_name) + 1 :]
-        ):
+        if after_name.startswith(name + " ") and _ROMAN.fullmatch(after_name[len(name) + 1 :]):
             name_matches = True
-    if not name_matches and not (in_game_false and not released and not removed):
+    if not name_matches:
         return None
     if before.get("base_item"):
         return None
@@ -222,6 +295,7 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
 
     note = ""
     reason_version = removed
+    history = ArticleTemplate.read(page.text)
     if released and removed:
         try:
             release_key = _version_key(released)
@@ -234,22 +308,10 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         note = (
             notes[page.text]
             if notes and page.text in notes
-            else removal_note(ArticleTemplate.read(page.text), removed)
+            else removal_note(history, removed, name)
         )
-        if not note and not historical:
-            return None
-        # A historical template is itself explicit evidence when a dated row is
-        # present even if its wording has no removal keyword.
         if not note:
-            rows = _rows(ArticleTemplate.read(page.text))
-            active = [
-                line
-                for row in rows
-                if str(row.get(1).value).strip() == removed
-                for line in _lines(row)
-            ]
-            if historical and active:
-                note = _clean_line(active[0])
+            return None
     elif released:
         try:
             release_key = _version_key(released)
@@ -258,13 +320,14 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         if release_key > build_key:
             return None
         if historical:
-            evidence = _historical_removal(ArticleTemplate.read(page.text), released, build)
-            if evidence:
-                reason_version, note = evidence
+            evidence = _historical_removal(history, released, build, name)
+            if not evidence:
+                return None
+            reason_version, note = evidence
     elif removed:
         return None
 
-    if not note and not (in_game_false or historical):
+    if not note and not in_game_false:
         return None
     if note:
         reason = (

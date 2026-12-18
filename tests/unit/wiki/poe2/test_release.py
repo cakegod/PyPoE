@@ -8,8 +8,9 @@ from PyPoE.export.inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.release.contracts import ItemIndex, merge
-from PyPoE.wiki.release.history import check_retired_item
+from PyPoE.wiki.release.history import check_retired_item, removal_note
 from PyPoE.wiki.release.tooltips import TooltipReview
 
 
@@ -475,27 +476,283 @@ def test_retired_page_with_lettered_versions_and_name_suffix():
     assert check_retired_item(source, page, "1.0.0.5.2") is not None
 
 
-def test_tooltip_help_refreshes_stale_quest_prose_typo_and_stack_hint():
+def test_tooltip_help_requires_evidence_instead_of_prose_or_suffix_guessing():
+    old_prose = "This Torn Map Piece can be brought to Makoru in Kingsmarch."
+    new_prose = "This map piece can be given to Dannig in Kingsmarch."
     tips = TooltipReview()
-    assert tips.updates(
-        {
-            "class_id": "QuestItem",
-            "help_text": "This Torn Map Piece can be brought to Makoru in Kingsmarch.",
-        },
-        {
-            "class_id": "QuestItem",
-            "help_text": "This map piece can be given to Dannig in Kingsmarch.",
-        },
-        item_help=ItemHelp(),
-    ) == {"help_text"}
-    assert not tips.differences
+    assert (
+        tips.updates(
+            {"class_id": "QuestItem", "help_text": old_prose},
+            {"class_id": "QuestItem", "help_text": new_prose},
+            item_help=ItemHelp(),
+        )
+        == set()
+    )
+    assert "help_text" in tips.differences
+    for old, new in (
+        ("You gain +1 to Level of all Skills.", "You gain -1 to Level of all Skills."),
+        ("Requires level 10.", "Requires level 20."),
+        ("Use on a Weapon.", "Use on a Weapon!"),
+        ("Opens the gate.", "Closes the gate."),
+        ("This is Delirousness.", "This is Deliriousness."),
+    ):
+        tips = TooltipReview()
+        owned = tips.updates({"help_text": old}, {"help_text": new}, item_help=ItemHelp())
+        assert (owned == {"help_text"}) == (old == "This is Delirousness.")
+        assert ("help_text" in tips.differences) == (not owned)
+
+    old_hint = {"class_id": "Currency", "help_text": "Apply to a ring. Shift click to unstack."}
+    new_hint = {"class_id": "Currency", "help_text": "Apply to a ring."}
     assert TooltipReview().updates(
-        {"class_id": "Currency", "help_text": "Apply to a ring. Shift click to unstack."},
-        {"class_id": "Currency", "help_text": "Apply to a ring."},
-        item_help=ItemHelp(),
+        old_hint, {**new_hint, "stack_size": "1"}, item_help=ItemHelp()
     ) == {"help_text"}
-    assert TooltipReview().updates(
-        {"help_text": "This is Delirousness."},
-        {"help_text": "This is Deliriousness."},
-        item_help=ItemHelp(),
-    ) == {"help_text"}
+    for after in (new_hint, {**new_hint, "stack_size": "20"}):
+        tips = TooltipReview()
+        assert tips.updates(old_hint, after, item_help=ItemHelp()) == set()
+        assert "help_text" in tips.differences
+
+
+def test_liquid_emotion_legacy_outcomes_require_normalized_effect_match():
+    prefix = (
+        "{{Item|metadata_id=Metadata/Items/Currency/DistilledEmotion1|class_id=StackableCurrency"
+        "|tags=mushrune|description="
+    )
+    intro = "Augment a [[Jewel]]<br>with a modifier"
+    new = (
+        prefix + intro + "<br><br>Ruby Prefix: (1-2)% increased Armour"
+        "<br>Sapphire Prefix: +5 to [[Strength]]}}"
+    )
+    source = Draft("items", "Ire", new)
+    for old_description in (
+        "Ruby: {{c|mod|(1-2)% increased Armour}}<br>Sapphire: +5 to [[Strength]]",
+        "Ruby Prefix: (1-2)% increased ArmourSapphire Prefix: +5 to [[Strength]]",
+    ):
+        old = prefix + intro + "<br><br>" + old_description + "}}\nHistory"
+        assert merge(source, Snapshot("Ire", 5, 6, old, "now")) == new + "\nHistory"
+    changed = (
+        prefix + intro + "<br><br>Ruby Prefix: 100% increased Damage"
+        "<br>Sapphire Prefix: +5 to [[Strength]]}}\nHistory"
+    )
+    assert merge(source, Snapshot("Ire", 5, 6, changed, "now")) == changed
+
+
+def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement():
+    old_metadata = "Metadata/Items/Pinnacle/PinnacleKey1"
+    new_metadata = "Metadata/Items/Pinnacle/BurningMonolithKey1"
+    title = "Ancient Crisis Fragment"
+    source_text = (
+        f"{{{{Item|metadata_id={new_metadata}|class_id=PinnacleKeyStackable|name={title}}}}}"
+    )
+    source = Draft("items", title, source_text, ItemKey(new_metadata))
+    old = Snapshot(
+        title,
+        1,
+        2,
+        f"{{{{Item|metadata_id={old_metadata}|class_id=PinnacleKeyStackable|name={title}}}}}",
+        "now",
+    )
+    assert merge(source, old) == source_text
+
+    blank_metadata = "Metadata/Items/Rings/FourRing1"
+    blank_source = Draft(
+        "items",
+        "Ring",
+        f"{{{{Item|metadata_id={blank_metadata}|class_id=Ring|name=Ring}}}}",
+        ItemKey(blank_metadata),
+    )
+    blank_page = Snapshot("Ring", 1, 2, "{{Item|class_id=Ring|name=Ring}}", "now")
+    migrated = merge(blank_source, blank_page)
+    assert ArticleTemplate.read(migrated).fields["metadata_id"] == blank_metadata
+
+    dual_identity = Snapshot(
+        title,
+        1,
+        2,
+        "{{Item|metadata_id=" + old_metadata + "|base_item_id=Metadata/Items/Old|"
+        "class_id=PinnacleKeyStackable|name=" + title + "}}",
+        "now",
+    )
+    with pytest.raises(ValueError, match="identity"):
+        merge(source, dual_identity)
+    wrong_name = replace(blank_page, text="{{Item|class_id=Ring|name=Other}}")
+    with pytest.raises(ValueError, match="identity"):
+        merge(blank_source, wrong_name)
+    wrong_title = replace(blank_page, title="Other")
+    with pytest.raises(ValueError, match="identity"):
+        merge(blank_source, wrong_title)
+    unknown_art = Snapshot(
+        title,
+        1,
+        2,
+        "{{Item|metadata_id=Art/2DItems/Unknown/Icon|class_id=PinnacleKeyStackable|name="
+        + title
+        + "}}",
+        "now",
+    )
+    with pytest.raises(ValueError, match="identity"):
+        merge(source, unknown_art)
+    reviewed_art_wrong_name = Snapshot(
+        "Expedition Logbook",
+        1,
+        2,
+        "{{Item|metadata_id=Art/2DItems/Currency/Expedition2/ExpeditionLogbook5|"
+        "class_id=ExpeditionLogbook|name=Wrong}}",
+        "now",
+    )
+    logbook_source = Draft(
+        "items",
+        "Expedition Logbook",
+        "{{Item|metadata_id=Metadata/Items/Expedition/Expedition2Logbook|"
+        "class_id=Expedition2Logbooks|name=Expedition Logbook}}",
+        ItemKey("Metadata/Items/Expedition/Expedition2Logbook"),
+    )
+    with pytest.raises(ValueError, match="identity"):
+        merge(logbook_source, reviewed_art_wrong_name)
+
+
+def test_retired_item_rejects_wrong_name_and_weak_historical_evidence():
+    metadata = "Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantWeapon"
+    current_name = "Yaomac's Orb of Sacrifice"
+    source = Draft(
+        "items",
+        current_name,
+        f"{{{{Item|metadata_id={metadata}|class_id=StackableCurrency|name={current_name}}}}}",
+        ItemKey(metadata),
+    )
+    wrong = Snapshot(
+        "Brutal Orb of Sacrifice",
+        1,
+        2,
+        f"{{{{Item|metadata_id={metadata}|class_id=StackableCurrency|"
+        "name=Brutal Orb of Sacrifice|is_in_game=false}}",
+        "now",
+    )
+    assert check_retired_item(source, wrong, "1.0.0.5.2") is None
+    matching = Snapshot(
+        current_name,
+        1,
+        2,
+        f"{{{{Item|metadata_id={metadata}|class_id=StackableCurrency|"
+        f"name={current_name}|is_in_game=false}}}}",
+        "now",
+    )
+    assert check_retired_item(source, matching, "1.0.0.5.2") is not None
+
+    def page(*fields, history="", template="{{Historical content}}"):
+        body = "|".join(fields)
+        return Snapshot(
+            "Bow",
+            1,
+            2,
+            template
+            + "\n{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|"
+            + body
+            + "}}\n==Version history==\n"
+            + history,
+            "now",
+        )
+
+    bow = Draft(
+        "items",
+        "Bow",
+        "{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow}}",
+        ItemKey("Metadata/Bow"),
+    )
+    assert check_retired_item(bow, page("drop_enabled=false"), "1.0.0.5.2") is None
+    assert (
+        check_retired_item(
+            bow,
+            page("drop_enabled=false", "release_version=0.1.0"),
+            "1.0.0.5.2",
+        )
+        is None
+    )
+    assert (
+        check_retired_item(
+            bow,
+            page(
+                "drop_enabled=false",
+                "release_version=0.1.0",
+                "removal_version=0.3.0",
+                history="{{Version history table row|0.3.0|\n* Buff changed.\n}}",
+            ),
+            "1.0.0.5.2",
+        )
+        is None
+    )
+    assert (
+        check_retired_item(
+            bow,
+            page(
+                "drop_enabled=false",
+                "release_version=0.1.0",
+                history="{{Version history table row|0.3.0|\n* Drop disabled.\n}}",
+            ),
+            "1.0.0.5.2",
+        )
+        is not None
+    )
+    unreleased = Snapshot(
+        "Bow",
+        1,
+        2,
+        "{{Unreleased}}\n{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|"
+        "release_version=0.1.0|removal_version=0.3.0|drop_enabled=false}}\n"
+        "==Version history==\n{{Version history table row|0.3.0|\n* Drop disabled.\n}}",
+        "now",
+    )
+    assert check_retired_item(bow, unreleased, "1.0.0.5.2") is None
+    commented = page(
+        "is_in_game=false",
+        "release_version=0.1.0",
+        template="<!--{{Historical content}}-->",
+    )
+    assert check_retired_item(bow, commented, "1.0.0.5.2") is not None
+    contradictory = page(
+        "is_in_game=true",
+        "drop_enabled=false",
+        "release_version=0.1.0",
+        history="{{Version history table row|0.3.0|\n* Drop disabled.\n}}",
+    )
+    assert check_retired_item(bow, contradictory, "1.0.0.5.2") is None
+
+
+@pytest.mark.parametrize(
+    ("line", "name", "accepted"),
+    [
+        ("Drop disabled.", "Vision Rune", True),
+        ("Vision Runes can no longer be obtained.", "Vision Rune", True),
+        ("Petition Splinters no longer drop and have been disabled.", "Petition Splinter", True),
+        ("<!--* Drop disabled.-->", "Vision Rune", False),
+        ("{{Note|* Drop disabled.}}", "Vision Rune", False),
+        ('<span style="display:none">* Drop disabled.</span>', "Vision Rune", False),
+        ("A bug that caused the item to disappear has been removed.", "Vision Rune", False),
+        (
+            "A bug where Vision Rune was removed from vendors has been removed.",
+            "Vision Rune",
+            False,
+        ),
+        ("Unique items can no longer drop from this key.", "Zarokh's Reliquary Key", False),
+        (
+            "Legacy Expedition Currency can now be sold to vendors for Gold.",
+            "Exotic Coinage",
+            False,
+        ),
+        (
+            "The following Uniques can no longer drop, and will be reintroduced later.",
+            "Zarokh's Reliquary Key",
+            False,
+        ),
+    ],
+)
+def test_removal_note_ignores_markup_comments_templates_and_unrelated_removals(
+    line, name, accepted
+):
+    text = (
+        "{{Item|metadata_id=Metadata/Items/Test|class_id=Ring|name="
+        + name
+        + "}}\n==Version history==\n{{Version history table row|0.3.0|\n* "
+        + line
+        + "\n}}"
+    )
+    assert bool(removal_note(ArticleTemplate.read(text), "0.3.0", name)) is accepted

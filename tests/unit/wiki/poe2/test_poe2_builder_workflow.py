@@ -342,7 +342,9 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     records = source.by_rowid(args)
     assert [p.title for p in records] == names
     assert all(not p.titles for p in records)
-    assert not records.skipped
+    assert records.skipped == [
+        ("Lost Key", "No matching QuestItems.dat64 record for Metadata/Items/Rings/FourRing13c")
+    ]
     assert main_cli(["item", "export", "--all", *options]) == 0
     assert capsys.readouterr().out.count("|name = Two-Stone Ring") == 2
 
@@ -1118,6 +1120,52 @@ def test_ancient_augment_directions_or_inherited_help_without_currency(
     review = TooltipReview()
     assert merge(source, replace(base, text=custom), tooltips=review) == custom
     assert review.differences.keys() == {"help_text"}
+
+
+def test_unreviewed_soulcore_without_currency_row_is_held(item_context, tmp_path):
+    context = _augment(
+        item_context,
+        tmp_path,
+        ["resist"],
+        [15],
+        'description\n 1 resist\n 1\n # "Resist {0}"\n',
+        Limit={"Id": "Regular", "Text": "", "Limit": 1},
+    )
+    context.rr["CurrencyItems.dat64"] = Table()
+    [source] = _item_projections(context)
+    assert "No matching CurrencyItems.dat64 record" in source.hold
+
+
+@pytest.mark.parametrize("item_data", ["1.0.0.4.3"], indirect=True)
+def test_missing_attribute_requirements_warns_except_reviewed_base(item_data):
+    item_data.rr["AttributeRequirements.dat64"] = Table()
+    item = item_data.rr["BaseItemTypes.dat64"][0]
+    [source] = _item_projections(item_data)
+    assert "No matching AttributeRequirements.dat64 record" in source.hold
+    item["Id"] = "Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace14"
+    [source] = _item_projections(item_data)
+    assert "No matching AttributeRequirements.dat64 record" not in source.hold
+
+
+def test_missing_quest_table_is_not_silently_treated_as_empty(item_context):
+    from PyPoE.wiki.poe2.items import exportable_items
+
+    context = item_context(item_row("Lost Key", "LostKey", "QuestItem"))
+    with pytest.raises((KeyError, FileNotFoundError)):
+        list(exportable_items(context.rr, context.rr["BaseItemTypes.dat64"]))
+
+
+def test_omen_currency_join_is_optional_only_for_reviewed_item(item_context):
+    for metadata, expected_hold in (
+        ("Metadata/Items/Test/Omen", True),
+        ("Metadata/Items/Currency/OmenRecombination", False),
+    ):
+        item = item_row("Omen", "Omen", "Omen")
+        item["Id"] = metadata
+        context = item_context(item)
+        context.rr["CurrencyItems.dat64"] = Table()
+        [source] = _item_projections(context)
+        assert ("No matching CurrencyItems.dat64 record" in source.hold) is expected_hold
 
 
 def test_augment_may_name_only_its_single_target_in_directions(item_context, tmp_path):

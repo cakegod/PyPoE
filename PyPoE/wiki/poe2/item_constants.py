@@ -296,7 +296,15 @@ LEGACY_METADATA_ALIASES = {
         for i in (1, 2, 3)
     },
     "Metadata/Items/Currency/CurrencyVerisiumMetalReroll": "Metadata/Items/Currency/CurrencyRerollRemnant",
+    "Art/2DItems/Currency/Expedition2/ExpeditionLogbook5": "Metadata/Items/Expedition/Expedition2Logbook",
 }
+
+# Reviewed source rows that may legitimately lack a required component row.
+MISSING_ATTRIBUTE_REQUIREMENTS = frozenset(
+    {"Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace14"}
+)
+OPTIONAL_OMEN_CURRENCY = frozenset({"Metadata/Items/Currency/OmenRecombination"})
+OPTIONAL_SOULCORE_CURRENCY = frozenset({"Metadata/Items/SoulCores/RuneOlrothsLegacyKingsguard"})
 
 WEAPON_CLASSES = (*COMMON_WEAPONS, "Talisman", "Spear", "Crossbow", "Flail")
 # Spear adds a fixed throw. Caster items can roll inherent skills without weapon stats.

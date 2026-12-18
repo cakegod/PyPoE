@@ -1,24 +1,33 @@
 """Both games project the same source families, but their wiki modules differ."""
 
+from pathlib import Path
+
 import pytest
+
+from ._typing import ExporterCli, PoeTables
+
+_POE2 = 2
 
 
 @pytest.mark.parametrize("game", [1, 2])
 def test_ot_export_skips_zero_and_preserves_stat_order(
-    game, poe1_tables, poe2_tables, exporter_cli, tmp_path
-):
+    game: int,
+    poe1_tables: PoeTables,
+    poe2_tables: PoeTables,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+) -> None:
     root, _ = poe1_tables if game == 1 else poe2_tables
     descriptions = root / ("Metadata" if game == 1 else "Data") / "StatDescriptions"
     descriptions.mkdir(parents=True)
-    (descriptions / "stat_descriptions.csd").write_text(
-        'description\n 1 first_ot\n 1\n # "[Meter|mètres] {0}"\n'
-        'description\n 1 last_ot\n 1\n # "Final {0}"\n',
+    _ = (descriptions / "stat_descriptions.csd").write_text(
+        'description\n 1 first_ot\n 1\n # "[Meter|mètres] {0}"\ndescription\n 1 last_ot\n 1\n # "Final {0}"\n',
         encoding="utf-16",
     )
     for name in ("Character", "Monster"):
         path = root / "Metadata" / f"{name}s" / f"{name}.ot"
         path.parent.mkdir(parents=True)
-        path.write_text(
+        _ = path.write_text(
             'version 2\nextends "nothing"\nStats\n{\nfirst_ot = 4\nzero_ot = 0\nlast_ot = -3\n}\n',
             encoding="utf-16",
         )
@@ -31,13 +40,18 @@ def test_ot_export_skips_zero_and_preserves_stat_order(
         stem = name if game == 1 else f"lua_module_{name.lower()}"
         text = (output / f"{stem}_stats.lua").read_text(encoding="utf-8")
         assert text.index("mètres 4") < text.index("Final -3")
-        assert text.count(name) == 2 and "zero_ot" not in text
+        assert text.count(name) == _POE2
+        assert "zero_ot" not in text
 
 
 @pytest.mark.parametrize("game", [1, 2])
 def test_monster_export_joins_only_the_scaling_tables(
-    game, poe1_tables, poe2_tables, exporter_cli, tmp_path
-):
+    game: int,
+    poe1_tables: PoeTables,
+    poe2_tables: PoeTables,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+) -> None:
     root, table = poe1_tables if game == 1 else poe2_tables
     table("MonsterTypes", "")
     if game == 1:
@@ -58,7 +72,8 @@ def test_monster_export_joins_only_the_scaling_tables(
     prefix = "monster" if game == 1 else "lua_module_monster"
     if game == 1:
         resistances = (output / "monster_resistances.lua").read_text(encoding="utf-8")
-        assert "part1_fire = 0" in resistances and "maps_chaos = 11" in resistances
+        assert "part1_fire = 0" in resistances
+        assert "maps_chaos = 11" in resistances
         scaling = (output / "monster_life_scaling.lua").read_text(encoding="utf-8")
         assert "level = 1, magic = 20, rare = 23" in " ".join(scaling.split())
     stats = (output / f"{prefix}_base_stats.lua").read_text(encoding="utf-8")
@@ -69,5 +84,6 @@ def test_monster_export_joins_only_the_scaling_tables(
 
     table("MonsterMapDifficulty", "3i72x", (66, 0, 0), (66, 1, 2))
     broken = exporter_cli(*args, tmp_path / "broken")
-    assert broken.returncode == 1 and "duplicate MapLevel 66" in broken.stderr
+    assert broken.returncode == 1
+    assert "duplicate MapLevel 66" in broken.stderr
     assert not (tmp_path / "broken").exists()

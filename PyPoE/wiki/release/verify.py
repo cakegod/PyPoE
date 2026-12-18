@@ -24,13 +24,15 @@ def _parse(api: WikiAPI, expected: str, **params) -> dict:
         or not parsed["text"].strip()
         or parsed.get("parsewarnings") != []
     ):
-        raise ValueError(f"{expected} did not render cleanly.")
+        msg = f"{expected} did not render cleanly."
+        raise ValueError(msg)
     output = Rendered()
     output.feed(parsed["text"])
     if output.error or any(
         "Category:" + c["category"].replace("_", " ") == SCRIPT_ERRORS for c in parsed["categories"]
     ):
-        raise ValueError(f"{expected} has parser or script errors.")
+        msg = f"{expected} has parser or script errors."
+        raise ValueError(msg)
     return parsed
 
 
@@ -67,9 +69,8 @@ def preview_readers(api: WikiAPI, changes: Iterable[Change]) -> None:
             and t.get("exists") is True
             for t in parsed.get("templates", ())
         ):
-            raise ValueError(
-                f"{change.title} did not load Template:{template}. Check the installed reader."
-            )
+            msg = f"{change.title} did not load Template:{template}. Check the installed reader."
+            raise ValueError(msg)
         checked.add(shape)
 
 
@@ -78,7 +79,8 @@ def _render(api: WikiAPI, page: Snapshot) -> None:
         api, page.title, oldid=page.revision, prop="text|revid|parsewarnings|categories"
     )
     if parsed.get("pageid") != page.page_id or parsed.get("revid") != page.revision:
-        raise ValueError(f"{page.title} did not render cleanly at revision {page.revision}.")
+        msg = f"{page.title} did not render cleanly at revision {page.revision}."
+        raise ValueError(msg)
 
 
 def _records(
@@ -101,13 +103,15 @@ def _records(
         or not isinstance(rows, list)
         or len(rows) >= 500
     ):
-        raise ValueError(f"Incomplete Cargo response for {table}.")
+        msg = f"Incomplete Cargo response for {table}."
+        raise ValueError(msg)
     indexed = defaultdict(list)
     for row in rows:
         record = row["title"]
         pid = int(record["pid"])
         if pid not in pages:
-            raise ValueError(f"Unexpected page ID from Cargo for {table}.")
+            msg = f"Unexpected page ID from Cargo for {table}."
+            raise ValueError(msg)
         indexed[pid].append(record["value"])
     issues = {}
     for pid, (title, value) in pages.items():
@@ -138,7 +142,8 @@ def verify_articles(api: WikiAPI, pages: list[tuple[str, Snapshot]]) -> dict[str
                 else:
                     identity = fields[field.split(".")[1]]
                 if not identity:
-                    raise ValueError("Missing identity for the Cargo check.")
+                    msg = "Missing identity for the Cargo check."
+                    raise ValueError(msg)
                 tables[field][page.page_id] = (page.title, identity)
         except (KeyError, TypeError, ValueError) as exc:
             issues[page.title] = ("error", f"Could not verify the rendered page. {exc}")

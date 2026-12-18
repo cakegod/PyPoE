@@ -132,12 +132,14 @@ def review(page: Snapshot, site: Site = POE2) -> Review:
 
 def audit_command(args) -> int:
     if args.snapshot and args.login_reader:
-        raise ValueError("--login-reader requires --live")
+        msg = "--login-reader requires --live"
+        raise ValueError(msg)
     site = SITES[args.game]
     output = args.output.expanduser() if args.output else Path(site.domain.split(".")[0] + "-audit")
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
-        raise ValueError(f"Use an empty output directory: {output}")
+        msg = f"Use an empty output directory: {output}"
+        raise ValueError(msg)
     # Closing gzip after a late input error would turn a partial scan into a
     # valid, replayable archive. Expose it last, after all reports succeed.
     with TemporaryDirectory(prefix=".pypoe-", dir=output) as temp:
@@ -146,7 +148,8 @@ def audit_command(args) -> int:
         api = job or (WikiAPI(site.game) if not args.snapshot else None)
         with closing(api.session) if api and not job else nullcontext():
             if api and api.site != site:
-                raise ValueError("This reader session belongs to a different wiki.")
+                msg = "This reader session belongs to a different wiki."
+                raise ValueError(msg)
             if api and args.login_reader and job is None:
                 sign_in_reader(api)
             summary = _write_audit(args, staged, site, api)
@@ -159,7 +162,8 @@ def audit_command(args) -> int:
                 print(f"Snapshot index skipped: {exc}", file=sys.stderr)
         names = ("issues.jsonl", "report.json", "pages.jsonl.gz")
         if any((output / name).exists() for name in names):
-            raise ValueError(f"Audit output files already exist in {output}")
+            msg = f"Audit output files already exist in {output}"
+            raise ValueError(msg)
         for name in names:
             (staged / name).replace(output / name)
     print(f"{summary} · {output}")

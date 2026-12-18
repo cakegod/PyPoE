@@ -1,7 +1,11 @@
 """Builder execution and row windows for local exports."""
 
+from __future__ import annotations
+
+from collections.abc import Generator, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import TYPE_CHECKING, Literal
 
 from PyPoE.export.catalog import (
     MAP_KINDS,
@@ -18,9 +22,13 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.table_paths import table_key
 from PyPoE.support.diagnostics import Msg, console, review, single_line
 
+if TYPE_CHECKING:
+    from PyPoE.export.context import DataContext
+    from PyPoE.wiki.parser_base import WikiParser
+
 
 def select_pages(
-    command: BuilderCommand, source, args: BuilderOptions, kind: str
+    command: BuilderCommand, source: WikiParser, args: BuilderOptions, kind: str
 ) -> ExporterResult:
     """Check each exact operand before writing any drafts, including picker aliases."""
     if (
@@ -31,7 +39,7 @@ def select_pages(
         return command.build(source, args)
     selector = "id" if args.id else "name"
     pages = ExporterResult()
-    missing = []
+    missing: list[str] = []
     for term in args.id or args.name:
         selection = replace(args, **{selector: (term,)})
         try:
@@ -54,7 +62,7 @@ def select_pages(
 def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     """Explain incomplete drafts and reject empty exports before any output."""
 
-    def report(records, label, level):
+    def report(records: Sequence[tuple[str, str]], label: str, level: Msg) -> None:
         if records:
             console(label.format(len(records)), msg=level)
             for title, reason in records if options.debug else records[:5]:
@@ -66,10 +74,10 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     report(pages.skipped, "Skipped {:,} unsupported records.", Msg.default)
     if not pages:
         if options.item_scope == "items" and options.game == 2:
-            raise ValueError("No matching base item. For PoE 2 gems use 'pypoe gem export NAME'.")
-        raise ValueError(
-            "No matching export. Check the in-game or snapshot spelling and your filters."
-        )
+            msg = "No matching base item. For PoE 2 gems use 'pypoe gem export NAME'."
+            raise ValueError(msg)
+        msg = "No matching export. Check the in-game or snapshot spelling and your filters."
+        raise ValueError(msg)
     held = 0
     for page in pages:
         if page.hold:
@@ -81,7 +89,7 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     return held
 
 
-def page_text(pages: ExporterResult):
+def page_text(pages: ExporterResult) -> Generator[str]:
     return (page.text.rstrip("\n") for page in pages)
 
 
@@ -95,11 +103,18 @@ class BatchJob:
     optional_table: bool = False
     topic: str = ""
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.chunk and not self.table:
-            raise ValueError(f"Chunked builder {self.name!r} requires a table name")
+            msg = f"Chunked builder {self.name!r} requires a table name"
+            raise ValueError(msg)
 
-    def open(self, context, *, english_file_link: bool = True, item_scope=None):
+    def open(
+        self,
+        context: DataContext,
+        *,
+        english_file_link: bool = True,
+        item_scope: Literal["items", "gems"] | None = None,
+    ) -> tuple[WikiParser, BuilderOptions]:
         """Open one builder and its row selection for a batch or inventory run."""
         args = BuilderOptions(
             game=context.game,
@@ -109,15 +124,18 @@ class BatchJob:
         )
         return self.command.open(context.base_path, args, data_context=context), args
 
-    def windows(self, source):
+    def windows(self, source: WikiParser) -> Iterable[tuple[int, int | None]]:
         """Yield the builder's row windows without retaining its rendered pages."""
         if not self.chunk:
             return ((0, None),)
+        if self.table is None:
+            msg = f"Chunked builder {self.name!r} requires a table name"
+            raise ValueError(msg)
         total = source.rr[self.table].table_rows
         return ((start, min(start + self.chunk, total)) for start in range(0, total, self.chunk))
 
 
-def _module_jobs(game: int, names: tuple[str, ...]):
+def _module_jobs(game: int, names: tuple[str, ...]) -> Iterator[BatchJob]:
     prefix = "lua-" if game == 1 else "lua "
     for name in MODULES[game]:
         if not names or name in names:
@@ -142,7 +160,9 @@ _ORDER = {
 }
 
 
-def release_jobs(topics: set[str] | None = None, modules: tuple[str, ...] = (), *, game: int = 2):
+def release_jobs(
+    topics: set[str] | None = None, modules: tuple[str, ...] = (), *, game: int = 2
+) -> Iterator[BatchJob]:
     """Choose builders before loading any game tables. New topics follow the stable batch order."""
     if topics and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
         if game in scope.games:

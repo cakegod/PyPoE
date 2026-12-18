@@ -7,8 +7,11 @@ import shlex
 import subprocess
 import sys
 import warnings
+from pathlib import Path
+from typing import Protocol
 
 from PyPoE.cli.arguments import (
+    CommandGroup,
     add_file,
     add_flag,
     add_output_dir,
@@ -21,7 +24,7 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.commands.data import add_game, add_patch_option
 from PyPoE.cli.contract import COMPARISON_FLAGS, COMPARISON_LISTS
 from PyPoE.export.catalog import comparisons
-from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
+from PyPoE.game.source.builds import DEFAULT_CACHE_POE2, PatchVersion
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.wiki.release import DISCOVERY, Comparison, run_name
 from PyPoE.wiki.sites import SITES, Site
@@ -30,11 +33,81 @@ from PyPoE.wiki.sites import SITES, Site
 def _positive(value: str) -> int:
     n = int(value)
     if n < 1:
-        raise argparse.ArgumentTypeError("expected a positive integer")
+        msg = "expected a positive integer"
+        raise argparse.ArgumentTypeError(msg)
     return n
 
 
-def add_commands(actions) -> None:
+class CompareArgs(Protocol):
+    """Typed values produced by argparse for wiki compare."""
+
+    all: bool
+    allow_download: bool
+    cache: Path
+    check_existing: bool
+    create: bool
+    data_dir: str | None
+    debug: bool
+    discovery: str | None
+    draft: list[Path] | None
+    field: list[str] | None
+    game: int
+    login_reader: bool
+    mapping: list[Path] | None
+    marks: Path | None
+    marks_sha256: str | None
+    module: list[str] | None
+    output: Path
+    page: list[str] | None
+    patch: PatchVersion | None
+    run_id: str | None
+    seed_dump: Path | None
+    series_id: str | None
+    snapshot: Path | None
+    topic: list[str] | None
+
+
+class ReviewArgs(Protocol):
+    """Typed values produced by argparse for wiki review."""
+
+    approve: list[str] | None
+    approve_all: bool
+    approve_marks: Path | None
+    diff: bool
+    icon: list[str] | None
+    page: str | None
+    run: Path
+
+
+class PublishArgs(Protocol):
+    """Typed values produced by argparse for wiki publish."""
+
+    approval: Path
+    batch_size: int
+    debug: bool
+    limit: int | None
+    no_input: bool
+    run_id: str | None
+    sha256: str
+
+
+class VerifyArgs(Protocol):
+    """Typed values produced by argparse for wiki verify."""
+
+    login_reader: bool
+    run: Path
+    run_id: str | None
+
+
+class LoginArgs(Protocol):
+    """Typed values produced by argparse for wiki login."""
+
+    forget: bool
+    game: int
+    offline: bool
+
+
+def add_commands(actions: CommandGroup) -> None:
     compare = actions.add_parser(
         "compare",
         help="Find changes without editing the wiki",
@@ -171,34 +244,45 @@ def add_commands(actions) -> None:
         )
 
 
-def _compare(args: argparse.Namespace) -> int:
+def _compare(args: CompareArgs) -> int:
     from PyPoE.wiki.workflow import compare
 
-    options = {key: vars(args)[key] for key in COMPARISON_FLAGS}
-    for key, flag in COMPARISON_LISTS.items():
-        options[key] = tuple(vars(args)[flag] or ())
-    if not args.topic and not args.all:
+    topics = tuple(args.topic or ())
+    if not topics and not args.all:
         if args.draft or args.mapping or args.check_existing:
-            options["topics"] = ("artwork",)
+            topics = ("artwork",)
         elif args.page:
-            options["topics"] = ("item", "gem")
+            topics = ("item", "gem")
     return compare(
         Comparison(
             game=args.game,
             patch=args.patch,
             data_dir=args.data_dir,
+            topics=topics,
+            modules=tuple(args.module or ()),
+            series_id=args.series_id,
             output=args.output,
             cache=args.cache,
             run_id=args.run_id,
             snapshot=args.snapshot,
-            debug=args.debug,
+            create=args.create,
+            login_reader=args.login_reader,
+            discovery=args.discovery,
+            seed_dump=args.seed_dump,
+            allow_download=args.allow_download,
+            titles=tuple(args.page or ()),
+            fields=tuple(args.field or ()),
+            drafts=tuple(args.draft or ()),
+            mappings=tuple(args.mapping or ()),
+            check_existing=args.check_existing,
+            marks=args.marks,
             marks_digest=args.marks_sha256,
-            **options,
+            debug=args.debug,
         )
     )
 
 
-def _review(args: argparse.Namespace) -> int:
+def _review(args: ReviewArgs) -> int:
     from PyPoE.wiki.release.approval import approve
     from PyPoE.wiki.release.review import Review
     from PyPoE.wiki.release.shared_icons import shared_icons
@@ -209,14 +293,16 @@ def _review(args: argparse.Namespace) -> int:
     print(f"{review.report.get('site', '')} · {review.report['build']}\n{review.totals}")
     if not (args.approve_all or args.approve or args.approve_marks):
         if args.icon:
-            raise ValueError("Choose shared icons when approving the changes.")
+            msg = "Choose shared icons when approving the changes."
+            raise ValueError(msg)
         rows = [
             r
             for r in review.changes + review.problems + review.references
             if not args.page or r.title == args.page
         ]
         if args.page and not rows:
-            raise ValueError(f"No change or issue for {args.page}.")
+            msg = f"No change or issue for {args.page}."
+            raise ValueError(msg)
         for r in rows:
             print(f"{r.status} · {r.title}")
             if args.diff or args.page:
@@ -238,7 +324,8 @@ def _review(args: argparse.Namespace) -> int:
         titles = set(args.approve)
         chosen = {d for d in chosen if d.title in titles}
         if len(chosen) != len(titles) or {d.title for d in chosen} != titles:
-            raise ValueError("Choose unique, eligible titles from this comparison.")
+            msg = "Choose unique, eligible titles from this comparison."
+            raise ValueError(msg)
     icons: dict[str, str] = {}
     names = set(args.icon or ())
     for digest, files in shared_icons(chosen).items():
@@ -247,7 +334,8 @@ def _review(args: argparse.Namespace) -> int:
             raise ValueError("Use --icon with one shared file name from " + ", ".join(files))
         icons[digest] = selected.pop()
     if names != set(icons.values()):
-        raise ValueError("Unknown shared inventory icon.")
+        msg = "Unknown shared inventory icon."
+        raise ValueError(msg)
     if args.diff:
         for row in review.changes:
             if row in chosen:
@@ -265,7 +353,7 @@ def _command_line(words: list[str]) -> str:
     return subprocess.list2cmdline(words) if os.name == "nt" else shlex.join(words)
 
 
-def _publish(args: argparse.Namespace) -> int:
+def _publish(args: PublishArgs) -> int:
     from PyPoE.wiki.workflow import publish
 
     interactive = not args.no_input and sys.stdin.isatty() and sys.stdout.isatty()
@@ -280,7 +368,7 @@ def _publish(args: argparse.Namespace) -> int:
     )
 
 
-def _verify(args: argparse.Namespace) -> int:
+def _verify(args: VerifyArgs) -> int:
     from PyPoE.wiki.workflow import verify
 
     return verify(args.run, login_reader=args.login_reader, run_id=args.run_id)
@@ -289,20 +377,23 @@ def _verify(args: argparse.Namespace) -> int:
 def _prompt_login(user: str = "", password: str = "") -> tuple[str, str]:
     user = user or input("Bot login (Account@Bot): ").strip()
     if user.count("@") != 1 or not all(part.strip() for part in user.split("@")):
-        raise ValueError("Use a Bot Password login (Account@Bot)")
+        msg = "Use a Bot Password login (Account@Bot)"
+        raise ValueError(msg)
     if not password:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             try:
                 password = getpass.getpass("Bot password: ")
             except getpass.GetPassWarning as exc:
-                raise ValueError("Cannot hide password input on this terminal") from exc
+                msg = "Cannot hide password input on this terminal"
+                raise ValueError(msg) from exc
     if not password:
-        raise ValueError("Enter the generated Bot Password")
+        msg = "Enter the generated Bot Password"
+        raise ValueError(msg)
     return user, password
 
 
-def _login(args: argparse.Namespace) -> int:
+def _login(args: LoginArgs) -> int:
     from PyPoE.wiki.api import WikiAPI
 
     site = SITES[args.game]
@@ -313,7 +404,8 @@ def _login(args: argparse.Namespace) -> int:
             print(f"No saved {site.label} publishing login in the OS keyring.")
     else:
         if args.offline:
-            raise ValueError("This operation needs network access and cannot run with --offline.")
+            msg = "This operation needs network access and cannot run with --offline."
+            raise ValueError(msg)
         login = _prompt_login()
         api = WikiAPI(site.game)
         with api.session:
@@ -336,7 +428,6 @@ def _credentials(interactive: bool, site: Site) -> tuple[str, str]:
                 return saved
         return _prompt_login(user, password)
     if not user or not password:
-        raise ValueError(
-            f"Use a Bot Password login, or set {site.env}_BOT_USER and {site.env}_BOT_PASSWORD in your environment"
-        )
+        msg = f"Use a Bot Password login, or set {site.env}_BOT_USER and {site.env}_BOT_PASSWORD in your environment"
+        raise ValueError(msg)
     return user, password

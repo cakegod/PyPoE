@@ -127,7 +127,8 @@ def site_command(args) -> int:
     output: Path = args.output
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
-        raise ValueError(f"Use an empty output directory: {output}")
+        msg = f"Use an empty output directory: {output}"
+        raise ValueError(msg)
     if args.live:
         api = WikiAPI()
         rows = inspect_site(api)
@@ -238,10 +239,11 @@ def preview_modifiers(api: WikiAPI, changes) -> None:
         if fields.get("max_level"):
             labels.add(f"{fields['required_level']} (client maximum {fields['max_level']})")
         if parser.error or not parser.mod_box or not labels <= parser.labels:
-            raise ValueError(
+            msg = (
                 f"{change.title}: live Module:Mod did not display the client domain or level. "
                 "Run 'pypoe site export --live' and review Mod.lua.diff before publishing."
             )
+            raise ValueError(msg)
 
 
 def preview_gem(api: WikiAPI, title: str, article: str) -> None:
@@ -258,7 +260,8 @@ def preview_gem(api: WikiAPI, title: str, article: str) -> None:
     if parser.error or not any(
         all(card.get(k) == v for k, v in expected.items()) for card in parser.cards
     ):
-        raise ValueError(
+        msg = (
             f"{title}: live Item preview did not render the expected format-{GEM_FORMAT} gem. "
             "Run 'pypoe site export --live' to compare the installed readers."
         )
+        raise ValueError(msg)

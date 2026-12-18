@@ -25,14 +25,16 @@ class PreviewImages:
         name = artwork.file_name(row["name"])
         path = folder / "images" / name
         if name != row["name"] or any(p.is_symlink() for p in (folder, path.parent, path)):
-            raise ValueError("Unsafe preview image")
+            msg = "Unsafe preview image"
+            raise ValueError(msg)
         version = file_version(path)
         key = _digest((str(path.absolute()), version, row["sha256"], row["sha1"]))
         if key in self.entries:
             return self.entries[key]
         facts = artwork.pixel_hashes(artwork.read_image(folder, row))
         if version != file_version(path):
-            raise ValueError("Image changed during comparison")
+            msg = "Image changed during comparison"
+            raise ValueError(msg)
         self.entries[key] = facts
         self.dirty = True
         return facts

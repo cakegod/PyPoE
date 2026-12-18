@@ -3,9 +3,17 @@
 import pytest
 from mwparserfromhell import parse
 
+from PyPoE.export.context import DataContext
+from PyPoE.export.inventory import build_inventory
+from PyPoE.game.formats.identity import Language
+
+from ._typing import ExporterCli, PoeTables
+
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_export_equipment_components(game, poe1_tables, poe2_tables, exporter_cli):
+def test_export_equipment_components(
+    game: int, poe1_tables: PoeTables, poe2_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
     root, table = poe1_tables if game == 1 else poe2_tables
     bow, shield = "Metadata/Items/FixtureBow", "Metadata/Items/FixtureShield"
     null = 0xFEFEFEFEFEFEFEFE
@@ -18,7 +26,7 @@ def test_export_equipment_components(game, poe1_tables, poe2_tables, exporter_cl
         (bow, 0, 2, 3, "Test Bow", "Base", 28, null),
         (shield, 1, 2, 2, "Test Shield", "Base", 8, null),
     )
-    (root / "Base.it").write_text(
+    _ = (root / "Base.it").write_text(
         'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
     )
     table("ShieldTypes", "Q8xi", (1, 0))
@@ -51,15 +59,12 @@ def test_export_equipment_components(game, poe1_tables, poe2_tables, exporter_cl
         "1.2",
         "12.5",
     )
-    assert armour["block"] == "0" and armour["required_intelligence"] == "11"
+    assert armour["block"] == "0"
+    assert armour["required_intelligence"] == "11"
     assert (
         not {"required_strength", "required_dexterity", "evasion_min", "ward_max"} & armour.keys()
     )
     if game == 1:
-        from PyPoE.export.context import DataContext
-        from PyPoE.export.inventory import build_inventory
-        from PyPoE.game.formats.identity import Language
-
         data = DataContext(str(root), Language("English"), root.name, game=1)
         result = build_inventory(data, {"items"}, root, "", targets={"items": {shield}})
         assert not result.failures
@@ -77,9 +82,11 @@ def test_export_equipment_components(game, poe1_tables, poe2_tables, exporter_cl
         assert "Invalid client value for required_strength: -1" in selected.hold
         assert "Invalid client value for ward_min: -2" in selected.hold
         assert "Incomplete evasion range" in selected.hold
-        assert "energy_shield_min" not in armour and "reload_time" not in weapon
+        assert "energy_shield_min" not in armour
+        assert "reload_time" not in weapon
     else:
         assert armour["armour_min"] == armour["armour_max"] == "52"
         assert armour["energy_shield_min"] == armour["energy_shield_max"] == "24"
-        assert armour["movement_speed"] == "-1.31" and weapon["reload_time"] == "0.475"
+        assert armour["movement_speed"] == "-1.31"
+        assert weapon["reload_time"] == "0.475"
         assert not {"ward_min", "evasion_max"} & armour.keys()

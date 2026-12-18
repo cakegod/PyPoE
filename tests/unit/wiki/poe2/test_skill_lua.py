@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 
-def test_skill_progression_stat_columns(lua):
+def test_skill_progression_stat_columns(lua) -> None:
     root = Path(__file__).resolve().parents[4]
     module = root / "PyPoE/wiki/poe2/site/Skill.lua"
     fixture = Path(__file__).with_name("fixtures") / "skill_progression.lua"

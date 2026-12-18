@@ -1,14 +1,18 @@
 """Verify standalone skill export against synthetic, schema-backed client rows."""
 
+from collections.abc import Callable
+from pathlib import Path
+
 import pytest
 
 from PyPoE.export.context import DataContext
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.skill_fields import POE2_FIELDS
+from tests.conftest import CliResult
 
 
-def _level(owner, number, power, stat="echo_power"):
+def _level(owner, number: int, power, stat="echo_power"):
     return dict.fromkeys(POE2_FIELDS.stat_fields, 0) | {
         "StatSet": owner,
         "GemLevel": number,
@@ -20,7 +24,7 @@ def _level(owner, number, power, stat="echo_power"):
 
 
 @pytest.fixture
-def skill_tables(dat_tables, monkeypatch):
+def skill_tables(dat_tables, monkeypatch: pytest.MonkeyPatch):
     rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
     active = rr.add(
         "ActiveSkills.dat64",
@@ -91,7 +95,7 @@ def skill_tables(dat_tables, monkeypatch):
 
 
 @pytest.fixture
-def skill_client(tmp_path, skill_tables):
+def skill_client(tmp_path: Path, skill_tables):
     root = tmp_path / "client"
     descriptions = root / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
@@ -114,46 +118,59 @@ def skill_client(tmp_path, skill_tables):
     ],
 )
 def test_exact_skill_failure_writes_nothing(
-    exporter_cli, skill_client, tmp_path, selectors, reason
-):
+    exporter_cli: Callable[..., CliResult], skill_client, tmp_path: Path, selectors, reason: str
+) -> None:
     out = tmp_path / "drafts"
     result = exporter_cli(*skill_client, *selectors, "--output-dir", out, "--quiet")
-    assert result.returncode == 1 and not result.stdout
-    assert reason in result.stderr and "Traceback" not in result.stderr
+    assert result.returncode == 1
+    assert not result.stdout
+    assert reason in result.stderr
+    assert "Traceback" not in result.stderr
     assert not out.exists()
 
 
 def test_bulk_skills_keep_valid_drafts_and_separate_exclusions_from_failures(
-    exporter_cli, skill_client, tmp_path
-):
+    exporter_cli: Callable[..., CliResult], skill_client, tmp_path: Path
+) -> None:
     out = tmp_path / "drafts"
     result = exporter_cli(*skill_client, "--all", "--output-dir", out)
-    assert result.returncode == 1 and not result.stdout
-    assert "Failed to render 1" in result.stderr and "BrokenPlayer" in result.stderr
-    assert "Skipped 2" in result.stderr and "EmbeddedPlayer" in result.stderr
-    assert "EchoGemPlayer" in result.stderr and "Traceback" not in result.stderr
+    assert result.returncode == 1
+    assert not result.stdout
+    assert "Failed to render 1" in result.stderr
+    assert "BrokenPlayer" in result.stderr
+    assert "Skipped 2" in result.stderr
+    assert "EmbeddedPlayer" in result.stderr
+    assert "EchoGemPlayer" in result.stderr
+    assert "Traceback" not in result.stderr
     assert sorted(p.name for p in out.iterdir()) == [
         "skill_EchoPlayer.txt",
         "skill_GapPlayer - review.txt",
     ]
     # One active name has both a gem and a standalone effect.
     echo = exporter_cli(*skill_client, "Echo", "--quiet")
-    assert echo.returncode == 0 and not echo.stderr
+    assert echo.returncode == 0
+    assert not echo.stderr
     assert (
         echo.stdout.rstrip() == (out / "skill_EchoPlayer.txt").read_text(encoding="utf-8").rstrip()
     )
-    assert "EchoPlayer" in echo.stdout and "EchoGemPlayer" not in echo.stdout
+    assert "EchoPlayer" in echo.stdout
+    assert "EchoGemPlayer" not in echo.stdout
     gap = exporter_cli(*skill_client, "--id", "GapPlayer", "--quiet")
-    assert gap.returncode == 0 and "Missing primary level 2" in gap.stderr
-    assert "level1" in gap.stdout and "level2" not in gap.stdout and "Review " not in gap.stdout
+    assert gap.returncode == 0
+    assert "Missing primary level 2" in gap.stderr
+    assert "level1" in gap.stdout
+    assert "level2" not in gap.stdout
+    assert "Review " not in gap.stdout
     window = exporter_cli(*skill_client, "--rows", "0", "3", "--quiet")
-    assert window.returncode == 1 and window.stdout == echo.stdout
-    assert "BrokenPlayer" in window.stderr and "GapPlayer" not in window.stderr
+    assert window.returncode == 1
+    assert window.stdout == echo.stdout
+    assert "BrokenPlayer" in window.stderr
+    assert "GapPlayer" not in window.stderr
 
 
 def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
-    exporter_cli, skill_client, skill_tables
-):
+    exporter_cli: Callable[..., CliResult], skill_client, skill_tables
+) -> None:
     effect = skill_tables["GrantedEffects.dat64"][0]
     child = skill_tables["GrantedEffectStatSets.dat64"][3]
     effect["AdditionalStatSets"].append(child)
@@ -171,7 +188,8 @@ def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
 
     zero = export((2, 0), (1, 30))
     missing = export((1, 30))
-    assert missing.stdout == zero.stdout and "Pulse power (30-0)" in missing.stdout
+    assert missing.stdout == zero.stdout
+    assert "Pulse power (30-0)" in missing.stdout
     assert not zero.stderr
     assert "Review skill_EchoPlayer.txt" in missing.stderr
     assert "Missing secondary levels (PulseStats): 2" in missing.stderr

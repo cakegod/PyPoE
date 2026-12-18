@@ -37,7 +37,8 @@ def _dx10_dds(format_id, pixels):
 def test_dds_preserves_pixels(pixel_format, alpha):
     source = Image.new("RGBA", (4, 4), (255, 0, 0, 136))
     result = decode_dds(_dds(source, pixel_format))
-    assert result.mode == "RGBA" and result.size == (4, 4)
+    assert result.mode == "RGBA"
+    assert result.size == (4, 4)
     assert result.tobytes() == bytes((255, 0, 0, alpha)) * 16
 
 
@@ -45,7 +46,8 @@ def test_dx10_dds_bc7():
     # Mode 6 BC7 block with identical endpoints (254, 24, 40, 128).
     block = bytes.fromhex("c0ff9fc1a05080400000000000000000")
     image = decode_dds(_dx10_dds(98, block))
-    assert image.mode == "RGBA" and image.size == (4, 4)
+    assert image.mode == "RGBA"
+    assert image.size == (4, 4)
     assert image.tobytes() == bytes((254, 24, 40, 128)) * 16
 
 
@@ -127,6 +129,7 @@ def test_gem_shader_matches_previous_output(shifts, pixels):
     raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
     image = Image.frombytes("RGBA", (4, 2), raw)
     result = _shade_gem(image, GemShadeConstants(*shifts))
-    assert result.mode == "RGBA" and result.size == image.size
+    assert result.mode == "RGBA"
+    assert result.size == image.size
     assert result.tobytes() == bytes.fromhex(pixels)
     assert image.tobytes() == raw

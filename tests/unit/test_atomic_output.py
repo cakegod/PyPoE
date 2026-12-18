@@ -11,7 +11,7 @@ def _interrupted_write(path):
     raise ValueError("incomplete")
 
 
-def test_failed_write_leaves_previous_result_in_place(tmp_path):
+def test_failed_write_leaves_previous_result_in_place(tmp_path: Path) -> None:
     target = tmp_path / "export.json"
     target.write_text("previous export", encoding="utf-8")
     with pytest.raises(ValueError, match="incomplete"), atomic_output(target) as temporary:
@@ -20,7 +20,9 @@ def test_failed_write_leaves_previous_result_in_place(tmp_path):
     assert list(tmp_path.iterdir()) == [target]
 
 
-def test_multiple_pages_match_on_disk_and_stdout(tmp_path, capsys):
+def test_multiple_pages_match_on_disk_and_stdout(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     target = tmp_path / "drafts" / "pages.wiki"
     pages = ["First\npage", "Deuxième page"]
     write_output(iter(pages), target)
@@ -30,7 +32,9 @@ def test_multiple_pages_match_on_disk_and_stdout(tmp_path, capsys):
     )
 
 
-def test_late_render_failure_never_publishes_partial_text(tmp_path, capsys):
+def test_late_render_failure_never_publishes_partial_text(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     def pages():
         yield "First page"
         raise ValueError("Second page failed")
@@ -45,7 +49,9 @@ def test_late_render_failure_never_publishes_partial_text(tmp_path, capsys):
     assert not capsys.readouterr().out
 
 
-def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(tmp_path):
+def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(
+    tmp_path: Path,
+) -> None:
     destination = tmp_path / "drafts"
     with pytest.raises(ValueError, match="incomplete"), new_directory(destination) as folder:
         _interrupted_write(folder / "first.wiki")
@@ -63,7 +69,7 @@ def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(tmp
     assert list(tmp_path.iterdir()) == [destination]
 
 
-def test_staged_artwork_keeps_a_racing_directory(tmp_path):
+def test_staged_artwork_keeps_a_racing_directory(tmp_path: Path) -> None:
     from PyPoE.cli.commands.export import _image_workspace
 
     images = tmp_path / "art"

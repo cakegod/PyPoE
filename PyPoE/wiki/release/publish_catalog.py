@@ -27,11 +27,13 @@ _BATCH = 20
 
 def _module(title: str, page: Snapshot | None) -> Snapshot:
     if page is None or page.redirect or page.title != title or page.namespace != 828:
-        raise ValueError(f"{title} is not a direct module target")
+        msg = f"{title} is not a direct module target"
+        raise ValueError(msg)
     if page.missing:
         return replace(page, model="Scribunto")
     if page.model != "Scribunto":
-        raise ValueError(f"{title} is not a Scribunto module")
+        msg = f"{title} is not a Scribunto module"
+        raise ValueError(msg)
     return page
 
 
@@ -52,7 +54,8 @@ def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> 
                 page = _module(title, pages.get(title))
                 digest = title.removeprefix(DATA_ROOT)
                 if page.missing or page.redirect or content_digest(page.text) != digest:
-                    raise ValueError(f"Missing or changed retained data at {title}")
+                    msg = f"Missing or changed retained data at {title}"
+                    raise ValueError(msg)
                 if directories:
                     dependencies.update(referenced_shards(page.text, roots[digest]))
             report_progress(phase, offset + len(group), len(hashes), "modules")
@@ -104,7 +107,8 @@ def _stage(
 ) -> Iterator[Change]:
     log = writer.log
     if log.publish and not isinstance(catalog, CatalogRelease):
-        raise ValueError("Publishing requires a checked catalog")
+        msg = "Publishing requires a checked catalog"
+        raise ValueError(msg)
     total = len(catalog.shards)
     # A missing manifest alone is not proof: an interrupted publication can
     # leave modules behind. Never infer absence for a write or an offline copy.
@@ -131,13 +135,15 @@ def _stage(
             digest = title.removeprefix(DATA_ROOT)
             if not base.missing:
                 if content_digest(base.text) != digest:
-                    raise ValueError(f"Existing data does not match its hash at {title}")
+                    msg = f"Existing data does not match its hash at {title}"
+                    raise ValueError(msg)
                 log.note("data", "current", title, revision=base.revision)
                 continue
             if selected is not None and title not in selected:
-                raise ValueError(
+                msg = (
                     f"Unapproved missing shard {title}. Review every dependency before activation."
                 )
+                raise ValueError(msg)
             # Verify the exact bytes we will propose, before decoding or normalizing newlines.
             payload = catalog.shards[digest].read_bytes()
             if sha256(payload).hexdigest() != digest:
@@ -147,10 +153,12 @@ def _stage(
                     title,
                     "Generated module does not match its SHA-256. Regenerate the catalog.",
                 )
-                raise ValueError(f"Corrupt shard {title}")
+                msg = f"Corrupt shard {title}"
+                raise ValueError(msg)
             change = Change("data", base, payload.decode("utf-8"))
             if not log.propose(change):
-                raise ValueError(f"Could not stage {title}")
+                msg = f"Could not stage {title}"
+                raise ValueError(msg)
             if log.publish:
                 yield change
         completed += len(group)
@@ -174,17 +182,20 @@ def plan_catalog(
         if log.publish:
             index_digest = log.metadata.get("bundle_index_sha256")
             if not isinstance(index_digest, str):
-                raise ValueError("Catalog release requires a pinned bundle index")
+                msg = "Catalog release requires a pinned bundle index"
+                raise ValueError(msg)
             candidate = CatalogRelease(catalog, previous, log.build, index_digest)
             text, retained = candidate.text, candidate.retained
             if not ready:
-                raise ValueError("A site maintainer must install the Game data reader first.")
+                msg = "A site maintainer must install the Game data reader first."
+                raise ValueError(msg)
             response = writer.api._request(
                 "GET", action="expandtemplates", text="{{#invoke:PyPoE|version}}", prop="wikitext"
             )
             version = response.get("expandtemplates", {}).get("wikitext", "").strip()
             if version != str(FORMAT):
-                raise ValueError("The live PyPoE reader does not support this catalog format")
+                msg = "The live PyPoE reader does not support this catalog format"
+                raise ValueError(msg)
         else:
             candidate = catalog
             text, retained = catalog.manifest(previous), catalog.retained(previous)

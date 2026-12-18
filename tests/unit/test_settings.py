@@ -1,5 +1,7 @@
 """Exercise saved profiles through the commands editors actually use."""
 
+from pathlib import Path
+
 import pytest
 
 from PyPoE.cli.frontend import main_cli
@@ -16,7 +18,7 @@ from PyPoE.tui.session import Session
         ("language", "japanese", "Japanese"),
     ],
 )
-def test_read_existing_values(tmp_path, key, value, expected):
+def test_read_existing_values(tmp_path: Path, key: str, value: str, expected: str) -> None:
     profile = tmp_path / "profile.conf"
     profile.write_text(f"[Config]\n{key} = {value}\n", encoding="utf-8")
     settings = Settings()
@@ -24,7 +26,7 @@ def test_read_existing_values(tmp_path, key, value, expected):
     assert settings.get(key) == expected
 
 
-def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path):
+def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path: Path) -> None:
     profile = tmp_path / "profile.conf"
     old = "# local profile\n[Config]\nother = keep me\n[Another]\nuser = editor\n"
     profile.write_text(old, encoding="utf-8")
@@ -53,7 +55,9 @@ def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path):
         ("poe2_data_dir", "https://example.org", "Folder not found"),
     ],
 )
-def test_invalid_setting_suggests_a_fix_without_saving(tmp_path, capsys, key, value, hint):
+def test_invalid_setting_suggests_a_fix_without_saving(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], key: str, value: str, hint: str
+) -> None:
     path = tmp_path / "profile.conf"
     assert main_cli(["config", "set", key, value, "--config", str(path)]) == 1
     assert hint in capsys.readouterr().err
@@ -69,14 +73,16 @@ def test_invalid_setting_suggests_a_fix_without_saving(tmp_path, capsys, key, va
         ("game", "3", "1, 2"),
     ],
 )
-def test_invalid_tui_preference_is_rejected_by_shared_schema(tmp_path, capsys, key, value, hint):
+def test_invalid_tui_preference_is_rejected_by_shared_schema(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], key: str, value: str, hint: str
+) -> None:
     path = tmp_path / "profile.conf"
     assert main_cli(["config", "set", key, value, "--config", str(path)]) == 1
     assert hint in capsys.readouterr().err
     assert not path.exists()
 
 
-def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_path):
+def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_path: Path) -> None:
     folder = tmp_path / "data"
     folder.mkdir()
     profile = tmp_path / "profile.conf"
@@ -101,7 +107,9 @@ def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_p
     assert "language" not in settings.document["Terminal"]
 
 
-def test_cli_and_tui_share_migrated_language_and_unset_clears_it(tmp_path, capsys):
+def test_cli_and_tui_share_migrated_language_and_unset_clears_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     profile = tmp_path / "profile.conf"
     profile.write_text("[Terminal]\nlanguage = French\n", encoding="utf-8")
     session = Session(profile, offline=True)
@@ -118,7 +126,7 @@ def test_cli_and_tui_share_migrated_language_and_unset_clears_it(tmp_path, capsy
     assert "language = French" not in profile.read_text(encoding="utf-8")
 
 
-def test_folder_settings_clear_only_their_own_saved_build(tmp_path):
+def test_folder_settings_clear_only_their_own_saved_build(tmp_path: Path) -> None:
     first = tmp_path / "first"
     second = tmp_path / "second"
     first.mkdir()
@@ -131,12 +139,13 @@ def test_folder_settings_clear_only_their_own_saved_build(tmp_path):
     settings = Settings()
     settings.load(profile)
     settings.set("poe2_data_dir", str(second))
-    assert "build2" not in settings.option and settings.get("build1") == "1.0.0"
+    assert "build2" not in settings.option
+    assert settings.get("build1") == "1.0.0"
     settings.set("ggpk_path", str(second))
     assert "build1" not in settings.option
 
 
-def test_legacy_build_requires_the_same_canonical_folder(tmp_path):
+def test_legacy_build_requires_the_same_canonical_folder(tmp_path: Path) -> None:
     canonical = tmp_path / "canonical"
     legacy = tmp_path / "legacy"
     canonical.mkdir()
@@ -168,7 +177,7 @@ def test_legacy_build_requires_the_same_canonical_folder(tmp_path):
     assert settings.get("build2") == "2.0.0"
 
 
-def test_setting_the_same_folder_keeps_the_saved_build(tmp_path):
+def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
     folder = tmp_path / "data"
     other = tmp_path / "other"
     folder.mkdir()
@@ -191,7 +200,7 @@ def test_setting_the_same_folder_keeps_the_saved_build(tmp_path):
     assert "build1" not in settings.option
 
 
-def test_persist_saves_a_supported_custom_language(tmp_path):
+def test_persist_saves_a_supported_custom_language(tmp_path: Path) -> None:
     folder = tmp_path / "data"
     (folder / "Data" / "Balance" / "CustomLang").mkdir(parents=True)
     profile = tmp_path / "profile.conf"

@@ -105,12 +105,15 @@ class PreviewPixels:
                 pass
         if self.rate_limited:
             self.deferred += 1
-            raise LookupError("Wiki rate limit reached. No further images requested.")
+            msg = "Wiki rate limit reached. No further images requested."
+            raise LookupError(msg)
         if self.bulk:
             self.deferred += 1
-            raise LookupError("File hashes differ. Check the original from this image's preview.")
+            msg = "File hashes differ. Check the original from this image's preview."
+            raise LookupError(msg)
         if not url:
-            raise ValueError("Wiki image URL unavailable")
+            msg = "Wiki image URL unavailable"
+            raise ValueError(msg)
         self.requests += 1
         try:
             original = api.image_bytes(url, remote)

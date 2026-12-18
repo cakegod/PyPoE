@@ -67,7 +67,8 @@ def item_classes(text: str) -> set[str]:
 def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
     """Ask the table Module:Item reads. A page may exist before Cargo indexes it."""
     if any(not _ID.fullmatch(mid) for mid in ids):
-        raise ValueError("Check the modifier IDs before querying Cargo.")
+        msg = "Check the modifier IDs before querying Cargo."
+        raise ValueError(msg)
     counts: Counter[str] = Counter()
     for batch in _batches(sorted(ids)):
         names = batch.split("|")
@@ -88,11 +89,13 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
             or result.get("warnings")
             or "continue" in result
         ):
-            raise ValueError("Incomplete Cargo modifier lookup. Compare again.")
+            msg = "Incomplete Cargo modifier lookup. Compare again."
+            raise ValueError(msg)
         for row in rows:
             fields = row.get("title") if isinstance(row, dict) else None
             if not isinstance(fields, dict) or fields.get("mid") not in names:
-                raise ValueError("Unexpected Cargo modifier result. Compare again.")
+                msg = "Unexpected Cargo modifier result. Compare again."
+                raise ValueError(msg)
             counts[fields["mid"]] += 1
     return counts
 
@@ -117,7 +120,8 @@ def _check_constants(api: WikiAPI, classes, tags, issues) -> None:
                 or page.namespace != 828
                 or page.model != "Scribunto"
             ):
-                raise ValueError(f"Cannot verify {title}. Check the installed item reader.")
+                msg = f"Cannot verify {title}. Check the installed item reader."
+                raise ValueError(msg)
             known = item_classes(page.text) if title == GAME else tag_rows(page.text).keys()
         except ValueError as exc:
             if api.site.game == 2:

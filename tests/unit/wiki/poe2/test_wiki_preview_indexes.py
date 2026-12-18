@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -28,7 +29,7 @@ def response(now, **values):
         {"query": {}},
     ],
 )
-def test_preview_index_rejects_changes_or_incomplete_feed(tmp_path, extra):
+def test_preview_index_rejects_changes_or_incomplete_feed(tmp_path: Path, extra) -> None:
     now = datetime.now(UTC)
     cache = PreviewCache(tmp_path / "pages.db", "Account")
     cache.store(6, now.isoformat(), {"A.png": "a" * 40})
@@ -38,7 +39,9 @@ def test_preview_index_rejects_changes_or_incomplete_feed(tmp_path, extra):
     assert not cache.reused
 
 
-def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publish(tmp_path):
+def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publish(
+    tmp_path: Path,
+) -> None:
     now = datetime.now(UTC)
     cache = PreviewCache(tmp_path / "pages.db", "Account")
     api = WikiAPI()
@@ -67,7 +70,7 @@ def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publis
     assert api._request.call_count == 3
 
 
-def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_path):
+def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_path: Path) -> None:
     now = datetime.now(UTC)
     path = tmp_path / "pages.db"
     api = WikiAPI()

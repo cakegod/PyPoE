@@ -2,20 +2,26 @@
 
 Run with the same client data and export options on both revisions, e.g.
 ``python tools/release/page_hash.py --patch BUILD``. Only titles and rendered
-text contribute to the digest."""
+text contribute to the digest.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import struct
 import sys
-from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from typing_extensions import override
 
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export.batch import PageDigest, capture_pages, encode_page
 from PyPoE.wiki.page_stream import write_page_list
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
 
 CACHE_ROOT = Path(".cache/pypoe2")
 
@@ -28,12 +34,20 @@ class PageHash:
 
 
 def encode_pages(pages: Iterable[tuple[str, str]]) -> bytes:
-    """Encode page title/text pairs with the shared length-prefixed page format."""
+    """Encode page title/text pairs with the shared length-prefixed page format.
+
+    Returns:
+        The concatenated encoded pages.
+    """
     return b"".join(encode_page(title, text.encode()) for title, text in pages)
 
 
 def hash_pages(pages: Iterable[tuple[str, str]]) -> PageHash:
-    """Return the SHA-256, byte count and page count for title/text pairs."""
+    """Hash page title/text pairs.
+
+    Returns:
+        The digest, byte count and page count.
+    """
     digest = PageDigest()
     for title, text in pages:
         digest.update(encode_page(title, text.encode()))
@@ -47,6 +61,7 @@ class PageList(PageDigest):
         super().__init__()
         self.rows: list[tuple[str, str]] = []
 
+    @override
     def update(self, frame: bytes) -> None:
         size = struct.unpack_from("<I", frame)[0]
         title = frame[4 : 4 + size].decode()
@@ -65,7 +80,11 @@ def _patch(args: Sequence[str]) -> str | None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run one full exporter pass and print PAGE_HASH for its output."""
+    """Run one full exporter pass and print PAGE_HASH for its output.
+
+    Returns:
+        The exporter exit code.
+    """
     args = sys.argv[1:] if argv is None else argv
     pages = PageList()
     with capture_pages(pages) as result:

@@ -1,10 +1,12 @@
 """A patch should cost one index request plus the distinct changed item pages."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
+from tests.conftest import CliResult
 from tools.release import fetch_unique_snapshot as snapshot
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -13,7 +15,7 @@ PAGE = (FIXTURES / "poe2db" / "page.html").read_text(encoding="utf-8")
 STAMP = "2026-12-13T00:00:00+00:00"
 
 
-def _card(name="Test Unique", base="Test Base", mod="+(10—20) to maximum Mana"):
+def _card(name: str = "Test Unique", base: str = "Test Base", mod="+(10—20) to maximum Mana"):
     slug = name.replace(" ", "_").replace("'", "")
     return f"""
     <div class="col"><div><div>
@@ -36,7 +38,7 @@ def _index(*cards):
 
 
 @pytest.fixture
-def capture(tmp_path, monkeypatch):
+def capture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(snapshot, "SNAPSHOT", SEED)
     calls = []
     pages = {snapshot.LIST_URL: _index(_card()), "https://poe2db.tw/us/Test_Unique": PAGE}
@@ -49,11 +51,13 @@ def capture(tmp_path, monkeypatch):
     return tmp_path / "candidate.json", pages, calls
 
 
-def _refresh(out, *args):
+def _refresh(out, *args) -> None:
     snapshot.main(["--refresh", "--out", str(out), *args])
 
 
-def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(capture, capsys):
+def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(
+    capture: tuple[Path, dict[str, str], list[str]], capsys: pytest.CaptureFixture[str]
+) -> None:
     out, pages, calls = capture
     original = json.loads(SEED.read_text())["uniques"]
     pages[snapshot.LIST_URL] = _index(_card(), _card("Widowhail"))
@@ -64,14 +68,16 @@ def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(capture,
 
     first = out.read_bytes()
     result = json.loads(first)
-    assert result["count"] == 3 and result["list_cards"] == 2
+    assert result["count"] == 3
+    assert result["list_cards"] == 2
     assert result["fetched_at"] == STAMP
     assert result["unlisted"] == ["Atziri's Rule"]
     changed, unchanged, new = result["uniques"]
     assert unchanged == original[1]
     assert changed["base_item"] == "Test Base"
     assert changed["flavour_text"] == original[0]["flavour_text"]
-    assert new["base_item"] == "Test Base" and not new["flavour_text"]
+    assert new["base_item"] == "Test Base"
+    assert not new["flavour_text"]
     assert new["explicit_mods"] == ["+(10—20) to maximum Mana"]
     assert new["fetched_at"] == changed["fetched_at"] == STAMP
     report = capsys.readouterr().out
@@ -86,7 +92,9 @@ def test_patch_adds_reworks_and_preserves_history_then_only_reads_index(capture,
     assert out.read_bytes() == first
 
 
-def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(capture, exporter_cli):
+def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(
+    capture: tuple[Path, dict[str, str], list[str]], exporter_cli: Callable[..., CliResult]
+) -> None:
     out, pages, calls = capture
     pages[snapshot.LIST_URL] = _index(_card("Test Former").replace("Level 2", "Level 1"), _card())
     _refresh(out, "--alias", "Widowhail", "Test Unique", "--alias", "Test Former", "Test Unique")
@@ -98,11 +106,13 @@ def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(capture, export
     _refresh(out)
     assert calls[-1] == snapshot.LIST_URL
     query = exporter_cli("unique", "find", "widow", "--unique-snapshot", out)
-    assert query.returncode == 0 and query.stdout == "Test Unique\n"
+    assert query.returncode == 0
+    assert query.stdout == "Test Unique\n"
     export = exporter_cli(
         "unique", "export", "widowhail", "Test Former", "Test Unique", "--unique-snapshot", out
     )
-    assert export.returncode == 0 and export.stdout.count("{{Item") == 1
+    assert export.returncode == 0
+    assert export.stdout.count("{{Item") == 1
     assert "|name = Test Unique" in " ".join(export.stdout.split())
 
 
@@ -133,7 +143,9 @@ def test_reviewed_rename_and_spelling_alias_resolve_to_one_draft(capture, export
         (_index(_card("Widowhail"), _card(mod="Different")), "different cards"),
     ],
 )
-def test_incomplete_or_conflicting_index_leaves_candidate_untouched(capture, html, message):
+def test_incomplete_or_conflicting_index_leaves_candidate_untouched(
+    capture: tuple[Path, dict[str, str], list[str]], html: str, message: str
+) -> None:
     out, pages, calls = capture
     before = SEED.read_bytes()
     out.write_bytes(before)
@@ -154,7 +166,9 @@ def test_incomplete_or_conflicting_index_leaves_candidate_untouched(capture, htm
         PAGE.replace("Level 2", "Level 5"),
     ],
 )
-def test_disputed_or_ambiguous_details_do_not_replace_candidate(capture, detail):
+def test_disputed_or_ambiguous_details_do_not_replace_candidate(
+    capture: tuple[Path, dict[str, str], list[str]], detail
+) -> None:
     out, pages, _ = capture
     before = SEED.read_bytes()
     out.write_bytes(before)
@@ -164,7 +178,9 @@ def test_disputed_or_ambiguous_details_do_not_replace_candidate(capture, detail)
     assert out.read_bytes() == before
 
 
-def test_review_hold_cannot_be_overwritten_by_the_scraper(capture, capsys):
+def test_review_hold_cannot_be_overwritten_by_the_scraper(
+    capture: tuple[Path, dict[str, str], list[str]], capsys: pytest.CaptureFixture[str]
+) -> None:
     out, pages, calls = capture
     old = json.loads(SEED.read_bytes())
     old["uniques"][0]["review_note"] = "Temporary official hotfix differs from source."
@@ -178,7 +194,9 @@ def test_review_hold_cannot_be_overwritten_by_the_scraper(capture, capsys):
         snapshot.main(["--name", "Widowhail", "--out", str(out)])
 
 
-def test_refresh_requires_a_separate_output_before_fetch(capture):
+def test_refresh_requires_a_separate_output_before_fetch(
+    capture: tuple[Path, dict[str, str], list[str]],
+) -> None:
     _, _, calls = capture
     with pytest.raises(SystemExit):
         snapshot.main(["--refresh"])
@@ -202,15 +220,16 @@ def test_refresh_requires_a_separate_output_before_fetch(capture):
     ],
 )
 def test_malformed_custom_snapshot_never_writes_a_draft(
-    exporter_cli, tmp_path, bad_field, bad_value
-):
+    exporter_cli: Callable[..., CliResult], tmp_path: Path, bad_field, bad_value
+) -> None:
     path = tmp_path / "custom.json"
     target = tmp_path / "draft.txt"
     data = json.loads(SEED.read_bytes())
     data["uniques"][0][bad_field] = bad_value
     path.write_text(json.dumps(data))
     result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path, "-o", target)
-    assert result.returncode == 1 and bad_field in result.stderr
+    assert result.returncode == 1
+    assert bad_field in result.stderr
     assert not target.exists()
 
 
@@ -225,8 +244,11 @@ def test_malformed_custom_snapshot_never_writes_a_draft(
     ],
 )
 def test_blank_later_row_is_rejected_before_refresh_or_split_export(
-    capture, exporter_cli, field, value
-):
+    capture: tuple[Path, dict[str, str], list[str]],
+    exporter_cli: Callable[..., CliResult],
+    field: str,
+    value,
+) -> None:
     out, _, calls = capture
     data = json.loads(SEED.read_bytes())
     data["uniques"][1][field] = value
@@ -240,15 +262,21 @@ def test_blank_later_row_is_rejected_before_refresh_or_split_export(
     result = exporter_cli(
         "unique", "export", "--all", "--unique-snapshot", out, "--output-dir", drafts
     )
-    assert result.returncode == 1 and not result.stdout
-    assert "unique item 2" in result.stderr and field in result.stderr
-    assert list(drafts.iterdir()) == [existing] and existing.read_text() == "manual edits"
+    assert result.returncode == 1
+    assert not result.stdout
+    assert "unique item 2" in result.stderr
+    assert field in result.stderr
+    assert list(drafts.iterdir()) == [existing]
+    assert existing.read_text() == "manual edits"
     with pytest.raises(SystemExit, match="version 1"):
         _refresh(out)
-    assert not calls and out.read_bytes() == before
+    assert not calls
+    assert out.read_bytes() == before
 
 
-def test_empty_modifier_lists_and_absent_modifiers_are_valid(exporter_cli, tmp_path):
+def test_empty_modifier_lists_and_absent_modifiers_are_valid(
+    exporter_cli: Callable[..., CliResult], tmp_path: Path
+) -> None:
     path = tmp_path / "custom.json"
     data = json.loads(SEED.read_bytes())
     row = data["uniques"][0]
@@ -256,8 +284,10 @@ def test_empty_modifier_lists_and_absent_modifiers_are_valid(exporter_cli, tmp_p
     row["explicit_mods"] = []
     path.write_text(json.dumps(data))
     result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path)
-    assert result.returncode == 0 and "|name = Widowhail" in result.stdout
-    assert "|implicit" not in result.stdout and "|explicit" not in result.stdout
+    assert result.returncode == 0
+    assert "|name = Widowhail" in result.stdout
+    assert "|implicit" not in result.stdout
+    assert "|explicit" not in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -269,7 +299,9 @@ def test_empty_modifier_lists_and_absent_modifiers_are_valid(exporter_cli, tmp_p
         {"A": "B", "B": "A"},
     ],
 )
-def test_bad_aliases_fail_before_fetch_or_export(capture, aliases, exporter_cli):
+def test_bad_aliases_fail_before_fetch_or_export(
+    capture: tuple[Path, dict[str, str], list[str]], aliases, exporter_cli: Callable[..., CliResult]
+) -> None:
     out, _, calls = capture
     before = json.loads(SEED.read_bytes())
     before["aliases"] = aliases
@@ -280,7 +312,9 @@ def test_bad_aliases_fail_before_fetch_or_export(capture, aliases, exporter_cli)
     assert exporter_cli("unique", "find", "--unique-snapshot", out).returncode == 1
 
 
-def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(capsys):
+def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     from argparse import Namespace
 
     from PyPoE.wiki.poe2.uniques import UniquesParser
@@ -310,11 +344,13 @@ def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(c
         ("Shields", "Shield"),
     ],
 )
-def test_shield_class_matches_the_client_after_the_split(category, expected):
+def test_shield_class_matches_the_client_after_the_split(category: str, expected) -> None:
     assert snapshot.category_class(category) == expected
 
 
-def test_old_index_capture_never_rolls_back_a_candidate(capture, monkeypatch):
+def test_old_index_capture_never_rolls_back_a_candidate(
+    capture: tuple[Path, dict[str, str], list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
     out, pages, _ = capture
     monkeypatch.setattr(snapshot, "fetch", lambda url, *_: (pages[url], "2026-01-01T00:00:00Z"))
     with pytest.raises(SystemExit, match="predates"):
@@ -322,13 +358,16 @@ def test_old_index_capture_never_rolls_back_a_candidate(capture, monkeypatch):
     assert not out.exists()
 
 
-def test_failed_atomic_replacement_leaves_the_original(capture, monkeypatch):
+def test_failed_atomic_replacement_leaves_the_original(
+    capture: tuple[Path, dict[str, str], list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
     out, _, _ = capture
     before = SEED.read_bytes()
     out.write_bytes(before)
 
-    def interrupted(source, dest):
-        assert source.parent.parent == dest.parent and dest == out
+    def interrupted(source, dest) -> None:
+        assert source.parent.parent == dest.parent
+        assert dest == out
         raise OSError("interrupted replacement")
 
     monkeypatch.setattr(Path, "replace", interrupted)
@@ -346,8 +385,13 @@ def test_failed_atomic_replacement_leaves_the_original(capture, monkeypatch):
     ],
 )
 def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
-    capture, capsys, exporter_cli, prior, detail, expected
-):
+    capture: tuple[Path, dict[str, str], list[str]],
+    capsys: pytest.CaptureFixture[str],
+    exporter_cli: Callable[..., CliResult],
+    prior,
+    detail,
+    expected,
+) -> None:
     out, pages, _ = capture
     seed = json.loads(SEED.read_bytes())
     original = seed["uniques"][0]
@@ -358,22 +402,28 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     _refresh(out, "--alias", "Widowhail", "Test Unique")
 
     result = json.loads(out.read_bytes())
-    assert result["count"] == 2 and result["aliases"] == {"Widowhail": "Test Unique"}
+    assert result["count"] == 2
+    assert result["aliases"] == {"Widowhail": "Test Unique"}
     renamed = result["uniques"][-1]
     assert renamed["source_url"] == original["source_url"]
     assert renamed["drop_info"] == expected
     assert renamed["flavour_text"] == ""
     assert ("Review retained drop info: Test Unique" in capsys.readouterr().out) is (not detail)
     draft = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", out)
-    assert draft.returncode == 0 and "|name = Test Unique" in draft.stdout
+    assert draft.returncode == 0
+    assert "|name = Test Unique" in draft.stdout
     assert "|flavour_text" not in draft.stdout
     if expected == "Drop disabled":
-        assert "|drop_enabled = false" in draft.stdout and "|drop_text" not in draft.stdout
+        assert "|drop_enabled = false" in draft.stdout
+        assert "|drop_text" not in draft.stdout
     else:
-        assert f"|drop_text = {expected}" in draft.stdout and "|drop_enabled" not in draft.stdout
+        assert f"|drop_text = {expected}" in draft.stdout
+        assert "|drop_enabled" not in draft.stdout
 
 
-def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(capture, exporter_cli):
+def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(
+    capture: tuple[Path, dict[str, str], list[str]], exporter_cli: Callable[..., CliResult]
+) -> None:
     out, pages, calls = capture
     slug = "Rare_Bow"
     url = "https://poe2db.tw/us/" + slug
@@ -386,9 +436,11 @@ def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(capture, ex
     )
     _refresh(out, "--unlisted", "Rare Bow", slug)
     result = json.loads(out.read_bytes())
-    assert "Rare Bow" in result["unlisted"] and result["count"] == 4
+    assert "Rare Bow" in result["unlisted"]
+    assert result["count"] == 4
     draft = exporter_cli("unique", "export", "Rare Bow", "--unique-snapshot", out)
-    assert draft.returncode == 0 and "|drop_enabled = false" in draft.stdout
+    assert draft.returncode == 0
+    assert "|drop_enabled = false" in draft.stdout
     assert "drop_text" not in draft.stdout
     calls.clear()
     _refresh(out)
@@ -399,14 +451,19 @@ def test_unlisted_needs_a_full_exact_popup_and_retains_drop_disabled(capture, ex
 @pytest.mark.parametrize(
     "slug", ["Test_Unique", "../Foo", "https://example.invalid", "Atziris_Rule"]
 )
-def test_unlisted_cannot_claim_another_url(capture, slug):
+def test_unlisted_cannot_claim_another_url(
+    capture: tuple[Path, dict[str, str], list[str]], slug: str
+) -> None:
     out, _, calls = capture
     with pytest.raises(SystemExit):
         _refresh(out, "--unlisted", "Other", slug)
-    assert calls == [snapshot.LIST_URL] and not out.exists()
+    assert calls == [snapshot.LIST_URL]
+    assert not out.exists()
 
 
-def test_same_base_special_variant_is_not_the_normal_draft(capture):
+def test_same_base_special_variant_is_not_the_normal_draft(
+    capture: tuple[Path, dict[str, str], list[str]],
+) -> None:
     out, pages, _ = capture
     special = PAGE.replace(
         "to maximum Mana</div>", 'to maximum Mana</div><div class="explicitMod">Raven-Touched</div>'
@@ -422,7 +479,9 @@ def test_same_base_special_variant_is_not_the_normal_draft(capture):
     ("field", "bad"),
     [("unlisted", "Wrong"), ("unlisted", ["Absent"]), ("fetched_at", "2000-01-01")],
 )
-def test_bad_provenance_never_replaces_a_candidate(capture, field, bad):
+def test_bad_provenance_never_replaces_a_candidate(
+    capture: tuple[Path, dict[str, str], list[str]], field: str, bad: str
+) -> None:
     out, _, calls = capture
     old = json.loads(SEED.read_bytes())
     old[field] = bad
@@ -430,11 +489,17 @@ def test_bad_provenance_never_replaces_a_candidate(capture, field, bad):
     out.write_bytes(before)
     with pytest.raises(SystemExit):
         _refresh(out)
-    assert not calls and out.read_bytes() == before
+    assert not calls
+    assert out.read_bytes() == before
 
 
 @pytest.mark.parametrize("name", ["Widowhail", "Test Unique"])
-def test_stale_detail_cannot_replace_a_newer_named_capture(capture, monkeypatch, capsys, name):
+def test_stale_detail_cannot_replace_a_newer_named_capture(
+    capture: tuple[Path, dict[str, str], list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+) -> None:
     out, pages, _ = capture
     seed = json.loads(SEED.read_bytes())
     # The detail is newer than the old index, but older than the last named capture.
@@ -455,7 +520,9 @@ def test_stale_detail_cannot_replace_a_newer_named_capture(capture, monkeypatch,
     assert out.read_bytes() == before
 
 
-def test_a_second_rename_updates_older_lookup_names(capture):
+def test_a_second_rename_updates_older_lookup_names(
+    capture: tuple[Path, dict[str, str], list[str]],
+) -> None:
     out, pages, _ = capture
     _refresh(out, "--alias", "Widowhail", "Test Unique")
     pages[snapshot.LIST_URL] = _index(_card("Third"))
@@ -466,7 +533,9 @@ def test_a_second_rename_updates_older_lookup_names(capture):
     assert result["aliases"] == {"Widowhail": "Third", "Test Unique": "Third"}
 
 
-def test_jewel_limit_and_corruption_are_not_modifier_lines(capture, exporter_cli):
+def test_jewel_limit_and_corruption_are_not_modifier_lines(
+    capture: tuple[Path, dict[str, str], list[str]], exporter_cli: Callable[..., CliResult]
+) -> None:
     out, pages, _ = capture
     pages[snapshot.LIST_URL] = _index(_card().replace("Wands", "Jewels"))
     pages["https://poe2db.tw/us/Test_Unique"] = (
@@ -480,20 +549,26 @@ def test_jewel_limit_and_corruption_are_not_modifier_lines(capture, exporter_cli
     _refresh(out)
     draft = exporter_cli("unique", "export", "Test Unique", "--unique-snapshot", out)
     assert draft.returncode == 0
-    assert "|jewel_limit = 1" in draft.stdout and "|is_corrupted = true" in draft.stdout
+    assert "|jewel_limit = 1" in draft.stdout
+    assert "|is_corrupted = true" in draft.stdout
     assert "|explicit2_text" not in draft.stdout
 
 
-def test_raw_rebuild_never_overwrites_a_reviewed_candidate(capture):
+def test_raw_rebuild_never_overwrites_a_reviewed_candidate(
+    capture: tuple[Path, dict[str, str], list[str]],
+) -> None:
     out, _, calls = capture
     saved = SEED.read_bytes()
     out.write_bytes(saved)
     with pytest.raises(SystemExit):
         snapshot.main(["--out", str(out)])
-    assert not calls and out.read_bytes() == saved
+    assert not calls
+    assert out.read_bytes() == saved
 
 
-def test_base_audit_checks_the_pair_not_two_independent_names(capsys):
+def test_base_audit_checks_the_pair_not_two_independent_names(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     from argparse import Namespace
 
     from PyPoE.wiki.poe2.uniques import UniquesParser
@@ -511,7 +586,7 @@ def test_base_audit_checks_the_pair_not_two_independent_names(capsys):
         _check_bases(snapshot_data, bases, classes)
 
 
-def test_bundled_snapshot_is_a_valid_next_patch_input():
+def test_bundled_snapshot_is_a_valid_next_patch_input() -> None:
     from PyPoE.wiki.poe2.uniques import UniquesParser
 
     data, previous = snapshot._merge_base(snapshot.SNAPSHOT)

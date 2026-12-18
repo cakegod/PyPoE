@@ -2,6 +2,7 @@
 
 import os
 import pathlib
+from itertools import starmap
 from tempfile import TemporaryDirectory
 
 import pytest
@@ -28,11 +29,11 @@ def idl_file():
 
 @pytest.fixture
 def idl_records():
-    return [IDLRecord(*row) for row in data]
+    return list(starmap(IDLRecord, data))
 
 
 @pytest.fixture(params=data)
-def idl_record(request):
+def idl_record(request: pytest.FixtureRequest):
     return IDLRecord(*request.param), request.param
 
 
@@ -42,13 +43,13 @@ def idl_record_extra():
 
 
 class TestIDLRecord:
-    def test_init(self, idl_record):
+    def test_init(self, idl_record) -> None:
         record, d = idl_record
 
         for i, attr in enumerate(record.__slots__):
             assert getattr(record, attr) == d[i], "Attribute %s mismatch" % attr
 
-    def test_eq(self, idl_record, idl_record_extra):
+    def test_eq(self, idl_record, idl_record_extra) -> None:
         record, d = idl_record
         assert record == record, "Record should be equal to itself"
         assert record == IDLRecord(*d), (
@@ -59,7 +60,7 @@ class TestIDLRecord:
         )
         assert not record == 5, "Record should not be equal to other data types"
 
-    def test_ne(self):
+    def test_ne(self) -> None:
         record = IDLRecord(*data[0])
         other = IDLRecord(*data[0])
         assert not (record != other)
@@ -67,7 +68,7 @@ class TestIDLRecord:
         assert record != other
         assert record.__ne__(object()) is NotImplemented
 
-    def test_repr(self, idl_record):
+    def test_repr(self, idl_record) -> None:
         record, values = idl_record
         arguments = ", ".join(
             f"{name}={value!r}" for name, value in zip(record.__slots__, values, strict=True)
@@ -76,10 +77,10 @@ class TestIDLRecord:
 
 
 class TestIDLFile:
-    def test_init(self, idl_file):
+    def test_init(self, idl_file) -> None:
         pass
 
-    def test_append(self, idl_file, idl_records):
+    def test_append(self, idl_file, idl_records) -> None:
         # Should work and not raise any errors
         for record in idl_records:
             idl_file.append(record)
@@ -88,12 +89,12 @@ class TestIDLFile:
             with pytest.raises(TypeError):
                 idl_file.append(invalid)
 
-    def test_extend_iterator(self, idl_file, idl_records, idl_record_extra):
+    def test_extend_iterator(self, idl_file, idl_records, idl_record_extra) -> None:
         idl_file.append(idl_record_extra)
         idl_file.extend(iter(idl_records))
         assert idl_file == [idl_record_extra, *idl_records]
 
-    def test_extend_failure_is_atomic(self, idl_file, idl_records):
+    def test_extend_failure_is_atomic(self, idl_file, idl_records) -> None:
         first, second, third = idl_records
         idl_file.append(first)
 
@@ -109,13 +110,13 @@ class TestIDLFile:
             idl_file.extend(interrupted(third))
         assert idl_file == [first]
 
-    def test_read(self, idl_file, idl_records):
+    def test_read(self, idl_file, idl_records) -> None:
         with pytest.warns(ParserWarning, match="Malformed IDL line"):
             idl_file.read(idl_path)
 
         assert idl_file == idl_records, "The records read should match the testing records."
 
-    def test_write(self, idl_file, idl_records):
+    def test_write(self, idl_file, idl_records) -> None:
         for record in idl_records:
             idl_file.append(record)
 
@@ -130,7 +131,7 @@ class TestIDLFile:
                     )
 
 
-def test_local_binary_stream_lifetime_and_invalid_mutation(tmp_path, idl_records):
+def test_local_binary_stream_lifetime_and_invalid_mutation(tmp_path: Path, idl_records) -> None:
     from io import BytesIO
 
     data = IDLFile()
@@ -139,7 +140,8 @@ def test_local_binary_stream_lifetime_and_invalid_mutation(tmp_path, idl_records
     data.write(stream)
     stream.seek(0)
     data.read(stream)
-    assert not stream.closed and data == idl_records
+    assert not stream.closed
+    assert data == idl_records
     path = tmp_path / "atlas.idl"
     data.write(path)
     data.read(path)
@@ -149,7 +151,7 @@ def test_local_binary_stream_lifetime_and_invalid_mutation(tmp_path, idl_records
     assert data == idl_records
 
 
-def test_malformed_lines_warn_and_keep_valid_records():
+def test_malformed_lines_warn_and_keep_valid_records() -> None:
     source = ('// comment\n"Art/A" "Tex/B.dds" 1 2 3 4\ngarbage\n').encode("utf-16")
     file = IDLFile()
     with pytest.warns(ParserWarning, match="Malformed IDL line 3"):

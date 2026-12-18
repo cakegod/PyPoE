@@ -176,7 +176,8 @@ def test_mastery_effects_only_render_linked_slots(monkeypatch):
     monkeypatch.setattr(parser, "tc", translations, raising=False)
 
     (page,) = parser.export(BuilderOptions(game=1), [mastery])
-    assert "effect1_stat1_value" in page.text and "Bonus 7" in page.text
+    assert "effect1_stat1_value" in page.text
+    assert "Bonus 7" in page.text
     assert "effect1_stat2" not in page.text
 
 
@@ -237,7 +238,8 @@ def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(dat_tables, 
     monkeypatch.setattr(type(mod), "__getitem__", track)
     parser = object.__new__(poe1.BaseParser)
     assert parser._read_mod_stats(mod) == ([], [])
-    assert "Stat1Min" not in reads and "Stat1Max" not in reads
+    assert "Stat1Min" not in reads
+    assert "Stat1Max" not in reads
     assert next(mod_slots(mod)) == (1, "StatsKey1", None, (5, 10))
 
 

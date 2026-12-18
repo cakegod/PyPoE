@@ -115,7 +115,8 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
         report = snapshot_report(path, site)
         if report.get("snapshot_sha256"):
             if version != (file_version(path), file_version(path.with_name("report.json"))):
-                raise ValueError("Snapshot changed while indexing. Compare again.")
+                msg = "Snapshot changed while indexing. Compare again."
+                raise ValueError(msg)
             _store("wiki-" + report["snapshot_sha256"], _snapshot_key(site, report), index)
     return index
 

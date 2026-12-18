@@ -162,5 +162,6 @@ def test_localized_gem_variant_uses_its_english_effect_for_art(parser, monkeypat
 def test_invalid_client_zero_does_not_authorize_an_edit(parser, value):
     parser._begin_item()
     assert not parser._accept_item_value("required_strength", value)
-    assert parser.page_issues and "required_strength" in parser.page_issues[0]
+    assert parser.page_issues
+    assert "required_strength" in parser.page_issues[0]
     assert not parser._cleared({})

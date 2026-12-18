@@ -17,7 +17,7 @@ class Runner(Protocol):
     def __call__(self, argv: tuple[str, ...], /, *, durable: bool = False) -> Awaitable[Result]: ...
 
 
-def _literal(data: bytes) -> str:
+def literal(data: bytes) -> str:
     # Bound costly terminal layout separately from the captured CLI streams.
     limit = 16384
     text = data[:limit].decode("utf-8", "backslashreplace").replace("\r\n", "\n")
@@ -26,12 +26,15 @@ def _literal(data: bytes) -> str:
     return clean[:limit] + ("\n[Preview truncated]" if truncated else "")
 
 
-def _names(data: bytes, limit: int, *, valid: Callable[[str], bool] = str.isprintable) -> list[str]:
+def parse_names(
+    data: bytes, limit: int, *, valid: Callable[[str], bool] = str.isprintable
+) -> list[str]:
     if len(data) <= LIMIT:
         names = data.decode().replace("\r\n", "\n").removesuffix("\n").split("\n") if data else []
         if len(names) <= limit and all(s.strip() and len(s) <= 256 and valid(s) for s in names):
             return names
-    raise ValueError("Invalid or oversized name list. Try a narrower search.")
+    msg = "Invalid or oversized name list. Try a narrower search."
+    raise ValueError(msg)
 
 
 class Table(NamedTuple):
@@ -58,11 +61,12 @@ class Table(NamedTuple):
 def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     fields = dict(pairs)
     if len(fields) != len(pairs):
-        raise ValueError("Duplicate JSON key.")
+        msg = "Duplicate JSON key."
+        raise ValueError(msg)
     return fields
 
 
-def _decode(name: str, data: bytes) -> Table:
+def decode_table(name: str, data: bytes) -> Table:
     """Map the CLI's single-table JSON response to literal cells, never a partial row."""
     try:
         document = json.loads(data.decode(), object_pairs_hook=_object)
@@ -94,7 +98,8 @@ def _decode(name: str, data: bytes) -> Table:
         encode = json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode
         return Table(columns, [[plain_text(encode(value)) for value in row] for row in rows], total)
     except (ValueError, RecursionError) as exc:
-        raise ValueError(f"Expected one complete JSON table for {name}.") from exc
+        msg = f"Expected one complete JSON table for {name}."
+        raise ValueError(msg) from exc
 
 
 def _invalid_constant(value: str) -> None:
@@ -102,14 +107,13 @@ def _invalid_constant(value: str) -> None:
     raise ValueError(value)
 
 
-def _inspect(data: bytes, request: LocalRequest, *, limit: int = LIMIT) -> str:
+def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) -> str:
     """Validate a complete report, then return its original JSON."""
     from PyPoE.game.source.builds import PatchVersion
 
     if len(data) > limit:
-        raise ValueError(
-            f"Over the {limit // 1024} KiB limit. No partial report shown. See Source."
-        )
+        msg = f"Over the {limit // 1024} KiB limit. No partial report shown. See Source."
+        raise ValueError(msg)
     try:
         text = data.decode()
         report = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
@@ -134,12 +138,13 @@ def _inspect(data: bytes, request: LocalRequest, *, limit: int = LIMIT) -> str:
                 isinstance(rows, list) and rows and all(isinstance(row, dict) for row in rows)
                 for rows in tables.values()
             )
-            or not all(re.fullmatch("[0-9a-f]{64}", digest) for digest in hashes)
+            or not all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in hashes)
         ):
             raise ValueError
         PatchVersion(patch)
     except (ValueError, KeyError, TypeError, RecursionError) as exc:
-        raise ValueError("Expected one complete gem source report for this request.") from exc
+        msg = "Expected one complete gem source report for this request."
+        raise ValueError(msg) from exc
     return text
 
 
@@ -148,16 +153,17 @@ async def save_result(runner: Runner, target: Path, argv: tuple[str, ...]) -> tu
     diagnostics = ""
     try:
         result = await runner(argv, durable=True)
-        diagnostics = _literal(result.stderr)
+        diagnostics = literal(result.stderr)
         if result.returncode:
             error = f"{diagnostics.strip()}\nCLI exit {result.returncode}.".strip()
         else:
             info = target.stat(follow_symlinks=False)
             if result.stdout or not stat.S_ISREG(info.st_mode) or not info.st_size:
-                raise ValueError("No new file was verified. Check the destination before retrying.")
+                msg = "No new file was verified. Check the destination before retrying."
+                raise ValueError(msg)
             error = ""
     except asyncio.CancelledError:
         return error, diagnostics
     except (ValueError, OSError, RuntimeError) as exc:
-        error = _literal(str(exc).encode(errors="replace")) or "Check the destination."
+        error = literal(str(exc).encode(errors="replace")) or "Check the destination."
     return error, diagnostics

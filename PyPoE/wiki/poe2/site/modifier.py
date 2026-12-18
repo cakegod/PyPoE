@@ -25,10 +25,12 @@ _PATCH = """        local text = tpl_args[key]
 def reader_draft(page: Snapshot) -> str:
     """Patch one known block in place. Never replace the surrounding site code."""
     if page.title != TITLE or page.namespace != 828 or page.model != "Scribunto" or page.redirect:
-        raise ValueError(f"{TITLE} needs a direct Scribunto revision.")
+        msg = f"{TITLE} needs a direct Scribunto revision."
+        raise ValueError(msg)
     text = page.text.replace("\r\n", "\n")
     if _PATCH in text:
         return text
     if text.count(_DISPLAY) != 1 or "tpl_args.domain_name" in text or "tpl_args.max_level" in text:
-        raise ValueError(f"{TITLE} has a different display loop. Merge the changes manually.")
+        msg = f"{TITLE} has a different display loop. Merge the changes manually."
+        raise ValueError(msg)
     return text.replace(_DISPLAY, _PATCH)

@@ -6,12 +6,14 @@ import argparse
 import re
 from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
-from dataclasses import fields
+from enum import Enum
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from PyPoE.cli.arguments import (
+    CommandGroup,
+    ParserTarget,
     UsageError,
     add_destination,
     add_flag,
@@ -35,12 +37,15 @@ from PyPoE.export.catalog import (
     module_command,
 )
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.game.constants import poe1 as poe1_constants
+from PyPoE.game.constants import poe2 as poe2_constants
+from PyPoE.game.formats.identity import Language
+from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console, quiet_mode
 
 if TYPE_CHECKING:
-    from PyPoE.export.jobs import BuilderCommand
+    from PyPoE.export.catalog import BuilderCommand
     from PyPoE.export.render import ExporterResult
 
 # Keep option order, CLI help and the corresponding validation in one place.
@@ -58,12 +63,57 @@ _JSON_OPTIONS = {
 }
 
 
+class ExportArgs(Protocol):
+    """Typed values produced by argparse for the local export commands."""
+
+    all: bool
+    alternate: bool
+    ascii: bool
+    compact: bool
+    data_dir: str | None
+    debug: bool
+    domain: str | None
+    exclude_gems: bool
+    fail_fast: bool
+    files: list[str] | None
+    format: str | None
+    game: int
+    game_mode: str | None
+    gem: list[str] | None
+    generation_type: str | None
+    id: list[str] | None
+    image_format: str | None
+    images: Path | None
+    item_class: list[str] | None
+    item_class_id: list[str] | None
+    kind: str
+    language: Language | None
+    map_kind: str
+    map_series: str | None
+    map_series_id: str | None
+    module: str
+    name: list[str]
+    objects: bool
+    output: Path | None
+    output_dir: Path | None
+    patch: PatchVersion | None
+    query: str
+    re_id: str | None
+    re_name: str | None
+    record_length: bool
+    rows: list[int] | None
+    target: Path | None
+    unique_file: Path | None
+    virtual_fields: bool
+    wiki_titles: Path | None
+
+
 def _flag(field: str) -> str:
     return "--" + field.replace("_", "-")
 
 
 def _name_or_id(
-    parser: argparse._ActionsContainer,
+    parser: ParserTarget,
     flag: str,
     dest: str,
     help_text: str,
@@ -72,7 +122,7 @@ def _name_or_id(
 ) -> None:
     group = parser.add_mutually_exclusive_group()
     for option, field, label in ((flag, dest, "name"), (f"{flag}-id", f"{dest}_id", "ID")):
-        group.add_argument(
+        _ = group.add_argument(
             option,
             dest=field,
             metavar=label.upper(),
@@ -81,8 +131,8 @@ def _name_or_id(
         )
 
 
-def _file_links(parser: argparse._ActionsContainer) -> None:
-    parser.add_argument(
+def _file_links(parser: ParserTarget) -> None:
+    _ = parser.add_argument(
         "--no-english-file-links",
         dest="english_file_link",
         action="store_false",
@@ -95,7 +145,7 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
     add_destination(parser, directory=True)
     group = parser.add_argument_group("Output")
     if len(resource.formats) > 1:
-        group.add_argument(
+        _ = group.add_argument(
             "--format",
             choices=resource.formats,
             help=f"Output format (default: {resource.formats[0]})",
@@ -103,7 +153,7 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
     if not resource.images:
         return
     add_output_dir(group, "Extract images into a new directory", dest="images", flag="--images-dir")
-    group.add_argument(
+    _ = group.add_argument(
         "--image-format",
         metavar="FORMAT",
         help="Image type or md5sum (default: dds)",
@@ -112,28 +162,33 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
 
 def _pattern(value: str) -> str:
     if not value:
-        raise argparse.ArgumentTypeError("give a pattern, or use --all to select every row")
+        msg = "give a pattern, or use --all to select every row"
+        raise argparse.ArgumentTypeError(msg)
     try:
-        re.compile(value)
+        _ = re.compile(value)
     except re.error as exc:
-        raise argparse.ArgumentTypeError(f"invalid regular expression: {exc}") from exc
+        msg = f"invalid regular expression: {exc}"
+        raise argparse.ArgumentTypeError(msg) from exc
     return value
 
 
 def _enum_name(value: str) -> str:
     if not value.strip():
-        raise argparse.ArgumentTypeError("expected a non-blank value")
+        msg = "expected a non-blank value"
+        raise argparse.ArgumentTypeError(msg)
     return re.sub(r"[\s-]+", "_", value.strip().upper())
 
 
 def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
-    parser.add_argument(
+    _ = parser.add_argument(
         "name", nargs="*", metavar="NAME", help="Exact in-game names (quote names with spaces)"
     )
     selectors = parser.add_argument_group("Selection")
     selection = selectors.add_mutually_exclusive_group()
-    selection.add_argument("--id", action="append", metavar="ID", help="Exact game ID (repeatable)")
-    selection.add_argument(
+    _ = _ = selection.add_argument(
+        "--id", action="append", metavar="ID", help="Exact game ID (repeatable)"
+    )
+    _ = _ = selection.add_argument(
         "--rows",
         type=int,
         nargs=2,
@@ -142,14 +197,14 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
     )
     add_flag(selection, "--all", "Select all rows")
     if kind == "skill":
-        selection.add_argument(
+        _ = _ = selection.add_argument(
             "--gem",
             action="append",
             metavar="NAME",
             help="Select a PoE 1 gem by name (repeatable); for PoE 2 use gem export",
         )
     if kind in {"item", "mod", "area", "monster", "passive", "mastery"}:
-        selectors.add_argument(
+        _ = _ = selectors.add_argument(
             "--filter-id",
             dest="re_id",
             metavar="REGEX",
@@ -158,7 +213,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         )
     if kind == "item":
         add_flag(selectors, "--exclude-gems", "Exclude skill and support gems")
-        selectors.add_argument(
+        _ = _ = selectors.add_argument(
             "--filter-name",
             dest="re_name",
             metavar="REGEX",
@@ -173,10 +228,10 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         )
     elif kind == "mod":
         for field, (_, help_text) in _MOD_FILTERS.items():
-            selectors.add_argument(_flag(field), type=_enum_name, help=help_text)
+            _ = _ = selectors.add_argument(_flag(field), type=_enum_name, help=help_text)
 
 
-def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
+def add_export(actions: CommandGroup, kind: str) -> None:
     if kind in SELECTORS:
         resource = SELECTORS[kind]
         help_text = resource.help
@@ -220,7 +275,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             find_hint="Find names with pypoe unique find TEXT.",
         )
     elif kind == "module":
-        actions.add_parser(
+        _ = actions.add_parser(
             "export",
             configure=_lua,
             help="Export a named Lua module",
@@ -240,7 +295,7 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
         add_output_dir(catalog, "New folder for the catalog and modules", required=True)
         catalog.set_defaults(func=_catalog)
     elif kind == "batch":
-        actions.add_parser(
+        _ = actions.add_parser(
             "export",
             configure=_batch,
             help="Build a local batch of wiki drafts",
@@ -248,10 +303,11 @@ def add_export(actions: argparse._SubParsersAction, kind: str) -> None:
             epilog="Example:\n  pypoe batch export --output-dir pages",
         )
     else:
-        raise ValueError(f"No export defined for {kind!r}")
+        msg = f"No export defined for {kind!r}"
+        raise ValueError(msg)
 
 
-def _add_map(actions: argparse._SubParsersAction) -> None:
+def _add_map(actions: CommandGroup) -> None:
     maps = actions.add_parser(
         "export",
         help="Maps, map series and atlas data (PoE 1)",
@@ -265,9 +321,9 @@ def _add_map(actions: argparse._SubParsersAction) -> None:
             "\n  pypoe map export --kind atlas --series-id Necropolis"
         ),
     )
-    maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
+    _ = maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
     add_flag(maps, "--all", "Export every map item")
-    maps.add_argument(
+    _ = maps.add_argument(
         "--kind",
         dest="map_kind",
         choices=tuple(MAP_KINDS.values()),
@@ -281,7 +337,7 @@ def _add_map(actions: argparse._SubParsersAction) -> None:
     maps.set_defaults(func=_pages, needs_config=True, kind="map", game=1)
 
 
-def _add_table(actions: argparse._SubParsersAction) -> None:
+def _add_table(actions: CommandGroup) -> None:
     table = actions.add_parser(
         "export",
         help="Export DAT tables as JSON or Parquet",
@@ -289,7 +345,7 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
         description="Give one or more table names or use --all. Find names with pypoe table find. JSON prints or uses --output FILE. Parquet requires --output-dir DIR.",
         epilog="Examples:\n  pypoe table export -o items.json ItemClasses\n  pypoe table export --format parquet --output-dir tables ItemClasses",
     )
-    table.add_argument(
+    _ = table.add_argument(
         "files",
         nargs="*",
         metavar="TABLE",
@@ -300,14 +356,14 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
         "--all",
         "Export all known tables in the build. Missing indexed bundles stop the export.",
     )
-    table.add_argument(
+    _ = table.add_argument(
         "--format",
         choices=RESOURCES["table"].formats,
         default="json",
         help="Output format (default: JSON)",
     )
     add_destination(table, directory=True)
-    table.add_argument("--language", metavar="NAME", help="Override the saved language")
+    _ = table.add_argument("--language", metavar="NAME", help="Override the saved language")
     json_options = table.add_argument_group("JSON only")
     for field, help_text in _JSON_OPTIONS.items():
         add_flag(json_options, _flag(field), help_text)
@@ -318,7 +374,7 @@ def _add_table(actions: argparse._SubParsersAction) -> None:
 
 def _lua(lua: argparse.ArgumentParser) -> None:
     first, second = set(MODULES[1]), set(MODULES[2])
-    lua.add_argument(
+    _ = lua.add_argument(
         "module",
         metavar="MODULE",
         choices=sorted(first | second),
@@ -339,16 +395,19 @@ def _lua(lua: argparse.ArgumentParser) -> None:
     lua.set_defaults(func=_pages, needs_config=True, kind="module")
 
 
-def _catalog(args: argparse.Namespace) -> int:
+def _catalog(args: ExportArgs) -> int:
     from PyPoE.cli.data_paths import gem_source
     from PyPoE.export.catalog_builder import build_catalog
     from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256
 
+    if args.output_dir is None:
+        msg = "Choose --output-dir DIR for the catalog."
+        raise UsageError(msg)
     Destination(args.output_dir).before_work()
     root, patch = gem_source(args)
-    pinned_index_sha256(root, patch)
+    _ = pinned_index_sha256(root, patch)
     with new_directory(args.output_dir) as folder:
         catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
     console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
@@ -365,7 +424,7 @@ def _catalog(args: argparse.Namespace) -> int:
 def _batch(parser: argparse.ArgumentParser) -> None:
     add_game(parser)
     add_data_arguments(parser)
-    parser.add_argument(
+    _ = parser.add_argument(
         "--wiki-titles",
         type=nonblank_path,
         help="JSON title snapshot for new/existing counts",
@@ -375,7 +434,7 @@ def _batch(parser: argparse.ArgumentParser) -> None:
     parser.set_defaults(func=run_batch, needs_config=True)
 
 
-def run_batch(args: argparse.Namespace) -> int:
+def run_batch(args: ExportArgs) -> int:
     from PyPoE.export.batch import Batch
     from PyPoE.export.jobs import release_jobs
 
@@ -390,40 +449,48 @@ def run_batch(args: argparse.Namespace) -> int:
     )
 
 
-def _tables(args: argparse.Namespace) -> int:
+def _tables(args: ExportArgs) -> int:
     from PyPoE.cli.commands.tables import export_json, export_parquet
 
     if args.all == bool(args.files):
-        raise UsageError("Give one or more table names, or use --all")
+        msg = "Give one or more table names, or use --all"
+        raise UsageError(msg)
     args.files = None if args.all else args.files
     if args.format == "parquet":
         if args.output_dir is None:
-            raise UsageError("Parquet needs a new directory: --output-dir DIR")
+            msg = "Parquet needs a new directory: --output-dir DIR"
+            raise UsageError(msg)
         if any(getattr(args, field) for field in _JSON_OPTIONS):
-            raise UsageError("JSON output options cannot be used with Parquet")
+            msg = "JSON output options cannot be used with Parquet"
+            raise UsageError(msg)
         args.target = args.output_dir
         return export_parquet(args)
     if args.output_dir is not None:
-        raise UsageError("JSON produces one document. Use --output FILE or omit it for stdout.")
+        msg = "JSON produces one document. Use --output FILE or omit it for stdout."
+        raise UsageError(msg)
     args.target = file_or_stdout(args.output)
     return export_json(args)
 
 
-def _selection(args: argparse.Namespace) -> str:
+def _selection(args: ExportArgs) -> str:
     gem = getattr(args, "gem", None)
     if args.name and (args.id or args.rows or args.all or gem):
-        raise UsageError("Use names or a selection flag, not both")
+        msg = "Use names or a selection flag, not both"
+        raise UsageError(msg)
     if args.rows and not 0 <= args.rows[0] < args.rows[1]:
-        raise UsageError("--rows needs 0 <= START < STOP")
+        msg = "--rows needs 0 <= START < STOP"
+        raise UsageError(msg)
     filter_id = getattr(args, "re_id", None)
     by_filter = any(
         getattr(args, key, None)
         for key in ("re_name", "item_class", "item_class_id", *_MOD_FILTERS)
     ) or (filter_id and args.kind not in {"passive", "mastery"})
     if args.all and (by_filter or filter_id):
-        raise UsageError("Filters select matching records directly; remove --all")
+        msg = "Filters select matching records directly; remove --all"
+        raise UsageError(msg)
     if by_filter and (args.name or args.id or args.rows):
-        raise UsageError("These filters cannot be combined with names, --id or --rows")
+        msg = "These filters cannot be combined with names, --id or --rows"
+        raise UsageError(msg)
     if by_filter:
         return "by_filter"
     if gem:
@@ -434,52 +501,59 @@ def _selection(args: argparse.Namespace) -> str:
         return "by_name"
     if args.rows or args.all or filter_id:
         return "by_rowid"
-    raise UsageError("Give a name or choose a selection such as --id, --rows or --all")
+    msg = "Give a name or choose a selection such as --id, --rows or --all"
+    raise UsageError(msg)
 
 
-def _command(args: argparse.Namespace) -> BuilderCommand:
-    from importlib import import_module
-
+def _command(args: ExportArgs) -> BuilderCommand:
     kind, game = args.kind, args.game
     if kind == "unique" or (kind == "map" and args.map_kind == "item"):
         if bool(args.name) == args.all:
-            raise UsageError(f"Give one or more {kind} names, or use --all")
+            msg = f"Give one or more {kind} names, or use --all"
+            raise UsageError(msg)
     if kind == "unique":
         return RESOURCES[kind].command(game, "all")
     if game == 2 and kind == "skill" and args.gem:
-        raise UsageError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
+        msg = "For PoE 2 gems, use 'pypoe gem export NAME' instead"
+        raise UsageError(msg)
     if kind == "module":
         if args.module not in MODULES[game]:
-            raise UsageError(
-                f"Lua module {args.module!r} is only available with --game {3 - game}."
-            )
+            msg = f"Lua module {args.module!r} is only available with --game {3 - game}."
+            raise UsageError(msg)
         return module_command(game, args.module)
     if kind == "map":
         if args.map_kind != "item":
             if args.format:
-                raise UsageError("--format only applies to map items")
+                msg = "--format only applies to map items"
+                raise UsageError(msg)
             if args.name or args.all:
-                raise UsageError("Map names and --all are only accepted when exporting map items")
+                msg = "Map names and --all are only accepted when exporting map items"
+                raise UsageError(msg)
         if args.map_kind == "series" and (
             args.map_series is not None or args.map_series_id is not None
         ):
-            raise UsageError(
+            msg = (
                 "--kind series exports the complete catalogue. "
                 "Use --series or --series-id with map items or --kind atlas."
             )
+            raise UsageError(msg)
         return map_command(args.map_kind)
     action = _selection(args)
     if kind == "mod":
-        limits = import_module(f"PyPoE.game.constants.poe{game}")
-        for field, (enum, _) in _MOD_FILTERS.items():
-            if value := getattr(args, field):
-                allowed = getattr(limits, enum, None) if game == 1 or field != "game_mode" else None
+        limits = poe1_constants if game == 1 else poe2_constants
+        for field, value, allowed in (
+            ("domain", args.domain, limits.MOD_DOMAIN),
+            ("generation_type", args.generation_type, limits.MOD_GENERATION_TYPE),
+            ("game_mode", args.game_mode, poe1_constants.GAME_MODES if game == 1 else None),
+        ):
+            if value:
                 if allowed is None:
-                    raise UsageError(f"{_flag(field)} is not available for PoE {game}")
-                if value not in allowed.__members__:
-                    raise UsageError(
-                        f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(allowed.__members__)}"
-                    )
+                    msg = f"{_flag(field)} is not available for PoE {game}"
+                    raise UsageError(msg)
+                enum_type: type[Enum] = allowed
+                if value not in enum_type.__members__:
+                    msg = f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(enum_type.__members__)}"
+                    raise UsageError(msg)
     return RESOURCES[kind].command(game, action, alternate=getattr(args, "alternate", False))
 
 
@@ -490,7 +564,8 @@ def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
         if target.resolve() == snapshot or (
             target.exists() and snapshot.exists() and target.samefile(snapshot)
         ):
-            raise ValueError("Choose an output file separate from the unique snapshot.")
+            msg = "Choose an output file separate from the unique snapshot."
+            raise ValueError(msg)
 
 
 @contextmanager
@@ -502,7 +577,8 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
     if target is not None:
         images, pages = directory.resolve(), target.resolve()
         if images.is_relative_to(pages) or pages.is_relative_to(images):
-            raise UsageError("Choose a separate --images-dir for artwork.")
+            msg = "Choose a separate --images-dir for artwork."
+            raise UsageError(msg)
     images = Destination(directory, kind="--images-dir")
     # Artwork affects rendering and needs its workspace before semantic checks.
     images.before_work()
@@ -512,32 +588,65 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
         staged = Path(temp, "img")
         if staged.is_dir():
             images.check()
-            staged.rename(directory)
+            _ = staged.rename(directory)
             console(f"Saved artwork in {directory}")
 
 
-def _options(args: argparse.Namespace, image_dir: Path | None) -> BuilderOptions:
+def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
     image_format = getattr(args, "image_format", None)
     if image_format and not image_dir:
-        raise UsageError("--image-format requires --images-dir DIR")
+        msg = "--image-format requires --images-dir DIR"
+        raise UsageError(msg)
     if image_format and not re.fullmatch(r"[A-Za-z0-9]+", image_format):
-        raise UsageError("Use an image format such as png, dds or md5sum")
-    values = {f.name: vars(args)[f.name] for f in fields(BuilderOptions) if f.name in vars(args)}
+        msg = "Use an image format such as png, dds or md5sum"
+        raise UsageError(msg)
+    data_dir = getattr(args, "data_dir", None)
     if args.kind != "unique":
-        root = resolve_data_root(poe2=args.game == 2, data_dir=args.data_dir, patch=args.patch)
-        values["data_dir"] = str(root)
-    if gem := values.pop("gem", None):
-        values["name"] = gem
-    for key in ("id", "name", "item_class", "item_class_id"):
-        values[key] = tuple(values.get(key) or ())
-    values["start"], values["end"] = getattr(args, "rows", None) or (0, None)
-    values["store_images"] = image_dir is not None
+        root = resolve_data_root(poe2=args.game == 2, data_dir=data_dir, patch=args.patch)
+        data_dir = str(root)
+    rows = getattr(args, "rows", None) or (0, None)
+    start = int(rows[0])
+    end = int(rows[1]) if rows[1] is not None else None
+    convert_images = None
     if image_format and image_format != "dds":
-        values["convert_images"] = "md5sum" if image_format == "md5sum" else "." + image_format
-    values["format"] = "module" if values.get("format") == "lua" else "template"
-    if args.kind == "item" and (args.game == 2 or args.exclude_gems):
-        values["item_scope"] = "items"
-    return BuilderOptions(**values)
+        convert_images = "md5sum" if image_format == "md5sum" else "." + image_format
+    format_name = getattr(args, "format", None)
+    item_scope = (
+        "items"
+        if args.kind == "item" and (args.game == 2 or getattr(args, "exclude_gems", False))
+        else None
+    )
+    gem = getattr(args, "gem", None)
+    names = gem or getattr(args, "name", None)
+    raw_hint = getattr(args, "find_hint", None)
+    find_hint = raw_hint if isinstance(raw_hint, str) else "Check the name in your unique snapshot."
+    return BuilderOptions(
+        game=args.game,
+        patch=getattr(args, "patch", None),
+        language=getattr(args, "language", None),
+        data_dir=data_dir,
+        unique_file=getattr(args, "unique_file", None),
+        find_hint=find_hint,
+        debug=args.debug,
+        name=tuple(names or ()),
+        id=tuple(getattr(args, "id", None) or ()),
+        start=start,
+        end=end,
+        re_id=getattr(args, "re_id", None),
+        re_name=getattr(args, "re_name", None),
+        item_class=tuple(getattr(args, "item_class", None) or ()),
+        item_class_id=tuple(getattr(args, "item_class_id", None) or ()),
+        map_series=getattr(args, "map_series", None),
+        map_series_id=getattr(args, "map_series_id", None),
+        domain=getattr(args, "domain", None),
+        generation_type=getattr(args, "generation_type", None),
+        game_mode=getattr(args, "game_mode", None),
+        format="module" if format_name == "lua" else "template",
+        store_images=image_dir is not None,
+        convert_images=convert_images,
+        english_file_link=getattr(args, "english_file_link", True),
+        item_scope=item_scope,
+    )
 
 
 def _split_files(pages: ExporterResult, lua: bool) -> dict[str, tuple[str, str]]:
@@ -552,16 +661,18 @@ def _split_files(pages: ExporterResult, lua: bool) -> dict[str, tuple[str, str]]
             name = f"{path.stem} - review{path.suffix}"
         key = name.casefold()
         if key in files:
-            raise ValueError(f"Multiple pages map to {name!r}. Export them separately.")
+            msg = f"Multiple pages map to {name!r}. Export them separately."
+            raise ValueError(msg)
         files[key] = (name, page.text)
     return files
 
 
-def _pages(args: argparse.Namespace) -> int:
+def _pages(args: ExportArgs) -> int:
     from PyPoE.export.jobs import check_pages, page_text, select_pages
 
-    split = args.output_dir is not None
-    target = args.output_dir if split else file_or_stdout(args.output)
+    output_dir = args.output_dir
+    split = output_dir is not None
+    target = output_dir if split else file_or_stdout(args.output)
     command = _command(args)
     if args.kind == "unique":
         from PyPoE.wiki.poe2.uniques import DATA_FILE
@@ -596,12 +707,13 @@ def _pages(args: argparse.Namespace) -> int:
                 pages.failures.extend(extra.failures)
         held = check_pages(pages, options)
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
-            raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
+            msg = "This export produces multiple Lua modules. Use --output-dir DIR."
+            raise ValueError(msg)
         files = _split_files(pages, lua_records) if split else {}
-    if not split:
+    if output_dir is None:
         write_output(page_text(pages), target, overwrite=False)
     else:
-        with new_directory(args.output_dir) as folder:
+        with new_directory(output_dir) as folder:
             for name, text in files.values():
                 with (folder / name).open("x", encoding="utf-8") as stream:
                     stream.write(text)

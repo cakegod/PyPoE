@@ -260,7 +260,8 @@ class ReleaseArtwork:
                         if target := existing.get(digest):
                             try:
                                 if icon_filename(target) != target or target == name:
-                                    raise ValueError("Check the existing wiki filename")
+                                    msg = "Check the existing wiki filename"
+                                    raise ValueError(msg)
                                 linked = link_icon(change.text, target)
                             except ValueError as exc:
                                 notes.append(f"{name} · Identical to {target}. {exc}")
@@ -314,7 +315,8 @@ class ReleaseArtwork:
             for title, revision in owners.items():
                 page = current.get(title)
                 if not page or page.title != title or page.revision != revision or page.redirect:
-                    raise ValueError(f"{title} changed. Compare artwork again.")
+                    msg = f"{title} changed. Compare artwork again."
+                    raise ValueError(msg)
         links = set()
         existing = []
         if pages:
@@ -322,7 +324,8 @@ class ReleaseArtwork:
             for title in pages:
                 page = found.get(title)
                 if not page or page.missing or page.redirect:
-                    raise ValueError(f"Unknown article {title}. Use a local draft instead.")
+                    msg = f"Unknown article {title}. Use a local draft instead."
+                    raise ValueError(msg)
                 existing.append(page)
         pixels = (
             PreviewPixels(log, bulk=len(existing) > 1)
@@ -416,17 +419,20 @@ class ReleaseArtwork:
             or writer.selection.uploads != files
             or any(writer.prepared.get(c.title) is not c for c in batch)
         ):
-            raise ValueError("This artwork was not approved.")
+            msg = "This artwork was not approved."
+            raise ValueError(msg)
         pending = check_uploads(
             writer.api, self.folder, files.keys() - self.present, self.digest, writer.log.build
         )
         for name, row in pending.items():
             if row["sha256"] != files[name].sha256 or row["sha1"] != files[name].sha1:
-                raise ValueError(f"Changed artwork for {name}. Compare again.")
+                msg = f"Changed artwork for {name}. Compare again."
+                raise ValueError(msg)
         for name in sorted(files.keys() - pending.keys()):
             writer.log.upload(files[name], verified=True)
         if writer.remaining is None or writer.remaining < len(pending):
-            raise ValueError("The reviewed artwork exceeds the confirmed limit.")
+            msg = "The reviewed artwork exceeds the confirmed limit."
+            raise ValueError(msg)
         writer.remaining -= len(pending)
         names = list(pending)
         for start in range(0, len(names), writer.batch_size):
@@ -449,9 +455,8 @@ class ReleaseArtwork:
                         else:
                             failed.append(name)
                     if failed:
-                        raise ValueError(
-                            f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
-                        )
+                        msg = f"Cannot verify {', '.join(failed)} after upload. Inspect the wiki before retrying."
+                        raise ValueError(msg)
         for change in batch:
             if not change.edits_text:
                 writer.log.note(

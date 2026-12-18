@@ -1,13 +1,18 @@
+from __future__ import annotations
+
 import json
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, replace
+from pathlib import Path
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export import batch as batch
 from PyPoE.export import context as export_context
-from PyPoE.export.context import use_data_context
+from PyPoE.export.context import DataContext, use_data_context
 from PyPoE.export.jobs import release_jobs
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
@@ -25,17 +30,28 @@ from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.release.contracts import merge
 from PyPoE.wiki.release.tooltips import TooltipReview
+from tests.conftest import CliResult
 
 
-class ItemRow(dict):
-    rowid = 0
+class ItemRow(dict[str, object]):
+    rowid: int = 0
 
-    def __hash__(self):
+    @override
+    def __hash__(self) -> int:
         return hash(self["Id"])
 
 
-class Table(list):
-    def __init__(self, rows=(), **indexes):
+class Table(list[dict[str, object]]):
+    specification: TableSpec
+    table_data: Table
+    table_rows: int
+    _index: dict[str, dict[object, list[dict[str, object]]]]
+
+    def __init__(
+        self,
+        rows: Iterable[dict[str, object]] = (),
+        **indexes: dict[object, list[dict[str, object]]],
+    ) -> None:
         super().__init__(rows)
         self.specification = TableSpec()
         self.table_data = self
@@ -43,21 +59,23 @@ class Table(list):
         self._index = indexes
 
     @property
-    def index(self):
+    def index(self) -> dict[str, dict[object, list[dict[str, object]]]]:
         return self._index
 
-    def build_index(self, column):
-        groups = {}
+    def build_index(self, column: str) -> None:
+        groups: dict[object, list[dict[str, object]]] = {}
         for row in self:
             groups.setdefault(row[column], []).append(row)
         self._index[column] = groups
 
-    def ensure_index(self, column):
+    def ensure_index(self, column: str) -> None:
         if column not in self._index:
             self.build_index(column)
 
 
-def item_row(name, path, item_class, *, rowid=0, drop_level=14):
+def item_row(
+    name: str, path: str, item_class: str, *, rowid: int = 0, drop_level: int = 14
+) -> ItemRow:
     item = ItemRow(
         Name=name,
         Id="Metadata/Items/Test/" + path,
@@ -75,8 +93,8 @@ def item_row(name, path, item_class, *, rowid=0, drop_level=14):
 
 
 @pytest.fixture
-def item_context(tmp_path, dat_tables):
-    def make(*items, patch=None):
+def item_context(tmp_path: Path, dat_tables) -> Callable[..., DataContext]:
+    def make(*items: ItemRow, patch: str | None = None) -> DataContext:
         context = export_context.DataContext(str(tmp_path), Language("English"), patch)
         context.rr = dat_tables(context.specification)
         context.rr["BaseItemTypes.dat64"] = Table(items)
@@ -93,7 +111,9 @@ def item_context(tmp_path, dat_tables):
 
 
 @pytest.fixture
-def item_data(item_context, request):
+def item_data(
+    item_context: Callable[..., DataContext], request: pytest.FixtureRequest
+) -> DataContext:
     item = item_row("Fixture Sceptre", "Sceptre", "Sceptre")
     context = item_context(item, patch=getattr(request, "param", None))
     effect = ItemRow(Id="FixtureSpellPlayer")
@@ -106,21 +126,26 @@ def item_data(item_context, request):
     return context
 
 
-def test_language_defaults_to_english_when_unset(monkeypatch):
+def test_language_defaults_to_english_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delitem(config.option, "language", raising=False)
     assert get_language() == "English"
 
 
-def test_wiki_builders_share_translations_in_the_selected_language(tmp_path):
+def test_wiki_builders_share_translations_in_the_selected_language(tmp_path: Path) -> None:
     context = export_context.DataContext(str(tmp_path), Language("French"))
     cache = context.translation_cache()
-    assert cache.language == "French" and cache.share_includes
+    assert cache.language == "French"
+    assert cache.share_includes
     assert context.translation_cache(language="French") is cache
     custom = context.translation_cache(merge_with_custom_file=True)
-    assert custom.language == "French" and custom.share_includes and custom is not cache
+    assert custom.language == "French"
+    assert custom.share_includes
+    assert custom is not cache
 
 
-def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsys):
+def test_ascendancy_export_only_needs_its_own_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     context = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.1")
     context.quantifiers = {}
     context.rr = {
@@ -141,8 +166,12 @@ def test_ascendancy_export_only_needs_its_own_table(tmp_path, monkeypatch, capsy
     indirect=["item_data"],
 )
 def test_single_and_batch_item_builders_render_same_page(
-    tmp_path, monkeypatch, item_data, required_intelligence, exporter_cli
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    item_data: DataContext,
+    required_intelligence,
+    exporter_cli: Callable[..., CliResult],
+) -> None:
     item_data.rr.add(
         "AttributeRequirements.dat64",
         {"BaseItemType": 0, "ReqStr": 0, "ReqInt": 18, "ReqDex": 0},
@@ -174,7 +203,9 @@ def test_single_and_batch_item_builders_render_same_page(
 
 
 @pytest.mark.parametrize(("english", "icon"), [(True, "StarStaff"), (False, "SceptreÉtoilé")])
-def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, english, icon):
+def test_localized_item_icon_matches_exported_filename(
+    item_data: DataContext, tmp_path: Path, english, icon
+) -> None:
     source, args = next(release_jobs()).open(item_data, english_file_link=english)
     source.lang = Language("French")
     item = item_data.rr[source.table_name][0]
@@ -195,7 +226,9 @@ def test_localized_item_icon_matches_exported_filename(item_data, tmp_path, engl
     ("override", "expected"),
     [({}, "Staff"), ({"name": "Wand"}, "Wand"), ({"icon": "Star"}, "Star")],
 )
-def test_english_art_never_renames_localized_items(item_data, override, expected):
+def test_english_art_never_renames_localized_items(
+    item_data: DataContext, override, expected
+) -> None:
     source, args = next(release_jobs()).open(item_data)
     source.lang = Language("French")
     item = item_data.rr[source.table_name][0]
@@ -203,17 +236,19 @@ def test_english_art_never_renames_localized_items(item_data, override, expected
     source.english_reader = {source.table_name: Table([ItemRow(item, Name="Staff")])}
     source._rules = {item["Id"]: ItemRule(**override)}
     [page] = source.export(args, [item])
-    assert page.fields and page.fields["name"] == page.title == "Bâton"
+    assert page.fields
+    assert page.fields["name"] == page.title == "Bâton"
     assert page.fields["inventory_icon"] == expected
 
 
-def test_standalone_uniques_needs_no_game_data(exporter_cli):
+def test_standalone_uniques_needs_no_game_data(exporter_cli: Callable[..., CliResult]) -> None:
     result = exporter_cli("unique", "export", "Widowhail")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "|name" in result.stdout and "Widowhail" in result.stdout
+    assert "|name" in result.stdout
+    assert "Widowhail" in result.stdout
 
 
-def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path):
+def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path: Path) -> None:
     first = export_context.DataContext(
         str(tmp_path / "first"), Language("French"), "3.30.0.9.2", game=1
     )
@@ -236,7 +271,7 @@ def test_exports_keep_data_dependent_quantifiers_in_their_own_context(tmp_path):
     assert handler.handlers[name] is global_quantifier
 
 
-def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
+def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path: Path) -> None:
     import json
 
     root = tmp_path / "1.0.0.1"
@@ -253,7 +288,9 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path):
     assert "Unknown7" not in fields()
 
 
-def test_uncut_gem_inventory_round_trips_without_progression(item_data, tmp_path):
+def test_uncut_gem_inventory_round_trips_without_progression(
+    item_data: DataContext, tmp_path: Path
+) -> None:
     from PyPoE.export.inventory import build_inventory
     from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
     from PyPoE.wiki.poe2.gems.projection import project_gems
@@ -297,7 +334,12 @@ def test_uncut_gem_inventory_round_trips_without_progression(item_data, tmp_path
         assert {key for _, key, _ in inventory.failures} == targets - expected
 
 
-def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, monkeypatch, capsys):
+def test_find_and_export_a_quoted_item_without_exact_case(
+    item_data: DataContext,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: item_data)
     options = ["--data-dir", str(tmp_path), "--quiet"]
     assert main_cli(["item", "find", "FIXTURE scep", *options]) == 0
@@ -318,8 +360,11 @@ def test_find_and_export_a_quoted_item_without_exact_case(item_data, tmp_path, m
 
 
 def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
-    item_data, tmp_path, monkeypatch, capsys
-):
+    item_data: DataContext,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     monkeypatch.setattr(export_context, "DataContext", lambda *_, **kw: item_data)
     items = item_data.rr["BaseItemTypes.dat64"]
     items[0].update(Name="Two-Stone Ring", ItemClass={"Id": "Ring"}, DropLevel=35)
@@ -340,7 +385,8 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     assert main_cli(["item", "export", names[1], *options]) == 0
     draft = capsys.readouterr().out
     assert "|name = Two-Stone Ring\n" in draft
-    assert "FourRing13b" in draft and "FourRing13a" not in draft
+    assert "FourRing13b" in draft
+    assert "FourRing13a" not in draft
     # Each choice can be saved locally, without making it an automatic wiki title.
     source, args = next(release_jobs()).open(item_data, item_scope="items")
     records = source.by_rowid(args)
@@ -354,8 +400,11 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
 
 
 def test_bulk_and_release_use_the_same_local_ring_variants(
-    tmp_path, monkeypatch, item_context, exporter_cli
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    item_context: Callable[..., DataContext],
+    exporter_cli: Callable[..., CliResult],
+) -> None:
     items = [item_row("Two-Stone Ring", code, "Ring", rowid=i) for i, code in enumerate("abc")]
     for item in items:
         item["Id"] = "Metadata/Items/Rings/FourRing13" + item["Id"][-1]
@@ -382,7 +431,8 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
         assert len(list(job.directory.iterdir())) == 3
         assert exporter_cli(*job.argv).returncode
     draft = (tmp_path / "wikitext" / "item_Two-Stone Ring (Fire and Cold).txt").read_text()
-    assert items[0]["Id"] in draft and "Fire and Cold" not in draft
+    assert items[0]["Id"] in draft
+    assert "Fire and Cold" not in draft
     for file in (tmp_path / "wikitext").glob("*.txt"):
         with pytest.raises(ValueError, match=r"Ambiguous.*Two-Stone Ring"):
             list(article_art(source, file.read_text()))
@@ -403,12 +453,16 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
     assert not result.returncode, result.stderr
     assert json.loads(job.report.read_bytes())["counts"]["items"] == {"review": 2, "update": 1}
     change = json.loads((job.directory / "plan.jsonl").read_bytes())
-    assert change["title"] == "Old Ring" and change["after"] == expected
+    assert change["title"] == "Old Ring"
+    assert change["after"] == expected
 
 
 def test_retired_pinnacle_keys_do_not_hide_current_fragments(
-    tmp_path, monkeypatch, exporter_cli, item_context
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    item_context: Callable[..., DataContext],
+) -> None:
     name = "Primary Calamity Fragment"
     retired = item_row(name, "PinnacleKeyUber1", "PinnacleKey_OLD")
     current = item_row(name, "BurningMonolithKeyUber1", "PinnacleKeyStackable", rowid=1)
@@ -428,12 +482,16 @@ def test_retired_pinnacle_keys_do_not_hide_current_fragments(
     assert exporter_cli("item", "export", "--id", current["Id"], *options).stdout == named.stdout
     bulk = exporter_cli("item", "export", "--all", *options)
     assert bulk.returncode == 0, bulk.stderr
-    assert bulk.stdout.startswith(named.stdout) and retired["Id"] not in bulk.stdout
-    assert crisis["Id"] in bulk.stdout and quest["Id"] in bulk.stdout
+    assert bulk.stdout.startswith(named.stdout)
+    assert retired["Id"] not in bulk.stdout
+    assert crisis["Id"] in bulk.stdout
+    assert quest["Id"] in bulk.stdout
 
 
 @pytest.mark.parametrize("case", ["paired", "no flag", "different art", "two quests"])
-def test_quest_variant_requires_a_distinct_flag_and_shared_visual(item_context, case):
+def test_quest_variant_requires_a_distinct_flag_and_shared_visual(
+    item_context: Callable[..., DataContext], case
+) -> None:
     fragment = item_row("Fragment", "Fragment", "PinnacleKeyStackable")
     quest = item_row("Fragment", "Quest", "QuestItem", rowid=1)
     fragment["ItemVisualIdentity"] = {"Id": "FragmentIcon"}
@@ -452,12 +510,15 @@ def test_quest_variant_requires_a_distinct_flag_and_shared_visual(item_context, 
     )
     normal, variant, *_ = _item_projections(context)
     if case == "paired":
-        assert normal.title == "Fragment" and not normal.match_only
-        assert variant.title == "Fragment (quest item)" and not variant.match_only
+        assert normal.title == "Fragment"
+        assert not normal.match_only
+        assert variant.title == "Fragment (quest item)"
+        assert not variant.match_only
         assert article_fields(variant.text)["name"] == "Fragment"
         assert article_fields(variant.text)["metadata_id"] == quest["Id"]
     else:
-        assert normal.match_only and variant.match_only
+        assert normal.match_only
+        assert variant.match_only
 
 
 @pytest.mark.parametrize(
@@ -471,8 +532,13 @@ def test_quest_variant_requires_a_distinct_flag_and_shared_visual(item_context, 
     ],
 )
 def test_shield_classes_keep_their_own_id_and_all_components(
-    tmp_path, monkeypatch, exporter_cli, item_context, class_id, patch
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    item_context: Callable[..., DataContext],
+    class_id,
+    patch: str,
+) -> None:
     shield = item_row("Fixture Shield", "Shield", class_id, drop_level=17)
     context = item_context(shield, patch=patch)
     skill = {"GemEffects": [{"GrantedEffect": {"Id": "ShieldBlockPlayer"}}]}
@@ -509,8 +575,11 @@ def test_shield_classes_keep_their_own_id_and_all_components(
 
 
 def test_flask_export_joins_recovery_and_charges_to_the_same_base(
-    tmp_path, monkeypatch, exporter_cli, item_context
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    item_context: Callable[..., DataContext],
+) -> None:
     life = item_row("Fixture Life Flask", "LifeFlask", "LifeFlask", drop_level=16)
     mana = item_row("Fixture Mana Flask", "ManaFlask", "ManaFlask", rowid=1, drop_level=23)
     item_data = item_context(life, mana)
@@ -557,8 +626,12 @@ def test_flask_export_joins_recovery_and_charges_to_the_same_base(
 
 @pytest.mark.parametrize("intro", ["", "Reforge an item."], ids=["no-intro", "with-intro"])
 def test_essence_description_joins_only_present_parts_in_client_order(
-    tmp_path, monkeypatch, exporter_cli, item_context, intro
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    item_context: Callable[..., DataContext],
+    intro,
+) -> None:
     base = item_row("Fixture Essence", "Essence", "StackableCurrency")
     context = item_context(base, patch="1.0.0.2.8")
     for table in ("Words", "TieredCurrency", "BlightCraftingItems", "AbyssBenchTicketTypes"):
@@ -585,7 +658,7 @@ def test_essence_description_joins_only_present_parts_in_client_order(
     assert (fields["stack_size"], fields["stack_size_currency_tab"]) == ("10", "5000")
 
 
-def _stackable_currency(item_context, action):
+def _stackable_currency(item_context: Callable[..., DataContext], action):
     base = item_row("Fixture Emotion", "Emotion", "StackableCurrency")
     context = item_context(base, patch="1.0.0.2.8")
     for name in (
@@ -611,7 +684,9 @@ def _stackable_currency(item_context, action):
 
 
 @pytest.mark.parametrize("count", [0, 1, 2])
-def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
+def test_liquid_emotion_requires_one_populated_outcome_row(
+    item_context: Callable[..., DataContext], count
+) -> None:
     context, base = _stackable_currency(item_context, "use_liquid_emotion")
     context.rr.add("LiquidEmotionOutcomes.dat64", *[{"BaseItemType": base}] * count)
     [source] = _item_projections(context)
@@ -621,7 +696,9 @@ def test_liquid_emotion_requires_one_populated_outcome_row(item_context, count):
         merge(source, Snapshot(source.title, 0, 0, "", "now"))
 
 
-def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(item_context, monkeypatch):
+def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(
+    item_context: Callable[..., DataContext], monkeypatch: pytest.MonkeyPatch
+) -> None:
     context, base = _stackable_currency(item_context, "use_liquid_emotion_then_fracture")
     labels = {
         "LiquidEmotionStr": "Ruby",
@@ -653,8 +730,11 @@ def test_liquid_emotion_keeps_fractured_alternatives_and_missing_diamond(item_co
 
 
 def test_charm_keeps_each_translated_buff_in_client_order(
-    tmp_path, monkeypatch, exporter_cli, item_context
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    item_context: Callable[..., DataContext],
+) -> None:
     charm = item_row("Fixture Charm", "Charm", "UtilityFlask")
     context = item_context(charm, patch="1.0.0.2.8")
     resistance, speed, hidden = context.rr.add(
@@ -702,8 +782,11 @@ def test_charm_keeps_each_translated_buff_in_client_order(
 
 
 def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon(
-    tmp_path, monkeypatch, exporter_cli, item_context
-):
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exporter_cli: Callable[..., CliResult],
+    item_context: Callable[..., DataContext],
+) -> None:
     valid = item_row("Valid Crossbow", "ValidCrossbow", "Crossbow")
     duplicate = item_row("Ambiguous Crossbow", "AmbiguousCrossbow", "Crossbow", rowid=1)
     item_data = item_context(valid, duplicate)
@@ -755,7 +838,9 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
         result = exporter_cli(
             "item", "export", *selection, "--quiet", "--output-dir", target, *options
         )
-        assert result.returncode == 1 and not result.stdout and not target.exists()
+        assert result.returncode == 1
+        assert not result.stdout
+        assert not target.exists()
         assert selection[-1] in result.stderr
 
     dest = tmp_path / "existing.wiki"
@@ -765,7 +850,9 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
 
 
 @pytest.mark.parametrize("explicit", [True, False])
-def test_belt_charm_slots_default_before_the_base_implicit(item_context, explicit):
+def test_belt_charm_slots_default_before_the_base_implicit(
+    item_context: Callable[..., DataContext], explicit
+) -> None:
     belt = item_row("Fixture Belt", "Belt", "Belt")
     belt["Implicit_Mods"] = [{"Id": "LocalBeltImplicitResistance"}]
     if explicit:
@@ -782,7 +869,7 @@ def test_belt_charm_slots_default_before_the_base_implicit(item_context, explici
         assert fields["implicit2"] == "LocalBeltImplicitResistance"
 
 
-def test_client_drop_level_sets_required_level(item_context):
+def test_client_drop_level_sets_required_level(item_context: Callable[..., DataContext]) -> None:
     item = item_row("Stellar Amulet", "Amulet", "Amulet", drop_level=25)
     item["Id"] = "Metadata/Items/Amulets/FourAmulet8"
     [page] = _item_projections(item_context(item))
@@ -793,7 +880,7 @@ def test_client_drop_level_sets_required_level(item_context):
 
 
 @pytest.mark.parametrize("cls", ["AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable"])
-def test_atlas_items_use_currency_rows(item_context, cls):
+def test_atlas_items_use_currency_rows(item_context: Callable[..., DataContext], cls) -> None:
     context = item_context(item_row("Fragment", "Fragment", cls))
     context.rr.add(
         "CurrencyItems.dat64", {"BaseItemType": 0, "StackSize": 5, "CurrencyTab_StackSize": 5000}
@@ -801,11 +888,14 @@ def test_atlas_items_use_currency_rows(item_context, cls):
     [page] = _item_projections(context)
     fields = article_fields(page.text)
     assert not page.hold
-    assert fields["stack_size"] == "5" and fields["stack_size_currency_tab"] == "5000"
+    assert fields["stack_size"] == "5"
+    assert fields["stack_size_currency_tab"] == "5000"
 
 
 @pytest.mark.parametrize("broken", ["missing", "malformed", "nested"])
-def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, broken):
+def test_only_the_item_specific_definition_is_optional(
+    item_context: Callable[..., DataContext], tmp_path: Path, broken
+) -> None:
     item = item_row("Relic", "Relic", "Relic")
     context = item_context(item)
     source, args = next(release_jobs()).open(context, item_scope="items")
@@ -820,7 +910,8 @@ def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, b
     else:
         child.write_text('version 1\nextends "Missing"\n', encoding="utf-16")
     [page] = source.export(args, [item])
-    assert "Incomplete item definition" in page.hold and ".it" in page.hold
+    assert "Incomplete item definition" in page.hold
+    assert ".it" in page.hold
     if broken == "missing":
         assert "|tags = child" in page.text
         child.unlink()
@@ -830,7 +921,8 @@ def test_only_the_item_specific_definition_is_optional(item_context, tmp_path, b
     else:
         base.write_bytes(data)
     [retried] = source.export(args, [item])
-    assert not retried.hold and "|tags = test" in retried.text
+    assert not retried.hold
+    assert "|tags = test" in retried.text
 
 
 def _item_projections(context):
@@ -838,7 +930,9 @@ def _item_projections(context):
     return source.by_rowid(args)
 
 
-def test_source_zeros_authorize_only_the_matched_items_omitted_values(item_context):
+def test_source_zeros_authorize_only_the_matched_items_omitted_values(
+    item_context: Callable[..., DataContext],
+) -> None:
     items = [item_row(name, name, "Shield", rowid=i) for i, name in enumerate(("First", "Second"))]
     context = item_context(*items)
     context.rr.add(
@@ -869,7 +963,8 @@ def test_source_zeros_authorize_only_the_matched_items_omitted_values(item_conte
         "movement_speed",
     }
     assert second.cleared == {"required_strength", "movement_speed"}
-    assert "|block = 0" in first.text and "|block = 0" in second.text
+    assert "|block = 0" in first.text
+    assert "|block = 0" in second.text
 
     def stale(source, fields):
         return Snapshot(
@@ -878,15 +973,17 @@ def test_source_zeros_authorize_only_the_matched_items_omitted_values(item_conte
 
     before = stale(first, "|armour_min = 11\n|armour_max = 11\n|required_dexterity = 12\n")
     result = merge(first, before)
-    assert (
-        "armour_" not in result and "required_dexterity" not in result and "Editor text" in result
-    )
+    assert "armour_" not in result
+    assert "required_dexterity" not in result
+    assert "Editor text" in result
     with pytest.raises(ValueError, match="required_dexterity"):
         merge(second, stale(second, "|required_dexterity = 12\n"))
 
 
 @pytest.mark.parametrize("level", [None, 0, 47, "missing"])
-def test_waystone_needs_its_own_map_level_for_release(item_context, level):
+def test_waystone_needs_its_own_map_level_for_release(
+    item_context: Callable[..., DataContext], level: int
+) -> None:
     context = item_context(item_row("Waystone", "Waystone", "Map"))
     context.rr.add("Maps.dat64", {"BaseItemType": 0, "Tier": 1})
     context.rr.add("MapTiers.dat64", {"Tier": 2 if level == "missing" else 1, "Level": level})
@@ -896,11 +993,12 @@ def test_waystone_needs_its_own_map_level_for_release(item_context, level):
         with pytest.raises(ValueError, match="map area level"):
             merge(source, Snapshot(source.title, 0, 0, "", "now"))
     else:
-        assert not source.hold and article_fields(source.text)["map_area_level"] == str(level)
+        assert not source.hold
+        assert article_fields(source.text)["map_area_level"] == str(level)
 
 
 @pytest.mark.parametrize("spirit", [None, 0, 15, "missing"])
-def test_missing_spirit_does_not_make_an_approvable_draft(item_data, spirit):
+def test_missing_spirit_does_not_make_an_approvable_draft(item_data: DataContext, spirit) -> None:
     if spirit == "missing":
         del item_data.rr["ItemSpirit.dat64"]
     else:
@@ -909,11 +1007,14 @@ def test_missing_spirit_does_not_make_an_approvable_draft(item_data, spirit):
     if spirit in (None, "missing"):
         assert "spirit" in source.hold.lower()
     else:
-        assert not source.hold and article_fields(source.text)["spirit"] == str(spirit)
+        assert not source.hold
+        assert article_fields(source.text)["spirit"] == str(spirit)
 
 
 @pytest.mark.parametrize(("tier", "abyss"), [(0, 0), (12, 12), (0, 15), (10, 0), (11, 12)])
-def test_crafting_level_sources_must_agree_including_zero(item_context, tier, abyss):
+def test_crafting_level_sources_must_agree_including_zero(
+    item_context: Callable[..., DataContext], tier, abyss
+) -> None:
     context = item_context(item_row("Currency", "Coin", "StackableCurrency"), patch="1.0.0.2.8")
     for name in ("BlightCraftingItems", "Essences"):
         context.rr.add(name + ".dat64")
@@ -935,7 +1036,9 @@ def test_crafting_level_sources_must_agree_including_zero(item_context, tier, ab
 
 
 @pytest.mark.parametrize(("limit", "minimum"), [(64, 0), (0, 35), (0, 50), (35, 0), (0, 65)])
-def test_forgemark_levels_follow_the_linked_base_not_the_name(item_context, limit, minimum):
+def test_forgemark_levels_follow_the_linked_base_not_the_name(
+    item_context: Callable[..., DataContext], limit: int, minimum
+) -> None:
     context, _ = _stackable_currency(item_context, "conquerors_reforge_weapon")
     context.rr.add(
         "ConquerorsCurrencyTypes.dat64",
@@ -950,7 +1053,9 @@ def test_forgemark_levels_follow_the_linked_base_not_the_name(item_context, limi
         assert (key in source.cleared) == (value == 0)
 
 
-def test_missing_forgemark_row_cannot_clear_a_level(item_context):
+def test_missing_forgemark_row_cannot_clear_a_level(
+    item_context: Callable[..., DataContext],
+) -> None:
     context, _ = _stackable_currency(item_context, "conquerors_reforge_weapon")
     context.rr.add("ConquerorsCurrencyTypes.dat64")
     [source] = _item_projections(context)
@@ -968,8 +1073,8 @@ def test_missing_forgemark_row_cannot_clear_a_level(item_context):
     ],
 )
 def test_recognize_only_the_client_stack_hint_on_stackable_items(
-    item_context, stack, suffix, review
-):
+    item_context: Callable[..., DataContext], stack, suffix: str, review
+) -> None:
     context, _ = _stackable_currency(item_context, "use")
     context.rr.add(
         "ClientStrings.dat64", {"Id": "ItemDisplayStackDescription", "Text": "Split the stack."}
@@ -992,7 +1097,16 @@ def test_recognize_only_the_client_stack_hint_on_stackable_items(
     assert ("help_text" in tooltips.differences) == review
 
 
-def _augment(item_context, tmp_path, stats, values, csd, *, category=None, **extra):
+def _augment(
+    item_context: Callable[..., DataContext],
+    tmp_path: Path,
+    stats,
+    values,
+    csd,
+    *,
+    category: str = None,
+    **extra,
+):
     base = item_row("Augment", "Augment", "SoulCore")
     context = item_context(base, patch="1.0.0.4.3")
     context.rr.add(
@@ -1037,8 +1151,13 @@ def _augment(item_context, tmp_path, stats, values, csd, *, category=None, **ext
     ],
 )
 def test_augment_describes_one_complete_effect(
-    item_context, tmp_path, keys, values, expected, monkeypatch
-):
+    item_context: Callable[..., DataContext],
+    tmp_path: Path,
+    keys,
+    values,
+    expected,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     context = _augment(
         item_context,
         tmp_path,
@@ -1073,8 +1192,8 @@ def test_augment_describes_one_complete_effect(
     ],
 )
 def test_augment_incomplete_or_independent_stats_still_require_review(
-    item_context, tmp_path, keys, values, reason
-):
+    item_context: Callable[..., DataContext], tmp_path: Path, keys, values, reason: str
+) -> None:
     context = _augment(
         item_context,
         tmp_path,
@@ -1093,8 +1212,8 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
 
 @pytest.mark.parametrize("directions", [True, False])
 def test_ancient_augment_directions_or_inherited_help_without_currency(
-    item_context, tmp_path, directions
-):
+    item_context: Callable[..., DataContext], tmp_path: Path, directions
+) -> None:
     context = _augment(
         item_context,
         tmp_path,
@@ -1130,7 +1249,9 @@ def test_ancient_augment_directions_or_inherited_help_without_currency(
     assert review.differences.keys() == {"help_text"}
 
 
-def test_unreviewed_soulcore_without_currency_row_is_held(item_context, tmp_path):
+def test_unreviewed_soulcore_without_currency_row_is_held(
+    item_context: Callable[..., DataContext], tmp_path: Path
+) -> None:
     context = _augment(
         item_context,
         tmp_path,
@@ -1145,7 +1266,7 @@ def test_unreviewed_soulcore_without_currency_row_is_held(item_context, tmp_path
 
 
 @pytest.mark.parametrize("item_data", ["1.0.0.4.3"], indirect=True)
-def test_missing_attribute_requirements_warns_except_reviewed_base(item_data):
+def test_missing_attribute_requirements_warns_except_reviewed_base(item_data: DataContext) -> None:
     item_data.rr["AttributeRequirements.dat64"] = Table()
     item = item_data.rr["BaseItemTypes.dat64"][0]
     [source] = _item_projections(item_data)
@@ -1155,14 +1276,18 @@ def test_missing_attribute_requirements_warns_except_reviewed_base(item_data):
     assert "No matching AttributeRequirements.dat64 record" not in source.hold
 
 
-def test_missing_quest_table_does_not_break_item_pickers(item_context):
+def test_missing_quest_table_does_not_break_item_pickers(
+    item_context: Callable[..., DataContext],
+) -> None:
     from PyPoE.wiki.poe2.items import exportable_items
 
     context = item_context(item_row("Lost Key", "LostKey", "QuestItem"))
     assert list(exportable_items(context.rr, context.rr["BaseItemTypes.dat64"])) == []
 
 
-def test_missing_client_stack_string_does_not_break_stackable_item(item_context):
+def test_missing_client_stack_string_does_not_break_stackable_item(
+    item_context: Callable[..., DataContext],
+) -> None:
     context, _ = _stackable_currency(item_context, "use")
     context.rr.add(
         "CurrencyItems.dat64",
@@ -1189,8 +1314,8 @@ def test_missing_client_stack_string_does_not_break_stackable_item(item_context)
     ],
 )
 def test_stacked_soulcore_single_target_help_keeps_stack_hint(
-    item_context, tmp_path, class_id, expected
-):
+    item_context: Callable[..., DataContext], tmp_path: Path, class_id, expected
+) -> None:
     context = _augment(
         item_context,
         tmp_path,
@@ -1222,7 +1347,9 @@ def test_stacked_soulcore_single_target_help_keeps_stack_hint(
     assert review.differences == {}
 
 
-def test_soulcore_single_target_help_ignores_empty_class_id(item_context, tmp_path):
+def test_soulcore_single_target_help_ignores_empty_class_id(
+    item_context: Callable[..., DataContext], tmp_path: Path
+) -> None:
     context = _augment(
         item_context,
         tmp_path,
@@ -1236,7 +1363,9 @@ def test_soulcore_single_target_help_ignores_empty_class_id(item_context, tmp_pa
 
 
 @pytest.mark.parametrize("language", ["English", "French"])
-def test_stackable_currency_quest_variant_is_disambiguated(item_context, tmp_path, language):
+def test_stackable_currency_quest_variant_is_disambiguated(
+    item_context: Callable[..., DataContext], tmp_path: Path, language: str
+) -> None:
     normal = item_row("Fragment", "Fragment", "StackableCurrency")
     quest = item_row("Fragment", "Quest", "StackableCurrency", rowid=1)
     normal["ItemVisualIdentity"] = {"Id": "FragmentIcon"}
@@ -1275,7 +1404,9 @@ def test_stackable_currency_quest_variant_is_disambiguated(item_context, tmp_pat
 
 
 @pytest.mark.parametrize("mod_key", ["Mod", "DisplayMod"])
-def test_essence_condition_injection_ignores_zero_stat_slots(item_context, monkeypatch, mod_key):
+def test_essence_condition_injection_ignores_zero_stat_slots(
+    item_context: Callable[..., DataContext], monkeypatch: pytest.MonkeyPatch, mod_key
+) -> None:
     base = item_row("Fixture Essence", "Essence", "StackableCurrency")
     context = item_context(base, patch="1.0.0.2.8")
     for table in (
@@ -1332,7 +1463,9 @@ def test_essence_condition_injection_ignores_zero_stat_slots(item_context, monke
     assert article_fields(page.text)["description"] == "Intro<br>Crossbows: Effect"
 
 
-def test_omen_currency_join_is_optional_only_for_reviewed_item(item_context):
+def test_omen_currency_join_is_optional_only_for_reviewed_item(
+    item_context: Callable[..., DataContext],
+) -> None:
     for metadata, expected_hold in (
         ("Metadata/Items/Test/Omen", True),
         ("Metadata/Items/Currency/OmenRecombination", False),
@@ -1345,7 +1478,9 @@ def test_omen_currency_join_is_optional_only_for_reviewed_item(item_context):
         assert ("No matching CurrencyItems.dat64 record" in source.hold) is expected_hold
 
 
-def test_augment_may_name_only_its_single_target_in_directions(item_context, tmp_path):
+def test_augment_may_name_only_its_single_target_in_directions(
+    item_context: Callable[..., DataContext], tmp_path: Path
+) -> None:
     context = _augment(
         item_context,
         tmp_path,

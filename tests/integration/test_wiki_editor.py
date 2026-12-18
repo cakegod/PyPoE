@@ -1,8 +1,11 @@
 """Use the terminal's real offline subprocess and inspect durable results on disk."""
 
+from __future__ import annotations
+
 import json
 from collections import Counter
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -10,11 +13,24 @@ from PyPoE.game.source.manifest import download_needed
 from PyPoE.tui.runner import LIMIT
 from PyPoE.tui.session import Session, Source
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from textual.pilot import Pilot
+
+    from PyPoE.tui.shell import Shell
+
 pytestmark = pytest.mark.slow
+_EXPECTED_CATALOG_CHANGES = 2131
 
 
 @pytest.fixture
-def editor(poe_path, game_build, tmp_path, monkeypatch):
+def editor(
+    poe_path: str,
+    game_build: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Callable[[], Shell]:
     pytest.importorskip("textual")
     from PyPoE.tui.shell import Shell
 
@@ -23,7 +39,7 @@ def editor(poe_path, game_build, tmp_path, monkeypatch):
         pytest.skip("Requires a complete scoped cache.")
     monkeypatch.chdir(tmp_path)
 
-    def open_editor():
+    def open_editor() -> Shell:
         if game_build not in {"1.0.0.2.8", "1.0.0.4.3", "1.0.0.5.2"}:
             pytest.skip("Requires a pinned PoE 2 build.")
         session = Session(tmp_path / "profile.ini", offline=True)
@@ -33,7 +49,7 @@ def editor(poe_path, game_build, tmp_path, monkeypatch):
     return open_editor
 
 
-async def finish(app, pilot):
+async def finish(app: Shell, pilot: Pilot) -> None:
     await pilot.pause()
     if app.write_task:
         await app.write_task
@@ -41,7 +57,9 @@ async def finish(app, pilot):
 
 
 @pytest.mark.parametrize("topic", ["module", "data"])
-async def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, topic):
+async def test_pinned_editor_retains_drafts_diffs_and_reports(
+    editor: Callable[[], Shell], tmp_path: Path, topic: str
+) -> None:
     from textual.widgets import Input
 
     from PyPoE.tui.choices import LocalPath
@@ -63,7 +81,8 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, 
         search = "export game tables" if tables else "export packs"
         await pilot.press(*"wiki", "enter", *search, "enter")
         form = app.screen
-        assert isinstance(form, WikiTask) and form.export
+        assert isinstance(form, WikiTask)
+        assert form.export
         await pilot.press("home", "enter")
         assert isinstance(app.screen, LocalPath)
         app.screen.query_one(Input).value = str(drafts)
@@ -82,16 +101,19 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, 
         app.session.wiki_copy = saved
         app.session.reports = tmp_path / "reviews"
         await pilot.press(*search, "enter")
-        assert isinstance(app.screen, WikiTask) and not app.screen.export
+        assert isinstance(app.screen, WikiTask)
+        assert not app.screen.export
         await pilot.press("end", "enter")
         await finish(app, pilot)
         screen = app.screen
-        assert isinstance(screen, ReviewScreen) and screen.review.completed
+        assert isinstance(screen, ReviewScreen)
+        assert screen.review.completed
         assert screen.exit_code == 0
         directory = screen.review.directory
         assert screen.review.problems[0].status == "review"
         if tables:
-            assert len(screen.review.changes) == 2131 and not screen.selectable
+            assert len(screen.review.changes) == _EXPECTED_CATALOG_CHANGES
+            assert not screen.selectable
             assert screen.review.changes[-1].title == "Module:PyPoE/catalog"
             assert Counter((row.topic, row.status) for row in screen.entries) == {
                 ("data", "Create"): 2131,
@@ -122,7 +144,8 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(editor, tmp_path, 
             assert pack.stat().st_size > LIMIT
             assert "ExpeditionSubArea_Kalguur_Act3" in pack.read_text(encoding="utf-8")
             await pilot.press(*"packs_data", "enter")
-            assert isinstance(app.screen, Readout) and app.screen.data == pack
+            assert isinstance(app.screen, Readout)
+            assert app.screen.data == pack
             await pilot.press("right")
             assert app.screen.index == 1
             await pilot.press("escape", "escape")

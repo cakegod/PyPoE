@@ -25,19 +25,23 @@ def _destination(value: str) -> Path:
         or portable.rsplit("/", 1)[-1] in {"", ".", ".."}
         or Path(value) == Path("-")
     ):
-        raise ValueError("Choose a local file name, not a directory, URL or stdout.")
+        msg = "Choose a local file name, not a directory, URL or stdout."
+        raise ValueError(msg)
     path = Path(value).expanduser()
     # Never follow an occupied leaf. The CLI repeats its own check at creation.
     if path.exists() or path.is_symlink():
-        raise ValueError("That name already exists. Choose a new file.")
+        msg = "That name already exists. Choose a new file."
+        raise ValueError(msg)
     for parent in path.parents:
         if parent.exists() or parent.is_symlink():
             if not parent.is_dir():
-                raise ValueError("A parent is not a folder. Choose a different path.")
+                msg = "A parent is not a folder. Choose a different path."
+                raise ValueError(msg)
             break
     target = path.parent.resolve() / path.name
     if not str(target).isprintable():
-        raise ValueError("Choose a folder without control characters.")
+        msg = "Choose a folder without control characters."
+        raise ValueError(msg)
     return target
 
 
@@ -152,7 +156,8 @@ class SaveNew(ModalScreen[None]):
             self._target = _destination(event.value)
             suffix = self.spec.required_suffix
             if suffix and self._target.suffix.lower() != suffix:
-                raise ValueError(f"Choose a new {suffix} file.")
+                msg = f"Choose a new {suffix} file."
+                raise ValueError(msg)
         except (ValueError, OSError, RuntimeError) as exc:
             self._edit(str(exc))
             return
@@ -184,7 +189,8 @@ class SaveNew(ModalScreen[None]):
             return
         try:
             if _destination(self.destination.value) != self._target:
-                raise ValueError("The destination changed. Review it again.")
+                msg = "The destination changed. Review it again."
+                raise ValueError(msg)
             self._start(self._target)
         except (ValueError, OSError, RuntimeError) as exc:
             self._edit(str(exc))

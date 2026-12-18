@@ -17,6 +17,7 @@ from PyPoE.export import batch
 # Compare on the same host and input before attributing a slowdown to code.
 BASELINE_CPU = 31.973
 CPU_LIMIT = BASELINE_CPU * 1.10
+_DIGEST_RE = re.compile(r"[0-9a-fA-F]{64}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +27,11 @@ class _Run:
     rss_mb: float
     digest: batch.PageDigest
     rc: int
+
+
+class _Options(argparse.Namespace):
+    runs: int = 3
+    expect_sha256: str | None = None
 
 
 def _run_once(args: list[str]) -> _Run:
@@ -49,24 +55,25 @@ def main(argv: list[str] | None = None) -> int:
         epilog="Other options go to pypoe batch export. Use --patch BUILD or --data-dir DIR.",
         allow_abbrev=False,
     )
-    parser.add_argument("--runs", type=int, default=3, help="Number of exports (default: 3)")
-    parser.add_argument("--expect-sha256", metavar="HASH", help="Compare against a previous export")
-    options, args = parser.parse_known_args(argv)
+    _ = parser.add_argument("--runs", type=int, default=3, help="Number of exports (default: 3)")
+    _ = parser.add_argument(
+        "--expect-sha256", metavar="HASH", help="Compare against a previous export"
+    )
+    options = _Options()
+    _, args = parser.parse_known_args(argv, namespace=options)
     if options.runs < 1:
         parser.error("--runs must be at least 1")
     expected = options.expect_sha256
-    if expected is not None and not re.fullmatch("[0-9a-fA-F]{64}", expected):
+    if expected is not None and not _DIGEST_RE.fullmatch(expected):
         parser.error("--expect-sha256 needs a 64-digit hexadecimal page digest")
 
-    cpus = []
-    walls = []
+    cpus: list[float] = []
+    walls: list[float] = []
     for number in range(1, options.runs + 1):
         run = _run_once(args)
         digest = run.digest
         print(
-            f"BENCH run={number} wall={run.wall:.3f} cpu={run.cpu:.3f} rss_mb={run.rss_mb:.1f} "
-            f"pages={digest.pages} failures={digest.failures} bytes={digest.byte_count} "
-            f"sha256={digest.sha256} rc={run.rc}",
+            f"BENCH run={number} wall={run.wall:.3f} cpu={run.cpu:.3f} rss_mb={run.rss_mb:.1f} pages={digest.pages} failures={digest.failures} bytes={digest.byte_count} sha256={digest.sha256} rc={run.rc}",
             flush=True,
         )
         if run.rc or digest.failures or not digest.pages:
@@ -82,8 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     median = statistics.median(cpus)
     passed = median <= CPU_LIMIT
     print(
-        f"BENCH_MEDIAN cpu={median:.3f} min={min(cpus):.3f} runs={len(cpus)} "
-        f"wall={statistics.median(walls):.3f}"
+        f"BENCH_MEDIAN cpu={median:.3f} min={min(cpus):.3f} runs={len(cpus)} wall={statistics.median(walls):.3f}"
     )
     print(f"BENCH_GUARD baseline={BASELINE_CPU:.3f} limit={CPU_LIMIT:.3f} passed={passed}")
     return int(not passed)

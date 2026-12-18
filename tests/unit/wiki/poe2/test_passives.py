@@ -12,7 +12,9 @@ from PyPoE.wiki.poe2.passives import PassiveSkillParser
 from PyPoE.wiki.selection import PassiveNodeId, add_tree_links, normalize
 
 
-def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(monkeypatch):
+def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     parser = object.__new__(PassiveSkillParser)
     parser.page_issues = []
     parser.specification = SimpleNamespace(poe2_patch=None)
@@ -60,7 +62,9 @@ def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(monkeyp
     }
 
 
-def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(monkeypatch):
+def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     source = object.__new__(PassiveSkillParser)
     source._skill_trees = {
         "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
@@ -79,12 +83,14 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(monkeypat
             assert not source.page_issues
 
 
-def test_tree_links_handle_duplicate_rows_and_missing_connections(monkeypatch):
+def test_tree_links_handle_duplicate_rows_and_missing_connections(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class Row:
-        def __init__(self, id, rowid):
+        def __init__(self, id, rowid: int) -> None:
             self.id, self.rowid = id, rowid
 
-        def __getitem__(self, key):
+        def __getitem__(self, key: str):
             assert key == "Id"
             return self.id
 
@@ -108,16 +114,18 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections(monkeypatch):
     assert normalize(65535) == 65535
 
 
-def test_passive_graph_merges_duplicates_and_drops_unknown_edges(monkeypatch):
+def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class Graph:
         @classmethod
         def __class_getitem__(cls, item):
             return cls
 
-        def __init__(self):
+        def __init__(self) -> None:
             self.groups = []
 
-        def read(self, data):
+        def read(self, data) -> None:
             duplicate = SimpleNamespace(passive_skill=2, connections=[1, 99])
             first = SimpleNamespace(passive_skill=2, connections=[3])
             other = SimpleNamespace(passive_skill=3, connections=[])
@@ -130,7 +138,7 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(monkeypatch):
     assert nodes[normalize(3)].connections == [2]
 
 
-def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch):
+def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     source = object.__new__(PassiveSkillParser)
     source._skill_trees = {"Default": {12: SimpleNamespace(connections=[])}}
     base, absent = (

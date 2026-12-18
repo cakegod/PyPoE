@@ -2,17 +2,30 @@
 
 import pytest
 
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.table_paths import find_table, table_key
+from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.storage.filesystem import FileSystem
+
+from ._typing import ReadTable
+
+_POE2 = 2
 
 
 @pytest.fixture(scope="module")
-def schema_table(request, read_table):
-    """Reuse the current table for its layout and field checks, not the whole client."""
-    return read_table(request.param)
+def schema_table(request: pytest.FixtureRequest, read_table: ReadTable) -> Table:
+    """Reuse the current table for its layout and field checks, not the whole client.
+
+    Returns:
+        The table selected by the parametrized request.
+    """
+    param = request.param
+    assert isinstance(param, str)
+    return read_table(param)
 
 
 @pytest.mark.slow
-def test_definitions(schema_table, game_build):
+def test_definitions(schema_table: Table, game_build: str | None) -> None:
     assert schema_table.table_rows == len(schema_table.table_data)
     assert schema_table.table_columns
     if schema_table.table_rows:
@@ -21,8 +34,10 @@ def test_definitions(schema_table, game_build):
             assert schema_table.cast_size == schema_table.table_record_length
 
 
-def test_known_base_item_type_values(read_table, game_specification):
-    if game_specification.sequel != 2:
+def test_known_base_item_type_values(
+    read_table: ReadTable, game_specification: Specification
+) -> None:
+    if game_specification.sequel != _POE2:
         pytest.skip("This example uses the PoE 2 Fireball gem")
     reader = read_table("BaseItemTypes.dat")
     rows = [row for row in reader if row["Name"] == "Fireball"]
@@ -34,11 +49,11 @@ def test_known_base_item_type_values(read_table, game_specification):
     assert [row["DropLevel"] for row in rows if row["Id"] == gem_id] == [7]
 
 
-def test_missing(file_system, game_specification):
+def test_missing(file_system: FileSystem, game_specification: Specification) -> None:
     index = file_system.index
     assert index is not None, "A bundle index is required to compare client and schema tables"
-    tables = set()
-    for folder in ("Data/", "Data/Balance/") if game_specification.sequel == 2 else ("Data/",):
+    tables: set[str] = set()
+    for folder in ("Data/", "Data/Balance/") if game_specification.sequel == _POE2 else ("Data/",):
         try:
             records = index.get_dir_record(folder).files
         except FileNotFoundError:
@@ -53,7 +68,7 @@ def test_missing(file_system, game_specification):
     for name in game_specification:
         if name.lower() not in tables:
             try:
-                find_table(name, index.get_file_record, sequel=game_specification.sequel)
+                _ = find_table(name, index.get_file_record, sequel=game_specification.sequel)
             except FileNotFoundError:
                 continue
             tables.add(name.lower())
@@ -66,7 +81,7 @@ def test_missing(file_system, game_specification):
 
 
 @pytest.mark.slow
-def test_uniqueness(schema_table, unique_field):
+def test_uniqueness(schema_table: Table, unique_field: str) -> None:
     schema_table.build_index(unique_field)
     index = schema_table.index[unique_field]
     # Check every source key, not just the surviving entries in a possibly lossy index.
@@ -80,8 +95,7 @@ def test_uniqueness(schema_table, unique_field):
             matches = index.get(key, ())
             if len(matches) != 1 or matches[0] is not row:
                 pytest.fail(
-                    f"{schema_table.file_name}.{unique_field}: expected {key!r} only at row "
-                    f"{row.rowid}; indexed rows: {[other.rowid for other in matches[:5]]}"
+                    f"{schema_table.file_name}.{unique_field}: expected {key!r} only at row {row.rowid}; indexed rows: {[other.rowid for other in matches[:5]]}"
                 )
     # Also reject phantom entries and repeated values collapsed within a list.
     assert len(index) - int(None in index) == expected

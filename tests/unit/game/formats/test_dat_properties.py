@@ -39,12 +39,12 @@ _int = st.integers(-100_000, 100_000)
 
 
 @given(st.lists(st.tuples(_int, _int), max_size=16), st.booleans())
-def test_dat_integer_and_pointer_round_trip(rows, x64):
+def test_dat_integer_and_pointer_round_trip(rows, x64) -> None:
     assert [tuple(row) for row in _reader(x64).read(_table(rows, x64))] == rows
 
 
 @pytest.mark.parametrize("x64", [False, True])
-def test_separator_can_overlap_numeric_values_on_both_sides(x64):
+def test_separator_can_overlap_numeric_values_on_both_sides(x64) -> None:
     fields = [Field("ref|int", name="Target"), Field("float", name="Scale")]
     reader = Table(_TABLE, specification=Specification(1, {_TABLE: TableSpec(fields)}), x64=x64)
     # The float ends in 0xbb and the target starts with 0xbb. Neither the first
@@ -59,7 +59,7 @@ def test_separator_can_overlap_numeric_values_on_both_sides(x64):
 
 
 @given(st.booleans(), st.integers(8, 1_000), st.integers(0, 3))
-def test_dat_rejects_out_of_range_numeric_pointer(x64, offset, tail_size):
+def test_dat_rejects_out_of_range_numeric_pointer(x64, offset, tail_size) -> None:
     raw = struct.pack("<Ii" + ("Q" if x64 else "I"), 1, 5, offset)
     raw += DAT_FILE_MAGIC_NUMBER + b"\x00" * tail_size
     with pytest.warns(UserWarning, match="Failed to cast"), pytest.raises(struct.error):
@@ -67,14 +67,14 @@ def test_dat_rejects_out_of_range_numeric_pointer(x64, offset, tail_size):
 
 
 @given(st.integers(0, 11))
-def test_dat_rejects_truncated_empty_table(cutoff):
+def test_dat_rejects_truncated_empty_table(cutoff) -> None:
     with pytest.raises((struct.error, ValueError)):
         _reader().read(_table([], x64=False)[:cutoff])
 
 
 @pytest.mark.parametrize("x64", [False, True])
 @pytest.mark.parametrize("use_dat_value", [False, True])
-def test_string_list_uses_offsets_and_aligned_terminators(x64, use_dat_value):
+def test_string_list_uses_offsets_and_aligned_terminators(x64, use_dat_value) -> None:
     width, pointer = (8, "Q") if x64 else (4, "I")
     spec = Specification(1, {_TABLE: TableSpec([Field("ref|list|ref|string", name="Words")])})
     words = ["", "café", "日本語", "a"]
@@ -98,7 +98,7 @@ def test_string_list_uses_offsets_and_aligned_terminators(x64, use_dat_value):
         assert [child.data_start_offset for child in cell.children] == offsets
 
 
-def test_unterminated_string_fails_and_releases_raw_bytes():
+def test_unterminated_string_fails_and_releases_raw_bytes() -> None:
     spec = Specification(1, {_TABLE: TableSpec([Field("ref|string", name="Description")])})
     reader = Table(_TABLE, specification=spec)
     raw = struct.pack("<II", 1, 8) + DAT_FILE_MAGIC_NUMBER + b"a\0\0\0\0"
@@ -110,13 +110,13 @@ def test_unterminated_string_fails_and_releases_raw_bytes():
     assert reader._file_raw == b""
 
 
-def test_invalid_cast_names_the_table_and_column():
+def test_invalid_cast_names_the_table_and_column() -> None:
     spec = Specification(1, {_TABLE: TableSpec([Field("invalid", name="Level")])})
     with pytest.raises(ValueError, match=r"PropertyTest\.dat\.Level.*invalid"):
         Table(_TABLE, specification=spec)
 
 
-def test_alias_and_field_share_an_index_until_the_next_read():
+def test_alias_and_field_share_an_index_until_the_next_read() -> None:
     fields = [Field("int", name="Value")]
     spec = Specification(1, {_TABLE: TableSpec(fields, [Alias("Score", "Value")])})
     table = Table(_TABLE, specification=spec, use_dat_value=False)
@@ -130,7 +130,7 @@ def test_alias_and_field_share_an_index_until_the_next_read():
 
 
 @pytest.mark.parametrize("policy", [True, "lazy"])
-def test_list_index_returns_each_matching_row_once_without_changing_the_list(policy):
+def test_list_index_returns_each_matching_row_once_without_changing_the_list(policy) -> None:
     field = Field("ref|list|uint", name="Values", unique=True)
     spec = Specification(1, {_TABLE: TableSpec([field])})
     table = Table(
@@ -165,7 +165,7 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(pol
     ),
     st.sampled_from([0, 1, 0xFFFFFFFF]),
 )
-def test_packed_array_count_and_nulls_agree_in_every_reader(x64, numbers, excess):
+def test_packed_array_count_and_nulls_agree_in_every_reader(x64, numbers, excess) -> None:
     word = "Q" if x64 else "I"
     spec = Specification(2, {_TABLE: TableSpec([Field("ref|list|uint", name="Values")])})
     count = min(len(numbers) + excess, 0xFFFFFFFF)

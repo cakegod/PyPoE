@@ -84,8 +84,10 @@ def test_fixed_and_support_gems(render):
             "stat_text": "Supported Skills deal [[Fire]] Damage",
         },
     )
-    assert "Level: 14" in card and "Requires: Level 58" in card
-    assert "Category: Fire" in card and "Support Requirements: +5 Int" in card
+    assert "Level: 14" in card
+    assert "Requires: Level 58" in card
+    assert "Category: Fire" in card
+    assert "Support Requirements: +5 Int" in card
     assert "Supported Skills deal Fire Damage" in card
 
 
@@ -100,7 +102,8 @@ def test_unique_and_base_properties(render):
         },
     )
     assert unique.startswith("Widowhail\nCrude Bow")
-    assert "Increased bonuses" in unique and "First\nSecond" in unique
+    assert "Increased bonuses" in unique
+    assert "First\nSecond" in unique
     item = render(
         "item",
         {
@@ -111,7 +114,8 @@ def test_unique_and_base_properties(render):
             "attack_speed": 1.2,
         },
     )
-    assert "Physical Damage: 6-9" in item and "Attacks per Second: 1.2" in item
+    assert "Physical Damage: 6-9" in item
+    assert "Attacks per Second: 1.2" in item
 
 
 def test_ascendancy_gem_zero_cost_and_level_floor(render):
@@ -140,7 +144,8 @@ def test_support_threshold_lineage_and_reservation(render):
     assert "Reservation Multiplier: 110%" in card
     assert "Requires: Level" not in card
     lineage = render("gem", support | {"gem_tier": 0, "required_level": 65})
-    assert "Requires: Level 65" in lineage and "Item Level" not in lineage
+    assert "Requires: Level 65" in lineage
+    assert "Item Level" not in lineage
 
 
 def test_scaled_attributes_cooldown_and_cost_precision(render):
@@ -154,7 +159,8 @@ def test_scaled_attributes_cooldown_and_cost_precision(render):
     }
     card = render("gem", fields)
     assert "Cost: 27.78 Mana per second" in card
-    assert "Cooldown Time: 6.00 s (2 Times)" in card and "Stored Uses" not in card
+    assert "Cooldown Time: 6.00 s (2 Times)" in card
+    assert "Stored Uses" not in card
     assert "Requires: Level (1-10), (4-21) Int" in card
     fields["gem_static"] = "field; value\nstored_uses; 1"
     assert "Stored Uses" not in render("gem", fields)
@@ -203,7 +209,8 @@ def test_single_level_requirement_floor_and_scaling_support(render):
         }
     )
     card = render("gem", fields)
-    assert "Level: (1-20)" in card and "Support Requirements: +5 Dex" in card
+    assert "Level: (1-20)" in card
+    assert "Support Requirements: +5 Dex" in card
 
 
 def test_item_template_without_name_reports_value_error():

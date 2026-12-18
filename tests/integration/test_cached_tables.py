@@ -6,8 +6,11 @@ from pathlib import Path
 import pytest
 
 from PyPoE.cli.frontend import main_cli
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.game.source.manifest import download_needed
+
+from ._typing import ReadTable
 
 ROW_COUNTS = {
     "BaseItemTypes.dat": {
@@ -46,14 +49,16 @@ ROW_COUNTS = {
 
 
 @pytest.mark.parametrize("name", list(ROW_COUNTS))
-def test_cache_parses_real_tables(name, read_table, game_build):
+def test_cache_parses_real_tables(name: str, read_table: ReadTable, game_build: str | None) -> None:
     reader = read_table(name)
     assert reader.table_rows == len(reader.table_data) > 0
     if game_build in ROW_COUNTS[name]:
         assert reader.table_rows == ROW_COUNTS[name][game_build], game_build
 
 
-def test_all_modifier_codes_have_names(read_table, game_specification):
+def test_all_modifier_codes_have_names(
+    read_table: ReadTable, game_specification: Specification
+) -> None:
     table = read_table("Mods.dat")
     for column in ("Domain", "GenerationType"):
         field = game_specification["Mods.dat"].fields[column]
@@ -63,7 +68,12 @@ def test_all_modifier_codes_have_names(read_table, game_specification):
 
 
 @pytest.mark.slow
-def test_each_item_choice_renders_one_distinct_draft(poe_path, game_build, capsys, tmp_path):
+def test_each_item_choice_renders_one_distinct_draft(
+    poe_path: str,
+    game_build: str | None,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
     if game_build != DEFAULT_BUILD.value or download_needed(Path(poe_path)):
         pytest.skip("Needs the complete default PoE 2 build.")
     options = ["--quiet", "--data-dir", str(poe_path), "--config", str(tmp_path / "config.ini")]

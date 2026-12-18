@@ -51,16 +51,20 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
     def read(cls, row: dict, site: Site) -> "PlanRow":
         plan = msgspec.convert(row, type=cls)
         if plan.site != site.api:
-            raise ValueError("This selection belongs to a different wiki.")
+            msg = "This selection belongs to a different wiki."
+            raise ValueError(msg)
         if plan.uploads and plan.topic not in ARTWORK_TOPICS[site.game] | {"artwork"}:
-            raise ValueError("Unexpected article artwork")
+            msg = "Unexpected article artwork"
+            raise ValueError(msg)
         if "reuse_icon" in row and not plan.reuse_icon:
-            raise ValueError("Invalid shared icon reference")
+            msg = "Invalid shared icon reference"
+            raise ValueError(msg)
         return plan
 
     def __post_init__(self) -> None:
         if bool(self.page_id) != bool(self.revision) or (not self.page_id and self.before):
-            raise ValueError("Inconsistent page ID, revision or original text")
+            msg = "Inconsistent page ID, revision or original text"
+            raise ValueError(msg)
         if self.topic == "artwork":
             if (
                 self.page_id
@@ -68,16 +72,20 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
                 or len(self.uploads) != 1
                 or self.title != "File:" + self.uploads[0].name
             ):
-                raise ValueError("Expected one reviewed artwork upload")
+                msg = "Expected one reviewed artwork upload"
+                raise ValueError(msg)
         elif not self.after.strip():
-            raise ValueError("Missing proposed article text")
+            msg = "Missing proposed article text"
+            raise ValueError(msg)
         if not self.uploads and self.before == self.after:
-            raise ValueError("Expected a complete change for a selected article topic")
+            msg = "Expected a complete change for a selected article topic"
+            raise ValueError(msg)
         if not (self.uploads or self.reuse_icon or self.shared_icon):
             return
         names = {f.name for f in self.uploads}
         if len(names) != len(self.uploads):
-            raise ValueError("Duplicate artwork on one article")
+            msg = "Duplicate artwork on one article"
+            raise ValueError(msg)
         # A reused file is a checked dependency, never an approved upload.
         icon = self.reuse_icon.name if self.reuse_icon else self.shared_icon
         if icon and (
@@ -86,7 +94,8 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
             or (self.shared_icon and icon not in names)
             or (self.reuse_icon and (self.shared_icon or icon in names))
         ):
-            raise ValueError("Invalid shared icon reference")
+            msg = "Invalid shared icon reference"
+            raise ValueError(msg)
 
     @property
     def status(self) -> str:
@@ -102,7 +111,8 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
         if not selected:
             return self
         if len(selected) != 1:
-            raise ValueError(f"Ambiguous shared icon for {self.title}.")
+            msg = f"Ambiguous shared icon for {self.title}."
+            raise ValueError(msg)
         file = selected[0]
         target = icons[file.sha256]
         return msgspec.structs.replace(
@@ -196,7 +206,8 @@ class Selection:
         icons: dict[str, str] | None = None,
     ) -> "Selection":
         if not topics or not topics <= WRITE_TOPICS.intersection(comparisons(site.game).values()):
-            raise ValueError("Choose only supported changes from a comparison.")
+            msg = "Choose only supported changes from a comparison."
+            raise ValueError(msg)
         pending: dict[str, ReviewedEdit] = {}
         pages: set[int] = set()
         titles: set[str] = set()
@@ -212,14 +223,17 @@ class Selection:
                     plan = plan.choose(icons)
                 topic, title, page = plan.topic, plan.title, plan.page_id
                 if topic not in topics:
-                    raise ValueError("Expected a complete change for a selected article topic")
+                    msg = "Expected a complete change for a selected article topic"
+                    raise ValueError(msg)
                 source = plan.source_title or title
                 source_titles.add((topic, site.normalize(source)[0]))
                 name = site.normalize(title)[0]
                 if name in titles or (page and page in pages):
-                    raise ValueError(f"Duplicate reviewed page {title!r}")
+                    msg = f"Duplicate reviewed page {title!r}"
+                    raise ValueError(msg)
                 if not page and not create and topic != "artwork":
-                    raise ValueError(f"Reviewed creation of {title!r} requires --create")
+                    msg = f"Reviewed creation of {title!r} requires --create"
+                    raise ValueError(msg)
                 pages.add(page)
                 titles.add(name)
                 pending[title] = ReviewedEdit(
@@ -235,7 +249,9 @@ class Selection:
                     source,
                 )
             except (ValueError, KeyError, TypeError) as exc:
-                raise ValueError(f"Invalid review row {number}. {exc}") from exc
+                msg = f"Invalid review row {number}. {exc}"
+                raise ValueError(msg) from exc
         if not pending:
-            raise ValueError("A review requires at least one row from plan.jsonl.")
+            msg = "A review requires at least one row from plan.jsonl."
+            raise ValueError(msg)
         return cls(pending, digest.hexdigest(), source_titles, site)

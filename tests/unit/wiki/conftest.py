@@ -1,17 +1,27 @@
 """Small schema-backed clients for the offline wiki builder tests."""
 
+from collections import UserDict
+from collections.abc import Mapping
+
 import pytest
 
-from PyPoE.game.formats.dat import DatRecord, Table
+from PyPoE.game.formats.dat import DatCell, DatRecord, Table
+from PyPoE.game.schemas.fields import Specification
 
 
-class _Tables(dict):
-    def __init__(self, specification):
+class _Tables(UserDict[str, Table]):
+    specification: Specification
+
+    def __init__(self, specification: Specification) -> None:
         super().__init__()
         self.specification = specification
 
-    def add(self, name, *rows):
-        """Supply resolved cells, leaving physical order, aliases and indexes to the real schema."""
+    def add(self, name: str, *rows: Mapping[str, DatCell]) -> Table:
+        """Supply resolved cells, leaving physical order, aliases and indexes to the real schema.
+
+        Returns:
+            The newly added table.
+        """
         table = Table(name, specification=self.specification, x64=True, use_dat_value=False)
         for index, values in enumerate(rows):
             assert values.keys() <= table.specification.fields.keys(), name
@@ -25,5 +35,5 @@ class _Tables(dict):
 
 
 @pytest.fixture
-def dat_tables():
+def dat_tables() -> type[_Tables]:
     return _Tables

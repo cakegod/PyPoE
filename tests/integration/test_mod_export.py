@@ -1,12 +1,16 @@
 """PoE 2 modifier drafts from synthetic 1.0 DATC64 links."""
 
+from pathlib import Path
+
 import pytest
 
 from PyPoE.wiki.poe2.article import ArticleTemplate
 
+from ._typing import ExporterCli, PoeTables
+
 
 @pytest.fixture
-def tablet_patch(poe2_tables):
+def tablet_patch(poe2_tables: PoeTables) -> object:
     root, table = poe2_tables
     descriptions = root / "Data" / "StatDescriptions"
     descriptions.mkdir()
@@ -32,7 +36,9 @@ def tablet_patch(poe2_tables):
     return root
 
 
-def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(tablet_patch, exporter_cli):
+def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(
+    tablet_patch: object, exporter_cli: ExporterCli
+) -> None:
     result = exporter_cli("mod", "export", "--id", "Sparse", "--patch", tablet_patch.name)
     assert result.returncode == 0, result.stderr
     fields = ArticleTemplate.read(result.stdout, "Mod").fields
@@ -48,8 +54,14 @@ def test_null_stat_link_does_not_hide_a_later_link_to_row_zero(tablet_patch, exp
     ids=["out-of-range", "missing-table"],
 )
 def test_unresolved_stat_cannot_replace_a_mod_draft(
-    tablet_patch, exporter_cli, tmp_path, missing_table, name, slot, index
-):
+    tablet_patch: object,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+    missing_table: bool,
+    name: str,
+    slot: str,
+    index: int,
+) -> None:
     if missing_table:
         (tablet_patch / "Data" / "Balance" / "Stats.datc64").unlink()
     output = tmp_path / "tablets.wiki"
@@ -57,13 +69,17 @@ def test_unresolved_stat_cannot_replace_a_mod_draft(
     result = exporter_cli(
         "mod", "export", "--domain", "tablet", "--patch", tablet_patch.name, "--quiet", "-o", output
     )
-    assert result.returncode == 1 and not result.stdout
-    assert name in result.stderr and slot in result.stderr
+    assert result.returncode == 1
+    assert not result.stdout
+    assert name in result.stderr
+    assert slot in result.stderr
     assert f"Stats row {index}" in result.stderr
     assert output.read_text(encoding="utf-8") == "complete draft"
 
 
-def test_misencoded_include_is_not_a_missing_stat_description(tablet_patch, exporter_cli, tmp_path):
+def test_misencoded_include_is_not_a_missing_stat_description(
+    tablet_patch: object, exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
     folder = tablet_patch / "Data" / "StatDescriptions"
     source = folder / "tablet_stat_descriptions.csd"
     child = folder / "extra.csd"
@@ -81,8 +97,10 @@ def test_misencoded_include_is_not_a_missing_stat_description(tablet_patch, expo
     # An even-length UTF-8 file can decode as UTF-16 without a codec error.
     child.write_bytes(text.encode("utf-8"))
     failed = exporter_cli(*args)
-    assert failed.returncode == 1 and not failed.stdout
-    assert "extra.csd" in failed.stderr and "UTF-16" in failed.stderr
+    assert failed.returncode == 1
+    assert not failed.stdout
+    assert "extra.csd" in failed.stderr
+    assert "UTF-16" in failed.stderr
     assert output.read_bytes() == draft
 
     child.write_text("no_description tablet_count\n", encoding="utf-16")
@@ -90,7 +108,8 @@ def test_misencoded_include_is_not_a_missing_stat_description(tablet_patch, expo
     assert exporter_cli(*args[:-1], replacement).returncode == 0
     assert output.read_bytes() == draft
     fields = ArticleTemplate.read(replacement.read_text(encoding="utf-8"), "Mod").fields
-    assert fields["stat1_id"] == "tablet_count" and fields["stat_text"] == ""
+    assert fields["stat1_id"] == "tablet_count"
+    assert fields["stat_text"] == ""
 
 
 @pytest.mark.parametrize(
@@ -102,8 +121,12 @@ def test_misencoded_include_is_not_a_missing_stat_description(tablet_patch, expo
     ],
 )
 def test_repeated_client_string_ranges_match_localized_descriptions(
-    tablet_patch, poe2_tables, exporter_cli, language, expected
-):
+    tablet_patch: object,
+    poe2_tables: PoeTables,
+    exporter_cli: ExporterCli,
+    language: str,
+    expected: str,
+) -> None:
     _, table = poe2_tables
     plain = "Count {0}, again {0}"
     signed = "Nombre {0:+d}, encore {0}"
@@ -128,8 +151,11 @@ def test_repeated_client_string_ranges_match_localized_descriptions(
 
 
 def test_mod_row_export_only_reads_selected_ids(
-    tablet_patch, poe2_tables, exporter_cli, monkeypatch
-):
+    tablet_patch: object,
+    poe2_tables: PoeTables,
+    exporter_cli: ExporterCli,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from PyPoE.game.formats.dat import Table
 
     _, table = poe2_tables
@@ -152,11 +178,12 @@ def test_mod_row_export_only_reads_selected_ids(
     result = exporter_cli("mod", "export", "--rows", "0", "1", "--patch", tablet_patch.name)
     assert result.returncode == 0, result.stderr
     fields = ArticleTemplate.read(result.stdout, "Mod").fields
-    assert fields["id"] == "Sparse" and fields["stat_text"] == "Tablets (4-8)"
+    assert fields["id"] == "Sparse"
+    assert fields["stat_text"] == "Tablets (4-8)"
     assert ids == {"Mods.dat64": {0}, "Stats.dat64": {0}, "ReminderText.dat64": {0}}
 
 
-def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch):
+def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch: object) -> None:
     from PyPoE.export.context import DataContext
     from PyPoE.export.jobs import release_jobs
     from PyPoE.game.formats.identity import Language

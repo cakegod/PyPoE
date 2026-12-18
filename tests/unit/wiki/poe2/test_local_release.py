@@ -1,6 +1,7 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,21 +12,27 @@ from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import manifest
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
+from tests.conftest import CliResult
 
 BUILD = "1.0.0.2.8"
 
 
 @pytest.fixture
-def tables(tmp_path, dat_tables, monkeypatch):
+def tables(tmp_path: Path, dat_tables, monkeypatch: pytest.MonkeyPatch):
     client = export_context.DataContext(str(tmp_path), Language("English"), BUILD)
     client.quantifiers = {}
     client.rr = dat_tables(client.specification)
     client.rr.read_options = {}
 
-    def context(root, language, patch, *, game=2):
-        assert Path(root) == tmp_path and language == "English" and patch.value == BUILD
+    def context(
+        root: str, language: str, patch: PatchVersion, *, game: int = 2
+    ) -> export_context.DataContext:
+        assert Path(root) == tmp_path
+        assert language == "English"
+        assert patch.value == BUILD
         return client
 
     monkeypatch.setattr(export_context, "DataContext", context)
@@ -34,8 +41,8 @@ def tables(tmp_path, dat_tables, monkeypatch):
 
 
 @pytest.fixture
-def drafts(tmp_path, exporter_cli):
-    def run(topic, *, success=True):
+def drafts(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
+    def run(topic: str, *, success=True):
         job = bulk_export(
             topic,
             game=2,
@@ -48,15 +55,16 @@ def drafts(tmp_path, exporter_cli):
         if success:
             assert result.returncode == 0, result.stderr
             return {p.name: p.read_text(encoding="utf-8") for p in job.directory.iterdir()}
-        assert result.returncode and not job.directory.exists()
+        assert result.returncode
+        assert not job.directory.exists()
         return result.stderr
 
     return run
 
 
 @pytest.fixture
-def preview(tmp_path, exporter_cli):
-    def run(topic, *pages, **options):
+def preview(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
+    def run(topic: str, *pages, **options):
         snapshot = tmp_path / "saved pages.jsonl"
         snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
         job = release_preview(
@@ -70,7 +78,9 @@ def preview(tmp_path, exporter_cli):
     return run
 
 
-def test_module_export_matches_offline_preview(tables, preview, exporter_cli, tmp_path):
+def test_module_export_matches_offline_preview(
+    tables, preview: Callable[..., Path], exporter_cli: Callable[..., CliResult], tmp_path: Path
+) -> None:
     from PyPoE.wiki.release.review import Review
 
     tables["GemTags.dat64"] = tables.add("GemTags.datc64", {"Id": "ice", "Name": "Cold"})
@@ -88,7 +98,8 @@ def test_module_export_matches_offline_preview(tables, preview, exporter_cli, tm
     assert exporter_cli(*command.argv).returncode == 0
     [draft] = target.glob("*.lua")
     text = draft.read_text().strip()
-    assert "ice = {" in text and "tag = 'Cold'" in text
+    assert "ice = {" in text
+    assert "tag = 'Cold'" in text
     page = Snapshot("Module:Game/gem tags", 3, 10, text, "now", 828, "Scribunto")
     for model, before, state in (
         ("Scribunto", text, "current"),
@@ -114,12 +125,18 @@ def test_module_export_matches_offline_preview(tables, preview, exporter_cli, tm
             assert not (directory / "modules").exists()
     bad = (*command.argv[:-2], str(tmp_path / "missing drafts"), "minimap")
     missing = exporter_cli(*bad)
-    assert missing.returncode != 0 and "MinimapIcons" in missing.stderr
+    assert missing.returncode != 0
+    assert "MinimapIcons" in missing.stderr
 
 
 def test_passive_export_and_preview_cover_regular_and_alternate_trees(
-    tables, drafts, preview, tmp_path, exporter_cli, monkeypatch
-):
+    tables,
+    drafts,
+    preview: Callable[..., Path],
+    tmp_path: Path,
+    exporter_cli: Callable[..., CliResult],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from PyPoE.wiki.poe2.passives import PassiveSkillParser
 
     monkeypatch.setattr(
@@ -168,7 +185,8 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     files = drafts("passive")
     regular = files["passive_skill_Red.txt"]
     alternate = files["passive_skill_abyss.txt"]
-    assert "8 water" in regular and "2 resistance" in alternate
+    assert "8 water" in regular
+    assert "2 resistance" in alternate
     stats = ArticleTemplate.read(alternate, "Passive skill").fields
     assert (stats["random_stats_min"], stats["random_stats_max"]) == ("0", "1")
     args = ("passive", "export", "--data-dir", tmp_path, "--patch", BUILD, "--language", "English")
@@ -189,8 +207,12 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
 
 
 def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
-    tables, drafts, preview, exporter_cli, tmp_path
-):
+    tables,
+    drafts,
+    preview: Callable[..., Path],
+    exporter_cli: Callable[..., CliResult],
+    tmp_path: Path,
+) -> None:
     boss = {"Id": "Boss"}
     common = {"Name": "Gates", "Act": 2, "AreaLevel": 20, "MaxLevel": 100, "Connections": []}
     tables["WorldAreas.dat"] = tables.add(
@@ -218,26 +240,35 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
         BUILD,
         "--quiet",
     )
-    assert result.returncode == 1 and not result.stdout and "Old" in result.stderr
+    assert result.returncode == 1
+    assert not result.stdout
+    assert "Old" in result.stderr
     files = drafts("area")
     assert set(files) == {"area_East.txt", "area_West - review.txt"}
     text = files["area_East.txt"]
-    assert text.count("Boss") == 1 and "An area" in text and "A quest" not in text
+    assert text.count("Boss") == 1
+    assert "An area" in text
+    assert "A quest" not in text
     expected = text.rstrip() + "\nHistory."
     folder = preview(
         "area", Snapshot("Area:East", 1, 21, expected.replace("= 20", "= 19"), "now", 10012)
     )
     assert json.loads((folder / "plan.jsonl").read_bytes())["after"] == expected
     problems = (folder / "todos.jsonl").read_text()
-    assert "Conflicting" in problems and "disabled area" in problems
+    assert "Conflicting" in problems
+    assert "disabled area" in problems
     del tables["MapPins.datc64"]
     assert "MapPins" in drafts("area", success=False)
 
 
 @pytest.mark.parametrize("failure", ["build", "render"])
 def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
-    tables, tmp_path, exporter_cli, monkeypatch, failure
-):
+    tables,
+    tmp_path: Path,
+    exporter_cli: Callable[..., CliResult],
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+) -> None:
     from PyPoE.export import render
 
     common = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
@@ -255,7 +286,7 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     if failure == "render":
         original = render.render
 
-        def fail(game, kind, fields, fmt):
+        def fail(game, kind: str, fields, fmt):
             if fields["id"] == "West":
                 raise IndexError("Missing rendering data")
             return original(game, kind, fields, fmt)
@@ -276,12 +307,17 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
         "--output-dir",
         target,
     )
-    assert result.returncode == 1 and not result.stdout and not target.exists()
+    assert result.returncode == 1
+    assert not result.stdout
+    assert not target.exists()
     assert "Cannot export 'West Gate'" in result.stderr
-    assert "East Gate" not in result.stderr and "Traceback" not in result.stderr
+    assert "East Gate" not in result.stderr
+    assert "Traceback" not in result.stderr
 
 
-def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(tables, drafts, preview):
+def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(
+    tables, drafts, preview: Callable[..., Path]
+) -> None:
     tables.add(
         "Ascendancy.dat",
         {"Id": "Ranger1", "Name": "Deadeye", "FlavourText": "Aim \r\ntrue."},
@@ -291,7 +327,8 @@ def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(tables, draf
     files = drafts("ascendancy")
     assert set(files) == {"ascendancy_Ranger1.txt"}
     text = files["ascendancy_Ranger1.txt"]
-    assert "|name = Deadeye" in text and "''Aim<br>true.''" in text
+    assert "|name = Deadeye" in text
+    assert "''Aim<br>true.''" in text
     expected = "Introduction.\n" + text.rstrip() + "\nHistory."
     page = Snapshot("Deadeye", 1, 2, expected.replace("Deadeye", "Ranger1"), "now")
     folder = preview("ascendancy", page)
@@ -301,7 +338,9 @@ def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(tables, draf
     assert "Ascendancy" in drafts("ascendancy", success=False)
 
 
-def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(tmp_path, monkeypatch):
+def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from contextlib import ExitStack
 
     from PyPoE.wiki.poe2.article import comparison_fields, prepared_items

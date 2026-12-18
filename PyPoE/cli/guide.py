@@ -149,13 +149,13 @@ def _local_data(args: argparse.Namespace, *, needs_build: bool) -> bool:
             fetch.FetchGame.POE2, patch, root.parent, None, fetch.FetchMode.REUSE
         )
         if fetch.fetch(request, report=_show):
-            raise RuntimeError("The download stopped. Run pypoe start again to retry.") from None
+            msg = "The download stopped. Run pypoe start again to retry."
+            raise RuntimeError(msg) from None
     args.patch = poe2_build(root, args.patch)
     if args.patch is None:
         if needs_build:
-            raise ValueError(
-                f"Unknown PoE 2 build in {root}. Specify --patch BUILD for these files."
-            )
+            msg = f"Unknown PoE 2 build in {root}. Specify --patch BUILD for these files."
+            raise ValueError(msg)
         args.data_dir = str(root)
         _show("Reading local PoE 2 files with the base layout…")
     else:

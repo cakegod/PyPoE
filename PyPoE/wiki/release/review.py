@@ -66,13 +66,15 @@ def field_summary(before: str, after: str) -> str:
         for template in parse(text).filter_templates(recursive=False):
             name = str(template.name).strip()
             if name in seen:
-                raise ValueError("Repeated template")
+                msg = "Repeated template"
+                raise ValueError(msg)
             seen.add(name)
             for param in template.params:
                 if param.showkey:
                     key = name, str(param.name).strip()
                     if key in result:
-                        raise ValueError("Repeated parameter")
+                        msg = "Repeated parameter"
+                        raise ValueError(msg)
                     result[key] = str(param.value).strip()
         return result
 
@@ -117,7 +119,8 @@ class Decision:
         stream.seek(self.offset)
         line = stream.readline()
         if sha256(line).digest() != self.digest:
-            raise ValueError(f"{self.path.name} changed. Open the preview again.")
+            msg = f"{self.path.name} changed. Open the preview again."
+            raise ValueError(msg)
         return line
 
     def issue_detail(self, fallback: str) -> str:
@@ -229,7 +232,8 @@ class Review:
         elif (
             plan["build"] != self.report["build"] or digest != self.report["artwork"]["plan_sha256"]
         ):
-            raise ValueError("Artwork changed since comparison. Check the files again.")
+            msg = "Artwork changed since comparison. Check the files again."
+            raise ValueError(msg)
         path = folder / "plan.json"
         if saved:
             for title, message in plan["issues"]:
@@ -256,7 +260,8 @@ class Review:
                     for source in row["sources"]
                 )
             ):
-                raise ValueError(f"Invalid or repeated artwork entry for {name}.")
+                msg = f"Invalid or repeated artwork entry for {name}."
+                raise ValueError(msg)
             self.images[title] = row
             if articles:
                 # Transcluded links alone do not identify an article's client icon.
@@ -363,7 +368,8 @@ class Review:
         ):
             saved = self.directory.parent / run_name(origin)
             if saved.is_symlink() or (saved / "artwork").is_symlink():
-                raise ValueError("Refusing artwork from a linked report.")
+                msg = "Refusing artwork from a linked report."
+                raise ValueError(msg)
             return saved / "artwork"
         return folder
 
@@ -485,7 +491,8 @@ class Review:
     def restore(self, path: Path) -> tuple[set[Decision], str]:
         """Restore only byte-identical rows of this comparison, never live authorization."""
         if path.is_symlink() or not path.is_file():
-            raise ValueError("Saved review is missing or is a link. Save your marks again.")
+            msg = "Saved review is missing or is a link. Save your marks again."
+            raise ValueError(msg)
         digest = sha256()
         hashes = []
         with path.open("rb") as stream:
@@ -495,9 +502,8 @@ class Review:
         wanted = set(hashes)
         marked = {d for d in self.changes if d.selectable and d.digest in wanted}
         if not marked or len(marked) != len(hashes) or {d.digest for d in marked} != wanted:
-            raise ValueError(
-                "Saved review does not match this comparison. Open the full comparison instead."
-            )
+            msg = "Saved review does not match this comparison. Open the full comparison instead."
+            raise ValueError(msg)
         return marked, digest.hexdigest()
 
     def with_shared_icons(
@@ -505,7 +511,8 @@ class Review:
     ) -> list[Decision]:
         """Resolve the same pinned proposals that will be written after confirmation."""
         if set(icons) != shared_icons(chosen).keys():
-            raise ValueError("Choose one name per shared inventory icon.")
+            msg = "Choose one name per shared inventory icon."
+            raise ValueError(msg)
         resolved = []
         with (self.directory / "plan.jsonl").open("rb") as source:
             for decision in chosen:
@@ -533,11 +540,13 @@ class Review:
     def selected(self, chosen: Collection[Decision]) -> list[Decision]:
         """Validate marks and keep the plan's order for both saving and approval."""
         if not self.completed or self.report.get("mode") != "preview":
-            raise ValueError("Choose a completed preview before saving changes.")
+            msg = "Choose a completed preview before saving changes."
+            raise ValueError(msg)
         wanted = set(chosen)
         rows = [d for d in self.changes if d in wanted and d.selectable]
         if not rows or len(rows) != len(wanted):
-            raise ValueError("Choose changes from this comparison.")
+            msg = "Choose changes from this comparison."
+            raise ValueError(msg)
         return rows
 
     def save_selection(self, chosen: Collection[Decision]) -> SavedSelection:
@@ -568,11 +577,13 @@ class Review:
                     title, topic = row["title"], row.get("topic", "")
                     digest = sha256(line).digest()
                     if not isinstance(title, str):
-                        raise ValueError("Expected a page title.")
+                        msg = "Expected a page title."
+                        raise ValueError(msg)
                     if name != "plan.jsonl":
                         status = row["status"]
                         if not isinstance(status, str):
-                            raise ValueError("Expected a decision.")
+                            msg = "Expected a decision."
+                            raise ValueError(msg)
                         entry = Decision(
                             title,
                             status,
@@ -654,22 +665,27 @@ class Review:
         try:
             report = strict_json.loads((directory / "report.json").read_bytes())
             if report.get("run_id") != directory.name:
-                raise ValueError("The report belongs to a different run.")
+                msg = "The report belongs to a different run."
+                raise ValueError(msg)
             if mode is None:
                 mode = report.get("mode")
             if mode not in ("preview", "publish", "verify") or report.get("mode") != mode:
-                raise ValueError(f"Expected a release {mode} report.")
+                msg = f"Expected a release {mode} report."
+                raise ValueError(msg)
             if not valid_counts(report.get("counts")):
-                raise ValueError("Invalid comparison counts.")
+                msg = "Invalid comparison counts."
+                raise ValueError(msg)
             for option in ("topics", "fields", "modules"):
                 values = report.get(option, [])
                 if not isinstance(values, list) or not all(
                     isinstance(v, str) and v.strip() for v in values
                 ):
-                    raise ValueError(f"Invalid comparison {option}.")
+                    msg = f"Invalid comparison {option}."
+                    raise ValueError(msg)
             series = report.get("series_id")
             if series is not None and (not isinstance(series, str) or not series.strip()):
-                raise ValueError("Invalid map series ID.")
+                msg = "Invalid map series ID."
+                raise ValueError(msg)
             review.totals = "\n".join(
                 f"{topic.title()}   "
                 + " · ".join(f"{n:,} {status}" for status, n in counts.items())

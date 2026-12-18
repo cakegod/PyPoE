@@ -1,5 +1,7 @@
 """Measure tracked production source at a Git revision without importing it."""
 
+from __future__ import annotations
+
 import argparse
 import ast
 import io
@@ -9,12 +11,20 @@ import tarfile
 from collections import Counter, defaultdict
 from importlib.util import resolve_name
 from pathlib import Path
+from typing import TYPE_CHECKING, TypeAlias
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
 
 GENERATED = {f"PyPoE/game/schemas/{m}.py" for m in ("poe1", "shared")}
 FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
+_CLONE_MIN_LINES = 4
+_DYNAMIC_IMPORTERS = {"import_module", "__import__"}
+_SourceRow: TypeAlias = tuple[str, str, bool]
+_Detail: TypeAlias = dict[str, object]
 
 
-def _sources(ref):
+def _sources(ref: str | None) -> Iterator[_SourceRow]:
     if ref is None:
         root = Path(__file__).resolve().parents[2]
         for path in sorted((root / "PyPoE").rglob("*.py")):
@@ -37,21 +47,26 @@ def _sources(ref):
                 yield module, stream.read().decode(), entry.name.endswith("/__init__.py")
 
 
-def sources(ref):
+def sources(ref: str | None) -> Iterator[_SourceRow]:
     for module, text, package in _sources(ref):
         if module == "PyPoE.game.schemas.poe2":
             _, marker, patches = text.partition("# Hand-written PoE 2 patch layouts")
             if not marker:  # Older revisions kept the patches in their own file.
                 continue
-            text = marker + patches
+            yield module, marker + patches, package
+            continue
         yield module, text, package
 
 
-def cycles(graph):
-    """Report mutually reachable groups, including deferred and type-only imports."""
+def cycles(graph: Mapping[str, set[str]]) -> list[tuple[str, ...]]:
+    """Report mutually reachable groups, including deferred and type-only imports.
 
-    def reachable(start):
-        seen = set()
+    Returns:
+        Sorted groups of mutually reachable module names.
+    """
+
+    def reachable(start: str) -> set[str]:
+        seen: set[str] = set()
         stack = [start]
         while stack:
             name = stack.pop()
@@ -67,7 +82,7 @@ def cycles(graph):
     return sorted(g for g in groups if len(g) > 1)
 
 
-def imports(node, package):
+def imports(node: ast.AST, package: str) -> Iterator[str]:
     if isinstance(node, ast.Import):
         yield from (alias.name for alias in node.names)
     if isinstance(node, ast.ImportFrom):
@@ -76,20 +91,20 @@ def imports(node, package):
         yield from (f"{name}.{alias.name}" for alias in node.names)
 
 
-def inventory(ref):
+def inventory(ref: str | None) -> dict[str, object]:
     files = {name: (text, package) for name, text, package in sources(ref)}
-    groups = defaultdict(Counter)
-    clones = defaultdict(list)
-    graph = {}
-    runtime = {}
-    details = {}
+    groups: defaultdict[str, Counter[str]] = defaultdict(Counter)
+    clones: defaultdict[str, list[tuple[str, str, int, int]]] = defaultdict(list)
+    graph: dict[str, set[str]] = {}
+    runtime: dict[str, set[str]] = {}
+    details: dict[str, _Detail] = {}
     for module, (text, is_package) in files.items():
         package = module if is_package else module.rpartition(".")[0]
         tree = ast.parse(text)
         nodes = list(ast.walk(tree))
         functions = [n for n in nodes if isinstance(n, FUNCTION)]
         classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
-        stats = Counter(
+        stats: Counter[str] = Counter(
             files=1,
             lines=text.count("\n"),
             functions=len(functions),
@@ -118,10 +133,18 @@ def inventory(ref):
         graph[module] = {target for _, target in edges}
         runtime[module] = {target for n, target in edges if n not in type_only}
         calls = [n for n in nodes if isinstance(n, ast.Call)]
-        for f in functions:
-            if f.end_lineno is not None and f.end_lineno - f.lineno >= 4:
-                clones[ast.dump(ast.Module(body=f.body, type_ignores=[]))].append(
-                    (module, f.name, f.lineno, f.end_lineno - f.lineno + 1)
+        for function in functions:
+            if (
+                function.end_lineno is not None
+                and function.end_lineno - function.lineno >= _CLONE_MIN_LINES
+            ):
+                clones[ast.dump(ast.Module(body=function.body, type_ignores=[]))].append(
+                    (
+                        module,
+                        function.name,
+                        function.lineno,
+                        function.end_lineno - function.lineno + 1,
+                    )
                 )
         details[module] = {
             **stats,
@@ -134,7 +157,7 @@ def inventory(ref):
             "dynamic": [
                 ast.unparse(n)
                 for n in calls
-                if ast.unparse(n.func).split(".")[-1] in ("import_module", "__import__")
+                if ast.unparse(n.func).split(".")[-1] in _DYNAMIC_IMPORTERS
             ],
             "globals": [
                 ast.unparse(n.targets[0] if isinstance(n, ast.Assign) else n.target)
@@ -159,7 +182,7 @@ def inventory(ref):
         details[name]["consumers"] = sorted(key for key, edges in graph.items() if name in edges)
     return {
         "ref": ref,
-        "totals": sum(groups.values(), Counter()),
+        "totals": sum(groups.values(), Counter[str]()),
         "groups": groups,
         "cycles": cycles(graph),
         "cycles_without_type_guards": cycles(runtime),
@@ -168,8 +191,13 @@ def inventory(ref):
     }
 
 
+class _Options(argparse.Namespace):
+    revision: str = "HEAD"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("revision", nargs="?", default="HEAD")
-    args = parser.parse_args()
-    print(json.dumps(inventory(args.revision), indent=2))
+    _ = parser.add_argument("revision", nargs="?", default="HEAD")
+    options = _Options()
+    _ = parser.parse_args(namespace=options)
+    print(json.dumps(inventory(options.revision), indent=2))

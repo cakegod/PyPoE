@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import Mock, call
 
 import pytest
@@ -21,7 +22,7 @@ EDITS = [Change("items", page, ITEM_NEW, Draft("items", page.title, ITEM_NEW)) f
 
 
 @pytest.fixture(autouse=True)
-def rendered(monkeypatch):
+def rendered(monkeypatch: pytest.MonkeyPatch) -> None:
     # Rendering and Cargo have separate API contract tests.
     monkeypatch.setattr("PyPoE.wiki.release.writer.verify_articles", lambda api, pages: {})
 
@@ -61,7 +62,7 @@ def simulate():
     return api
 
 
-def script_errors_on_read(api):
+def script_errors_on_read(api) -> None:
     read = api.snapshots.side_effect
 
     def broken(titles, *, script_errors):
@@ -71,7 +72,7 @@ def script_errors_on_read(api):
     api.snapshots.side_effect = broken
 
 
-def test_preview_only_logs_old_and_new_bodies(tmp_path):
+def test_preview_only_logs_old_and_new_bodies(tmp_path: Path) -> None:
     api, credentials = Mock(), Mock()
     with ReleaseLog(tmp_path, BUILD, False) as log:
         assert log.propose(EDITS[0])
@@ -81,10 +82,13 @@ def test_preview_only_logs_old_and_new_bodies(tmp_path):
     credentials.assert_not_called()
     api.save.assert_not_called()
     plan = json.loads((log.directory / "plan.jsonl").read_text())
-    assert plan["before"] == ITEM_OLD and plan["after"] == ITEM_NEW
+    assert plan["before"] == ITEM_OLD
+    assert plan["after"] == ITEM_NEW
 
 
-def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_reverts(tmp_path):
+def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_reverts(
+    tmp_path: Path,
+) -> None:
     api, credentials = simulate(), Mock(return_value=("Bot@Login", "Example password"))
     with ReleaseLog(tmp_path, BUILD, True) as log:
         writer = approved_writer(api, log, credentials, batch_size=1, limit=2)
@@ -110,7 +114,7 @@ def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_rever
         assert rerun.propose(EDITS[-1])
 
 
-def test_stop_on_edit_conflict_and_verify_prior_pages(tmp_path):
+def test_stop_on_edit_conflict_and_verify_prior_pages(tmp_path: Path) -> None:
     api = simulate()
     api.save.side_effect = [102, WikiRefusal("editconflict", "edited"), 104]
     with ReleaseLog(tmp_path, BUILD, True) as log:
@@ -123,7 +127,7 @@ def test_stop_on_edit_conflict_and_verify_prior_pages(tmp_path):
         assert log.finish(True) == 1
 
 
-def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_path):
+def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_path: Path) -> None:
     api = simulate()
     api.save.side_effect = [102, ValueError("No edit will be retried automatically.")]
     with ReleaseLog(tmp_path, BUILD, True) as log:
@@ -141,7 +145,7 @@ def test_interruption_keeps_last_pending_write_and_verifies_earlier_saves(tmp_pa
         )
 
 
-def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_path):
+def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_path: Path) -> None:
     api = simulate()
     with ReleaseLog(tmp_path, BUILD, False) as preview:
         assert preview.propose(EDITS[0])
@@ -162,7 +166,7 @@ def test_script_error_keeps_saved_revision_and_stops_before_the_next_batch(tmp_p
     assert "Saved revision 102" in result.detail()
 
 
-def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
+def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path: Path) -> None:
     api = simulate()
     script_errors_on_read(api)
     change = replace(EDITS[0], tooltip_diff="description\nold → new")
@@ -185,7 +189,7 @@ def test_saved_script_error_is_not_hidden_by_a_tooltip_review_note(tmp_path):
     assert result.status == "Saved with errors"
 
 
-def script_error_retry(tmp_path):
+def script_error_retry(tmp_path: Path):
     base = Snapshot("A", 1, 101, ITEM_OLD, "now")
     saved = replace(base, revision=102, text=ITEM_NEW)
     source = Draft("items", "A", ITEM_NEW)
@@ -208,7 +212,7 @@ def script_error_retry(tmp_path):
 
 
 @pytest.mark.parametrize("revision", [102, 103])
-def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path, revision):
+def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path: Path, revision) -> None:
     saved, source = script_error_retry(tmp_path)
     retry = Change("items", replace(saved, revision=revision), ITEM_NEW, source)
     with ReleaseLog(tmp_path, BUILD, True) as log:
@@ -224,7 +228,7 @@ def test_script_error_revision_stays_unconfirmed_on_the_next_run(tmp_path, revis
         baseline.close()
 
 
-def test_moved_script_error_page_stays_held_by_page_id(tmp_path):
+def test_moved_script_error_page_stays_held_by_page_id(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     moved = replace(saved, title="B")
     retry = Change("items", moved, ITEM_NEW, source)
@@ -251,7 +255,7 @@ def test_moved_script_error_page_stays_held_by_page_id(tmp_path):
     assert (log.directory / "plan.jsonl").read_text() == ""
 
 
-def test_moved_script_error_hold_survives_pending_new_title_entry(tmp_path):
+def test_moved_script_error_hold_survives_pending_new_title_entry(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     moved = replace(saved, title="B")
     retry = Change("items", moved, ITEM_NEW, source)
@@ -264,7 +268,7 @@ def test_moved_script_error_hold_survives_pending_new_title_entry(tmp_path):
         assert log.finish(True) == 1
 
 
-def test_moved_script_error_hold_clears_after_live_category_check(tmp_path):
+def test_moved_script_error_hold_clears_after_live_category_check(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     moved = replace(saved, title="B")
     live = Mock()
@@ -277,7 +281,7 @@ def test_moved_script_error_hold_clears_after_live_category_check(tmp_path):
         assert log.finish(True) == 0
 
 
-def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path):
+def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     upload = Upload("Icon.png", "0" * 64, "0" * 40)
     retry = Change("items", saved, ITEM_NEW, source, (upload,))
@@ -288,7 +292,7 @@ def test_script_error_hold_blocks_pending_artwork_uploads(tmp_path):
         assert log.finish(True) == 1
 
 
-def test_script_error_hold_clears_only_after_live_category_check(tmp_path):
+def test_script_error_hold_clears_only_after_live_category_check(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
 
     def listed(titles, *, script_errors):
@@ -319,7 +323,7 @@ def test_script_error_hold_clears_only_after_live_category_check(tmp_path):
         live.snapshots.assert_not_called()
 
 
-def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path):
+def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path: Path) -> None:
     saved, source = script_error_retry(tmp_path)
     live = Mock()
     live.snapshots.side_effect = lambda titles, *, script_errors: {"A": saved}
@@ -333,7 +337,7 @@ def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path):
         assert log.finish(True) == 0
 
 
-def test_failed_read_back_stops_before_the_next_batch(tmp_path):
+def test_failed_read_back_stops_before_the_next_batch(tmp_path: Path) -> None:
     api = Mock()
     api.save.return_value = 102
     api.snapshots.return_value = {"A": PAGES[0]}

@@ -17,7 +17,8 @@ def level_axis(rows: Sequence[DatRecord], column: str) -> dict[int, DatRecord]:
     for row in rows:
         level = row[column]
         if type(level) is not int or level in result:
-            raise ValueError(f"Invalid or duplicate {column} {level!r}")
+            msg = f"Invalid or duplicate {column} {level!r}"
+            raise ValueError(msg)
         result[level] = row
     return result
 
@@ -142,16 +143,17 @@ class QualityStats:
         def read(keys: str, amounts: str) -> Mapping[str, int]:
             stats, values = row[keys], row[amounts]
             if len(stats) != len(values):
-                raise ValueError(
-                    f"{effect}: {keys} has {len(stats)} entries but {amounts} has {len(values)}"
-                )
+                msg = f"{effect}: {keys} has {len(stats)} entries but {amounts} has {len(values)}"
+                raise ValueError(msg)
             bonuses = {}
             for i, (stat, value) in enumerate(zip(stats, values, strict=True)):
                 if stat is None or type(value) is not int:
-                    raise ValueError(f"{effect}: unresolved {keys}[{i}] or {amounts}[{i}]")
+                    msg = f"{effect}: unresolved {keys}[{i}] or {amounts}[{i}]"
+                    raise ValueError(msg)
                 key = game_id(stat)
                 if not key or key in bonuses:
-                    raise ValueError(f"{effect}: empty or duplicate {keys} ID {key!r}")
+                    msg = f"{effect}: empty or duplicate {keys} ID {key!r}"
+                    raise ValueError(msg)
                 bonuses[key] = value
             return MappingProxyType({key: value for key, value in bonuses.items() if value})
 

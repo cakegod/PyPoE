@@ -36,7 +36,8 @@ def _stat_link(mod: Row, key: str, stat):
     if stat is None and isinstance(mod, (DatRecord, IndexResult)):
         stat = mod.raw(key)
     if isinstance(stat, int):
-        raise ValueError(f"{game_id(mod)}: {key} refers to unavailable Stats row {stat}.")
+        msg = f"{game_id(mod)}: {key} refers to unavailable Stats row {stat}."
+        raise ValueError(msg)
     return stat
 
 
@@ -72,7 +73,8 @@ class ModParser(ModBuilder, parser.BaseParser):
             for row in index.get(mod, ()):
                 gem = row[key]
                 if not gem or len(gem["GemEffects"]) != 1:
-                    raise ValueError(f"{game_id(mod)}: expected one effect for {key}")
+                    msg = f"{game_id(mod)}: expected one effect for {key}"
+                    raise ValueError(msg)
                 yield game_id(gem["GemEffects"][0]["GrantedEffect"])
 
     def _map_descriptions(self, mod, stats):
@@ -182,7 +184,7 @@ class ModParser(ModBuilder, parser.BaseParser):
         # complete standalone record. Sparse clients keep strict checks.
         kind = mod["ModType"]
         complete = False
-        if kind and "Stat" in kind.keys():  # noqa: SIM118
+        if kind and "Stat" in kind.keys():  # ruff: ignore[in-dict-keys]
             declared = [game_id(stat) for stat in kind["Stat"]]
             if declared != linked:
                 record.issues.append("Linked stats disagree with ModType")

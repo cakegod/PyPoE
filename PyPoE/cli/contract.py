@@ -33,7 +33,8 @@ def _options(**values: str | Path | int | tuple[str | Path, ...] | None) -> tupl
         for item in value if isinstance(value, tuple) else (value,):
             text = str(item)
             if "\0" in text:
-                raise ValueError("Command arguments cannot contain NUL.")
+                msg = "Command arguments cannot contain NUL."
+                raise ValueError(msg)
             if text.startswith("-"):
                 args.append(f"{flag}={text}")
             else:
@@ -49,7 +50,8 @@ def _operand(value: str) -> tuple[str, ...]:
 
 def validate_unique_name(name: str) -> None:
     if not name.strip():
-        raise ValueError("Choose one unique name to export.")
+        msg = "Choose one unique name to export."
+        raise ValueError(msg)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,13 +68,16 @@ class UniqueInvocation:
             object.__setattr__(self, "output", None)
         if self.action == "find":
             if self.output is not None:
-                raise ValueError("A unique search prints names to stdout.")
+                msg = "A unique search prints names to stdout."
+                raise ValueError(msg)
         elif self.action == "export":
             validate_unique_name(self.operand)
         else:
-            raise ValueError("Expected a unique search or export.")
+            msg = "Expected a unique search or export."
+            raise ValueError(msg)
         if any("\x00" in str(value) for value in (self.operand, self.snapshot, self.output)):
-            raise ValueError("Command arguments cannot contain NUL.")
+            msg = "Command arguments cannot contain NUL."
+            raise ValueError(msg)
 
     @property
     def argv(self) -> tuple[str, ...]:
@@ -105,18 +110,21 @@ class TableInvocation:
 
     def __post_init__(self) -> None:
         if any("\x00" in token for token in self.argv):
-            raise ValueError("Command arguments cannot contain NUL.")
+            msg = "Command arguments cannot contain NUL."
+            raise ValueError(msg)
 
 
 def _game(game: int) -> str:
     if type(game) is not int or game not in (1, 2):
-        raise ValueError("Choose game 1 or 2.")
+        msg = "Choose game 1 or 2."
+        raise ValueError(msg)
     return str(game)
 
 
 def _exact_patch(patch: str | None) -> None:
     if not isinstance(patch, str):
-        raise ValueError("Choose an exact patch.")
+        msg = "Choose an exact patch."
+        raise ValueError(msg)
     PatchVersion(patch)
 
 
@@ -124,7 +132,8 @@ def _absolute(path: Path, label: str) -> Path:
     try:
         return path.expanduser().absolute()
     except (OSError, RuntimeError) as exc:
-        raise ValueError(f"Could not resolve the {label}. Use an absolute path.") from exc
+        msg = f"Could not resolve the {label}. Use an absolute path."
+        raise ValueError(msg) from exc
 
 
 def local_path(value: str | Path, label: str) -> Path:
@@ -136,7 +145,8 @@ def local_path(value: str | Path, label: str) -> Path:
         or not is_local_literal(text)
         or text == "-"
     ):
-        raise ValueError(f"Choose a local {label}.")
+        msg = f"Choose a local {label}."
+        raise ValueError(msg)
     return _absolute(Path(value), label)
 
 
@@ -187,17 +197,23 @@ def bulk_export(
 
     formats = bulk_formats(topic, game)
     if not formats:
-        raise ValueError(f"No bulk export for {topic} in PoE {game}.")
+        msg = f"No bulk export for {topic} in PoE {game}."
+        raise ValueError(msg)
     if format not in formats:
-        raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
+        msg = f"Choose a supported {topic} format: {', '.join(formats)}."
+        raise ValueError(msg)
     if alternate and topic != "passive":
-        raise ValueError("Only passive skills have an alternate tree.")
+        msg = "Only passive skills have an alternate tree."
+        raise ValueError(msg)
     if topic == "module" and module not in module_names(game):
-        raise ValueError(f"Choose a Lua module available for PoE {game}.")
+        msg = f"Choose a Lua module available for PoE {game}."
+        raise ValueError(msg)
     if topic != "module" and module is not None:
-        raise ValueError("Only a module export accepts a module name.")
+        msg = "Only a module export accepts a module name."
+        raise ValueError(msg)
     if series_id is not None and (topic not in SERIES_TOPICS or not series_id.strip()):
-        raise ValueError("Choose a map series ID with maps or atlas nodes.")
+        msg = "Choose a map series ID with maps or atlas nodes."
+        raise ValueError(msg)
     command = _draft_command(topic, game)
     resource = RESOURCES[command]
     folder = local_path(output_dir, "output directory")
@@ -207,7 +223,8 @@ def bulk_export(
     if game == 2 or patch is not None:
         _exact_patch(patch)
     if data_dir is None:
-        raise ValueError("Choose a local game directory.")
+        msg = "Choose a local game directory."
+        raise ValueError(msg)
     root = local_path(data_dir, "game directory")
     if topic == "data":
         args = _options(patch=patch, data_dir=root, output_dir=folder)
@@ -284,14 +301,18 @@ def release_publish(
     from PyPoE.wiki.release.selection import WRITE_TOPICS
 
     if not preview.live or comparisons(preview.game).get(preview.topic) not in WRITE_TOPICS:
-        raise ValueError("Choose a live comparison before publishing.")
+        msg = "Choose a live comparison before publishing."
+        raise ValueError(msg)
     if type(create) is not bool or (create and not preview.create):
-        raise ValueError("New pages require a comparison with creation enabled.")
+        msg = "New pages require a comparison with creation enabled."
+        raise ValueError(msg)
     if type(limit) is not int or limit < 1:
-        raise ValueError("Choose a positive edit limit.")
+        msg = "Choose a positive edit limit."
+        raise ValueError(msg)
     path = local_path(approval, "approval file")
     if path.parent != preview.directory:
-        raise ValueError("Choose the approval from this comparison.")
+        msg = "Choose the approval from this comparison."
+        raise ValueError(msg)
     return ReleasePublication(
         path, review_digest(digest), limit, preview.directory.parent / new_run_name(), preview.game
     )
@@ -348,14 +369,18 @@ def release_preview(
 
     _game(game)
     if not isinstance(topic, str):
-        raise ValueError("Choose one release topic.")
+        msg = "Choose one release topic."
+        raise ValueError(msg)
     _exact_patch(patch)
     if type(live) is not bool or live == (snapshot is not None):
-        raise ValueError("Choose a wiki snapshot or explicitly request a live comparison.")
+        msg = "Choose a wiki snapshot or explicitly request a live comparison."
+        raise ValueError(msg)
     if cache_file is not None and not live:
-        raise ValueError("Choose a live comparison to use a wiki revision cache.")
+        msg = "Choose a live comparison to use a wiki revision cache."
+        raise ValueError(msg)
     if not all(isinstance(group, tuple) for group in (titles, fields, modules, drafts, mappings)):
-        raise ValueError("Choose separate values for repeated options.")
+        msg = "Choose separate values for repeated options."
+        raise ValueError(msg)
     root = local_path(data_dir, "game directory")
     state = local_path(state_dir, "state directory")
     name = new_run_name()
@@ -431,16 +456,19 @@ class BuildVerification:
         _game(self.game)
         _exact_patch(self.patch)
         if not isinstance(self.cache_dir, Path) or not str(self.cache_dir).strip():
-            raise ValueError("Choose a local cache parent.")
+            msg = "Choose a local cache parent."
+            raise ValueError(msg)
         parent = _absolute(self.cache_dir, "cache parent")
         if not str(parent).isprintable():
-            raise ValueError("Choose a cache parent without control characters.")
+            msg = "Choose a cache parent without control characters."
+            raise ValueError(msg)
         object.__setattr__(self, "cache_dir", parent)
         if not isinstance(self.tables, tuple) or any(
             not isinstance(name, str) or not name.strip() or not name.isprintable()
             for name in self.tables
         ):
-            raise ValueError("Give each table name as a separate non-blank value.")
+            msg = "Give each table name as a separate non-blank value."
+            raise ValueError(msg)
 
     @property
     def argv(self) -> tuple[str, ...]:
@@ -457,7 +485,8 @@ def build_verify(
     if isinstance(cache_dir, str):
         # Path("") would silently turn a blank form field into the current directory.
         if not cache_dir.strip() or "://" in cache_dir:
-            raise ValueError("Choose a local cache parent.")
+            msg = "Choose a local cache parent."
+            raise ValueError(msg)
         cache_dir = Path(cache_dir)
     return BuildVerification(game, patch, cache_dir, tables)
 
@@ -488,18 +517,22 @@ def local_request(
     from PyPoE.support.settings import validate
 
     if resource not in ("item", "gem") or action not in ("find", "inspect", "export"):
-        raise ValueError("Choose a local base item or gem operation.")
+        msg = "Choose a local base item or gem operation."
+        raise ValueError(msg)
     if action == "inspect" and resource != "gem":
-        raise ValueError("Only gems support source inspection.")
+        msg = "Only gems support source inspection."
+        raise ValueError(msg)
     if action == "find" and (metadata_id is not None or output is not None):
-        raise ValueError("A local search accepts a query and prints names to stdout.")
+        msg = "A local search accepts a query and prints names to stdout."
+        raise ValueError(msg)
     if effect is not None and (
         (resource, action) != ("gem", "export")
         or not isinstance(effect, str)
         or not effect.strip()
         or not effect.isprintable()
     ):
-        raise ValueError("Give a non-blank granted-effect ID or omit the effect filter.")
+        msg = "Give a non-blank granted-effect ID or omit the effect filter."
+        raise ValueError(msg)
     value = name if action == "find" else selector(resource, name, metadata_id)
     valid_operand = str.isprintable if metadata_id else is_local_literal
     if (
@@ -507,7 +540,8 @@ def local_request(
         or not valid_operand(value)
         or not is_local_literal(str(data_dir))
     ):
-        raise ValueError("Names and directories cannot contain control characters.")
+        msg = "Names and directories cannot contain control characters."
+        raise ValueError(msg)
     root = local_path(data_dir, "data directory")
     language = validate("language", language)
     if patch is not None:
@@ -547,7 +581,8 @@ def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
             or not metadata_id.startswith("Metadata/")
             or not metadata_id.removeprefix("Metadata/").strip()
         ):
-            raise ValueError("--id needs the exact Metadata/... identifier.")
+            msg = "--id needs the exact Metadata/... identifier."
+            raise ValueError(msg)
         return metadata_id
     if (
         metadata_id is not None
@@ -555,7 +590,8 @@ def selector(kind: str, name: str | None, metadata_id: str | None) -> str:
         or not name.strip()
         or name.casefold().startswith("metadata/")
     ):
-        raise ValueError(f"Give one {kind} name or use --id Metadata/… for an exact game ID.")
+        msg = f"Give one {kind} name or use --id Metadata/… for an exact game ID."
+        raise ValueError(msg)
     return name
 
 
@@ -639,7 +675,8 @@ def table_export(
 ) -> TableInvocation:
     """Request JSON for exactly one table without consulting saved preferences."""
     if not name.strip() or not language.strip():
-        raise ValueError("Choose one table and a language.")
+        msg = "Choose one table and a language."
+        raise ValueError(msg)
     args = _options(
         game=_game(game),
         format="json",

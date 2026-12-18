@@ -26,7 +26,7 @@ from PyPoE.tui.chrome import (
 )
 from PyPoE.tui.controls import Confirm, Matches, command_option
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
-from PyPoE.tui.preview import _literal
+from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text, review_noun
 from PyPoE.tui.runner import stop_progress
@@ -287,7 +287,8 @@ class Recheck:
             return saved.path, saved.digest
         if self.saved.matches(self.review, self.rows):
             return self.saved.path, self.saved.digest
-        raise ValueError("Saved review changed. Go back and save your marks again.")
+        msg = "Saved review changed. Go back and save your marks again."
+        raise ValueError(msg)
 
 
 class WikiTask(AppearanceScreen[str | None]):
@@ -803,8 +804,10 @@ class WikiTask(AppearanceScreen[str | None]):
         if not self.has_data():
             self.actions.restore("data")
             if self.required_build and self.required_build != source.build:
-                raise ValueError(f"This review needs game version {self.required_build}.")
-            raise ValueError("Choose a game folder and version in Game data.")
+                msg = f"This review needs game version {self.required_build}."
+                raise ValueError(msg)
+            msg = "Choose a game folder and version in Game data."
+            raise ValueError(msg)
         if self.export:
             export = contract.bulk_export(
                 self.topic,
@@ -821,20 +824,26 @@ class WikiTask(AppearanceScreen[str | None]):
             )
             if export.directory.exists() or export.directory.is_symlink():
                 self.actions.restore("folder")
-                raise ValueError("That folder already exists. Choose a new name.")
+                msg = "That folder already exists. Choose a new name."
+                raise ValueError(msg)
             return export
         if source.game != self.app.session.source.game:
-            raise ValueError("The selected game changed. Choose a new comparison.")
+            msg = "The selected game changed. Choose a new comparison."
+            raise ValueError(msg)
         if self.output.exists() and not self.output.is_dir():
             self.actions.restore("folder")
-            raise ValueError("Choose a folder for reports, not a file.")
+            msg = "Choose a folder for reports, not a file."
+            raise ValueError(msg)
         if self.live and self.app.session.offline:
-            raise ValueError("Live reads are unavailable offline. Choose an offline copy.")
+            msg = "Live reads are unavailable offline. Choose an offline copy."
+            raise ValueError(msg)
         if not self.live and not self.has_copy():
             self.refresh_mode("copies")
-            raise ValueError("Saved copy unavailable. Choose a different source.")
+            msg = "Saved copy unavailable. Choose a different source."
+            raise ValueError(msg)
         if self.reviewed and (not reviewed or not reviewed[0].is_file()):
-            raise ValueError("Saved review not found. Reopen Wiki → Review history.")
+            msg = "Saved review not found. Reopen Wiki → Review history."
+            raise ValueError(msg)
         report = self.reviewed.review.report if self.reviewed else {}
         fields = tuple(report.get("fields", ()))
         return contract.release_preview(
@@ -934,9 +943,7 @@ class WikiTask(AppearanceScreen[str | None]):
         outcome = "error" if failed else "success"
         title = f"Drafts: {self.topic_label} · {elapsed // 60:02}:{elapsed % 60:02}"
         self.app.push_screen(
-            Readout(
-                title, f"{message}\n\n{_literal(result.stderr)}", report=report, outcome=outcome
-            )
+            Readout(title, f"{message}\n\n{literal(result.stderr)}", report=report, outcome=outcome)
         )
         return message, failed
 

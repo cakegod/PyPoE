@@ -23,7 +23,7 @@ from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, command_option
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
-from PyPoE.tui.preview import _literal
+from PyPoE.tui.preview import literal
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.session import ICON_STYLES
@@ -418,7 +418,8 @@ class Manage(ModalScreen[None]):
         source = self.session.source
         root = source.directory()
         if source.build != root.name:
-            raise ValueError("Verify requires a versioned cache folder.")
+            msg = "Verify requires a versioned cache folder."
+            raise ValueError(msg)
         argv = contract.build_verify(
             game=source.game, patch=root.name, cache_dir=root.parent, tables=tables
         ).argv
@@ -498,7 +499,7 @@ class Manage(ModalScreen[None]):
                 "Resolving build" if download else "Checking manifest", keys=self.keys
             ):
                 result = await self.app.runner(argv, durable=download)
-            text = _literal(result.stdout) + "\n" + _literal(result.stderr)
+            text = literal(result.stdout) + "\n" + literal(result.stderr)
             if result.returncode or not result.stdout.strip():
                 title = "No successful result"
             elif download:

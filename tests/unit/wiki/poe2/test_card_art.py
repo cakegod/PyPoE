@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
@@ -15,7 +16,7 @@ class Assets(dict):
         return self[path.casefold()]
 
 
-def test_card_art_prefers_indexed_high_res_icon_and_optional_cover():
+def test_card_art_prefers_indexed_high_res_icon_and_optional_cover() -> None:
     icon = "Art/2DArt/SkillIcons/MonkLightningStrike.dds"
     high = "Art/2DArt/SkillIcons/4k/MonkLightningStrike.dds"
     cover = (
@@ -34,12 +35,14 @@ def test_card_art_prefers_indexed_high_res_icon_and_optional_cover():
     )
 
 
-def test_art_downloads_each_indexed_bundle_once_and_follows_alias(tmp_path, monkeypatch):
+def test_art_downloads_each_indexed_bundle_once_and_follows_alias(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     class Bundle:
         file_name = "Streaming/UI.bundle.bin"
         contents = None
 
-        def read(self, source, *, decompress):
+        def read(self, source, *, decompress) -> None:
             assert not decompress
             assert source.endswith(self.file_name)
             self.contents = True
@@ -64,7 +67,8 @@ def test_art_downloads_each_indexed_bundle_once_and_follows_alias(tmp_path, monk
     monkeypatch.setattr(command.FileSystem, "get_file", lambda _, path: records[path].get_file())
     with pytest.raises(FileNotFoundError, match="--allow-download"):
         fs.dds("alias.dds")
-    assert not fetched and not fs.temp.exists()
+    assert not fetched
+    assert not fs.temp.exists()
     fs.cdn = cdn
     assert fs.dds("alias.dds") == b"DDS example"
     assert fetched == [cdn + "/Streaming/UI.bundle.bin"]

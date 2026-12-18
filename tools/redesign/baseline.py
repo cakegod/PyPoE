@@ -1,5 +1,7 @@
 """Compare pinned offline CLI runs in disposable source trees. Run from repository root."""
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import io
@@ -10,10 +12,35 @@ import sys
 import tarfile
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+_TIMEOUT_SECONDS = 120
+_ERROR_TAIL = 500
 
 
-def cases():
+class _Options(argparse.Namespace):
+    refs: list[str]
+    runs: int
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.refs = []
+        self.runs = 3
+
+
+@dataclass(frozen=True, slots=True)
+class _Sample:
+    sha256: list[str]
+    median_ms: float
+    samples_ms: list[int]
+
+
+def cases() -> Iterator[list[str]]:
     yield ["--version"]
     yield ["unique", "export", "Widowhail"]
     for game, parent, patch in [("1", "pypoe", "3.30.0.9.2"), ("2", "pypoe2", "1.0.0.4.3")]:
@@ -27,32 +54,35 @@ def cases():
         yield ["area", "export", "--rows", "0", "30", "--game", game, *data]
 
 
-def measure(root, args, runs):
-    times = []
-    hashes = set()
+def measure(root: str, args: list[str], runs: int) -> _Sample:
+    times: list[int] = []
+    hashes: set[str] = set()
     for _ in range(runs):
         start = time.perf_counter()
         result = subprocess.run(
             [sys.executable, "-B", "-E", "-m", "PyPoE", "--offline", "--quiet", *args],
             cwd=root,
             capture_output=True,
-            timeout=120,
+            timeout=_TIMEOUT_SECONDS,
+            check=False,
         )
         times.append(round((time.perf_counter() - start) * 1000))
         if result.returncode or not result.stdout:
-            raise RuntimeError(f"{args}: {result.stderr.decode()[-500:]}")
+            msg = f"{args}: {result.stderr.decode()[-_ERROR_TAIL:]}"
+            raise RuntimeError(msg)
         hashes.add(hashlib.sha256(result.stdout).hexdigest())
-    return {"sha256": sorted(hashes), "median_ms": statistics.median(times), "samples_ms": times}
+    return _Sample(sorted(hashes), statistics.median(times), times)
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("refs", nargs="+")
-    parser.add_argument("--runs", type=int, default=3)
-    options = parser.parse_args()
+    _ = parser.add_argument("refs", nargs="+")
+    _ = parser.add_argument("--runs", type=int, default=3)
+    options = _Options()
+    _ = parser.parse_args(argv, namespace=options)
     if options.runs < 1:
         parser.error("runs must be positive")
-    expected = {}
+    expected: dict[tuple[str, ...], list[str]] = {}
     failed = False
     for ref in options.refs:
         with tempfile.TemporaryDirectory() as directory:
@@ -60,24 +90,24 @@ if __name__ == "__main__":
             with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
                 tree.extractall(directory, filter="data")
             for args in cases():
+                command = args[: args.index("--data-dir")] if "--data-dir" in args else args
+                payload: dict[str, object] = {"ref": ref, "command": command}
                 try:
                     sample = measure(directory, args, options.runs)
-                    hashes = sample["sha256"]
-                    if len(hashes) != 1 or hashes != expected.setdefault(tuple(args), hashes):
-                        failed = True
                 except (RuntimeError, subprocess.TimeoutExpired) as exc:
                     failed = True
-                    sample = {"error": str(exc)}
-                print(
-                    json.dumps(
-                        dict(
-                            ref=ref,
-                            command=args[: args.index("--data-dir")]
-                            if "--data-dir" in args
-                            else args,
-                            **sample,
-                        )
-                    ),
-                    flush=True,
-                )
-    sys.exit(int(failed))
+                    payload["error"] = str(exc)
+                else:
+                    if len(sample.sha256) != 1 or sample.sha256 != expected.setdefault(
+                        tuple(args), sample.sha256
+                    ):
+                        failed = True
+                    payload["sha256"] = sample.sha256
+                    payload["median_ms"] = sample.median_ms
+                    payload["samples_ms"] = sample.samples_ms
+                print(json.dumps(payload), flush=True)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

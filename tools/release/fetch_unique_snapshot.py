@@ -7,6 +7,8 @@ specific fresh pages. Without a selection, rebuild from the HTML cache.
 The exporter itself only reads JSON.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -14,12 +16,16 @@ import time
 import urllib.error
 import urllib.request
 from collections import defaultdict
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import ClassVar, NoReturn, TypedDict
 from urllib.parse import unquote
+
+from typing_extensions import override
 
 SNAPSHOT = Path(__file__).resolve().parents[2] / "PyPoE/resources/poe2/poe2db_uniques.json"
 LIST_URL = "https://poe2db.tw/us/Unique_item"
@@ -71,15 +77,40 @@ CLASS_BY_CATEGORY = {
 }
 
 
+class _CardFields(TypedDict, total=False):
+    base_item: str
+    class_id: str
+    requirements: str
+    implicit_mods: list[str]
+    explicit_mods: list[str]
+
+
+class _ListRow(_CardFields):
+    name: str
+    source_url: str
+    slug: str
+    section: str
+
+
 class Node:
-    def __init__(self, tag="", attrs=None, parent=None):
+    tag: str
+    attrs: dict[str, str]
+    children: list[Node | str]
+    parent: Node | None
+
+    def __init__(
+        self,
+        tag: str = "",
+        attrs: Sequence[tuple[str, str | None]] | None = None,
+        parent: Node | None = None,
+    ) -> None:
         self.tag = tag
-        self.attrs = dict(attrs or [])
+        self.attrs = {key: value or "" for key, value in attrs or ()}
         self.children = []
         self.parent = parent
 
-    def text(self, br="\n"):
-        parts = []
+    def text(self, br: str = "\n") -> str:
+        parts: list[str] = []
         for child in self.children:
             if isinstance(child, str):
                 parts.append(child)
@@ -91,69 +122,85 @@ class Node:
 
 
 class TreeBuilder(HTMLParser):
-    VOID = {
-        "area",
-        "base",
-        "br",
-        "col",
-        "embed",
-        "hr",
-        "img",
-        "input",
-        "link",
-        "meta",
-        "param",
-        "source",
-        "track",
-        "wbr",
-    }
+    VOID: ClassVar[frozenset[str]] = frozenset(
+        {
+            "area",
+            "base",
+            "br",
+            "col",
+            "embed",
+            "hr",
+            "img",
+            "input",
+            "link",
+            "meta",
+            "param",
+            "source",
+            "track",
+            "wbr",
+        }
+    )
+    root: Node
+    stack: list[Node]
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.root = Node("root")
         self.stack = [self.root]
 
-    def handle_starttag(self, tag, attrs):
+    @override
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         node = Node(tag, attrs, self.stack[-1])
         self.stack[-1].children.append(node)
         if tag not in self.VOID:
             self.stack.append(node)
 
-    def handle_startendtag(self, tag, attrs):
+    @override
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.stack[-1].children.append(Node(tag, attrs, self.stack[-1]))
 
-    def handle_endtag(self, tag):
+    @override
+    def handle_endtag(self, tag: str) -> None:
         for index in range(len(self.stack) - 1, 0, -1):
             if self.stack[index].tag == tag:
                 self.stack = self.stack[:index]
                 return
 
-    def handle_data(self, data):
+    @override
+    def handle_data(self, data: str) -> None:
         self.stack[-1].children.append(data)
 
 
-def walk(node):
+def walk(node: Node) -> Iterator[Node]:
     yield node
     for child in node.children:
         if not isinstance(child, str):
             yield from walk(child)
 
 
-def classes(node):
+def classes(node: Node) -> set[str]:
     return set(node.attrs.get("class", "").split())
 
 
-def clean(text):
+def clean(text: str) -> str:
     return " ".join(text.split())
 
 
-def parse_html(text):
+def parse_html(text: str) -> Node:
     builder = TreeBuilder()
     builder.feed(text)
     return builder.root
 
 
-def fetch(url, cache_path, delay):
+def _fail(message: str) -> NoReturn:
+    raise SystemExit(message)
+
+
+def _invalid(message: str) -> NoReturn:
+    raise ValueError(message)
+
+
+def fetch(url: str, cache_path: Path | None, delay: float) -> tuple[str, str]:
     if cache_path is not None and cache_path.exists():
         # A cache hit did not contact the site now. Report when the cached
         # file was written, so the snapshot does not claim a newer fetch.
@@ -197,7 +244,7 @@ def fetch(url, cache_path, delay):
     raise AssertionError("unreachable")
 
 
-def canonical_url(href):
+def canonical_url(href: str) -> str:
     if href.startswith("http"):
         return href
     if href.startswith("/"):
@@ -205,12 +252,12 @@ def canonical_url(href):
     return SITE_ROOT + "/us/" + href
 
 
-def count_list_cards(html):
+def count_list_cards(html: str) -> int:
     root = parse_html(html)
     return sum(node.tag == "div" and node.attrs.get("class") == "col" for node in walk(root))
 
 
-def _item_link(url):
+def _item_link(url: str) -> bool:
     # A source change must not send requests to other sites or local cache paths.
     slug = url.removeprefix(SITE_ROOT + "/us/")
     return (
@@ -222,7 +269,7 @@ def _item_link(url):
     )
 
 
-def _modifiers(node, kind):
+def _modifiers(node: Node, kind: str) -> list[str]:
     return [
         clean(child.text())
         for child in walk(node)
@@ -230,7 +277,7 @@ def _modifiers(node, kind):
     ]
 
 
-def _card_fields(anchor):
+def _card_fields(anchor: Node) -> _CardFields:
     """The index shows the normal base, unlike a page with several same-name variants."""
     card = anchor.parent
     while card is not None and "col" not in classes(card):
@@ -252,9 +299,11 @@ def _card_fields(anchor):
     }
 
 
-def _check_sections(root):
+def _check_sections(root: Node) -> tuple[set[Node], set[str]]:
     """Reject partial captures and unrecognised variants before planning any requests."""
-    seen, titles, parents = set(), set(), set()
+    seen: set[str] = set()
+    titles: set[Node] = set()
+    parents: set[str] = set()
     for tab in walk(root):
         if "tab-pane" not in classes(tab):
             continue
@@ -290,11 +339,13 @@ def _check_sections(root):
     return titles, parents
 
 
-def parse_list(html, *, strict=False):
+def parse_list(html: str, *, strict: bool = False) -> list[_ListRow]:
     root = parse_html(html)
-    rows = []
-    seen = set()
-    seen_names = set()
+    rows: list[_ListRow] = []
+    seen: set[str] = set()
+    seen_names: set[str] = set()
+    titles: set[Node] = set()
+    parents: set[str] = set()
     if strict:
         titles, parents = _check_sections(root)
     for anchor in walk(root):
@@ -347,32 +398,32 @@ def parse_list(html, *, strict=False):
     return rows
 
 
-def first_node(root, tag, class_name):
+def first_node(root: Node, tag: str, class_name: str) -> Node | None:
     for node in walk(root):
         if node.tag == tag and class_name in classes(node):
             return node
     return None
 
 
-def first_text(root, tag, class_name):
+def first_text(root: Node, tag: str, class_name: str) -> str:
     node = first_node(root, tag, class_name)
     return clean(node.text("|")) if node else ""
 
 
-def category_class(category):
+def category_class(category: str) -> str:
     for category_name, class_id in CLASS_BY_CATEGORY.items():
         if category == category_name or category.endswith(" " + category_name):
             return class_id
     return category.removesuffix("s")
 
 
-def parse_number(value):
+def parse_number(value: str) -> float | None:
     match = re.search(r"-?\d+(?:\.\d+)?", value.replace(",", ""))
     return float(match.group()) if match else None
 
 
-def parse_properties(properties):
-    stats = {}
+def parse_properties(properties: Sequence[str]) -> dict[str, float | int]:
+    stats: dict[str, float | int] = {}
     for prop in properties:
         if ":" not in prop:
             continue
@@ -407,8 +458,8 @@ def parse_properties(properties):
     return stats
 
 
-def parse_requirements(text):
-    req = {}
+def parse_requirements(text: str) -> dict[str, int]:
+    req: dict[str, int] = {}
     level = re.search(r"Level\s+(\d+)", text)
     if level:
         req["required_level"] = int(level.group(1))
@@ -419,7 +470,7 @@ def parse_requirements(text):
     return req
 
 
-def parse_drop_info(root):
+def parse_drop_info(root: Node) -> str:
     for card in walk(root):
         if card.tag != "div" or "name-value" not in classes(card):
             continue
@@ -446,7 +497,9 @@ def parse_drop_info(root):
     return ""
 
 
-def parse_item(html, row, fetched_at, *, require_single=False):
+def parse_item(
+    html: str, row: _ListRow, fetched_at: str, *, require_single: bool = False
+) -> dict[str, object]:
     root = parse_html(html)
     name = clean(row["name"])
     matches = [
@@ -499,7 +552,7 @@ def parse_item(html, row, fetched_at, *, require_single=False):
         )
 
     class_id = category_class(category)
-    data = {
+    data: dict[str, object] = {
         "name": name,
         "source_url": row["source_url"],
         "fetched_at": fetched_at,
@@ -525,7 +578,7 @@ def parse_item(html, row, fetched_at, *, require_single=False):
     return data
 
 
-def _timestamp(value):
+def _timestamp(value: str) -> datetime:
     """Cache mtimes and snapshot dates must refer to comparable instants."""
     try:
         stamp = datetime.fromisoformat(value)
@@ -536,7 +589,7 @@ def _timestamp(value):
     return stamp
 
 
-def _merge_base(path):
+def _merge_base(path: Path) -> tuple[dict[str, object], dict[str, _ListRow]]:
     """Refuse to replace an unrelated file or silently discard duplicate records."""
     try:
         snapshot = json.loads(path.read_text(encoding="utf-8"))
@@ -601,9 +654,14 @@ def _merge_base(path):
     return snapshot, by_name
 
 
-def _named_rows(rows, names, previous, aliases=None):
+def _named_rows(
+    rows: Sequence[_ListRow],
+    names: Sequence[str],
+    previous: dict[str, _ListRow],
+    aliases: dict[str, str] | None = None,
+) -> list[_ListRow]:
     by_url = {row["source_url"]: row for row in previous.values()}
-    by_name = defaultdict(list)
+    by_name: defaultdict[str, list[_ListRow]] = defaultdict(list)
     for row in rows:
         by_name[row["name"]].append(row)
     selected = {}
@@ -631,15 +689,21 @@ def _named_rows(rows, names, previous, aliases=None):
 CARD_FIELDS = ("base_item", "class_id", "requirements", "implicit_mods", "explicit_mods")
 
 
-def _differences(index, detail):
+def _differences(index: _ListRow, detail: dict[str, object]) -> list[str]:
     return [field for field in CARD_FIELDS if index[field] != detail.get(field)]
 
 
-def _report(title, names):
+def _report(title: str, names: Sequence[str]) -> None:
     print(f"{title} ({len(names)}): " + ", ".join(sorted(names)))
 
 
-def _refresh_rows(rows, result, previous, new_aliases, unlisted=()):
+def _refresh_rows(
+    rows: list[_ListRow],
+    result: dict[str, object],
+    previous: dict[str, _ListRow],
+    new_aliases: Sequence[tuple[str, str]],
+    unlisted: Sequence[tuple[str, str]] = (),
+) -> list[_ListRow]:
     """Plan a conservative merge. No fuzzy matching or automatic removals."""
     cards = {row["name"]: row for row in rows}
     links = {row["source_url"] for row in rows}
@@ -713,7 +777,7 @@ def _refresh_rows(rows, result, previous, new_aliases, unlisted=()):
     return selected
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--out",

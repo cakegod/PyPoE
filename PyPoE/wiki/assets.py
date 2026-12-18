@@ -42,7 +42,8 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
             if path := room["UIIcon"]:
                 stem = room_icon(path)
                 if fields.get("icon", stem) != stem:
-                    raise ValueError("Incursion room icon differs from the client")
+                    msg = "Incursion room icon differs from the client"
+                    raise ValueError(msg)
                 source = context.ui_images[path].source
                 yield Artwork(stem + " incursion room icon.png", source, "incursion_icon", path)
         elif template == "Mastery":
@@ -50,7 +51,8 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
             if group["Art"] and (path := group["Art"]["InactiveIcon"]):
                 stem = posixpath.basename(path).removesuffix(".dds")
                 if fields.get("icon", stem) != stem:
-                    raise ValueError("Mastery icon differs from the client")
+                    msg = "Mastery icon differs from the client"
+                    raise ValueError(msg)
                 yield Artwork(stem + " mastery icon.png", path, "mastery_icon")
         elif template == "Passive skill":
             table = "AlternatePassiveSkills" if fields.get("alternate_tree") else "PassiveSkills"
@@ -58,7 +60,8 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
             if path := row["Icon_DDSFile"]:
                 stem = passive_icon(path)
                 if fields.get("icon", stem) != stem:
-                    raise ValueError("Passive icon differs from the client")
+                    msg = "Passive icon differs from the client"
+                    raise ValueError(msg)
                 if context.game == 2:
                     directory, filename = posixpath.split(path)
                     high = posixpath.join(directory, "4k", filename)
@@ -75,6 +78,7 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
                 path = row["LoadingScreens"][0]
                 stem = posixpath.basename(path).removesuffix(".dds")
                 if fields.get("loading_screen", stem) != stem:
-                    raise ValueError("Area loading screen differs from the client")
+                    msg = "Area loading screen differs from the client"
+                    raise ValueError(msg)
                 yield Artwork(stem + " loading screen.png", path, "loading_screen")
         return

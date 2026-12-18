@@ -4,6 +4,7 @@ import argparse
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Protocol
 
 from PyPoE import __version__
 from PyPoE.cli.arguments import (
@@ -13,8 +14,25 @@ from PyPoE.cli.arguments import (
     json_needs_ascii,
     write_output,
 )
-from PyPoE.cli.data_paths import add_read_language, gem_source, read_language
+from PyPoE.cli.data_paths import (
+    LanguageArgs,
+    SourceArgs,
+    add_read_language,
+    gem_source,
+    read_language,
+)
 from PyPoE.cli.destinations import Destination
+from PyPoE.game.source.builds import PatchVersion
+
+
+class GemReviewArgs(SourceArgs, LanguageArgs, Protocol):
+    """Typed values produced by argparse for gem inspect."""
+
+    article: Path | None
+    base_revision: int | None
+    gem: str
+    output: Path | None
+    patch: PatchVersion | None
 
 
 def add_arguments(command: argparse.ArgumentParser) -> None:
@@ -60,9 +78,9 @@ def _article_comparison(
     }
 
 
-def review(args: argparse.Namespace) -> int:
+def review(args: GemReviewArgs) -> int:
+    from PyPoE.export.catalog import BuilderCommand
     from PyPoE.export.context import DataContext
-    from PyPoE.export.jobs import BuilderCommand
     from PyPoE.game.source.manifest import pinned_index_sha256, sha256
     from PyPoE.wiki.poe2.gems.source import read_gem_source
     from PyPoE.wiki.poe2.items import ItemsParser
@@ -72,7 +90,8 @@ def review(args: argparse.Namespace) -> int:
     if args.article:
         args.article = args.article.expanduser()
         if args.output and args.article.resolve() == args.output.resolve():
-            raise ValueError("The report output must be separate from the article")
+            msg = "The report output must be separate from the article"
+            raise ValueError(msg)
     Destination(args.output).before_work()
     article = args.article.read_bytes().decode("utf-8") if args.article is not None else None
 
@@ -96,7 +115,8 @@ def review(args: argparse.Namespace) -> int:
 
     reference = archive["item"]
     if not isinstance(reference, dict):
-        raise ValueError("Missing base item reference")
+        msg = "Missing base item reference"
+        raise ValueError(msg)
     item_id = reference["Id"]
     from PyPoE.export.options import BuilderOptions
 
@@ -106,9 +126,8 @@ def review(args: argparse.Namespace) -> int:
     candidates = builder.build(source, options)
     # Ambiguous variants must not be resolved by display name or by choosing the first row.
     if len(candidates) != 1 or candidates[0].fields is None:
-        raise ValueError(
-            "Expected one supported Item export for this gem; source-only review is available"
-        )
+        msg = "Expected one supported Item export for this gem; source-only review is available"
+        raise ValueError(msg)
     report["article"] = _article_comparison(
         article,
         candidates[0].text,

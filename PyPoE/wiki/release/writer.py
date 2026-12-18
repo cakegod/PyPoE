@@ -94,15 +94,14 @@ def verify_batch(
         )
     log.baseline.commit()
     if failed:
-        raise ValueError(f"Stopped after a saved revision did not match: {', '.join(failed)}")
+        msg = f"Stopped after a saved revision did not match: {', '.join(failed)}"
+        raise ValueError(msg)
     if errors:
-        raise ValueError(
-            f"Stopped after the wiki reported script errors on {', '.join(sorted(errors))}"
-        )
+        msg = f"Stopped after the wiki reported script errors on {', '.join(sorted(errors))}"
+        raise ValueError(msg)
     if issues:
-        raise ValueError(
-            "Verification incomplete. Check the report and run wiki verify before continuing."
-        )
+        msg = "Verification incomplete. Check the report and run wiki verify before continuing."
+        raise ValueError(msg)
     return set(matched)
 
 
@@ -117,7 +116,8 @@ def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -
         if entry["topic"] == "artwork":
             name = title.removeprefix("File:")
             if name not in files or files[name].sha256 != entry["after"]:
-                raise ValueError(f"Unexpected upload in the journal: {title}")
+                msg = f"Unexpected upload in the journal: {title}"
+                raise ValueError(msg)
             attempted[name] = entry
         else:
             edit = selection.pending.get(title)
@@ -129,7 +129,8 @@ def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -
                 or edit.model != entry["model"]
                 or (edit.page_id and edit.page_id != entry["page_id"])
             ):
-                raise ValueError(f"Unexpected edit in the journal: {title}")
+                msg = f"Unexpected edit in the journal: {title}"
+                raise ValueError(msg)
             entries.append(entry)
     if attempted:
         states = api.file_states(attempted)
@@ -143,7 +144,8 @@ def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -
                 and states[name] is None
                 and entry.get("status") == "attempted"
             ):
-                raise ValueError(f"Could not verify File:{name}. Check the file on the wiki.")
+                msg = f"Could not verify File:{name}. Check the file on the wiki."
+                raise ValueError(msg)
     for start in range(0, len(entries), 25):
         group = entries[start : start + 25]
         report_progress("Checking earlier writes", len(done), len(entries), "pages")
@@ -179,9 +181,11 @@ class ReleaseWriter:
             or approval.report["build"] != log.build
             or log.metadata["mode"] != "publish"
         ):
-            raise ValueError("Publishing requires a reviewed approval for this site and build.")
+            msg = "Publishing requires a reviewed approval for this site and build."
+            raise ValueError(msg)
         if not 1 <= batch_size <= 50 or (limit is not None and limit < 1):
-            raise ValueError("Expected a positive write limit and a batch size of 1-50.")
+            msg = "Expected a positive write limit and a batch size of 1-50."
+            raise ValueError(msg)
         self.remaining = min(approval.limit, limit or approval.limit)
         if not isinstance(api, JobAPI):
             login = credentials()
@@ -190,18 +194,19 @@ class ReleaseWriter:
                 rights = api.login_reader(*login)
             except (ValueError, KeyError) as exc:
                 log.metadata["publisher_login_failed"] = True
-                raise ValueError(
-                    "Publisher sign-in failed. Check the Bot Password and connection."
-                ) from exc
+                msg = "Publisher sign-in failed. Check the Bot Password and connection."
+                raise ValueError(msg) from exc
             if approval.selection.uploads and "upload" not in rights:
-                raise ValueError("The wiki account lacks upload permission.")
+                msg = "The wiki account lacks upload permission."
+                raise ValueError(msg)
         log.metadata["read_batch_limit"] = api.title_limit
         self.selection = recover(api, log, approval, retry=True)
 
     def prepare(self, changes: Iterable[Change]) -> None:
         """Check the entire selection, including the activation, before the first write."""
         if self.selection is None or self.prepared or self.can_edit:
-            raise ValueError("Expected one fresh comparison of the approved changes.")
+            msg = "Expected one fresh comparison of the approved changes."
+            raise ValueError(msg)
         expected = self.selection.pending
         ready = {}
         for change in changes:
@@ -218,15 +223,18 @@ class ReleaseWriter:
                 or (change.uploads, change.shared_icon, change.reuse_icon)
                 != (edit.uploads, edit.shared_icon, edit.reuse_icon)
             ):
-                raise ValueError(f"{title} no longer matches the approval. Compare again.")
+                msg = f"{title} no longer matches the approval. Compare again."
+                raise ValueError(msg)
             ready[title] = change
         if ready.keys() != expected.keys():
-            raise ValueError("Some approved changes could not be regenerated. Compare again.")
+            msg = "Some approved changes could not be regenerated. Compare again."
+            raise ValueError(msg)
         self.prepared = ready
 
     def authenticate(self) -> None:
         if not self.prepared:
-            raise RuntimeError("Cannot write before checking the approval")
+            msg = "Cannot write before checking the approval"
+            raise RuntimeError(msg)
         if not self.can_edit:
             self.api.enable_edits()
             self.can_edit = True
@@ -235,7 +243,8 @@ class ReleaseWriter:
         if not self.log.publish:
             return
         if self.remaining is None:
-            raise ValueError("Missing approval limit.")
+            msg = "Missing approval limit."
+            raise ValueError(msg)
         for change in changes[self.remaining :]:
             self.log.note(change.topic, "deferred", change.title, "Edit limit reached")
         changes = changes[: self.remaining]
@@ -246,7 +255,8 @@ class ReleaseWriter:
 
     def _batch(self, changes: Sequence[Change]) -> None:
         if any(self.prepared.get(c.title) is not c or not c.edits_text for c in changes):
-            raise ValueError("This page was not approved for editing.")
+            msg = "This page was not approved for editing."
+            raise ValueError(msg)
         self.authenticate()
         saved = {}
         try:
@@ -269,9 +279,8 @@ class ReleaseWriter:
                         raise
                     status = "conflict" if exc.code in _CONFLICTS else "blocked"
                     self.log.note(change.topic, status, change.title, str(exc))
-                    raise ValueError(
-                        f"Stopped at {change.title}. Review the conflict before continuing."
-                    ) from exc
+                    msg = f"Stopped at {change.title}. Review the conflict before continuing."
+                    raise ValueError(msg) from exc
                 saved[change.title] = change
                 if revision:
                     self.log.record({**self.log.attempts[change.title], "submitted": revision})

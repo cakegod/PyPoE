@@ -78,7 +78,8 @@ class Wiki:
         self.build = Mock(side_effect=self.inventory)
 
     def inventory(self, context, topics, output, digest, debug, *, targets, series_id, modules):
-        assert context.game == 1 and context.patch == BUILD
+        assert context.game == 1
+        assert context.patch == BUILD
         result = Inventory()
         for d in self.drafts:
             if d.topic in topics and (not targets or d.identity[1] in targets[d.topic]):
@@ -87,7 +88,8 @@ class Wiki:
 
     def compare(self, **options):
         request = replace(self.request, **options)
-        assert request.run_id and workflow.compare(request) == 0
+        assert request.run_id
+        assert workflow.compare(request) == 0
         return Review.read(self.directory / request.run_id)
 
     def publish(self, approval, run_id="publish", **options):
@@ -103,10 +105,13 @@ class Wiki:
         ).snapshots(titles)
 
     def save(self, base, text, build, *, summary, bot):
-        assert self.enable_edits.called and bot and build == BUILD.value
+        assert self.enable_edits.called
+        assert bot
+        assert build == BUILD.value
         journal = self.directory / "edits.jsonl"
         attempt = json.loads(journal.read_text().splitlines()[-1])
-        assert attempt["title"] == base.title and attempt["revision"] == base.revision
+        assert attempt["title"] == base.title
+        assert attempt["revision"] == base.revision
         self.started.append(base.title)
         if self.failure == "before":
             raise ValueError("connection lost")
@@ -154,7 +159,8 @@ class Wiki:
                 if self.failure == "warning":
                     result["parsewarnings"] = ["bad"]
             return {"parse": result}
-        assert method == "GET" and params["action"] == "cargoquery"
+        assert method == "GET"
+        assert params["action"] == "cargoquery"
         if params["fields"] == "mods.id=mid":
             return {"cargoquery": []}
         assert params["fields"] == "mods._pageID=pid,mods.id=value"
@@ -190,7 +196,8 @@ def wiki(tmp_path, monkeypatch):
 def test_direct_comparison_resolves_an_explicit_client_before_game_defaults(wiki, tmp_path):
     folder = wiki.client.rename(tmp_path / BUILD.value)
     preview = wiki.compare(patch=None, data_dir=str(folder))
-    assert preview.report["build"] == BUILD.value and preview.completed
+    assert preview.report["build"] == BUILD.value
+    assert preview.completed
 
 
 def test_explicit_wiki_cache_path_is_not_relocated(wiki, tmp_path):
@@ -201,7 +208,8 @@ def test_explicit_wiki_cache_path_is_not_relocated(wiki, tmp_path):
 
 def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
     review = wiki.compare()
-    assert len(review.changes) == 2 and not wiki.login_reader.called
+    assert len(review.changes) == 2
+    assert not wiki.login_reader.called
     approval = approve(review, [d for d in review.changes if d.title == A.title])
     wiki.drafts.append(modifier("New"))
     assert wiki.publish(approval) == 0
@@ -209,11 +217,15 @@ def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki):
     assert wiki.saved == wiki.previews == wiki.rendered == [A.title]
     assert wiki.pages[A.title].text == OLD.text.replace("required_level=1", "required_level=3")
     assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
-    assert wiki.rendered == [A.title, A.title] and wiki.saved == [A.title]
+    assert wiki.rendered == [A.title, A.title]
+    assert wiki.saved == [A.title]
     checked = Review.read(wiki.directory / "verified", mode="verify")
     [result] = checked.references
-    assert checked.completed and checked.report["topics"] == ["mods"]
-    assert result.status == "verified" and result.title == A.title and not result.selectable
+    assert checked.completed
+    assert checked.report["topics"] == ["mods"]
+    assert result.status == "verified"
+    assert result.title == A.title
+    assert not result.selectable
     assert "New revision  50" in result.detail()
     result.path.write_bytes(b"")
     assert not Review.read(checked.directory, mode=None).completed
@@ -273,9 +285,11 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki, failure):
     ):
         wiki.publish(approval, batch_size=1)
     if failure in {"missing", "warning"}:
-        assert not wiki.enable_edits.called and not wiki.started
+        assert not wiki.enable_edits.called
+        assert not wiki.started
     elif failure == "conflict":
-        assert wiki.started == [A.title] and not wiki.saved
+        assert wiki.started == [A.title]
+        assert not wiki.saved
     else:
         assert wiki.saved == [A.title]
     if failure == "cargo":
@@ -289,7 +303,8 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki, failure):
         assert partial.publication_results(review.changes)[0].status == "Verification pending"
         wiki.pending.clear()
         assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
-        assert wiki.publish(approval, "resume") == 0 and wiki.saved == [A.title, B.title]
+        assert wiki.publish(approval, "resume") == 0
+        assert wiki.saved == [A.title, B.title]
 
 
 @pytest.mark.parametrize("stale", ["revision", "content", "build", "site", "digest"])
@@ -312,7 +327,8 @@ def test_stale_approval_blocks_every_write(wiki, stale):
         assert not wiki.login_reader.called
     else:
         assert wiki.publish(approval) == 1
-    assert not wiki.enable_edits.called and not wiki.started
+    assert not wiki.enable_edits.called
+    assert not wiki.started
 
 
 def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_modules(wiki):
@@ -343,12 +359,14 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
     assert [row.title for row in recheck.changes] == [POE1.normalize(titles[-1])[0]]
     assert recheck.report["modules"] == ["minimap"]
     approval = approve(review, review.changes)
-    assert approval.creates == 3 and wiki.publish(approval) == 0
+    assert approval.creates == 3
+    assert wiki.publish(approval) == 0
     assert wiki.build.call_args.kwargs["modules"] == ("minimap",)
     assert wiki.build.call_args.kwargs["series_id"] == "Necropolis"
     assert wiki.saved == [POE1.normalize(title)[0] for title in titles]
     assert all(wiki.pages[t].model == "Scribunto" for t in wiki.saved)
-    assert not wiki.rendered and not wiki.previews
+    assert not wiki.rendered
+    assert not wiki.previews
     original = wiki.drafts
     wiki.drafts = [Draft("modules", "Module:Other/data", "return {}", game=1)]
     other = wiki.compare(topics=("module",), modules=("monster",), run_id="other")
@@ -404,9 +422,12 @@ def images(wiki, monkeypatch):
     wiki.image_for_sha1 = lambda digest: next((k for k, v in files.items() if v == digest), None)
 
     def upload(name, data, build):
-        assert wiki.enable_edits.called and name not in files and build == BUILD.value
+        assert wiki.enable_edits.called
+        assert name not in files
+        assert build == BUILD.value
         attempt = json.loads((wiki.directory / "edits.jsonl").read_text().splitlines()[-1])
-        assert attempt["title"] == "File:" + name and attempt["status"] == "attempted"
+        assert attempt["title"] == "File:" + name
+        assert attempt["status"] == "attempted"
         files[name] = sha1(data, usedforsecurity=False).hexdigest()
         assert files[name] == attempt["sha1"]
         if wiki.failure == "upload":
@@ -460,7 +481,8 @@ def test_artwork_preview_reads_the_local_mastery_export(
     review = Review.read(preview.directory)
     [proposal] = review.changes
     assert proposal.title == "File:Snow mastery icon.png"
-    assert not review.problems and not images
+    assert not review.problems
+    assert not images
     wiki.enable_edits.assert_not_called()
 
 
@@ -479,13 +501,15 @@ def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(wiki
         wiki.pages[title] = Snapshot(title, 2, 12, "return {}\n", "now", 828, "Scribunto")
     review = wiki.compare(topics=("atlas",))
     [entry] = review.changes
-    assert not review.errors and entry.uploads[0].name == "Beach.png"
+    assert not review.errors
+    assert entry.uploads[0].name == "Beach.png"
     approval = approve(review, [entry])
     assert approval.limit == (1 if existing else 2)
     wiki.failure = "upload"
     with pytest.raises(ValueError, match="lost response"):
         wiki.publish(approval)
-    assert not wiki.saved and images == {"Beach.png": entry.uploads[0].sha1}
+    assert not wiki.saved
+    assert images == {"Beach.png": entry.uploads[0].sha1}
     png = wiki.upload_png.call_args.args[1]
     assert Image.open(BytesIO(png)).size == (78, 78)
     wiki.failure = None
@@ -516,7 +540,8 @@ def test_changed_module_artwork_holds_the_entire_selection(wiki, images, failure
     else:
         wiki.failure = failure
     assert wiki.publish(approval) == 1
-    assert not wiki.enable_edits.called and not wiki.started
+    assert not wiki.enable_edits.called
+    assert not wiki.started
     wiki.upload_png.assert_not_called()
 
 
@@ -564,20 +589,24 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
         await pilot.press(*"history", "enter", "down", "enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert isinstance(app.screen, ReviewScreen) and app.screen.can_resume
+        assert isinstance(app.screen, ReviewScreen)
+        assert app.screen.can_resume
         assert app.screen.chosen == set(selected)
         await pilot.press("tab", "enter")
-        assert "1 selected page" in app.screen.message and not calls
+        assert "1 selected page" in app.screen.message
+        assert not calls
         await pilot.press("down", "enter")
         if app.write_task:
             await app.write_task
         await pilot.pause()
         screen = app.screen
         assert isinstance(screen, ReviewScreen) and screen.can_publish, screen.status.content
-        assert len(screen.chosen) == 1 and not wiki.started
+        assert len(screen.chosen) == 1
+        assert not wiki.started
         assert wiki.build.call_args.kwargs.items() >= options.items()
         await pilot.press("tab", "enter")
-        assert isinstance(app.screen, PublishBatch) and not wiki.started
+        assert isinstance(app.screen, PublishBatch)
+        assert not wiki.started
         await pilot.press("down", "enter")
         if app.write_task:
             await app.write_task
@@ -610,7 +639,8 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     def read(method, **params):
         if params["action"] != "query":
             return wiki._request(method, **params)
-        assert method == "GET" and params["titles"] == A.title
+        assert method == "GET"
+        assert params["titles"] == A.title
         slot = {"content": page.text, "contentmodel": page.model}
         current = {
             "pageid": page.page_id,
@@ -637,7 +667,8 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         await app.workers.wait_for_complete()
         await pilot.pause()
         screen = app.screen
-        assert isinstance(screen, ReviewScreen) and not screen.selectable
+        assert isinstance(screen, ReviewScreen)
+        assert not screen.selectable
         assert [e.status for e in screen.entries if e.title == A.title] == ["pending"]
         assert not api._request.called
         actions = [o.id for o in screen.batch_actions.options]
@@ -646,7 +677,8 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
             return
         assert "verify" in actions
         await pilot.press("tab", "down", "enter")
-        assert "Alice@Reader" in app.screen.message and POE1.domain in app.screen.message
+        assert "Alice@Reader" in app.screen.message
+        assert POE1.domain in app.screen.message
         api._request.assert_not_called()
         await pilot.press("down", "enter")
         if app.write_task:
@@ -656,7 +688,8 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         assert verified is not screen and isinstance(verified, ReviewScreen), screen.status.content
         assert verified.review.completed, [e.detail() for e in verified.entries]
         assert [(e.title, e.status) for e in verified.entries] == [(A.title, "verified")]
-        assert not verified.can_verify and not verified.selectable
+        assert not verified.can_verify
+        assert not verified.selectable
         assert "Verified 1 write" in str(verified.status.content)
         await pilot.press("escape", "escape")
         assert app.screen is history
@@ -696,12 +729,15 @@ def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
         == 0
     )
     run = wiki.directory / "preview"
-    assert not wiki.login_reader.called and not wiki.saved
+    assert not wiki.login_reader.called
+    assert not wiki.saved
     assert main_cli(["wiki", "review", str(run), "--approve", A.title]) == 0
     output = capsys.readouterr().out
-    assert POE1.api in output and POE2.api not in output
+    assert POE1.api in output
+    assert POE2.api not in output
     command = shlex.split(output.splitlines()[-1])
-    assert command[:3] == ["pypoe", "wiki", "publish"] and "--game" not in command
+    assert command[:3] == ["pypoe", "wiki", "publish"]
+    assert "--game" not in command
     assert main_cli([*command[1:], "--no-input", "--run-id", "changes"]) == 0
     wiki.login_reader.assert_called_once_with("PYPOE1@Bot", "PYPOE1-secret")
     assert wiki.saved == [A.title]

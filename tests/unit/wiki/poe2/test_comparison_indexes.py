@@ -5,6 +5,7 @@ import hashlib
 import json
 from contextlib import ExitStack
 from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 
@@ -13,7 +14,7 @@ from PyPoE.wiki.poe2.article import comparison_fields, prepared_items
 from PyPoE.wiki.sites import POE2
 
 
-def snapshot(tmp_path):
+def snapshot(tmp_path: Path):
     path = tmp_path / "pages.jsonl.gz"
     page = Snapshot("Ring", 1, 2, "{{Item|name=Ring}}", "now")
     path.write_bytes(gzip.compress((json.dumps(asdict(page)) + "\n").encode()))
@@ -28,7 +29,9 @@ def snapshot(tmp_path):
     return path, page
 
 
-def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(tmp_path, monkeypatch):
+def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.wiki.release import indexes
 
     monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
@@ -37,7 +40,8 @@ def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(tmp_pat
     with ExitStack() as stack:
         wiki = indexes.indexed_snapshot(stack, path, POE2)
         assert wiki is not None
-        assert wiki.pages == {"Ring": page} and wiki.complete == {0}
+        assert wiki.pages == {"Ring": page}
+        assert wiki.complete == {0}
         assert prepared_items.get() == {page.text: {"name": "Ring"}}
         assert comparison_fields(page.text)["name"] == "Ring"
     assert prepared_items.get() is None
@@ -46,7 +50,9 @@ def test_prepared_copy_needs_the_original_integrity_and_namespace_checks(tmp_pat
         indexes.indexed_snapshot(stack, path, POE2)
 
 
-def test_tampered_index_never_supplies_a_page_or_a_generated_field(tmp_path, monkeypatch):
+def test_tampered_index_never_supplies_a_page_or_a_generated_field(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.wiki.release import indexes
 
     monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
@@ -59,7 +65,9 @@ def test_tampered_index_never_supplies_a_page_or_a_generated_field(tmp_path, mon
     assert prepared_items.get() is None
 
 
-def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_path, monkeypatch):
+def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.game.source.builds import PatchVersion
     from PyPoE.wiki.release.client_index import client_key
 
@@ -73,7 +81,8 @@ def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_pat
         files["Bundles2/" + name] = {"size": 4, "sha256": hashlib.sha256(b"test").hexdigest()}
     manifest.write_text(json.dumps({"patch": patch.value, "tables": {}, "files": files}))
     original = client_key(tmp_path, patch)
-    assert original and original == client_key(tmp_path, patch)
+    assert original
+    assert original == client_key(tmp_path, patch)
     (directory / "Tiny.bundle.bin").write_bytes(b"diff")
     assert original != client_key(tmp_path, patch)
     (directory / "_.index.bin").unlink()
@@ -81,8 +90,8 @@ def test_client_index_is_discarded_when_a_bundle_or_its_manifest_changes(tmp_pat
 
 
 def test_saved_pixel_fingerprints_are_checked_for_each_file_and_never_blindly_reused(
-    tmp_path, monkeypatch
-):
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PIL import Image
 
     from PyPoE.wiki import artwork
@@ -119,7 +128,7 @@ def test_saved_pixel_fingerprints_are_checked_for_each_file_and_never_blindly_re
         fresh.read(tmp_path, row)
 
 
-def test_pixel_comparison_is_exact_for_all_channels():
+def test_pixel_comparison_is_exact_for_all_channels() -> None:
     from io import BytesIO
 
     from PIL import Image
@@ -142,7 +151,9 @@ def test_pixel_comparison_is_exact_for_all_channels():
         assert artwork.pixel_change(left, right) == change
 
 
-def test_saved_file_resolves_only_the_actual_artwork_targets(monkeypatch, tmp_path):
+def test_saved_file_resolves_only_the_actual_artwork_targets(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     from typing import cast
 
     from PyPoE.wiki.api import Snapshot
@@ -183,7 +194,9 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(monkeypatch, tmp_pa
     assert not list(snapshot_artwork._evidence(log, wiki, articles))
 
 
-def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(monkeypatch):
+def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from PyPoE.wiki.release import indexes
 
     versions = {}
@@ -205,15 +218,18 @@ def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(monkeypatch)
     assert indexes._snapshot_key(POE2, report) != first
 
 
-def test_index_snapshot_skips_recursive_parse_errors(tmp_path, monkeypatch):
+def test_index_snapshot_skips_recursive_parse_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.wiki.release import indexes
 
     monkeypatch.setattr(indexes, "CACHE", tmp_path / "cache")
     path, page = snapshot(tmp_path)
 
-    def fail(text):
+    def fail(text: str) -> None:
         raise RecursionError("deep template")
 
     monkeypatch.setattr(indexes, "comparison_fields", fail)
     index = indexes.index_snapshot(path, POE2)
-    assert index.pages == [page] and index.fields == {}
+    assert index.pages == [page]
+    assert index.fields == {}

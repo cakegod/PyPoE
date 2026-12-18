@@ -84,9 +84,8 @@ class ReleaseLog(ExitStack):
         try:
             self.directory.mkdir(parents=True)
         except FileExistsError:
-            raise ValueError(
-                f"Run already exists: {self.directory}. Choose a new --run-id."
-            ) from None
+            msg = f"Run already exists: {self.directory}. Choose a new --run-id."
+            raise ValueError(msg) from None
         self.baseline = self.enter_context(
             closing(Baseline(root, build, publish and not verify, site=site))
         )
@@ -239,7 +238,8 @@ class ReleaseLog(ExitStack):
     def record(self, entry: dict) -> None:
         """Flush the attempt to disk before a network write, including PNGs."""
         if self.journal is None:
-            raise RuntimeError("Cannot publish from a preview")
+            msg = "Cannot publish from a preview"
+            raise RuntimeError(msg)
         row = {**entry, "approval": self.approval, "run": self.directory.name}
         self.plan.flush()
         _append(self.journal, row)

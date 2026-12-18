@@ -1,18 +1,30 @@
 from collections import OrderedDict
 from types import SimpleNamespace
 
+import pytest
+
 from PyPoE.game.constants.poe1 import ATTRIBUTES
 from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.wiki.poe1 import skills
 
+_LEVEL_FOUR = 4
+_FOUR_PLAYER_LEVEL = 4
+_STAT_VALUE_TEN = 10
 
-def test_sparse_effect_and_stat_rows_carry_forward_independently(monkeypatch):
+
+def _identity(text: str) -> str:
+    return text
+
+
+def test_sparse_effect_and_stat_rows_carry_forward_independently(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     parser = object.__new__(skills.SkillParser)
     parser.lang = "English"
     tf = TranslationFile()
     tf.read('description\n 1 damage\n 1\n # "Damage {0}"\n'.encode("utf-16"))
     monkeypatch.setattr(parser, "tc", {"gem_stat_descriptions.csd": tf}, raising=False)
-    monkeypatch.setattr(skills.parser, "process_keywords", lambda text: text)
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity)
     effect = {
         "Id": "Sparse",
         "StatSet": {"ConstantStats": [], "ConstantStatsValues": [], "ImplicitStats": []},
@@ -48,6 +60,6 @@ def test_sparse_effect_and_stat_rows_carry_forward_independently(monkeypatch):
     parser._skill(effect, fields, SimpleNamespace(store_images=False))
     assert fields["stat_text"] == "Damage (5-10)"
     assert fields["level2_cost_amounts"] == "1"
-    assert fields["level3"] == 4
-    assert fields["level3_level_requirement"] == 4
-    assert fields["level3_stat1_value"] == 10
+    assert fields["level3"] == _LEVEL_FOUR
+    assert fields["level3_level_requirement"] == _FOUR_PLAYER_LEVEL
+    assert fields["level3_stat1_value"] == _STAT_VALUE_TEN

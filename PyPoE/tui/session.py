@@ -62,9 +62,11 @@ class Source:
 
     def directory(self) -> Path:
         if not self.root:
-            raise ValueError("Choose a game folder or cached build in Game data.")
+            msg = "Choose a game folder or cached build in Game data."
+            raise ValueError(msg)
         if (self.selected or self.root).resolve() != self.root or not self.root.is_dir():
-            raise ValueError("The game folder changed. Select it again in Game data.")
+            msg = "The game folder changed. Select it again in Game data."
+            raise ValueError(msg)
         return self.root
 
     def find(self, kind: str) -> tuple[str, ...]:
@@ -84,11 +86,11 @@ class Source:
         output: Path | None = None,
     ) -> contract.LocalRequest:
         if self.game != 2 or kind not in ("item", "gem"):
-            raise ValueError("Choose a PoE 2 base item or gem.")
+            msg = "Choose a PoE 2 base item or gem."
+            raise ValueError(msg)
         if kind == "gem" and action != "find" and not self.build:
-            raise ValueError(
-                "Gem details need a known build. Use Game data to select a build or identify this folder."
-            )
+            msg = "Gem details need a known build. Use Game data to select a build or identify this folder."
+            raise ValueError(msg)
         by_id = name.startswith("Metadata/")
         return contract.local_request(
             kind,
@@ -138,7 +140,8 @@ class ReaderLogin:
         api = WikiAPI(game)
         try:
             if api.site != SITES[game]:
-                raise ValueError("This connection belongs to another wiki.")
+                msg = "This connection belongs to another wiki."
+                raise ValueError(msg)
             rights = api.login_reader(user, password)
             return cls(user, password, api.title_limit, rights, api, game)
         except BaseException:
@@ -166,9 +169,8 @@ class ReaderLogin:
         try:
             with self._lock:
                 if self.closed or not self.api or not self.api.reader_name:
-                    raise ValueError(
-                        "Wiki session ended. Sign in again in Settings → Wiki account."
-                    )
+                    msg = "Wiki session ended. Sign in again in Settings → Wiki account."
+                    raise ValueError(msg)
                 try:
                     yield self.api
                 except WikiRefusal as exc:
@@ -185,9 +187,8 @@ class ReaderLogin:
             with self._lock:
                 api = self.api
                 if self.closed or api is None or not api.reader_name:
-                    raise ValueError(
-                        "Wiki session ended. Sign in again in Settings → Wiki account."
-                    )
+                    msg = "Wiki session ended. Sign in again in Settings → Wiki account."
+                    raise ValueError(msg)
                 try:
                     return api._request(method, **values)
                 except WikiRefusal as exc:
@@ -197,7 +198,8 @@ class ReaderLogin:
                         self.closed = True
                         raise
                 if (stop := read_stop.get()) is not None and stop.is_set():
-                    raise ValueError("Wiki read stopped.")
+                    msg = "Wiki read stopped."
+                    raise ValueError(msg)
                 self._renew(api)
                 try:
                     return api._request(method, **values)
@@ -215,12 +217,12 @@ class ReaderLogin:
             api.session.cookies.clear()
             rights = api.login_reader(self.user, self.password)
             if self.closed or name != api.reader_name or rights != self.rights:
-                raise ValueError("Account or permissions changed.")
+                msg = "Account or permissions changed."
+                raise ValueError(msg)
         except (KeyError, ValueError, OSError):
             self.closed = True
-            raise ValueError(
-                "Wiki session expired. Sign in again in Settings → Wiki account."
-            ) from None
+            msg = "Wiki session expired. Sign in again in Settings → Wiki account."
+            raise ValueError(msg) from None
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,13 +238,17 @@ class PublisherLogin:
         cls, reader: ReaderLogin | None, *, create: bool, upload: bool = False
     ) -> PublisherLogin:
         if reader is None or reader.closed:
-            raise ValueError("Not signed in. Open Settings → Wiki account.")
+            msg = "Not signed in. Open Settings → Wiki account."
+            raise ValueError(msg)
         if "edit" not in reader.rights:
-            raise ValueError(f"{reader.user} cannot edit. Check Settings → Wiki account.")
+            msg = f"{reader.user} cannot edit. Check Settings → Wiki account."
+            raise ValueError(msg)
         if create and "createpage" not in reader.rights:
-            raise ValueError(f"{reader.user} cannot create pages. Check Settings → Wiki account.")
+            msg = f"{reader.user} cannot create pages. Check Settings → Wiki account."
+            raise ValueError(msg)
         if upload and "upload" not in reader.rights:
-            raise ValueError("Account lacks upload rights. Check Settings → Wiki account.")
+            msg = "Account lacks upload rights. Check Settings → Wiki account."
+            raise ValueError(msg)
         return cls(reader)
 
 
@@ -301,7 +307,8 @@ class Session:
     def reader(self, value: ReaderLogin | None) -> None:
         game = self.source.game
         if value and game != value.game:
-            raise ValueError("Choose the account for the selected wiki.")
+            msg = "Choose the account for the selected wiki."
+            raise ValueError(msg)
         previous = self._readers.pop(game, None)
         if previous and previous is not value:
             previous.close()
@@ -412,14 +419,16 @@ class Session:
             or not contract.is_local_literal(path)
             or path.replace("\\", "/").startswith("//")
         ):
-            raise ValueError("Choose a local folder.")
+            msg = "Choose a local folder."
+            raise ValueError(msg)
         game = self.source.game
         selected = resolve_data_root(poe2=game == 2, data_dir=path)
         root = selected.resolve()
         detected = client_build(root)
         if build:
             if detected and detected.value != build:
-                raise ValueError(f"This folder identifies build {detected.value}, not {build}.")
+                msg = f"This folder identifies build {detected.value}, not {build}."
+                raise ValueError(msg)
             detected = PatchVersion(build)
         self.source = Source(
             game, root, detected.value if detected else None, self.source.language, selected

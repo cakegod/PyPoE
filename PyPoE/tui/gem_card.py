@@ -51,7 +51,7 @@ def art_paths(fields: dict[str, str], icon: str) -> tuple[list[str], list[str]]:
         icons = [f"{parent}/4k/{name}.webp".lower(), f"{parent}/{name}.webp"]
     stem = fields["metadata_id"].rsplit("/", 1)[-1].removeprefix("Unique").removeprefix("SkillGem")
     for key in dict.fromkeys((stem, fields.get("skill_id", "").removesuffix("Player"))):
-        if re.fullmatch("[a-zA-Z0-9_]+", key):
+        if re.fullmatch(r"[a-zA-Z0-9_]+", key):
             covers.append(f"{_HOVER}GemHoverImage/GemHoverImage{key}.webp")
     return icons, covers
 
@@ -63,7 +63,8 @@ def _data(url: str, mime: str) -> str:
         raw = wiki_card._get(url)
         preview_cache.put(url, raw)
     if mime == "image/webp" and raw[8:12] != b"WEBP":
-        raise ValueError("Not WebP")
+        msg = "Not WebP"
+        raise ValueError(msg)
     return f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
 
 

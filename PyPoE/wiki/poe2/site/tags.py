@@ -15,16 +15,19 @@ _ENTRY = re.compile(
 def tag_rows(text: str) -> dict[str, str]:
     text = text.replace("\r\n", "\n").rstrip()
     if not text.startswith(_HEADER) or not text.endswith(_FOOTER):
-        raise ValueError(f"{TITLE} needs a manual merge. Expected a literal tag table.")
+        msg = f"{TITLE} needs a manual merge. Expected a literal tag table."
+        raise ValueError(msg)
     rows = {}
     pos = len(_HEADER)
     while pos < len(text) - len(_FOOTER):
         entry = _ENTRY.match(text, pos)
         if not entry:
-            raise ValueError(f"{TITLE} needs a manual merge. Unrecognised tag definition.")
+            msg = f"{TITLE} needs a manual merge. Unrecognised tag definition."
+            raise ValueError(msg)
         key = entry[1] or entry[2]
         if key in rows:
-            raise ValueError(f"{TITLE} contains duplicate tag {key}.")
+            msg = f"{TITLE} contains duplicate tag {key}."
+            raise ValueError(msg)
         rows[key] = entry[0]
         pos = entry.end()
     return rows

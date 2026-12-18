@@ -25,7 +25,8 @@ class ItemKey:
         """Read a reviewed metadata ID, optionally followed by one skill or variant."""
         base, sep, variant = identity.partition("#")
         if not _METADATA.fullmatch(base) or (sep and not _EFFECT.fullmatch(variant)):
-            raise ValueError(f"Invalid reviewed item identity {identity!r}")
+            msg = f"Invalid reviewed item identity {identity!r}"
+            raise ValueError(msg)
         return base
 
     @classmethod
@@ -38,14 +39,16 @@ class ItemKey:
             or not isinstance(metadata, str)
             or not _METADATA.fullmatch(metadata)
         ):
-            raise ValueError("Item identity requires exactly one explicit game metadata ID")
+            msg = "Item identity requires exactly one explicit game metadata ID"
+            raise ValueError(msg)
 
         def effect(name: str) -> str:
             if name not in fields:
                 return ""
             value = fields[name]
             if not isinstance(value, str) or not _EFFECT.fullmatch(value):
-                raise ValueError(f"Invalid Item identity field {name}")
+                msg = f"Invalid Item identity field {name}"
+                raise ValueError(msg)
             return value
 
         return cls(metadata, effect("skill_id"), effect("gem_effect_id"), column=column)
@@ -56,11 +59,14 @@ class ItemKey:
         try:
             key = cls.from_fields(fields)
         except ValueError as exc:
-            raise ValueError(f"Item fields do not identify {metadata!r}") from exc
+            msg = f"Item fields do not identify {metadata!r}"
+            raise ValueError(msg) from exc
         if key.metadata != metadata:
-            raise ValueError(f"Item fields do not identify {metadata!r}")
+            msg = f"Item fields do not identify {metadata!r}"
+            raise ValueError(msg)
         if key.variant and not key.skill:
-            raise ValueError("A gem variant requires an explicit skill_id")
+            msg = "A gem variant requires an explicit skill_id"
+            raise ValueError(msg)
         return key
 
     @property

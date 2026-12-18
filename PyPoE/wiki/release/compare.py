@@ -346,10 +346,12 @@ def compare_wiki(
     check_artwork: Callable[[list[Change]], Iterable[Change]] | None = None,
 ) -> dict[str, list[Change]]:
     if api.site != log.site or (live_api and live_api.site != log.site):
-        raise ValueError("The wiki source belongs to a different site.")
+        msg = "The wiki source belongs to a different site."
+        raise ValueError(msg)
     if selection:
         if selection.site != log.site:
-            raise ValueError("The reviewed pages belong to a different wiki.")
+            msg = "The reviewed pages belong to a different wiki."
+            raise ValueError(msg)
         selection = selection.subset({t for t, e in selection.pending.items() if e.topic != "data"})
     if live_api is not None:
         log.recheck_script_errors(live_api, set(selection.pending) if selection else None)
@@ -446,12 +448,14 @@ def compare_wiki(
         # Keep the direct reads as edit bases. A contradictory second read must
         # not silently displace a competing identity by title or by page ID.
         if direct.keys() != titles.keys():
-            raise ValueError("Incomplete reviewed wiki lookup. Preview again.")
+            msg = "Incomplete reviewed wiki lookup. Preview again."
+            raise ValueError(msg)
         by_id = {page.page_id: page for page in pages.values() if page}
         for title, page in direct.items():
             previous = pages.get(title)
             if previous and (not page or not previous.same_revision(page)):
-                raise ValueError(f"{title} changed during preflight. Preview again.")
+                msg = f"{title} changed during preflight. Preview again."
+                raise ValueError(msg)
             if (
                 page
                 and not page.missing
@@ -459,13 +463,15 @@ def compare_wiki(
                 and title in selection.pending
                 and selection.pending[title].topic in {"items", "gems"}
             ):
-                raise ValueError(f"{title} is missing from the item index. Preview again.")
+                msg = f"{title} is missing from the item index. Preview again."
+                raise ValueError(msg)
             if (
                 page
                 and not page.missing
                 and not by_id.setdefault(page.page_id, page).same_revision(page)
             ):
-                raise ValueError(f"Conflicting page ID for {title}. Preview again.")
+                msg = f"Conflicting page ID for {title}. Preview again."
+                raise ValueError(msg)
     pages.update(direct)
     if selection:
         # A proposed creation can come back with normalized casing or spaces.

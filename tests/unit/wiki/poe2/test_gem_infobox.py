@@ -16,7 +16,7 @@ from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.wikitext import find_template
 
 
-def test_compact_fields_preserve_order_zero_missing_and_named_wikitext():
+def test_compact_fields_preserve_order_zero_missing_and_named_wikitext() -> None:
     assert compact_gem(
         {
             "name": "Gem",
@@ -43,11 +43,11 @@ def test_compact_fields_preserve_order_zero_missing_and_named_wikitext():
     }
 
 
-def test_uncut_gem_does_not_invent_progression():
+def test_uncut_gem_does_not_invent_progression() -> None:
     assert compact_gem({"name": "Uncut Skill Gem"}) == {"gem_format": 1, "name": "Uncut Skill Gem"}
 
 
-def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level():
+def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level() -> None:
     assert support_item_level({}, "1") is None
     assert support_item_level({}, "3") == "33"
     assert support_item_level({"support_item_level": "44"}, "3") == "44"
@@ -55,7 +55,7 @@ def test_support_tooltip_rules_share_fallbacks_and_prefer_exported_level():
     assert (ATTRIBUTE_FLOOR, SUPPORT_ATTRIBUTE_BONUS) == (4, 5)
 
 
-def test_support_unlock_level_comes_from_uncut_gem_tier_rows(dat_tables):
+def test_support_unlock_level_comes_from_uncut_gem_tier_rows(dat_tables) -> None:
     tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
     tables.add(
         "UncutGemTiers.dat64",
@@ -91,7 +91,9 @@ def test_support_unlock_level_comes_from_uncut_gem_tier_rows(dat_tables):
     assert parser._support_item_level(3) is None
 
 
-def test_gem_effect_emits_support_item_level_from_client_data(dat_tables, monkeypatch):
+def test_gem_effect_emits_support_item_level_from_client_data(
+    dat_tables, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tables = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
     tables.add(
         "UncutGemTiers.dat64",
@@ -131,12 +133,12 @@ def test_gem_effect_emits_support_item_level_from_client_data(dat_tables, monkey
     assert infobox["gem_tier"] == 3
 
 
-def test_compact_gem_rejects_nonconsecutive_presence_flags():
+def test_compact_gem_rejects_nonconsecutive_presence_flags() -> None:
     with pytest.raises(ValueError, match="consecutive levels"):
         compact_gem({"level1": True, "level3": True})
 
 
-def test_flush_left_export_keeps_item_arguments_and_wiki_markup():
+def test_flush_left_export_keeps_item_arguments_and_wiki_markup() -> None:
     data = compact_gem(
         {
             "name": "Gem",
@@ -155,7 +157,8 @@ def test_flush_left_export_keeps_item_arguments_and_wiki_markup():
     ):
         start = text.index(f"|{block} =\n")
         header, row = text[start:].splitlines()[1:3]
-        assert header == header.lstrip() and row == row.lstrip()
+        assert header == header.lstrip()
+        assert row == row.lstrip()
         assert [i for i, char in enumerate(header) if char == ";"] == [
             i for i, char in enumerate(row) if char == ";"
         ]
@@ -163,10 +166,11 @@ def test_flush_left_export_keeps_item_arguments_and_wiki_markup():
         assert [cell.strip() for cell in row.split(";")] == second
     assert "|skill_section1_text =\n[[Physical|Phys]] damage\nA second line\n" in text
     result = find_template(text, "Item")
-    assert not result["args"] and set(result["kwargs"]) == data.keys()
+    assert not result["args"]
+    assert set(result["kwargs"]) == data.keys()
 
 
-def test_other_tables_preserve_order_and_leave_quality_wikitext_named():
+def test_other_tables_preserve_order_and_leave_quality_wikitext_named() -> None:
     fields = compact_gem(
         {
             "level1": True,
@@ -183,7 +187,8 @@ def test_other_tables_preserve_order_and_leave_quality_wikitext_named():
         }
     )
     found = find_template(format_item_infobox(fields), "Item")["kwargs"]
-    assert found["gem_level_count"] == "2" and "gem_levels" not in found
+    assert found["gem_level_count"] == "2"
+    assert "gem_levels" not in found
     assert found["quality_type1_stat_text"] == "Quality prose; [[A|B]]"
     assert gem_table_rows("gem_level_text", found["gem_level_text"]) == [
         ["level", "text"],
@@ -202,7 +207,7 @@ def test_other_tables_preserve_order_and_leave_quality_wikitext_named():
     ]
 
 
-def test_stat_breaks_and_numeric_alignment_preserve_projection():
+def test_stat_breaks_and_numeric_alignment_preserve_projection() -> None:
     data = {
         "quality_type1_stat_text": "First<br>[[Second|2]]",
         "gem_levels": "level; level_requirement; cost_amounts\n1; ; 0\n10; 36; 15",
@@ -217,7 +222,7 @@ def test_stat_breaks_and_numeric_alignment_preserve_projection():
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(data)
 
 
-def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs():
+def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs() -> None:
     text = format_item_infobox(
         {"tags": "quest_item, default", "flavour_text": "First line.\n\nSecond paragraph."}
     )
@@ -226,7 +231,7 @@ def test_item_fields_are_contiguous_without_collapsing_authored_paragraphs():
     )
 
 
-def test_group_order_and_explicit_fields():
+def test_group_order_and_explicit_fields() -> None:
     fields = {
         "quality_type1_stat_text": "Bonus",
         "skill_section10_text": "Ten",
@@ -246,7 +251,8 @@ def test_group_order_and_explicit_fields():
     }
     text = format_item_infobox(fields)
     assert text == format_item_infobox(dict(reversed(fields.items())))
-    assert "|active_skill_name = Example" in text and "|rarity_id = normal" in text
+    assert "|active_skill_name = Example" in text
+    assert "|rarity_id = normal" in text
     assert text.index("gem_tier") < text.index("support_item_level") < text.index("cast_time")
     assert (
         text.index("skill_section2_name")
@@ -259,10 +265,11 @@ def test_group_order_and_explicit_fields():
     overrides = format_item_infobox(
         fields | {"rarity_id": "unique", "active_skill_name": "Another"}
     )
-    assert "|rarity_id = unique" in overrides and "|active_skill_name = Another" in overrides
+    assert "|rarity_id = unique" in overrides
+    assert "|active_skill_name = Another" in overrides
 
 
-def test_level_text_is_explicit_even_when_all_numbers_match_stats():
+def test_level_text_is_explicit_even_when_all_numbers_match_stats() -> None:
     fields = {
         "gem_format": "2",
         "gem_levels": "level\n1\n2\n3",
@@ -274,7 +281,7 @@ def test_level_text_is_explicit_even_when_all_numbers_match_stats():
     assert projection_fields(find_template(text, "Item")["kwargs"]) == projection_fields(fields)
 
 
-def test_sparse_levels_reordered_stats_and_literal_text():
+def test_sparse_levels_reordered_stats_and_literal_text() -> None:
     data = {
         "gem_format": "3",
         "gem_level_count": "20",
@@ -293,7 +300,7 @@ def test_sparse_levels_reordered_stats_and_literal_text():
     ]
 
 
-def test_legacy_grouped_stats_remain_readable():
+def test_legacy_grouped_stats_remain_readable() -> None:
     assert gem_table_rows("gem_stats", "stat_id\nlevel;slot;value\nflag\nstatic;1;0")[1] == [
         "0",
         "1",
@@ -326,12 +333,12 @@ def test_legacy_grouped_stats_remain_readable():
     ],
 )
 @pytest.mark.parametrize("version", ["1", "3"])
-def test_invalid_flat_table(key, value, version):
+def test_invalid_flat_table(key: str, value, version) -> None:
     with pytest.raises(ValueError, match=key):
         decode_gem({"gem_format": version, "gem_level_count": "1"} | {key: value})
 
 
-def test_multiline_level_text_is_not_silently_normalized():
+def test_multiline_level_text_is_not_silently_normalized() -> None:
     with pytest.raises(ValueError, match="single-line"):
         compact_gem({"level1": True, "level1_stat_text": "a\nb"})
 
@@ -339,12 +346,12 @@ def test_multiline_level_text_is_not_silently_normalized():
 @pytest.mark.parametrize(
     "bad", ["1;1;2", "flag\n0;1;0", "flag\nstatic;1;", "flag\nother\n1;1;0", "flag"]
 )
-def test_invalid_stat_group(bad):
+def test_invalid_stat_group(bad: str) -> None:
     with pytest.raises(ValueError, match="gem_stats"):
         gem_table_rows("gem_stats", "stat_id\nlevel; slot; value\n" + bad)
 
 
-def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup():
+def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup() -> None:
     text = "[[Cold|Ice]] |name=Fake {{Bonus|1}}"
     data = compact_gem({"name": "Real", "level1": True, "level1_stat_text": text})
     args = find_template(format_item_infobox(data), "Item")["kwargs"]
@@ -352,12 +359,12 @@ def test_literal_pipe_cannot_inject_an_item_argument_next_to_wiki_markup():
     assert projection_fields(args)["gem_level_text[1]"] == text
 
 
-def test_missing_version_cannot_drop_sparse_level_count():
+def test_missing_version_cannot_drop_sparse_level_count() -> None:
     with pytest.raises(ValueError, match="requires gem_format"):
         decode_gem({"gem_level_count": 1})
 
 
-def test_fixed_gem_has_one_row_at_its_actual_level():
+def test_fixed_gem_has_one_row_at_its_actual_level() -> None:
     data = compact_gem(
         {
             "gem_fixed_level": 14,

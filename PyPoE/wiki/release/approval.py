@@ -89,14 +89,15 @@ class Approval:
 def _context(directory: Path, report: dict) -> dict:
     game = report.get("game")
     if type(game) is not int or game not in SITES or report.get("site") != SITES[game].api:
-        raise ValueError("This comparison does not identify a supported wiki. Compare again.")
+        msg = "This comparison does not identify a supported wiki. Compare again."
+        raise ValueError(msg)
     available = comparisons(game)
     if (
         report.get("mode") != "preview"
         or report.get("completed") is not True
         or "snapshot" in report
         or report.get("run_id") != directory.name
-        or not re.fullmatch("[0-9a-f]{64}", report.get("bundle_index_sha256", ""))
+        or not re.fullmatch(r"[0-9a-f]{64}", report.get("bundle_index_sha256", ""))
         or (
             report.get("scope") is not None
             and report.get("scope") not in SCOPES.keys() & available.keys()
@@ -106,10 +107,12 @@ def _context(directory: Path, report: dict) -> dict:
         or report.get("language") != "English"
         or not report.get("data_dir")
     ):
-        raise ValueError("Approval requires a completed live comparison of a pinned English build.")
+        msg = "Approval requires a completed live comparison of a pinned English build."
+        raise ValueError(msg)
     build = PatchVersion(report["build"])
     if directory.parent.name != build.value:
-        raise ValueError("The comparison folder does not match the reviewed build.")
+        msg = "The comparison folder does not match the reviewed build."
+        raise ValueError(msg)
     return {
         k: report.get(k)
         for k in ("game", "site", "build", "scope", "bundle_index_sha256", "run_id")
@@ -127,13 +130,15 @@ def _selection(
                 stream.seek(record.offset)
                 line = stream.readline()
                 if sha256(line).hexdigest() != record.sha256:
-                    raise ValueError("A reviewed change no longer matches the comparison.")
+                    msg = "A reviewed change no longer matches the comparison."
+                    raise ValueError(msg)
                 yield line
 
     scope = SCOPES.get(report.get("scope"))
     topics = {r.topic for r in rows}
     if not topics <= set(report["topics"]) or (scope and topics != {scope.topic}):
-        raise ValueError("Changes outside the reviewed scope.")
+        msg = "Changes outside the reviewed scope."
+        raise ValueError(msg)
     selection = Selection.parse(
         lines(),
         topics,
@@ -147,12 +152,15 @@ def _selection(
             or row.topic != edit.topic
             or (scope and scope.create_only and edit.page_id)
         ):
-            raise ValueError(f"{title} is outside the approved scope.")
+            msg = f"{title} is outside the approved scope."
+            raise ValueError(msg)
         if edit.topic not in {"data", "artwork"} and not edit.identity:
-            raise ValueError(f"{title} has no game identity. Compare again.")
+            msg = f"{title} has no game identity. Compare again."
+            raise ValueError(msg)
     uploads = selection.uploads
     if len({file.sha256 for file in uploads.values()}) != len(uploads):
-        raise ValueError("Use a single filename for duplicate images.")
+        msg = "Use a single filename for duplicate images."
+        raise ValueError(msg)
     return selection
 
 
@@ -182,14 +190,16 @@ def approve(
     context = _context(root, review.report)
     icons = icons or {}
     if set(icons) != shared_icons(wanted).keys():
-        raise ValueError("Choose one name per shared inventory icon before approval.")
+        msg = "Choose one name per shared inventory icon before approval."
+        raise ValueError(msg)
     rows = tuple(_Mark(d.offset, d.topic, d.title, d.digest.hex()) for d in wanted)
     selection = _selection(root, review.report, rows, icons)
     report = (root / "report.json").read_bytes()
     if msgspec.json.encode(strict_json.loads(report), order="sorted") != msgspec.json.encode(
         review.report, order="sorted"
     ):
-        raise ValueError("The report changed. Open the comparison again.")
+        msg = "The report changed. Open the comparison again."
+        raise ValueError(msg)
     record = _Record(
         format=1,
         **context,
@@ -211,10 +221,12 @@ def approve(
 
 def read_approval(path: Path, digest: str) -> Approval:
     if path.is_symlink() or not path.is_file():
-        raise ValueError("Choose an approval saved by wiki review.")
+        msg = "Choose an approval saved by wiki review."
+        raise ValueError(msg)
     raw = path.read_bytes()
     if not digest or sha256(raw).hexdigest() != digest:
-        raise ValueError("The approval SHA-256 does not match. Review the changes again.")
+        msg = "The approval SHA-256 does not match. Review the changes again."
+        raise ValueError(msg)
     root = path.resolve().parent
     try:
         record = msgspec.convert(strict_json.loads(raw), type=_Record)
@@ -225,10 +237,12 @@ def read_approval(path: Path, digest: str) -> Approval:
             or record.plan_bytes != (root / "plan.jsonl").stat().st_size
             or any(getattr(record, key) != value for key, value in _context(root, report).items())
         ):
-            raise ValueError("The approval does not match its comparison or wiki.")
+            msg = "The approval does not match its comparison or wiki."
+            raise ValueError(msg)
         selection = _selection(root, report, record.rows, record.icons)
         if record.operations != _operations(selection):
-            raise ValueError("The approved operations do not match the reviewed changes.")
+            msg = "The approved operations do not match the reviewed changes."
+            raise ValueError(msg)
     except (
         AttributeError,
         KeyError,
@@ -237,5 +251,6 @@ def read_approval(path: Path, digest: str) -> Approval:
         RecursionError,
         json.JSONDecodeError,
     ) as exc:
-        raise ValueError("Invalid approval. Review the comparison again.") from exc
+        msg = "Invalid approval. Review the comparison again."
+        raise ValueError(msg) from exc
     return Approval(path.resolve(), digest, report, selection)

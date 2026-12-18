@@ -23,7 +23,7 @@ def data_root(tmp_path):
     return tmp_path
 
 
-def test_export_plan_keeps_explicit_path_over_logical_name(spec):
+def test_export_plan_keeps_explicit_path_over_logical_name(spec) -> None:
     logical_name = "TestSpec.dat"
     exact_path = "Data/TestSpec.datc64"
     names = [logical_name, exact_path, exact_path, logical_name]
@@ -33,7 +33,7 @@ def test_export_plan_keeps_explicit_path_over_logical_name(spec):
     assert not ExportPlan.select(spec, None, Language("English")).require_all_tables
 
 
-def test_read_dat_files_keeps_zero_row_table(data_root, spec):
+def test_read_dat_files_keeps_zero_row_table(data_root, spec) -> None:
     plan = ExportPlan.select(spec, ["TestSpec.dat"], Language("English"))
     (table,) = iter_dat_files(plan, data_root)
     assert table.request.key == "TestSpec.dat"
@@ -43,7 +43,7 @@ def test_read_dat_files_keeps_zero_row_table(data_root, spec):
     assert reader.data_offset == 4
 
 
-def test_missing_table_raises_with_candidates(data_root, spec):
+def test_missing_table_raises_with_candidates(data_root, spec) -> None:
     plan = ExportPlan(
         spec, (TableRequest("Missing.dat", "Missing.dat"),), Language("English"), True
     )
@@ -56,7 +56,9 @@ def test_missing_table_raises_with_candidates(data_root, spec):
 
 
 @pytest.mark.parametrize(("suffix", "x64"), [(".dat", False), (".dat64", True), (".datc64", True)])
-def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(tmp_path, suffix, x64):
+def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
+    tmp_path, suffix, x64
+) -> None:
     spec = Specification(2, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
     folder = tmp_path / "Data" / "Balance"
     folder.mkdir(parents=True)
@@ -68,7 +70,7 @@ def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(tmp_pat
     assert reader["TestSpec.dat"].x64 is x64
 
 
-def test_corrupt_localized_table_is_not_silently_replaced(tmp_path, spec):
+def test_corrupt_localized_table_is_not_silently_replaced(tmp_path, spec) -> None:
     localized = tmp_path / "Data" / "French"
     localized.mkdir(parents=True)
     (localized / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + b"bad header")
@@ -80,7 +82,9 @@ def test_corrupt_localized_table_is_not_silently_replaced(tmp_path, spec):
         reader["TestSpec.dat64"]
 
 
-def test_preview_only_decodes_the_visible_prefix(data_root, spec, monkeypatch):
+def test_preview_only_decodes_the_visible_prefix(
+    data_root, spec, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import json
     from types import SimpleNamespace
 

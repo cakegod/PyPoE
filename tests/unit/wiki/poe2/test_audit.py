@@ -1,5 +1,6 @@
 import gzip
 import json
+from collections.abc import Callable
 from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import Mock
@@ -11,6 +12,7 @@ from PyPoE.wiki import audit
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
 from PyPoE.wiki.sites import POE2
 from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
+from tests.conftest import CliResult
 
 GEM = Snapshot(
     "Falling Thunder",
@@ -24,9 +26,10 @@ GEM = Snapshot(
 ALIAS = Snapshot("Thunder", 11, 124, "#REDIRECT [[Falling Thunder]]", "now", redirect=True)
 
 
-def test_reports_real_legacy_gem_shape_and_maintenance_markers():
+def test_reports_real_legacy_gem_shape_and_maintenance_markers() -> None:
     result = audit.review(GEM)
-    assert result.topic == "gems" and "gem_effect_id" in result.missing
+    assert result.topic == "gems"
+    assert "gem_effect_id" in result.missing
     assert "format" in result.reason
     text = "Prose\n{{Update|reason=Check {{il|Bow}}}} {{Stub}}\n<!-- TODO: add map -->"
     assert list(audit.tasks(text)) == [
@@ -41,7 +44,9 @@ def test_reports_real_legacy_gem_shape_and_maintenance_markers():
     assert audit.review(replace(GEM, namespace=10004, text="{{Mod|id=abc}}")).missing == ()
 
 
-def test_audit_captures_wanted_reports_and_round_trips_offline(monkeypatch, tmp_path):
+def test_audit_captures_wanted_reports_and_round_trips_offline(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     api = Mock(site=POE2)
     api.listings.side_effect = [
         [{"title": "Equipped", "value": "370"}],
@@ -54,7 +59,8 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(monkeypatch, tmp_
     assert main_cli(["wiki", "audit", "--live", "--output-dir", str(output)]) == 0
     stats = json.loads((output / "report.json").read_text())
     assert stats["topics"] == {"gems": 1, "redirects": 1}
-    assert stats["issues"]["Wantedpages"] == 1 and len(stats["unavailable"]) == 1
+    assert stats["issues"]["Wantedpages"] == 1
+    assert len(stats["unavailable"]) == 1
     snapshot = output / "pages.jsonl.gz"
     assert list(read_snapshot(snapshot)) == [GEM, ALIAS]
     monkeypatch.setattr(audit, "WikiAPI", lambda: pytest.fail("No network for a replay"))
@@ -64,15 +70,17 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(monkeypatch, tmp_
         == 0
     )
     report = json.loads((other / "report.json").read_text())
-    assert (
-        report["topics"] == stats["topics"] and report["missing_fields"] == stats["missing_fields"]
-    )
+    assert report["topics"] == stats["topics"]
+    assert report["missing_fields"] == stats["missing_fields"]
 
 
 @pytest.mark.parametrize("suffix", [".jsonl", ".jsonl.gz"])
 def test_interrupted_audit_cannot_leave_a_replayable_prefix(
-    tmp_path, exporter_cli, monkeypatch, suffix
-):
+    tmp_path: Path,
+    exporter_cli: Callable[..., CliResult],
+    monkeypatch: pytest.MonkeyPatch,
+    suffix: str,
+) -> None:
     monkeypatch.setattr(audit, "WikiAPI", lambda: pytest.fail("No network for a replay"))
     source = tmp_path / f"capture{suffix}"
     output = tmp_path / "audit"
@@ -84,9 +92,11 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     source.write_bytes(broken)
     args = ("wiki", "audit", "--wiki-snapshot", source, "--output-dir", output)
     failed = exporter_cli(*args)
-    assert failed.returncode == 1 and not failed.stdout
+    assert failed.returncode == 1
+    assert not failed.stdout
     assert not list(output.iterdir())
-    assert source.name in failed.stderr and source.read_bytes() == broken
+    assert source.name in failed.stderr
+    assert source.read_bytes() == broken
 
     source.write_bytes(complete)
     assert exporter_cli(*args).returncode == 0
@@ -95,7 +105,7 @@ def test_interrupted_audit_cannot_leave_a_replayable_prefix(
     assert json.loads((output / "issues.jsonl").read_text())["line"] == 2
 
 
-def test_snapshot_resolves_redirects_loops_and_namespace_titles():
+def test_snapshot_resolves_redirects_loops_and_namespace_titles() -> None:
     bad = replace(ALIAS, title="Bad", text="#redirect [[Bad]]")
     pages = SnapshotWiki(
         [GEM, ALIAS, bad, replace(ALIAS, title="Gone", text="#REDIRECT [[Missing]]")]
@@ -111,12 +121,14 @@ def test_snapshot_resolves_redirects_loops_and_namespace_titles():
         pages.login("unknown", "unused")
 
 
-def test_revision_cache_resumes_without_reusing_deleted_rows(monkeypatch, tmp_path):
+def test_revision_cache_resumes_without_reusing_deleted_rows(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     now = "t1"
     pages = [GEM, ALIAS]
     reads = []
 
-    def query(method, **params):
+    def query(method: str, **params):
         assert method == "GET"
         rows = []
         if "pageids" in params:
@@ -155,7 +167,7 @@ def test_revision_cache_resumes_without_reusing_deleted_rows(monkeypatch, tmp_pa
     assert reads == ["10|11", "10"]
 
 
-def test_no_publish_from_an_archive(tmp_path, capsys):
+def test_no_publish_from_an_archive(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "saved.jsonl"
     path.write_text(json.dumps(asdict(GEM)))
     args = [
@@ -170,28 +182,34 @@ def test_no_publish_from_an_archive(tmp_path, capsys):
     ]
     assert main_cli(args) == 0
     preview = capsys.readouterr()
-    assert "Snapshot preview only" in preview.out and "--publish" not in preview.out
+    assert "Snapshot preview only" in preview.out
+    assert "--publish" not in preview.out
     with pytest.raises(SystemExit) as exc:
         main_cli(
             ["wiki", "publish", "approved.json", "--sha256", "a" * 64, "--wiki-snapshot", str(path)]
         )
-    assert exc.value.code == 2 and "--wiki-snapshot" in capsys.readouterr().err
+    assert exc.value.code == 2
+    assert "--wiki-snapshot" in capsys.readouterr().err
 
     path.write_text("{")
     assert main_cli(args) == 1
     failed = capsys.readouterr()
-    assert "line 1" in failed.err and "--publish" not in failed.out
+    assert "line 1" in failed.err
+    assert "--publish" not in failed.out
 
 
-def test_item_discovery_rechecks_revisions_and_only_downloads_changes(tmp_path, monkeypatch):
+def test_item_discovery_rechecks_revisions_and_only_downloads_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api = WikiAPI()
     rows = {i: {"title": f"Item {i}", "ns": 0, "pageid": i, "lastrevid": i} for i in range(1, 502)}
     calls = []
     now = "first"
 
-    def query(method, **params):
+    def query(method: str, **params):
         calls.append(params)
-        assert method == "GET" and params["curtimestamp"] == 1
+        assert method == "GET"
+        assert params["curtimestamp"] == 1
         result = {"curtimestamp": now}
         if "pageids" in params:
             pages = []
@@ -201,9 +219,12 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(tmp_path, 
                 slot = {"contentmodel": "wikitext", "content": f"version {revision}"}
                 pages.append(row | {"revisions": [{"revid": revision, "slots": {"main": slot}}]})
         else:
-            assert params["generator"] == "embeddedin" and params["prop"] == "info"
-            assert params["geititle"] == "Template:Item" and params["geinamespace"] == 0
-            assert params["geifilterredir"] == "nonredirects" and params["geilimit"] == 500
+            assert params["generator"] == "embeddedin"
+            assert params["prop"] == "info"
+            assert params["geititle"] == "Template:Item"
+            assert params["geinamespace"] == 0
+            assert params["geifilterredir"] == "nonredirects"
+            assert params["geilimit"] == 500
             pages = list(rows.values())
             if "geicontinue" in params:
                 assert params["continue"] == "-||"
@@ -227,11 +248,15 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(tmp_path, 
     del rows[2]
     rows[501]["lastrevid"] = 502
     pages = refresh()
-    assert len(calls) == 2 and calls[-1]["pageids"] == "501"
-    assert 2 not in pages and pages[501].text == "version 502"
+    assert len(calls) == 2
+    assert calls[-1]["pageids"] == "501"
+    assert 2 not in pages
+    assert pages[501].text == "version 502"
 
 
-def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, monkeypatch):
+def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from PyPoE.wiki.poe2.publishing.wiki_dump import seed_dump
 
     dump = tmp_path / "dump.xml.gz"
@@ -255,7 +280,7 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, mo
     api = WikiAPI()
     downloads = []
 
-    def request(method, **params):
+    def request(method: str, **params):
         rows: list[dict] = [
             {"title": name, "ns": 0, "pageid": key, "lastrevid": 4}
             for key, name in enumerate(("One", "Two"), 1)
@@ -271,13 +296,17 @@ def test_dump_seed_validates_live_revisions_and_never_feeds_publish(tmp_path, mo
 
     monkeypatch.setattr(api, "_request", request)
     pages = {p.title: p for p in import_wiki(api, cache, [0], preview=True)}
-    assert pages["One"].text == "Seed" and pages["One"].server_time == "now"
-    assert pages["Two"].text == "Live" and downloads == ["2"]
+    assert pages["One"].text == "Seed"
+    assert pages["One"].server_time == "now"
+    assert pages["Two"].text == "Live"
+    assert downloads == ["2"]
     assert [p.text for p in import_wiki(api, cache, [0])] == ["Live", "Live"]
     assert downloads == ["2", "1"]
 
 
-def test_authenticated_audit_reuses_read_limits_without_an_edit_token(monkeypatch, tmp_path):
+def test_authenticated_audit_reuses_read_limits_without_an_edit_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     api = Mock(title_limit=500, list_limit=5000, site=POE2)
     api.listings.return_value = []
     monkeypatch.setattr(audit, "WikiAPI", lambda game: api)
@@ -287,7 +316,8 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(monkeypatc
     args = ["wiki", "audit", "--live", "--login-reader", "--output-dir", str(tmp_path)]
     assert main_cli(args) == 0
     api.login_reader.assert_called_once_with("Test@Read", "test-only")
-    assert not api.enable_edits.called and not api.login.called
+    assert not api.enable_edits.called
+    assert not api.login.called
     assert api.listings.call_args.kwargs["qplimit"] == 5000
     assert json.loads((tmp_path / "report.json").read_text())["read_batch_limit"] == 500
 
@@ -310,7 +340,9 @@ def test_authenticated_audit_reuses_read_limits_without_an_edit_token(monkeypatc
         "different text",
     ],
 )
-def test_incomplete_or_contradictory_item_index_stops_the_import(tmp_path, monkeypatch, problem):
+def test_incomplete_or_contradictory_item_index_stops_the_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem
+) -> None:
     api = WikiAPI()
     row = {"pageid": 1, "ns": 0, "title": "One", "lastrevid": 7}
     slot = {"contentmodel": "wikitext", "content": "{{Item}}"}
@@ -350,10 +382,13 @@ def test_incomplete_or_contradictory_item_index_stops_the_import(tmp_path, monke
         list(import_wiki(api, cache, [0], items_only=True))
     request.side_effect = [response(row), response(page)]
     [restored] = import_wiki(api, cache, [0], items_only=True)
-    assert restored.text == "{{Item}}" and request.call_args.kwargs["pageids"] == "1"
+    assert restored.text == "{{Item}}"
+    assert request.call_args.kwargs["pageids"] == "1"
 
 
-def test_empty_allpages_namespace_is_not_an_incomplete_item_index(tmp_path, monkeypatch):
+def test_empty_allpages_namespace_is_not_an_incomplete_item_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api = WikiAPI()
     empty = {"batchcomplete": True, "curtimestamp": "now"}
     monkeypatch.setattr(api, "_request", Mock(return_value=empty))
@@ -362,7 +397,9 @@ def test_empty_allpages_namespace_is_not_an_incomplete_item_index(tmp_path, monk
         list(import_wiki(api, tmp_path / "db", [0], items_only=True))
 
 
-def test_cached_body_must_still_match_the_indexed_identity(tmp_path, monkeypatch):
+def test_cached_body_must_still_match_the_indexed_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import sqlite3
     from contextlib import closing
 

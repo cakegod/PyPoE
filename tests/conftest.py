@@ -1,35 +1,41 @@
 import os
 import shutil
+import urllib.request
+from collections.abc import Callable, Iterator
 from functools import cache
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, NoReturn
 
 import pytest
+import requests
 
+from PyPoE.cli.frontend import main_cli
 from PyPoE.game.constants import DISTRIBUTOR, VERSION
 from PyPoE.game.formats import dat
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.installation import poe1_installation
 from PyPoE.game.schemas import load, load_for_poe2_patch
+from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.source import discovery
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.game.storage.bundle import Index
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.settings import Settings, config
 
 __all__ = []
 _argparse_versions = {
     "generated": VERSION.GENERATED,
     "poe2": VERSION.POE2,
 }
+_POE2_SEQUEL = 2
 
 
 @pytest.fixture(scope="session", autouse=True)
-def offline_http():
+def offline_http() -> Iterator[None]:
     """Don't let a missing test double reach the wiki or the game CDN."""
-    import urllib.request
 
-    import requests
-
-    def unexpected_request(*args, **kwargs):
+    def unexpected_request(*_args: object, **_kwargs: object) -> NoReturn:
         # Unlike a transport exception, pytest.fail cannot become a CLI error code.
         pytest.fail("Unexpected HTTP request; provide a fake response in this test")
 
@@ -43,7 +49,11 @@ def offline_http():
 
 @pytest.fixture(scope="session")
 def lua() -> str:
-    """Prefer Scribunto's Lua version, with fallbacks for local development."""
+    """Prefer Scribunto's Lua version, with fallbacks for local development.
+
+    Returns:
+        Path to the selected Lua executable.
+    """
     for name in ("lua5.1", "luajit", "lua", "texlua"):
         if executable := shutil.which(name):
             return executable
@@ -60,9 +70,14 @@ def _loose_version(root: Path) -> VERSION | None:
     return None
 
 
-def pytest_collection_finish(session):
-    """Report one bad explicit source, not a successful run of only skipped tests."""
-    if session.config.option.collectonly or not (root := os.environ.get("PYPOE_DATA_DIR")):
+def pytest_collection_finish(session: pytest.Session) -> None:
+    """Report one bad explicit source, not a successful run of only skipped tests.
+
+    Raises:
+        pytest.UsageError: The explicit data source is invalid.
+    """
+    collectonly: object = getattr(session.config.option, "collectonly", False)
+    if collectonly is True or not (root := os.environ.get("PYPOE_DATA_DIR")):
         return
     if not any(
         {"poe_path", "poe1_data"}.intersection(getattr(item, "fixturenames", ()))
@@ -70,15 +85,13 @@ def pytest_collection_finish(session):
     ):
         return
     if not (Path(root) / Index.PATH).is_file() and _loose_version(Path(root)) is None:
-        raise pytest.UsageError(
-            f"PYPOE_DATA_DIR={root} has neither {Index.PATH} nor loose DAT tables "
-            "under Data/ or Data/Balance/. Fix the path or unset it for offline tests."
-        )
+        message = f"PYPOE_DATA_DIR={root} has neither {Index.PATH} nor loose DAT tables under Data/ or Data/Balance/. Fix the path or unset it for offline tests."
+        raise pytest.UsageError(message)
 
 
 @cache
-def get_version(config):
-    option = config.getoption("--poe-version")
+def get_version(config: pytest.Config) -> VERSION:
+    option = str(config.getoption("--poe-version"))
     if option != "auto":
         return _argparse_versions[option]
     root = os.environ.get("PYPOE_DATA_DIR")
@@ -86,7 +99,7 @@ def get_version(config):
         index = Index(sparse_lookup=True)
         index.read_local(str(index_path))
         try:
-            index.get_file_record("Data/Balance/BaseItemTypes.datc64")
+            _ = index.get_file_record("Data/Balance/BaseItemTypes.datc64")
         except FileNotFoundError:
             pass
         else:
@@ -97,14 +110,14 @@ def get_version(config):
 
 
 @cache
-def get_specification(config):
+def get_specification(config: pytest.Config) -> Specification:
     version = get_version(config)
     if version == VERSION.POE2 and (root := os.environ.get("PYPOE_DATA_DIR")):
         return load_for_poe2_patch(poe2_build(Path(root)))
     return load(version=version)
 
 
-def pytest_addoption(parser):
+def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--poe-version",
         action="store",
@@ -117,7 +130,7 @@ def pytest_addoption(parser):
     )
 
 
-def pytest_generate_tests(metafunc):
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     if "schema_table" not in metafunc.fixturenames:
         return
 
@@ -139,23 +152,25 @@ def pytest_generate_tests(metafunc):
 
 
 @pytest.fixture(scope="session")
-def poe_version(request) -> VERSION:
+def poe_version(request: pytest.FixtureRequest) -> VERSION:
     return get_version(request.config)
 
 
 @pytest.fixture(scope="session")
-def game_specification(request):
+def game_specification(request: pytest.FixtureRequest) -> Specification:
     return get_specification(request.config)
 
 
 @pytest.fixture(scope="session")
-def game_build(poe_path):
+def game_build(poe_path: str) -> str | None:
     build = poe2_build(Path(poe_path))
-    return build.value if build else None
+    return build.value if build is not None else None
 
 
 @pytest.fixture(scope="session")
-def read_table(table_files, game_specification):
+def read_table(
+    table_files: FileSystem, game_specification: Specification
+) -> Callable[[str], dat.Table]:
     def read(name: str) -> dat.Table:
         try:
             path, raw = find_table(name, table_files.get_file, sequel=game_specification.sequel)
@@ -177,41 +192,47 @@ def poe_path(poe_version: VERSION) -> str:
         return str(path)
 
     pytest.skip(
-        "Game data not found. Set PYPOE_DATA_DIR to a directory containing "
-        "Bundles2/_.index.bin (for example .cache/pypoe2/1.0.0.5.2), or install "
-        "Path of Exile."
+        "Game data not found. Set PYPOE_DATA_DIR to a directory containing Bundles2/_.index.bin (for example .cache/pypoe2/1.0.0.5.2), or install Path of Exile."
     )
 
 
 @pytest.fixture(scope="session")
-def table_files(poe_path) -> FileSystem:
+def table_files(poe_path: str) -> FileSystem:
     return FileSystem(poe_path)
 
 
 @pytest.fixture(scope="session")
 def file_system(table_files: FileSystem) -> FileSystem:
-    """Archive-wide tests still require a client index, unlike individual DAT reads."""
+    """Archive-wide tests still require a client index, unlike individual DAT reads.
+
+    Returns:
+        The shared file system fixture.
+    """
     if (root := os.environ.get("PYPOE_DATA_DIR")) and not (Path(root) / Index.PATH).is_file():
         pytest.skip(f"This check requires {Index.PATH}, not just loose DAT tables.")
     return table_files
 
 
 @pytest.fixture(scope="session")
-def rr(file_system: FileSystem, game_specification) -> dat.RelationalReader:
+def rr(file_system: FileSystem, game_specification: Specification) -> dat.RelationalReader:
     return dat.RelationalReader(
         path_or_file_system=file_system,
         specification=game_specification,
         read_options={
             "use_dat_value": False,
-            "x64": game_specification.sequel == 2,
+            "x64": game_specification.sequel == _POE2_SEQUEL,
         },
         raise_error_on_missing_relation=False,
     )
 
 
 @pytest.fixture(scope="session")
-def poe1_data(poe_version):
-    """Run the PoE 1 wiki checks on either a downloaded build or loose files."""
+def poe1_data(poe_version: VERSION) -> str:
+    """Run the PoE 1 wiki checks on either a downloaded build or loose files.
+
+    Returns:
+        Data directory root.
+    """
     if poe_version == VERSION.POE2 or not (root := os.environ.get("PYPOE_DATA_DIR")):
         pytest.skip("Set PYPOE_DATA_DIR to a PoE 1 build.")
     if not (Path(root) / Index.PATH).is_file() and not any(
@@ -228,12 +249,16 @@ class CliResult(NamedTuple):
 
 
 @pytest.fixture
-def exporter_cli(tmp_path, monkeypatch, capsys):
-    """Run the public CLI against synthetic paths and fresh settings."""
-    from PyPoE.cli.frontend import main_cli
-    from PyPoE.game.source import discovery
-    from PyPoE.support.settings import Settings, config
+def exporter_cli(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> Callable[..., CliResult]:
+    """Run the public CLI against synthetic paths and fresh settings.
 
+    Returns:
+        Callable that invokes the CLI with fresh settings.
+    """
     home = tmp_path / "home"
     home.mkdir()
     for variable in ("HOME", "APPDATA", "USERPROFILE"):
@@ -243,8 +268,8 @@ def exporter_cli(tmp_path, monkeypatch, capsys):
     # Keep normal lookup order without seeing a developer's checkout-local cache.
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "checkout" / "PyPoE"))
 
-    def run(*args):
-        capsys.readouterr()
+    def run(*args: object) -> CliResult:
+        _ = capsys.readouterr()
         with monkeypatch.context() as invocation:
             # Give each invocation the same settings state as a fresh process.
             # Reset fields rather than replacing the singleton imported by CLI modules.
@@ -263,18 +288,24 @@ def exporter_cli(tmp_path, monkeypatch, capsys):
 
 
 @pytest.fixture
-def ascii_pipe_cli(exporter_cli, monkeypatch):
-    """Use a real legacy stdout codec without altering the test runner's streams."""
-    from io import BytesIO, TextIOWrapper
+def ascii_pipe_cli(
+    exporter_cli: Callable[..., CliResult], monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., tuple[CliResult, bytes]]:
+    """Use a real legacy stdout codec without altering the test runner's streams.
 
-    def run(*args, errors="strict"):
+    Returns:
+        Callable returning the CLI result and encoded bytes.
+    """
+
+    def run(*args: object, errors: str = "strict") -> tuple[CliResult, bytes]:
+        buffer = BytesIO()
         with (
-            TextIOWrapper(BytesIO(), encoding="ascii", errors=errors) as pipe,
+            TextIOWrapper(buffer, encoding="ascii", errors=errors) as pipe,
             monkeypatch.context() as patch,
         ):
             patch.setattr("sys.stdout", pipe)
             result = exporter_cli(*args)
             pipe.flush()
-            return result, pipe.buffer.getvalue()
+            return result, buffer.getvalue()
 
     return run

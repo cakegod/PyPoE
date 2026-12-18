@@ -46,19 +46,22 @@ def _response(rows, **changes):
 )
 def test_incomplete_or_misaligned_json_is_not_a_preview(ui, payload):
     with pytest.raises(ValueError, match="complete JSON table"):
-        ui._decode(TABLE, payload)
+        ui.decode_table(TABLE, payload)
 
 
 def test_list_columns_keep_their_positions_even_if_labels_repeat(ui):
     header = [{"name": "Id", "rowid": i} for i in range(2)]
-    table = ui._decode(TABLE, _response([[5, 6]], header=header))
-    assert table.columns == ["Id", "Id"] and table.rows == [["5", "6"]]
+    table = ui.decode_table(TABLE, _response([[5, 6]], header=header))
+    assert table.columns == ["Id", "Id"]
+    assert table.rows == [["5", "6"]]
 
 
 def test_displayed_unicode_cell_round_trips_as_json(ui):
     value = "Épée\u00a0e\u0301\u202f\ufffd\u202e"
-    text = ui._decode(TABLE, _response([[value]])).row_text(0)
-    assert "Épée" in text and r"\u00a0" in text and r"\u202f" in text
+    text = ui.decode_table(TABLE, _response([[value]])).row_text(0)
+    assert "Épée" in text
+    assert r"\u00a0" in text
+    assert r"\u202f" in text
     assert json.loads(text.removeprefix("Id: ")) == value
 
 
@@ -77,7 +80,7 @@ def test_table_save_counts_formatted_labels_and_utf8_bytes_at_the_limit(ui):
 
 def test_table_cells_keep_json_literals_and_escape_nonprinting_text(ui):
     rows = [[[False, None, "Épée"]], [{"x": "a\u202fb"}], ["[red]\n"]]
-    table = ui._decode(TABLE, _response(rows))
+    table = ui.decode_table(TABLE, _response(rows))
     assert table.row_text(0) == 'Id: [false, null, "Épée"]'
     assert table.row_text(1) == r'Id: {"x": "a\u202fb"}'
     assert table.row_text(2) == r'Id: "[red]\n"'
@@ -112,18 +115,18 @@ def test_table_sample_preserves_whole_rows_and_exact_limit(ui):
     plan = ExportPlan.select(load(), [TABLE], Language("English"))
     (loaded,) = iter_dat_files(plan, root)
     complete = preview_table(loaded, limit=LIMIT).encode()
-    full = ui._decode(TABLE, complete)
+    full = ui.decode_table(TABLE, complete)
     assert full.sample_total is None
     assert preview_table(loaded, limit=len(complete)).encode() == complete
     for limit in (len(complete) - 1, len(complete) // 2):
         data = preview_table(loaded, limit=limit).encode()
         assert len(data) <= limit
-        sample = ui._decode(TABLE, data)
+        sample = ui.decode_table(TABLE, data)
         assert 0 < len(sample.rows) < sample.sample_total == len(full.rows)
         assert (sample.columns, sample.rows) == (full.columns, full.rows[: len(sample.rows)])
     for invalid in (None, True, 0, 1, "8"):
         with pytest.raises(ValueError, match="complete JSON table"):
-            ui._decode(TABLE, _response([[1]], preview_total=invalid))
+            ui.decode_table(TABLE, _response([[1]], preview_total=invalid))
 
 
 async def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp_path):
@@ -157,13 +160,16 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp
         browser = app.screen
         await app.workers.wait_for_complete()
         assert isinstance(browser, Browser)
-        assert browser.preview_failed and not browser.ready
+        assert browser.preview_failed
+        assert not browser.ready
         assert highlighted(browser.actions).id == "preview"
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert browser.search.value == "item" and browser.current == ("table", TABLE)
-        assert browser.ready and "Sample 1/1" in str(browser.status.content)
+        assert browser.search.value == "item"
+        assert browser.current == ("table", TABLE)
+        assert browser.ready
+        assert "Sample 1/1" in str(browser.status.content)
         assert browser.actions.has_focus
         assert "Save as…" in str(highlighted(browser.actions).prompt)
         await pilot.press("enter")
@@ -172,4 +178,4 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(ui, tmp
         app.screen.destination.value = str(output)
         await pilot.press("enter", "down", "enter")
         assert calls[-1] == (session.source.export("table", TABLE, output), True)
-        assert len(ui._decode(TABLE, output.read_bytes()).rows) == 3
+        assert len(ui.decode_table(TABLE, output.read_bytes()).rows) == 3

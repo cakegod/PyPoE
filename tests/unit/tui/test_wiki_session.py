@@ -31,7 +31,9 @@ def test_session_reused_and_closed_on_switch_and_sign_out(reader):
         reader.request("GET", {"action": "query"}, publishing=False)
     other = app.reader
     app.reader = None
-    assert other is not None and other.closed and not other.password
+    assert other is not None
+    assert other.closed
+    assert not other.password
 
 
 @pytest.mark.parametrize("outcome", ["ok", "rejected", "changed", "failed", "twice"])
@@ -88,7 +90,8 @@ async def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_p
     from PyPoE.tui.runner import progress_listener, run_cli
 
     def wiki(method, **params):
-        assert method == "GET" and params["action"] == "query"
+        assert method == "GET"
+        assert params["action"] == "query"
         if "list" in params:
             assert params["qplimit"] == 5000
             return {"query": {"querypage": {"results": []}}}
@@ -117,7 +120,8 @@ async def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_p
         elif params.get("meta") == "userinfo":
             payload = {"query": {"userinfo": {"name": "Alice", "rights": ["apihighlimits"]}}}
         else:
-            assert params["assert"] == "user" and params["assertuser"] == "Alice"
+            assert params["assert"] == "user"
+            assert params["assertuser"] == "Alice"
             assert session.cookies.get("wiki") == "simulated-login"
             reads.append(session)
             payload = wiki(method, **params)
@@ -158,12 +162,15 @@ async def test_two_comparisons_and_download_reuse_one_session(monkeypatch, tmp_p
     )
     assert result.returncode == 0, result
     report = json.loads((output / "report.json").read_text())
-    assert report["pages"] == 1 and report["read_batch_limit"] == 500
+    assert report["pages"] == 1
+    assert report["read_batch_limit"] == 500
     assert logins == ["Alice@Wiki"]
     assert reader.api is not None
-    assert len(reads) >= 3 and set(reads) == {reader.api.session}
+    assert len(reads) >= 3
+    assert set(reads) == {reader.api.session}
     reader.close()
-    assert events and not any("Signing in" in event.phase for event in events)
+    assert events
+    assert not any("Signing in" in event.phase for event in events)
 
 
 @pytest.mark.parametrize(
@@ -335,15 +342,19 @@ def test_switching_games_isolates_active_accounts_and_copies(reader, tmp_path):
     session.reader = one = ReaderLogin("One@Read", "secret", 50, api=api, game=1)
     session.wiki_copy = tmp_path / "one"
     session.source = Source(game=2)
-    assert session.reader is reader and session.wiki_copy == tmp_path / "two"
+    assert session.reader is reader
+    assert session.wiki_copy == tmp_path / "two"
     session.reader = None
-    assert reader.closed and not one.closed
+    assert reader.closed
+    assert not one.closed
     session.source = Source(game=1)
-    assert session.reader is one and session.wiki_copy == tmp_path / "one"
+    assert session.reader is one
+    assert session.wiki_copy == tmp_path / "one"
     session.source = Source(game=2)
     session.close_readers()
     api.session.close.assert_called_once()
-    assert one.closed and not one.password
+    assert one.closed
+    assert not one.password
 
 
 def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(monkeypatch):

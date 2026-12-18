@@ -4,7 +4,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
-from itertools import takewhile
+from itertools import starmap, takewhile
 
 from PyPoE.export.context import use_data_context
 from PyPoE.game.formats.dat import DatRecord
@@ -127,7 +127,7 @@ def check_progression(
             expected=floor,
             actual=args.get("gem_min_level"),
         )
-    if support and (first := timing.get(1)) and "ReservationMultiplier" in first.keys():  # noqa: SIM118
+    if support and (first := timing.get(1)) and "ReservationMultiplier" in first.keys():  # ruff: ignore[in-dict-keys]
         multiplier = first["ReservationMultiplier"] or 100
         if not _numeric(args.get("reservation_multiplier", "100"), multiplier):
             _add_finding(
@@ -220,7 +220,7 @@ def check_progression(
                 price = levels[level].get("cost_amounts") or static_value("cost_amounts") or ""
                 actual = price.split(",") if price else []
                 if len(actual) != len(amounts) or not all(
-                    _numeric(cell, amount) for cell, amount in zip(actual, amounts, strict=True)
+                    starmap(_numeric, zip(actual, amounts, strict=True))
                 ):
                     mismatches.setdefault("cost_amounts", []).append(
                         {"level": level, "expected": amounts, "actual": price}

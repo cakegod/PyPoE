@@ -3,15 +3,17 @@
 import json
 import re
 from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 from mwparserfromhell import parse
 
 from . import pin_loose_tables
+from ._typing import ExporterCli, PoeTables
 
 
 @pytest.fixture
-def map_patch(poe1_tables):
+def map_patch(poe1_tables: PoeTables) -> str:
     root, table = poe1_tables
     table(
         "MapSeries",
@@ -68,8 +70,14 @@ def map_patch(poe1_tables):
     ],
 )
 def test_map_export_joins_the_selected_series_and_tier(
-    map_patch, exporter_cli, series, name, base, tier, level
-):
+    map_patch: str,
+    exporter_cli: ExporterCli,
+    series: str,
+    name: str,
+    base: str,
+    tier: str,
+    level: str,
+) -> None:
     result = exporter_cli(
         "map", "export", name, "--patch", map_patch, "--series", series, "--quiet"
     )
@@ -83,8 +91,8 @@ def test_map_export_joins_the_selected_series_and_tier(
 
 
 def test_off_atlas_tiers_come_from_series_columns_and_carry_forward(
-    map_patch, poe1_tables, exporter_cli
-):
+    map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli
+) -> None:
     _, table = poe1_tables
     worlds = ("Sanctuary", "HarbingerMid", "Hydra", "Trialmaster", "CourtyardOfWasting", "Beach")
     prefix = "Metadata/Items/Maps/MapWorlds"
@@ -128,7 +136,9 @@ def test_off_atlas_tiers_come_from_series_columns_and_carry_forward(
     ]
 
 
-def test_complete_map_selection_keeps_each_requested_key_once(map_patch, exporter_cli):
+def test_complete_map_selection_keeps_each_requested_key_once(
+    map_patch: str, exporter_cli: ExporterCli
+) -> None:
     names = ("Vaal Temple Map", "Beach Map", "Vaal Temple Map")
     result = exporter_cli("map", "export", *names, "--patch", map_patch, "--quiet")
     assert result.returncode == 0, result.stderr
@@ -145,27 +155,36 @@ def test_complete_map_selection_keeps_each_requested_key_once(map_patch, exporte
     ],
 )
 def test_incomplete_map_selection_preserves_the_previous_draft(
-    map_patch, exporter_cli, tmp_path, series, valid, missing
-):
+    map_patch: str,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+    series: str,
+    valid: str,
+    missing: str,
+) -> None:
     target = tmp_path / "maps.wiki"
     target.write_text("complete draft", encoding="utf-8")
     args = ("--patch", map_patch, "--series", series, "--quiet")
     result = exporter_cli("map", "export", valid, missing, *args, "-o", target)
-    assert result.returncode == 1 and not result.stdout
-    assert missing in result.stderr and series in result.stderr
+    assert result.returncode == 1
+    assert not result.stdout
+    assert missing in result.stderr
+    assert series in result.stderr
     assert target.read_text(encoding="utf-8") == "complete draft"
 
 
 def test_missing_map_is_reported_before_any_images_or_split_files(
-    map_patch, exporter_cli, tmp_path
-):
+    map_patch: str, exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
     output = tmp_path / "drafts"
     images = tmp_path / "images"
     args = ("--images-dir", images, "--output-dir", output, "--patch", map_patch, "--quiet")
     result = exporter_cli("map", "export", "Vaal Temple Map", "Absent Map", *args)
-    assert result.returncode == 1 and not result.stdout
+    assert result.returncode == 1
+    assert not result.stdout
     assert "Absent Map" in result.stderr
-    assert not images.exists() and not output.exists()
+    assert not images.exists()
+    assert not output.exists()
 
 
 @pytest.mark.parametrize(
@@ -180,18 +199,26 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
     ],
 )
 def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
-    map_patch, exporter_cli, tmp_path, selection, status, hint
-):
+    map_patch: str,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+    selection: tuple[str, ...],
+    status: int,
+    hint: str,
+) -> None:
     target = tmp_path / "map_series.lua"
     target.write_text("existing draft", encoding="utf-8")
     args = ("map", "export", "--kind", "series", "--patch", map_patch, "--quiet")
     result = exporter_cli(*args, *selection, "-o", target)
-    assert result.returncode == status and not result.stdout
+    assert result.returncode == status
+    assert not result.stdout
     assert hint in result.stderr
     assert target.read_text(encoding="utf-8") == "existing draft"
 
 
-def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(map_patch, exporter_cli):
+def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(
+    map_patch: str, exporter_cli: ExporterCli
+) -> None:
     args = ("map", "export", "--patch", map_patch, "--quiet", "--kind")
     catalogue = exporter_cli(*args, "series")
     assert catalogue.returncode == 0, catalogue.stderr
@@ -211,17 +238,21 @@ def test_map_catalogue_lists_every_series_and_atlas_honours_the_filter(map_patch
     assert re.findall(r'area_id = "([^"]+)"', atlas.stdout) == ["Temple", "UniqueTemple"]
 
 
-def test_legacy_series_has_no_atlas_export(map_patch, exporter_cli):
+def test_legacy_series_has_no_atlas_export(map_patch: str, exporter_cli: ExporterCli) -> None:
     result = exporter_cli(
         "map", "export", "--patch", map_patch, "--kind", "atlas", "--series-id", "Map2"
     )
-    assert result.returncode == 1 and not result.stdout
+    assert result.returncode == 1
+    assert not result.stdout
     assert "No Atlas node data for legacy map series Archive" in result.stderr
 
 
 async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
-    map_patch, poe1_tables, tmp_path, monkeypatch
-):
+    map_patch: str,
+    poe1_tables: PoeTables,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     pytest.importorskip("textual")
     from PyPoE.tui.choices import ActionMenu
     from PyPoE.tui.session import Session, Source
@@ -256,7 +287,8 @@ async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
                     key = "Necropolis"
                 app.screen.actions.restore(key)
                 await pilot.press("enter")
-                assert app.screen is form and form.series_id == key
+                assert app.screen is form
+                assert form.series_id == key
                 argv = form.request().argv
                 assert argv[argv.index("--series-id") + 1] == key
             else:
@@ -271,8 +303,8 @@ async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
 
 
 def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
-    map_patch, poe1_tables, exporter_cli, tmp_path
-):
+    map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
     from PyPoE.wiki.api import Snapshot
     from PyPoE.wiki.release.review import Review
     from PyPoE.wiki.sites import POE1
@@ -329,9 +361,11 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
         pages[2].title: atlas.strip(),
     }, [row.detail() for row in review.problems]
     details = exporter_cli("wiki", "review", folder, "--page", title)
-    assert details.returncode == 0 and "map_tier" in details.stdout
+    assert details.returncode == 0
+    assert "map_tier" in details.stdout
     refused = exporter_cli("wiki", "review", folder, "--approve-all")
-    assert refused.returncode and not list(folder.glob("approval*.json"))
+    assert refused.returncode
+    assert not list(folder.glob("approval*.json"))
 
     # A saved subset rechecks only the selected series and Lua, with no second proposal for maps.
     selected = [row for row in review.changes if row.topic == "atlas-nodes"]
@@ -349,14 +383,15 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
     )
     assert result.returncode == 0, result.stderr
     recheck = Review.read(folder.parent / "selected")
-    assert recheck.completed and recheck.report["generated"] == {"atlas-nodes": 1}
+    assert recheck.completed
+    assert recheck.report["generated"] == {"atlas-nodes": 1}
     [row] = recheck.changes
     assert row.digest == selected[0].digest
 
 
 def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
-    map_patch, poe1_tables, exporter_cli, tmp_path
-):
+    map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
+) -> None:
     from PyPoE.export.context import DataContext
     from PyPoE.export.inventory import build_inventory
     from PyPoE.game.formats.identity import Language
@@ -380,7 +415,8 @@ def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
         (atlas, ["--kind", "atlas", "--series-id", "Necropolis"]),
     ):
         local = exporter_cli("map", "export", "--quiet", "--patch", map_patch, *args)
-        assert draft.game == 1 and draft.text == local.stdout.strip()
+        assert draft.game == 1
+        assert draft.text == local.stdout.strip()
     targets = {"maps": {"Metadata/Items/Maps/MapKeyBeach#Faridun"}}
     current = build_inventory(context, {"maps"}, tmp_path, "", targets=targets)
     [beach] = current.pages["maps"]
@@ -402,19 +438,28 @@ def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     ],
 )
 def test_invalid_map_series_points_to_the_selector(
-    map_patch, exporter_cli, selection, status, hint
-):
+    map_patch: str,
+    exporter_cli: ExporterCli,
+    selection: tuple[str, ...],
+    status: int,
+    hint: str,
+) -> None:
     result = exporter_cli("map", "export", *selection, "--patch", map_patch, "--quiet")
-    assert result.returncode == status and not result.stdout
-    assert hint in result.stderr and "KeyError" not in result.stderr
+    assert result.returncode == status
+    assert not result.stdout
+    assert hint in result.stderr
+    assert "KeyError" not in result.stderr
     if status == 1:
         assert selection[-1] in result.stderr
 
 
-def test_series_id_disambiguates_maps_with_the_same_series_name(map_patch, exporter_cli):
+def test_series_id_disambiguates_maps_with_the_same_series_name(
+    map_patch: str, exporter_cli: ExporterCli
+) -> None:
     args = ("map", "export", "Arcade Map", "--patch", map_patch, "--quiet")
     ambiguous = exporter_cli(*args, "--series", "Archive")
-    assert ambiguous.returncode == 1 and not ambiguous.stdout
+    assert ambiguous.returncode == 1
+    assert not ambiguous.stdout
     assert all(word in ambiguous.stderr for word in ("Archive", "--series-id", "Map2", "MapAtlas"))
     for series_id in ("Map2", "MapAtlas"):
         result = exporter_cli(*args, "--series-id", series_id)
@@ -436,8 +481,13 @@ def test_series_id_disambiguates_maps_with_the_same_series_name(map_patch, expor
     ids=["missing-target", "self-link", "two-link-cycle", "broken-compression"],
 )
 def test_missing_or_unreadable_icon_preserves_previous_dds(
-    map_patch, poe1_tables, exporter_cli, tmp_path, replacement, error
-):
+    map_patch: str,
+    poe1_tables: PoeTables,
+    exporter_cli: ExporterCli,
+    tmp_path: Path,
+    replacement: bytes,
+    error: str,
+) -> None:
     root, table = poe1_tables
     table("ItemVisualIdentity", "QQ604x", ("FixtureIcon", "icon.dds"))
     (root / "icon.dds").write_bytes(b"*target.dds")
@@ -454,10 +504,13 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
 
     (root / "icon.dds").write_bytes(replacement)
     collision = exporter_cli(*args, "--images-dir", images, "--quiet")
-    assert collision.returncode == 1 and "already exists" in collision.stderr
+    assert collision.returncode == 1
+    assert "already exists" in collision.stderr
     retry = tmp_path / "new artwork"
     repeat = exporter_cli(*args, "--images-dir", retry, "--quiet")
     assert not retry.exists()
-    assert repeat.returncode == 1 and not repeat.stdout
+    assert repeat.returncode == 1
+    assert not repeat.stdout
     assert image.read_bytes() == original
-    assert error in repeat.stderr and "recursion" not in repeat.stderr
+    assert error in repeat.stderr
+    assert "recursion" not in repeat.stderr

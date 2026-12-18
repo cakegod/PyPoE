@@ -1,11 +1,13 @@
 """Command definitions shared by the console and read-only terminal reference."""
 
 import argparse
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
 from PyPoE import __version__
 from PyPoE.cli.arguments import (
+    CommandGroup,
     CommandParser,
     Completion,
     add_flag,
@@ -17,16 +19,18 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.data_paths import add_data_arguments
 from PyPoE.cli.resources import DRAFT_EXAMPLES, RESOURCES
 from PyPoE.export.catalog import RESOURCES as CATALOG
+from PyPoE.export.catalog import SELECTORS
 from PyPoE.game.source.builds import DEFAULT_BUILD
 
 
 def _display_value(value: str) -> str:
     if not value.isprintable():
-        raise argparse.ArgumentTypeError("choose a value without control characters")
+        msg = "choose a value without control characters"
+        raise argparse.ArgumentTypeError(msg)
     return nonblank(value)
 
 
-def add_tui(commands: argparse._SubParsersAction, launch) -> None:
+def add_tui(commands: CommandGroup, launch: Callable[[argparse.Namespace], int] | None) -> None:
     from PyPoE.cli.commands.data import add_game
 
     example = "  pypoe tui table --game 1 --data-dir tests/fixtures/minimal_data"
@@ -69,8 +73,13 @@ def add_tui(commands: argparse._SubParsersAction, launch) -> None:
     table.set_defaults(func=launch)
 
 
-def command_tree(*, color: bool = True, launch=None, guide=None) -> CommandParser:
-    from PyPoE.cli.commands import data, export
+def command_tree(
+    *,
+    color: bool = True,
+    launch: Callable[[argparse.Namespace], int] | None = None,
+    guide: Callable[[argparse.Namespace], int] | None = None,
+) -> CommandParser:
+    from PyPoE.cli.commands import data
     from PyPoE.cli.commands.settings import add_config
 
     parser = CommandParser(
@@ -105,7 +114,7 @@ def command_tree(*, color: bool = True, launch=None, guide=None) -> CommandParse
             "Get started": ("start", "tui", "config"),
             "Find and export": tuple(RESOURCES),
             "Other exports": (
-                *[kind for kind in export.SELECTORS if kind != "item"],
+                *[kind for kind in SELECTORS if kind != "item"],
                 "map",
                 "module",
                 "batch",
@@ -133,7 +142,7 @@ def command_tree(*, color: bool = True, launch=None, guide=None) -> CommandParse
     add_config(commands)
     local = {
         "unique": "Find unique items and export drafts offline",
-        **{kind: resource.help for kind, resource in export.SELECTORS.items()},
+        **{kind: resource.help for kind, resource in SELECTORS.items()},
         "table": "Look up table names or export DAT records",
         "map": CATALOG["map"].help,
         "module": "Named wiki Lua modules",

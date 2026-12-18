@@ -1,13 +1,28 @@
 """Inspect and change PyPoE preferences from the command line."""
 
-import argparse
 import os
 import shlex
+from pathlib import Path
+from typing import Protocol
 
+from PyPoE.cli.arguments import CommandGroup
 from PyPoE.support.settings import SETTINGS, config
 
 
-def add_config(commands: argparse._SubParsersAction) -> None:
+class ShowArgs(Protocol):
+    """Typed values for config show."""
+
+    config: Path | None
+
+
+class SettingArgs(Protocol):
+    """Typed values for config get, set and unset."""
+
+    key: str
+    value: str
+
+
+def add_config(commands: CommandGroup) -> None:
     settings = commands.add_parser(
         "config",
         help="View or change preferences",
@@ -44,7 +59,7 @@ def add_config(commands: argparse._SubParsersAction) -> None:
             )
 
 
-def _show(args: argparse.Namespace) -> None:
+def _show(args: ShowArgs) -> None:
     saved = config.filename and config.filename.exists()
     print(f"Config file: {config.filename}" + ("" if saved else " (using defaults)"))
     print()
@@ -62,17 +77,17 @@ def _show(args: argparse.Namespace) -> None:
     print("\nRun pypoe config set --help for accepted values.")
 
 
-def _get(args: argparse.Namespace) -> None:
+def _get(args: SettingArgs) -> None:
     print(config.get(args.key))
 
 
-def _set(args: argparse.Namespace) -> None:
+def _set(args: SettingArgs) -> None:
     value = config.set(args.key, args.value)
     config.save()
     print(f"Saved {args.key} = {value}")
 
 
-def _unset(args: argparse.Namespace) -> None:
+def _unset(args: SettingArgs) -> None:
     if args.key not in config.option:
         print(f"{args.key} already uses its default.")
         return

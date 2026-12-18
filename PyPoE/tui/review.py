@@ -31,7 +31,7 @@ from PyPoE.tui.controls import (
 )
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import icon_slot
-from PyPoE.tui.preview import _literal
+from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review_detail import ReviewDetail
 from PyPoE.wiki.release.review import (
@@ -283,7 +283,8 @@ class ReviewScreen(AppearanceScreen[None]):
     ) -> ReviewScreen:
         """Only unmarked previews can reopen a recent, unmodified report."""
         if app.session.offline and request.live:
-            raise ValueError("Wiki access is disabled offline.")
+            msg = "Wiki access is disabled offline."
+            raise ValueError(msg)
         cache = app.comparisons
         key = cache.key(request, app.session.reader) if reviewed is None else None
         if key:
@@ -292,21 +293,24 @@ class ReviewScreen(AppearanceScreen[None]):
             elif hit := await asyncio.to_thread(cache.find, key):
                 return cls(hit.review, hit.code, preview=hit.request, cached_age=hit.age)
         result = await app.run_wiki_task(request.argv)
-        error = _literal(result.stderr)
+        error = literal(result.stderr)
         if not request.directory.is_dir():
             raise ValueError(error or "No report was saved. Check the reports folder.")
         review = await asyncio.to_thread(Review.read, request.directory)
         if review.report and not SITES[request.game].owns_report(review.report):
-            raise ValueError("This comparison belongs to a different wiki.")
+            msg = "This comparison belongs to a different wiki."
+            raise ValueError(msg)
         if review.report.get("reader_login_failed"):
-            raise ValueError("Sign-in failed. Check Settings → Wiki account. No pages edited.")
+            msg = "Sign-in failed. Check Settings → Wiki account. No pages edited."
+            raise ValueError(msg)
         if request.topic == "artwork" and not review.completed:
             raise ValueError(error or " ".join(review.errors) or "Artwork check interrupted.")
         marked = None
         if reviewed is not None and not result.returncode and review.completed:
             expected = {(row.topic, row.title) for row in reviewed}
             if any((row.topic, row.title) not in expected for row in review.changes):
-                raise ValueError("Recheck returned unexpected pages. Open the comparison again.")
+                msg = "Recheck returned unexpected pages. Open the comparison again."
+                raise ValueError(msg)
             marked = set(review.changes)
         if key:
             await asyncio.to_thread(cache.remember, key, request, review, result.returncode)
@@ -862,7 +866,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 result = await self.app.run_wiki_task(argv)
                 checked = await asyncio.to_thread(Review.read, folder, mode="verify")
             report = checked.report
-            error = _literal(result.stderr)
+            error = literal(result.stderr)
             if not report:
                 raise ValueError(error or " ".join(checked.errors))
             if (
@@ -871,7 +875,8 @@ class ReviewScreen(AppearanceScreen[None]):
                 or report.get("publication") != self.review.directory.name
                 or report.get("build") != self.review.report.get("build")
             ):
-                raise ValueError("This verification belongs to a different publication.")
+                msg = "This verification belongs to a different publication."
+                raise ValueError(msg)
             self.status.show("Verification report saved.")
             self.app.push_screen(ReviewScreen(checked, result.returncode, error))
         except asyncio.CancelledError:

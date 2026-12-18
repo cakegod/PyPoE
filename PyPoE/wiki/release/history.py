@@ -28,10 +28,12 @@ _ROMAN = re.compile(r"(?:I|II|III|IV|V|VI|VII|VIII|IX|X)")
 def _version_key(version: str) -> tuple[tuple[int, ...], str]:
     match = re.fullmatch(r"([0-9]+(?:\.[0-9]+){1,})([a-z]?)", version)
     if not match:
-        raise ValueError(f"Invalid version {version!r}")
+        msg = f"Invalid version {version!r}"
+        raise ValueError(msg)
     numbers = tuple(int(part) for part in match[1].split("."))
     if len(numbers) > 6:
-        raise ValueError(f"Invalid version {version!r}")
+        msg = f"Invalid version {version!r}"
+        raise ValueError(msg)
     return (numbers + (0,) * (6 - len(numbers))), match[2]
 
 

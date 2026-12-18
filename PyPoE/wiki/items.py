@@ -1,10 +1,14 @@
 """Shared joins, item variants and page naming for both wiki builders."""
 
+from __future__ import annotations
+
 import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import cached_property, partial
-from typing import Literal
+from typing import Literal, Protocol, TypeAlias
+
+from PIL.Image import Image as PILImage
 
 from PyPoE.export.context import wiki_reader
 from PyPoE.export.draft import ItemHelp
@@ -25,6 +29,22 @@ from PyPoE.wiki.numeric import OMITTED_ZERO
 from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.selection import Row, TableSelection, filter_ids
 
+Fields: TypeAlias = dict[str, object]
+ComponentResult: TypeAlias = bool | list[Fields]
+
+
+class Component(Protocol):
+    def __call__(
+        self,
+        parser: ItemBuilder,
+        fields: Fields,
+        item: Row,
+        linked: Row | None = None,
+    ) -> ComponentResult: ...
+
+
+ComponentFactory: TypeAlias = Callable[..., Component]
+
 
 def _component(
     table: str,
@@ -32,13 +52,18 @@ def _component(
     key: str,
     single: bool,
     source: str | None = None,
-    extra: Callable[..., object] | None = None,
+    extra: Callable[[ItemBuilder, Fields, Row, object], object] | None = None,
     missing: Literal["skip", "warn", "ignore"] = "skip",
-):
+) -> Component:
     """Join from the item (or the previous component) and project in declaration order."""
     table += ".dat64"
 
-    def apply(parser, fields, item, linked=None):
+    def apply(
+        parser: ItemBuilder,
+        fields: Fields,
+        item: Row,
+        linked: Row | None = None,
+    ) -> ComponentResult:
         origin = item if linked is None else linked
         lookup = origin[source] if source else origin.rowid
         try:
@@ -57,7 +82,8 @@ def _component(
 
         if single and not isinstance(matches, DatRecord):
             if len(matches) != 1:
-                raise ValueError(f"Multiple {table} matches found for {game_id(item)}")
+                msg = f"Multiple {table} matches found for {game_id(item)}"
+                raise ValueError(msg)
             matches = matches[0]
         if columns:
             row = matches if isinstance(matches, (DatRecord, IndexResult)) else matches[0]
@@ -73,20 +99,20 @@ poe2_component = partial(_component, key=POE2.base_item, single=True)
 
 
 def equipment(
-    join,
+    join: Callable[..., Component],
     *,
-    weapons,
-    level,
-    attributes,
-    buffs,
-    buff_key,
-    defence,
-    armour_class,
-    damage=item_fields.WEAPON,
-    inherent_skill=None,
-    extra_shields=(),
-    extra_flasks=(),
-):
+    weapons: Sequence[str],
+    level: Component,
+    attributes: Component,
+    buffs: Component,
+    buff_key: str,
+    defence: Sequence[Column],
+    armour_class: str,
+    damage: Sequence[Column] = item_fields.WEAPON,
+    inherent_skill: Component | None = None,
+    extra_shields: Sequence[str] = (),
+    extra_flasks: Sequence[str] = (),
+) -> dict[str, tuple[Component, ...]]:
     """Shields extend armour. Flasks require a level but not attributes or skills."""
     requirements = (level, attributes)
     if inherent_skill:
@@ -113,11 +139,14 @@ class ItemBuilder(TableSelection, WikiParser):
     _PLACEHOLDER_IMAGES: Collection[str] = ()
     _cls_map: Mapping[str, Sequence[Callable]]
     _draft_names: Mapping[str, str] = {}
-    _compact_gem: Callable | None = None
-    _get_icon_process: Callable
+    _compact_gem: Callable[[Fields], Fields] | None = None
+    _get_icon_process: Callable[[Fields, Row], Callable[[PILImage], PILImage] | None]
     _rules: Mapping[str, ItemRule]
 
     num_processed: int
+    page_issues: list[str] | None
+    _item_help: ItemHelp
+    _source_numbers: dict[str, int]
     table_name = "BaseItemTypes.dat64"
 
     def _in_skip_list(self, item: Row) -> bool:
@@ -154,7 +183,8 @@ class ItemBuilder(TableSelection, WikiParser):
         for term in terms:
             matches = index.get(term)
             if not matches:
-                raise ValueError(f"No matching item class for {flag} {term!r}.")
+                msg = f"No matching item class for {flag} {term!r}."
+                raise ValueError(msg)
             # A display name can cover several IDs, e.g. PoE 2's Map Fragments.
             ids.update(game_id(row) for row in matches)
         return ids
@@ -198,18 +228,25 @@ class ItemBuilder(TableSelection, WikiParser):
             return self.rr
         return wiki_reader(self.file_system, self.specification, Language("English"))
 
-    def _disambiguate(self, kind, fields, item, reader) -> str | None:
+    def _disambiguate(
+        self, kind: str, fields: Fields, item: Row, reader: RelationalReader
+    ) -> str | None:
         raise NotImplementedError
 
-    def _item_rule(self, item, language) -> ItemRule:
+    def _item_rule(self, item: Row, language: str) -> ItemRule:
         return self._rules.get(game_id(item), DEFAULT)
 
-    def _process_name_conflicts(self, infobox, base_item_type, language):
+    def _process_name_conflicts(
+        self, infobox: Fields, base_item_type: Row, language: str
+    ) -> str | None:
         reader = self.rr if language == self.lang else self.english_reader
         item = reader[self.table_name][base_item_type.rowid]
         rule = self._item_rule(item, language)
         title = rule if language == "English" else DEFAULT
-        name = infobox.get("name", item["Name"])
+        name = infobox.get("name")
+        if not isinstance(name, str):
+            raw_name = item["Name"]
+            name = raw_name if isinstance(raw_name, str) else str(raw_name)
         if title.page:
             name = infobox["inventory_icon"] = title.page
         if title.name:
@@ -233,7 +270,14 @@ class ItemBuilder(TableSelection, WikiParser):
             infobox["inventory_icon"] = rule.icon
         return name
 
-    def _inventory_icon_name(self, infobox, item, class_id, page, parsed_args):
+    def _inventory_icon_name(
+        self,
+        infobox: Fields,
+        item: Row,
+        class_id: str,
+        page: str,
+        parsed_args: BuilderOptions,
+    ) -> str:
         """Set the wiki art fields and return the inventory icon's file stem."""
         if self.lang != "English" and parsed_args.english_file_link:
             # Looking up an English image must not change the localized name or page.
@@ -248,13 +292,21 @@ class ItemBuilder(TableSelection, WikiParser):
                 or self.english_reader[self.table_name][item.rowid]["Name"]
             )
 
-        name = infobox.get("inventory_icon") or page
+        raw_icon = infobox.get("inventory_icon")
+        name = raw_icon if isinstance(raw_icon, str) and raw_icon else page
         if ":" in name:
             name = name.replace(":", "")
             infobox["inventory_icon"] = name
         return name or page
 
-    def _item_variants(self, fields, item, components, *, strict=True):
+    def _item_variants(
+        self,
+        fields: Fields,
+        item: Row,
+        components: Sequence[Component],
+        *,
+        strict: bool = True,
+    ) -> list[Fields]:
         """Components can enrich one item, omit it or expand it into several variants."""
         variants = [fields]
         for component in components:
@@ -267,7 +319,8 @@ class ItemBuilder(TableSelection, WikiParser):
                         raise
                     # A missing bundle is an incomplete source, not a bad item row.
                     if isinstance(exc, MissingBundleError):
-                        raise MissingBundleError(f'Cannot export "{item["Name"]}": {exc}') from exc
+                        msg = f'Cannot export "{item["Name"]}": {exc}'
+                        raise MissingBundleError(msg) from exc
                     console(
                         f'ITEM_ERROR name="{item["Name"]}" id="{game_id(item)}" class="{game_id(item[self.schema.item_class])}": '
                         f"{type(exc).__name__}: {exc}",
@@ -314,7 +367,7 @@ class ItemBuilder(TableSelection, WikiParser):
     def _flavour_text(self, text: str) -> str:
         raise NotImplementedError
 
-    def _process_base_item_type(self, item, fields):
+    def _process_base_item_type(self, item: Row, fields: Fields) -> ITFile | None:
         schema = self.schema
         metadata = game_id(item)
         kind = game_id(item[schema.item_class])
@@ -356,13 +409,14 @@ class ItemBuilder(TableSelection, WikiParser):
             fields[f"implicit{i}"] = game_id(mod)
         return definition
 
-    def _type_gem(self, fields, item):
+    def _type_gem(self, fields: Fields, item: Row) -> bool | list[Fields]:
         key = self.schema.base_item
         gems = self._index_for("SkillGems.dat64", key).get(item.rowid)
         if not gems:
             return False
         if self.game == 1 and len(gems) != 1:
-            raise ValueError(f"Multiple SkillGems rows for {game_id(item)}")
+            msg = f"Multiple SkillGems rows for {game_id(item)}"
+            raise ValueError(msg)
 
         variants = []
         style = self._constants.GEM_STYLES.DEFAULT
@@ -380,13 +434,13 @@ class ItemBuilder(TableSelection, WikiParser):
                 variants.append(variant)
         return variants
 
-    def _gem_effect(self, fields, item, gem, effect, /):
+    def _gem_effect(self, fields: Fields, item: Row, gem: DatRecord, effect: DatRecord, /) -> bool:
         raise NotImplementedError
 
-    def _visible(self, items, options):
+    def _visible(self, items: Sequence[Row], options: BuilderOptions) -> Sequence[Row]:
         raise NotImplementedError
 
-    def _components(self, kind, definition):
+    def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:
         return self._cls_map.get(kind, ())
 
     def export(self, options: BuilderOptions, items: Sequence[Row], /) -> ExporterResult:
@@ -403,9 +457,8 @@ class ItemBuilder(TableSelection, WikiParser):
             kind = game_id(item[self.schema.item_class])
             gem = kind in self._gem_classes
             if self._compact_gem and gem and options.format != "template":
-                raise ValueError(
-                    "PoE 2 gems export only as compact Item wikitext; omit --format lua"
-                )
+                msg = "PoE 2 gems export only as compact Item wikitext; omit --format lua"
+                raise ValueError(msg)
             if not name:
                 pages.skipped.append((game_id(item), "The client has no item name"))
                 console(
@@ -421,7 +474,8 @@ class ItemBuilder(TableSelection, WikiParser):
             try:
                 definition = self._process_base_item_type(item, fields)
             except MissingBundleError as exc:
-                raise MissingBundleError(f'Cannot export "{name}": {exc}') from exc
+                msg = f'Cannot export "{name}": {exc}'
+                raise MissingBundleError(msg) from exc
             components = self._components(kind, definition)
             variants = self._item_variants(
                 fields, item, components, strict=self._strict_items or gem
@@ -436,7 +490,15 @@ class ItemBuilder(TableSelection, WikiParser):
                 self._emit_item(pages, item, variant, kind, gem, reason)
         return pages
 
-    def _emit_item(self, pages, item, fields, kind, gem, reason):
+    def _emit_item(
+        self,
+        pages: ExporterResult,
+        item: Row,
+        fields: Fields,
+        kind: str,
+        gem: bool,
+        reason: str,
+    ) -> None:
         options = self.parsed_args
         inventory = self._compact_gem and options.item_scope == "gems"
         page = (

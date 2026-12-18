@@ -161,7 +161,8 @@ def test_map_export(
 
     assert [page.out_file for page in result] == ["map_Example.txt", "map_Missing.txt"]
     page = result[0]
-    assert page.game == 1 and page.identity == ("maps", f"{item_id}#Sample")
+    assert page.game == 1
+    assert page.identity == ("maps", f"{item_id}#Sample")
     assert page.titles == expected_titles
     is_skipped = item_id in parser._MAPS_TO_SKIP_COMPOSITING
     icon_name = "Example" if is_skipped else "Example (Sample Series)"

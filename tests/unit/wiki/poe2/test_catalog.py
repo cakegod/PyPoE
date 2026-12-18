@@ -58,7 +58,7 @@ def records(override=0):
     return table(fields, rows)
 
 
-def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path, lua):
+def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path: Path, lua) -> None:
     catalog = Catalog(tmp_path, "1.2.3.4", page_bytes=1600)
     catalog.add("Records", records())
     catalog.add(
@@ -76,7 +76,7 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path, 
     subprocess.run([lua, str(fixture), str(module), str(tmp_path)], check=True, timeout=10)
 
 
-def test_patch_changes_only_one_shard_and_its_directory(tmp_path):
+def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
     first = Catalog(tmp_path / "old", "1.0", 1600)
     first.add("Records", records())
     other = Catalog(tmp_path / "new", "1.1", 1600)
@@ -88,7 +88,7 @@ def test_patch_changes_only_one_shard_and_its_directory(tmp_path):
         assert content_digest(path.read_text(encoding="utf-8")) == digest
 
 
-def test_catalog_retains_failed_table_with_actual_build(tmp_path):
+def test_catalog_retains_failed_table_with_actual_build(tmp_path: Path) -> None:
     first = Catalog(tmp_path, "1.0")
     first.add("Records", records())
     old = read_manifest(first.manifest())
@@ -100,7 +100,9 @@ def test_catalog_retains_failed_table_with_actual_build(tmp_path):
         read_manifest(first.manifest() + " -- changed")
 
 
-def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(tmp_path):
+def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(
+    tmp_path: Path,
+) -> None:
     catalog = Catalog(tmp_path, "1.0")
     data = table([Field(name="Id", type="ref|string")], [["dup"], [""], ["dup"], [None], ["dup"]])
     entry = catalog.add("Lookup", data)
@@ -108,7 +110,7 @@ def test_missing_and_duplicate_ids_report_exact_rows_without_changing_lua_keys(t
     assert '["ids"]={["dup"]=0}' in catalog.shards[entry.digest].read_text()
 
 
-def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path):
+def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0")
     catalog.add("Records", records())
     _, header, entry, end = catalog.manifest().splitlines()
@@ -122,7 +124,7 @@ def test_manifest_rejects_rehashed_ambiguous_or_foreign_content(tmp_path):
             read_manifest(f"-- PyPoE {content_digest(body)}\n{body}")
 
 
-def test_lua_literals_are_data_and_large_ids_are_exact():
+def test_lua_literals_are_data_and_large_ids_are_exact() -> None:
     assert literal(2**64 - 1) == '"18446744073709551615"'
     assert literal([0, False, None, "\x00"]) == '{0,false,nil,"\\000"}'
     assert literal({'quote"': "\\x"}) == '{["quote\\""]="\\\\x"}'
@@ -130,7 +132,7 @@ def test_lua_literals_are_data_and_large_ids_are_exact():
         literal(float("nan"))
 
 
-def test_generated_directory_lists_every_physical_dependency(tmp_path):
+def test_generated_directory_lists_every_physical_dependency(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0", 1600)
     root = catalog.add("Records", records())
     data = catalog.shards[root.digest].read_text()
@@ -141,7 +143,7 @@ def test_generated_directory_lists_every_physical_dependency(tmp_path):
         referenced_shards(data.replace('["keyParts"]', '["other"]'), root.count)
 
 
-def test_only_exhaustive_single_build_results_can_be_released(tmp_path):
+def test_only_exhaustive_single_build_results_can_be_released(tmp_path: Path) -> None:
     draft = Catalog(tmp_path, "1.2", expected=frozenset({"Known", "Absent"}))
     empty = draft.add_rows("Known", TableSpec(), [])
     assert empty.count == 0
@@ -160,7 +162,7 @@ def test_only_exhaustive_single_build_results_can_be_released(tmp_path):
         CatalogRelease(draft, {}, "1.2", "a" * 64)
 
 
-def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path):
+def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path) -> None:
     old = Catalog(tmp_path / "old", "1.0")
     previous = old.add("Old", records())
     new = Catalog(tmp_path / "new", "1.1", expected=frozenset({"old", "Empty"}))
@@ -172,7 +174,7 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path):
     assert read_manifest(release.text)["Empty"].count == 0
 
 
-def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path):
+def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path: Path) -> None:
     from PyPoE.game.schemas import load_for_poe2_patch
 
     build = "1.0.0.4.3"
@@ -192,7 +194,7 @@ def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_p
         )
 
 
-def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path):
+def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path: Path) -> None:
     catalog = Catalog(tmp_path, "1.0.0.4.3", expected=frozenset({"Stats"}), layout_digest="0" * 64)
     catalog.add_rows("Stats", TableSpec(), [])
     with pytest.raises(ValueError, match="Physical schema"):
@@ -205,7 +207,9 @@ def test_matching_index_cannot_authorize_an_unreviewed_layout(tmp_path):
 
 
 @pytest.mark.parametrize("damage", ["missing", "extra", "modified", "deleted"])
-def test_release_requires_exactly_the_reachable_verified_shards(tmp_path, damage):
+def test_release_requires_exactly_the_reachable_verified_shards(
+    tmp_path: Path, damage: str
+) -> None:
     draft = Catalog(tmp_path, "1.2", 1600, expected=frozenset({"Records"}))
     root = draft.add("Records", records())
     release = CatalogRelease(draft, {}, draft.build, "a" * 64)
@@ -223,7 +227,7 @@ def test_release_requires_exactly_the_reachable_verified_shards(tmp_path, damage
         CatalogRelease(draft, {}, draft.build, "a" * 64)
 
 
-def test_partial_table_cannot_claim_a_complete_dataset(tmp_path):
+def test_partial_table_cannot_claim_a_complete_dataset(tmp_path: Path) -> None:
     source = records()
     source.table_data.pop()
     with pytest.raises(ValueError, match="row count"):

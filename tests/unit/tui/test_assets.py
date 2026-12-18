@@ -112,13 +112,14 @@ def simulate(app, folder):
     calls = []
 
     async def command(argv, *, durable):
-        assert durable and (argv[1] != "publish" or "--no-input" in argv)
+        assert durable
+        assert argv[1] != "publish" or "--no-input" in argv
         output = app.session.reports / DEFAULT_BUILD.value / argv[argv.index("--run-id") + 1]
         if argv[1] == "compare":
             assert argv[:3] == ("wiki", "compare", "--live")
-            assert (
-                "--login-reader" in argv and "--check-existing" in argv and "--create" not in argv
-            )
+            assert "--login-reader" in argv
+            assert "--check-existing" in argv
+            assert "--create" not in argv
             drafts = (
                 [
                     json.loads(line)
@@ -208,15 +209,20 @@ async def test_one_step_live_check_and_reviewed_confirmation(editor, folder, bot
             await app.write_task
         await pilot.pause()
         screen = app.screen
-        assert isinstance(screen, ReviewScreen) and screen.selectable
+        assert isinstance(screen, ReviewScreen)
+        assert screen.selectable
         [(argv, drafts)] = calls
-        assert not drafts and "--allow-download" not in argv and argv.count("--page") == 1
-        assert len(screen.entries) == 2 and len(screen.review.references) == 1
+        assert not drafts
+        assert "--allow-download" not in argv
+        assert argv.count("--page") == 1
+        assert len(screen.entries) == 2
+        assert len(screen.review.references) == 1
         await pilot.press("space")
         if both:
             await pilot.press("down", "space")
         await pilot.press("tab", "enter")
-        assert isinstance(app.screen, PublishBatch) and len(calls) == 1
+        assert isinstance(app.screen, PublishBatch)
+        assert len(calls) == 1
         assert app.screen.actions.highlighted == 0
         await pilot.press("down", "enter")
         if app.write_task:
@@ -291,8 +297,10 @@ def test_saved_hash_mismatch_recovers_old_pixel_check_failure(folder):
     review = Review(folder)
     review.load_artwork(folder, saved=True)
     [issue] = review.problems
-    assert not issue.selectable and issue.title == "File:Gem.png"
-    assert "File hashes differ" in issue.detail() and "Pixels not compared" in issue.detail()
+    assert not issue.selectable
+    assert issue.title == "File:Gem.png"
+    assert "File hashes differ" in issue.detail()
+    assert "Pixels not compared" in issue.detail()
     assert read_image(*review.pictures(issue)[0]) == (folder / "images/Gem.png").read_bytes()
 
 
@@ -314,12 +322,15 @@ async def test_offline_png_and_notes_are_read_only_and_checked(editor, folder):
         form.open_saved(folder)
         await pilot.pause()
         screen = app.screen
-        assert not screen.selectable and screen.entries[0].detail() == "Check the mapping"
+        assert not screen.selectable
+        assert screen.entries[0].detail() == "Check the mapping"
         await pilot.press("down", "space", "enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert not screen.chosen and isinstance(app.screen, Readout)
-        assert "Art/Icon.dds" in app.screen.data and "Example" in app.screen.data
+        assert not screen.chosen
+        assert isinstance(app.screen, Readout)
+        assert "Art/Icon.dds" in app.screen.data
+        assert "Example" in app.screen.data
         assert "10 x 8" in str(app.screen.query_one(Picture).content)
         await pilot.press("escape")
         (folder / "images" / "Key.png").write_bytes(b"tamper")
@@ -343,7 +354,8 @@ async def test_new_draft_check_needs_no_live_article(editor, folder):
         if app.write_task:
             await app.write_task
         [(argv, drafts)] = calls
-        assert "--page" not in argv and drafts[0]["text"] == "{{Item}}"
+        assert "--page" not in argv
+        assert drafts[0]["text"] == "{{Item}}"
         assert not Path(argv[argv.index("--draft") + 1]).exists()
 
 
@@ -409,29 +421,35 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         await pilot.pause()
         actions = screen.batch_actions
         await pilot.press("tab", "down", "down", "enter")
-        assert len(screen.chosen) == 2 and action_label(actions) == "Unmark all"
+        assert len(screen.chosen) == 2
+        assert action_label(actions) == "Unmark all"
         await pilot.press("enter")
-        assert not screen.chosen and action_label(actions) == "Mark all"
+        assert not screen.chosen
+        assert action_label(actions) == "Mark all"
         await pilot.press("up", *"unmatched")
         assert "artwork" not in {o.id for o in actions.options}
         await pilot.press("tab")
-        assert actions.has_focus and not highlighted(actions).disabled
+        assert actions.has_focus
+        assert not highlighted(actions).disabled
         await pilot.press("up")
         assert screen.search.has_focus
         await pilot.press("escape", "tab", *"ice upda")
-        assert screen.search.has_focus and screen.entries == [review.changes[0]]
+        assert screen.search.has_focus
+        assert screen.entries == [review.changes[0]]
         await pilot.press("escape", "down", "space", *"Ice")
         assert action_label(actions, "show") == "Show 1 hidden mark"
         assert action_label(actions, "artwork").endswith("all marks")
         await pilot.press("tab", "end", "up")
-        assert actions.has_focus and highlighted(actions).id == "artwork"
+        assert actions.has_focus
+        assert highlighted(actions).id == "artwork"
         assert "Local bundles only" in str(actions.get_option("artwork").prompt)
         await pilot.press("f2")
         await pilot.pause()
         await pick_setting(app, pilot, "artwork_bundles", "download")
         await pilot.press("end", "enter")
         await pilot.pause()
-        assert app.screen is screen and actions.highlighted_option is actions.get_option("artwork")
+        assert app.screen is screen
+        assert actions.highlighted_option is actions.get_option("artwork")
         assert "Download missing bundles" in str(actions.get_option("artwork").prompt)
         await pilot.press("enter")
         if app.write_task:
@@ -442,8 +460,10 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         assert "--allow-download" in argv
         assert [(r["title"], r["text"]) for r in drafts] == [("Fire", "new Fire")]
         await pilot.press("escape")
-        assert app.screen is screen and actions.has_focus
-        assert screen.search.value == "Ice" and actions.highlighted_option.id == "artwork"
+        assert app.screen is screen
+        assert actions.has_focus
+        assert screen.search.value == "Ice"
+        assert actions.highlighted_option.id == "artwork"
         original = path.read_bytes()
         path.write_text("changed")
         await pilot.press("enter")
@@ -463,7 +483,8 @@ async def test_review_artwork_only_for_checked_proposals(editor, tmp_path, folde
         assert isinstance(app.screen, ReviewScreen)
         assert len(calls) == 2
         await pilot.press("escape")
-        assert app.screen is screen and actions.highlighted_option.id == "artwork"
+        assert app.screen is screen
+        assert actions.highlighted_option.id == "artwork"
         api.upload_png.assert_not_called()
         api.snapshots.assert_not_called()
 
@@ -504,13 +525,16 @@ async def test_bundle_switch_persists_without_saving_unrelated_changes(editor):
             settings = app.screen
             assert session.artwork_bundle_label in str(settings.actions.highlighted_option.prompt)
             await pilot.press("end", "enter")
-            assert app.screen is form and form.titles.has_focus
+            assert app.screen is form
+            assert form.titles.has_focus
             assert session.artwork_bundle_label in str(form.controls.get_option("check").prompt)
             restored = Session(session.path)
             restored.discover()
             assert restored.artwork_download is not previous
-            assert restored.icons == "minimal" and restored.source.language == "French"
-            assert restored.theme == "wraeclast" and "theme" in session.changed_preferences()
+            assert restored.icons == "minimal"
+            assert restored.source.language == "French"
+            assert restored.theme == "wraeclast"
+            assert "theme" in session.changed_preferences()
             assert "poe2_data_dir" not in session.path.read_text()
         api.snapshots.assert_not_called()
 
@@ -530,7 +554,7 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(editor
     app.runner = run
     app.gems = None
     for kind in ("gem", "item", "unique", "table"):
-        session.names[(session.source, kind)] = ["Ice Nova", "Ice Crash"] if kind == "gem" else []
+        session.names[session.source, kind] = ["Ice Nova", "Ice Crash"] if kind == "gem" else []
     screen = Browser("all")
 
     async with app.run_test(size=(120, 36)) as pilot:
@@ -559,7 +583,8 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(editor
         before = colors()
         assert before == (semantic_color("all"), semantic_color("save"))
         await toggle_setting(app, pilot, "theme")
-        assert app.screen is screen and session.theme == "contrast"
+        assert app.screen is screen
+        assert session.theme == "contrast"
         assert screen.search.value == "ice"
         assert screen.current == ("gem", "Ice Crash")
         assert screen.matches.highlighted == selected
@@ -568,12 +593,14 @@ async def test_settings_theme_change_refreshes_browser_header_and_actions(editor
         assert after != before
         await pilot.press("escape")
         await pilot.pause()
-        assert screen.matches.display and screen.search.display
+        assert screen.matches.display
+        assert screen.search.display
         assert screen.search.value == "ice"
         assert screen.matches.highlighted == selected
         row = next(line for line in screen._compositor.render_strips() if "Ice Crash" in line.text)
         badge = next(item for item in row if icon_slot("gem") in item.text)
-        assert badge.style is not None and badge.style.color is not None
+        assert badge.style is not None
+        assert badge.style.color is not None
         assert badge.style.color.get_truecolor().hex == semantic_color("gem")
     api.snapshots.assert_not_called()
 
@@ -592,9 +619,11 @@ async def test_settings_theme_change_refreshes_artwork_and_asset_review(editor, 
         await pilot.pause()
         before = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
         await toggle_setting(app, pilot, "theme")
-        assert app.screen is artwork and app.session.theme == "contrast"
+        assert app.screen is artwork
+        assert app.session.theme == "contrast"
         after = rendered_color(artwork, "Open saved artwork", icon_slot("wiki"))
-        assert after == semantic_color("wiki") and after != before
+        assert after == semantic_color("wiki")
+        assert after != before
         await pilot.press("escape")
         await pilot.pause()
         assert app.screen is not artwork
@@ -616,11 +645,14 @@ async def test_theme_and_icon_change_refresh_proposed_artwork_retry(editor):
         before = rendered_color(artwork, "Retry artwork check online", "Retry artwork check online")
         old_icon = icon_slot("run")
         await toggle_setting(app, pilot, "theme")
-        assert app.screen is artwork and app.session.theme == "contrast"
+        assert app.screen is artwork
+        assert app.session.theme == "contrast"
         after = rendered_color(artwork, "Retry artwork check online", "Retry artwork check online")
-        assert after == semantic_color("run") and after != before
+        assert after == semantic_color("run")
+        assert after != before
         await toggle_setting(app, pilot, "icons", presses=2)
-        assert app.screen is artwork and app.session.icons == "minimal"
+        assert app.screen is artwork
+        assert app.session.icons == "minimal"
         line = next(
             line
             for line in artwork._compositor.render_strips()
@@ -677,7 +709,8 @@ async def test_held_preview_cannot_be_forwarded_as_unheld_artwork(editor):
             menu._display_preview(menu.current, Result(0, draft, diagnostics), None)
             assert reason in menu.review_warning
             keys = {action.key for action in menu.available_actions()}
-            assert {"draft", "save"} <= keys and "artwork" not in keys
+            assert {"draft", "save"} <= keys
+            assert "artwork" not in keys
             menu.action_artwork()
             assert app.screen is menu
         menu._display_preview(menu.current, Result(0, draft, b"Informational"), None)
@@ -716,10 +749,10 @@ async def test_only_settings_changes_artwork_policy_and_action_keeps_focus(edito
         await pick_setting(app, pilot, "artwork_bundles", "download")
         await pilot.press("end", "enter")
         await pilot.pause()
-        assert app.screen is menu and menu.actions.highlighted_option.id == "artwork"
-        assert app.session.artwork_download and "Download missing" in str(
-            menu.actions.highlighted_option.prompt
-        )
+        assert app.screen is menu
+        assert menu.actions.highlighted_option.id == "artwork"
+        assert app.session.artwork_download
+        assert "Download missing" in str(menu.actions.highlighted_option.prompt)
         app.session.offline = True
         assert {
             "setting:language",
@@ -748,20 +781,21 @@ async def test_quit_warns_once_for_all_nested_reviews_and_cancel_preserves_both(
         await app.push_screen(art)
         await pilot.press("space", "ctrl+q")
         dialog = app.screen
-        assert isinstance(dialog, Confirm) and dialog.actions.highlighted == 0
-        assert "article marks" in dialog.message and "file marks" in dialog.message
+        assert isinstance(dialog, Confirm)
+        assert dialog.actions.highlighted == 0
+        assert "article marks" in dialog.message
+        assert "file marks" in dialog.message
         await pilot.press("ctrl+q")
         assert app.screen is dialog
         await pilot.press("enter")
-        assert (
-            app.screen is art
-            and [d.title for d in art.chosen] == ["File:Key.png"]
-            and articles.chosen
-        )
+        assert app.screen is art
+        assert [d.title for d in art.chosen] == ["File:Key.png"]
+        assert articles.chosen
         await pilot.press("escape")
         assert "article marks" not in app.screen.message
         await pilot.press("down", "enter")
-        assert app.screen is articles and articles.chosen
+        assert app.screen is articles
+        assert articles.chosen
         api.upload_png.assert_not_called()
 
 
@@ -781,12 +815,15 @@ async def test_open_saved_artwork_is_separate_from_online_check(editor, folder, 
         await pilot.pause()
         if offline:
             assert list(form.query(SingleInput)) == [form.output]
-            assert form.output.has_focus and not form.output.value
+            assert form.output.has_focus
+            assert not form.output.value
             assert "Enter Open saved" in str(form.hint.content)
             await pilot.press("enter")
-            assert form.status.has_class("error") and "Choose a local" in str(form.status.content)
+            assert form.status.has_class("error")
+            assert "Choose a local" in str(form.status.content)
         else:
-            assert form.titles.has_focus and "Enter Check artwork online" in str(form.hint.content)
+            assert form.titles.has_focus
+            assert "Enter Check artwork online" in str(form.hint.content)
             form.titles.value = "Do not check this page"
             await pilot.press("shift+tab", "down")
             assert form.controls.highlighted_option is form.controls.get_option("open")
@@ -794,9 +831,11 @@ async def test_open_saved_artwork_is_separate_from_online_check(editor, folder, 
             assert isinstance(app.screen, LocalPath)
         app.focused.value = f'"{folder / "plan.json"}"'
         await pilot.press("enter")
-        assert isinstance(app.screen, ReviewScreen) and app.screen.review.directory == folder
+        assert isinstance(app.screen, ReviewScreen)
+        assert app.screen.review.directory == folder
         await pilot.pause()
-        assert app.screen.history and not app.screen.selectable
+        assert app.screen.history
+        assert not app.screen.selectable
         assert "read-only" in app.screen.help_text
         assert app.screen.review.report["build"] == DEFAULT_BUILD.value
         api.snapshots.assert_not_called()
@@ -819,7 +858,7 @@ async def test_browser_hides_artwork_action_without_local_build(editor):
 
     app.runner = run
     app.gems = None
-    session.names[(session.source, "unique")] = ["Ice Nova"]
+    session.names[session.source, "unique"] = ["Ice Nova"]
     screen = Browser("unique")
 
     async with app.run_test(size=(120, 36)) as pilot:
@@ -832,6 +871,8 @@ async def test_browser_hides_artwork_action_without_local_build(editor):
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert screen.ready and screen.draft
+        assert screen.ready
+        assert screen.draft
         ids = {option.id for option in screen.actions.options if option.id}
-        assert "draft" in ids and "artwork" not in ids
+        assert "draft" in ids
+        assert "artwork" not in ids

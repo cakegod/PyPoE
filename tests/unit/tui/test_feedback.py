@@ -29,11 +29,17 @@ def screen_text(app):
 def test_progress_never_guesses_a_total_or_shows_stale_throughput():
     job = Progress("Downloading", 2048, 4096, "bytes", "index.bin", 1024)
     text = activity_text(job, 66, 0, 80)
-    assert "01:06" in text and "50%" in text and "ETA 2s" in text and "index.bin" in text
+    assert "01:06" in text
+    assert "50%" in text
+    assert "ETA 2s" in text
+    assert "index.bin" in text
     stale = activity_text(job, 90, 24, 80)
-    assert "No update for 24s" in stale and "ETA" not in stale and "/s" not in stale
+    assert "No update for 24s" in stale
+    assert "ETA" not in stale
+    assert "/s" not in stale
     unknown = activity_text(Progress("Checking", 17, unit="pages"), 5, 0, 40)
-    assert "17 pages" in unknown and "%" not in unknown
+    assert "17 pages" in unknown
+    assert "%" not in unknown
 
 
 @pytest.mark.parametrize("size", [(102, 30), (110, 31), (120, 36), (140, 38), (120, 40)])
@@ -42,14 +48,17 @@ async def test_focus_and_key_pairs(size):
     async with app.run_test(size=size) as pilot:
         text = screen_text(app)
         row = next(line for line in text.splitlines() if "Browse" in line)
-        assert icon("focus") in row and "Enter Open" in row
-        assert text.count("Enter Open") == 1 and "Ctrl+Q Quit" in text
+        assert icon("focus") in row
+        assert "Enter Open" in row
+        assert text.count("Enter Open") == 1
+        assert "Ctrl+Q Quit" in text
         assert app.row_actions.region.height == 0
         await pilot.press("tab")
         assert app.search.has_focus
         text = screen_text(app)
         assert "PyPoE" in text.splitlines()[0]
-        assert icon("selected") in text and icon("focus") not in text
+        assert icon("selected") in text
+        assert icon("focus") not in text
         assert app.query_one("#keys").region.bottom <= size[1]
 
 
@@ -61,12 +70,14 @@ async def test_first_run_palette_and_settings(tmp_path):
     async with app.run_test(size=(102, 30)) as pilot:
         assert "Choose Game data" in screen_text(app)
         await pilot.press(*"zzz")
-        assert "All resources" in screen_text(app) and "Enter Open" in screen_text(app)
+        assert "All resources" in screen_text(app)
+        assert "Enter Open" in screen_text(app)
         await pilot.press("escape", *"settings", "enter")
         menu = app.screen
         assert isinstance(menu, Manage)
         await pick_setting(app, pilot, "theme", "contrast")
-        assert "Unsaved changes" in screen_text(app) and not path.exists()
+        assert "Unsaved changes" in screen_text(app)
+        assert not path.exists()
         await pilot.press("end", "enter")
         assert not session.changed_preferences()
     restored = Session(path)
@@ -88,21 +99,27 @@ async def test_compact_search_scope_and_failed_preview():
         await app.workers.wait_for_complete()
         await pilot.pause()
         text = screen_text(app)
-        assert "Unique items and tables only" in text and "Game data" in text
-        assert "Enter" not in text and text.count("No matches") == 1
+        assert "Unique items and tables only" in text
+        assert "Game data" in text
+        assert "Enter" not in text
+        assert text.count("No matches") == 1
         await pilot.press("enter")
-        assert isinstance(app.screen, Browser) and app.screen.search.has_focus
+        assert isinstance(app.screen, Browser)
+        assert app.screen.search.has_focus
         await pilot.press("escape", "a")
         await app.workers.wait_for_complete()
         await pilot.pause()
         text = screen_text(app)
-        assert (
-            "Preview failed" in text and text.count("Test failure") == 1 and "Enter Actions" in text
-        )
-        assert isinstance(app.screen, Browser) and app.screen.details.display
+        assert "Preview failed" in text
+        assert text.count("Test failure") == 1
+        assert "Enter Actions" in text
+        assert isinstance(app.screen, Browser)
+        assert app.screen.details.display
         await pilot.press("enter")
         text = screen_text(app)
-        assert "Scroll" not in text and "Retry preview" in text and "Technical details" in text
+        assert "Scroll" not in text
+        assert "Retry preview" in text
+        assert "Technical details" in text
 
 
 async def test_transfer_feedback_is_visible_during_protected_write():
@@ -210,7 +227,8 @@ async def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
         row = next(
             line for line in app.screen._compositor.render_strips() if "Settings" in line.text
         )
-        assert icon("settings") in row.text and ord(icon("settings")) >= 0xF0000
+        assert icon("settings") in row.text
+        assert ord(icon("settings")) >= 0xF0000
         segments = [
             s for s in row.crop(row.text.index(icon("focus"))) if s.text.strip() and s.text != "│"
         ]
@@ -218,13 +236,16 @@ async def test_nerd_font_default_and_continuous_row(monkeypatch, mono):
         focus = segments[0].style
         label = next(s.style for s in segments if "Settings" in s.text)
         hint = segments[-1].style
-        assert focus and focus.color
+        assert focus
+        assert focus.color
         if mono:
             assert len(set(focus.color.get_truecolor())) == 1
         else:
             assert focus.color.get_truecolor().hex == "#67d8ef"
-        assert label and label.bold
-        assert hint and not hint.bold
+        assert label
+        assert label.bold
+        assert hint
+        assert not hint.bold
 
 
 async def test_home_sections_reclaim_space_before_scrolling():
@@ -244,13 +265,15 @@ async def test_home_sections_reclaim_space_before_scrolling():
         for size in [(128, 40), (102, 30), (120, 36)]:
             await pilot.resize_terminal(*size)
             await pilot.pause()
-            assert app.home.highlighted_option and app.home.highlighted_option.id == "settings"
+            assert app.home.highlighted_option
+            assert app.home.highlighted_option.id == "settings"
             assert "Settings" in screen_text(app)
             if size[1] >= 22:
                 assert app.home.virtual_size.height <= app.home.size.height
                 assert "Export" in screen_text(app)
         await pilot.press(*"offline wiki copies")
-        assert app.home.highlighted_option and app.home.highlighted_option.id == "copies"
+        assert app.home.highlighted_option
+        assert app.home.highlighted_option.id == "copies"
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 34)])
@@ -288,36 +311,39 @@ async def test_wiki_control_types_and_resize(tmp_path):
         assert "Compare pages" in screen_text(app)
         await pilot.press("escape", *"compare gem", "enter")
         form = app.screen
-        assert isinstance(form, WikiTask) and form.create
+        assert isinstance(form, WikiTask)
+        assert form.create
         text = screen_text(app)
         assert "Compare gems" in text
         context = "English · No wiki edits"
         assert "Live PoE2Wiki · Requires approval" in text
         assert text.splitlines()[form.info.region.y].strip() == context
         assert form.info.region.bottom <= form.actions.region.y
-        assert text.count("Live PoE2Wiki") == 1 and not form.status.display
+        assert text.count("Live PoE2Wiki") == 1
+        assert not form.status.display
         await pilot.press("home")
         assert "Enter Change source" in screen_text(app)
         await pilot.press("down")
         assert "Enter Change matching" in screen_text(app)
         await pilot.press("down", "down")
-        assert screen_text(app).count("Enter Toggle") == 1 and "Space Toggle" not in screen_text(
-            app
-        )
+        assert screen_text(app).count("Enter Toggle") == 1
+        assert "Space Toggle" not in screen_text(app)
         assert icon("on") in screen_text(app)
         await pilot.press("space")
         assert form.create
         await pilot.press("enter")
-        assert not form.create and icon("off") in screen_text(app)
+        assert not form.create
+        assert icon("off") in screen_text(app)
         await pilot.resize_terminal(102, 30)
         await pilot.pause()
-        assert form.actions.highlighted_option and form.actions.highlighted_option.id == "create"
-        assert screen_text(app).count("Enter Toggle") == 1 and "Space Toggle" not in screen_text(
-            app
-        )
+        assert form.actions.highlighted_option
+        assert form.actions.highlighted_option.id == "create"
+        assert screen_text(app).count("Enter Toggle") == 1
+        assert "Space Toggle" not in screen_text(app)
         assert "Include new pages" in screen_text(app)
         await pilot.press("enter", "down")
-        assert form.create and "Enter Edit path" in screen_text(app)
+        assert form.create
+        assert "Enter Edit path" in screen_text(app)
         assert icon("edit") in screen_text(app)
         await pilot.press("enter")
         assert isinstance(app.screen, LocalPath)
@@ -325,8 +351,10 @@ async def test_wiki_control_types_and_resize(tmp_path):
             "Enter Use path  Esc Cancel  Ctrl+Q Quit"
         )
         await pilot.press("escape", "end", "space")
-        assert app.screen is form and not app.write_task
-        assert form.actions.highlighted_option and form.actions.highlighted_option.id == "run"
+        assert app.screen is form
+        assert not app.write_task
+        assert form.actions.highlighted_option
+        assert form.actions.highlighted_option.id == "run"
         assert "Compare" in screen_text(app)
 
 
@@ -404,9 +432,8 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path):
                 if any(label in line for label in menu.labels.values())
             )
             await pick_setting(app, pilot, "icons", "unicode")
-            assert "Unicode" in screen_text(app) and not any(
-                ord(c) >= 0xF0000 for c in screen_text(app)
-            )
+            assert "Unicode" in screen_text(app)
+            assert not any(ord(c) >= 0xF0000 for c in screen_text(app))
             if save:
                 await pilot.press("end", "enter")
             else:
@@ -435,12 +462,15 @@ async def test_source_and_menu_titles_fit_across_resizes(tmp_path):
             await pilot.resize_terminal(width, 30)
             await pilot.pause()
             top = screen_text(app).splitlines()[0]
-            assert "Settings" in top and "…" not in top
-            assert "PyPoE" in top and session.source.build_label in top
+            assert "Settings" in top
+            assert "…" not in top
+            assert "PyPoE" in top
+            assert session.source.build_label in top
             assert screen_text(app).count(session.source.language) == 1
         await pilot.press("enter")
         text = screen_text(app)
-        assert text.count("Language") == 1 and icon("language") in text.splitlines()[0]
+        assert text.count("Language") == 1
+        assert icon("language") in text.splitlines()[0]
 
 
 async def test_confirm_rejects_a_queued_selection_after_the_control_changes():
@@ -483,7 +513,8 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         assert "Resize to 102x30" in screen_text(app)
         app.post_message(Paste("settings"))
         await pilot.press("down", "enter", "x")
-        assert app.focused is app.search and app.search.value == "game"
+        assert app.focused is app.search
+        assert app.search.value == "game"
         await pilot.resize_terminal(102, 30)
         await pilot.pause()
         assert "Resize" not in screen_text(app)
@@ -493,8 +524,10 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         await pilot.press("down")
         assert dialog.actions.highlighted == 1
         row = dialog.actions.render_line(1).text
-        assert row.count("Replace") == 1 and row.rstrip().endswith("Enter")
-        assert "[" not in row and "]" not in row
+        assert row.count("Replace") == 1
+        assert row.rstrip().endswith("Enter")
+        assert "[" not in row
+        assert "]" not in row
         assert dialog.actions.region.y < 10
         await pilot.resize_terminal(102, 29)
         await pilot.press("down", "enter")
@@ -519,7 +552,8 @@ async def test_document_pins_end_through_reflow_until_manual_scroll():
         await pilot.pause(0.35)
         await pilot.resize_terminal(120, 34)
         await pilot.pause()
-        assert "First" in screen_text(app) and "Last" not in screen_text(app)
+        assert "First" in screen_text(app)
+        assert "Last" not in screen_text(app)
 
 
 async def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monkeypatch):
@@ -545,7 +579,8 @@ async def test_first_run_actions_and_context_help_at_minimum_size(tmp_path, monk
             await pilot.press("f1")
             assert isinstance(app.screen, Readout)
             await pilot.press("escape")
-            assert app.screen is menu and menu.actions.highlighted_option is selected
+            assert app.screen is menu
+            assert menu.actions.highlighted_option is selected
             await pilot.press("escape")
 
 
@@ -585,7 +620,8 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
             vault.get_password.return_value = stale
             await pilot.press("down", "enter")
             await app.workers.wait_for_complete()
-            assert app.screen is setup and session.reader
+            assert app.screen is setup
+            assert session.reader
             assert "Nothing deleted" in str(setup.status.content)
             vault.delete_password.assert_not_called()
         vault.get_password.return_value = saved
@@ -595,7 +631,9 @@ async def test_saved_login_is_rechecked_before_delete_and_quit_waits_for_writes(
             await pilot.press("down", "enter")
             assert await asyncio.to_thread(pending.wait, 1)
             await pilot.press("escape", "ctrl+q")
-            assert app.is_running and app.screen is setup and setup.writing
+            assert app.is_running
+            assert app.screen is setup
+            assert setup.writing
         finally:
             proceed.set()
         await app.workers.wait_for_complete()
@@ -613,18 +651,23 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
     (folder / "Data" / "Balance").mkdir(parents=True)
     explicit = Session(profile)
     explicit.discover(2, folder=str(folder), language="French")
-    assert explicit.source.language == "French" and explicit.source.root == folder
-    assert explicit.icons == "unicode" and not hasattr(explicit, "load_cards")
+    assert explicit.source.language == "French"
+    assert explicit.source.root == folder
+    assert explicit.icons == "unicode"
+    assert not hasattr(explicit, "load_cards")
     explicit.theme = "contrast"
     explicit.persist(only={"theme"})
     saved = profile.read_text()
-    assert "language = Broken" in saved and "ggpk_path = absent" in saved
+    assert "language = Broken" in saved
+    assert "ggpk_path = absent" in saved
     assert "folder1" not in saved
 
     session = Session(profile, offline=True)
     session.discover()
-    assert session.source.language == "English" and "absent" in session.warning
-    assert session.language_warning and session.theme == "contrast"
+    assert session.source.language == "English"
+    assert "absent" in session.warning
+    assert session.language_warning
+    assert session.theme == "contrast"
     app = Shell(session=session)
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"settings", "enter", "enter", "enter")
@@ -633,14 +676,17 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
         session.path = broken
         await pilot.press("end", "enter")
         failed = screen_text(app)
-        assert "Save failed" in failed and session.language_warning
-        assert "F1 Details" in failed and "F1 Help" not in failed
+        assert "Save failed" in failed
+        assert session.language_warning
+        assert "F1 Details" in failed
+        assert "F1 Help" not in failed
         await pilot.press("f1")
         assert isinstance(app.screen, Readout)
         assert "settings file" in str(app.screen.content_text.content)
         session.path = profile
         await pilot.press("escape", "enter")
-        assert not session.language_warning and "absent" in session.warning
+        assert not session.language_warning
+        assert "absent" in session.warning
         assert "language = English" in profile.read_text()
         assert "Preferences saved." in screen_text(app)
         assert "absent" in str(app.warning.content)
@@ -667,16 +713,20 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(tmp_p
                 app.copy_to_clipboard("one\ntwo")
                 await pilot.press("ctrl+v")
             await pilot.press("enter")
-            assert dialog.destination.value == "old" and "Paste one" in screen_text(app)
-            assert dialog.destination.has_focus and not writes
+            assert dialog.destination.value == "old"
+            assert "Paste one" in screen_text(app)
+            assert dialog.destination.has_focus
+            assert not writes
         await pilot.press("backspace", "d", "enter")
         assert dialog._phase == "review"
         assert not writes
         await pilot.press("escape")
         dialog.destination.value = "taken"
         await pilot.press("enter")
-        assert "already exists" in str(dialog.text.content) and not writes
-        assert dialog.destination.has_focus and dialog.destination.value == "taken"
+        assert "already exists" in str(dialog.text.content)
+        assert not writes
+        assert dialog.destination.has_focus
+        assert dialog.destination.value == "taken"
         dialog.destination.value = '  "clean.wiki"  '
         await pilot.pause()
         assert not dialog.status.has_class("error")
@@ -700,15 +750,18 @@ async def test_offline_copy_selection_shows_feedback_on_home(tmp_path):
     app = Shell(session=session)
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"offline copies", "enter")
-        assert isinstance(app.screen, WikiCopies) and not session.wiki_copy
+        assert isinstance(app.screen, WikiCopies)
+        assert not session.wiki_copy
         await pilot.press("enter")
-        assert session.wiki_copy == copy and app.screen is app.home.screen
+        assert session.wiki_copy == copy
+        assert app.screen is app.home.screen
         assert "Offline copy selected." in screen_text(app)
         assert "Choose Game data" in str(app.warning.content)
         await pilot.press(*"settings", "enter")
         assert "Offline copy selected." not in screen_text(app)
         await pilot.press("escape")
-        assert not app.notice.display and app.warning.display
+        assert not app.notice.display
+        assert app.warning.display
 
 
 async def test_help_keeps_search_actions_out_of_selected_item():
@@ -744,7 +797,9 @@ async def test_footer_stays_fixed_and_help_groups_selected_actions(tmp_path, siz
         first = str(form.row_actions.content)
         await pilot.press("down", "down")
         second = str(form.row_actions.content)
-        assert first and second and first != second
+        assert first
+        assert second
+        assert first != second
         assert str(form.keys.content) == footer
         assert form.keys.region == footer_region
         assert form.row_actions.region == action_region
@@ -788,13 +843,16 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
         await app.workers.wait_for_complete()
         await pilot.pause()
         assert isinstance(app.screen, Browser)
-        assert app.screen.actions.has_focus and app.screen.current == ("unique", "Mjölner")
-        assert "Needs review" in screen_text(app) and "Unverified" in screen_text(app)
+        assert app.screen.actions.has_focus
+        assert app.screen.current == ("unique", "Mjölner")
+        assert "Needs review" in screen_text(app)
+        assert "Unverified" in screen_text(app)
         await pilot.press("enter")
         assert isinstance(app.screen, SaveNew)
         app.screen.destination.value = "saved.wiki"
         await pilot.press("enter", "down", "enter")
-        assert "Needs review" in screen_text(app) and "Rechecked" in screen_text(app)
+        assert "Needs review" in screen_text(app)
+        assert "Rechecked" in screen_text(app)
         assert (tmp_path / "saved.wiki").read_bytes() == draft
 
 
@@ -811,9 +869,11 @@ async def test_settings_theme_change_refreshes_choices_headers(tmp_path):
             await pilot.pause()
             before = rendered_color(screen, heading, icon_slot(kind))
             await toggle_setting(app, pilot, "theme")
-            assert app.screen is screen and app.session.theme == "contrast"
+            assert app.screen is screen
+            assert app.session.theme == "contrast"
             after = rendered_color(screen, heading, icon_slot(kind))
-            assert after == semantic_color(kind) and after != before
+            assert after == semantic_color(kind)
+            assert after != before
 
     (
         await check(
@@ -844,7 +904,8 @@ async def test_topic_shortcuts_follow_labels_not_terminal_edges():
             row = next(line for line in text.splitlines() if icon("focus") in line)
             columns.add(row.index("Enter Configure"))
             assert screen.actions.region.width <= 55
-        assert len(columns) == 1 and columns.pop() < 36
+        assert len(columns) == 1
+        assert columns.pop() < 36
         await pilot.press("f1")
         assert isinstance(app.screen, Readout)
         assert "Selected item\nEnter Configure" in app.screen.data
@@ -861,7 +922,8 @@ async def test_minimal_icons_keep_state_and_persist_without_decorative_badges(tm
         await pick_setting(app, pilot, "icons", "minimal")
         assert "Minimal" in screen_text(app)
         assert icon("gem") == icon("unrecognized") == " "
-        assert icon("on") == "☑" and icon("warning") == "!"
+        assert icon("on") == "☑"
+        assert icon("warning") == "!"
         await pilot.press("end", "enter")
         await pilot.pause()
         assert app.home.render_line(0).text[2:5] == "   "
@@ -908,8 +970,10 @@ async def test_filtered_command_labels_have_one_effect_and_a_local_key():
         await app.push_screen(menu)
         await pilot.pause()
         row = menu.actions.render_line(0)
-        assert row.text.count(label) == 1 and row.text.rstrip().endswith("Enter")
-        assert "[" not in row.text and "]" not in row.text
+        assert row.text.count(label) == 1
+        assert row.text.rstrip().endswith("Enter")
+        assert "[" not in row.text
+        assert "]" not in row.text
         assert row.text.index("Enter") - row.text.index(label) <= len(label) + 5
         assert len({seg.style.bgcolor for seg in row if seg.style}) == 1
         await pilot.press("r", "e", "t", "down")
@@ -917,7 +981,8 @@ async def test_filtered_command_labels_have_one_effect_and_a_local_key():
         assert "Type to filter" not in screen_text(app)
         assert "Enter" not in str(menu.keys.content)
         row = menu.actions.render_line(0).text
-        assert row.count("Retry") == 1 and row.index("Enter") < 40
+        assert row.count("Retry") == 1
+        assert row.index("Enter") < 40
         await pilot.press("f1")
         assert isinstance(app.screen, Readout)
         assert "Selected item\nEnter Retry" in app.screen.data
@@ -956,15 +1021,20 @@ async def test_verification_replaces_sign_in_controls_and_cancellation_ignores_l
             assert await asyncio.to_thread(started.wait, 1)
             await pilot.press("enter", "down", "enter")
             text = screen_text(app)
-            assert "Signing in to PoE2Wiki" in text and "Example@Reader" in text
-            assert "Sign in…" not in text and "Remember login" not in text
-            assert "Esc Cancel" in text and not setup.password.value
-            assert not setup.actions.display and not setup.user.display
+            assert "Signing in to PoE2Wiki" in text
+            assert "Example@Reader" in text
+            assert "Sign in…" not in text
+            assert "Remember login" not in text
+            assert "Esc Cancel" in text
+            assert not setup.password.value
+            assert not setup.actions.display
+            assert not setup.user.display
             await pilot.press("escape")
         finally:
             release.set()
         await pilot.pause()
-        assert app.screen is app.home.screen and not app.session.reader
+        assert app.screen is app.home.screen
+        assert not app.session.reader
         assert checks == ["Example@Reader"]
 
 
@@ -1001,18 +1071,21 @@ async def test_remembered_account_restores_once_without_blocking_navigation(monk
             await pilot.press(*"login", "enter")
             await pilot.pause()
             menu = app.screen
-            assert isinstance(menu, Manage) and menu.settings
+            assert isinstance(menu, Manage)
+            assert menu.settings
             assert menu.actions.highlighted_option.id == "account"
             await pilot.press("enter")
             await pilot.pause()
             assert isinstance(app.screen, ReaderSetup)
-            assert "Restoring saved" in screen_text(app) and not app.screen.actions.display
+            assert "Restoring saved" in screen_text(app)
+            assert not app.screen.actions.display
         finally:
             release.set()
         await app.workers.wait_for_complete()
         await pilot.pause()
         assert app.session.reader.user == "Example@Reader"
-        assert "Edit" in screen_text(app) and "test-secret" not in screen_text(app)
+        assert "Edit" in screen_text(app)
+        assert "test-secret" not in screen_text(app)
         await pilot.press("down", "down", "enter")
         assert app.session.reader is None
         await pilot.press("enter")
@@ -1053,7 +1126,8 @@ async def test_reader_restore_skips_unavailable_credentials_and_redacts_errors(m
         await pilot.pause()
         assert loads == ([] if mode in ("offline", "active") else [BotLogin.READER])
         assert checks == (["Example@Reader"] if mode == "failed" else [])
-        assert session.reader is original and not app.restoring_reader
+        assert session.reader is original
+        assert not app.restoring_reader
         text = screen_text(app)
         assert "test-secret" not in text
         assert ("Wiki sign-in failed" in text) == (mode == "failed")
@@ -1126,7 +1200,9 @@ async def test_poe1_reader_restoration_disposes_a_late_login_after_switching_gam
         finally:
             release.set()
         await app.workers.wait_for_complete()
-        assert result.closed and not result.password and not session.reader
+        assert result.closed
+        assert not result.password
+        assert not session.reader
         session.source = Source(game=1)
         assert not session.reader
 
@@ -1162,15 +1238,19 @@ async def test_settings_only_offers_credentials_for_the_active_site(monkeypatch)
         setup.action_create_password()
         assert urls == ["https://www.poewiki.net/wiki/Special:BotPasswords"]
         text = screen_text(app)
-        assert "PYPOE1@Read" in text and "PYPOE@Read" not in text and "-secret" not in text
+        assert "PYPOE1@Read" in text
+        assert "PYPOE@Read" not in text
+        assert "-secret" not in text
         setup.actions.restore("READ")
         setup.actions.focus()
         await pilot.press("enter")
-        assert "www.poewiki.net" in screen_text(app) and not logins
+        assert "www.poewiki.net" in screen_text(app)
+        assert not logins
         await pilot.press("down", "enter")
         await app.workers.wait_for_complete()
         assert logins == [("PYPOE1@Read", "PYPOE1-secret", 1)]
-        assert session.reader and session.reader.game == 1
+        assert session.reader
+        assert session.reader.game == 1
 
 
 @pytest.mark.parametrize(
@@ -1190,7 +1270,8 @@ async def test_home_setting_shortcuts_uniformly_locate_the_settings_row(tmp_path
         await pilot.press(*query, "enter")
         await pilot.pause()
         menu = app.screen
-        assert isinstance(menu, Manage) and menu.settings
+        assert isinstance(menu, Manage)
+        assert menu.settings
         assert menu.actions.highlighted_option.id == key
         assert menu.actions.has_focus
 
@@ -1206,7 +1287,8 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         await pilot.press(*"settings", "enter")
         await pilot.pause()
         menu = app.screen
-        assert isinstance(menu, Manage) and menu.settings
+        assert isinstance(menu, Manage)
+        assert menu.settings
         assert [o.id for o in menu.actions.options if o.id] == [
             "language",
             "theme",
@@ -1217,13 +1299,15 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         ]
         for key in PREFERENCE_KEYS:
             prompt = menu.actions.get_option(key).prompt
-            assert isinstance(prompt, NavigationLabel) and not isinstance(prompt, CommandLabel)
+            assert isinstance(prompt, NavigationLabel)
+            assert not isinstance(prompt, CommandLabel)
         for key in ("account", "reference"):
             assert isinstance(menu.actions.get_option(key).prompt, CommandLabel)
         lines = screen_text(app).splitlines()
         bundles = next(i for i, line in enumerate(lines) if "Game bundles" in line)
         account = next(i for i, line in enumerate(lines) if "Wiki account" in line)
-        assert account > bundles and any("───" in line for line in lines[bundles + 1 : account])
+        assert account > bundles
+        assert any("───" in line for line in lines[bundles + 1 : account])
         assert "Unavailable offline" in lines[account]
         assert "Commands and examples" in screen_text(app)
         for key in PREFERENCE_KEYS:
@@ -1232,7 +1316,8 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
             await pilot.pause()
             picker = app.screen
             assert isinstance(picker, ActionMenu)
-            assert picker.heading == SETTING_LABELS[key] and picker.kind == key
+            assert picker.heading == SETTING_LABELS[key]
+            assert picker.kind == key
             assert "Enter Select" in str(picker.row_actions.content)
             options = [o.id for o in picker.actions.options if o.id]
             kinds = {picker.choice_kind(option) for option in options}
@@ -1248,9 +1333,11 @@ async def test_settings_offer_the_same_rows_pickers_and_actions_offline(tmp_path
         assert "unavailable offline" in str(menu.message.content).lower()
         assert not menu.edited_settings()
         await pick_setting(app, pilot, "artwork_bundles", "download")
-        assert session.artwork_download and "Unsaved changes" in screen_text(app)
+        assert session.artwork_download
+        assert "Unsaved changes" in screen_text(app)
         await pick_setting(app, pilot, "artwork_bundles", "local")
-        assert not session.artwork_download and not menu.edited_settings()
+        assert not session.artwork_download
+        assert not menu.edited_settings()
         assert "Unsaved changes" not in screen_text(app)
         await pilot.press("f1")
         await pilot.pause()
@@ -1275,11 +1362,13 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
     session.discover()
     assert session.source.root == data.resolve()
     assert session.source.language == "English"
-    assert session.theme == "wraeclast" and session.icons == "nerd"
+    assert session.theme == "wraeclast"
+    assert session.icons == "nerd"
     assert not session.artwork_download
     assert session.repair_settings == set(PREFERENCE_KEYS)
     assert "Invalid saved language" in session.warning
-    assert "High contrast" in session.warning and "Game bundles" in session.warning
+    assert "High contrast" in session.warning
+    assert "Game bundles" in session.warning
     app = Shell(session=session)
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press("f2")
@@ -1300,14 +1389,18 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
         await pilot.press("end", "enter")
         await pilot.pause()
         assert app.screen is not menu
-        assert not session.repair_settings and not session.warning
+        assert not session.repair_settings
+        assert not session.warning
     saved = Settings()
     saved.load(profile)
-    assert saved.get("language") == "English" and saved.get("theme") == "wraeclast"
-    assert saved.get("icons") == "nerd" and saved.get("artwork_bundles") == "local"
+    assert saved.get("language") == "English"
+    assert saved.get("theme") == "wraeclast"
+    assert saved.get("icons") == "nerd"
+    assert saved.get("artwork_bundles") == "local"
     restored = Session(profile, offline=True)
     restored.discover()
-    assert not restored.repair_settings and not restored.warning
+    assert not restored.repair_settings
+    assert not restored.warning
     assert restored.source.root == data.resolve()
 
 
@@ -1329,7 +1422,8 @@ async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path):
         await pilot.press("home")
         await pilot.pause()
         await pick_setting(app, pilot, "theme", "contrast")
-        assert menu.edited_settings() == {"theme"} and menu.unsaved_marks
+        assert menu.edited_settings() == {"theme"}
+        assert menu.unsaved_marks
         await pilot.press("end")
         await pilot.pause()
         assert str(menu.row_actions.content) == "Enter Save"
@@ -1339,13 +1433,17 @@ async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path):
         await pilot.press("ctrl+q")
         await pilot.pause()
         dialog = app.screen
-        assert isinstance(dialog, Confirm) and dialog.actions.highlighted == 0
+        assert isinstance(dialog, Confirm)
+        assert dialog.actions.highlighted == 0
         assert "Unsaved preference changes." in dialog.message
         assert "Quit PyPoE?" in screen_text(app)
         await pilot.press("enter")
         await pilot.pause()
-        assert app.screen is menu and app.is_running
-        assert menu.edited_settings() == {"theme"} and not path.exists()
+        assert app.screen is menu
+        assert app.is_running
+        assert menu.edited_settings() == {"theme"}
+        assert not path.exists()
         await pilot.press("end", "enter")
         await pilot.pause()
-        assert app.screen is not menu and path.exists()
+        assert app.screen is not menu
+        assert path.exists()

@@ -40,20 +40,23 @@ def _check_inventory_icon(context, base, filename, visual):
         context.inventory_icons = inventory_icons(context.rr)
     owners = context.inventory_icons.get(file_name(filename), ())
     if not any(row is base for row in owners):
-        raise ValueError(f"Inventory icon name differs from the client: {filename}")
+        msg = f"Inventory icon name differs from the client: {filename}"
+        raise ValueError(msg)
     source = visual["DDSFile"], visual["Composition"]
     for row in owners:
         other = row["ItemVisualIdentity"]
         if not other or not other["DDSFile"]:
             continue
         if (other["DDSFile"], other["Composition"]) != source:
-            raise ValueError(f"Ambiguous inventory artwork for {filename}")
+            msg = f"Ambiguous inventory artwork for {filename}"
+            raise ValueError(msg)
 
 
 def item_art(context: DataContext, fields) -> Iterator[Artwork]:
     rr = context.rr
     if fields.get("rarity_id", "").lower() != "normal":
-        raise ValueError("Cannot infer variant or unique art from the base item")
+        msg = "Cannot infer variant or unique art from the base item"
+        raise ValueError(msg)
     key = ItemKey.from_fields(fields)
     identity = key.metadata
     base = by_id(rr, "BaseItemTypes", identity)
@@ -66,7 +69,8 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
         and (not skill_id or game_id(v["GrantedEffect"]) == skill_id)
     ]
     if (gem_id or skill_id or variants) and len(matches) != 1:
-        raise ValueError("Missing or ambiguous gem variant; specify both effect IDs in the draft")
+        msg = "Missing or ambiguous gem variant; specify both effect IDs in the draft"
+        raise ValueError(msg)
     name = asset_stem(fields.get("name") or RULES.get(identity, DEFAULT).name or base["Name"])
     visual = base["ItemVisualIdentity"]
     # Never populate an editor's shared alias (e.g. "Item") with an individual icon.
@@ -74,7 +78,8 @@ def item_art(context: DataContext, fields) -> Iterator[Artwork]:
         if visual and visual["DDSFile"]:
             composition = visual["Composition"]
             if composition not in (0, 1):
-                raise ValueError(f"Unsupported inventory composition: {composition}")
+                msg = f"Unsupported inventory composition: {composition}"
+                raise ValueError(msg)
             filename = name + " inventory icon.png"
             if not matches:
                 _check_inventory_icon(context, base, filename, visual)

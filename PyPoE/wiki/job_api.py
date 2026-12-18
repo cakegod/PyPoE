@@ -61,18 +61,19 @@ class JobAPI(WikiAPI):
 
     def _send(self, method: str, upload: bytes | None = None, /, **values: str | int) -> dict:
         if upload is not None:
-            raise ValueError("Use the reviewed PNG upload operation.")
+            msg = "Use the reviewed PNG upload operation."
+            raise ValueError(msg)
         packet = json.dumps([method, values], ensure_ascii=False).encode() + b"\n"
         if len(packet) > MAX_REQUEST:
-            raise ValueError("Wiki request exceeds the session channel limit.")
+            msg = "Wiki request exceeds the session channel limit."
+            raise ValueError(msg)
         try:
             self._stream.write(packet)
             self._stream.flush()
             reply = json.loads(self._stream.readline())
         except (OSError, ValueError):
-            raise ValueError(
-                "Wiki session disconnected. Check the report before retrying."
-            ) from None
+            msg = "Wiki session disconnected. Check the report before retrying."
+            raise ValueError(msg) from None
         if "refusal" in reply:
             raise WikiRefusal(reply["refusal"], reply["error"])
         if "error" in reply:

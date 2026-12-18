@@ -2,11 +2,15 @@
 
 import re
 import warnings
+from collections.abc import Callable, Iterable, Iterator
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cached_property, partial
+from typing import Protocol, runtime_checkable
+from typing_extensions import override
 
-from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.game.formats.translations import (
+    QuantifiedScalar,
     TQNumberFormat,
     TQRelationalData,
     TranslationQuantifier,
@@ -17,10 +21,102 @@ from PyPoE.game.formats.translations import (
 __all__ = ["install_data_dependant_quantifiers"]
 
 
-def _lookup(table: str, label: str | None = None, **options):
+def _text(value: object, source: str) -> str:
+    if not isinstance(value, str):
+        raise TypeError(f"{source} value is not text")
+    return value
+
+
+def _field(row: object, name: str, source: str) -> object:
+    if isinstance(row, (dict, DatRecord, IndexResult)):
+        return row[name]
+    raise TypeError(f"{source} row is not a record")
+
+
+def _row_text(row: object, name: str, source: str) -> str:
+    return _text(_field(row, name, source), f"{source}.{name}")
+
+
+def _text_field(row: object) -> str:
+    return _row_text(row, "Text", "row")
+
+
+def _skill_names(rows: object) -> str:
+    if not isinstance(rows, (list, IndexResult)):
+        raise TypeError("SkillGems value is not a list")
+    names: list[str] = []
+    for skill in rows:
+        base = _field(skill, "BaseItemType", "SkillGems")
+        names.append(_row_text(base, "Name", "BaseItemType"))
+    return " and ".join(names)
+
+
+def _row_name(row: object) -> str:
+    return _row_text(row, "Name", "row")
+
+
+@runtime_checkable
+class _HasRowId(Protocol):
+    rowid: int
+
+
+def _row_id(value: object) -> int:
+    if isinstance(value, IndexResult):
+        return int(value.only().rowid)
+    if isinstance(value, _HasRowId):
+        return int(value.rowid)
+    raise TypeError("Expected a record for rowid lookup")
+
+
+def _integer(value: object, source: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError(f"{source} value is not an integer")
+    return value
+
+
+class _Factory(Protocol):
+    def __call__(
+        self,
+        name: str,
+        reader: RelationalReader,
+        *,
+        predicate: tuple[str, object] | None = None,
+    ) -> TranslationQuantifier: ...
+
+
+def _lookup(
+    table: str,
+    label: str | None = None,
+    *,
+    index_column: str | None = None,
+    convert_type: str | None = None,
+    index_start: int = 0,
+    value_column: str = "Name",
+    format_value: Callable[[object], str] | None = None,
+) -> _Factory:
     """Bind a fresh reader later. Client range labels are escaped wiki text."""
     placeholder = f"&lt;{label}&gt;" if label else None
-    return partial(TQRelationalData, table=f"{table}.dat64", placeholder=placeholder, **options)
+
+    def factory(
+        name: str,
+        reader: RelationalReader,
+        *,
+        predicate: tuple[str, object] | None = None,
+    ) -> TranslationQuantifier:
+        return TQRelationalData(
+            id=name,
+            relational_reader=reader,
+            table=f"{table}.dat64",
+            index_column=index_column,
+            value_column=value_column,
+            predicate=predicate,
+            placeholder=placeholder,
+            convert_type=convert_type,
+            format_value=format_value,
+            index_start=index_start,
+        )
+
+    return factory
 
 
 # Registration order is parser order, even before a reader is installed.
@@ -37,19 +133,22 @@ _COMMON = {
 }
 
 
-def _keystone(name, reader):
-    def conqueror(stat, version, revision):
+def _keystone(name: str, reader: RelationalReader) -> TranslationQuantifier:
+    def conqueror(stat: int, version: int, revision: int) -> str:
         # A roll range or a missing key does not identify a particular person.
-        matches = [
-            row["Conqueror"]
-            for row in reader["AlternateTreeVersionKeystones.dat64"]
-            if row["StatValue"] == stat
-            and row["Version"].rowid == version
-            and row["InternalVersion"] == revision
-        ]
+        matches: list[str] = []
+        for row in reader["AlternateTreeVersionKeystones.dat64"]:
+            if (
+                row["StatValue"] == stat
+                and _row_id(row["Version"]) == version
+                and row["InternalVersion"] == revision
+            ):
+                matches.append(_row_text(row, "Conqueror", "Conqueror"))
         if len(matches) > 1:
             raise ValueError(f"{name}: ambiguous keystone {(stat, version, revision)}")
-        return matches[0] if matches else "&lt;random Historical Figure&gt;"
+        if not matches:
+            return "&lt;random Historical Figure&gt;"
+        return matches[0]
 
     return TranslationQuantifier(name, arg_size=3, handler=conqueror)
 
@@ -69,7 +168,7 @@ _POE1 = {
         "PassiveJewelRadii",
         index_start=1,
         value_column="ClientString",
-        format_value=lambda v: v["Text"],
+        format_value=_text_field,
     ),
     "shaper_apparition_ability": _lookup(
         "ShaperApparitionAbility", "random Shaper Memory Skill", index_start=1, index_column="Index"
@@ -100,7 +199,7 @@ _POE2 = {
         "Skill Name",
         index_column="Index",
         value_column="SkillGems",
-        format_value=lambda r: " and ".join(skill["BaseItemType"]["Name"] for skill in r),
+        format_value=_skill_names,
     ),
     "passive_keystone_index": _lookup(
         "PassiveKeystoneList", "Keystone Passive Skill", index_start=1, value_column="DisplayText"
@@ -114,51 +213,68 @@ _POE2 = {
 class _DropClass(TranslationQuantifier):
     """The rare-drop choice is not a row number in PoE 2 ItemClasses."""
 
-    def __init__(self, name, reader):
+    def __init__(self, name: str, reader: RelationalReader) -> None:
         self.reader = reader
         super().__init__(id=name, handler=self.select)
 
     @cached_property
-    def names(self):
+    def names(self) -> dict[int, str]:
         # Each fixed roll names its class in the client ID. The choice IDs
         # have gaps and may refer to a category (Shields) with no single row.
-        classes = {
-            label.replace(" ", ""): row["Name"]
-            for row in self.reader["ItemClasses.dat64"]
-            for label in (row["Id"], row["Name"])
-            if row["Name"]
-        }
-        names = {}
+        classes: dict[str, str] = {}
+        for row in self.reader["ItemClasses.dat64"]:
+            name = row["Name"]
+            if not isinstance(name, str) or not name:
+                continue
+            for label in (row["Id"], name):
+                if isinstance(label, str):
+                    classes[label.replace(" ", "")] = name
+        names: dict[int, str] = {}
         for mod in self.reader["Mods.dat64"]:
-            match = re.fullmatch(r"DarkshrineDrop\d+Rare([A-Za-z]+)_*", mod["Id"])
+            mod_id = mod["Id"]
+            if not isinstance(mod_id, str):
+                continue
+            match = re.fullmatch(r"DarkshrineDrop\d+Rare([A-Za-z]+)_*", mod_id)
             if not match or mod["Stat2Min"] != mod["Stat2Max"]:
                 continue
             stat = mod["Stat2"]
-            if not stat or stat["Id"] != "unique_map_boss_class_of_rare_items_to_drop":
+            if (
+                not stat
+                or _row_text(stat, "Id", "Stat2") != "unique_map_boss_class_of_rare_items_to_drop"
+            ):
                 continue
             key = mod["Stat2Min"]
+            if not isinstance(key, int):
+                raise TypeError(f"{self.id}: drop class key is not an integer")
             name = classes.get(match[1], re.sub(r"(?<!^)(?=[A-Z])", " ", match[1]))
             if names.setdefault(key, name) != name:
                 raise ValueError(f"{self.id}: conflicting drop classes for {key}")
         return names
 
-    def select(self, value):
+    def select(self, value: int) -> str:
         return self.names.get(value, f"&lt;item class {value}&gt;")
 
-    def range_format(self, value, custom_formatter=None):
+    @override
+    def range_format(
+        self,
+        value: tuple[QuantifiedScalar, QuantifiedScalar],
+        custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
+    ) -> str:
         return "&lt;random item class&gt;"
 
 
 class _IndexedChoice(TranslationQuantifier):
     """Single rolls name an entry. A range selects one of several named effects."""
 
-    def __init__(self, name, label, rows):
+    def __init__(
+        self, name: str, label: str, rows: Callable[[], Iterable[tuple[int, str]]]
+    ) -> None:
         self.label = label
         self.rows = rows
         super().__init__(id=name, handler=self.select)
 
     @cached_property
-    def names(self):
+    def names(self) -> dict[int, str]:
         names = {}
         for index, name in self.rows():
             if not name or index in names:
@@ -168,27 +284,38 @@ class _IndexedChoice(TranslationQuantifier):
             raise ValueError(f"{self.id}: incomplete choice index")
         return names
 
-    def select(self, value):
+    def select(self, value: int) -> str:
         if value not in self.names:
             raise ValueError(f"{self.id}: unknown choice {value}")
         return self.names[value]
 
-    def range_format(self, value, custom_formatter=None):
+    @override
+    def range_format(
+        self,
+        value: tuple[QuantifiedScalar, QuantifiedScalar],
+        custom_formatter: Callable[[QuantifiedScalar], str] | None = None,
+    ) -> str:
         return self.label
 
 
-def install_data_dependant_quantifiers(relational_reader: RelationalReader):
+def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> None:
     """Bind the applicable quantifiers without loading their tables."""
     spec = relational_reader.specification
     constants = spec.constants
     is_1_0 = spec.sequel == 2 and (getattr(spec, "poe2_patch", None) or ()) >= (1, 0, 0, 1)
 
     def reminder(key: str) -> str:
-        return relational_reader["ReminderText.dat64"].one("Id", key.strip())["Text"]
+        return _text(
+            relational_reader["ReminderText.dat64"].one("Id", key.strip())["Text"],
+            "ReminderText",
+        )
 
     def client_string(key: str) -> str:
         try:
-            return relational_reader["ClientStrings.dat64"].one("Id", key)["Text"]
+            return _text(
+                relational_reader["ClientStrings.dat64"].one("Id", key)["Text"],
+                "ClientStrings",
+            )
         except KeyError:
             warnings.warn(
                 f'"{key}" not found in ClientStrings.dat. Check custom descriptions file.',
@@ -222,23 +349,27 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
                 value_column="Id",
             )
 
-            def monster_mods():
+            def monster_mods() -> Iterator[tuple[int, str]]:
                 mods = relational_reader["Mods.dat64"].table_data
                 for entry in relational_reader["IndexableMonsterMods.dat64"]:
-                    index = entry["ModsRow"]
+                    index = _integer(entry["ModsRow"], "ModsRow")
                     if not 0 <= index < len(mods):
                         raise ValueError(f"Unknown monster modifier row {index}")
                     mod = mods[index]
-                    yield entry["Index"], mod["Id"] if mod["Name"] == "TBD" else mod["Name"]
+                    name = _text(mod["Id"] if mod["Name"] == "TBD" else mod["Name"], "Mods")
+                    yield _integer(entry["Index"], "Index"), name
 
             _IndexedChoice(
                 "headhunter_indexable_monster_mod_name", "a specific Monster Modifier", monster_mods
             )
 
-            def affinities(tier):
+            def affinities(tier: str) -> Iterator[tuple[int, str]]:
                 for entry in relational_reader["Affinities.dat64"]:
-                    if entry["AffinityTier"]["Id"] == tier:
-                        yield entry["Unknown0"], entry["Id"]
+                    if _row_text(entry["AffinityTier"], "Id", "AffinityTier") == tier:
+                        yield (
+                            _integer(entry["Unknown0"], "Unknown0"),
+                            _text(entry["Id"], "Affinities"),
+                        )
 
             # Affinity indices restart at one in each tier. The middle tier's
             # internal key is Medium, while all of its display names use Moderate.
@@ -256,7 +387,7 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
                 relational_reader=relational_reader,
                 table="ConquerorsCurrencyTypes.dat64",
                 value_column="BaseItemType",
-                format_value=lambda row: row["Name"],
+                format_value=_row_name,
                 placeholder="&lt;Reforge Currency&gt;",
             )
 
@@ -267,7 +398,8 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader):
 class _RoundedRate(TQNumberFormat):
     """Use decimal ties for client time units (117/min -> 2/s, 725ms -> 0.73s)."""
 
-    def _format_number(self, v):
+    @override
+    def _format_number(self, v: QuantifiedScalar) -> str:
         if not self.dp:
             return super()._format_number(v)
         rounded = Decimal(str(v)).quantize(Decimal(1).scaleb(-self.dp), rounding=ROUND_HALF_UP)

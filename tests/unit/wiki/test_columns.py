@@ -1,13 +1,24 @@
 """Shared projection rules at the DAT and wiki boundary."""
 
+from collections import UserDict
+
 import pytest
+from typing_extensions import override
 
 from PyPoE.wiki.columns import Column, lua_column, merge_rows, project
 
 
-def test_projection_selects_raw_values_and_keeps_source_order():
+def _fraction(n: int) -> float:
+    return n / 100
+
+
+def _above_one(n: int) -> bool:
+    return n > 1
+
+
+def test_projection_selects_raw_values_and_keeps_source_order() -> None:
     columns = (
-        Column("Power", "fraction", lambda n: n / 100, when=lambda n: n > 1),
+        Column("Power", "fraction", _fraction, when=_above_one),
         Column("Missing", "obsolete"),
         Column("Power", "amount"),
         lua_column("Zero", "zero"),
@@ -21,20 +32,25 @@ def test_projection_selects_raw_values_and_keeps_source_order():
     ]
 
 
-def test_missing_columns_differ_from_broken_references():
-    class BrokenReference(dict):
-        def __getitem__(self, key):
-            raise KeyError("unresolved relationship")
+def test_missing_columns_differ_from_broken_references() -> None:
+    class BrokenReference(UserDict[str, int]):
+        def __init__(self) -> None:
+            super().__init__({"Parent": 1})
+
+        @override
+        def __getitem__(self, key: str) -> int:
+            message = "unresolved relationship"
+            raise KeyError(message)
 
     columns = (Column("Parent", "parent_id"),)
     with pytest.raises(KeyError, match="unresolved relationship"):
-        project(BrokenReference(Parent=1), columns)
+        _ = project(BrokenReference(), columns)
     with pytest.raises(KeyError, match="Parent"):
-        project({}, columns, required=True)
+        _ = project({}, columns, required=True)
 
 
-def test_scaling_joins_by_level_and_rejects_duplicate_rows():
-    reader = {
+def test_scaling_joins_by_level_and_rejects_duplicate_rows() -> None:
+    reader: dict[str, list[dict[str, int]]] = {
         "Maps": [{"MapLevel": 66, "Life": 0}],
         "Bosses": [{"MapLevel": 66, "Bonus": 20}, {"MapLevel": 1, "Bonus": 50}],
     }
@@ -45,4 +61,4 @@ def test_scaling_joins_by_level_and_rejects_duplicate_rows():
     ]
     reader["Bosses"].append({"MapLevel": 66, "Bonus": 80})
     with pytest.raises(ValueError, match=r"Bosses.*duplicate MapLevel 66"):
-        merge_rows(reader, columns, level="MapLevel")
+        _ = merge_rows(reader, columns, level="MapLevel")

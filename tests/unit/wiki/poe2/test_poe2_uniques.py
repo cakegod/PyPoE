@@ -20,7 +20,7 @@ def _args(path=FIXTURE, names=None):
     return Namespace(format="template", unique_file=str(path), name=names or [])
 
 
-def test_unique_pages_use_base_mods_flavour_and_drop_info():
+def test_unique_pages_use_base_mods_flavour_and_drop_info() -> None:
     parser = UniquesParser(None, _args())
     rows = parser.all(_args())
 
@@ -39,14 +39,14 @@ def test_unique_pages_use_base_mods_flavour_and_drop_info():
     assert "|explicit2_text = +(3-5) to Level of all Corrupted Spell Skill Gems" in atziri
 
 
-def test_unique_name_filter():
+def test_unique_name_filter() -> None:
     parser = UniquesParser(None, _args())
     rows = parser.all(_args(names=["Widowhail"]))
 
     assert [row.title for row in rows] == ["Widowhail"]
 
 
-def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path):
+def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path: Path) -> None:
     source = json.loads(FIXTURE.read_bytes())
     first, second = [row["name"] for row in source["uniques"]]
     source["aliases"] = {"Old name": first}
@@ -57,12 +57,12 @@ def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path):
         assert [p.title for p in parser.all(_args(path, selection))] == [first, second]
 
 
-def test_missing_unique_file_is_reported(tmp_path):
+def test_missing_unique_file_is_reported(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="Unique data file"):
         UniquesParser(None, _args(path=tmp_path / "missing.json"))
 
 
-def test_cache_hit_reports_cache_time(tmp_path):
+def test_cache_hit_reports_cache_time(tmp_path: Path) -> None:
     cache = tmp_path / "cached.html"
     cache.write_text("cached")
     os.utime(cache, (1700000000, 1700000000))
@@ -71,7 +71,7 @@ def test_cache_hit_reports_cache_time(tmp_path):
     assert fetched_at == "2023-11-14T22:13:20+00:00"
 
 
-def test_poe2db_html_parser_reads_page_and_list():
+def test_poe2db_html_parser_reads_page_and_list() -> None:
     rows = parse_list((HTML_FIXTURES / "list.html").read_text())
     assert rows == [
         {
@@ -98,7 +98,9 @@ def test_poe2db_html_parser_reads_page_and_list():
     assert data["fetched_at"] == "2026-12-10T00:00:00+00:00"
 
 
-def test_named_refresh_merges_fresh_pages_without_recrawling(monkeypatch, tmp_path):
+def test_named_refresh_merges_fresh_pages_without_recrawling(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     out = tmp_path / "candidate.json"
     old = json.loads(FIXTURE.read_text())
     monkeypatch.setattr(snapshot, "SNAPSHOT", FIXTURE)
@@ -133,7 +135,8 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(monkeypatch, tmp_pa
     assert merged["count"] == 3
     assert merged["fetched_at"] == old["fetched_at"]
     updated, untouched, added = merged["uniques"]
-    assert updated["name"] == "Widowhail" and updated["base_item"] == "Test Base"
+    assert updated["name"] == "Widowhail"
+    assert updated["base_item"] == "Test Base"
     assert updated["flavour_text"] == old["uniques"][0]["flavour_text"]
     assert untouched == old["uniques"][1]
     assert added == first["uniques"][2]
@@ -148,7 +151,9 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(monkeypatch, tmp_pa
     assert (cache / "Unique_item.html").read_text() == "stale list"
 
 
-def test_named_refresh_never_replaces_output_on_failure(monkeypatch, tmp_path):
+def test_named_refresh_never_replaces_output_on_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     out = tmp_path / "candidate.json"
     original = FIXTURE.read_bytes()
     out.write_bytes(original)

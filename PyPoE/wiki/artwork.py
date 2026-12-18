@@ -36,7 +36,8 @@ def _mapping(path: Path) -> list[Artwork]:
         or not pairs
         or not all(isinstance(pair, tuple) for pair in pairs)
     ):
-        raise ValueError("Expected a JSON object mapping PNG filenames to Art/...dds paths")
+        msg = "Expected a JSON object mapping PNG filenames to Art/...dds paths"
+        raise ValueError(msg)
     return [Artwork(name, source, "explicit") for name, source in pairs]
 
 
@@ -54,12 +55,12 @@ def _batch(file: Path, patch: PatchVersion):
                     isinstance(row.get(k), str) and row[k].strip() for k in ("title", "text")
                 )
             ):
-                raise ValueError(
-                    f"{file}:{count}: expected an unheld draft for build {patch.value}"
-                )
+                msg = f"{file}:{count}: expected an unheld draft for build {patch.value}"
+                raise ValueError(msg)
             yield f"{file}:{count} ({row['title']})", row["text"]
     if not count:
-        raise ValueError(f"Empty draft batch: {file}")
+        msg = f"Empty draft batch: {file}"
+        raise ValueError(msg)
 
 
 _SPLIT_ARTICLES = (
@@ -75,10 +76,12 @@ _SPLIT_ARTICLES = (
 
 def _draft_files(path: Path):
     if path.is_symlink():
-        raise ValueError(f"{path}: select the original draft, not a symlink")
+        msg = f"{path}: select the original draft, not a symlink"
+        raise ValueError(msg)
     if not path.is_dir():
         if path.stem.endswith(" - review"):
-            raise ValueError(f"{path}: resolve the draft's review issues before checking artwork")
+            msg = f"{path}: resolve the draft's review issues before checking artwork"
+            raise ValueError(msg)
         return [path]
     files = sorted(
         file
@@ -92,7 +95,8 @@ def _draft_files(path: Path):
         and file.is_file()
     )
     if not files:
-        raise ValueError(f"No unheld .wiki or exported .txt drafts in {path}")
+        msg = f"No unheld .wiki or exported .txt drafts in {path}"
+        raise ValueError(msg)
     return files
 
 
@@ -106,50 +110,55 @@ def _gem_checks(folder, patch, game, digest):
         try:
             report = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            raise ValueError(f"{path}: malformed gem export metadata") from exc
+            msg = f"{path}: malformed gem export metadata"
+            raise ValueError(msg) from exc
         package = name == "manifest.json"
         marker = "gem_format" if package else "audit_version"
         if not isinstance(report, dict):
-            raise ValueError(f"{path}: expected a gem export object")
+            msg = f"{path}: expected a gem export object"
+            raise ValueError(msg)
         if marker not in report:
-            raise ValueError(f"{path}: missing {marker}; regenerate with pypoe gem package")
+            msg = f"{path}: missing {marker}; regenerate with pypoe gem package"
+            raise ValueError(msg)
         if (
             game != 2
             or report.get("build") != patch.value
             or not report.get("bundle_index_sha256")
             or (digest is not None and report["bundle_index_sha256"] != digest)
         ):
-            raise ValueError(
-                f"{path}: expected PoE 2 gem drafts for the pinned build {patch.value}"
-            )
+            msg = f"{path}: expected PoE 2 gem drafts for the pinned build {patch.value}"
+            raise ValueError(msg)
         if not package:
             from PyPoE.wiki.poe2.gems.comparison import Baseline
 
             baseline = Baseline.parse(report, "English")
             if checks.keys() & baseline.artwork.keys():
-                raise ValueError(f"{path}: duplicate gem identity across package and audit")
+                msg = f"{path}: duplicate gem identity across package and audit"
+                raise ValueError(msg)
             checks.update(baseline.artwork)
             continue
         rows = report.get("variants")
         if not isinstance(rows, list) or not rows:
-            raise ValueError(f"{path}: incomplete gem export")
+            msg = f"{path}: incomplete gem export"
+            raise ValueError(msg)
         for row in rows:
             if not isinstance(row, dict) or row.get("status") not in (
                 "checked",
                 "review",
                 "internal",
             ):
-                raise ValueError(
-                    f"{path}: missing review status; regenerate with pypoe gem package"
-                )
+                msg = f"{path}: missing review status; regenerate with pypoe gem package"
+                raise ValueError(msg)
             metadata = report.get("metadata_id")
             if not isinstance(metadata, str) or not all(
                 isinstance(row.get(key, False), str | None) for key in ("variant", "effect")
             ):
-                raise ValueError(f"{path}: missing gem identity")
+                msg = f"{path}: missing gem identity"
+                raise ValueError(msg)
             key = ItemKey(metadata, row["effect"] or "", row["variant"] or "")
             if key in checks:
-                raise ValueError(f"{path}: duplicate gem identity {key}")
+                msg = f"{path}: duplicate gem identity {key}"
+                raise ValueError(msg)
             checks[key] = (
                 row["status"] == "checked"
                 and not row.get("findings")
@@ -167,10 +176,11 @@ def _drafts(paths, patch, *, game=2, digest=None):
             if (folder / "pages.stream").is_file() or (
                 folder in numbered and (folder / "pages.jsonl").is_file()
             ):
-                raise ValueError(
+                msg = (
                     f"{folder}: batch export does not bind drafts to a build; "
                     "use a resource's --output-dir for artwork"
                 )
+                raise ValueError(msg)
             if folder not in gems:
                 gems[folder] = _gem_checks(folder, patch, game, digest)
         found = False
@@ -182,15 +192,18 @@ def _drafts(paths, patch, *, game=2, digest=None):
                 if checks := gems[file.parent]:
                     key = ItemKey.from_fields(article_fields(text))
                     if key not in checks:
-                        raise ValueError(f"{file}: draft does not match its gem export")
+                        msg = f"{file}: draft does not match its gem export"
+                        raise ValueError(msg)
                     if not checks[key]:
                         if path.is_dir():
                             continue
-                        raise ValueError(f"{file}: resolve the gem review before checking artwork")
+                        msg = f"{file}: resolve the gem review before checking artwork"
+                        raise ValueError(msg)
                 yield str(file), text
             found = True
         if not found:
-            raise ValueError(f"No unheld drafts in {path}")
+            msg = f"No unheld drafts in {path}"
+            raise ValueError(msg)
 
 
 def _render(context, art):
@@ -203,7 +216,8 @@ def _render(context, art):
         image = compose(context, art, image)
     elif art.role == "flask":
         if image.width < 315 or image.height < 212:
-            raise ValueError("Not a three-layer flask texture")
+            msg = "Not a three-layer flask texture"
+            raise ValueError(msg)
         image = flask_icon(image.convert("RGBA"), 105, 212)
     buf = BytesIO()
     image.save(buf, format="PNG")
@@ -233,7 +247,8 @@ def pixel_hashes(data: bytes) -> PixelHashes:
     """Fingerprint visible pixels independently of file compression or palette."""
     with Image.open(BytesIO(data), formats=["PNG"]) as source:
         if getattr(source, "is_animated", False) or source.width * source.height > 8_388_608:
-            raise ValueError("Cannot compare an animated or oversized image")
+            msg = "Cannot compare an animated or oversized image"
+            raise ValueError(msg)
         image = source.convert("RGBA")
         alpha = image.getchannel("A")
         hidden = alpha.point([255] + [0] * 255)
@@ -309,7 +324,8 @@ def _stage(
             found = list(article_art(context, text))
             if target:
                 if sum(a.role in {"inventory_icon", "flask"} for a in found) != 1:
-                    raise ValueError(f"No unique client inventory icon for {owner}")
+                    msg = f"No unique client inventory icon for {owner}"
+                    raise ValueError(msg)
                 found = [
                     replace(art, name=target) if art.role in {"inventory_icon", "flask"} else art
                     for art in found
@@ -322,7 +338,8 @@ def _stage(
                 add(owner, art)
         except (ValueError, LookupError, OSError, ParserError) as exc:
             if owner in shared_icons:
-                raise ValueError(f"Cannot verify the shared icon for {owner}: {exc}") from exc
+                msg = f"Cannot verify the shared icon for {owner}: {exc}"
+                raise ValueError(msg) from exc
             issues.append([owner, str(exc)])
     urls = {}
     # A missing index entry can still be a redirect or reserved File: page.
@@ -370,7 +387,8 @@ def _stage(
                     for other in row["sources"][1:]:
                         pixels, _ = _render(context, Artwork(name, *other))
                         if data != pixels:
-                            raise ValueError("The selected icons are no longer identical.")
+                            msg = "The selected icons are no longer identical."
+                            raise ValueError(msg)
                     # A single verified rendering supplies the upload.
                     row["sources"] = [source]
             except (ValueError, LookupError, OSError, ParserError, NotImplementedError) as exc:
@@ -386,7 +404,8 @@ def _stage(
                         )
                     else:
                         if not (url := urls.get(name)):
-                            raise ValueError("Wiki image URL unavailable")
+                            msg = "Wiki image URL unavailable"
+                            raise ValueError(msg)
                         original = api.image_bytes(url, remote)
                         difference = pixel_change(data, original)
                 except (OSError, ValueError, LookupError, Image.DecompressionBombError) as exc:
@@ -496,16 +515,19 @@ def write_plan(folder, plan):
 
 def read_image(folder, row):
     if file_name(row["name"]) != row["name"]:
-        raise ValueError("Invalid image name")
+        msg = "Invalid image name"
+        raise ValueError(msg)
     path = folder / "images" / row["name"]
     if path.is_symlink() or path.parent.is_symlink() or folder.is_symlink():
-        raise ValueError(f"Refusing image symlink: {path}")
+        msg = f"Refusing image symlink: {path}"
+        raise ValueError(msg)
     data = path.read_bytes()
     if (
         hashlib.sha256(data).hexdigest() != row["sha256"]
         or hashlib.sha1(data, usedforsecurity=False).hexdigest() != row["sha1"]
     ):
-        raise ValueError(f"Image changed since preview: {path}")
+        msg = f"Image changed since preview: {path}"
+        raise ValueError(msg)
     with Image.open(BytesIO(data), formats=["PNG"]) as image:
         image.verify()
     return data
@@ -515,9 +537,11 @@ def load_plan(folder, site: Site = POE2):
     raw = (folder / "plan.json").read_bytes()
     plan = json.loads(raw)
     if not isinstance(plan, dict):
-        raise ValueError("Invalid asset preview")
+        msg = "Invalid asset preview"
+        raise ValueError(msg)
     if plan["format"] != 1 or plan["wiki"] != site.api:
-        raise ValueError(f"Expected an asset preview for {site.domain}.")
+        msg = f"Expected an asset preview for {site.domain}."
+        raise ValueError(msg)
     PatchVersion(plan["build"])
     return plan, hashlib.sha256(raw).hexdigest()
 
@@ -529,37 +553,41 @@ def require_distinct_images(rows):
         name = row["name"]
         other = seen.setdefault(row["sha256"], name)
         if other != name:
-            raise ValueError(
-                f"Identical PNGs: {other} and {name}. Choose one filename and reuse it."
-            )
+            msg = f"Identical PNGs: {other} and {name}. Choose one filename and reuse it."
+            raise ValueError(msg)
 
 
 def check_uploads(api, folder, selection, digest, build):
     """Check every reviewed PNG and wiki revision before any upload."""
     plan, current_digest = load_plan(folder, api.site)
     if digest != current_digest or plan["build"] != build:
-        raise ValueError("Asset plan changed. Reopen the preview before uploading.")
+        msg = "Asset plan changed. Reopen the preview before uploading."
+        raise ValueError(msg)
     selected = {file_name(name) for name in selection}
     pending = {}
     seen = set()
     for row in plan["files"]:
         name = file_name(row["name"])
         if name != row["name"] or name in seen:
-            raise ValueError(f"Invalid or repeated filename {name}")
+            msg = f"Invalid or repeated filename {name}"
+            raise ValueError(msg)
         seen.add(name)
         if row["status"] != "missing" or name not in selected:
             continue
         if row["remote_sha1"] is not None or not name.endswith(".png") or len(row["sources"]) != 1:
-            raise ValueError(f"Not a missing client PNG: {name}")
+            msg = f"Not a missing client PNG: {name}"
+            raise ValueError(msg)
         read_image(folder, row)
         pending[name] = row
     if selected - pending.keys():
-        raise ValueError("Select only missing filenames in this plan")
+        msg = "Select only missing filenames in this plan"
+        raise ValueError(msg)
     if not pending:
         return {}
     pages = api.snapshots(plan["revisions"]) if plan["revisions"] else {}
     if set(pages) != set(plan["revisions"]):
-        raise ValueError("Incomplete article lookups for the reviewed artwork.")
+        msg = "Incomplete article lookups for the reviewed artwork."
+        raise ValueError(msg)
     for title, page in pages.items():
         if (
             page is None
@@ -567,15 +595,18 @@ def check_uploads(api, folder, selection, digest, build):
             or page.revision != plan["revisions"][title]
             or page.title != title
         ):
-            raise ValueError(f"{title} changed; preview assets again")
+            msg = f"{title} changed; preview assets again"
+            raise ValueError(msg)
     states = api.file_states(pending)
     if set(states) != set(pending):
-        raise ValueError("Incomplete file lookup.")
+        msg = "Incomplete file lookup."
+        raise ValueError(msg)
     for name, current in states.items():
         if current == pending[name]["sha1"]:
             del pending[name]
         elif current is not None:
-            raise ValueError(f"{name} is no longer missing; preview again")
+            msg = f"{name} is no longer missing; preview again"
+            raise ValueError(msg)
     if not pending:
         return {}
     require_distinct_images(pending.values())
@@ -589,7 +620,6 @@ def check_uploads(api, folder, selection, digest, build):
     for name, row in pending.items():
         match = by_hash.get(row["sha1"]) if by_hash else api.image_for_sha1(row["sha1"])
         if match:
-            raise ValueError(
-                f"{name} already exists as File:{match}. Reuse it or review the article links."
-            )
+            msg = f"{name} already exists as File:{match}. Reuse it or review the article links."
+            raise ValueError(msg)
     return pending

@@ -1,8 +1,19 @@
 """Resource definitions only. Discovering commands never imports a game parser."""
 
+from __future__ import annotations
+
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from importlib import import_module
+from typing import TYPE_CHECKING
+
+from PyPoE.export.options import BuilderOptions
+
+if TYPE_CHECKING:
+    from PyPoE.export.context import DataContext
+    from PyPoE.export.render import ExporterResult
+    from PyPoE.wiki.parser_base import WikiParser
 
 BOTH = (1, 2)
 TEXT = ("wikitext",)
@@ -12,13 +23,24 @@ PAGES = TEXT + LUA
 
 @dataclass(frozen=True, slots=True)
 class BuilderCommand:
-    parser_class: type
-    action: Callable
+    parser_class: type[WikiParser]
+    action: Callable[..., ExporterResult]
 
-    def open(self, base_path, args, data_context=None):
+    def open(
+        self,
+        base_path: str | os.PathLike[str],
+        args: BuilderOptions,
+        data_context: DataContext | None = None,
+    ) -> WikiParser:
         return self.parser_class(base_path=base_path, parsed_args=args, context=data_context)
 
-    def build(self, source, args, *extra, **kwargs):
+    def build(
+        self,
+        source: WikiParser,
+        args: BuilderOptions,
+        *extra: object,
+        **kwargs: object,
+    ) -> ExporterResult:
         from PyPoE.export.context import use_data_context
 
         with use_data_context(getattr(source, "data_context", None)):
@@ -52,14 +74,15 @@ class Resource:
         suffix = "" if self.games == BOTH else f" (PoE {self.games[0]})"
         return self.label[0].upper() + self.label[1:] + suffix
 
-    def command(self, game: int, action: str, *, alternate: bool = False):
+    def command(self, game: int, action: str, *, alternate: bool = False) -> BuilderCommand:
         if game not in self.games:
-            raise ValueError(f"{self.label} unavailable in PoE {game}")
+            msg = f"{self.label} unavailable in PoE {game}"
+            raise ValueError(msg)
         name = "Alternate" + self.builder if alternate else self.builder
         return _command(game, self.topic, name, action)
 
 
-def _command(game: int, module: str, name: str, action: str):
+def _command(game: int, module: str, name: str, action: str) -> BuilderCommand:
     cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), name)
     return BuilderCommand(cls, getattr(cls, action))
 

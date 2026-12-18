@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 
@@ -8,7 +9,7 @@ from PyPoE.cli import gem_cache
 from PyPoE.game.storage.bundle import Index
 
 
-def test_cached_exports_are_scoped_and_disposable(tmp_path):
+def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:
     key = gem_cache.query_key("Ice Nova")
     gem_cache.store(tmp_path, "a", {key: "text"})
     assert gem_cache.read(tmp_path, "a", gem_cache.query_key("ICE NOVA")) == "text"
@@ -23,7 +24,9 @@ def test_cached_exports_are_scoped_and_disposable(tmp_path):
     gem_cache.store(tmp_path, "a", {key: "text"})
 
 
-def test_fingerprint_tracks_client_and_exporter(tmp_path, monkeypatch):
+def test_fingerprint_tracks_client_and_exporter(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     version = "1.0.0.1"
     source = tmp_path / "source"
     source.mkdir()
@@ -43,22 +46,26 @@ def test_fingerprint_tracks_client_and_exporter(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     initial = fingerprint()
-    assert initial and initial != gem_cache.fingerprint(tmp_path, version, "French")
+    assert initial
+    assert initial != gem_cache.fingerprint(tmp_path, version, "French")
     (source / "unrelated.py").touch()
     assert fingerprint() == initial
     critical = source / "wiki/poe2/gems/projection.py"
     critical.parent.mkdir(parents=True)
     critical.write_text("first", encoding="utf-8")
     changed = fingerprint()
-    assert changed and changed != initial
+    assert changed
+    assert changed != initial
     critical.write_text("second", encoding="utf-8")
     edited = fingerprint()
-    assert edited and edited != changed
+    assert edited
+    assert edited != changed
     dependency = source / "resources/poe2/poe2db_uniques.json"
     dependency.parent.mkdir(parents=True)
     dependency.write_text("{}", encoding="utf-8")
     with_dependency = fingerprint()
-    assert with_dependency and with_dependency != edited
+    assert with_dependency
+    assert with_dependency != edited
     critical.unlink()
     assert fingerprint() != with_dependency
     critical.symlink_to(tmp_path / "outside.py")
@@ -67,7 +74,7 @@ def test_fingerprint_tracks_client_and_exporter(tmp_path, monkeypatch):
     assert edited != fingerprint()
 
 
-def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path):
+def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: Path) -> None:
     root = tmp_path / "pkg"
     root.mkdir()
     initial = gem_cache.exporter_stamp(root)
@@ -98,7 +105,9 @@ def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path):
         gem_cache.exporter_stamp(root)
 
 
-def test_offline_text_export_matches_printed_gem(tmp_path, monkeypatch, capsys):
+def test_offline_text_export_matches_printed_gem(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     from PyPoE.cli.commands import gem_package
     from PyPoE.cli.frontend import main_cli
     from PyPoE.game.source.builds import DEFAULT_BUILD
@@ -114,11 +123,12 @@ def test_offline_text_export_matches_printed_gem(tmp_path, monkeypatch, capsys):
     assert printed == "{{Item|name=Ice Nova}}\n"
     assert main_cli(["gem", "export", "Ice Nova", "-o", str(destination)]) == 0
     result = capsys.readouterr()
-    assert not result.out and str(destination) in result.err
+    assert not result.out
+    assert str(destination) in result.err
     assert destination.read_text(encoding="utf-8") == printed
 
 
-def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path):
+def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path: Path) -> None:
     cache = gem_cache.AuditCache()
     cache.collect("Metadata/A", "Frost", {"frost"}, "base")
     cache.collect("Metadata/B", "Nova", {"nova", "frost"}, "variant")
@@ -126,11 +136,13 @@ def test_audit_cache_keeps_ids_but_not_ambiguous_names(tmp_path):
     cache.collect("Metadata/D", "Moon", {"moon", "sun"}, None)
     cache.save(tmp_path, "build")
 
-    def get(name):
+    def get(name: str):
         return gem_cache.read(tmp_path, "build", gem_cache.query_key(name))
 
     assert get("Frost") is None
     assert get("Metadata/A") == "base"
     assert get("Nova") == get("Metadata/B") == "variant"
-    assert get("Sun") is None and get("Metadata/C") == "sun"
-    assert get("Moon") is None and get("Metadata/D") is None
+    assert get("Sun") is None
+    assert get("Metadata/C") == "sun"
+    assert get("Moon") is None
+    assert get("Metadata/D") is None

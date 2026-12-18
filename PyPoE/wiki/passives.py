@@ -134,7 +134,7 @@ class PassiveBuilder(TableSelection, WikiParser):
         # list of stat links. Never assign a leftover amount to another stat.
         if self.page_issues is None:
             return
-        for key in passive.keys():  # noqa: SIM118 - DatRecord iterates values, not columns.
+        for key in passive.keys():  # ruff: ignore[in-dict-keys] - DatRecord iterates values, not columns.
             slot = re.fullmatch(r"Stat(\d+)(?:Value|Min|Max)", key)
             if slot and int(slot[1]) > count and passive[key]:
                 self.page_issues.append(f"{key} is {passive[key]} but has no stat ID")

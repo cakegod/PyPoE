@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+from typing import Protocol
 
 from PyPoE.cli.arguments import add_text
 from PyPoE.game.formats.identity import Language
@@ -33,7 +34,16 @@ def add_read_language(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def read_language(args: argparse.Namespace) -> Language:
+class LanguageArgs(Protocol):
+    language: Language | None
+
+
+class SourceArgs(Protocol):
+    data_dir: str | None
+    patch: PatchVersion | None
+
+
+def read_language(args: LanguageArgs) -> Language:
     # The numbered guide uses the saved language and has no override option.
     if (language := getattr(args, "language", None)) is not None:
         return language
@@ -55,7 +65,7 @@ def add_data_arguments(parser: argparse.ArgumentParser, *, poe1_only: bool = Fal
     )
 
 
-def gem_source(args: argparse.Namespace) -> tuple[Path, PatchVersion]:
+def gem_source(args: SourceArgs) -> tuple[Path, PatchVersion]:
     """Resolve the same local game as gem find, then pin its build for reporting."""
     from PyPoE.game.source.discovery import resolve_data_root
     from PyPoE.game.source.manifest import poe2_build
@@ -63,5 +73,6 @@ def gem_source(args: argparse.Namespace) -> tuple[Path, PatchVersion]:
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
     patch = poe2_build(root, args.patch)
     if patch is None:
-        raise ValueError(f"Unknown PoE 2 build in {root}. Specify --patch BUILD for these files.")
+        msg = f"Unknown PoE 2 build in {root}. Specify --patch BUILD for these files."
+        raise ValueError(msg)
     return root, patch

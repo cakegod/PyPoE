@@ -43,10 +43,10 @@ class BaseParser(WikiParser):
     schema = POE1
     _constants = constants
 
-    def _source(self, options):
-        language = getattr(options, "language", None) or get_language()
-        root = getattr(options, "data_dir", None) or resolve_data_root(poe2=False)
-        return DataContext(str(root), language, getattr(options, "patch", None), game=self.game)
+    def _source(self, _options: BuilderOptions | None) -> DataContext:
+        language = getattr(_options, "language", None) or get_language()
+        root = getattr(_options, "data_dir", None) or resolve_data_root(poe2=False)
+        return DataContext(str(root), language, getattr(_options, "patch", None), game=self.game)
 
     def _export_skill_icon(
         self, active: Row, parsed_args: BuilderOptions, *, fallback: Callable[[], str]
@@ -122,7 +122,7 @@ class TagHandler(DescriptionTags):
         "Replica Item": "[[Replica Item]]",
     }
 
-    colours = DescriptionTags.colours | {
+    colours: ClassVar[dict[str, str]] = DescriptionTags.colours | {
         "corrupted": "corrupted",
         "fractured": "fractured",
         "brequelmutated": "foulborn",

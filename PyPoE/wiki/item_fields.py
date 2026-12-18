@@ -73,7 +73,8 @@ def gem_effects(
         for effect in gem["GemEffects"]:
             if effect is None or effect["GrantedEffect"] is None:
                 if strict:
-                    raise ValueError("Unresolved gem variant or granted effect")
+                    msg = "Unresolved gem variant or granted effect"
+                    raise ValueError(msg)
                 continue
             if "[DNT" in (effect["Name"] or ""):
                 continue

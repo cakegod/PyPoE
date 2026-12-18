@@ -8,7 +8,7 @@ import pytest
 from PyPoE.game.formats import passive_graph as psg
 
 
-def test_psg(file_system, rr):
+def test_psg(file_system, rr) -> None:
     path = "Metadata/PassiveSkillGraph.psg"
     try:
         raw = file_system.get_file(path)
@@ -28,7 +28,7 @@ def passive_graph(root_curvature=0):
     return header + roots + group + node
 
 
-def test_psg_decodes_local_graph():
+def test_psg_decodes_local_graph() -> None:
     graph = psg.PSGFile()
     assert not graph.is_read
     graph.read(passive_graph())
@@ -43,7 +43,8 @@ def test_psg_decodes_local_graph():
     assert type(node) is psg.GraphGroupNode
     assert node.parent is group
     assert (node.passive_skill, node.radius, node.position) == (12, 2, 3)
-    assert node.connections == [34] and node.splines == [-1]
+    assert node.connections == [34]
+    assert node.splines == [-1]
 
     with pytest.raises(
         ValueError, match="Unknown extra value 1 set for root passive 12 at offset 9"
@@ -52,7 +53,7 @@ def test_psg_decodes_local_graph():
     assert graph.root_passives == [12]  # Bad input leaves the last complete graph intact.
 
 
-def test_optional_table_preserves_record_identity():
+def test_optional_table_preserves_record_identity() -> None:
     root, connection = object(), object()
     reader = Mock(index={"PassiveSkillGraphId": {12: root, 34: connection}})
     graph = psg.PSGFile(reader)
@@ -64,7 +65,7 @@ def test_optional_table_preserves_record_identity():
     assert graph.groups[0].nodes[0].connections[0] is connection
 
 
-def test_truncated_records_do_not_replace_the_last_tree():
+def test_truncated_records_do_not_replace_the_last_tree() -> None:
     graph = psg.PSGFile()
     data = passive_graph()
     graph.read(data)
@@ -75,7 +76,7 @@ def test_truncated_records_do_not_replace_the_last_tree():
         assert graph.groups is groups
 
 
-def test_oversized_connection_count_keeps_the_node_but_skips_edges():
+def test_oversized_connection_count_keeps_the_node_but_skips_edges() -> None:
     header = bytes((7, 8, 0)) + struct.pack("<I", 0)
     group = struct.pack("<I", 1) + struct.pack("<ffIIbI", 2.5, -4.0, 1, 0, 0, 1)
     node = struct.pack("<IIII", 12, 2, 3, 1001)

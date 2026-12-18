@@ -53,7 +53,8 @@ def test_gem_variants_and_granted_levels_need_verified_skill_articles():
     api._request.assert_not_called()
     wrong = replace(mod, text=mod.text.replace("level=3", "level=2"))
     issues = dependency_issues(api, [wrong, GEM])
-    assert list(issues) == [mod.title] and "Cold_Wave level 2" in issues[mod.title]
+    assert list(issues) == [mod.title]
+    assert "Cold_Wave level 2" in issues[mod.title]
 
 
 @pytest.mark.parametrize(

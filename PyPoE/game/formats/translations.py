@@ -165,7 +165,7 @@ class Translation:
         for tr in self.languages:
             if tr.language == language:
                 return tr
-            elif tr.language == "English":
+            if tr.language == "English":
                 etr = tr
 
         return etr
@@ -636,14 +636,12 @@ class TQNumberFormat(TranslationQuantifier):
     def _format_number(self, v):
         if self.dp is None:
             return str(v) if isinstance(v, int) else f"{v:g}"
-        elif self.dp == 0:
+        if self.dp == 0:
             return str(int(v))
-        else:
-            formatted = "{0:.{dp}f}".format(v, dp=self.dp)
-            if self.fixed:
-                return formatted
-            else:
-                return re.sub(r"\.?0+$", "", formatted)
+        formatted = "{0:.{dp}f}".format(v, dp=self.dp)
+        if self.fixed:
+            return formatted
+        return re.sub(r"\.?0+$", "", formatted)
 
 
 class TQRelationalData(TranslationQuantifier):

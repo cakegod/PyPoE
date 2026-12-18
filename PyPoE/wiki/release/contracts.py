@@ -76,8 +76,23 @@ class Family:
 
 
 _ITEM_EDITOR_FIELDS = frozenset(
-    """name name_list metadata_id base_item_id class_id rarity_id inventory_icon skill_icon
-    skill_card_cover map_series_icon drop_enabled drop_rarities_ids drop_text quality frame_type""".split()
+    [
+        "name",
+        "name_list",
+        "metadata_id",
+        "base_item_id",
+        "class_id",
+        "rarity_id",
+        "inventory_icon",
+        "skill_icon",
+        "skill_card_cover",
+        "map_series_icon",
+        "drop_enabled",
+        "drop_rarities_ids",
+        "drop_text",
+        "quality",
+        "frame_type",
+    ]
 )
 _STATS = r"stat[1-9]\d*_(?:id|min|max|value)"
 _WEIGHTS = r"spawn_weight[1-9]\d*_(?:tag|value)"
@@ -530,7 +545,7 @@ class ItemIndex:
     def add(self, page: Snapshot) -> ItemKey | None:
         if page.namespace != 0 or page.model != "wikitext" or page.missing:
             return None
-        if re.search(r"\(\s*(?:to delete|delete this)\s*\)\s*$", page.title, re.I):
+        if re.search(r"\(\s*(?:to delete|delete this)\s*\)\s*$", page.title, re.IGNORECASE):
             return None
         try:
             fields = comparison_fields(page.text)

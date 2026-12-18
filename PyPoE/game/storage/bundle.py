@@ -123,7 +123,7 @@ class Bundle(AbstractFileReadOnly[None]):
 
     def verify_file(self, path: str) -> int:
         """Check every compressed chunk without keeping the decoded payload."""
-        with open(path, "rb") as stream:
+        with Path(path).open("rb") as stream:
             chunks = self._chunks(stream, os.fstat(stream.fileno()).st_size)
             size = sum(len(self._unpack(i, raw)) for i, raw in enumerate(chunks))
         if not size or size != self.size_decompressed:

@@ -26,7 +26,7 @@ def _sources(ref):
                     path.name == "__init__.py",
                 )
         return
-    data = subprocess.check_output(["git", "archive", "--", ref, "PyPoE"])  # noqa: S603, S607 - local Git revision only
+    data = subprocess.check_output(["git", "archive", "--", ref, "PyPoE"])
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         for entry in archive:
             if entry.isfile() and entry.name.endswith(".py") and entry.name not in GENERATED:

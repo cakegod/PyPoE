@@ -35,7 +35,7 @@ DISCOVERY = ("smart", "quick", "exhaustive")
 def run_name(name: str) -> str:
     """A portable, single-use directory name below the selected build."""
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", name) or re.fullmatch(
-        r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", name, re.I
+        r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", name, re.IGNORECASE
     ):
         raise ValueError("Choose a run name with letters, digits, hyphens or underscores.")
     return name

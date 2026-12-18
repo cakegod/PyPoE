@@ -32,12 +32,31 @@ _STAT_ID = re.compile(r"[A-Za-z0-9_.+%\-]+\Z")
 _NUMBER = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 _COST_TYPES = r"[A-Za-z0-9_]+(?:,[ \t]*[A-Za-z0-9_]+)*"
 _COLUMNS = frozenset(
-    """level_requirement dexterity_requirement strength_requirement
-    intelligence_requirement cost_multiplier attack_time critical_strike_chance
-    damage_effectiveness stored_uses cooldown vaal_souls_requirement vaal_stored_uses
-    vaal_soul_gain_prevention_time damage_multiplier attack_speed_multiplier duration
-    cost_amounts mana_reservation_flat mana_reservation_percent life_reservation_flat
-    life_reservation_percent spirit_reservation_flat experience""".split()
+    [
+        "level_requirement",
+        "dexterity_requirement",
+        "strength_requirement",
+        "intelligence_requirement",
+        "cost_multiplier",
+        "attack_time",
+        "critical_strike_chance",
+        "damage_effectiveness",
+        "stored_uses",
+        "cooldown",
+        "vaal_souls_requirement",
+        "vaal_stored_uses",
+        "vaal_soul_gain_prevention_time",
+        "damage_multiplier",
+        "attack_speed_multiplier",
+        "duration",
+        "cost_amounts",
+        "mana_reservation_flat",
+        "mana_reservation_percent",
+        "life_reservation_flat",
+        "life_reservation_percent",
+        "spirit_reservation_flat",
+        "experience",
+    ]
 )
 _STATIC_COLUMNS = _COLUMNS | {"cost_types"}
 
@@ -113,7 +132,16 @@ def _index(value: str) -> bool:
 
 # Cargo stores the other numeric fields (including stat and cost values) as integers.
 _FLOAT_FIELDS = frozenset(
-    "cost_multiplier attack_time critical_strike_chance damage_effectiveness cooldown vaal_soul_gain_prevention_time damage_multiplier duration".split()
+    [
+        "cost_multiplier",
+        "attack_time",
+        "critical_strike_chance",
+        "damage_effectiveness",
+        "cooldown",
+        "vaal_soul_gain_prevention_time",
+        "damage_multiplier",
+        "duration",
+    ]
 )
 
 

@@ -10,8 +10,7 @@ from PyPoE.game import text
 def sample_parser(**kwargs):
     if kwargs["parameter"]:
         return '<%(id)s attr="%(parameter)s">%(hstr)s</%(id)s>' % kwargs
-    else:
-        return "<%(id)s>%(hstr)s</%(id)s>" % kwargs
+    return "<%(id)s>%(hstr)s</%(id)s>" % kwargs
 
 
 class TestTags:

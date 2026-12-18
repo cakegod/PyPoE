@@ -17,12 +17,30 @@ from PyPoE.wiki.poe2 import parser
 
 # Internal scenes and world-map screens are not playable areas.
 _SCENES = frozenset(
-    """NULL TN_WorldMap CharacterSelect G_login GallowsLoginFilming BlackTest Design
-    Design_Lite Programming Programming_Lite CurrentTown G1_WorldMap G2_WorldMap
-    G3_WorldMap G4_WorldMap G5_WorldMap G6_WorldMap""".split()
+    [
+        "NULL",
+        "TN_WorldMap",
+        "CharacterSelect",
+        "G_login",
+        "GallowsLoginFilming",
+        "BlackTest",
+        "Design",
+        "Design_Lite",
+        "Programming",
+        "Programming_Lite",
+        "CurrentTown",
+        "G1_WorldMap",
+        "G2_WorldMap",
+        "G3_WorldMap",
+        "G4_WorldMap",
+        "G5_WorldMap",
+        "G6_WorldMap",
+    ]
 )
 # Retain known exclusions until a playable version can be verified.
-_UNRELEASED = frozenset("G1_10 G2_3s G2_8a G2_11 G3_15 G4_6 G4_9_ G4_12 G4_14".split())
+_UNRELEASED = frozenset(
+    ["G1_10", "G2_3s", "G2_8a", "G2_11", "G3_15", "G4_6", "G4_9_", "G4_12", "G4_14"]
+)
 
 
 def _playable(area) -> bool:

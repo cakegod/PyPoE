@@ -381,7 +381,7 @@ class DatRecord(list, Generic[_Parent]):
     def __eq__(self, other):
         if isinstance(other, DatRecord):
             return self.parent.file_name == other.parent.file_name and self.rowid == other.rowid
-        elif isinstance(other, IndexResult):
+        if isinstance(other, IndexResult):
             return other.only() == self
         return False
 
@@ -616,7 +616,7 @@ class Table(ReprMixin):
         """Fill empty slots once for callers that need a mutable list."""
         if self._defer_cells:
             self._rows = list(self)
-        return cast(list[DatRecord], self._rows)
+        return cast("list[DatRecord]", self._rows)
 
     def __iter__(self):
         if self._defer_cells and "table_data" not in self.__dict__:
@@ -803,12 +803,12 @@ class Table(ReprMixin):
             ]
             if node is None:
                 return values
-            node.target = cast(list[DatValue], values)
+            node.target = cast("list[DatValue]", values)
         else:
             child = self._cast_from_spec(spec, target, start, node)
             if node is None:
                 return child
-            node.target = cast(DatValue, child)
+            node.target = cast("DatValue", child)
         return node
 
     def raw_cell(self, rowid: int, column: int) -> CastResult:

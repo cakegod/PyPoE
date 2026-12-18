@@ -89,11 +89,11 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections(monkeypatch):
             return self.id
 
     trees = cast(
-        dict[GameId, dict[PassiveNodeId, GraphGroupNode[int]]],
+        "dict[GameId, dict[PassiveNodeId, GraphGroupNode[int]]]",
         {"Default": {1: SimpleNamespace(connections=[2, 3, 4])}},
     )
     by_id = cast(
-        IndexMap,
+        "IndexMap",
         {2: [Row("Hidden", 5), Row("Visible", 3)], 3: [Row("Only", 4)]},
     )
     fields = {}
@@ -124,7 +124,7 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(monkeypatch):
             self.groups = [SimpleNamespace(nodes=[first, duplicate, other])]
 
     monkeypatch.setattr(selection, "PSGFile", Graph)
-    file_system = cast(FileSystem, SimpleNamespace(get_file=lambda _: b""))
+    file_system = cast("FileSystem", SimpleNamespace(get_file=lambda _: b""))
     nodes = selection.index_passive_graph(file_system, "tree.psg")
     assert nodes[normalize(2)].connections == [3]
     assert nodes[normalize(3)].connections == [2]

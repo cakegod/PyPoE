@@ -97,13 +97,13 @@ def _translate(
         if pairs:
             keys, numbers = zip(*pairs, strict=True)
             # Single-level inputs contain only scalar values.
-            groups[keys] = _Translation(cast(tuple[StatNumber, ...], numbers), text, order)
+            groups[keys] = _Translation(cast("tuple[StatNumber, ...]", numbers), text, order)
     for key, value in result.missing:
         if not tf.suppresses(key):
             if untranslated is not None:
                 untranslated.add(key)
             warnings.warn(f"Missing translation for {key}", missing)
-        groups[(key,)] = _Translation((cast(StatNumber, value),), "", -1)
+        groups[(key,)] = _Translation((cast("StatNumber", value),), "", -1)
     return groups
 
 

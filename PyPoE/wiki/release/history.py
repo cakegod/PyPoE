@@ -36,13 +36,14 @@ def _version_key(version: str) -> tuple[tuple[int, ...], str]:
 
 
 _HISTORICAL_TEMPLATE = re.compile(
-    r"\{\{\s*(?:Template\s*:\s*)?Historical[\s_]+content\s*[|}]", re.I
+    r"\{\{\s*(?:Template\s*:\s*)?Historical[\s_]+content\s*[|}]", re.IGNORECASE
 )
-_UNRELEASED_TEMPLATE = re.compile(r"\{\{\s*(?:Template\s*:\s*)?Unreleased\s*[|}]", re.I)
+_UNRELEASED_TEMPLATE = re.compile(r"\{\{\s*(?:Template\s*:\s*)?Unreleased\s*[|}]", re.IGNORECASE)
 _EXACT_REMOVAL = re.compile(
-    r"^(?:Drop disabled|Removed from the game|No longer in game|Can no longer be found)\.$", re.I
+    r"^(?:Drop disabled|Removed from the game|No longer in game|Can no longer be found)\.$",
+    re.IGNORECASE,
 )
-_IMPLICIT_REMOVAL = re.compile(r"^Can no longer be found\.", re.I)
+_IMPLICIT_REMOVAL = re.compile(r"^Can no longer be found\.", re.IGNORECASE)
 _REMOVAL = re.compile(
     r"(?:"
     r"\bno longer (?:drop(?:s)?(?: and have been disabled)?|be (?:obtained|found)|obtainable|in game)\b|"
@@ -53,7 +54,7 @@ _REMOVAL = re.compile(
     r"\bwill be deleted\b|"
     r"\bmarks the removal of\b"
     r")",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -142,7 +143,7 @@ def _reintroduced(line: str) -> bool:
         re.search(
             r"\b(?:reintroduced|drop enabled|obtainable again|available again|re-enabled|reenabled)\b",
             line,
-            re.I,
+            re.IGNORECASE,
         )
     )
 
@@ -172,13 +173,13 @@ def _mentions_item(line: str, name: str) -> bool:
 def _removal_line(line: str, name: str) -> str:
     if _EXACT_REMOVAL.fullmatch(line) or _IMPLICIT_REMOVAL.match(line):
         return line
-    if re.match(r"^(?:A|An) bug\b|^Fixed\b", line, re.I):
+    if re.match(r"^(?:A|An) bug\b|^Fixed\b", line, re.IGNORECASE):
         return ""
     if not _REMOVAL.search(line):
         return ""
     if _mentions_item(line, name):
         return line
-    if re.match(r"^(?:The|This) item\b", line, re.I):
+    if re.match(r"^(?:The|This) item\b", line, re.IGNORECASE):
         return line
     return ""
 
@@ -257,7 +258,7 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         history = ArticleTemplate.read(page.text)
     except (ValueError, RecursionError):
         return None
-    historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.S)
+    historical_text = re.sub(r"<!--.*?-->", "", page.text, flags=re.DOTALL)
     if _UNRELEASED_TEMPLATE.search(historical_text):
         return None
     historical = bool(_HISTORICAL_TEMPLATE.search(historical_text))
@@ -290,12 +291,11 @@ def check_retired_item(source: Draft, page: Snapshot, build: str) -> Retirement 
         return None
     if before.get("base_item"):
         return None
-    if before.get("class_id") != after.get("class_id"):
-        if not (
-            before.get("class_id") == "Shield"
-            and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
-        ):
-            return None
+    if before.get("class_id") != after.get("class_id") and not (
+        before.get("class_id") == "Shield"
+        and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
+    ):
+        return None
     before_metadata = before.get("metadata_id", "")
     after_metadata = after.get("metadata_id", "")
     if before_metadata != after_metadata:

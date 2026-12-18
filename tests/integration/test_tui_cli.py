@@ -84,7 +84,7 @@ def test_default_opens_home_and_propagates_textual_failure(exporter_cli, apps):
     apps.return_value.return_code = 7
     result = exporter_cli("--offline", "tui", "--config", ".")
     assert result.returncode == 7 and not result.stdout and not result.stderr
-    apps.assert_called_once_with(config_path=Path("."), offline=True, session=None, initial=None)
+    apps.assert_called_once_with(config_path=Path(), offline=True, session=None, initial=None)
     apps.return_value.run.assert_called_once_with()
 
 

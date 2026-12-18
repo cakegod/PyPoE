@@ -171,7 +171,7 @@ def _compare(
         from PyPoE.wiki.release.prepare import start_snapshot
 
         prepared = start_snapshot(log, opts.snapshot, site)
-    root, digest = Path("."), ""
+    root, digest = Path(), ""
     item_key = client = None
     if topics - {"uniques", "todos"}:
         root = (

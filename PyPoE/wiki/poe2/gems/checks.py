@@ -167,15 +167,14 @@ def check_progression(
             findings, "error", "wrong_cost_types", expected=expected_types, actual=cost_types_text
         )
     for level in sorted(expected & levels.keys()):
-        if xp := experience.get(level):
-            if not support:
-                check("level_requirement", level, xp["Level"])
-                for attribute, coefficient in attributes.items():
-                    check(
-                        attribute + "_requirement",
-                        level,
-                        gem_stat_requirement(xp["Level"], coefficient) if coefficient else None,
-                    )
+        if (xp := experience.get(level)) and not support:
+            check("level_requirement", level, xp["Level"])
+            for attribute, coefficient in attributes.items():
+                check(
+                    attribute + "_requirement",
+                    level,
+                    gem_stat_requirement(xp["Level"], coefficient) if coefficient else None,
+                )
         row = primary[level]
         check("damage_multiplier", level, 100 + row["BaseMultiplier"] / 100, default="100")
         columns = row.keys()

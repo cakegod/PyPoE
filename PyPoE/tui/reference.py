@@ -27,7 +27,7 @@ class CLIReference(Choices):
         self.column = max(len(label) for _, label, _ in self.rows) + 2
 
     def choice_label(self, key: str, label: str) -> NavigationLabel:
-        kind = command_kind(key.split()[0])
+        kind = command_kind(key.split(maxsplit=1)[0])
         title = navigation_label(kind, label.ljust(self.column))
         return NavigationLabel(
             Content.assemble(title.badge, " ", title.text),

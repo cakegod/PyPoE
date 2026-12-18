@@ -17,8 +17,15 @@ from PyPoE.wiki.selection import TableSelection, filter_ids, index_passive_graph
 
 # Structural nodes can legitimately have no effect text.
 _STRUCTURAL = frozenset(
-    """is_icon_only is_jewel_socket is_ascendancy_starting_node is_atlas_starting_node
-    is_multiple_choice is_multiple_choice_option is_free""".split()
+    [
+        "is_icon_only",
+        "is_jewel_socket",
+        "is_ascendancy_starting_node",
+        "is_atlas_starting_node",
+        "is_multiple_choice",
+        "is_multiple_choice_option",
+        "is_free",
+    ]
 )
 
 

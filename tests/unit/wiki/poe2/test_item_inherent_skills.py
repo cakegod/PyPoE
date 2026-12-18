@@ -27,7 +27,7 @@ class _Record(dict):
 
 def _parser(**tables):
     parser = object.__new__(ItemsParser)
-    parser.rr = cast(RelationalReader, tables)
+    parser.rr = cast("RelationalReader", tables)
     return parser
 
 

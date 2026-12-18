@@ -24,9 +24,9 @@ from PyPoE.wiki.poe2.gems.infobox import (
 from PyPoE.wiki.wikitext import format_template
 
 HISTORICAL = re.compile(
-    r"\{\{\s*(?:Template\s*:\s*)?(?:Historical[\s_]+content|Unreleased)\s*[|}]", re.I
+    r"\{\{\s*(?:Template\s*:\s*)?(?:Historical[\s_]+content|Unreleased)\s*[|}]", re.IGNORECASE
 )
-_BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.I)
+_BOT_RESTRICTIONS = re.compile(r"\{\{\s*(?:Template\s*:\s*)?(?:nobots|bots)\s*[|}]", re.IGNORECASE)
 
 _MECHANICS = re.compile(
     r"(?:gem_tags|gem_tier|support_item_level|(?:strength|dexterity|intelligence)_percent|"

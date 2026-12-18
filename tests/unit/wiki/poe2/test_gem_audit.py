@@ -14,7 +14,7 @@ from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
 
 def row(**fields: object) -> DatRecord:
-    return cast(DatRecord, fields)
+    return cast("DatRecord", fields)
 
 
 def test_shared_lines_must_belong_to_distinct_named_source_blocks():
@@ -49,7 +49,7 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
         ConstantStats=[],
         ConstantStatsValues=[],
     )
-    owners = cast(dict[str, DatRecord], {"trigger": silent, "spawn": Owner(), "burst": Owner()})
+    owners = cast("dict[str, DatRecord]", {"trigger": silent, "spawn": Owner(), "burst": Owner()})
     levels = {silent: [row(FloatStats=[], AdditionalStats=[])]}
     text = {"trigger": "", "spawn": "Duration 2", "burst": "Damage 40<br>Radius 2"}
     fields = {"skill_section1_text": "Duration 2\nDamage 40\nRadius 2"}

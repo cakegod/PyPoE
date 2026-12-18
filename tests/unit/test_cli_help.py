@@ -364,9 +364,9 @@ def test_explicit_current_directory_and_empty_search_are_valid():
     parser = _parser()
     search = parser.parse_args(["item", "find", "", "--data-dir", "."])
     assert search.query == "" and search.data_dir == "."
-    assert parser.parse_args(["build", "verify", "--cache-dir", "."]).cache == Path(".")
+    assert parser.parse_args(["build", "verify", "--cache-dir", "."]).cache == Path()
     preview = parser.parse_args(["wiki", "compare", "--live", "--state-dir", "."])
-    assert preview.output == Path(".")
+    assert preview.output == Path()
 
 
 @pytest.mark.parametrize(

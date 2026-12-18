@@ -20,7 +20,7 @@ from PyPoE.wiki.wikitext import content_digest
 
 def table(fields, rows):
     return cast(
-        Table,
+        "Table",
         SimpleNamespace(
             specification=TableSpec(fields),
             table_rows=len(rows),

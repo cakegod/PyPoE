@@ -59,7 +59,7 @@ def _item_conditions(ids, values):
 
 def _soulcore_type_id(value: object) -> object:
     return (
-        game_id(cast(GameIdSource, value))
+        game_id(cast("GameIdSource", value))
         if isinstance(value, (dict, DatRecord, IndexResult))
         else value
     )
@@ -67,7 +67,7 @@ def _soulcore_type_id(value: object) -> object:
 
 def _soulcore_type_name(value: object) -> object:
     return (
-        parser.strip_keywords(cast(str, value["Name"]))
+        parser.strip_keywords(cast("str", value["Name"]))
         if isinstance(value, (dict, DatRecord, IndexResult))
         else value
     )
@@ -75,7 +75,7 @@ def _soulcore_type_name(value: object) -> object:
 
 def _base_item_id(row: object) -> str:
     try:
-        return game_id(cast(GameIdSource, row))
+        return game_id(cast("GameIdSource", row))
     except (KeyError, TypeError, AttributeError, ValueError):
         return ""
 

@@ -37,7 +37,7 @@ def present(value: object) -> bool:
     return value is not None
 
 
-def positive(value: int | float) -> bool:
+def positive(value: float) -> bool:
     return value > 0
 
 

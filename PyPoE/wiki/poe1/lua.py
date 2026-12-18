@@ -43,9 +43,22 @@ def _tags(rows):
 
 class HarvestTagHandler(parser.TagHandler):
     plain = tuple(
-        """white rare enchanted craftingfire craftingcold craftinglightning
-        craftingphysical craftinglife craftingdefences craftingchaos craftingattack
-        craftingcaster craftingspeed craftingcrit""".split()
+        [
+            "white",
+            "rare",
+            "enchanted",
+            "craftingfire",
+            "craftingcold",
+            "craftinglightning",
+            "craftingphysical",
+            "craftinglife",
+            "craftingdefences",
+            "craftingchaos",
+            "craftingattack",
+            "craftingcaster",
+            "craftingspeed",
+            "craftingcrit",
+        ]
     )
 
 

@@ -339,7 +339,7 @@ class GGPKFile:
         removed = sorted(second.keys() - first.keys())
         changed = [key for key in sorted(first) if key in second and first[key] != second[key]]
         if out_file:
-            with open(out_file, "w", encoding="utf-8") as stream:
+            with Path(out_file).open("w", encoding="utf-8") as stream:
                 stream.write("Diff between two ggpk files\n\n")
                 for header, paths in (
                     ("New files", new),
@@ -347,6 +347,5 @@ class GGPKFile:
                     ("Changed files", changed),
                 ):
                     stream.write(f"\n{'=' * 80}\n{header}\n\n")
-                    for path in paths:
-                        stream.write(path + "\n")
+                    stream.writelines(path + "\n" for path in paths)
         return new, removed, changed

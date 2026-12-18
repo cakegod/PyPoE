@@ -454,7 +454,7 @@ def _command(args: argparse.Namespace) -> BuilderCommand:
                 f"Lua module {args.module!r} is only available with --game {3 - game}."
             )
         return module_command(game, args.module)
-    elif kind == "map":
+    if kind == "map":
         if args.map_kind != "item":
             if args.format:
                 raise UsageError("--format only applies to map items")
@@ -574,31 +574,30 @@ def _pages(args: argparse.Namespace) -> int:
     options = _options(args, image_dir)
     lua_records = options.format == "module"
     destination = Destination(target)
-    with _image_workspace(image_dir, target) as workspace:
-        with destination.after_validation():
-            source = command.open(workspace, options)
-            summarize = (
-                split
-                and args.game == 2
-                and args.kind in {"item", "mod", "passive"}
-                and args.all
-                and not args.debug
-            )
-            with quiet_mode() if summarize else nullcontext():
-                pages = select_pages(command, source, options, args.kind)
-                if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
-                    # The release topic covers both tables. Reuse its data and translation caches.
-                    alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
-                    extra = alternate.build(
-                        alternate.open(workspace, options, source.data_context), options
-                    )
-                    pages.extend(extra)
-                    pages.skipped.extend(extra.skipped)
-                    pages.failures.extend(extra.failures)
-            held = check_pages(pages, options)
-            if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
-                raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
-            files = _split_files(pages, lua_records) if split else {}
+    with _image_workspace(image_dir, target) as workspace, destination.after_validation():
+        source = command.open(workspace, options)
+        summarize = (
+            split
+            and args.game == 2
+            and args.kind in {"item", "mod", "passive"}
+            and args.all
+            and not args.debug
+        )
+        with quiet_mode() if summarize else nullcontext():
+            pages = select_pages(command, source, options, args.kind)
+            if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
+                # The release topic covers both tables. Reuse its data and translation caches.
+                alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
+                extra = alternate.build(
+                    alternate.open(workspace, options, source.data_context), options
+                )
+                pages.extend(extra)
+                pages.skipped.extend(extra.skipped)
+                pages.failures.extend(extra.failures)
+        held = check_pages(pages, options)
+        if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
+            raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
+        files = _split_files(pages, lua_records) if split else {}
     if not split:
         write_output(page_text(pages), target, overwrite=False)
     else:

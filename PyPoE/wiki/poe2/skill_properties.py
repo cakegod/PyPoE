@@ -7,7 +7,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.skill_stats import level_axis
 
 
-def _span(first: int | float, last: int | float) -> str:
+def _span(first: float, last: float) -> str:
     return f"{first:g}" if first == last else f"({first:g}-{last:g})"
 
 

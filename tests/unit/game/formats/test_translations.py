@@ -775,7 +775,7 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index():
     reader["UniqueSoulEntrapment.dat64"] = indexed("Unknown0", {1: [{"Id": "Steel"}]})
     reader["SkillGemsForUniqueStat.dat64"] = indexed("Index", {0: []})
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
         file = translations.TranslationFile()
         file.read(
             (
@@ -810,7 +810,7 @@ def test_poe2_drop_choices_are_not_item_class_rows():
         {**row, "Id": "DarkshrineDrop5RareWands", "Stat2": None},
     ]
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
         file = translations.TranslationFile()
         file.read(
             'description\n 2 a b\n 1\n # # "{0} Rare {1}" mod_value_to_item_class 2\n'.encode(
@@ -836,7 +836,7 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows():
     reader["Mods.dat64"] = SimpleNamespace(table_data=[{"Name": "Shrouded"}, {"Name": "Hungering"}])
 
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
         file = translations.TranslationFile()
         file.read(
             (
@@ -1174,7 +1174,7 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value():
         ).lines
 
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
         assert render(1, 2, 0) == ["2: Zerphi"]
         assert render(1, 2, 1) == ["2: Mazcotl"]
         assert render(2, 2, 0) == ["4: Rakiata"]
@@ -1233,7 +1233,7 @@ def test_reforge_placeholder_is_escaped():
     reader.specification.poe2_patch = (1, 0, 0, 1)
     reader["ConquerorsCurrencyTypes.dat64"] = SimpleNamespace(table_rows=0)
     with translations.use_translation_quantifiers({}):
-        translation_quantifiers.install_data_dependant_quantifiers(cast(RelationalReader, reader))
+        translation_quantifiers.install_data_dependant_quantifiers(cast("RelationalReader", reader))
         file = translations.TranslationFile()
         file.read(
             'description\n 1 reforge\n 1\n # "Using {0}" '

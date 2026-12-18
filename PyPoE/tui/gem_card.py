@@ -91,7 +91,7 @@ def _font(style: str) -> str:
 
 def _stats(value: str, css: str = "") -> str:
     rows = []
-    for line in re.split(r"<br\s*/?>|\n", value, flags=re.I):
+    for line in re.split(r"<br\s*/?>|\n", value, flags=re.IGNORECASE):
         if not line.strip():
             continue
         label, sep, amount = line.partition(": ")

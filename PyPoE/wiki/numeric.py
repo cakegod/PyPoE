@@ -7,23 +7,78 @@ from decimal import Decimal
 # Several client columns use zero to suppress a field in a draft. Only a
 # successful lookup of the corresponding zero can authorize that removal.
 OMITTED_ZERO = frozenset(
-    """required_strength required_dexterity required_intelligence
-    armour_min armour_max evasion_min evasion_max energy_shield_min energy_shield_max
-    movement_speed reload_time flask_life flask_mana flask_duration stack_size_currency_tab
-    crafting_mod_level_min crafting_item_level_max required_level ward_min ward_max""".split()
+    [
+        "required_strength",
+        "required_dexterity",
+        "required_intelligence",
+        "armour_min",
+        "armour_max",
+        "evasion_min",
+        "evasion_max",
+        "energy_shield_min",
+        "energy_shield_max",
+        "movement_speed",
+        "reload_time",
+        "flask_life",
+        "flask_mana",
+        "flask_duration",
+        "stack_size_currency_tab",
+        "crafting_mod_level_min",
+        "crafting_item_level_max",
+        "required_level",
+        "ward_min",
+        "ward_max",
+    ]
 )
 ITEM_NUMBERS = OMITTED_ZERO.union(
-    """size_x size_y drop_level liquid_emotion_tier physical_damage_min physical_damage_max
-    critical_strike_chance attack_speed weapon_range block spirit charges_max charges_per_use
-    stack_size map_tier map_area_level blight_item_tier essence_level essence_level_restriction
-    essence_type heist_required_job_level heist_target_value_multi map_fragment_limit
-    sentinel_charge sentinel_duration sentinel_empowerment sentinel_empowers tattoo_max_adjacent
-    tattoo_min_adjacent tattoo_tribe tincture_cooldown tincture_mana_burn""".split()
+    [
+        "size_x",
+        "size_y",
+        "drop_level",
+        "liquid_emotion_tier",
+        "physical_damage_min",
+        "physical_damage_max",
+        "critical_strike_chance",
+        "attack_speed",
+        "weapon_range",
+        "block",
+        "spirit",
+        "charges_max",
+        "charges_per_use",
+        "stack_size",
+        "map_tier",
+        "map_area_level",
+        "blight_item_tier",
+        "essence_level",
+        "essence_level_restriction",
+        "essence_type",
+        "heist_required_job_level",
+        "heist_target_value_multi",
+        "map_fragment_limit",
+        "sentinel_charge",
+        "sentinel_duration",
+        "sentinel_empowerment",
+        "sentinel_empowers",
+        "tattoo_max_adjacent",
+        "tattoo_min_adjacent",
+        "tattoo_tribe",
+        "tincture_cooldown",
+        "tincture_mana_burn",
+    ]
 )
 ITEM_RANGES = ("physical_damage", "armour", "evasion", "energy_shield", "ward")
 _FRACTIONAL = frozenset(
-    """movement_speed attack_speed critical_strike_chance weapon_range flask_duration reload_time
-    heist_target_value_multi tincture_cooldown tincture_mana_burn""".split()
+    [
+        "movement_speed",
+        "attack_speed",
+        "critical_strike_chance",
+        "weapon_range",
+        "flask_duration",
+        "reload_time",
+        "heist_target_value_multi",
+        "tincture_cooldown",
+        "tincture_mana_burn",
+    ]
 )
 
 

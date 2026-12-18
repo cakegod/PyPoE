@@ -88,7 +88,7 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
             "Expected a direct Scribunto module target",
             revision=page.revision,
         )
-        return
+        return None
     text = source.text
     additive = log.site.game == 2 and page.title == TAGS_TITLE and not page.missing
     if additive:
@@ -96,12 +96,12 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
             text = merge_tags(page.text, text)
         except ValueError as exc:
             log.note(source.topic, "review", page.title, str(exc), revision=page.revision)
-            return
+            return None
     if page.text.rstrip() == text.rstrip():
         if source.files:
             return Change(source.topic, page, page.text, source)
         log.note(source.topic, "current", page.title, revision=page.revision)
-        return
+        return None
     previous = log.baseline.records.get(source.identity)
     if (
         (page.missing and create)
@@ -561,9 +561,9 @@ def compare_wiki(
             page = unique[page_id]
             topic = DATA_NAMESPACES[log.site.game].get(page.namespace)
             if page.namespace == 0:
-                if re.search(r"\{\{\s*(?:Template:)?Item\s*[|}]", page.text, re.I):
+                if re.search(r"\{\{\s*(?:Template:)?Item\s*[|}]", page.text, re.IGNORECASE):
                     topic = "items"
-                elif re.search(r"\{\{\s*MonsterBox\s*[|}]", page.text, re.I):
+                elif re.search(r"\{\{\s*MonsterBox\s*[|}]", page.text, re.IGNORECASE):
                     topic = "monsters"
             if topic and topic not in unavailable and (topic in topics or topic == "monsters"):
                 log.note(

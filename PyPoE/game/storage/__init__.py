@@ -26,12 +26,12 @@ class LocalSpan:
     def from_path(cls, source: str | Path | LocalSpan) -> LocalSpan:
         if isinstance(source, LocalSpan):
             return source
-        return cls(os.path.abspath(source), 0, os.path.getsize(source))
+        return cls(os.path.abspath(source), 0, Path(source).stat().st_size)
 
     @contextmanager
     def open(self, offset: int = 0) -> Generator[BinaryIO, None, None]:
         if not 0 <= offset <= self.length:
             raise ValueError("Offset outside local file range")
-        with open(self.path, "rb") as stream:
+        with Path(self.path).open("rb") as stream:
             stream.seek(self.start + offset)
             yield stream

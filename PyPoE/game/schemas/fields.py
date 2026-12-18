@@ -85,7 +85,19 @@ def is_list_field_type(field_type: FieldType) -> bool:
 
 
 _INTEGER_KEYS = frozenset(
-    "byte ubyte short ushort int uint long ulong ref|generic ref|out ref|self".split()
+    [
+        "byte",
+        "ubyte",
+        "short",
+        "ushort",
+        "int",
+        "uint",
+        "long",
+        "ulong",
+        "ref|generic",
+        "ref|out",
+        "ref|self",
+    ]
 )
 
 Game: TypeAlias = Literal[1, 2]

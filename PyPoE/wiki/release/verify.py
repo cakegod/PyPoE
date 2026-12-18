@@ -84,7 +84,7 @@ def _render(api: WikiAPI, page: Snapshot) -> None:
 def _records(
     api: WikiAPI, field: str, pages: dict[int, tuple[str, str]]
 ) -> dict[str, tuple[str, str]]:
-    table = field.split(".")[0]
+    table = field.split(".", maxsplit=1)[0]
     result = api._request(
         "GET",
         action="cargoquery",

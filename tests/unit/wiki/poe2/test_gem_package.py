@@ -16,7 +16,7 @@ class Record(dict):
 
 def _reader(bases, variant_index):
     return cast(
-        RelationalReader,
+        "RelationalReader",
         {
             "BaseItemTypes.dat64": bases,
             "SkillGems.dat64": SimpleNamespace(
@@ -154,7 +154,7 @@ def test_only_uncut_gems_can_have_no_skill_row():
     item = DatRecord(base, 0)
     item.extend(["Metadata/Gem", {"Id": "UncutSupportGemStackable"}])
     skills = SimpleNamespace(index={"BaseItemType": {}}, ensure_index=lambda _: None)
-    reader = cast(RelationalReader, {base.file_name: base, "SkillGems.dat64": skills})
+    reader = cast("RelationalReader", {base.file_name: base, "SkillGems.dat64": skills})
     source = gem_source(reader, item)
     assert source["variants"] == []
     tables = source["tables"]

@@ -8,7 +8,7 @@ from PyPoE.wiki.poe2.skill_properties import effect_properties
 
 
 def record(**fields):
-    return cast(DatRecord, fields)
+    return cast("DatRecord", fields)
 
 
 def index(row):
@@ -50,7 +50,7 @@ def test_command_uses_zero_based_offset_among_commandable_actions_only():
 
 def test_command_cost_uses_client_units_and_omits_action_timings():
     command = record(CostTypes=[{"FormatText": "{0} Mana per second", "Divisor": 60}])
-    strings = cast(IndexMap, {"ItemDisplaySkillGemManaCost": index({"Text": "Cost"})})
+    strings = cast("IndexMap", {"ItemDisplaySkillGemManaCost": index({"Text": "Cost"})})
     times = [record(Level=3, CostAmounts=[600]), record(Level=1, CostAmounts=[300])]
     levels = [record(GemLevel=1), record(GemLevel=3)]
     assert effect_properties(command, times, levels, strings, command=True) == [
@@ -62,7 +62,7 @@ def test_command_cost_uses_client_units_and_omits_action_timings():
 def test_triggered_attack_uses_supported_levels_and_client_hint():
     attack = record(ActiveSkill={"ActiveSkillTypes": [{"Id": "Attack"}]})
     strings = cast(
-        IndexMap,
+        "IndexMap",
         {
             key: index({"Text": text})
             for key, text in {
@@ -86,7 +86,7 @@ def test_triggered_attack_uses_supported_levels_and_client_hint():
 
 def test_variable_cooldown_charges_use_both_level_endpoints():
     strings = cast(
-        IndexMap,
+        "IndexMap",
         {
             "ItemDisplaySkillGemCooldownTime": index({"Text": "Cooldown Time"}),
             "ItemDisplaySkillGemCooldownValueCount": index({"Text": "{0}s ({1} uses)"}),
@@ -102,7 +102,7 @@ def test_ball_lightning_secondary_crit_uses_parent_offset():
     from PyPoE.wiki.poe2.skill_properties import section_critical_chance
 
     strings = cast(
-        IndexMap,
+        "IndexMap",
         {"ItemDisplaySkillGemCriticalStrikeChance": index({"Text": "Critical Hit Chance"})},
     )
     parent = record(SpellCritChance=900)
@@ -113,7 +113,7 @@ def test_ball_lightning_secondary_crit_uses_parent_offset():
 
 def test_socketed_support_has_its_own_cooldown_and_cost_multiplier():
     strings = cast(
-        IndexMap,
+        "IndexMap",
         {
             "ItemDisplaySkillGemCostMultiplier": index({"Text": "Cost Multiplier"}),
             "ItemDisplaySkillGemCooldownTime": index({"Text": "Cooldown Time"}),
@@ -129,7 +129,7 @@ def test_socketed_support_has_its_own_cooldown_and_cost_multiplier():
 
 def test_triggered_hit_uses_parent_timing_label_and_own_duration():
     strings = cast(
-        IndexMap,
+        "IndexMap",
         {
             "ItemDisplaySkillGemCastTime": index({"Text": "Cast Time"}),
             "ItemDisplaySkillGemUseTime": index({"Text": "Use Time"}),

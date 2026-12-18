@@ -62,7 +62,7 @@ rules:
   - id: no-direct-bundle-access
     languages: [python]
     severity: ERROR
-    message: Open bundles and GGPK archives only in the storage or source layers.
+    message: Open bundles and GGPK archives only in the formats, storage or source layers.
     paths:
       include:
         - PyPoE/**

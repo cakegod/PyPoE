@@ -171,6 +171,9 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
             assert rendered_color(shell.screen, "Wiki · ", "Wiki") == semantic_color("run")
         await pilot.press("escape")
         assert action_label(screen.batch_actions, "images") == "Artwork (1)"
+        from PyPoE.tui.icons import icon
+
+        assert icon("images").strip() and icon("verify").strip()
         screen.switch("images")
         await pilot.pause()
         assert [row.title for row in screen.entries] == ["File:" + name]
@@ -1592,6 +1595,15 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         await pilot.press("down", "space", "tab", "enter")
         picker = shell.screen
         assert isinstance(picker, SharedIconPicker) and "2 marked" in str(picker.status.content)
+        from PyPoE.tui.readout import Readout
+
+        await pilot.press("f1")
+        await pilot.pause()
+        assert isinstance(shell.screen, Readout)
+        assert "Only marked articles are included" in str(shell.screen.data)
+        await pilot.press("escape")
+        await pilot.pause()
+        assert shell.screen is picker
         await pilot.press("down", "enter")
         dialog = shell.screen
         assert isinstance(dialog, PublishBatch) and dialog.files == [

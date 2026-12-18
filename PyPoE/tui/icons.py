@@ -84,6 +84,8 @@ ALIASES = {
     "source": "info",
     "resume": "compare",
     "publish": "live",
+    "verify": "live",
+    "images": "icons",
     "modules": "module",
     "advanced": "settings",
 }

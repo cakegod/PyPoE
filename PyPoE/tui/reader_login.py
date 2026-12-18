@@ -27,8 +27,8 @@ class ReaderSetup(ModalScreen[bool]):
     app: Shell
     AUTO_FOCUS = "#actions"
     BINDINGS = [("escape", "back", "Cancel"), ("f1", "help", "Help")]
-    ACCOUNT_KEYS = "↑↓ Move  Esc Back  F1 Help"
-    SHORTCUTS = "↑↓ Move  Tab Next  Esc Cancel  F1 Help"
+    ACCOUNT_KEYS = "↑↓ Move  Esc Back  F1 Help  Ctrl+Q Quit"
+    SHORTCUTS = "↑↓ Move  Tab Next  Esc Cancel  F1 Help  Ctrl+Q Quit"
     DEFAULT_CSS = """
     ReaderSetup HeaderLine { margin: 0; }
     ReaderSetup #status { height: auto; max-height: 2; }

@@ -50,7 +50,7 @@ HOME = {
         "Builds and installations",
         "version build download verify folder cache install",
     ),
-    "settings": ("Settings", "Language, appearance, account", "preferences"),
+    "settings": ("Settings", "Language, display, account", "preferences"),
 }
 
 
@@ -446,7 +446,7 @@ class Shell(TerminalApp):
         self, request: ReleasePublication, publisher: PublisherLogin
     ) -> Result:
         if self.session.offline:
-            raise ValueError("Publishing is unavailable offline.")
+            raise ValueError("Publishing is disabled offline.")
         self.comparisons.clear()
         if self.runner is run_cli:
             return await run_publication(request, publisher)

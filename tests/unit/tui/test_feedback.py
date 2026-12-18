@@ -262,6 +262,10 @@ async def test_navigation_keeps_absolute_label_columns(size):
             lines = app.screen._compositor.render_strips()
             return next(line.text.index(label) for line in lines if label in line.text)
 
+        assert any(
+            "Settings" in line.text and "Language, display, account" in line.text
+            for line in app.screen._compositor.render_strips()
+        )
         title = position("Home")
         column = position("Browse")
         await pilot.press(*"wiki tools", "enter")
@@ -317,6 +321,9 @@ async def test_wiki_control_types_and_resize(tmp_path):
         assert icon("edit") in screen_text(app)
         await pilot.press("enter")
         assert isinstance(app.screen, LocalPath)
+        assert str(app.screen.query_one("#keys").content) == (
+            "Enter Use path  Esc Cancel  Ctrl+Q Quit"
+        )
         await pilot.press("escape", "end", "space")
         assert app.screen is form and not app.write_task
         assert form.actions.highlighted_option and form.actions.highlighted_option.id == "run"
@@ -623,7 +630,9 @@ async def test_saved_preference_recovery_keeps_other_warnings_and_explicit_sourc
         broken.mkdir()
         session.path = broken
         await pilot.press("end", "enter")
-        assert "Save failed" in screen_text(app) and session.language_warning
+        failed = screen_text(app)
+        assert "Save failed" in failed and session.language_warning
+        assert "F1 Details" in failed and "F1 Help" not in failed
         await pilot.press("f1")
         assert isinstance(app.screen, Readout)
         assert "settings file" in str(app.screen.content_text.content)
@@ -1310,8 +1319,21 @@ async def test_dirty_settings_warn_on_ctrl_q_and_cancel_keeps_changes(tmp_path):
         await pilot.pause()
         menu = app.screen
         assert isinstance(menu, Manage)
+        assert "Enter Change" in screen_text(app)
+        await pilot.press("down", "down", "down", "down")
+        await pilot.pause()
+        assert str(menu.row_actions.content) == "Enter Open"
+        assert "Enter Open" in screen_text(app)
+        await pilot.press("home")
+        await pilot.pause()
         await pick_setting(app, pilot, "theme", "contrast")
         assert menu.edited_settings() == {"theme"} and menu.unsaved_marks
+        await pilot.press("end")
+        await pilot.pause()
+        assert str(menu.row_actions.content) == "Enter Save"
+        assert "Enter Save" in screen_text(app)
+        await pilot.press("home")
+        await pilot.pause()
         await pilot.press("ctrl+q")
         await pilot.pause()
         dialog = app.screen

@@ -826,6 +826,16 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
         assert view.search.value == "ice" and "Esc Clear" in str(view.keys.content)
         await pilot.press("enter")
         assert view.actions.has_focus and view.action_filter.display
+        await pilot.press("s")
+        await pilot.pause()
+        assert view.action_filter.has_focus and view.action_filter.value == "s"
+        assert "↓ Actions" in str(view.keys.content)
+        rendered = str(view.keys.render())
+        assert "Enter" in rendered and "Enter Choose" not in rendered
+        assert "Save as…" not in rendered
+        await pilot.press("escape")
+        await pilot.pause()
+        assert view.actions.has_focus and not view.action_filter.value
         await pilot.press("escape", "slash")
         assert view.search.has_focus and view.search.value == "ice"
 

@@ -173,6 +173,7 @@ class Browser(AppearanceScreen[None]):
             self.matches.preview_on_click = True
             yield self.matches
             self.actions = ChoiceList(id="resource-actions", classes="inline-actions", markup=False)
+            self.actions.movement_label = "Actions"
             self.actions.display = False
             yield self.actions
             with Vertical(id="resource-preview"):
@@ -679,8 +680,6 @@ class Browser(AppearanceScreen[None]):
             back = "Esc Cancel"
         elif opened:
             primary, move = self.actions.shortcuts()
-            if primary and field.has_focus:
-                primary = "Enter Choose"
             if move:
                 movement.append(move)
         elif self.filtered:
@@ -1017,7 +1016,9 @@ class Browser(AppearanceScreen[None]):
         commands.append(self.diagnostics)
         if self.report_details:
             commands.append(self.report_details)
-        self.app.push_screen(Readout("Technical details", plain_text("\n\n".join(commands))))
+        self.app.push_screen(
+            Readout("Technical details", plain_text("\n\n".join(commands)), kind="info")
+        )
 
     def action_report(self) -> None:
         if self.current and self.current[0] == "gem" and self.source.build:
@@ -1050,7 +1051,7 @@ class Browser(AppearanceScreen[None]):
 
     def action_draft(self) -> None:
         if self.draft:
-            self.app.push_screen(Readout("Wiki draft", self.draft))
+            self.app.push_screen(Readout("Wiki draft", self.draft, kind="draft"))
 
     def action_save_new(self) -> None:
         if not self.current or not self.ready or not self.is_active or self.submitted:

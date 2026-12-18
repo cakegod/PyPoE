@@ -285,7 +285,7 @@ class Manage(ModalScreen[None]):
             move = "↑↓ Scroll  Tab Actions"
         else:
             move = "↑↓ Move" + ("  Tab Source" if self.summary.can_focus else "")
-        self.keys.update(f"{move}  Esc Back  F1 Help")
+        self.keys.update(f"{move}  Esc Back  F1 Help  Ctrl+Q Quit")
         self.update_row_actions()
 
     def update_row_actions(self) -> None:
@@ -295,11 +295,22 @@ class Manage(ModalScreen[None]):
         if self.mode != "menu":
             self.row_actions.update("")
             return
-        if not self.settings:
-            self.row_actions.update("" if self.summary.has_focus else "Enter Select")
-            return
         option = self.actions.highlighted_option
-        verb = "Change" if option and option.id in PREFERENCE_KEYS else "Open"
+        if not self.settings:
+            if self.summary.has_focus or option is None:
+                self.row_actions.update("")
+            elif isinstance(option.prompt, CommandLabel):
+                self.row_actions.update("Enter")
+            else:
+                self.row_actions.update("Enter Select")
+            return
+        verb = (
+            "Save"
+            if option and option.id == "save"
+            else "Change"
+            if option and option.id in PREFERENCE_KEYS
+            else "Open"
+        )
         self.row_actions.update(f"Enter {verb}")
 
     def prompt(self, mode: str, hint: str, value: str = "") -> None:
@@ -319,7 +330,7 @@ class Manage(ModalScreen[None]):
             "specific": "Review download",
             "tables": "Verify tables",
         }[mode]
-        self.keys.update(f"Enter {verb}  Esc Cancel  F1 Help")
+        self.keys.update(f"Enter {verb}  Esc Cancel  F1 Help  Ctrl+Q Quit")
 
     def on_option_list_option_highlighted(self) -> None:
         if self.mode == "menu":
@@ -606,9 +617,7 @@ class Manage(ModalScreen[None]):
             except (ValueError, RuntimeError, OSError) as exc:
                 self.save_error = plain_text(str(exc))
                 self.message.show("Save failed. Your changes are still here.", "error")
-                self.keys.update(
-                    f"↑↓ Move  Esc Discard changes  F1 Details  {GLOBAL_KEYS}"
-                )
+                self.keys.update("↑↓ Move  Esc Discard changes  F1 Details  Ctrl+Q Quit")
                 self.actions.restore("save")
                 self.update_row_actions()
 

@@ -158,7 +158,9 @@ class RowActions(Static):
         if isinstance(target, OptionList) and target.highlighted_option:
             prompt = target.highlighted_option.prompt
             if isinstance(prompt, CommandLabel) and text.partition(" ")[0] == "Enter":
-                return "Enter" if inline else f"Enter {prompt.label.strip()}"
+                label = f"Enter {prompt.label.strip()}"
+                if text in {"Enter", "Enter Choose", label}:
+                    return "Enter" if inline else label
         return text
 
     def place_hint(self) -> None:

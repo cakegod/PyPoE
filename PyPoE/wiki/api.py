@@ -131,10 +131,36 @@ class Snapshot:
         )
 
 
+def _continuation(
+    more: object,
+    seen: set[tuple[tuple[str, str | int], ...]],
+    *,
+    allow_offset: bool = False,
+) -> dict[str, str | int]:
+    """Validate a MediaWiki continuation token and reject repeats."""
+    if not isinstance(more, dict) or not more:
+        raise ValueError("Invalid wiki continuation. Run again.")
+    token: dict[str, str | int] = {}
+    for key, value in more.items():
+        if not isinstance(key, str) or not (
+            key.endswith("continue") or (allow_offset and key.endswith("offset"))
+        ):
+            raise ValueError("Invalid wiki continuation. Run again.")
+        if isinstance(value, str) or type(value) is int:
+            token[key] = value
+        else:
+            raise ValueError("Invalid wiki continuation. Run again.")
+    marker = tuple(sorted(token.items()))
+    if marker in seen:
+        raise ValueError("Wiki pagination did not advance. Run again.")
+    seen.add(marker)
+    return token
+
+
 def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[dict, str]]:
     """Page and index reads must not turn a truncated response into an absence."""
-    more: dict = {}
-    seen = set()
+    more: dict[str, str | int] = {}
+    seen: set[tuple[tuple[str, str | int], ...]] = set()
     while True:
         response = api._request("GET", action="query", curtimestamp=1, **values, **more)
         query, timestamp = response.get("query"), response.get("curtimestamp")
@@ -158,31 +184,21 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[dict, st
         yield query, timestamp
         if "continue" not in response:
             return
-        more = response["continue"]
+        continuation = response["continue"]
         # MediaWiki supplies iistart for older versions of a single file.
         # Only the current version is relevant; file_states still checks that
         # every requested title was returned, including confirmed absences.
         if (
             values.get("prop") == "info|imageinfo"
             and values.get("iilimit") == 1
-            and isinstance(more, dict)
-            and set(more) == {"continue", "iistart"}
-            and isinstance(more["continue"], str)
-            and isinstance(more["iistart"], str)
-            and more["iistart"]
+            and isinstance(continuation, dict)
+            and set(continuation) == {"continue", "iistart"}
+            and isinstance(continuation["continue"], str)
+            and isinstance(continuation["iistart"], str)
+            and continuation["iistart"]
         ):
             return
-        if (
-            not isinstance(more, dict)
-            or not more
-            or not all(k.endswith("continue") for k in more)
-            or not all(isinstance(v, str) or type(v) is int for v in more.values())
-        ):
-            raise ValueError("Invalid wiki continuation. Run again.")
-        token = tuple(sorted(more.items()))
-        if token in seen:
-            raise ValueError("Wiki pagination did not advance. Run again.")
-        seen.add(token)
+        more = _continuation(continuation, seen)
 
 
 def _write_interval(user: dict, action: str) -> float:
@@ -787,21 +803,7 @@ class WikiAPI:
             yield from listing
             if "continue" not in result:
                 return
-            more = result["continue"]
-            if (
-                not isinstance(more, dict)
-                or not more
-                or not all(isinstance(key, str) for key in more)
-                or not all(
-                    key == "continue" or key.endswith(("continue", "offset")) for key in more
-                )
-                or not all(isinstance(v, str) or type(v) is int for v in more.values())
-            ):
-                raise ValueError("Invalid wiki continuation. Run again.")
-            token = tuple(sorted(more.items()))
-            if token in seen:
-                raise ValueError("Wiki pagination did not advance. Run again.")
-            seen.add(token)
+            more = _continuation(result["continue"], seen, allow_offset=True)
 
     def _authenticate(self, username: str, password: str) -> None:
         self._reset_login()

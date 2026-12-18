@@ -37,6 +37,28 @@ rules:
           metavariable: $PATH
           regex: (?i).*(\.dat|\.ggpk|Bundles2|index\.bin).*
 
+  - id: no-domain-cast-from-primitive
+    languages: [python]
+    severity: ERROR
+    message: Do not cast raw int or str values into domain types; validate or construct them through the domain API.
+    pattern-either:
+      - pattern: TableName(str(...))
+      - pattern: TableName(int(...))
+      - pattern: RowId(str(...))
+      - pattern: RowId(int(...))
+      - pattern: Language(str(...))
+      - pattern: Language(int(...))
+      - pattern: GameId(str(...))
+      - pattern: GameId(int(...))
+      - pattern: TranslationId(str(...))
+      - pattern: TranslationId(int(...))
+      - pattern: MarkerKind(str(...))
+      - pattern: MarkerKind(int(...))
+      - pattern: PassiveNodeId(str(...))
+      - pattern: PassiveNodeId(int(...))
+      - pattern: WikitextPlaceholder(str(...))
+      - pattern: WikitextPlaceholder(int(...))
+
   - id: no-direct-bundle-access
     languages: [python]
     severity: ERROR

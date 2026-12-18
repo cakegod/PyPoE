@@ -152,17 +152,65 @@ def test_optional_currency_section_skips_currency_join_requirement():
     assert audit.clean
 
 
-def test_optional_omen_currency_join_is_allowed():
-    item = row("Omen", "Omen", "Omen")
+def test_generic_omen_currency_join_is_reported_but_reviewed_exception_is_allowed():
+    omen = row("Omen", "Omen", "Omen")
     ctx = context(
-        [item],
+        [omen],
         tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {}})},
     )
     audit = audit_base_items(ctx, [draft("Omen", "Omen", "Omen")], [])
+    assert issue_codes(audit) == ["missing_join"]
+
+    metadata = "Metadata/Items/Currency/OmenRecombination"
+    reviewed = row("Omen of Recombination", "OmenRecombination", "Omen")
+    reviewed["Id"] = metadata
+    rd = Draft(
+        "items",
+        "Omen of Recombination",
+        "{{Item|name=Omen of Recombination|class_id=Omen|metadata_id=" + metadata + "}}",
+        ItemKey(metadata),
+    )
+    audit = audit_base_items(context([reviewed], tables={"CurrencyItems.dat64": Table()}), [rd], [])
     assert audit.clean
 
 
-def test_missing_optional_attribute_join_is_allowed_but_held_draft_is_reported():
+def test_soulcore_currency_join_requires_data_evidence_or_reviewed_exception():
+    core = row("Core", "Core", "SoulCore")
+    ctx = context(
+        [core],
+        tables={
+            "CurrencyItems.dat64": Table(indexes={"BaseItemType": {}}),
+            "SoulCores.dat64": Table(indexes={"BaseItemType": {0: [{"Limit": {"Id": "Regular"}}]}}),
+        },
+    )
+    audit = audit_base_items(ctx, [draft("Core", "Core", "SoulCore")], [])
+    assert issue_codes(audit) == ["missing_join"]
+
+    ancient = context(
+        [core],
+        tables={
+            "CurrencyItems.dat64": Table(indexes={"BaseItemType": {}}),
+            "SoulCores.dat64": Table(
+                indexes={"BaseItemType": {0: [{"Limit": {"Id": "AncientAugment"}}]}}
+            ),
+        },
+    )
+    assert audit_base_items(ancient, [draft("Core", "Core", "SoulCore")], []).clean
+
+    metadata = "Metadata/Items/SoulCores/RuneOlrothsLegacyKingsguard"
+    legacy = row("Legacy of Kingsguard", "Legacy", "SoulCore")
+    legacy["Id"] = metadata
+    ld = Draft(
+        "items",
+        "Legacy of Kingsguard",
+        "{{Item|name=Legacy of Kingsguard|class_id=SoulCore|metadata_id=" + metadata + "}}",
+        ItemKey(metadata),
+    )
+    ctx = context([legacy], tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {}})})
+    assert audit_base_items(ctx, [ld], []).clean
+
+
+def test_missing_required_attribute_and_missing_table_are_reported():
     weapon = row("Test Bow", "Bow", "Bow")
     ctx = context(
         [weapon],
@@ -173,18 +221,39 @@ def test_missing_optional_attribute_join_is_allowed_but_held_draft_is_reported()
         [draft("Test Bow", "Bow", "Bow", hold="No explicit charm-slot implicit")],
         [],
     )
-    assert issue_codes(audit) == ["missing_implicit_evidence"]
+    assert set(issue_codes(audit)) == {"missing_join", "missing_implicit_evidence"}
+    missing_table = context([weapon])
+    audit = audit_base_items(missing_table, [draft("Test Bow", "Bow", "Bow")], [])
+    assert issue_codes(audit) == ["missing_join"]
+
+    metadata = "Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace14"
+    reviewed = row("Kalguuran Forgehammer", "Mace", "One Hand Mace")
+    reviewed["Id"] = metadata
+    rd = Draft(
+        "items",
+        "Kalguuran Forgehammer",
+        "{{Item|name=Kalguuran Forgehammer|class_id=One Hand Mace|metadata_id=" + metadata + "}}",
+        ItemKey(metadata),
+    )
+    audit = audit_base_items(context([reviewed]), [rd], [])
+    assert audit.clean
 
 
-def test_blank_name_is_excluded_and_unknown_draft_identity_reported():
+def test_missing_quest_table_is_reported_not_treated_as_empty():
+    item = row("Quest Key", "QuestKey", "QuestItem")
+    audit = audit_base_items(context([item]), [draft("Quest Key", "QuestKey", "QuestItem")], [])
+    assert issue_codes(audit) == ["missing_join"]
+
+
+def test_blank_name_is_visible_and_unknown_draft_identity_reported():
     named = row("Named", "Named", "Ring")
     unnamed = row("", "Unnamed", "Ring", rowid=1)
     ctx = context([named, unnamed])
     audit = audit_base_items(
         ctx,
         [draft("Named", "Named", "Ring"), draft("Other", "Unknown", "Ring")],
-        [],
+        [("items", unnamed["Id"], "The client has no item name")],
     )
     codes = issue_codes(audit)
-    assert codes == ["unknown_draft_identity"]
-    assert audit.visible_rows == 1 and audit.excluded_rows == 1
+    assert set(codes) == {"blank_name", "unknown_draft_identity"}
+    assert audit.visible_rows == 2 and audit.excluded_rows == 0 and audit.skipped == 1

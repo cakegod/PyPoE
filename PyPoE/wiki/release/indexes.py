@@ -103,7 +103,9 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
             values = comparison_fields(page.text)
             fields[i] = values
             if removed := values.get("removal_version"):
-                removals[i] = removal_note(ArticleTemplate.read(page.text), removed)
+                removals[i] = removal_note(
+                    ArticleTemplate.read(page.text), removed, str(values.get("name") or "")
+                )
         except ValueError:
             continue
     index = WikiItems(pages, fields, removals)

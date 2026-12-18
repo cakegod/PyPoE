@@ -35,6 +35,9 @@ from PyPoE.wiki.poe2.item_constants import (
     INHERENT_SKILL_FIXED_LEVELS,
     INHERENT_SKILL_LEVEL_CLASSES,
     INHERENT_SKILL_MAX_LEVEL,
+    MISSING_ATTRIBUTE_REQUIREMENTS,
+    OPTIONAL_OMEN_CURRENCY,
+    OPTIONAL_SOULCORE_CURRENCY,
     RULES,
     WEAPON_CLASSES,
 )
@@ -69,6 +72,13 @@ def _soulcore_type_name(value: object) -> object:
     )
 
 
+def _base_item_id(row: object) -> str:
+    try:
+        return game_id(cast(GameIdSource, row))
+    except (KeyError, TypeError, AttributeError, ValueError):
+        return ""
+
+
 def _excluded_base(item):
     key, kind = game_id(item), game_id(item["ItemClass"])
     if kind.endswith("_OLD") or EXCLUSIONS.matches(key, kind):
@@ -99,16 +109,17 @@ def _visible_items(items, *, gems=False):
 def _quest_join_index(rr):
     if rr is None:
         return None
-    try:
-        table = rr["QuestItems.dat64"]
-        table.ensure_index("BaseItemType")
-        return table.index["BaseItemType"]
-    except (FileNotFoundError, KeyError, AttributeError, TypeError):
-        return {}
+    table = rr["QuestItems.dat64"]
+    table.ensure_index("BaseItemType")
+    return table.index["BaseItemType"]
 
 
 def exportable_items(rr, items, *, gems=False):
-    """Rows the exporter and picker can render without inventing required data."""
+    """Picker choices that can be rendered without inventing required data.
+
+    The exporter and audit deliberately use :func:`_visible_items` so skipped
+    rows cannot disappear from releases or completeness accounting.
+    """
     quests = None
     for item in _visible_items(items, gems=gems):
         if not item["Name"]:
@@ -197,7 +208,6 @@ OPTIONAL_CURRENCY_SECTIONS = {
     "BrequelFruit": "BrequelFruit",
     "Currency": "Usable",
 }
-OPTIONAL_CURRENCY_CLASSES = frozenset({"Omen"})
 
 
 class ItemsParser(ItemBuilder, SkillParserShared):
@@ -368,9 +378,17 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         infobox["required_level"] = base_item_type["DropLevel"]
         return True
 
-    _type_attribute = poe2_component(
+    _type_attribute_optional = poe2_component(
         "AttributeRequirements", *item_fields.ATTRIBUTES, missing="ignore"
     )
+    _type_attribute_strict = poe2_component(
+        "AttributeRequirements", *item_fields.ATTRIBUTES, missing="warn"
+    )
+
+    def _type_attribute(self, infobox, base_item_type):
+        if _base_item_id(base_item_type) in MISSING_ATTRIBUTE_REQUIREMENTS:
+            return self._type_attribute_optional(infobox, base_item_type)
+        return self._type_attribute_strict(infobox, base_item_type)
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
         buffs = flasks["UtilityBuff"]
@@ -521,6 +539,21 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="ignore"
     )
 
+    def _currency_row_exists(self, base_item_type):
+        try:
+            return bool(
+                self._index_for("CurrencyItems.dat64", "BaseItemType").get(base_item_type.rowid)
+            )
+        except (FileNotFoundError, KeyError):
+            return False
+
+    def _type_omen_currency(self, infobox, base_item_type):
+        if _base_item_id(
+            base_item_type
+        ) in OPTIONAL_OMEN_CURRENCY and not self._currency_row_exists(base_item_type):
+            return self._optional_currency(infobox, base_item_type)
+        return self._type_currency(infobox, base_item_type)
+
     _type_tiered_currency = poe2_component(
         "TieredCurrency",
         Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
@@ -649,12 +682,21 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         # have a limit and dedicated effects, but no currency stack record.
         limit = soulcore["Limit"]
         directions = soulcore.get("Description")
-        if limit and game_id(limit) == "AncientAugment" and directions and directions["Text"]:
+        ancient = bool(limit and game_id(limit) == "AncientAugment")
+        if ancient:
+            if self._currency_row_exists(base_item_type):
+                self._type_currency(infobox, base_item_type)
+            else:
+                self._optional_currency(infobox, base_item_type)
+            if directions and directions["Text"]:
+                self._item_help = ItemHelp(inherited=infobox.get("help_text", ""))
+                infobox["help_text"] = parser.process_keywords(directions["Text"])
+        elif _base_item_id(
+            base_item_type
+        ) in OPTIONAL_SOULCORE_CURRENCY and not self._currency_row_exists(base_item_type):
             self._optional_currency(infobox, base_item_type)
-            self._item_help = ItemHelp(inherited=infobox.get("help_text", ""))
-            infobox["help_text"] = parser.process_keywords(directions["Text"])
         else:
-            self._optional_currency(infobox, base_item_type)
+            self._type_currency(infobox, base_item_type)
         # Some have extra desc that is not in game
         if infobox.get("description"):
             infobox.pop("description")
@@ -864,13 +906,13 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     def _visible(self, items, options):
         if options.item_scope == "gems":
             return _visible_items(items, gems=True)
-        return exportable_items(getattr(self, "rr", None), items)
+        return _visible_items(items)
 
     def _components(self, kind, definition):
         components = self._cls_map.get(kind, ())
-        if kind in OPTIONAL_CURRENCY_CLASSES:
+        if kind == "Omen":
             components = tuple(
-                type(self)._optional_currency if fn is type(self)._type_currency else fn
+                type(self)._type_omen_currency if fn is type(self)._type_currency else fn
                 for fn in components
             )
         alternative = OPTIONAL_CURRENCY_SECTIONS.get(kind)

@@ -369,15 +369,25 @@ def merge(
         if not base.missing:
             before_metadata = before.get("metadata_id", "")
             migratable = draft.game == 2 and draft.topic == "items"
+            identity_free = (
+                "base_item_id" not in before
+                and "skill_id" not in before
+                and "gem_effect_id" not in before
+            )
+            identity_agrees = (
+                identity_free
+                and bool(before.get("name"))
+                and before.get("name") == after.get("name")
+                and base.title == draft.title
+            )
             legacy_alias = (
-                migratable and LEGACY_METADATA_ALIASES.get(before_metadata) == key.metadata
-            )
-            invalid_metadata = (
                 migratable
-                and "base_item_id" not in before
-                and (not before_metadata or before_metadata.startswith("Art/"))
+                and identity_agrees
+                and before_metadata in LEGACY_METADATA_ALIASES
+                and LEGACY_METADATA_ALIASES[before_metadata] == key.metadata
             )
-            if legacy_alias or invalid_metadata:
+            blank_metadata = migratable and identity_agrees and not before_metadata
+            if legacy_alias or blank_metadata:
                 before_key = key
                 migrate_metadata = True
             else:

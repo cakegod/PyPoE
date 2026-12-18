@@ -150,7 +150,25 @@ def test_pinned_item_release(client, tmp_path, game_build):
     assert sum(p.match_only for p in pages) == 12
     assert items["Ancient Crisis Fragment (quest item)"].key.metadata.endswith("Key1Quest")
     assert items["Ancient Crisis Fragment"].key.metadata.endswith("BurningMonolithKey1")
-    assert not inventory.skipped
+    assert len(inventory.skipped) == 16
+    assert any(
+        title == "The Shaper's Key" and "Metadata/Items/QuestItems/ShaperKey" in reason
+        for topic, title, reason in inventory.skipped
+    )
+    assert any(
+        title == "Metadata/Items/MapFragments/RiteOfTheNamelessFragment"
+        and reason == "The client has no item name"
+        for topic, title, reason in inventory.skipped
+    )
+    assert inventory.audit["clean"] is False
+    assert (
+        inventory.audit["total_rows"],
+        inventory.audit["visible_rows"],
+        inventory.audit["excluded_rows"],
+        inventory.audit["drafts"],
+        inventory.audit["skipped"],
+    ) == (5921, 1765, 4156, 1749, 16)
+    assert inventory.audit["counts"] == {"blank_name": 1, "missing_join": 16}
 
     # Match the source by ID, never by the localized or disambiguated title.
     bases = {row["Id"]: row for row in context.rr["BaseItemTypes.dat"]}

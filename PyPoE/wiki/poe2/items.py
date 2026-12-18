@@ -30,13 +30,11 @@ from PyPoE.wiki.poe2.gems.infobox import (
 from PyPoE.wiki.poe2.gems.source import gem_names
 from PyPoE.wiki.poe2.item_constants import (
     DRAFT_SUFFIXES,
-    DROP_LEVEL_BY_ID,
     EXCLUSIONS,
     IGNORE_DROP_LEVEL_CLASSES,
     INHERENT_SKILL_FIXED_LEVELS,
     INHERENT_SKILL_LEVEL_CLASSES,
     INHERENT_SKILL_MAX_LEVEL,
-    REQUIRED_LEVEL_BY_ID,
     RULES,
     WEAPON_CLASSES,
 )
@@ -98,6 +96,31 @@ def _visible_items(items, *, gems=False):
             yield item
 
 
+def _quest_join_index(rr):
+    if rr is None:
+        return None
+    try:
+        table = rr["QuestItems.dat64"]
+        table.ensure_index("BaseItemType")
+        return table.index["BaseItemType"]
+    except (FileNotFoundError, KeyError, AttributeError, TypeError):
+        return {}
+
+
+def exportable_items(rr, items, *, gems=False):
+    """Rows the exporter and picker can render without inventing required data."""
+    quests = None
+    for item in _visible_items(items, gems=gems):
+        if not item["Name"]:
+            continue
+        if not gems and game_id(item["ItemClass"]) == "QuestItem":
+            if quests is None:
+                quests = _quest_join_index(rr)
+            if quests is not None and item.rowid not in quests:
+                continue
+        yield item
+
+
 def item_implicit_mods(rr: RelationalReader) -> list[DatRecord]:
     """Unique modifier rows referenced by exportable, non-gem base items."""
     rows = {}
@@ -126,23 +149,8 @@ def context_names(kind: str, data) -> set[str]:
 def item_choices(rr: RelationalReader, language: str) -> dict[str, DatRecord]:
     """Map each editor-facing choice to one base item, independent of wiki page names."""
     groups = defaultdict(list)
-    quests = None
-    for item in _visible_items(rr["BaseItemTypes.dat64"]):
-        name, kind = item["Name"], game_id(item["ItemClass"])
-        if not name:
-            continue
-        if kind == "QuestItem":
-            # The quest component cannot render a row without this join.
-            if quests is None:
-                try:
-                    table = rr["QuestItems.dat64"]
-                    table.ensure_index("BaseItemType")
-                    quests = table.index["BaseItemType"]
-                except FileNotFoundError:
-                    quests = {}
-            if item.rowid not in quests:
-                continue
-        groups[name].append(item)
+    for item in exportable_items(rr, rr["BaseItemTypes.dat64"]):
+        groups[item["Name"]].append(item)
 
     choices = {}
     for name, items in groups.items():
@@ -189,6 +197,7 @@ OPTIONAL_CURRENCY_SECTIONS = {
     "BrequelFruit": "BrequelFruit",
     "Currency": "Usable",
 }
+OPTIONAL_CURRENCY_CLASSES = frozenset({"Omen"})
 
 
 class ItemsParser(ItemBuilder, SkillParserShared):
@@ -356,19 +365,11 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         self.page_issues.append(reason)
 
     def _type_level(self, infobox, base_item_type):
-        level = base_item_type["DropLevel"]
-        required = REQUIRED_LEVEL_BY_ID.get(game_id(base_item_type), level)
-        if required != level:
-            self._item_issue(
-                f"Required level {required} is a manual exception to client drop level {level}"
-            )
-            # Neither the disputed override nor DropLevel proves a requirement.
-            return True
-        infobox["required_level"] = required
+        infobox["required_level"] = base_item_type["DropLevel"]
         return True
 
     _type_attribute = poe2_component(
-        "AttributeRequirements", *item_fields.ATTRIBUTES, missing="warn"
+        "AttributeRequirements", *item_fields.ATTRIBUTES, missing="ignore"
     )
 
     def _apply_flask_buffs(self, infobox, base_item_type, flasks):
@@ -653,7 +654,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             self._item_help = ItemHelp(inherited=infobox.get("help_text", ""))
             infobox["help_text"] = parser.process_keywords(directions["Text"])
         else:
-            self._type_currency(infobox, base_item_type)
+            self._optional_currency(infobox, base_item_type)
         # Some have extra desc that is not in game
         if infobox.get("description"):
             infobox.pop("description")
@@ -818,15 +819,26 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
     def _process_base_item_type(self, item, fields):
         definition = super()._process_base_item_type(item, fields)
-        level = fields.get("drop_level")
-        manual = DROP_LEVEL_BY_ID.get(fields["metadata_id"], level)
-        if level is not None and manual != level:
-            self._item_issue(f"Client drop level {level} conflicts with manual value {manual}")
-        # Only an explicit implicit proves which charm tier this belt rolls.
-        if fields["class_id"] == "Belt" and not any(
-            game_id(mod).startswith("BeltImplicitCharmSlots") for mod in item[self.schema.implicits]
+        if fields.get("class_id") == "AtlasCurrency":
+            fields["class_id"] = "MapFragment"
+        if (
+            fields.get("class_id") == "StackableCurrency"
+            and definition is not None
+            and "Quest" in definition
         ):
-            self._item_issue("No explicit charm-slot implicit on this belt in BaseItemTypes")
+            fields["class_id"] = "QuestItem"
+        # Ordinary belts receive their default charm-slot implicit outside
+        # BaseItemTypes, so it is absent from Implicit_Mods. Special belts
+        # carry BeltImplicitCharmSlots1 explicitly; do not duplicate it.
+        implicit_mods = item[self.schema.implicits]
+        if fields["class_id"] == "Belt" and not any(
+            game_id(mod).startswith("BeltImplicitCharmSlots") for mod in implicit_mods
+        ):
+            for key in [key for key in fields if re.fullmatch(r"implicit\d+", key)]:
+                del fields[key]
+            fields["implicit1"] = "BeltImplicitCharmSlots2"
+            for index, mod in enumerate(implicit_mods, 2):
+                fields[f"implicit{index}"] = game_id(mod)
         return definition
 
     @cached_property
@@ -850,10 +862,17 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     _compact_gem = staticmethod(compact_gem)
 
     def _visible(self, items, options):
-        return _visible_items(items, gems=options.item_scope == "gems")
+        if options.item_scope == "gems":
+            return _visible_items(items, gems=True)
+        return exportable_items(getattr(self, "rr", None), items)
 
     def _components(self, kind, definition):
         components = self._cls_map.get(kind, ())
+        if kind in OPTIONAL_CURRENCY_CLASSES:
+            components = tuple(
+                type(self)._optional_currency if fn is type(self)._type_currency else fn
+                for fn in components
+            )
         alternative = OPTIONAL_CURRENCY_SECTIONS.get(kind)
         if (
             alternative

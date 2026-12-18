@@ -10,6 +10,10 @@ from mwparserfromhell.nodes.extras import Parameter
 from mwparserfromhell.parser import tokens
 from mwparserfromhell.wikicode import Wikicode
 
+# Presentation-only aliases that editors occasionally duplicate. MediaWiki
+# renders the last value, and an item edit collapses the stale copy.
+_REPEATABLE_PARAMS = {"Item": frozenset({"inventory_icon"})}
+
 
 @dataclass(slots=True)
 class ArticleTemplate:
@@ -27,10 +31,11 @@ class ArticleTemplate:
         ]
         if len(nodes) != 1 or not any(node is nodes[0] for node in code.nodes):
             raise ValueError(f"Expected exactly one top-level {name} template")
+        repeatable = _REPEATABLE_PARAMS.get(name, frozenset())
         params = {}
         for param in nodes[0].params:
             key = str(param.name).strip()
-            if not param.showkey or not key or key in params:
+            if not param.showkey or not key or (key in params and key not in repeatable):
                 raise ValueError(f"Ambiguous {name} parameter {key!r}")
             params[key] = param
         return cls(code, nodes[0], params)
@@ -148,7 +153,7 @@ def _named_fields(text: str, name: str, generated: bool) -> dict[str, str] | Non
                     ):
                         return None
                     key = stream[i + 1]["text"].strip()
-                    if not key or key in values:
+                    if not key or (key in values and key not in _REPEATABLE_PARAMS.get(name, ())):
                         return None
                     start = i + 3
             if kind is tokens.TemplateClose:

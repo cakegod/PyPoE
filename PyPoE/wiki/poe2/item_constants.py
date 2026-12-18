@@ -102,6 +102,7 @@ _TITLES = {
     "Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1": ItemRule("base type"),
     "Rings/FourRingBase": ItemRule("base type"),
     "MapFragments/CurrencyAfflictionFragment": ItemRule("map fragment"),
+    "Expedition/ExpeditionLogbook": ItemRule(exclude=True),
 }
 
 _CLASSES = {
@@ -109,6 +110,7 @@ _CLASSES = {
     "AtlasUpgradeItem",
     "PantheonSoul",
     "MiscMapItem",
+    "AssassinCoin",
     "UniqueFragment",
     "IncursionItem",
     "Incubator",
@@ -248,7 +250,8 @@ _EXCLUDED = (
             Act1/FinnsPotion Act2/BurningHeart Act2/DjinnFlaskEmpty Act2/DjinnFlaskFull
             Act2/MaggotHusk Act3/BogWitchSkillBook Act4/PrisonerRegeneratingLiver
             Act4/HalfDigestedSulphite Act4/ScourgeOfTheSkiesTalons
-            Act3/VaalKeyGemMedium2 Act3/VaalKeyGemMedium3 Act4/PrisonKey Act4/Shovel
+            Act3/VaalKeyGemMedium2 Act3/VaalKeyGemMedium3 Act3/VaalKeyGemMedium4
+            Act3/FrostCore2 Act4/PrisonKey Act4/Shovel
             Interlude/QimarWaterVial_02 Interlude/QimarWaterVial_03
         """,
     ),
@@ -268,6 +271,9 @@ _EXCLUDED = (
     ),
     # Map keys and fragments
     "Ultimatum/UltimatumKeySpecial",
+    "Ultimatum/UltimatumKeyNew",
+    "Ultimatum/UltimatumKeyInProgress",
+    "Ultimatum/UltimatumKeySpecialNew",
     *family("Sanctum/", "SanctumBronzeKeyDrop SanctumSilverKeyDrop SanctumGoldKeyDrop"),
     "Classic/MysteryLeaguestone",
     *family("MapFragments/Currency", "FragmentPantheonFlask MavenKey MavenKeyFragment"),
@@ -279,21 +285,17 @@ RULES, EXCLUSIONS = item_rules(_TITLES, excluded=_EXCLUDED, classes=_CLASSES, pa
 
 IGNORE_DROP_LEVEL_CLASSES = ("Active Skill Gem", "Meta Skill Gem", "InstanceLocalItem")
 
-# For some reason these items have different drop level in game and in BaseItemTypes.dat
-DROP_LEVEL_BY_ID = {
-    # Amulets
-    "Metadata/Items/Amulets/FourAmulet8": 22,
-    # Sceptres
-    **dict.fromkeys(
-        family("Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre", "6a 6b 6c Unique1"), 24
-    ),
-}
-
-REQUIRED_LEVEL_BY_ID = {
-    # Amulets
-    "Metadata/Items/Amulets/FourAmulet8": 24,
-    # Staves
-    "Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff3": 1,
+# Reviewed metadata ID migrations where a client rename keeps the same item.
+LEGACY_METADATA_ALIASES = {
+    **{
+        f"Metadata/Items/Pinnacle/PinnacleKey{i}": f"Metadata/Items/Pinnacle/BurningMonolithKey{i}"
+        for i in (1, 2, 3)
+    },
+    **{
+        f"Metadata/Items/Pinnacle/PinnacleKeyUber{i}": f"Metadata/Items/Pinnacle/BurningMonolithKeyUber{i}"
+        for i in (1, 2, 3)
+    },
+    "Metadata/Items/Currency/CurrencyVerisiumMetalReroll": "Metadata/Items/Currency/CurrencyRerollRemnant",
 }
 
 WEAPON_CLASSES = (*COMMON_WEAPONS, "Talisman", "Spear", "Crossbow", "Flail")

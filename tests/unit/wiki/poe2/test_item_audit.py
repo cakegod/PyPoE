@@ -46,15 +46,7 @@ def row(name, path, item_class, *, rowid=0):
 
 def draft(name, path, item_class, *, hold=""):
     metadata = "Metadata/Items/Test/" + path
-    text = (
-        "{{Item|name="
-        + name
-        + "|class_id="
-        + item_class
-        + "|metadata_id="
-        + metadata
-        + "}}"
-    )
+    text = "{{Item|name=" + name + "|class_id=" + item_class + "|metadata_id=" + metadata + "}}"
     return Draft("items", name, text, ItemKey(metadata), hold=hold)
 
 
@@ -70,9 +62,7 @@ def issue_codes(audit):
 
 def test_clean_item_export_has_full_accounting():
     item = row("Test Ring", "Ring", "Ring")
-    audit = audit_base_items(
-        context([item]), [draft("Test Ring", "Ring", "Ring")], []
-    )
+    audit = audit_base_items(context([item]), [draft("Test Ring", "Ring", "Ring")], [])
     assert audit.clean
     assert (audit.total_rows, audit.visible_rows, audit.drafts, audit.skipped) == (
         1,
@@ -92,20 +82,20 @@ def test_visible_row_without_draft_or_skip_is_reported():
 
 
 def test_skipped_row_and_source_contract_are_deduplicated():
-    item = row("Quest Key", "QuestKey", "QuestItem")
+    item = row("Test Key", "TestKey", "Currency")
     metadata = item["Id"]
     ctx = context(
         [item],
-        tables={"QuestItems.dat64": Table(indexes={"BaseItemType": {}})},
+        tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {}})},
     )
     audit = audit_base_items(
         ctx,
-        [],
-        [("items", "Quest Key", f"No matching QuestItems.dat64 record for {metadata}")],
+        [draft("Test Key", "TestKey", "Currency")],
+        [("items", "Test Key", f"No matching CurrencyItems.dat64 record for {metadata}")],
     )
     assert issue_codes(audit) == ["missing_join"]
     assert audit.issues[0].metadata_id == metadata
-    assert "QuestItems.dat64" in audit.issues[0].detail
+    assert "CurrencyItems.dat64" in audit.issues[0].detail
 
 
 def test_duplicate_identity_and_page_title_are_reported():
@@ -133,7 +123,7 @@ def test_duplicate_page_title_is_reported_for_automatic_drafts():
     assert "duplicate_page_title" in issue_codes(audit)
 
 
-def test_quest_component_on_stackable_currency_is_flagged():
+def test_quest_component_on_stackable_currency_uses_quest_class():
     item = row("Sanguar Resin", "LowQuest", "StackableCurrency")
     metadata = item["Id"]
     ctx = context(
@@ -146,11 +136,8 @@ def test_quest_component_on_stackable_currency_is_flagged():
             }
         },
     )
-    audit = audit_base_items(
-        ctx, [draft("Sanguar Resin", "LowQuest", "StackableCurrency")], []
-    )
-    assert issue_codes(audit) == ["quest_component_on_currency"]
-    assert audit.issues[0].metadata_id == metadata
+    audit = audit_base_items(ctx, [draft("Sanguar Resin", "LowQuest", "QuestItem")], [])
+    assert audit.clean
 
 
 def test_optional_currency_section_skips_currency_join_requirement():
@@ -161,13 +148,21 @@ def test_optional_currency_section_skips_currency_join_requirement():
         tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {}})},
         definitions={metadata + ".it": {"Base": {}, "Quest": {}}},
     )
-    audit = audit_base_items(
-        ctx, [draft("Local Key", "LocalKey", "InstanceLocalItem")], []
-    )
+    audit = audit_base_items(ctx, [draft("Local Key", "LocalKey", "InstanceLocalItem")], [])
     assert audit.clean
 
 
-def test_missing_attribute_and_held_draft_are_structured_findings():
+def test_optional_omen_currency_join_is_allowed():
+    item = row("Omen", "Omen", "Omen")
+    ctx = context(
+        [item],
+        tables={"CurrencyItems.dat64": Table(indexes={"BaseItemType": {}})},
+    )
+    audit = audit_base_items(ctx, [draft("Omen", "Omen", "Omen")], [])
+    assert audit.clean
+
+
+def test_missing_optional_attribute_join_is_allowed_but_held_draft_is_reported():
     weapon = row("Test Bow", "Bow", "Bow")
     ctx = context(
         [weapon],
@@ -178,25 +173,18 @@ def test_missing_attribute_and_held_draft_are_structured_findings():
         [draft("Test Bow", "Bow", "Bow", hold="No explicit charm-slot implicit")],
         [],
     )
-    codes = issue_codes(audit)
-    assert "missing_join" in codes
-    assert "missing_implicit_evidence" in codes
-    detail = next(issue.detail for issue in audit.issues if issue.code == "missing_join")
-    assert detail == "No matching AttributeRequirements.dat64 record"
+    assert issue_codes(audit) == ["missing_implicit_evidence"]
 
 
-def test_blank_name_and_unknown_draft_identity_are_reported():
+def test_blank_name_is_excluded_and_unknown_draft_identity_reported():
     named = row("Named", "Named", "Ring")
     unnamed = row("", "Unnamed", "Ring", rowid=1)
     ctx = context([named, unnamed])
     audit = audit_base_items(
         ctx,
-        [
-            draft("Named", "Named", "Ring"),
-            draft("Other", "Unknown", "Ring"),
-        ],
-        [("items", "Metadata/Items/Test/Unnamed", "The client has no item name")],
+        [draft("Named", "Named", "Ring"), draft("Other", "Unknown", "Ring")],
+        [],
     )
     codes = issue_codes(audit)
-    assert "blank_name" in codes
-    assert "unknown_draft_identity" in codes
+    assert codes == ["unknown_draft_identity"]
+    assert audit.visible_rows == 1 and audit.excluded_rows == 1

@@ -342,7 +342,7 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
     records = source.by_rowid(args)
     assert [p.title for p in records] == names
     assert all(not p.titles for p in records)
-    assert records.skipped[0][0] == "Lost Key" and "QuestItem" in records.skipped[0][1]
+    assert not records.skipped
     assert main_cli(["item", "export", "--all", *options]) == 0
     assert capsys.readouterr().out.count("|name = Two-Stone Ring") == 2
 
@@ -759,29 +759,31 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
 
 
 @pytest.mark.parametrize("explicit", [True, False])
-def test_belt_charm_slots_require_a_link_from_the_base_item(item_context, explicit):
+def test_belt_charm_slots_default_before_the_base_implicit(item_context, explicit):
     belt = item_row("Fixture Belt", "Belt", "Belt")
     belt["Implicit_Mods"] = [{"Id": "LocalBeltImplicitResistance"}]
     if explicit:
         belt["Implicit_Mods"].append({"Id": "BeltImplicitCharmSlots1"})
     context = item_context(belt)
-    context.rr.add("Mods.dat64", {"Id": "BeltImplicitCharmSlots3"})
     [page] = _item_projections(context)
     fields = article_fields(page.text)
-    assert fields["implicit1"] == "LocalBeltImplicitResistance"
+    assert not page.hold
     if explicit:
-        assert not page.hold and fields["implicit2"] == "BeltImplicitCharmSlots1"
+        assert fields["implicit1"] == "LocalBeltImplicitResistance"
+        assert fields["implicit2"] == "BeltImplicitCharmSlots1"
     else:
-        assert "charm-slot" in page.hold and "implicit2" not in fields
+        assert fields["implicit1"] == "BeltImplicitCharmSlots2"
+        assert fields["implicit2"] == "LocalBeltImplicitResistance"
 
 
-def test_manual_level_exception_requires_review(item_context):
+def test_client_drop_level_sets_required_level(item_context):
     item = item_row("Stellar Amulet", "Amulet", "Amulet", drop_level=25)
     item["Id"] = "Metadata/Items/Amulets/FourAmulet8"
     [page] = _item_projections(item_context(item))
-    assert article_fields(page.text)["drop_level"] == "25"
-    assert "required_level" not in article_fields(page.text)
-    assert "manual value 22" in page.hold and "Required level 24" in page.hold
+    fields = article_fields(page.text)
+    assert fields["drop_level"] == "25"
+    assert fields["required_level"] == "25"
+    assert not page.hold
 
 
 @pytest.mark.parametrize("cls", ["AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable"])
@@ -1080,7 +1082,7 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
 
 
 @pytest.mark.parametrize("directions", [True, False])
-def test_ancient_augment_requires_its_own_directions_instead_of_currency(
+def test_ancient_augment_directions_or_inherited_help_without_currency(
     item_context, tmp_path, directions
 ):
     context = _augment(
@@ -1100,11 +1102,12 @@ def test_ancient_augment_requires_its_own_directions_instead_of_currency(
         encoding="utf-16",
     )
     [source] = _item_projections(context)
-    if not directions:
-        assert "CurrencyItems" in source.hold
-        return
     assert not source.hold
     fields = article_fields(source.text)
+    if not directions:
+        assert fields["help_text"] == "Use on a Weapon or Armour."
+        assert "stack_size" not in fields
+        return
     assert fields["help_text"] == "Use on Armour."
     assert "stack_size" not in fields
     assert fields["augment_stat_text"] == "Armour: Resist 15"

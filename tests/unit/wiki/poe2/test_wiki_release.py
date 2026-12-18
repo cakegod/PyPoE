@@ -2534,7 +2534,6 @@ def test_approval_preserves_canonical_json_and_rejects_changed_report_types(wiki
     ("old", "new"),
     [
         ("", ""),
-        ("1.2", "1.5"),
         ("name=Bow", "name=Other"),
         ("Metadata/Bow", "Metadata/Other"),
         ("drop_enabled=false", "drop_enabled=true"),
@@ -2549,7 +2548,7 @@ def test_approval_preserves_canonical_json_and_rejects_changed_report_types(wiki
         ("==Version history==", "<!-- ==Version history=="),
     ],
 )
-def test_retired_base_requires_matching_mechanics_and_dated_removal(wiki, tmp_path, old, new):
+def test_retired_base_rejects_invalid_markers_and_dated_removal(wiki, tmp_path, old, new):
     draft = replace(BOW, text=BOW.text.replace("|class_id", "|name=Bow|class_id"))
     wiki.inventory.pages["items"] = [draft]
     page = (
@@ -2579,3 +2578,20 @@ def test_retired_base_requires_matching_mechanics_and_dated_removal(wiki, tmp_pa
             row["status"] == "review"
             and json.loads(plan.with_name("todos.jsonl").read_text()) == row
         )
+
+
+def test_retired_base_allows_historical_mechanics_drift(wiki, tmp_path):
+    draft = replace(BOW, text=BOW.text.replace("|class_id", "|name=Bow|class_id"))
+    wiki.inventory.pages["items"] = [draft]
+    page = (
+        draft.text[:-2] + "|release_version=0.1.0|removal_version=0.3.0|drop_enabled=false}}\n"
+        "==Version history==\n{{Version history table row|0.3.0|\n* Drop disabled.\n}}"
+    )
+    wiki.pages["Bow"] = Snapshot("Bow", 7, 8, page.replace("1.2", "1.5"), "now")
+    assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
+    [plan] = tmp_path.glob("*/*/plan.jsonl")
+    assert not plan.read_bytes() and not wiki.writes
+    row = json.loads(plan.with_name("coverage.jsonl").read_text())
+    assert row["status"] == "historical" and "attack_speed" in row["checked_fields"]
+    assert "0.3.0" in row["reason"]
+    assert not plan.with_name("todos.jsonl").read_bytes()

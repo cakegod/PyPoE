@@ -138,12 +138,12 @@ def test_stat_requirement(
 def test_stat_requirement_invalid_gtype() -> None:
     invalid_gtype: object = 5
     with pytest.raises(ValueError, match="Invalid gtype"):
-        _ = poe1formula.gem_stat_requirement(1, invalid_gtype, 100)
+        assert poe1formula.gem_stat_requirement(1, invalid_gtype, 100) is not None
 
 
 def test_stat_requirement_invalid_multi() -> None:
     with pytest.raises(ValueError, match="Unsupported multi"):
-        _ = poe1formula.gem_stat_requirement(1, poe1formula.GemTypes.active, -1)
+        assert poe1formula.gem_stat_requirement(1, poe1formula.GemTypes.active, -1) is not None
 
 
 @pytest.mark.parametrize(("level", "expected"), [(2, 0), (3, 9), (8, 18), (18, 35)])

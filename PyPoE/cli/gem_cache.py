@@ -132,14 +132,14 @@ def store(root: Path, version: str | None, entries: dict[str, str]) -> None:
         with closing(sqlite3.connect(root / "gem-exports.sqlite3", timeout=0)) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS exports (query TEXT PRIMARY KEY, version TEXT, text TEXT, digest TEXT)"
-            )
+            ).close()
             db.executemany(
                 "INSERT OR REPLACE INTO exports VALUES (?,?,?,?)",
                 (
                     (query, version, text, hashlib.sha256(text.encode()).hexdigest())
                     for query, text in entries.items()
                 ),
-            )
+            ).close()
     except (sqlite3.Error, OSError):
         pass  # Read-only or busy cache: the client export still succeeds.
 

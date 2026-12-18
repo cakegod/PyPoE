@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from PyPoE.game.source import discovery
+from PyPoE.tui.calls import write_text
 from PyPoE.tui.runner import Result
 from PyPoE.tui.session import Session
 
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from textual.widgets import OptionList
 
     from PyPoE.game.source.builds import PatchVersion
+    from PyPoE.tui.feedback import StatusLine
     from PyPoE.tui.shell import Shell
 
     UI = tuple[Shell, list[tuple[tuple[str, ...], bool]]]
@@ -34,7 +36,7 @@ def session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Session:
     root = tmp_path / ".cache/pypoe2/1.2.3"
     (root / "Data/Balance").mkdir(parents=True)
     profile = tmp_path / "preferences.conf"
-    _ = profile.write_text("[Config]\nlanguage = French\n")
+    write_text(profile, "[Config]\nlanguage = French\n")
     session = Session(profile)
     session.discover()
     return session
@@ -49,9 +51,7 @@ def test_discover_and_persist_without_writing_on_startup(
     assert "Terminal" not in session.path.read_text()
     custom = tmp_path / "custom"
     custom.mkdir()
-    _ = (custom / "manifest.json").write_text(
-        json.dumps({"patch": "1.0.2", "files": {}, "tables": {}})
-    )
+    write_text(custom / "manifest.json", json.dumps({"patch": "1.0.2", "files": {}, "tables": {}}))
     session.select(str(custom))
     session.recent = ["item", "gem"]
     session.persist()
@@ -76,7 +76,7 @@ def test_discover_and_persist_without_writing_on_startup(
     assert restored.source.build is None
     assert "--patch" not in restored.source.find("gem")
     with pytest.raises(ValueError, match="known build"):
-        _ = restored.source.export("gem", "Ice Nova")
+        assert restored.source.export("gem", "Ice Nova")
     restored.select(str(tmp_path), "2.1")
     assert "2.1" in restored.source.export("table", "ItemClasses")
 
@@ -110,7 +110,7 @@ def ui(session: Session) -> UI:
         if argv[:2] == ("build", "download"):
             (Path(argv[-1]) / argv[argv.index("--patch") + 1]).mkdir(parents=True, exist_ok=True)
         if "--output" in argv:
-            _ = Path(argv[argv.index("--output") + 1]).write_text("draft")
+            write_text(Path(argv[argv.index("--output") + 1]), "draft", encoding="utf-8")
             return Result(0, b"", b"")
         return Result(0, b"{{Item\n |name = Ice Nova\n |gem_description = [[Cold]] damage\n}}", b"")
 
@@ -164,9 +164,11 @@ async def test_home_search_inspect_export_and_resume(
         assert "pypoe gem inspect" not in readout.data
         await p.press("escape", "end", "enter")
         readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
         assert readout.data.count("pypoe gem inspect") == 1
         await p.press("escape", "home", "down", "enter")
         readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
         assert "{{Item" in readout.data
         await p.press("escape", "home", "enter")
         dialog = screen_of(app.screen, SaveNew)
@@ -367,7 +369,7 @@ async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
         assert app.search.value == "ice"
         await p.press("escape")
         assert app.home.has_focus
-        assert not app.search.value
+        assert app.search.value == ""
         await p.press(*"nova", "enter")
         await settle(app, p)
         browser = screen_of(app.screen, Browser)
@@ -384,7 +386,6 @@ async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
 async def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui: UI) -> None:
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.chrome import RESOURCE_COLORS
-    from PyPoE.tui.feedback import StatusLine
 
     app, calls = ui
 
@@ -496,7 +497,7 @@ async def test_unavailable_wiki_does_not_replace_local_preview(
     from PyPoE.tui.browser import Browser
 
     async def capture(title: str) -> bytes:
-        _ = title
+        del title
         assert not offline
         raise ValueError("missing card")
 
@@ -546,10 +547,10 @@ async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI
     previews: list[str] = []
 
     async def runner(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        _ = durable
+        del durable
         if argv[1] == "find":
             if argv[0] == "gem":
-                _ = await release.wait()
+                assert await release.wait()
             return Result(0, b"Ice Nova\n", b"")
         previews.append(argv[0])
         return Result(0, b"{{Item\n |name = Ice Nova\n}}", b"")
@@ -578,8 +579,9 @@ async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI
         view.reload()
         await pilot.pause()
         await pilot.press("down")
-        selected = view.current
-        assert selected
+        current = view.current
+        assert current is not None
+        selected = current
         assert selected[0] != "gem"
         release.set()
         await settle(app, pilot)
@@ -708,14 +710,14 @@ async def test_delayed_preview_autoloads_card(
     async def delayed(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         if argv[1] == "export":
             started.set()
-            _ = await release.wait()
+            assert await release.wait()
         return await original(argv, durable=durable)
 
     app.runner = delayed
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"gems", "enter", *"nova", "enter")
-        _ = await asyncio.wait_for(started.wait(), timeout=3)
+        assert await asyncio.wait_for(started.wait(), timeout=3)
         view = screen_of(app.screen, Browser)
         assert view.actions.has_focus
         if leave:
@@ -743,7 +745,7 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
         await pilot.press("down", "enter", "down")
         menu = screen_of(app.screen, WikiUpdates)
         current = menu.actions.highlighted
-        _ = app.post_message(events.Paste("no such topic"))
+        assert app.post_message(events.Paste("no such topic"))
         await pilot.pause()
         assert menu.search.has_focus
         assert menu.search.value == "no such topic"
@@ -756,8 +758,8 @@ async def test_quick_input_and_paste_filter_before_selecting(ui: UI) -> None:
         assert menu.actions.has_focus
         assert menu.actions.highlighted == current
         for char in "draft passive":
-            _ = app.post_message(events.Key("space" if char == " " else char, char))
-        _ = app.post_message(events.Key("enter", "\r"))
+            assert app.post_message(events.Key("space" if char == " " else char, char))
+        assert app.post_message(events.Key("enter", "\r"))
         await pilot.pause()
         form = screen_of(app.screen, WikiTask)
         assert form.topic == "passive"
@@ -837,12 +839,12 @@ async def test_home_shortcuts_share_their_menu_context_and_never_toggle(ui: UI) 
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press("end")
-        _ = app.post_message(events.Paste("draft passive"))
+        assert app.post_message(events.Paste("draft passive"))
         await pilot.pause()
         assert highlighted_id(app.home) == "draft:passive"
         await pilot.press("escape")
         assert highlighted_id(app.home) == "settings"
-        _ = app.post_message(events.Paste("draft passive"))
+        assert app.post_message(events.Paste("draft passive"))
         await pilot.pause()
         await pilot.press("enter")
         form = screen_of(app.screen, WikiTask)
@@ -903,7 +905,7 @@ async def test_pending_preview_tracks_count_without_moving_the_list_or_restartin
 
     async def delayed(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         calls.append((argv, durable))
-        _ = await release.wait()
+        assert await release.wait()
         return Result(0, b"{{Item\n |name = Ice Nova\n}}", b"")
 
     app.runner = delayed
@@ -942,7 +944,7 @@ async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
         view = screen_of(app.screen, Browser)
         assert view.matches.option_count == 3
         for index in range(3):
-            _ = await pilot.click("#matches", offset=(8, index + 1))
+            assert await pilot.click("#matches", offset=(8, index + 1))
             await settle(app, pilot)
             assert view.matches.highlighted == index
             assert view.current == view.filtered[index]
@@ -961,7 +963,7 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
     attempts = 0
 
     async def flaky(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        _ = durable
+        del durable
         nonlocal attempts
         if argv[1] == "find":
             attempts += 1
@@ -1030,7 +1032,7 @@ async def test_save_suggests_unused_file_and_preserves_focus(ui: UI, tmp_path: P
     app, calls = ui
     app.initial = "gem"
     original = tmp_path / "Ice Nova.wiki"
-    _ = original.write_text("manual edits")
+    write_text(original, "manual edits")
 
     async with app.run_test(size=(102, 30)) as pilot:
         await settle(app, pilot)
@@ -1174,9 +1176,7 @@ async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_f
     app, calls = ui
     folder = tmp_path / "another build"
     folder.mkdir()
-    _ = (folder / "manifest.json").write_text(
-        json.dumps({"patch": "1.0.2", "files": {}, "tables": {}})
-    )
+    write_text(folder / "manifest.json", json.dumps({"patch": "1.0.2", "files": {}, "tables": {}}))
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"game data", "enter", "end", "enter")
@@ -1231,7 +1231,7 @@ async def test_home_and_wiki_return_the_same_ranked_tasks_even_when_menu_terms_m
     app, calls = ui
 
     async with app.run_test(size=(102, 30)) as pilot:
-        _ = app.search.focus()
+        app.search = app.search.focus()
         expected: dict[str, list[str]] = {}
         for query in ("draft", "compare", "draft gem", "compare gems", "wiki item", "artwork"):
             app.search.value = query
@@ -1303,13 +1303,13 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
         assert visible().count("Save as…") == visible().count("Ice Nova") == 1
         assert visible().count("Enter") == 1
         await pilot.press("down", "down")
-        _ = app.post_message(events.Paste("not an action"))
+        assert app.post_message(events.Paste("not an action"))
         await pilot.pause()
         assert initial == borders()
         assert "Enter" not in visible()
         await pilot.press("escape")
         assert highlighted_id(view.actions) == "artwork"
-        _ = app.post_message(events.Paste("wiki text"))
+        assert app.post_message(events.Paste("wiki text"))
         await pilot.pause()
         assert visible().count("View wikitext") == 1
         assert initial == borders()
@@ -1363,7 +1363,7 @@ async def test_settings_theme_toggle_refreshes_header_icon(ui: UI) -> None:
         await app.push_screen(menu)
         await pilot.pause()
         before = rendered_color(menu, "Settings", icon_slot("settings"))
-        _ = await pick_setting(app, pilot, "theme", "contrast")
+        await pick_setting(app, pilot, "theme", "contrast")
         after = rendered_color(menu, "Settings", icon_slot("settings"))
         assert after == semantic_color("settings")
         assert after != before

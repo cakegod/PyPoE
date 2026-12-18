@@ -59,14 +59,16 @@ def seed_dump(path: Path, cache: Path) -> int:
     """Keep dump text out of audit and publish reads, even after a preview."""
     cache.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(cache)) as db, db:
-        db.execute(
+        cursor = db.execute(
             "CREATE TABLE IF NOT EXISTS seed (id INTEGER PRIMARY KEY, revision INTEGER, title TEXT, ns INTEGER, data TEXT)"
         )
-        db.execute("DELETE FROM seed")
+        cursor.close()
+        cursor = db.execute("DELETE FROM seed")
+        cursor.close()
         count = 0
         try:
             for page in _pages(path):
-                db.execute(
+                cursor = db.execute(
                     "INSERT OR REPLACE INTO seed VALUES(?,?,?,?,?)",
                     (
                         page.page_id,
@@ -76,6 +78,7 @@ def seed_dump(path: Path, cache: Path) -> int:
                         json.dumps(asdict(page), ensure_ascii=False),
                     ),
                 )
+                cursor.close()
                 count += 1
                 report_progress("Reading wiki dump", count, unit="pages")
         except (ET.ParseError, EOFError, OSError) as exc:

@@ -8,7 +8,7 @@ from collections.abc import Iterator, Mapping
 from PyPoE.export.context import DataContext
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.wiki.images import Artwork, by_id, passive_icon
-from PyPoE.wiki.images import file_name as file_name
+from PyPoE.wiki.images import file_name
 from PyPoE.wiki.poe1.incursion import room_icon
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
@@ -105,7 +105,8 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
                     directory, filename = posixpath.split(path)
                     high = posixpath.join(directory, "4k", filename)
                     try:
-                        _ = index.get_file_record(high)
+                        high_record = index.get_file_record(high)
+                        del high_record
                     except FileNotFoundError:
                         pass
                     else:

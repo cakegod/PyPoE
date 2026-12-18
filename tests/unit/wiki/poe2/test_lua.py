@@ -1,13 +1,16 @@
 from argparse import Namespace
+from collections import UserDict
 from pathlib import Path
 
 import pytest
 
 from PyPoE.wiki.poe2 import lua
 
+from ._checks import expect_result
+
 
 def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Keyword(dict):
+    class Keyword(UserDict):
         rowid = 0
 
     builder = object.__new__(lua.Lua)
@@ -30,22 +33,22 @@ def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     with pytest.raises(ValueError, match=r"duplicate lookup ID.*Armour"):
-        _ = lua._indexed_rows([{"Id": "Armour"}] * 2, ())
+        expect_result(lua._indexed_rows([{"Id": "Armour"}] * 2, ()))
 
-    class Tag(dict):
+    class Tag(UserDict):
         rowid = 0
 
     builder = object.__new__(lua.Lua)
     rows = [Tag(Id="a", Name="[Cold]"), Tag(Id="b", Name="Cold")]
     monkeypatch.setattr(builder, "rr", {"GemTags.dat64": rows}, raising=False)
     with pytest.raises(ValueError, match=r"duplicate gem tag label.*Cold"):
-        _ = builder.gemtags(Namespace())
+        expect_result(builder.gemtags(Namespace()))
 
 
 def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Pack(dict):
+    class Pack(UserDict):
         __hash__ = object.__hash__
 
     wolf = {"Id": "Wolf", "Name": "Hungry Wolf"}
@@ -111,9 +114,11 @@ def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:
     assert tag_rows(patch).keys() == {*existing, "aldurs_legacy_str"}
     assert merge_tags(patch, new) == patch
     with pytest.raises(ValueError, match="manual merge"):
-        _ = merge_tags("local data = {\n\tfoo = custom(),\n}\nreturn data", new)
+        expect_result(merge_tags("local data = {\n\tfoo = custom(),\n}\nreturn data", new))
     with pytest.raises(ValueError, match="duplicate tag"):
-        _ = merge_tags("local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new)
+        expect_result(
+            merge_tags("local data = {\n\tfoo = {},\n\t['foo'] = {},\n}\nreturn data", new)
+        )
 
 
 def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path: Path) -> None:

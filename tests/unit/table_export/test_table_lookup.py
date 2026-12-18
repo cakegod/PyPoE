@@ -19,8 +19,8 @@ def spec() -> Specification:
 @pytest.fixture
 def data_root(tmp_path: Path) -> Path:
     data_dir = tmp_path / "Data"
-    _ = data_dir.mkdir()
-    _ = (data_dir / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
+    data_dir.mkdir()
+    (data_dir / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
     return tmp_path
 
 
@@ -49,7 +49,7 @@ def test_missing_table_raises_with_candidates(data_root: Path, spec: Specificati
         spec, (TableRequest("Missing.dat", "Missing.dat"),), Language("English"), True
     )
     with pytest.raises(DatExportError) as exc:
-        _ = list(iter_dat_files(plan, data_root))
+        list(iter_dat_files(plan, data_root))
 
     message = str(exc.value)
     assert "Data/Missing.datc64" in message
@@ -62,10 +62,8 @@ def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
 ) -> None:
     spec = Specification(2, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
     folder = tmp_path / "Data" / "Balance"
-    _ = folder.mkdir(parents=True)
-    _ = (folder / ("TestSpec" + suffix)).write_bytes(
-        struct.pack("<Ii", 1, 42) + DAT_FILE_MAGIC_NUMBER
-    )
+    folder.mkdir(parents=True)
+    (folder / ("TestSpec" + suffix)).write_bytes(struct.pack("<Ii", 1, 42) + DAT_FILE_MAGIC_NUMBER)
     reader = RelationalReader(
         path_or_file_system=str(tmp_path), specification=spec, language=Language("French")
     )
@@ -77,11 +75,9 @@ def test_corrupt_localized_table_is_not_silently_replaced(
     tmp_path: Path, spec: Specification
 ) -> None:
     localized = tmp_path / "Data" / "French"
-    _ = localized.mkdir(parents=True)
-    _ = (localized / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + b"bad header")
-    _ = (localized.parent / "TestSpec.datc64").write_bytes(
-        struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
-    )
+    localized.mkdir(parents=True)
+    (localized / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + b"bad header")
+    (localized.parent / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
     reader = RelationalReader(
         path_or_file_system=str(tmp_path), specification=spec, language=Language("French")
     )
@@ -100,7 +96,7 @@ def test_preview_only_decodes_the_visible_prefix(
 
     size = 10_000
     raw = struct.pack(f"<{size + 1}I", size, *range(size)) + DAT_FILE_MAGIC_NUMBER
-    _ = (data_root / "Data/TestSpec.datc64").write_bytes(raw)
+    (data_root / "Data/TestSpec.datc64").write_bytes(raw)
     from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
 
@@ -111,11 +107,11 @@ def test_preview_only_decodes_the_visible_prefix(
     original = Table.raw_cell
 
     def read(table: Table, row: int, column: int) -> object:
-        _ = visited.append(row)
+        visited.append(row)
         return original(table, row, column)
 
-    _ = monkeypatch.setattr(Table, "raw_cell", read)
-    _ = monkeypatch.setattr(gem_reader, "LIMIT", 512)
+    monkeypatch.setattr(Table, "raw_cell", read)
+    monkeypatch.setattr(gem_reader, "LIMIT", 512)
     output = gem_reader._table_preview(source, "TestSpec", 1)
     [preview] = json.loads(output)
     assert len(output.encode()) <= 512

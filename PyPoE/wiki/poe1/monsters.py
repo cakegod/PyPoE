@@ -1,5 +1,7 @@
 """Build PoE Wiki monster pages from PoE 1 records."""
 
+from typing import ClassVar
+
 from PyPoE.wiki.columns import Column, ColumnMap, joined_ids
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.monsters import MonsterPages
@@ -13,8 +15,8 @@ def _format_attack_speed(value: object) -> object:
 
 
 class MonsterParser(MonsterPages, parser.BaseParser):
-    omit_converted_zero: bool = True
-    columns: ColumnMap = (
+    omit_converted_zero: ClassVar[bool] = True
+    columns: ClassVar[ColumnMap] = (
         Column("Id", "metadata_id"),
         Column("MonsterTypesKey", "monster_type_id", game_id),
         Column("ModsKeys", "mod_ids", joined_ids),

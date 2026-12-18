@@ -14,6 +14,7 @@ from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.item_fields import gem_effects
+from PyPoE.wiki.parser_base import WikiParser
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.gems.checks import (
     finding_label,
@@ -36,15 +37,14 @@ from PyPoE.wiki.poe2.gems.infobox import (
 from PyPoE.wiki.poe2.gems.source import gem_name_matches, select_gem
 from PyPoE.wiki.poe2.skill_stats import Row
 from PyPoE.wiki.poe2.skills import SectionEvidence
-from PyPoE.wiki.parser_base import WikiParser
 
 
 class _GemSource(Protocol):
     rr: RelationalReader
     data_context: DataContext
 
-    def _index_for(self, table_name: str, column: str) -> IndexMap: ...
-    def _projectile_speed(self, effect: Row) -> str | None: ...
+    def index_for(self, table_name: str, column: str) -> IndexMap: ...
+    def projectile_speed(self, effect: Row) -> str | None: ...
 
 
 def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
@@ -63,17 +63,17 @@ def _require_gem_source(source: WikiParser) -> _GemSource:
 
 
 def _row_text(row: Row, key: str) -> str:
-    value = row.get(key) if isinstance(row, Mapping) else row.get(key)
+    value = row.get(key)
     return value if isinstance(value, str) else ""
 
 
 def _dat_rows(value: object) -> list[Row]:
-    if isinstance(value, DatRecord) or isinstance(value, Mapping):
+    if isinstance(value, (DatRecord, Mapping)):
         return [value]
     if isinstance(value, IndexResult):
         return list(value)
     if _is_sequence(value):
-        return [item for item in value if isinstance(item, DatRecord) or isinstance(item, Mapping)]
+        return [item for item in value if isinstance(item, (DatRecord, Mapping))]
     return []
 
 
@@ -316,9 +316,8 @@ def _finding_text(finding: Mapping[str, object]) -> str:
     )
     if isinstance(owner := finding.get("owner"), str):
         reason += f" ({owner})"
-    if levels := finding.get("levels"):
-        if _is_sequence(levels):
-            reason += ": " + ", ".join(map(str, levels))
+    if (levels := finding.get("levels")) and _is_sequence(levels):
+        reason += ": " + ", ".join(map(str, levels))
     return reason
 
 

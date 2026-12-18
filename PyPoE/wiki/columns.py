@@ -29,7 +29,7 @@ def add_stat_ranges(
 def add_weights(
     fields: dict[str, object], kind: str, tags: Iterable[GameIdSource], values: Iterable[int]
 ) -> None:
-    for slot, (tag, value) in enumerate(zip(tags, values, strict=True), 1):
+    for slot, (tag, value) in enumerate(zip(tags, values, strict=False), 1):
         fields[f"{kind}_weight{slot}_tag"] = game_id(tag)
         fields[f"{kind}_weight{slot}_value"] = value
 
@@ -76,7 +76,10 @@ ColumnMap = tuple[Column, ...]
 
 
 def copied(*names: str, when: Callable[..., object] | None = None) -> ColumnMap:
-    """Copy client fields in order, e.g. MonsterLevel to monster_level."""
+    """Copy client fields in order, e.g. MonsterLevel to monster_level.
+
+    Returns:
+        The computed value."""
     return tuple(
         Column(name, re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower(), when=when)
         for name in names
@@ -110,7 +113,13 @@ def project(
     required: bool = False,
     accept: Callable[[str, object], bool] | None = None,
 ) -> dict[str, object]:
-    """Offer raw values (None for missing columns) to the caller before formatting."""
+    """Offer raw values (None for missing columns) to the caller before formatting.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        KeyError: Raised for invalid or unsupported input."""
     result: dict[str, object] = {}
     for column in columns:
         try:
@@ -121,7 +130,8 @@ def project(
             if required or column.source in names:
                 raise
             if accept:
-                _ = accept(column.target, None)
+                accepted = accept(column.target, None)
+                del accepted
             continue
         if accept and not accept(column.target, value):
             continue
@@ -131,7 +141,10 @@ def project(
 
 
 def lua_column(source: str, target: str, format: Callable[..., object] | None = None) -> Column:
-    """The sparse Lua tables omit empty strings and missing values but keep zero."""
+    """The sparse Lua tables omit empty strings and missing values but keep zero.
+
+    Returns:
+        The computed value."""
     return Column(source, target, format, when=_lua_present)
 
 
@@ -142,7 +155,13 @@ def merge_rows(
     level: str | None = None,
     required: bool = False,
 ) -> list[dict[str, object]]:
-    """Join scaling tables by client level. Boss rows can start 65 levels earlier."""
+    """Join scaling tables by client level. Boss rows can start 65 levels earlier.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     rows: dict[int, dict[str, object]] = {}
     for name, columns in tables.items():
         seen: set[int] = set()

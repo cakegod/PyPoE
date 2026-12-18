@@ -43,15 +43,18 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(
     original = batch.Batch._render_result
 
     def fake_export_main(argv: list[str]) -> int:
-        _ = argv
+        del argv
         handler = object.__new__(batch.Batch)
-        _ = handler._render_result(
-            [Draft("items", "Title", "body")],
-            None,
+        assert (
+            handler._render_result(
+                [Draft("items", "Title", "body")],
+                None,
+            )
+            is not None
         )
         return 0
 
-    _ = monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
+    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     assert page_hash.main(["--patch", "test"]) == 0
     assert page_hash.main(["--patch", "test"]) == 0
@@ -73,14 +76,14 @@ def test_main_skips_the_page_list_on_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     cache = tmp_path / "cache" / "test"
-    _ = cache.mkdir(parents=True)
-    _ = monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
+    cache.mkdir(parents=True)
+    monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
 
     def fail(argv: list[str]) -> int:
-        _ = argv
+        del argv
         return 1
 
-    _ = monkeypatch.setattr(page_hash, "main_cli", fail)
+    monkeypatch.setattr(page_hash, "main_cli", fail)
 
     assert page_hash.main(["--patch", "test"]) == 1
     assert not (cache / "pages.jsonl").exists()
@@ -89,20 +92,23 @@ def test_main_skips_the_page_list_on_failure(
 def test_main_writes_a_sorted_page_list(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _ = (tmp_path / "cache" / "test").mkdir(parents=True)
-    _ = monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
+    (tmp_path / "cache" / "test").mkdir(parents=True)
+    monkeypatch.setattr(page_hash, "CACHE_ROOT", tmp_path / "cache")
 
     def fake_export_main(argv: list[str]) -> int:
-        _ = argv
+        del argv
         handler = object.__new__(batch.Batch)
         for title in ("Zebra", "Alpha"):
-            _ = handler._render_result(
-                [Draft("items", title, "body")],
-                None,
+            assert (
+                handler._render_result(
+                    [Draft("items", title, "body")],
+                    None,
+                )
+                is not None
             )
         return 0
 
-    _ = monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
+    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     assert page_hash.main(["--patch", "test"]) == 0
     lines = (tmp_path / "cache" / "test" / "pages.jsonl").read_text().splitlines()
@@ -114,12 +120,12 @@ def test_main_restores_the_renderer_after_a_failure(monkeypatch: pytest.MonkeyPa
     original = batch.Batch._render_result
 
     def fake_export_main(argv: list[str]) -> int:
-        _ = argv
+        del argv
         raise RuntimeError("stop")
 
-    _ = monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
+    monkeypatch.setattr(page_hash, "main_cli", fake_export_main)
 
     with pytest.raises(RuntimeError, match="stop"):
-        _ = page_hash.main([])
+        pytest.fail(str(page_hash.main([])))
 
     assert batch.Batch._render_result is original

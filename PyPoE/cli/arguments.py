@@ -14,17 +14,24 @@ import codecs
 import re
 import sys
 import textwrap
-from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from difflib import get_close_matches
 from pathlib import Path
-from typing import NoReturn, Protocol, TextIO, TypedDict, Unpack, overload
+from typing import TYPE_CHECKING, NoReturn, Protocol, TextIO, TypedDict, Unpack, overload
 
-from PyPoE.support.atomic import atomic_output
-from PyPoE.support.atomic import new_directory as new_directory
-from PyPoE.support.atomic import require_new as require_new
+from typing_extensions import override
+
+from PyPoE.support.atomic import atomic_output, new_directory, require_new
 from PyPoE.support.diagnostics import console
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
+    from typing import TypeVar
+
+    _N = TypeVar("_N")
+
+__all__ = ["new_directory", "require_new"]
 
 # Argparse parses subcommands in separate namespaces. Track explicit options
 # across those nested parses, never across independent calls or tasks.
@@ -48,6 +55,13 @@ class ArgumentOptions(TypedDict, total=False):
     dest: str
     default: object
     const: object
+
+
+class ArgumentCallOptions(ArgumentOptions, total=False):
+    type: Callable[[str], object] | str
+    help: str | None
+    metavar: str | tuple[str, ...] | None
+    version: str
 
 
 class CommandGroup(Protocol):
@@ -111,6 +125,35 @@ class ParserTarget(Protocol):
     def set_defaults(self, **kwargs: object) -> None: ...
 
 
+class CommandOptions(TypedDict, total=False):
+    usage: str | None
+    description: str | None
+    epilog: str | None
+    help: str | None
+    configure: Callable[[CommandParser], None] | None
+
+
+def register_argument(
+    parser: ParserTarget, *names: str, **options: Unpack[ArgumentCallOptions]
+) -> None:
+    """Add one argument and keep its action valid."""
+    action = parser.add_argument(*names, **options)
+    if not action.dest:
+        action.dest = "value"
+
+
+def register_command(commands: CommandGroup, name: str, **options: Unpack[CommandOptions]) -> None:
+    """Create one subcommand parser and verify it was registered.
+
+    Raises:
+        RuntimeError: The subcommand parser was not registered.
+    """
+    parser = commands.add_parser(name, **options)
+    if commands.choices.get(name) is not parser:
+        msg = f"Subcommand {name!r} was not registered"
+        raise RuntimeError(msg)
+
+
 def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
     """Fail clearly when a different argparse lacks hooks used by this module."""
     missing = [
@@ -157,7 +200,7 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
 
 
 def add_flag(parser: ParserTarget, name: str, help_text: str) -> None:
-    _ = parser.add_argument(name, action="store_true", help=help_text)
+    register_argument(parser, name, action="store_true", help=help_text)
 
 
 def add_text(
@@ -167,7 +210,7 @@ def add_text(
     help_text: str,
     **options: Unpack[ArgumentOptions],
 ) -> None:
-    _ = parser.add_argument(name, metavar=metavar, type=nonblank, help=help_text, **options)
+    register_argument(parser, name, metavar=metavar, type=nonblank, help=help_text, **options)
 
 
 def add_file(
@@ -176,7 +219,7 @@ def add_file(
     help_text: str,
     **options: Unpack[ArgumentOptions],
 ) -> None:
-    _ = parser.add_argument(name, type=nonblank_path, metavar="FILE", help=help_text, **options)
+    register_argument(parser, name, type=nonblank_path, metavar="FILE", help=help_text, **options)
 
 
 def add_output_dir(
@@ -186,13 +229,14 @@ def add_output_dir(
     flag: str = "--output-dir",
     **options: Unpack[ArgumentOptions],
 ) -> None:
-    _ = parser.add_argument(flag, type=output_directory, metavar="DIR", help=help_text, **options)
+    register_argument(parser, flag, type=output_directory, metavar="DIR", help=help_text, **options)
 
 
 def add_destination(parser: argparse.ArgumentParser, *, directory: bool = False) -> None:
     """One document goes to stdout or a file. Multi-file exports require a directory."""
     target = parser.add_mutually_exclusive_group() if directory else parser
-    target.add_argument(
+    register_argument(
+        target,
         "-o",
         "--output",
         type=nonblank_path,
@@ -270,7 +314,9 @@ def page_filename(name: str | None, fallback: str) -> str:
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name or fallback).strip(" .") or fallback
 
 
-def suggested_file(name: str, suffix: str, folder: Path = Path()) -> Path:
+def suggested_file(name: str, suffix: str, folder: Path | None = None) -> Path:
+    if folder is None:
+        folder = Path()
     """Offer the same unused, portable filename in the guide and the browser."""
     stem = page_filename(name, "draft").replace("\u00a0", " ").replace("\u202f", " ")
     # Leave room for a numbered suffix even on filesystems with byte limits.
@@ -288,7 +334,7 @@ def suggested_file(name: str, suffix: str, folder: Path = Path()) -> Path:
 def single_value(value: str) -> str:
     """Accept surrounding shell quotes without interpreting shell syntax."""
     value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
         return value[1:-1]
     return value
 
@@ -316,7 +362,7 @@ def write_output(text: str | Iterable[str], path: Path | None, *, overwrite: boo
     with text_output(path, overwrite=overwrite) as stream:
         for i, page in enumerate(pages):
             if i:
-                stream.write("\n")
+                print(file=stream)
             print(page, file=stream)
     if path is not None:
         console(f"Saved to {path}")
@@ -325,27 +371,37 @@ def write_output(text: str | Iterable[str], path: Path | None, *, overwrite: boo
 class HelpFormatter(argparse.HelpFormatter):
     """Keep usage short, with full flag details in the sections below it."""
 
-    def add_usage(self, usage, actions, groups, prefix=None):
+    @override
+    def add_usage(
+        self,
+        usage: str | None,
+        actions: Iterable[argparse.Action],
+        groups: Iterable[argparse._MutuallyExclusiveGroup],
+        prefix: str | None = None,
+    ) -> None:
+        action_items = tuple(actions)
+        group_items = tuple(groups)
         if usage is None:
             parts = [self._prog]
-            if any(a.option_strings and a.help != argparse.SUPPRESS for a in actions):
+            if any(a.option_strings and a.help != argparse.SUPPRESS for a in action_items):
                 parts.append("[OPTIONS]")
 
-            def label(action):
+            def label(action: argparse.Action) -> str:
                 if not action.option_strings:
-                    return action.metavar or action.dest
+                    metavar = action.metavar
+                    return metavar if isinstance(metavar, str) else action.dest
                 option = action.option_strings[0]
                 if action.nargs != 0:
                     option += " " + self._format_args(action, action.dest)
                 return option
 
-            required = {
+            required: dict[argparse.Action, argparse._MutuallyExclusiveGroup] = {
                 action: group
-                for group in groups
+                for group in group_items
                 if group.required
                 for action in group._group_actions
             }
-            for action in actions:
+            for action in action_items:
                 if group := required.get(action):
                     if action is group._group_actions[0]:
                         parts.append("(" + " | ".join(map(label, group._group_actions)) + ")")
@@ -356,9 +412,11 @@ class HelpFormatter(argparse.HelpFormatter):
                 elif action.required:
                     parts.append(label(action))
             usage = " ".join(parts)
-        super().add_usage(usage, actions, groups, prefix="Usage: ")
+        del prefix
+        super().add_usage(usage, action_items, group_items, prefix="Usage: ")
 
-    def add_argument(self, action):
+    @override
+    def add_argument(self, action: argparse.Action) -> None:
         # Align subcommands like options, without argparse's extra COMMAND row.
         if isinstance(action, argparse._SubParsersAction):
             if groups := getattr(action, "display_groups", None):
@@ -372,7 +430,8 @@ class HelpFormatter(argparse.HelpFormatter):
         else:
             super().add_argument(action)
 
-    def _format_action_invocation(self, action):
+    @override
+    def _format_action_invocation(self, action: argparse.Action) -> str:
         if len(action.option_strings) > 1 and action.nargs != 0:
             return (
                 ", ".join(action.option_strings)
@@ -381,10 +440,12 @@ class HelpFormatter(argparse.HelpFormatter):
             )
         return super()._format_action_invocation(action)
 
-    def _split_lines(self, text, width):
+    @override
+    def _split_lines(self, text: str, width: int) -> list[str]:
         return textwrap.wrap(text, width, break_on_hyphens=False, break_long_words=False)
 
-    def _fill_text(self, text, width, indent):
+    @override
+    def _fill_text(self, text: str, width: int, indent: str) -> str:
         # Preserve copyable examples and wrap prose even in a narrow terminal.
         return "\n".join(
             line
@@ -434,7 +495,8 @@ class CommandParser(argparse.ArgumentParser):
         self._commands: CommandGroup | None = None
         self._positionals.title = "Arguments"
         self._optionals.title = "Options"
-        self.add_argument(
+        register_argument(
+            self,
             "-h",
             "--help",
             action="help",
@@ -453,10 +515,11 @@ class CommandParser(argparse.ArgumentParser):
             (("-q", "--quiet"), "Hide progress messages"),
             (("--offline",), "Reject network operations, including optional downloads"),
         ):
-            self.add_argument(
-                *flags, default=argparse.SUPPRESS, action="store_true", help=general(summary)
+            register_argument(
+                self, *flags, default=argparse.SUPPRESS, action="store_true", help=general(summary)
             )
-        self.add_argument(
+        register_argument(
+            self,
             "--mem",
             default=argparse.SUPPRESS,
             type=int,
@@ -464,6 +527,7 @@ class CommandParser(argparse.ArgumentParser):
             help=general("Limit memory in MiB (Linux only)"),
         )
 
+    @override
     def error(self, message: str) -> NoReturn:
         hint = f"Try: {self.prog} --help"
         if message.startswith(("the following arguments are required: ", "one of the arguments ")):
@@ -530,7 +594,7 @@ class CommandParser(argparse.ArgumentParser):
             self._configure(self)
             self._configure = None
 
-    def _check_flags(self, args: Sequence[str]) -> None:
+    def _check_flags(self, args: Iterable[str]) -> None:
         # Without this check argparse can consume an unknown flag's value as
         # a command or a choice, then print it in an error. Check parent flags
         # up to the command word; only its own parser knows the rest.
@@ -559,9 +623,14 @@ class CommandParser(argparse.ArgumentParser):
             if flag in {"--help", "--version", "--completion"}:
                 break
             if self._commands and not equals and action.nargs is None:
-                next(tokens, None)  # --config FILE or --mem MIB
+                skipped = next(tokens, None)  # --config FILE or --mem MIB
+                if skipped is None:
+                    break
 
-    def _get_values(self, action, arg_strings):
+    @override
+    def _get_values(
+        self, action: argparse.Action, arg_strings: list[str]
+    ) -> str | list[str] | None:
         # Check actual parsed actions, including -ofile and --output=file.
         # A raw token count would mistake literal operands after -- for flags.
         seen = _seen_options.get()
@@ -576,7 +645,25 @@ class CommandParser(argparse.ArgumentParser):
             seen.add(flag)
         return super()._get_values(action, arg_strings)
 
-    def parse_known_args(self, args=None, namespace=None):
+    @overload
+    def parse_known_args(
+        self, args: Iterable[str] | None = None, namespace: None = None
+    ) -> tuple[argparse.Namespace, list[str]]: ...
+
+    @overload
+    def parse_known_args(
+        self, args: Iterable[str] | None, namespace: _N
+    ) -> tuple[_N, list[str]]: ...
+
+    @overload
+    def parse_known_args(self, *, namespace: _N) -> tuple[_N, list[str]]: ...
+
+    @override
+    def parse_known_args(
+        self,
+        args: Iterable[str] | None = None,
+        namespace: _N | None = None,
+    ) -> tuple[_N | argparse.Namespace | None, list[str]]:
         self._load()
         self._check_flags(sys.argv[1:] if args is None else args)
         if _seen_options.get() is not None:
@@ -587,6 +674,7 @@ class CommandParser(argparse.ArgumentParser):
         finally:
             _seen_options.reset(token)
 
+    @override
     def format_help(self) -> str:
         self._load()
         return super().format_help()
@@ -632,7 +720,7 @@ class CommandParser(argparse.ArgumentParser):
         """Walk only registered command names. Never dispatch a task in help mode."""
         task = self
         for word in path:
-            if word in ("-h", "--help"):
+            if word in {"-h", "--help"}:
                 break
             if word.startswith("-"):
                 flag = word.partition("=")[0] if word.startswith("--") else word[:2]
@@ -647,8 +735,19 @@ class CommandParser(argparse.ArgumentParser):
 class Completion(argparse.Action):
     """Generate a static script from the same tree as --help."""
 
-    def __call__(self, parser, namespace, values, option_string=None):
-        del option_string
+    @override
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace | None,
+        values: str | Sequence[object] | None,
+        option_string: str | None = None,
+    ) -> None:
+        del namespace, option_string
+        if not isinstance(parser, CommandParser):
+            parser.error("Completion requires a CommandParser")
+        if not isinstance(values, str):
+            parser.error("Completion requires one shell name")
         import shtab
 
         def prepare(task: CommandParser) -> None:
@@ -659,7 +758,7 @@ class Completion(argparse.Action):
                     action.help = parser._option_string_actions[action.option_strings[0]].help
                 if action.metavar == "DIR":
                     vars(action)["complete"] = shtab.DIRECTORY
-                elif action.type is Path or action.metavar in ("FILE", "PATH", "SOURCE"):
+                elif action.type is Path or action.metavar in {"FILE", "PATH", "SOURCE"}:
                     vars(action)["complete"] = shtab.FILE
 
         prepare(parser)

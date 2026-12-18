@@ -113,10 +113,10 @@ def test_reject_incomparable_captures(example: tuple[_Audit, _Snapshot]) -> None
     ]
     for changed in cases:
         with pytest.raises(ValueError, match="English"):
-            _ = list(compare_captures(audit, changed))
+            pytest.fail(str(list(compare_captures(audit, changed))))
     snapshot["captures"][0]["level"] = 3
     with pytest.raises(ValueError, match="outside visible"):
-        _ = list(compare_captures(audit, snapshot))
-    _ = audit["records"].append(audit["records"][0])
+        pytest.fail(str(list(compare_captures(audit, snapshot))))
+    audit["records"].append(audit["records"][0])
     with pytest.raises(ValueError, match="found 2"):
-        _ = list(compare_captures(audit, snapshot))
+        pytest.fail(str(list(compare_captures(audit, snapshot))))

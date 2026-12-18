@@ -26,9 +26,9 @@ def test_rejects_truncation_or_trailing_bytes() -> None:
     raw = sample()
     for size in range(len(raw)):
         with pytest.raises(ValueError, match="Truncated"):
-            read_mat_table(raw[:size])
+            assert read_mat_table(raw[:size]) is not None
     with pytest.raises(ValueError, match="Trailing"):
-        read_mat_table(raw + b"\x00")
+        assert read_mat_table(raw + b"\x00") is not None
 
 
 @pytest.mark.parametrize(
@@ -46,7 +46,7 @@ def test_rejects_invalid_structure(offset: int, value: int, error: str) -> None:
     raw = bytearray(sample())
     struct.pack_into("<Q" if offset == 58 else "<H", raw, offset, value)
     with pytest.raises(ValueError, match=error):
-        read_mat_table(bytes(raw))
+        assert read_mat_table(bytes(raw)) is not None
 
 
 def test_mixed_spans_match_individually_decoded_words() -> None:

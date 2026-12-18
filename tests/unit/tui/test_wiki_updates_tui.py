@@ -17,8 +17,8 @@ pytest.importorskip("textual")
 from PyPoE.cli import contract
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export import inventory as release_inventory
-from PyPoE.export.context import DataContext
 from PyPoE.game.source import manifest
+from PyPoE.tui.calls import write_text
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.controls import Confirm
 from PyPoE.tui.review import Reports
@@ -38,6 +38,7 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
+    from PyPoE.export.context import DataContext
     from PyPoE.tui.shell import Shell
     from PyPoE.wiki.poe2.gems.comparison import Record
     from PyPoE.wiki.release.review import Decision
@@ -119,8 +120,7 @@ async def open_preview(app: Shell, pilot: Pilot[None]) -> WikiTask:
 
     await app.push_screen(WikiTask(app.session.source, "gem", export=False))
     await pilot.pause()
-    screen = app.screen
-    assert isinstance(screen, WikiTask)
+    screen = screen_of(app.screen, WikiTask)
     return screen
 
 
@@ -148,7 +148,7 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         Snapshot("Current", 11, 22, infobox(1), "now"),
         *(Snapshot(gem(i)["name"], 0, 0, "", "now") for i in range(2, 109)),
     ]
-    _ = pages.write_text("".join(json.dumps(asdict(p)) + "\n" for p in articles), encoding="utf-8")
+    write_text(pages, "".join(json.dumps(asdict(p)) + "\n" for p in articles), encoding="utf-8")
     records = [gem(i) for i in range(110)]
     records[-1].update(
         status="error",
@@ -181,8 +181,7 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         if app.write_task:
             await app.write_task
         await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, ReviewScreen)
+        screen = screen_of(app.screen, ReviewScreen)
         [argv] = calls
         assert "--offline" in argv
         assert "--live" not in argv
@@ -190,7 +189,9 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         assert screen.exit_code == 1
         assert report.completed
         assert report.report["language"] == "English"
-        assert report.report["counts"]["gems"] == {
+        counts = report.report["counts"]
+        assert isinstance(counts, dict)
+        assert counts["gems"] == {
             "current": 1,
             "update": 1,
             "create": 107,
@@ -317,7 +318,7 @@ async def test_topic_actions_keep_the_build_when_switching_format(
         expected = [f"compare:{topic}", f"draft:{topic}"]
         if topic == "item":
             expected.append("draft:unique")
-        if topic in ("item", "mod"):
+        if topic in {"item", "mod"}:
             expected.append("compare:implicit")
         assert [o.id for o in actions.options] == expected
         await pilot.press("enter")
@@ -364,17 +365,15 @@ async def test_topic_actions_keep_the_build_when_switching_format(
 
 
 def test_incomplete_report_keeps_earlier_decisions(tmp_path: Path) -> None:
-    _ = (tmp_path / "todos.jsonl").write_text('{"title":"Test","status":"missing"}\n{"title":')
-    _ = (tmp_path / "plan.jsonl").write_text(
-        '{"title":"A","page_id":1,"before":"old","after":"new"}\n'
-    )
+    write_text(tmp_path / "todos.jsonl", '{"title":"Test","status":"missing"}\n{"title":')
+    write_text(tmp_path / "plan.jsonl", '{"title":"A","page_id":1,"before":"old","after":"new"}\n')
     report = Review.read(tmp_path)
     assert not report.completed
     assert len(report.errors) == 2
     assert report.problems[0].title == "Test"
     assert not report.changes[0].selectable
     with pytest.raises(ValueError, match="completed preview"):
-        _ = report.save_selection(report.changes)
+        assert report.save_selection(report.changes)
     assert report.changes[0].detail().endswith("-old\n+new\n")
 
 
@@ -415,9 +414,10 @@ async def test_review_selection_requires_separate_live_confirmation(
     }
     if not live:
         report["snapshot"] = "pages.jsonl"
-    _ = job.report.write_text(json.dumps(report))
-    _ = (job.directory / "todos.jsonl").write_text("")
-    _ = (job.directory / "plan.jsonl").write_text(
+    write_text(job.report, json.dumps(report))
+    write_text(job.directory / "todos.jsonl", "")
+    write_text(
+        job.directory / "plan.jsonl",
         "".join(
             json.dumps(
                 {
@@ -432,7 +432,7 @@ async def test_review_selection_requires_separate_live_confirmation(
             )
             + "\n"
             for i in (1, 2)
-        )
+        ),
     )
 
     async def simulated(argv: tuple[str, ...], *, durable: bool = False) -> Result:
@@ -444,7 +444,8 @@ async def test_review_selection_requires_separate_live_confirmation(
         reference = read_approval(Path(argv[2]), argv[argv.index("--sha256") + 1]).reference
         if swapped:
             reference["sha256"] = "0" * 64
-        _ = (folder / "report.json").write_text(
+        write_text(
+            folder / "report.json",
             json.dumps(
                 report
                 | {
@@ -453,17 +454,18 @@ async def test_review_selection_requires_separate_live_confirmation(
                     "counts": {"mods": {"saved": 2}},
                     "reviewed": reference,
                 }
-            )
+            ),
         )
-        _ = (folder / "coverage.jsonl").write_text(
+        write_text(
+            folder / "coverage.jsonl",
             "".join(
                 json.dumps({"title": f"Modifier:Test{i}", "topic": "mods", "status": "saved"})
                 + "\n"
                 for i in (1, 2)
-            )
+            ),
         )
         for file in ("todos.jsonl", "plan.jsonl"):
-            _ = (folder / file).write_text("")
+            write_text(folder / file, "")
         return Result(0, b"", b"")
 
     app.runner = simulated
@@ -485,8 +487,7 @@ async def test_review_selection_requires_separate_live_confirmation(
             await app.write_task
         await pilot.pause()
         if not live:
-            dialog = app.screen
-            assert isinstance(dialog, SavedReview)
+            dialog = screen_of(app.screen, SavedReview)
             assert dialog.selection.count == 1
             assert json.loads(dialog.selection.path.read_bytes())["title"] == "Modifier:Test2"
             await pilot.press("f8", "f9")
@@ -523,7 +524,7 @@ async def test_review_selection_requires_separate_live_confirmation(
         assert len(dialog.changes) == 2
         assert "Test@Bot" in str(dialog.status.content)
         await pilot.press("up", "pagedown")
-        assert dialog.actions.highlighted_option.id == "cancel"
+        assert highlighted(dialog.actions).id == "cancel"
         await pilot.press("enter")
         assert not calls
         assert app.screen is screen
@@ -547,12 +548,16 @@ async def test_review_selection_requires_separate_live_confirmation(
             assert [e.status for e in review_screen.entries] == ["Unverified", "Unverified"]
             assert not screen.can_publish
             return
-        assert review_screen.review.report["counts"]["mods"]["saved"] == 2
+        counts = review_screen.review.report["counts"]
+        assert isinstance(counts, dict)
+        mods = counts["mods"]
+        assert isinstance(mods, dict)
+        assert mods["saved"] == 2
         await pilot.press("escape")
         assert app.screen is screen
         assert not screen.chosen
         assert not screen.entries
-        assert screen.batch_actions.highlighted_option.id == "back"
+        assert highlighted(screen.batch_actions).id == "back"
 
 
 @pytest.mark.parametrize(
@@ -585,7 +590,7 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
         calls.append(argv)
         destination = Path(argv[argv.index("--output-dir") + 1])
         destination.mkdir()
-        _ = (destination / "draft.txt").write_text("Saved")
+        write_text(destination / "draft.txt", "Saved")
         return Result(0, b"", b"")
 
     app.runner = export
@@ -651,6 +656,7 @@ async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
                 await pilot.press(*"heist", "enter")
                 assert app.screen is form
             job = form.request()
+            assert isinstance(job, contract.ReleasePreview)
             assert job.game == 1
             assert job.topic == key
             assert job.directory.is_relative_to(POE1.state(app.session.reports))
@@ -783,12 +789,13 @@ async def test_import_poe1_copy_preserves_masteries_and_uses_its_own_folder(
     app.session.source = Source(1, tmp_path, "3.30.0.9.2")
     path = tmp_path / "masteries.jsonl"
     page = Snapshot("Mastery:Focus", 1, 2, "{{Mastery|id=Focus}}", "2025-01-01T10:00:00Z", 10000)
-    _ = path.write_text(json.dumps(asdict(page)) + "\n")
+    write_text(path, json.dumps(asdict(page)) + "\n")
 
     async with app.run_test(size=(102, 30)) as pilot:
         copies = WikiCopies()
         await app.push_screen(copies)
         copies.start(path)
+        assert app.write_task is not None
         await app.write_task
         await pilot.pause()
         [argv] = calls
@@ -811,14 +818,13 @@ async def test_import_copy_and_compare_without_pasting_internal_paths(
 
     app, calls = editor
     pages = tmp_path / "old pages.jsonl"
-    _ = pages.write_text(
-        json.dumps(asdict(Snapshot("Test", 1, 2, "Article", "2025-01-01T10:00:00Z"))) + "\n"
+    write_text(
+        pages, json.dumps(asdict(Snapshot("Test", 1, 2, "Article", "2025-01-01T10:00:00Z"))) + "\n"
     )
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"wiki", "enter", *"copies", "enter")
-        copies = app.screen
-        assert isinstance(copies, WikiCopies)
+        copies = screen_of(app.screen, WikiCopies)
         assert copies.actions.option_count == 1
         await pilot.press("enter")
         app.screen.query_one(Input).value = str(pages)
@@ -830,10 +836,11 @@ async def test_import_copy_and_compare_without_pasting_internal_paths(
         assert "--offline" in argv
         assert "--live" not in argv
         assert copies.actions.option_count == 2, copies.status.content
-        assert "1 page" in str(copies.actions.highlighted_option.prompt)
+        assert "1 page" in str(highlighted(copies.actions).prompt)
         await pilot.press("enter")
         form = await open_preview(app, pilot)
         assert not form.live
+        assert form.snapshot is not None
         assert form.snapshot.is_file()
         assert form.snapshot != pages
         assert str(form.snapshot) in form.request().argv
@@ -855,8 +862,9 @@ async def test_download_requires_explicit_confirmation_without_a_game(
         folder = Path(argv[argv.index("--output-dir") + 1])
         folder.mkdir(parents=True)
         (folder / "pages.jsonl.gz").touch()
-        _ = (folder / "report.json").write_text(
-            json.dumps({"pages": 1234, "source": "live", "last_read": "2025-01-01T12:00:00Z"})
+        write_text(
+            folder / "report.json",
+            json.dumps({"pages": 1234, "source": "live", "last_read": "2025-01-01T12:00:00Z"}),
         )
         return Result(0, b"", b"")
 
@@ -918,7 +926,8 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         "mod", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=app.session.reports, live=True
     )
     job.directory.mkdir(parents=True)
-    _ = job.report.write_text(
+    write_text(
+        job.report,
         json.dumps(
             {
                 "mode": "preview",
@@ -928,7 +937,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
                 "topics": ["mods"],
                 "counts": {"mods": {"update": 1}},
             }
-        )
+        ),
     )
     (job.directory / "todos.jsonl").touch()
     line = (
@@ -944,11 +953,12 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         )
         + "\n"
     )
-    _ = (job.directory / "plan.jsonl").write_text(
-        line + line.replace('"A"', '"B"').replace('"page_id": 1', '"page_id": 2')
+    write_text(
+        job.directory / "plan.jsonl",
+        line + line.replace('"A"', '"B"').replace('"page_id": 1', '"page_id": 2'),
     )
     saved = job.directory / "reviewed.jsonl"
-    _ = saved.write_text(line)
+    write_text(saved, line)
 
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press(*"history", "enter", "down", "enter")
@@ -989,10 +999,11 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
             calls.append(argv)
             folder = job.directory.parent / argv[argv.index("--run-id") + 1]
             folder.mkdir()
-            _ = (folder / "report.json").write_text(
-                json.dumps(json.loads(job.report.read_text()) | {"run_id": folder.name})
+            write_text(
+                folder / "report.json",
+                json.dumps(json.loads(job.report.read_text()) | {"run_id": folder.name}),
             )
-            _ = (folder / "plan.jsonl").write_text(line)
+            write_text(folder / "plan.jsonl", line)
             (folder / "todos.jsonl").touch()
             return Result(0, b"", b"")
 
@@ -1006,9 +1017,11 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         assert rechecked.can_publish
         assert len(rechecked.chosen) == 1
         assert previous == set(job.directory.glob("reviewed*.jsonl"))
-        _ = saved.write_text(line.replace("old", "changed"))
+        write_text(saved, line.replace("old", "changed"))
         with pytest.raises(ValueError, match="does not match"):
-            _ = Review.read(job.directory).restore(saved)
+            restored, digest = Review.read(job.directory).restore(saved)
+            assert restored
+            assert digest
 
 
 async def test_live_discovery_and_reader_settings_do_not_leak_offline(
@@ -1063,11 +1076,11 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
     reports: list[Callable[[Progress], None] | None] = []
 
     async def slow(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        _ = durable
+        del durable
         calls.append(argv)
         reports.append(progress_listener.get())
         try:
-            _ = await asyncio.Event().wait()
+            assert await asyncio.Event().wait()
         finally:
             stopped.append(argv)
         return Result(0, b"", b"")
@@ -1078,7 +1091,7 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
         path = tmp_path / "pages.jsonl"
         path.touch()
         form: WikiTask | WikiCopies
-        if operation in ("download", "import"):
+        if operation in {"download", "import"}:
             await pilot.press(*"copies", "enter")
             copies = screen_of(app.screen, WikiCopies)
             copies.start(path if operation == "import" else None)
@@ -1106,7 +1119,7 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
         visible = "\n".join(line.text for line in lines)
         assert "Esc Stop" in lines[panel.y].text
         assert visible.count("Esc Stop") == 1
-        if operation in ("live", "offline", "draft"):
+        if operation in {"live", "offline", "draft"}:
             assert visible.count("No wiki") == 1
             assert "No wiki" not in str(form.keys.content)
         if operation == "draft":
@@ -1210,10 +1223,14 @@ async def test_failed_reader_session_reports_settings_without_opening_login(edit
     app.session.reader = ReaderLogin("Test@Reader", "invalid-test-value", 500)
 
     async def failed(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        del durable
         calls.append(argv)
-        folder = app.session.reports / app.session.source.build / argv[argv.index("--run-id") + 1]
-        _ = folder.mkdir(parents=True)
-        _ = (folder / "report.json").write_text(
+        build = app.session.source.build
+        assert build is not None
+        folder = app.session.reports / build / argv[argv.index("--run-id") + 1]
+        folder.mkdir(parents=True)
+        write_text(
+            folder / "report.json",
             json.dumps(
                 {
                     "run_id": folder.name,
@@ -1221,7 +1238,7 @@ async def test_failed_reader_session_reports_settings_without_opening_login(edit
                     "counts": {},
                     "reader_login_failed": True,
                 }
-            )
+            ),
         )
         return Result(1, b"", b"Reader login failed")
 
@@ -1248,10 +1265,20 @@ async def test_reader_login_keyring_controls(
 
     app, _ = editor
     app.session.offline = False
-    stored = {}
+    stored: dict[str, tuple[str, str]] = {}
     checks = []
-    monkeypatch.setattr(BotLogin, "save", lambda role, *pair: stored.update({role: pair}))
-    monkeypatch.setattr(BotLogin, "load", lambda role: stored.get(role))
+
+    def current_reader() -> ReaderLogin | None:
+        return app.session.reader
+
+    def save(role: BotLogin, *pair: str) -> None:
+        stored[str(role)] = (pair[0], pair[1])
+
+    def load(role: BotLogin) -> tuple[str, str] | None:
+        return stored.get(str(role))
+
+    monkeypatch.setattr(BotLogin, "save", save)
+    monkeypatch.setattr(BotLogin, "load", load)
 
     def forget(role: str, *, expected: bool) -> bool:
         assert stored[role] == expected
@@ -1273,7 +1300,7 @@ async def test_reader_login_keyring_controls(
         await pilot.press(*"settings", "enter", "down", "down", "down", "down")
         form = app.screen
         await pilot.press("enter")
-        setup = app.screen
+        setup = screen_of(app.screen, ReaderSetup)
         assert "Ctrl+Q Quit" in str(setup.keys.content)
         setup.user.value = "Reader@Preview"
         setup.password.value = "invalid"
@@ -1289,27 +1316,27 @@ async def test_reader_login_keyring_controls(
         await app.workers.wait_for_complete()
         assert stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
         await pilot.press("enter", "down", "down", "enter")
-        assert not app.session.reader
+        assert current_reader() is None
         assert stored
         await pilot.press("enter", "enter", "down", "enter")
         await app.workers.wait_for_complete()
-        assert app.session.reader
+        assert current_reader() is not None
         assert checks == ["Reader@Preview"] * 2
         await pilot.press("enter", "up", "enter")
         assert app.screen is form
         assert stored
-        assert app.session.reader
+        assert current_reader() is not None
         await pilot.press("enter", "end", "enter")
         await app.workers.wait_for_complete()
         await pilot.press("up", "enter")
         assert isinstance(app.screen, ReaderSetup)
         assert stored
-        assert app.session.reader
+        assert current_reader() is not None
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.press("down", "enter")
         await app.workers.wait_for_complete()
-        assert not app.session.reader
+        assert current_reader() is None
         assert not stored
 
 
@@ -1345,8 +1372,10 @@ async def test_two_zones_in_seven_keys_and_partial_success(
     async def simulate(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         assert durable
         calls.append(argv)
-        folder = app.session.reports / app.session.source.build / argv[argv.index("--run-id") + 1]
-        _ = folder.mkdir(parents=True)
+        build = app.session.source.build
+        assert build is not None
+        folder = app.session.reports / build / argv[argv.index("--run-id") + 1]
+        folder.mkdir(parents=True)
         publishing = argv[1] == "publish"
         from . import review_metadata
 
@@ -1365,22 +1394,24 @@ async def test_two_zones_in_seven_keys_and_partial_success(
             report["reviewed"] = read_approval(
                 Path(argv[2]), argv[argv.index("--sha256") + 1]
             ).reference
-        _ = (folder / "report.json").write_text(json.dumps(report))
-        _ = (folder / "plan.jsonl").write_text(plan)
-        _ = (folder / "todos.jsonl").write_text(
+        write_text(folder / "report.json", json.dumps(report))
+        write_text(folder / "plan.jsonl", plan)
+        write_text(
+            folder / "todos.jsonl",
             json.dumps(
                 {
                     "title": titles[1] if publishing else "Unrelated",
                     "topic": "areas",
                     "status": "error" if publishing else "review",
                 }
-            )
+            ),
         )
         if publishing:
-            _ = (folder / "coverage.jsonl").write_text(
+            write_text(
+                folder / "coverage.jsonl",
                 json.dumps({"title": titles[0], "topic": "areas", "status": "saved"})
                 + "\n"
-                + (folder / "todos.jsonl").read_text()
+                + (folder / "todos.jsonl").read_text(),
             )
         return Result(int(publishing), b"", b"")
 
@@ -1388,8 +1419,7 @@ async def test_two_zones_in_seven_keys_and_partial_success(
 
     async with app.run_test(size=size) as pilot:
         await pilot.press(*"wiki", "enter", *"areas", "enter")
-        form = app.screen
-        assert isinstance(form, WikiTask)
+        form = screen_of(app.screen, WikiTask)
         assert not form.direct
         assert not calls
         await pilot.press("up", "enter")
@@ -1398,8 +1428,7 @@ async def test_two_zones_in_seven_keys_and_partial_success(
         if app.write_task:
             await app.write_task
         await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, ReviewScreen)
+        screen = screen_of(app.screen, ReviewScreen)
         assert len(screen.entries) == 2
         await pilot.press("m", "a", "p")
         assert screen.search.has_focus
@@ -1414,8 +1443,9 @@ async def test_two_zones_in_seven_keys_and_partial_success(
             await app.write_task
         await pilot.pause()
         assert len(calls) == 2
-        assert app.screen.publication
-        assert [(d.title, d.status) for d in app.screen.entries] == [
+        review_screen = screen_of(app.screen, ReviewScreen)
+        assert review_screen.publication
+        assert [(d.title, d.status) for d in review_screen.entries] == [
             (titles[1], "Failed"),
             (titles[0], "Published"),
         ]
@@ -1439,12 +1469,13 @@ async def test_two_zones_in_seven_keys_and_partial_success(
             await app.write_task
         await pilot.pause()
         assert len(calls) == 3
-        assert app.screen.publication
-        assert [(d.title, d.status) for d in app.screen.entries] == [(titles[1], "Unverified")]
+        review_screen = screen_of(app.screen, ReviewScreen)
+        assert review_screen.publication
+        assert [(d.title, d.status) for d in review_screen.entries] == [(titles[1], "Unverified")]
         await pilot.press("escape")
         assert app.screen is screen
         assert not screen.can_publish
-        assert screen.batch_actions.highlighted_option.id == "resume"
+        assert highlighted(screen.batch_actions).id == "resume"
 
 
 def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as_success(
@@ -1584,7 +1615,7 @@ async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor:
         assert task.module == "packs"
         await pilot.press("escape", "escape", "escape")
         assert app.screen is topics
-        assert topics.actions.highlighted_option.id == "draft:module"
+        assert highlighted(topics.actions).id == "draft:module"
         await pilot.press("escape", *"export packs", "enter")
         assert screen_of(app.screen, WikiTask).module == "packs"
         assert not calls
@@ -1639,7 +1670,7 @@ async def test_missing_copy_can_be_chosen_without_reentering_the_comparison(
     app, calls = editor
     folder = tmp_path / "wiki-copies" / "saved"
     folder.mkdir(parents=True)
-    _ = (folder / "report.json").write_text('{"pages":1}')
+    write_text(folder / "report.json", '{"pages":1}')
     pages = folder / "pages.jsonl.gz"
     pages.touch()
 
@@ -1694,14 +1725,13 @@ async def test_import_from_source_returns_to_ready_comparison_only(
 
     app, calls = editor
     pages = tmp_path / "my audit.jsonl"
-    _ = pages.write_text(
-        json.dumps(asdict(Snapshot("Test", 1, 2, "Article", "2025-01-01T10:00:00Z"))) + "\n"
+    write_text(
+        pages, json.dumps(asdict(Snapshot("Test", 1, 2, "Article", "2025-01-01T10:00:00Z"))) + "\n"
     )
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"compare areas", "enter")
-        form = app.screen
-        assert isinstance(form, WikiTask)
+        form = screen_of(app.screen, WikiTask)
         assert form.actions.highlighted_option is form.actions.get_option("copies")
         await pilot.press("enter", "enter")
         app.screen.query_one(Input).value = str(pages)
@@ -1720,7 +1750,7 @@ async def test_import_from_source_returns_to_ready_comparison_only(
         assert "--live" not in form.request().argv
 
 
-def test_wiki_help_points_export_to_home(editor: EDITOR) -> None:
+def test_wiki_help_points_export_to_home() -> None:
     from PyPoE.tui.wiki_updates import WikiUpdates
 
     assert "Export saves local drafts" not in WikiUpdates.help_text
@@ -1756,7 +1786,7 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
 
     def series_options(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
         started.set()
-        _ = release.wait(5)
+        assert release.wait(5)
         return [("Test", "Test Series")]
 
     monkeypatch.setattr(
@@ -1801,7 +1831,7 @@ async def test_map_series_lookup_can_be_cancelled(
 
     def series_options(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
         started.set()
-        _ = release.wait(5)
+        assert release.wait(5)
         return [("Test", "Test Series")]
 
     monkeypatch.setattr(

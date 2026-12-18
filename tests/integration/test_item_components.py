@@ -6,6 +6,7 @@ from mwparserfromhell import parse
 from PyPoE.export.context import DataContext
 from PyPoE.export.inventory import build_inventory
 from PyPoE.game.formats.identity import Language
+from tests.conftest import write_text
 
 from ._typing import ExporterCli, PoeTables
 
@@ -26,8 +27,10 @@ def test_export_equipment_components(
         (bow, 0, 2, 3, "Test Bow", "Base", 28, null),
         (shield, 1, 2, 2, "Test Shield", "Base", 8, null),
     )
-    _ = (root / "Base.it").write_text(
-        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n', encoding="utf-16"
+    write_text(
+        root / "Base.it",
+        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n',
+        encoding="utf-16",
     )
     table("ShieldTypes", "Q8xi", (1, 0))
     if game == 1:

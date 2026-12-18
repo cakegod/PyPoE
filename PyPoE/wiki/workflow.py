@@ -16,6 +16,7 @@ from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import Approval, read_approval
+from PyPoE.wiki.release.diagnostics import object_row
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Selection
 from PyPoE.wiki.release.verify import preview_readers
@@ -23,6 +24,16 @@ from PyPoE.wiki.release.writer import ReleaseWriter, recover
 from PyPoE.wiki.sites import SITES, Site
 
 Credentials = Callable[[Site], tuple[str, str]]
+
+
+def _artwork_sources(value: object) -> dict[str, dict[str, object]] | None:
+    if value is None:
+        return None
+    sources = object_row(value)
+    result: dict[str, dict[str, object]] = {}
+    for name, source in sources.items():
+        result[name] = object_row(source)
+    return result
 
 
 def _cached_patch(patch: PatchVersion, game: int = 2) -> Path:
@@ -119,7 +130,8 @@ def _connect(log: ReleaseLog, *, login_reader: bool = False) -> WikiAPI:
         msg = "This session is for a different wiki. Sign in to the selected site."
         raise ValueError(msg)
     if not job and hasattr(api, "session"):
-        log.callback(api.session.close)
+        restore_session = log.callback(api.session.close)
+        del restore_session
     log.metadata["wiki_requests"] = api.request_stats
     if login_reader:
         try:
@@ -271,7 +283,7 @@ def _compare(
             drafts=opts.drafts,
             mappings=opts.mappings,
             check_existing=opts.check_existing,
-            sources=approval.report["artwork_sources"] if approval else None,
+            sources=_artwork_sources(approval.report.get("artwork_sources")) if approval else None,
         )
         _publish(writer, {"artwork": files}, [], artwork)
         return
@@ -438,22 +450,50 @@ def publish(
     if limit is not None and (limit < 1 or (approval.selection.uploads and limit < approval.limit)):
         msg = "Set --limit high enough for all selected article edits and PNG uploads."
         raise ValueError(msg)
+    game = report.get("game")
+    build = report.get("build")
+    data_dir = report.get("data_dir")
+    cache_file = report.get("cache_file")
+    create = report.get("create")
+    allow_download = report.get("allow_download", False)
+    raw_fields = report.get("fields", ())
+    raw_modules = report.get("modules", ())
+    series_id = report.get("series_id")
+    scope_value = report.get("scope")
+    if (
+        type(game) is not int
+        or not isinstance(build, str)
+        or not isinstance(data_dir, str)
+        or not isinstance(cache_file, str)
+        or type(create) is not bool
+        or type(allow_download) is not bool
+        or not isinstance(raw_fields, (list, tuple))
+        or not all(isinstance(item, str) for item in raw_fields)
+        or not isinstance(raw_modules, (list, tuple))
+        or not all(isinstance(item, str) for item in raw_modules)
+        or (series_id is not None and not isinstance(series_id, str))
+        or (scope_value is not None and not isinstance(scope_value, str))
+    ):
+        msg = "Approval report has invalid comparison settings."
+        raise ValueError(msg)
+    fields = tuple(item for item in raw_fields if isinstance(item, str))
+    modules = tuple(item for item in raw_modules if isinstance(item, str))
     opts = Comparison(
-        game=report["game"],
-        patch=PatchVersion(report["build"]),
-        data_dir=report["data_dir"],
+        game=game,
+        patch=PatchVersion(build),
+        data_dir=data_dir,
         output=approval.path.parents[2],
-        cache=Path(report["cache_file"]),
+        cache=Path(cache_file),
         run_id=run_id,
-        create=report["create"],
-        allow_download=report.get("allow_download", False),
-        fields=tuple(report.get("fields", ())),
-        modules=tuple(report.get("modules", ())),
-        series_id=report.get("series_id"),
+        create=create,
+        allow_download=allow_download,
+        fields=fields,
+        modules=modules,
+        series_id=series_id,
         debug=debug,
     )
     topics = {e.topic for e in approval.selection.pending.values()}
-    return _run(opts, topics, report.get("scope"), approval, credentials, limit, batch_size)
+    return _run(opts, topics, scope_value, approval, credentials, limit, batch_size)
 
 
 def _run(
@@ -489,7 +529,13 @@ def _run(
 
 
 def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = None) -> int:
-    """Recheck journaled revisions and files, without an edit token or client install."""
+    """Recheck journaled revisions and files, without an edit token or client install.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     directory = directory.expanduser().resolve()
     report = json.loads((directory / "report.json").read_bytes())
     if (
@@ -527,7 +573,10 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
             if not log.attempts:
                 msg = "No attempted writes for this approval."
                 raise ValueError(msg)
-            recover(_connect(log, login_reader=login_reader), log, approval, retry=False)
+            selection_state = recover(
+                _connect(log, login_reader=login_reader), log, approval, retry=False
+            )
+            del selection_state
             complete = True
         except Exception as exc:
             log.note("run", "error", "Verification interrupted", str(exc))

@@ -5,19 +5,21 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn, TypedDict
 
 import pytest
 
+from PyPoE.tui.calls import write_bytes, write_text
 from PyPoE.wiki.release.review import Decision, PublicationStatus, Review
 from PyPoE.wiki.sites import POE1, POE2
 
-from . import action_label, highlighted, rendered_color, toggle_setting
+from . import action_label, highlighted, rendered_color, screen_of, toggle_setting
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable, Sequence
+
     from textual.pilot import Pilot
 
     from PyPoE.cli.contract import ReleasePreview
@@ -52,8 +54,9 @@ def comparison(
         "counts": {"mods": {"update": count, "review": warnings}},
         **extra,
     }
-    _ = (folder / "report.json").write_text(json.dumps(metadata))
-    _ = (folder / "plan.jsonl").write_text(
+    write_text(folder / "report.json", json.dumps(metadata))
+    write_text(
+        folder / "plan.jsonl",
         "".join(
             json.dumps(
                 {
@@ -68,13 +71,14 @@ def comparison(
             )
             + "\n"
             for i in range(count)
-        )
+        ),
     )
-    _ = (folder / "todos.jsonl").write_text(
+    write_text(
+        folder / "todos.jsonl",
         "".join(
             json.dumps({"title": f"Check {i}", "topic": "mods", "status": "review"}) + "\n"
             for i in range(warnings)
-        )
+        ),
     )
     return folder
 
@@ -86,7 +90,7 @@ def shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ShellT:
     from PyPoE.tui.shell import Shell
 
     async def unexpected(*args: object, **kwargs: object) -> Result:
-        _ = kwargs
+        del kwargs
         pytest.fail(f"Unexpected dispatch: {args}")
 
     monkeypatch.chdir(tmp_path)
@@ -131,8 +135,9 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         artwork={"plan_sha256": digest},
         counts={"items": {"review": 1, "current": 1}, "artwork": {"review": 1}},
     )
-    _ = (folder / "report.json").write_text(json.dumps(report))
-    _ = (folder / "coverage.jsonl").write_text(
+    write_text(folder / "report.json", json.dumps(report))
+    write_text(
+        folder / "coverage.jsonl",
         json.dumps(
             {
                 "title": "Resin",
@@ -140,9 +145,10 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
                 "status": "current",
                 "class_id": "StackableCurrency",
             }
-        )
+        ),
     )
-    _ = (folder / "todos.jsonl").write_text(
+    write_text(
+        folder / "todos.jsonl",
         "\n".join(
             map(
                 json.dumps,
@@ -162,7 +168,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
                     },
                 ],
             )
-        )
+        ),
     )
     review = Review.read(folder)
     assert review.completed
@@ -180,7 +186,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert "Currency" in visible()
         assert "Preview artwork" in visible()
         assert not screen.bulk_rows()
-        _ = screen.results.focus()
+        screen.results = screen.results.focus()
         await pilot.press("enter")
         await shell.workers.wait_for_complete()
         await pilot.pause()
@@ -232,7 +238,7 @@ async def test_conflict_details_share_theme_icons_and_keep_wiki_markup_literal(
         "conflicts": {"implicit1": {"confirmed": "one", "wiki": "[bold]two", "proposed": "three"}},
         "diff": "-old\n+new",
     }
-    _ = (folder / "todos.jsonl").write_text(json.dumps(warning))
+    write_text(folder / "todos.jsonl", json.dumps(warning))
     screen = ReviewScreen(Review.read(folder), 1)
     async with shell.run_test(size=(120, 35)) as pilot:
         await shell.push_screen(screen)
@@ -294,7 +300,7 @@ def test_bad_counts_keep_readable_diffs_but_disable_selection(
     assert "report.json" in review.errors[0]
     assert "+new 1" in review.changes[1].detail()
     with pytest.raises(ValueError, match="completed preview"):
-        _ = review.save_selection(review.changes)
+        assert review.save_selection(review.changes)
 
 
 @pytest.mark.parametrize(
@@ -311,17 +317,18 @@ async def test_damaged_history_is_not_a_clean_comparison(shell: ShellT) -> None:
     from PyPoE.tui.wiki_library import History
 
     root = shell.session.reports
-    _ = comparison(root, "bad", count=0, counts={"mods": {"current": True}})
-    _ = comparison(root, "short", count=0, counts={"mods": {"current": 3, "update": 1}})
+    assert comparison(root, "bad", count=0, counts={"mods": {"current": True}}).is_dir()
+    assert comparison(root, "short", count=0, counts={"mods": {"current": 3, "update": 1}}).is_dir()
     ok = comparison(root, "ok", count=0, counts={"mods": {"current": 3}})
-    _ = (ok / "coverage.jsonl").write_text(
+    write_text(
+        ok / "coverage.jsonl",
         "".join(
             json.dumps({"title": f"Mod {i}", "topic": "mods", "status": "current"}) + "\n"
             for i in range(3)
-        )
+        ),
     )
     unreadable = comparison(root, "broken")
-    _ = (unreadable / "report.json").write_text("[" * 1200 + "]" * 1200)
+    write_text(unreadable / "report.json", "[" * 1200 + "]" * 1200)
 
     async with shell.run_test(size=(102, 30)) as pilot:
         history = History()
@@ -413,8 +420,11 @@ async def test_outcome_row_renders_status_glyph_and_color(
         assert slot in line.text
         for text in (slot, " " + screen.display_status(screen.entries[0])):
             segment = next(segment for segment in line if text in segment.text)
-            assert segment.style.color is not None
-            assert segment.style.color.get_truecolor().hex == semantic_color(glyph)
+            style = segment.style
+            assert style is not None
+            color = style.color
+            assert color is not None
+            assert color.get_truecolor().hex == semantic_color(glyph)
 
     await review_view(shell, tmp_path, check, status=status)
 
@@ -461,22 +471,22 @@ async def test_theme_change_refreshes_outcome_row_and_action_colors(
 
         def colors() -> tuple[dict[str, str], dict[str, str]]:
             line = screen.results.render_line(0)
-            row = {
-                text: next(
-                    s.style.color.get_truecolor().hex
-                    for s in line
-                    if text in s.text and s.style.color is not None
-                )
-                for text in (slot, *labels)
-            }
-            actions = {
-                key: next(
-                    s.style.color.get_truecolor().hex
-                    for s in screen.batch_actions.render_line(i)
-                    if label in s.text and s.style.color is not None
-                )
-                for i, key, label in ((0, "back", "Back to review"), (1, "files", "View reports"))
-            }
+            row: dict[str, str] = {}
+            for text in (slot, *labels):
+                segment = next(s for s in line if text in s.text)
+                style = segment.style
+                assert style is not None
+                color = style.color
+                assert color is not None
+                row[text] = color.get_truecolor().hex
+            actions: dict[str, str] = {}
+            for i, key, label in ((0, "back", "Back to review"), (1, "files", "View reports")):
+                segment = next(s for s in screen.batch_actions.render_line(i) if label in s.text)
+                style = segment.style
+                assert style is not None
+                color = style.color
+                assert color is not None
+                actions[key] = color.get_truecolor().hex
             return row, actions
 
         before, actions_before = colors()
@@ -497,7 +507,7 @@ def test_bad_plan_does_not_hide_earlier_diffs(tmp_path: Path) -> None:
     folder = comparison(tmp_path)
     plan = folder / "plan.jsonl"
     first, second = plan.read_text().splitlines()
-    _ = plan.write_text(first + "\n" + json.dumps(json.loads(second) | {"before": None}))
+    write_text(plan, first + "\n" + json.dumps(json.loads(second) | {"before": None}))
     review = Review.read(folder)
     assert not review.completed
     assert "plan.jsonl" in review.errors[0]
@@ -529,6 +539,7 @@ async def test_history_orders_instants_and_numbers_and_preserves_selection(shell
         assert len({label for _, label, _ in history.rows}) == len(history.rows)
         await pilot.press("down", "down")
         key = highlighted(history.actions).id
+        assert key is not None
         path = history.files[key][1]
         assert path
         assert path.stem == "reviewed-10"
@@ -536,7 +547,9 @@ async def test_history_orders_instants_and_numbers_and_preserves_selection(shell
         (last / "reviewed-12.jsonl").touch()
         history.scan()
         await pilot.pause()
-        assert history.files[highlighted(history.actions).id][1] == path
+        current = highlighted(history.actions).id
+        assert current is not None
+        assert history.files[current][1] == path
 
 
 async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: Path) -> None:
@@ -545,9 +558,9 @@ async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: P
     from PyPoE.tui.wiki_library import History
 
     root = shell.session.reports
-    _ = comparison(root, "original")
+    assert comparison(root, "original").is_dir()
     target = tmp_path / "target reports"
-    _ = comparison(target, "target")
+    assert comparison(target, "target").is_dir()
     link = tmp_path / "linked reports"
     link.symlink_to(target, target_is_directory=True)
     history = History()
@@ -566,7 +579,7 @@ async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: P
         assert "not a link" in str(history.status.content)
         assert [Path(folder).name for folder, _ in history.files.values()] == ["original"]
         moved = tmp_path / "moved reports"
-        _ = root.rename(moved)
+        assert root.rename(moved).exists()
         root.symlink_to(target, target_is_directory=True)
         history.scan()
         await pilot.pause()
@@ -583,9 +596,9 @@ async def test_history_rejects_symlinked_reports_parent(shell: ShellT, tmp_path:
     from PyPoE.tui.wiki_library import History
 
     root = shell.session.reports
-    _ = comparison(root, "original")
+    assert comparison(root, "original").is_dir()
     target = tmp_path / "target" / "reports"
-    _ = comparison(target, "target")
+    assert comparison(target, "target").is_dir()
     linked = tmp_path / "linked parent"
     linked.symlink_to(target.parent, target_is_directory=True)
     history = History()
@@ -603,9 +616,9 @@ async def test_history_rejects_symlinked_reports_parent(shell: ShellT, tmp_path:
 async def test_history_rejects_file_as_reports_root(shell: ShellT, tmp_path: Path) -> None:
     from PyPoE.tui.wiki_library import History
 
-    _ = comparison(shell.session.reports, "original")
+    assert comparison(shell.session.reports, "original").is_dir()
     path = tmp_path / "not a folder"
-    _ = path.write_text("x")
+    write_text(path, "x")
     history = History()
 
     async with shell.run_test(size=(102, 30)) as pilot:
@@ -623,7 +636,7 @@ async def test_theme_change_refreshes_history_cached_labels(shell: ShellT) -> No
     from PyPoE.tui.icons import icon_slot
     from PyPoE.tui.wiki_library import History
 
-    _ = comparison(shell.session.reports, "theme", topics=["custom"])
+    assert comparison(shell.session.reports, "theme", topics=["custom"]).is_dir()
     history = History()
 
     async with shell.run_test(size=(102, 30)) as pilot:
@@ -659,7 +672,7 @@ async def test_theme_change_refreshes_history_cached_labels(shell: ShellT) -> No
 def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path: Path) -> None:
     folder = comparison(tmp_path, game=1, site=POE1.api)
     plan = folder / "plan.jsonl"
-    _ = plan.write_text(plan.read_text().replace(POE1.api, POE2.api))
+    write_text(plan, plan.read_text().replace(POE1.api, POE2.api))
     review = Review.read(folder)
     assert not review.completed
     assert not review.changes
@@ -674,9 +687,9 @@ async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) 
     session.source = replace(session.source, game=1)
     root = POE1.state(session.reports)
     expected = comparison(root, game=1, site=POE1.api)
-    _ = comparison(root, "legacy")
-    _ = comparison(root, "foreign", game=1, site=POE2.api)
-    _ = comparison(session.reports, "other", game=2, site=POE2.api)
+    assert comparison(root, "legacy").is_dir()
+    assert comparison(root, "foreign", game=1, site=POE2.api).is_dir()
+    assert comparison(session.reports, "other", game=2, site=POE2.api).is_dir()
 
     async with shell.run_test(size=(102, 30)) as pilot:
         history = History()
@@ -721,8 +734,7 @@ async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
         await shell.push_screen(screen)
         screen.start_selection(publish=True)
         await pilot.pause()
-        dialog = shell.screen
-        assert isinstance(dialog, PublishBatch)
+        dialog = screen_of(shell.screen, PublishBatch)
         visible = "\n".join(s.text for s in dialog._compositor.render_strips())
         for expected in (f"www.{site.domain}", "Test@Bot", BUILD, "40 articles", "Mod 000"):
             assert expected in visible
@@ -834,7 +846,7 @@ async def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(
         counts={"mods": {"update": 1, "review": 1, "missing": 1}},
     )
     problems = folder / "todos.jsonl"
-    _ = problems.write_text(problems.read_text().replace('"review"', '"missing"', 1))
+    write_text(problems, problems.read_text().replace('"review"', '"missing"', 1))
     screen = ReviewScreen(Review.read(folder), 0, history=True)
 
     def actions() -> list[str | None]:
@@ -892,7 +904,7 @@ async def test_completed_comparison_explains_blocked_fields_without_allowing_mar
         "reason": "Ambiguous wiki identity",
         "candidates": ["One", "Two"],
     }
-    _ = (folder / "todos.jsonl").write_text(json.dumps(check) + "\n" + json.dumps(conflict) + "\n")
+    write_text(folder / "todos.jsonl", json.dumps(check) + "\n" + json.dumps(conflict) + "\n")
     screen = ReviewScreen(Review.read(folder), 1, history=True)
     async with shell.run_test(size=size) as pilot:
         await shell.push_screen(screen)
@@ -907,17 +919,20 @@ async def test_completed_comparison_explains_blocked_fields_without_allowing_mar
         await pilot.press("space", "enter")
         await shell.workers.wait_for_complete()
         await pilot.pause()
-        assert isinstance(shell.screen, Readout)
-        assert shell.screen.diff
-        assert "Wiki       (absent)" in shell.screen.data
-        assert "Missing item modifiers" in shell.screen.data
+        detail = screen_of(shell.screen, Readout)
+        assert detail.diff
+        assert isinstance(detail.data, str)
+        assert "Wiki       (absent)" in detail.data
+        assert "Missing item modifiers" in detail.data
         await pilot.press("escape", *"ambiguous")
         assert [d.title for d in screen.entries] == ["Ring"]
         await pilot.press("enter")
         await shell.workers.wait_for_complete()
         await pilot.pause()
-        assert "Possible articles" in shell.screen.data
-        assert "How to resolve" in shell.screen.data
+        detail = screen_of(shell.screen, Readout)
+        assert isinstance(detail.data, str)
+        assert "Possible articles" in detail.data
+        assert "How to resolve" in detail.data
         assert not screen.chosen
         assert not screen.selectable
 
@@ -970,15 +985,16 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         await pilot.press("enter", "enter")
         await shell.workers.wait_for_complete()
         await pilot.pause()
-        assert isinstance(shell.screen, Readout)
-        assert "+new 1" in shell.screen.data
+        detail = screen_of(shell.screen, Readout)
+        assert isinstance(detail.data, str)
+        assert "+new 1" in detail.data
         await pilot.press("escape", "tab", "enter")
         if shell.write_task:
             await shell.write_task
         await pilot.pause()
         assert isinstance(shell.screen, SavedReview)
         assert list(folder.glob("reviewed*")) == [saved.path]
-        _ = saved.path.write_text((folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
+        write_text(saved.path, (folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
         await pilot.press("down", "enter")
         await shell.workers.wait_for_complete()
         await pilot.pause()
@@ -987,7 +1003,9 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         assert screen.chosen == {review.changes[1]}
         assert screen.saved is None
         with pytest.raises(ValueError, match="changed"):
-            _ = Recheck(review, tuple(screen.chosen), saved).prepare()
+            path, digest = Recheck(review, tuple(screen.chosen), saved).prepare()
+            assert path
+            assert digest
         await pilot.press("escape", "tab", "enter")
         if shell.write_task:
             await shell.write_task
@@ -1010,9 +1028,9 @@ async def test_slow_diff_cannot_open_after_navigation(
     started, release = Event(), Event()
 
     def delayed(*_: object, **kwargs: object) -> NoReturn:
-        _ = kwargs
+        del kwargs
         started.set()
-        _ = release.wait(5)
+        assert release.wait(5)
         raise ValueError("late failure")
 
     monkeypatch.setattr(Decision, "detail", delayed)
@@ -1056,7 +1074,7 @@ def test_wiki_cache_follows_selected_game_and_preserves_explicit_override(
 def wiki_copy(session: Session, name: str = "saved") -> Path:
     folder = session.wiki_cache.parent / name
     folder.mkdir(parents=True, exist_ok=True)
-    _ = (folder / "report.json").write_text('{"pages":1}')
+    write_text(folder / "report.json", '{"pages":1}')
     path = folder / "pages.jsonl.gz"
     path.touch()
     return path
@@ -1086,7 +1104,7 @@ async def test_compare_recovers_from_a_copy_that_changed_after_selection(
                 original.parent if damage == "symlinked-parent" else session.wiki_cache.parent
             )
             moved = directory.with_name("moved")
-            _ = directory.rename(moved)
+            assert directory.rename(moved).exists()
             directory.symlink_to(moved, target_is_directory=True)
         else:
             original.unlink()
@@ -1155,7 +1173,7 @@ async def test_chooser_does_not_select_stale_row(shell: ShellT) -> None:
         assert shell.screen is copies
         assert not copies.files
         assert not shell.session.wiki_copy
-        assert copies.actions.highlighted_option.id == "import"
+        assert highlighted(copies.actions).id == "import"
         assert "Copy unavailable" in str(copies.status.content)
 
 
@@ -1184,7 +1202,7 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
         folder = Path(argv[argv.index("--output-dir") + 1])
         folder.mkdir(parents=True)
         (folder / "pages.jsonl.gz").touch()
-        _ = (folder / "report.json").write_text('{"pages":1}')
+        write_text(folder / "report.json", '{"pages":1}')
         return Result(0, b"", b"")
 
     shell.runner = audit
@@ -1202,8 +1220,9 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
         assert "Import failed" in displayed
         assert "Import a wiki" in displayed
         await pilot.press("f1")
-        assert isinstance(shell.screen, Readout)
-        assert error in shell.screen.data
+        detail = screen_of(shell.screen, Readout)
+        assert isinstance(detail.data, str)
+        assert error in detail.data
         await pilot.press("escape", "enter")
         field = shell.screen.query_one(Input)
         assert field.value == str(path)
@@ -1241,15 +1260,21 @@ async def test_slow_review_read_cannot_open_over_the_next_screen(
 
     def delayed() -> str:
         started.set()
-        _ = release.wait(5)
+        assert release.wait(5)
         if kind == "saved-review":
             return selection.path.read_text()
         raise ValueError("late comparison error")
 
+    def read_file(_self: object) -> str:
+        return delayed()
+
+    def open_review(*_args: object) -> str:
+        return delayed()
+
     if kind == "saved-review":
-        monkeypatch.setattr(SavedReview, "read_file", lambda self: delayed())
+        monkeypatch.setattr(SavedReview, "read_file", read_file)
     else:
-        monkeypatch.setattr(History, "open_review", staticmethod(lambda *_: delayed()))
+        monkeypatch.setattr(History, "open_review", staticmethod(open_review))
 
     async with shell.run_test(size=(102, 30)) as pilot:
         if kind == "saved-review":
@@ -1340,7 +1365,7 @@ async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(she
     folder = comparison(shell.session.reports)
     plan = folder / "plan.jsonl"
     title = "測試" * 40
-    _ = plan.write_text(plan.read_text().replace("Mod 001", title))
+    write_text(plan, plan.read_text().replace("Mod 001", title))
     screen = ReviewScreen(Review.read(folder), 0, history=True)
 
     async with shell.run_test(size=(250, 40)) as pilot:
@@ -1408,14 +1433,15 @@ async def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(
                 for y, row in enumerate(screen._compositor.render_strips())
                 if "Mod 001" in row.text
             )
-            _ = await pilot.click(offset=(line.index(symbol), y))
+            assert await pilot.click(offset=(line.index(symbol), y))
             assert shell.screen is screen
             assert screen.chosen == expected
-        _ = await pilot.click(offset=(line.index("Mod 001"), y))
+        assert await pilot.click(offset=(line.index("Mod 001"), y))
         await shell.workers.wait_for_complete()
         await pilot.pause()
-        assert isinstance(shell.screen, Readout)
-        assert "+new 1" in shell.screen.data
+        detail = screen_of(shell.screen, Readout)
+        assert isinstance(detail.data, str)
+        assert "+new 1" in detail.data
 
 
 async def test_comparison_source_picker_preserves_other_choices_and_session_default(
@@ -1452,7 +1478,8 @@ async def test_comparison_source_picker_preserves_other_choices_and_session_defa
         assert "--offline" in form.request().argv
         assert not {"seed", "discovery"}.intersection(o.id for o in form.actions.options)
         await pilot.press("home", "enter")
-        assert "Current" in str(shell.screen.actions.highlighted_option.prompt)
+        current_form = screen_of(shell.screen, WikiTask)
+        assert "Current" in str(highlighted(current_form.actions).prompt)
         await pilot.press(*"live", "enter")
         assert shell.screen is form
         assert form.live
@@ -1495,7 +1522,7 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
         row["topic"] = "areas"
         row["uploads"] = [{"name": "Town.png", "sha256": "a" * 64, "sha1": "b" * 40}]
     rows[1]["after"] = rows[1]["before"]
-    _ = plan.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    write_text(plan, "".join(json.dumps(row) + "\n" for row in rows))
     screen = ReviewScreen(Review.read(folder), 0, preview=job)
 
     async with shell.run_test(size=(102, 30)) as pilot:
@@ -1504,8 +1531,7 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
         assert "artwork" not in [o.id for o in screen.batch_actions.options]
         assert action_label(screen.batch_actions) == "Publish 1 article and upload 1 PNG…"
         await pilot.press("enter")
-        dialog = shell.screen
-        assert isinstance(dialog, PublishBatch)
+        dialog = screen_of(shell.screen, PublishBatch)
         assert dialog.actions.highlighted == 0
         visible = "\n".join(line.text for line in dialog._compositor.render_strips())
         assert visible.count("Town.png") == 1
@@ -1519,11 +1545,11 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
 
 def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path: Path) -> None:
     from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.selection import Upload
+    from PyPoE.wiki.release.shared_icons import Upload
 
     digest = "a" * 64
 
-    def row(title: str, topic: str, status: PublicationStatus, name: str) -> Decision:
+    def row(title: str, topic: str, status: str, name: str) -> Decision:
         return Decision(
             title,
             status,
@@ -1556,7 +1582,7 @@ async def test_partial_publication_refreshes_shared_icon_group(
     shell: ShellT, tmp_path: Path
 ) -> None:
     from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.selection import Upload
+    from PyPoE.wiki.release.shared_icons import Upload
 
     digest = "a" * 64
 
@@ -1598,7 +1624,7 @@ async def review_view(
     status: str | None,
     outcome: str = "Saved revision 102.",
     exit_code: int = 0,
-    error: str = "",
+    error: str | None = None,
     errors: Sequence[str] = (),
     with_problems: bool = False,
 ) -> None:
@@ -1613,7 +1639,7 @@ async def review_view(
     screen = ReviewScreen(
         Review(tmp_path, problems=problems if with_problems else [], errors=list(errors)),
         exit_code,
-        error,
+        error or "",
         outcomes=rows,
     )
 
@@ -1633,6 +1659,7 @@ async def test_outcome_detail_keeps_error_glyph_and_color(
     from PyPoE.tui.readout import Readout
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
+        del screen
         await pilot.press("enter")
         await shell.workers.wait_for_complete()
         await pilot.pause()
@@ -1653,6 +1680,7 @@ async def test_outcome_detail_shows_when_stderr_is_empty(
     from textual.widgets import Static
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
+        del pilot
         assert screen.query_one("#warning", Static).content == "Saved revision 102."
 
     await review_view(
@@ -1669,6 +1697,7 @@ async def test_empty_stderr_without_outcome_issue_has_no_warning(
     shell: ShellT, tmp_path: Path
 ) -> None:
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
+        del pilot
         assert not list(screen.query("#warning"))
 
     await review_view(shell, tmp_path, check, status="Published", outcome="Saved.", exit_code=1)
@@ -1693,14 +1722,15 @@ async def test_warning_priority(
     tmp_path: Path,
     status: str | None,
     exit_code: int,
-    error,
+    error: str | None,
     errors: list[str],
     with_problems: bool,
-    expected: str,
+    expected: str | None,
 ) -> None:
     from textual.widgets import Static
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
+        del pilot
         if expected is None:
             assert not list(screen.query("#warning"))
         else:
@@ -1761,17 +1791,17 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
                 ],
             }
         )
-    _ = (folder / "plan.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    write_text(folder / "plan.jsonl", "".join(json.dumps(row) + "\n" for row in rows))
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, preview=job)
 
     async with shell.run_test(size=(102, 30)) as pilot:
         await shell.push_screen(screen)
         await pilot.press("space", "tab", "enter")
-        assert isinstance(shell.screen, PublishBatch)
-        assert [d.title for d in shell.screen.changes] == ["Strawberry"]
+        dialog = screen_of(shell.screen, PublishBatch)
+        assert [d.title for d in dialog.changes] == ["Strawberry"]
         await pilot.press("escape")
-        _ = screen.results.focus()
+        screen.results = screen.results.focus()
         await pilot.press("down", "space", "tab", "enter")
         picker = shell.screen
         assert isinstance(picker, SharedIconPicker)
@@ -1786,8 +1816,7 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         await pilot.pause()
         assert shell.screen is picker
         await pilot.press("down", "enter")
-        dialog = shell.screen
-        assert isinstance(dialog, PublishBatch)
+        dialog = screen_of(shell.screen, PublishBatch)
         assert dialog.files == ["Strawberry inventory icon.png"]
         assert dialog.actions.highlighted == 0
         assert not dialog.artwork_only
@@ -1830,12 +1859,12 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
     path = tmp_path / "images" / name
     path.parent.mkdir()
     Image.new("RGBA", (108, 108), "red").save(path)
-    row = {
+    row: dict[str, object] = {
         "name": name,
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "sha1": hashlib.sha1(path.read_bytes(), usedforsecurity=False).hexdigest(),
     }
-    pictures = [(tmp_path, row)]
+    pictures: list[tuple[Path, dict[str, object]]] = [(tmp_path, row)]
     if pair:
         pictures.append((tmp_path, dict(row, original=True)))
     note = "The wiki and client files have different hashes."
@@ -1865,7 +1894,7 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
 
     shell.session.offline = not live
     copy = tmp_path / "pages.jsonl"
-    _ = copy.write_text("first")
+    write_text(copy, "first")
     root = tmp_path / "work"
     data = tmp_path / "game"
     data.mkdir()
@@ -1883,15 +1912,13 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
     sent = []
 
     async def compare(argv: tuple[str, ...], **kwargs: object) -> Result:
-        _ = kwargs
+        del kwargs
         sent.append(argv)
-        _ = comparison(
-            root,
-            argv[argv.index("--run-id") + 1],
-            site=POE2.api,
-            game=2,
-            **({} if live else {"snapshot": str(copy)}),
-        )
+        run_id = argv[argv.index("--run-id") + 1]
+        if live:
+            assert comparison(root, run_id, site=POE2.api, game=2).is_dir()
+        else:
+            assert comparison(root, run_id, site=POE2.api, game=2, snapshot=str(copy)).is_dir()
         return Result(0, b"", b"")
 
     shell.runner = compare
@@ -1914,32 +1941,31 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
         assert shell.screen.review.directory != first.review.directory
         assert shell.screen.search.value == "001"
         if live:
-            _ = (data / "manifest.json").write_text("new data")
+            write_text(data / "manifest.json", "new data")
         else:
-            _ = copy.write_text("new snapshot")
+            write_text(copy, "new snapshot")
         changed = await ReviewScreen.compare(shell, task())
         assert len(sent) == 3
-        _ = (changed.review.directory / "plan.jsonl").write_text("tampered")
-        _ = await ReviewScreen.compare(shell, task())
+        write_text(changed.review.directory / "plan.jsonl", "tampered")
+        assert await ReviewScreen.compare(shell, task())
         assert len(sent) == 4
 
 
 def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechecks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from types import SimpleNamespace
-
     from PyPoE.cli.contract import release_preview
     from PyPoE.tui.comparison_cache import ComparisonCache
+    from PyPoE.tui.session import ReaderLogin
 
     cache = ComparisonCache()
     request = release_preview(
         "mod", patch=BUILD, data_dir=tmp_path, state_dir=tmp_path, live=True, login_reader=True
     )
-    reader = SimpleNamespace(user="Me")
+    reader = ReaderLogin("Me", "", 500)
     key = cache.key(request, reader)
     assert key
-    assert key != cache.key(request, SimpleNamespace(user="Other"))
+    assert key != cache.key(request, ReaderLogin("Other", "", 500))
     assert (
         cache.key(replace(request, argv=(*request.argv, "--marks", "marks.json")), reader) is None
     )
@@ -1981,7 +2007,8 @@ async def test_review_search_matches_field_differences(shell: ShellT, tmp_path: 
     from PyPoE.tui.review import ReviewScreen
 
     folder = comparison(tmp_path, warnings=1)
-    _ = (folder / "todos.jsonl").write_text(
+    write_text(
+        folder / "todos.jsonl",
         json.dumps(
             {
                 "title": "Check 0",
@@ -1991,7 +2018,7 @@ async def test_review_search_matches_field_differences(shell: ShellT, tmp_path: 
                 "differences": {"damage_min": {"wiki": "10", "client": "12"}},
             }
         )
-        + "\n"
+        + "\n",
     )
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, history=True)
@@ -2025,7 +2052,8 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
             "revisions": {},
         },
     )
-    _ = (folder / "report.json").write_text(
+    write_text(
+        folder / "report.json",
         json.dumps(
             {
                 "mode": "preview",
@@ -2036,11 +2064,12 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
                 "counts": {"artwork": {"review": 1}},
                 "artwork": {"plan_sha256": digest, "files": 0},
             }
-        )
+        ),
     )
-    _ = (folder / "plan.jsonl").write_text("")
-    _ = (folder / "coverage.jsonl").write_text("")
-    _ = (folder / "todos.jsonl").write_text(
+    write_text(folder / "plan.jsonl", "")
+    write_text(folder / "coverage.jsonl", "")
+    write_text(
+        folder / "todos.jsonl",
         json.dumps(
             {
                 "title": "File:Key.png",
@@ -2050,7 +2079,7 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
                 "reason": "Pixels differ",
             }
         )
-        + "\n"
+        + "\n",
     )
     review = Review.read(folder)
     assert review.completed
@@ -2071,12 +2100,10 @@ def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> No
     folder = tmp_path / BUILD / "run1"
     art = folder / "artwork"
     art.mkdir(parents=True)
-    _ = (art / "plan.json").write_text(
-        json.dumps({"files": [{"name": "Key.png", "saved_run": "run0"}]})
-    )
+    write_text(art / "plan.json", json.dumps({"files": [{"name": "Key.png", "saved_run": "run0"}]}))
     saved = tmp_path / BUILD / "run0" / "artwork" / "images" / "Key.png"
     saved.parent.mkdir(parents=True)
-    _ = saved.write_bytes(b"one")
+    write_bytes(saved, b"one")
     request = ReleasePreview(
         argv=(),
         directory=folder,
@@ -2088,7 +2115,7 @@ def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> No
         game=2,
     )
     before = _inputs(request)
-    _ = saved.write_bytes(b"two")
+    write_bytes(saved, b"two")
     assert _inputs(request) != before
 
 
@@ -2098,7 +2125,8 @@ def test_preview_rejects_missing_or_extra_current_coverage(tmp_path: Path) -> No
     ) -> Review:
         folder = tmp_path / BUILD / name
         folder.mkdir(parents=True)
-        _ = (folder / "report.json").write_text(
+        write_text(
+            folder / "report.json",
             json.dumps(
                 {
                     "mode": "preview",
@@ -2108,13 +2136,13 @@ def test_preview_rejects_missing_or_extra_current_coverage(tmp_path: Path) -> No
                     "completed": True,
                     "counts": counts,
                 }
-            )
+            ),
         )
-        _ = (folder / "plan.jsonl").write_text("")
-        _ = (folder / "todos.jsonl").write_text("")
+        write_text(folder / "plan.jsonl", "")
+        write_text(folder / "todos.jsonl", "")
         if coverage is not None:
-            _ = (folder / "coverage.jsonl").write_text(
-                "".join(json.dumps(row) + "\n" for row in coverage)
+            write_text(
+                folder / "coverage.jsonl", "".join(json.dumps(row) + "\n" for row in coverage)
             )
         return Review.read(folder)
 

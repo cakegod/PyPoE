@@ -12,6 +12,7 @@ from PyPoE.cli.arguments import (
     add_file,
     file_or_stdout,
     json_needs_ascii,
+    register_argument,
     write_output,
 )
 from PyPoE.cli.data_paths import (
@@ -39,8 +40,12 @@ def add_arguments(command: argparse.ArgumentParser) -> None:
     add_destination(command)
     add_read_language(command)
     add_file(command, "--article", "Unmodified UTF-8 article wikitext")
-    command.add_argument(
-        "--base-revision", type=int, metavar="ID", help="Wiki revision of the article snapshot"
+    register_argument(
+        command,
+        "--base-revision",
+        type=int,
+        metavar="ID",
+        help="Wiki revision of the article snapshot",
     )
     command.set_defaults(
         func=review,

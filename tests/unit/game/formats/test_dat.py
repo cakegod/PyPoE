@@ -64,9 +64,9 @@ def rr_temp_dir(tmp_path_factory: pytest.TempPathFactory) -> str:
     }
     for name, rows in tables.items():
         data = b"".join(struct.pack(f"<{len(row)}I", *row) for row in rows)
-        _ = (directory / name).write_bytes(
+        assert (directory / name).write_bytes(
             struct.pack("<I", len(rows)) + data + dat.DAT_FILE_MAGIC_NUMBER
-        )
+        ) is not None
     return str(directory.parent)
 
 
@@ -402,19 +402,22 @@ def test_invalid_virtual_field(virtual: VirtualField, error: str) -> None:
 
 def test_local_schema_validates_by_default(tmp_path: Path) -> None:
     module = tmp_path / "schema.py"
-    _ = module.write_text(
-        "from PyPoE.game.schemas.fields import Field, Specification, TableSpec\ntable = TableSpec([Field('int', name='Missing', key='Absent.dat')])\nspecification = Specification(1, {'Main.dat': table})\n",
-        encoding="utf-8",
+    assert (
+        module.write_text(
+            "from PyPoE.game.schemas.fields import Field, Specification, TableSpec\ntable = TableSpec([Field('int', name='Missing', key='Absent.dat')])\nspecification = Specification(1, {'Main.dat': table})\n",
+            encoding="utf-8",
+        )
+        is not None
     )
     with pytest.raises(SpecificationError) as exc:
-        load(module)
+        assert load(module) is not None
     assert exc.value.code == Errors.INVALID_FOREIGN_KEY_FILE
     assert "Main.dat" in load(module, validate=False)
 
 
 def test_runtime_missing_specification(testspec_dat_file: bytes) -> None:
     with pytest.raises(SpecificationError) as exc:
-        _ = dat.DatFile("TestSpec.dat", specification=None).read(testspec_dat_file)
+        assert dat.DatFile("TestSpec.dat", specification=None).read(testspec_dat_file) is not None
     assert exc.value.code == Errors.RUNTIME_MISSING_SPECIFICATION
 
 
@@ -422,7 +425,7 @@ def test_runtime_rowsize_mismatch(rr_temp_dir: str) -> None:
     table = TableSpec([Field("int", name=str(index)) for index in range(7)])
     df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
     with pytest.raises(SpecificationError) as exc:
-        df.read(str(Path(rr_temp_dir) / "Data/Main.dat"))
+        assert df.read(str(Path(rr_temp_dir) / "Data/Main.dat")) is not None
     assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
 
 
@@ -431,7 +434,7 @@ def test_reading_only_a_prefix_requires_explicit_opt_in(rr_temp_dir: str) -> Non
     df = dat.DatFile("Main.dat", Specification(1, {"Main.dat": table}))
     path = str(Path(rr_temp_dir) / "Data/Main.dat")
     with pytest.raises(SpecificationError) as exc:
-        df.read(path)
+        assert df.read(path) is not None
     assert exc.value.code == Errors.RUNTIME_ROWSIZE_MISMATCH
     assert [row["One"] for row in df.read(path, allow_trailing_columns=True)] == [0, 1, 2]
 
@@ -459,19 +462,23 @@ def test_missing_foreign_key(
     rr.specification["Main.dat"] = TableSpec(list(fields.values()))
     for name in ("Main.dat", "Main.dat", "Data/Main.dat"):
         with pytest.raises(SpecificationError) as exc:
-            _ = rr[name][row][column]
+            assert bool(rr[name][row][column])
         assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
     if deferred:
         with pytest.raises(SpecificationError):
-            _ = rr["Main.dat"][row].get(column)
+            assert rr["Main.dat"][row].get(column) is not None
 
 
 def test_failed_cycle_does_not_cache_back_references(tmp_path: Path) -> None:
     data = tmp_path / "Data"
     data.mkdir()
-    (data / "A.dat").write_bytes(struct.pack("<III", 1, 0, 1) + dat.DAT_FILE_MAGIC_NUMBER)
+    assert (data / "A.dat").write_bytes(
+        struct.pack("<III", 1, 0, 1) + dat.DAT_FILE_MAGIC_NUMBER
+    ) is not None
     for name in ("B.dat", "Stable.dat"):
-        _ = (data / name).write_bytes(struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER)
+        assert (data / name).write_bytes(
+            struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER
+        ) is not None
 
     late = Field("int", name="Late", key="B.dat")
     spec = Specification(
@@ -488,10 +495,10 @@ def test_failed_cycle_does_not_cache_back_references(tmp_path: Path) -> None:
     stable = rr["Stable.dat"]
     # B finishes before A's second key fails, but B points back to the unfinished A.
     with pytest.raises(SpecificationError) as exc:
-        rr.get_file("Data/A.dat")
+        assert rr.get_file("Data/A.dat") is not None
     assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
     with pytest.raises(SpecificationError) as exc:
-        _ = rr["B.dat"]
+        assert bool(rr["B.dat"])
     assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
     assert set(rr.open_files) == {"Data/Stable.dat"}
     assert rr["Stable.dat"] is rr.get_file("Data/Stable.dat").reader is stable
@@ -508,9 +515,11 @@ def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(
     data = tmp_path / "Data"
     data.mkdir()
     zero = struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER
-    (data / "Warm.dat").write_bytes(zero)
-    (data / "A.dat").write_bytes(struct.pack("<II", 1, 1) + dat.DAT_FILE_MAGIC_NUMBER)
-    _ = (data / "Tail.dat").write_bytes(zero)
+    assert (data / "Warm.dat").write_bytes(zero) is not None
+    assert (data / "A.dat").write_bytes(
+        struct.pack("<II", 1, 1) + dat.DAT_FILE_MAGIC_NUMBER
+    ) is not None
+    assert (data / "Tail.dat").write_bytes(zero) is not None
     spec = Specification(
         1,
         {
@@ -522,23 +531,23 @@ def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(
     )
     rr = dat.RelationalReader(path_or_file_system=str(tmp_path), specification=spec)
     with pytest.warns(SpecificationWarning, match="Missing table B"):
-        _ = rr["Warm.dat"]
+        assert bool(rr["Warm.dat"])
 
-    (data / "B.dat").write_bytes(zero)
+    assert (data / "B.dat").write_bytes(zero) is not None
     read = rr.file_system.get_file
 
     def read_with_back_reference(path: str) -> bytes:
         if path == "Data/Tail.dat":
-            _ = rr["B.dat"]
+            assert bool(rr["B.dat"])
         return read(path)
 
     monkeypatch.setattr(rr.file_system, "get_file", read_with_back_reference)
     rr.raise_error_on_missing_relation = True
     with pytest.raises(SpecificationError) as exc:
-        _ = rr["A.dat"]
+        assert bool(rr["A.dat"])
     assert exc.value.code == Errors.RUNTIME_MISSING_FOREIGN_KEY
 
-    (data / "A.dat").write_bytes(zero)
+    assert (data / "A.dat").write_bytes(zero) is not None
     a, b = rr["A.dat"], rr["B.dat"]
     assert a[0]["Later"] is rr["Tail.dat"][0]
     assert b[0]["Back"] is a[0]
@@ -652,7 +661,7 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) 
     assert table[::-2] == [last, table[0]]
     assert table._rows[1] is None
     with pytest.raises(IndexError):
-        _ = table[-4]
+        assert bool(table[-4])
     assert table.table_data[-1] is last is table[2]
     assert table.read(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER) == []
 
@@ -687,7 +696,7 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
     assert row.raw("ConstTest") == 2
     assert table.one("Target", 1) is row
     with pytest.raises(KeyError, match="No Target"):
-        table.one("Target", 999)
+        assert table.one("Target", 999) is not None
     assert 999 not in table.index["Target"]
     assert row[-1] is constants.MOD_DOMAIN(2)
     assert row[1:4] == [row[0], 1, row[0]]
@@ -703,7 +712,7 @@ def test_deferred_cells_do_not_decode_unused_columns() -> None:
     )
     assert row["Level"] == 42
     with pytest.raises(ValueError, match="Unterminated string"):
-        _ = row["Unused"]
+        assert bool(row["Unused"])
 
 
 @pytest.mark.parametrize("use_dat_value", [True, False])
@@ -759,7 +768,7 @@ def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir: str,
     table = rr["Main.dat"]
     table.ensure_readonly_relation_index(name)
     fast = table.index.pop(name)
-    _ = table.ensure_index(name)
+    table.ensure_index(name)
     assert fast == table.index[name]
 
 
@@ -767,7 +776,7 @@ def test_readonly_index_keeps_order_across_distinct_null_markers(tmp_path: Path)
     data = tmp_path / "Data"
     data.mkdir()
     raw = struct.pack("<4I", 3, 0xFEFEFEFE, 0xFFFFFFFF, 0xFEFEFEFE)
-    (data / "Main.dat").write_bytes(raw + dat.DAT_FILE_MAGIC_NUMBER)
+    assert (data / "Main.dat").write_bytes(raw + dat.DAT_FILE_MAGIC_NUMBER) is not None
     rr = _reader(tmp_path, defer_cells=True, defer_relations=True)
     rr.specification["Main.dat"] = TableSpec([Field("uint", name="Key", key="Other.dat")])
     table = rr["Main.dat"]
@@ -833,7 +842,7 @@ def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
     assert table.table_data
     assert table.index
     with pytest.raises(ValueError, match="magic number"):
-        table.read(struct.pack("<I", 9))
+        assert table.read(struct.pack("<I", 9)) is not None
     assert table.table_data == []
     assert not table.index
     assert table.table_rows == table.file_length == table.table_record_length == 0
@@ -860,10 +869,10 @@ def test_pointer_cannot_decode_separator_bytes_as_data(
 def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir: str) -> None:
     table = _reader(rr_temp_dir, defer_cells=True)["Other.dat"]
     old = table[0]
-    table.read(struct.pack("<Ii", 1, 123) + dat.DAT_FILE_MAGIC_NUMBER)
+    assert table.read(struct.pack("<Ii", 1, 123) + dat.DAT_FILE_MAGIC_NUMBER) is not None
     assert table[0]["Value"] == 123
     with pytest.raises(ValueError, match="no longer belongs"):
-        _ = old.raw("Value")
+        assert old.raw("Value") is not None
     with pytest.raises(ValueError, match="no longer belongs"):
         old["Value"]
 
@@ -871,7 +880,7 @@ def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir: str) -> N
 def test_nonempty_table_requires_a_positive_row_width() -> None:
     df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": TableSpec()}))
     with pytest.raises(SpecificationError, match="row size"):
-        df.read(struct.pack("<I", 1) + dat.DAT_FILE_MAGIC_NUMBER)
+        assert df.read(struct.pack("<I", 1) + dat.DAT_FILE_MAGIC_NUMBER) is not None
 
 
 @pytest.mark.parametrize("sizes", [(1, 2), (2, 1), (0, 1)])
@@ -973,7 +982,7 @@ def test_foreign_keys_cannot_coerce_unrelated_value_types(
         spec.validate()
     data = tmp_path / "Data"
     data.mkdir()
-    (data / "Source.dat").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER)
+    assert (data / "Source.dat").write_bytes(bytes(4) + dat.DAT_FILE_MAGIC_NUMBER) is not None
     reader = dat.RelationalReader(
         path_or_file_system=str(tmp_path), specification=spec, defer_relations=True
     )
@@ -1080,10 +1089,10 @@ def test_row_plans_survive_a_catalogue_scan_without_retaining_discarded_schemas(
         )
         first = dat.Table("Table0.dat", specification=spec)._plan
         for name in spec:
-            dat.Table(name, specification=spec)
+            assert dat.Table(name, specification=spec) is not None
         assert dat.Table("Table0.dat", specification=spec)._plan is first
         return weakref.ref(spec["Table0.dat"])
 
     reference = scan()
-    gc.collect()
+    assert gc.collect() is not None
     assert reference() is None

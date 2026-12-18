@@ -20,7 +20,10 @@ from PyPoE.wiki.skill_progression import StatBlock
 
 
 def unique_effects(effects: Iterable[DatRecord]) -> ValuesView[DatRecord]:
-    """Keep the last effect for each Id, in first-seen order."""
+    """Keep the last effect for each Id, in first-seen order.
+
+    Returns:
+        The computed value."""
     return {game_id(effect): effect for effect in effects}.values()
 
 
@@ -79,11 +82,13 @@ class SkillBuilder(TableSelection, SkillProjection):
     def _project_skill(
         self, skill: DatRecord | Mapping[str, object], record: Record, parsed_args: BuilderOptions
     ) -> None:
-        _ = self.table_name, skill, record, parsed_args
+        del skill, record, parsed_args
         raise NotImplementedError
 
     @override
-    def export(self, parsed_args: BuilderOptions, skills: Sequence[Row]) -> ExporterResult:
+    def export(
+        self, parsed_args: BuilderOptions, skills: Sequence[Row | Mapping[str, object]]
+    ) -> ExporterResult:
         self._image_init(parsed_args=parsed_args)
         console(f"Found {len(skills)} skills, parsing...")
         pages = ExporterResult()

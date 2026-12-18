@@ -7,14 +7,13 @@ import sys
 from pathlib import Path
 from shutil import copyfileobj
 from tempfile import SpooledTemporaryFile, TemporaryDirectory
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from PyPoE.cli.arguments import UsageError, json_needs_ascii
 from PyPoE.cli.destinations import Destination
 from PyPoE.game import schemas
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import table_candidates
-from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import console
@@ -27,6 +26,9 @@ from PyPoE.table_export.plan import (
     search_schema,
     table_language,
 )
+
+if TYPE_CHECKING:
+    from PyPoE.game.source.builds import PatchVersion
 
 
 class TablesArgs(Protocol):
@@ -74,7 +76,10 @@ def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
     except FileNotFoundError:
         # Give a spelling correction before asking for a potentially large download.
         if names:
-            ExportPlan.select(search_schema(args.game, args.patch), names, Language(language))
+            plan = ExportPlan.select(
+                search_schema(args.game, args.patch), names, Language(language)
+            )
+            del plan
         raise
     language = table_language(root, args.game, language)
     if args.game == 2:
@@ -134,11 +139,19 @@ def export_json(args: TablesArgs) -> int:
     tables = iter_dat_files(plan, root)
     if target is None:
         if can_stream_directly(plan):
-            write_tables(sys.stdout.write, tables, options)
+            written = write_tables(sys.stdout.write, tables, options)
+            if written < 0:
+                msg = "Negated table count"
+                raise ValueError(msg)
         else:
             with SpooledTemporaryFile(mode="w+", encoding="utf-8", max_size=2**20) as buffer:
-                write_tables(buffer.write, tables, options)
-                buffer.seek(0)
+                written = write_tables(buffer.write, tables, options)
+                if written < 0:
+                    msg = "Negated table count"
+                    raise ValueError(msg)
+                if buffer.seek(0) != 0:
+                    msg = "Could not rewind spooled output"
+                    raise OSError(msg)
                 copyfileobj(buffer, sys.stdout)
         print()
     else:
@@ -149,14 +162,19 @@ def export_json(args: TablesArgs) -> int:
             temporary.open("w", encoding="utf-8") as file,
         ):
             count = write_tables(file.write, tables, options)
-            file.write("\n")
+            if file.write("\n") != 1:
+                msg = "Could not finish the output file"
+                raise OSError(msg)
         console(f'Wrote {count} table(s) to "{target}"')
     return 0
 
 
 def export_parquet(args: TablesArgs) -> int:
     try:
-        _ = importlib.import_module("pyarrow.parquet")
+        module = importlib.import_module("pyarrow.parquet")
+        if module.__name__ != "pyarrow.parquet":
+            msg = "Unexpected parquet module"
+            raise ImportError(msg)
     except ModuleNotFoundError as exc:
         if exc.name != "pyarrow":
             raise
@@ -196,6 +214,9 @@ def export_parquet(args: TablesArgs) -> int:
             table.reader.release_rows()
             targets.append(target)
 
-        staged.rename(target_dir)
+        renamed = staged.rename(target_dir)
+        if renamed != target_dir:
+            msg = "Could not publish parquet files"
+            raise OSError(msg)
     console(f'Wrote {len(targets)} Parquet file(s) to "{target_dir}"')
     return 0

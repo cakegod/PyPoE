@@ -12,6 +12,7 @@ from enum import StrEnum
 from hashlib import sha256
 from pathlib import Path
 from types import MappingProxyType
+from typing import TypeGuard
 
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas.fields import TableSpec
@@ -23,6 +24,14 @@ DATA_ROOT = "Module:PyPoE/data/"
 FORMAT = 1
 PAGE_BYTES = 192 * 1024
 _ESCAPE = {n: f"\\{n:03}" for n in range(32)} | {34: '\\"', 92: "\\\\", 127: "\\127"}
+
+
+def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
+    return isinstance(value, (list, tuple))
+
+
+def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
+    return isinstance(value, Mapping)
 
 
 def literal(value: object) -> str:
@@ -38,9 +47,9 @@ def literal(value: object) -> str:
         return str(int(value)) if abs(value) < 2**53 else literal(str(int(value)))
     if isinstance(value, float) and math.isfinite(value):
         return repr(value)
-    if isinstance(value, (list, tuple)):
+    if _is_sequence(value):
         return "{" + ",".join(map(literal, value)) + "}"
-    if isinstance(value, Mapping):
+    if _is_mapping(value):
         return "{" + ",".join(f"[{literal(k)}]={literal(v)}" for k, v in value.items()) + "}"
     msg = f"Unrepresentable field value: {value!r}"
     raise ValueError(msg)
@@ -55,7 +64,10 @@ class Dataset:
     build: str
 
     def __post_init__(self) -> None:
-        PatchVersion(self.build)
+        version = PatchVersion(self.build)
+        if not version.value:
+            msg = "Missing catalog build"
+            raise ValueError(msg)
         if not re.fullmatch(r"[a-zA-Z0-9_]+", self.name) or not re.fullmatch(r"\w*", self.key):
             msg = f"Invalid catalog table or key: {self.name!r}, {self.key!r}"
             raise ValueError(msg)
@@ -84,7 +96,7 @@ class Catalog:
     unindexed: dict[str, dict[str, list[int]]] = field(default_factory=dict, init=False)
     _outcomes: dict[str, Dataset | TableIssue] = field(default_factory=dict, init=False)
 
-    def record(self, name: str, outcome: Dataset | TableIssue) -> None:
+    def record(self, name: str, outcome: object) -> None:
         if name in self._outcomes:
             msg = f"Duplicate table outcome: {name}"
             raise ValueError(msg)
@@ -102,6 +114,10 @@ class Catalog:
         self._outcomes[name] = outcome
 
     @property
+    def outcomes(self) -> Mapping[str, Dataset | TableIssue]:
+        return MappingProxyType(self._outcomes)
+
+    @property
     def tables(self) -> Mapping[str, Dataset]:
         return MappingProxyType({k: v for k, v in self._outcomes.items() if isinstance(v, Dataset)})
 
@@ -111,14 +127,18 @@ class Catalog:
 
     def store(self, body: str) -> str:
         text = "return " + body
-        if len(text.encode()) > self.page_bytes:
+        data = text.encode()
+        if len(data) > self.page_bytes:
             msg = "A single row or table directory exceeds the module size budget"
             raise ValueError(msg)
         digest = content_digest(text)
         if digest not in self.shards:
             self.directory.mkdir(exist_ok=True, parents=True)
             path = self.directory / f"{digest}.lua"
-            path.write_bytes(text.encode())
+            written = path.write_bytes(data)
+            if written != len(data):
+                msg = f"Incomplete catalog shard write: {path}"
+                raise OSError(msg)
             self.shards[digest] = path
         return digest
 
@@ -152,7 +172,7 @@ class Catalog:
         return self.add_rows(name, table.specification, table.table_data)
 
     def add_rows(self, name: str, spec: TableSpec, records: Sequence[Sequence[object]]) -> Dataset:
-        fields = list(spec.fields)
+        fields: list[str] = list(spec.fields)
         key = "Id" if "Id" in fields else next(iter(spec.columns_unique), "")
         directory: dict[str, object] = {
             "fields": fields,
@@ -165,7 +185,7 @@ class Catalog:
                 if f.key
             },
         }
-        rows = []
+        rows: list[str] = []
         ids: dict[str, int] = {}
         unindexed: dict[str, list[int]] = {}
         col = fields.index(key) if key else None
@@ -286,8 +306,8 @@ class CatalogRelease:
         if not re.fullmatch(r"[a-f0-9]{64}", index_digest):
             msg = "Missing or invalid bundle index digest"
             raise ValueError(msg)
-        outcomes = draft._outcomes
-        if not draft.expected or draft.expected != outcomes.keys():
+        outcomes = draft.outcomes
+        if not draft.expected or draft.expected != set(outcomes):
             msg = "Catalog does not account for every discovered table"
             raise ValueError(msg)
         if len({n.casefold() for n in outcomes}) != len(outcomes):
@@ -369,8 +389,8 @@ def read_manifest(text: str) -> dict[str, Dataset]:
     ):
         msg = "Existing catalog is edited or uses a different reader format"
         raise ValueError(msg)
-    result = {}
-    seen = set()
+    result: dict[str, Dataset] = {}
+    seen: set[str] = set()
     for line in lines[1:-1]:
         match = _ENTRY.fullmatch(line)
         if not match:
@@ -404,7 +424,7 @@ def referenced_shards(text: str, count: int) -> set[str]:
     if not split or not keys.endswith("}}") or not prefix.startswith("return {"):
         msg = "Malformed retained table directory"
         raise ValueError(msg)
-    result = set()
+    result: set[str] = set()
     end = 0
     for is_row, entries in ((True, rows), (False, keys[:-2])):
         cursor = 0

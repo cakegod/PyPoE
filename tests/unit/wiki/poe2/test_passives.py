@@ -1,15 +1,19 @@
 from types import SimpleNamespace
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.game.formats.dat import IndexMap
-from PyPoE.game.formats.identity import GameId
-from PyPoE.game.formats.passive_graph import GraphGroupNode
-from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki import selection
 from PyPoE.wiki.poe2.passives import PassiveSkillParser
 from PyPoE.wiki.selection import PassiveNodeId, add_tree_links, normalize
+
+from ._checks import expect_result
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import IndexMap
+    from PyPoE.game.formats.identity import GameId
+    from PyPoE.game.formats.passive_graph import GraphGroupNode
+    from PyPoE.game.storage.filesystem import FileSystem
 
 
 def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
@@ -110,7 +114,7 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections(
         "connections": "Visible,Only",
     }
     with pytest.raises(ValueError, match="out of range"):
-        _ = normalize(65536)
+        expect_result(normalize(65536))
     assert normalize(65535) == 65535
 
 

@@ -287,7 +287,7 @@ def _part_labels(keys: Sequence[str], separator: str) -> dict[str, str]:
 
 
 def _tattoo_impl(parser: ItemBuilder, fields: Fields, item: Row, linked: Row | None = None) -> bool:
-    _ = linked
+    del linked
     data = next(
         iter(
             parser_module.index_rows(
@@ -341,7 +341,7 @@ def _tattoo_impl(parser: ItemBuilder, fields: Fields, item: Row, linked: Row | N
 def _type_level_impl(
     parser: ItemBuilder, fields: Fields, item: Row, linked: Row | None = None
 ) -> bool:
-    _ = parser, linked
+    del parser, linked
     fields["required_level"] = parser_module.row_field(item, "DropLevel")
     return True
 
@@ -349,7 +349,7 @@ def _type_level_impl(
 def _apply_flask_buffs_impl(
     parser: ItemBuilder, fields: Fields, item: Row, linked: Row | None = None
 ) -> ComponentResult:
-    _ = item
+    del item
     buff_values = parser_module.row_values(linked, "BuffStatValues")
     for i, value in enumerate(buff_values, start=1):
         fields[f"buff_value{i}"] = value
@@ -378,7 +378,7 @@ def _apply_flask_buffs_impl(
 def _type_graft_impl(
     parser: ItemBuilder, fields: Fields, item: Row, linked: Row | None = None
 ) -> bool:
-    _ = linked
+    del linked
     grafts = parser_module.index_rows(
         parser._index_for("BrequelGraftTypes.dat64", "BaseItemType"),
         parser_module.row_id(item),
@@ -396,13 +396,15 @@ def _type_graft_impl(
 
 
 class ItemsParser(ItemBuilder, parser.BaseParser):
-    _IGNORE_DROP_LEVEL_CLASSES: tuple[str, ...] = ("InstanceLocalItem",)
+    _IGNORE_DROP_LEVEL_CLASSES: ClassVar[tuple[str, ...]] = ("InstanceLocalItem",)
 
     _keywords: Callable[[str], str] = staticmethod(parser.process_keywords)
-    _rules: Mapping[str, ItemRule] = RULES
+    _rules: ClassVar[Mapping[str, ItemRule]] = RULES
     _exclusions: ItemExclusions = EXCLUSIONS
 
-    _PLACEHOLDER_IMAGES: Collection[str] = frozenset({"Art/2DItems/Hideout/HideoutPlaceholder.dds"})
+    _PLACEHOLDER_IMAGES: ClassVar[Collection[str]] = frozenset(
+        {"Art/2DItems/Hideout/HideoutPlaceholder.dds"}
+    )
     PLACEHOLDER_IMAGES: Collection[str] = _PLACEHOLDER_IMAGES
 
     _tattoo: ClassVar[Component] = _tattoo_impl
@@ -413,7 +415,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         infobox: Fields,
         base_item_type: Row,
         skill_gem: DatRecord,
-        gem_effect: DatRecord,
+        gem_effect: DatRecord | Mapping[str, object],
     ) -> bool:
         parsed_args = self.parsed_args
         ge_name = gem_effect["Name"]
@@ -496,7 +498,10 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             def fallback() -> str:
                 return parser.row_text(base_item_type, "Name")
 
-            _ = self._export_skill_icon(_record(active_value), parsed_args, fallback=fallback)
+            skill_name, icon_name = self._export_skill_icon(
+                _record(active_value), parsed_args, fallback=fallback
+            )
+            del skill_name, icon_name
 
         # Used later for shading the gem icon
         if parsed_args.store_images:
@@ -548,7 +553,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
     def _map_fragment_extra(
         self: ItemBuilder, infobox: Fields, _base_item_type: Row, map_fragment: object
     ) -> None:
-        _ = self
+        del self
         mods = parser.row_records(map_fragment, "ModsKeys")
         if mods:
             i = 1
@@ -577,7 +582,9 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             return parser.row_text(rows[0], "Text") if rows else ""
 
         def add_line(text: str, mod: object) -> None:
-            out.append(f"{text}: {'<br>'.join(self._get_stats(mod=mod))}")
+            row = parser.as_row(mod)
+            if row is not None:
+                out.append(f"{text}: {'<br>'.join(self._get_stats(mod=row))}")
 
         restriction = parser.row_field(essence, "ItemLevelRestriction")
         if restriction != 0:
@@ -790,7 +797,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
     def _divination_card_extra(
         self: ItemBuilder, infobox: Fields, base_item_type: Row, divcard: object
     ) -> bool:
-        _ = infobox
+        del infobox
         parsed_args = self.parsed_args
         art_file = parser.row_text(divcard, "ArtFile")
         if parsed_args.store_images and art_file:
@@ -819,7 +826,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         missing="warn",
     )
 
-    _cls_map: Mapping[str, Sequence[Component]] = {
+    _cls_map: ClassVar[Mapping[str, Sequence[Component]]] = {
         **equipment(
             poe1_component,
             armour_class="Armour",
@@ -964,7 +971,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             fields[f"enchantment{i}"] = game_id(mod)
         return definition
 
-    _gem_classes: Collection[str] = GEM_CLASSES
+    _gem_classes: ClassVar[Collection[str]] = GEM_CLASSES
 
     @override
     def _in_skip_list(self, item: object) -> bool:

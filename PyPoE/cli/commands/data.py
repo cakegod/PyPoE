@@ -15,6 +15,8 @@ from PyPoE.cli.arguments import (
     add_flag,
     add_text,
     nonblank_path,
+    register_argument,
+    register_command,
 )
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
@@ -27,8 +29,13 @@ from PyPoE.support.names import checked_local_name, matching_names
 
 
 def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
-    parser.add_argument(
-        "--game", type=int, choices=(1, 2), default=default, help=f"Game (default: {default})"
+    register_argument(
+        parser,
+        "--game",
+        type=int,
+        choices=(1, 2),
+        default=default,
+        help=f"Game (default: {default})",
     )
 
 
@@ -59,7 +66,8 @@ class GenerateArgs(Protocol):
 
 
 def add_patch_option(parser: ParserTarget) -> None:
-    parser.add_argument(
+    register_argument(
+        parser,
         "--patch",
         type=parse_patch,
         metavar="BUILD",
@@ -129,9 +137,8 @@ def name_search(kind: str, args: SearchArgs) -> Callable[[str], list[str]]:
     names = available_names(kind + "s", args)
     label = NAMES[kind].lower()
     # A line break in a single DAT label must never become two selectable names.
-    for name in names:
-        checked_local_name(name)
-    return lambda query: matching_names(names, query, label)
+    checked = [checked_local_name(name) for name in names]
+    return lambda query: matching_names(checked, query, label)
 
 
 def _search(args: SearchArgs) -> None:
@@ -140,7 +147,8 @@ def _search(args: SearchArgs) -> None:
 
 
 def add_build(commands: CommandGroup) -> None:
-    commands.add_parser(
+    register_command(
+        commands,
         "build",
         configure=_build,
         help="Download or verify a build cache",
@@ -165,7 +173,8 @@ def _build(resource: CommandParser) -> None:
         add_game(task)
         build = task if check else task.add_mutually_exclusive_group()
         add_patch_option(build)
-        task.add_argument(
+        register_argument(
+            task,
             "--cache-dir",
             dest="cache",
             type=nonblank_path,
@@ -188,7 +197,7 @@ def add_snapshot(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_find(actions: CommandGroup, kind: str) -> argparse.ArgumentParser:
+def add_find(actions: CommandGroup, kind: str) -> None:
     example = {"table": "Item", "item": "bow", "gem": "ice", "unique": "hail"}[kind]
     source = {
         "table": "the bundled schema",
@@ -200,10 +209,11 @@ def add_find(actions: CommandGroup, kind: str) -> argparse.ArgumentParser:
         description=f"Search {source}. Omit the query to list every name. Quote a phrase as one argument.",
         epilog=f"Example:\n  pypoe {kind} find {example}",
     )
-    search.add_argument("query", nargs="?", default="", metavar="TEXT", help="Part of a name")
+    register_argument(search, "query", nargs="?", default="", metavar="TEXT", help="Part of a name")
     search.set_defaults(func=_search, kind=kind)
     if kind == "table":
-        search.add_argument(
+        register_argument(
+            search,
             "--patch",
             type=parse_patch,
             metavar="BUILD",
@@ -217,7 +227,6 @@ def add_find(actions: CommandGroup, kind: str) -> argparse.ArgumentParser:
         add_data_arguments(search)
         add_read_language(search)
         search.set_defaults(needs_config=True)
-    return search
 
 
 def add_schema(commands: CommandGroup) -> None:

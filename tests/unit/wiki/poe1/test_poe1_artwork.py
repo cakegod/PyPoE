@@ -212,7 +212,7 @@ def test_direct_art_uses_the_matching_template_and_client_filename(
     stem: str,
     role: str,
 ) -> None:
-    _ = _add(client, table + ".dat64", {"Id": "ice", **row})
+    assert _add(client, table + ".dat64", {"Id": "ice", **row}) is not None
     text = "{{" + name + "|id=ice|" + field + "=" + stem + "}}"
     [icon] = article_art(client, text)
     assert icon.path.endswith("/Cold.dds")
@@ -220,7 +220,7 @@ def test_direct_art_uses_the_matching_template_and_client_filename(
     suffix = "passive skill icon" if role == "passive_icon" else role.replace("_", " ")
     assert icon.name == f"{stem} {suffix}.png"
     with pytest.raises(ValueError, match="differs"):
-        _ = list(article_art(client, text.replace(stem, "Other")))
+        pytest.fail(str(list(article_art(client, text.replace(stem, "Other")))))
 
 
 def test_transfigured_skill_reuses_the_base_icon_only_for_the_same_texture(
@@ -231,14 +231,14 @@ def test_transfigured_skill_reuses_the_base_icon_only_for_the_same_texture(
         "Icon_DDSFile": "Art/Ice.dds",
         "TransfigureBase": {"DisplayedName": "Ice Nova", "Icon_DDSFile": "Art/Ice.dds"},
     }
-    _ = _add(client, "GrantedEffects.dat64", {"Id": "Nova1", "ActiveSkill": active})
+    assert _add(client, "GrantedEffects.dat64", {"Id": "Nova1", "ActiveSkill": active}) is not None
     page = "{{Skill|skill_id=Nova1|skill_icon=Ice Nova}}"
     assert list(article_art(client, page)) == [
         Artwork("Ice Nova skill icon.png", "Art/Ice.dds", "skill_icon")
     ]
     active["Icon_DDSFile"] = "Art/Other.dds"
     with pytest.raises(ValueError, match="differs"):
-        _ = list(article_art(client, page))
+        pytest.fail(str(list(article_art(client, page))))
     [icon] = article_art(client, "{{Skill|skill_id=Nova1}}")
     assert icon.name == "Ice Nova of Frostbolts skill icon.png"
 
@@ -282,7 +282,7 @@ def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
     assert Image.open(BytesIO(data)).tobytes() == local(image).tobytes()
     assert not list(article_art(client, text[:-2] + "|inventory_icon=Shared}}"))
     with pytest.raises(ValueError, match="rarity"):
-        _ = list(article_art(client, text[:-2] + "|rarity_id=unique}}"))
+        pytest.fail(str(list(article_art(client, text[:-2] + "|rarity_id=unique}}"))))
 
 
 @pytest.mark.parametrize("style", list(GEM_STYLES))
@@ -293,7 +293,10 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(
     name = "" if style == GEM_STYLES.DEFAULT else "Ice of Winter"
     grant = {"Id": "IceA", "Attribute": ATTRIBUTES.INTELLIGENCE, "ActiveSkill": None}
     effect = {"Name": name, "GrantedEffect": grant, "ItemColor": int(style)}
-    _ = _add(client, "SkillGems.dat64", {"BaseItemTypesKey": 0, "GemVariants": [effect]})
+    assert (
+        _add(client, "SkillGems.dat64", {"BaseItemTypesKey": 0, "GemVariants": [effect]})
+        is not None
+    )
     texture = Image.new("RGBA", (234, 78))
     texture.paste((20, 40, 75, 180), (156, 0, 234, 78))
     texture.paste((18, 200, 30, 222), (5, 5, 20, 20))
@@ -319,7 +322,7 @@ def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(
     else:
         _fs(client).dds_call.assert_not_called()
     with pytest.raises(ValueError, match="unique client gem"):
-        _ = list(article_art(client, text.replace("IceA", "IceB")))
+        pytest.fail(str(list(article_art(client, text.replace("IceA", "IceB")))))
 
 
 def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(
@@ -328,24 +331,30 @@ def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(
     item = add_item(client, "Active Skill Gem", 99)
     grant = {"Id": "IceA", "Attribute": ATTRIBUTES.INTELLIGENCE, "ActiveSkill": None}
     effect = {"Name": "", "GrantedEffect": grant, "ItemColor": 98}
-    _ = _add(client, "SkillGems.dat64", {"BaseItemTypesKey": 0, "GemVariants": [effect]})
+    assert (
+        _add(client, "SkillGems.dat64", {"BaseItemTypesKey": 0, "GemVariants": [effect]})
+        is not None
+    )
     text = "{{Item|class_id=Active Skill Gem|metadata_id=Metadata/Ice|skill_id=IceA}}"
     with pytest.raises(ValueError, match="99"):
-        _ = list(article_art(client, text))
+        pytest.fail(str(list(article_art(client, text))))
     visual = item["ItemVisualIdentity"]
     assert _is_object_dict(visual)
     visual["Composition"] = ITEM_VISUAL_COMPOSITIONS.GEM
     [art] = article_art(client, text)
     _fs(client).dds_call.return_value = dds(Image.new("RGBA", (234, 78)))
     with pytest.raises(ValueError, match="98"):
-        _ = _render(client, art)
+        pytest.fail(str(_render(client, art)))
 
 
 def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(
     client: DataContext,
 ) -> None:
-    _ = add_item(client, "DivinationCard", ITEM_VISUAL_COMPOSITIONS.DIVCARD)
-    _ = _add(client, "DivinationCardArt.dat64", {"BaseItemTypesKey": 0, "ArtFile": "Art/Test"})
+    assert add_item(client, "DivinationCard", ITEM_VISUAL_COMPOSITIONS.DIVCARD) is not None
+    assert (
+        _add(client, "DivinationCardArt.dat64", {"BaseItemTypesKey": 0, "ArtFile": "Art/Test"})
+        is not None
+    )
     text = "{{Item|metadata_id=Metadata/Ice|class_id=DivinationCard}}"
     card, icon = article_art(client, text)
     assert card == Artwork(
@@ -384,10 +393,10 @@ def test_incursion_review_crops_the_same_rectangle_as_local_export(
     assert png == (tmp_path / "img" / art.name).read_bytes()
     assert fs.get_file_call.call_count == _GET_FILE_CALL_COUNT
     with pytest.raises(ValueError, match="differs"):
-        _ = list(article_art(client, draft.text.replace("Palace", "Other")))
+        pytest.fail(str(list(article_art(client, draft.text.replace("Palace", "Other")))))
     fs.dds_call.return_value = dds(Image.new("RGBA", (11, 14)))
     with pytest.raises(ValueError, match="outside"):
-        _ = _render(client, art)
+        pytest.fail(str(_render(client, art)))
 
 
 @pytest.mark.parametrize(
@@ -416,17 +425,23 @@ def test_map_review_uses_the_client_generation_tier_and_plate(
         },
     )
     plates = {"BaseIcon_DDSFile": "Art/Base.dds", "Shaper_DDSFile": "Art/Shaper.dds"}
-    _ = _add(
-        client,
-        "MapSeries.dat64",
-        {"Id": "Map2", "Name": "Archive"},
-        {"Id": "MapAtlas", "Name": "Archive"},
-        {"Id": "Necropolis", "Name": "Necropolis", **plates},
-        {"Id": "Faridun", "Name": "Mirage", **plates},
+    assert (
+        _add(
+            client,
+            "MapSeries.dat64",
+            {"Id": "Map2", "Name": "Archive"},
+            {"Id": "MapAtlas", "Name": "Archive"},
+            {"Id": "Necropolis", "Name": "Necropolis", **plates},
+            {"Id": "Faridun", "Name": "Mirage", **plates},
+        )
+        is not None
     )
-    _ = _add(client, "Maps.dat64", {"BaseItemTypesKey": 0, "MapGeneration": generation, "Tier": 1})
-    _ = _add(client, "MapKeys.dat64", {"BaseItemType": 0, "MapTier": 14})
-    _ = _add(client, "MapSeriesTiers.dat64", {"MapsKey": 0, "NecropolisTier": 12})
+    assert (
+        _add(client, "Maps.dat64", {"BaseItemTypesKey": 0, "MapGeneration": generation, "Tier": 1})
+        is not None
+    )
+    assert _add(client, "MapKeys.dat64", {"BaseItemType": 0, "MapTier": 14}) is not None
+    assert _add(client, "MapSeriesTiers.dat64", {"MapsKey": 0, "NecropolisTier": 12}) is not None
     text = (
         "{{Item|metadata_id=Metadata/Ice"
         f"|class_id={kind}|map_series={label}|map_series_icon=Ice ({label})"
@@ -461,30 +476,36 @@ def test_map_review_uses_the_client_generation_tier_and_plate(
     )
     assert _fs(client).dds_call.call_count == 1 + bool(plate)
     with pytest.raises(ValueError, match="differs"):
-        _ = list(article_art(client, text.replace("Ice (", "Other (")))
+        pytest.fail(str(list(article_art(client, text.replace("Ice (", "Other (")))))
     with pytest.raises(ValueError, match="unique map series"):
-        _ = list(article_art(client, text.replace(label, "Unknown")))
+        pytest.fail(str(list(article_art(client, text.replace(label, "Unknown")))))
     if kind == "MapKey":
-        _ = _add(
-            client,
-            "MapSeries.dat64",
-            {"Id": "Faridun", "Name": label},
-            {"Id": "Another", "Name": label},
+        assert (
+            _add(
+                client,
+                "MapSeries.dat64",
+                {"Id": "Faridun", "Name": label},
+                {"Id": "Another", "Name": label},
+            )
+            is not None
         )
         with pytest.raises(ValueError, match="unique map series"):
-            _ = list(article_art(client, text))
+            pytest.fail(str(list(article_art(client, text))))
 
 
 def test_current_atlas_carries_node_files_without_reading_textures(
     client: DataContext,
 ) -> None:
-    _ = _add(client, "MapSeries.datc64", {"Id": "Faridun", "Name": "Mirage"})
-    _ = _add(client, "MapSeriesTiers.dat64")
-    _ = _add(
-        client,
-        "AtlasNode.dat64",
-        {"Id": "Ice", "Tier": 12, "Node_DDSFile": "Art/Cold.dds"},
-        {"Id": "Old", "Tier": 0},
+    assert _add(client, "MapSeries.datc64", {"Id": "Faridun", "Name": "Mirage"}) is not None
+    assert _add(client, "MapSeriesTiers.dat64") is not None
+    assert (
+        _add(
+            client,
+            "AtlasNode.dat64",
+            {"Id": "Ice", "Tier": 12, "Node_DDSFile": "Art/Cold.dds"},
+            {"Id": "Old", "Tier": 0},
+        )
+        is not None
     )
     parser = MapsParser(client.base_path, context=client)
     [module] = parser.export_atlas_nodes(BuilderOptions(game=1))

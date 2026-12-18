@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 from PyPoE.cli.contract import ReleasePublication
 from PyPoE.support.progress import CHANNEL, Progress
+from PyPoE.tui.calls import gather_tasks, require_scheduled
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.tui.wiki_channel import WikiChannel
 
@@ -128,11 +129,13 @@ _STOP = object()
 
 def stop_progress(task: asyncio.Task[object]) -> None:
     def stop() -> None:
-        if not task.done() and not task.cancelling():
-            _ = task.cancel(_STOP)
+        if task.done() or task.cancelling():
+            return
+        if task.cancel(_STOP) or task.done():
+            return
 
     # Let even a just-created task enter its try/finally before cancelling it.
-    _ = asyncio.get_running_loop().call_soon(stop)
+    require_scheduled(asyncio.get_running_loop().call_soon(stop), "stop callback")
 
 
 async def run_cli(
@@ -217,17 +220,19 @@ async def _run(
             if os.name == "posix":
                 with suppress(ProcessLookupError):
                     process.send_signal(signal.SIGINT)
-                _ = await asyncio.wait([done], timeout=2)
+                _, pending_after_stop = await asyncio.wait([done], timeout=2)
+                if pending_after_stop and process.returncode is None:
+                    with suppress(ProcessLookupError):
+                        process.kill()
             if process.returncode is None:
                 with suppress(ProcessLookupError):
                     process.kill()
         elif not durable:
             with suppress(ProcessLookupError):
                 process.kill()
-        _ = await asyncio.gather(done, process.wait(), return_exceptions=True)
+        await gather_tasks(done, process.wait())
         raise
     finally:
-        if service is not None:
-            _ = service.cancel()
-            _ = await asyncio.gather(service, return_exceptions=True)
+        if service is not None and (service.cancel() or service.done()):
+            await gather_tasks(service)
     return Result(status, stdout, stderr)

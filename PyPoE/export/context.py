@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cached_property
@@ -10,7 +9,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
-from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
@@ -21,13 +19,16 @@ from PyPoE.game.formats.translations import (
     use_translation_quantifiers,
 )
 from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import PatchVersion, Sequel
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.game.storage.filesystem import FileSystem
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
+    from PyPoE.game.formats.identity import Language
     from PyPoE.game.formats.idl import IDLRecord
+    from PyPoE.game.schemas.fields import Specification
 
 _ACTIVE_DATA_CONTEXT: ContextVar[DataContext | None] = ContextVar("export_data", default=None)
 
@@ -161,10 +162,6 @@ def _read_keywords(file_system: FileSystem, specification: Specification) -> Tab
     # The keyword renderer only needs one table, not a full relational read.
     path, raw = find_table("KeywordPopups.dat", file_system.get_file, sequel=2)
     dat_file = DatFile("KeywordPopups.dat", specification)
-    _ = dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path), use_dat_value=False)
-    reader = dat_file.reader
-    if reader is None:
-        msg = "KeywordPopups.dat has no parsed reader"
-        raise ValueError(msg)
+    reader = dat_file.read(file_path_or_raw=raw, x64=table_is_64bit(path), use_dat_value=False)
     reader.ensure_index("Id")
     return reader

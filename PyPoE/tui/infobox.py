@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
 from functools import lru_cache
+from typing import TYPE_CHECKING
 
 from mwparserfromhell import parse
 from textual.content import Content
@@ -20,6 +20,9 @@ from PyPoE.wiki.poe2.gems.infobox import (
     support_item_level,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
 _MOD = RESOURCE_COLORS["table"]
 _VALUE = "#ffffff"
 _ATTRS = (("strength", "Str"), ("dexterity", "Dex"), ("intelligence", "Int"))
@@ -34,7 +37,7 @@ def _tooltip_int(fields: dict[str, str], key: str, default: int, *, minimum: int
     return value if value >= minimum else default
 
 
-def _text(value: str) -> str:
+def text_value(value: str) -> str:
     # Let the wiki parser handle nested links, display aliases and entities.
     value = re.sub(r"<br\s*/?>\s*", "\n", value, flags=re.IGNORECASE).replace("{{!}}", "|")
     text = parse(value).strip_code()
@@ -45,7 +48,7 @@ def _span(first: str, last: str) -> str:
     return first if first == last else f"({first}-{last})"
 
 
-def _gem_properties(
+def gem_properties(
     fields: dict[str, str], *, level: int | None = None
 ) -> Iterator[tuple[str, str]]:
     """Use Skill.lua's display floor, not the first stored progression row."""
@@ -55,7 +58,7 @@ def _gem_properties(
     levels = {row[0]: dict(zip(rows[0], row, strict=True)) for row in rows[1:]}
     support = fields.get("class_id") == "Support Skill Gem"
     if category := fields.get("support_gem_category"):
-        yield "Category", _text(category)
+        yield "Category", text_value(category)
     if fields.get("gem_tier", "0") != "0":
         tier = fields["gem_tier"]
         if support and (threshold := support_item_level(fields, tier)):
@@ -93,7 +96,7 @@ def _gem_properties(
             divisor = 60 if "PerMinute" in kind else 1
             amount = _span(f"{round(float(a) / divisor, 2):g}", f"{round(float(b) / divisor, 2):g}")
             unit = kind.strip().replace("Percent", "").replace("PerMinute", " per second")
-            if unit in ("ES", "ES per second"):
+            if unit in {"ES", "ES per second"}:
                 unit = unit.replace("ES", "Energy Shield")
             costs.append(f"{amount}{'%' if 'Percent' in kind else ''} {unit}")
     if costs:
@@ -149,7 +152,7 @@ def _gem_properties(
         for attr, short in _ATTRS:
             if (
                 first == last == "1"
-                and start in ("0", "1")
+                and start in {"0", "1"}
                 and value(first, attr + "_requirement") == "0"
                 and fields.get(attr + "_percent", "0") != "0"
             ):
@@ -157,15 +160,15 @@ def _gem_properties(
             elif amount := numeric(attr + "_requirement"):
                 # The progression hides sub-threshold stats; a level-one
                 # tooltip still shows the base floor for a scaling attribute.
-                if start in ("0", "1") and value(first, attr + "_requirement") == "0":
+                if start in {"0", "1"} and value(first, attr + "_requirement") == "0":
                     amount = _span(floor, value(last, attr + "_requirement"))
                 requirements.append(f"{amount} {short}")
-    if support and fields.get("required_level", "0") not in ("0", "1"):
+    if support and fields.get("required_level", "0") not in {"0", "1"}:
         requirements.append("Level " + fields["required_level"])
     if requirements:
         yield "Requires", ", ".join(requirements)
     if weapon := fields.get("equipment_requirement"):
-        yield "Requires", _text(weapon)
+        yield "Requires", text_value(weapon)
     if support:
         weights = {attr: _tooltip_int(fields, attr + "_percent", 0) for attr, _ in _ATTRS}
         total = sum(weights.values())
@@ -194,7 +197,7 @@ def _item_properties(fields: dict[str, str]) -> Iterator[tuple[str, str]]:
         ("block", "Chance to Block"),
     ):
         if amount := fields.get(key):
-            yield label, amount + ("%" if key in ("block", "critical_strike_chance") else "")
+            yield label, amount + ("%" if key in {"block", "critical_strike_chance"} else "")
     requirements: list[str] = []
     if (level := fields.get("required_level")) and level != "1":
         requirements.append(f"Level {level}")
@@ -210,7 +213,7 @@ def _card(kind: str, fields: dict[str, str]) -> Content:
         msg = "Item template has no name. See View wikitext."
         raise ValueError(msg)
     color = RESOURCE_COLORS[kind]
-    lines = Content.assemble((_text(name), f"bold {color}"))
+    lines = Content.assemble((text_value(name), f"bold {color}"))
 
     def add(text: str, style: str = "", *, section: bool = False) -> None:
         nonlocal lines
@@ -218,40 +221,40 @@ def _card(kind: str, fields: dict[str, str]) -> Content:
             lines += Content.assemble("\n\n" if section else "\n", (text, style))
 
     if kind == "gem":
-        add(_text(fields.get("gem_tags", "")), "#7f7f7f")
-        properties = _gem_properties(fields)
+        add(text_value(fields.get("gem_tags", "")), "#7f7f7f")
+        properties = gem_properties(fields)
     else:
-        add(_text(fields.get("base_item") or fields.get("class_id", "")), color)
+        add(text_value(fields.get("base_item") or fields.get("class_id", "")), color)
         properties = _item_properties(fields)
     for label, value in properties:
         lines += Content.assemble(f"\n{label}: ", (value, _VALUE))
-    add(_text(fields.get("gem_description", "")), "#baad85", section=True)
+    add(text_value(fields.get("gem_description", "")), "#baad85", section=True)
     # Item.lua separates support effects from active effects with the quality block.
     sections = [
         key.removesuffix("_text") for key in fields if re.fullmatch(r"skill_section\d+_text", key)
     ]
     if not sections:
-        add(_text(fields.get("stat_text", "")), _MOD, section=True)
+        add(text_value(fields.get("stat_text", "")), _MOD, section=True)
     for support in (False, True):
         for key in sections:
             if (fields.get(key + "_kind") == "support") != support:
                 continue
-            heading = _text(fields.get(key + "_name", ""))
+            heading = text_value(fields.get(key + "_name", ""))
             if heading:
                 add(f"── {heading} ──", f"bold {color}", section=True)
-            add(_text(fields[key + "_text"]), _MOD, section=not heading)
+            add(text_value(fields[key + "_text"]), _MOD, section=not heading)
         if not support and (quality := fields.get("quality_type1_stat_text")):
             add("Additional Effects From Quality:", _VALUE, section=True)
-            add(_text(quality), _MOD)
+            add(text_value(quality), _MOD)
     for group in ("implicit", "explicit"):
-        mods = [_text(v) for k, v in fields.items() if re.fullmatch(group + r"\d+_text", k)]
+        mods = [text_value(v) for k, v in fields.items() if re.fullmatch(group + r"\d+_text", k)]
         add("\n".join(mods), _MOD, section=True)
     for key, style in (
         ("description", ""),
         ("flavour_text", RESOURCE_COLORS["unique"]),
         ("help_text", "italic"),
     ):
-        add(_text(fields.get(key, "")), style, section=True)
+        add(text_value(fields.get(key, "")), style, section=True)
     return lines
 
 

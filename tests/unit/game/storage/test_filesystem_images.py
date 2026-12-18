@@ -32,10 +32,10 @@ class TestDDSExtract:
     @staticmethod
     def test_reference(tmp_path: Path) -> None:
         target = tmp_path / "reference.dds"
-        target.write_bytes(DDS_STUB)
+        assert target.write_bytes(DDS_STUB) is not None
         file_system = FileSystem(str(tmp_path))
         assert file_system.extract_dds(b"*reference.dds") == DDS_STUB
-        (tmp_path / "alias.dds").write_bytes(b"*reference.dds")
+        assert (tmp_path / "alias.dds").write_bytes(b"*reference.dds") is not None
         assert file_system.dds("alias.dds") == DDS_STUB
 
     @staticmethod

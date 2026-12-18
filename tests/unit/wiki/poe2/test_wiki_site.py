@@ -1,15 +1,35 @@
-import json
 from argparse import Namespace
+from collections.abc import Callable
 from contextlib import redirect_stdout
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
+from typing import TypedDict
 from unittest.mock import Mock
 
+import msgspec
 import pytest
 
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.site import GEM_ASSETS, preview_gem, site_command
+from tests.conftest import CliResult
+
+from ._checks import expect_result
+
+
+class Asset(TypedDict):
+    title: str
+    path: str
+    sha256: str
+
+
+class Manifest(TypedDict):
+    gem_format: int
+    assets: list[Asset]
+
+
+def load_site(path: Path) -> Manifest:
+    return msgspec.json.decode(path.read_bytes(), type=Manifest)
 
 
 def test_offline_site_kit_contains_one_source_for_every_target(
@@ -18,13 +38,25 @@ def test_offline_site_kit_contains_one_source_for_every_target(
     # Model Windows' default text translation, including on the Linux CI runner.
     write_text = Path.write_text
 
-    def crlf_default(path, data, **options):
-        options.setdefault("newline", "\r\n")
-        return write_text(path, data, **options)
+    def crlf_default(
+        path: Path,
+        data: str,
+        *,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> int:
+        return write_text(
+            path,
+            data,
+            encoding=encoding,
+            errors=errors,
+            newline="\r\n" if newline is None else newline,
+        )
 
     monkeypatch.setattr(Path, "write_text", crlf_default)
-    _ = site_command(Namespace(output=tmp_path, live=False))
-    manifest = json.loads((tmp_path / "site.json").read_text())
+    expect_result(site_command(Namespace(output=tmp_path, live=False)))
+    manifest = load_site(tmp_path / "site.json")
     assert manifest["gem_format"] == 1
     assert [row["title"] for row in manifest["assets"]] == [
         "Template:Item/gem-sections.css",
@@ -42,7 +74,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(
     assert "decorate_gem" in (tmp_path / "Skill.lua").read_text()
     assert "#invoke:Item|main" in (tmp_path / "Item.wiki").read_text()
     with pytest.raises(ValueError, match="empty output"):
-        _ = site_command(Namespace(output=tmp_path, live=False))
+        expect_result(site_command(Namespace(output=tmp_path, live=False)))
 
 
 def test_site_kit_is_complete_when_stdout_cannot_encode_status(
@@ -51,7 +83,7 @@ def test_site_kit_is_complete_when_stdout_cannot_encode_status(
     target = tmp_path / "kit-雪"
     result, output = ascii_pipe_cli("site", "export", "--output-dir", target)
     assert result.returncode == 0, result.stderr
-    manifest = json.loads((target / "site.json").read_bytes())
+    manifest = load_site(target / "site.json")
     lines = output.decode("ascii").splitlines()
     for asset, line in zip(manifest["assets"], lines, strict=True):
         assert asset["title"] in line
@@ -63,8 +95,8 @@ def test_closed_status_pipe_does_not_leave_a_partial_kit(tmp_path: Path) -> None
     pipe = Mock()
     pipe.write.side_effect = BrokenPipeError
     with redirect_stdout(pipe), pytest.raises(BrokenPipeError):
-        _ = site_command(Namespace(output=tmp_path, live=False))
-    manifest = json.loads((tmp_path / "site.json").read_bytes())
+        expect_result(site_command(Namespace(output=tmp_path, live=False)))
+    manifest = load_site(tmp_path / "site.json")
     assert all((tmp_path / asset["path"]).is_file() for asset in manifest["assets"])
 
 
@@ -111,7 +143,7 @@ def test_mod_reader_preserves_surrounding_code_and_refuses_a_custom_display() ->
     assert reader_draft(replace(page, text=new)) == new
     for changed in ("-- custom", code + code, code + "\nlocal max = tpl_args.max_level"):
         with pytest.raises(ValueError, match="manual"):
-            _ = reader_draft(replace(page, text=changed))
+            expect_result(reader_draft(replace(page, text=changed)))
 
 
 def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale_labels() -> None:

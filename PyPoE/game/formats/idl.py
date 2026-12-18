@@ -105,7 +105,10 @@ class IDLFile(AbstractFile, list[IDLRecord]):
     @override
     def _write(self, buffer: WriteBuffer) -> None:
         text = "".join(f"{record}\n" for record in self)
-        _ = buffer.write(codecs.BOM_UTF16_LE + text.encode("utf-16le"))
+        data = codecs.BOM_UTF16_LE + text.encode("utf-16le")
+        if buffer.write(data) != len(data):
+            msg = "Short write for IDL file"
+            raise OSError(msg)
 
     def as_dict(self) -> dict[str, IDLRecord]:
         return {record.destination: record for record in self}

@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from enum import IntEnum
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from configobj import ConfigObj, ConfigObjError, Section
 
 from PyPoE import _get_app_dir
 from PyPoE.game.constants import DISTRIBUTOR
 from PyPoE.support.atomic import atomic_output
+
+if TYPE_CHECKING:
+    from enum import IntEnum
 
 LANGUAGES = (
     "English",
@@ -226,17 +228,20 @@ class Settings:
                     same = False
             self.option[key] = normalized
             if not same:
-                self.option.pop("build2" if key == "poe2_data_dir" else "build1", None)
+                stale = "build2" if key == "poe2_data_dir" else "build1"
+                if stale in self.option:
+                    del self.option[stale]
         else:
             self.option[key] = normalized
         return normalized
 
     def unset(self, key: str) -> None:
-        self.option.pop(key, None)
-        if key == "poe2_data_dir":
-            self.option.pop("build2", None)
-        elif key == "ggpk_path":
-            self.option.pop("build1", None)
+        if key in self.option:
+            del self.option[key]
+        if key == "poe2_data_dir" and "build2" in self.option:
+            del self.option["build2"]
+        elif key == "ggpk_path" and "build1" in self.option:
+            del self.option["build1"]
 
     def save(self) -> None:
         if self.filename is None:

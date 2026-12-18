@@ -116,7 +116,10 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
     stem = re.sub(r"[^\w.-]", "_", source.title)[:120]
     digest = sha256(source.title.encode()).hexdigest()[:16]
     name = f"{stem}-{digest}.lua"
-    _ = (folder / name).write_text(text, encoding="utf-8", newline="")
+    written = (folder / name).write_text(text, encoding="utf-8", newline="")
+    if written != len(text):
+        msg = f"Incomplete module write for {name}"
+        raise OSError(msg)
     log.note(
         source.topic,
         "missing" if page.missing else "review",
@@ -129,7 +132,10 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
 
 
 def _review_inputs(match: Match) -> dict[str, object]:
-    """Report source differences without treating an incomplete draft as an edit."""
+    """Report source differences without treating an incomplete draft as an edit.
+
+    Returns:
+        The computed value."""
     source, page = match.projection, match.page
     inputs: dict[str, object] = {"game_id": source.identity[1]}
     if match.candidates:
@@ -488,7 +494,8 @@ def compare_wiki(
     for number, page in enumerate(unique.values()):
         report_progress("Indexing wiki", number, len(unique), "pages")
         if items and page.namespace == 0 and "{{" in page.text:
-            _ = index.add(page)
+            item_key = index.add(page)
+            del item_key
         if "todos" in topics and page.model in {"wikitext", "Scribunto"}:
             for line, task in tasks(page.text):
                 log.note(

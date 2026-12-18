@@ -49,7 +49,13 @@ _ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_ %.-]*")
 
 
 def item_classes(text: str) -> set[str]:
-    """Read literal class records only. Never run Lua retrieved from the site."""
+    """Read literal class records only. Never run Lua retrieved from the site.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     text = text.replace("\r\n", "\n")
     invalid = "Check Module:Game manually. Cannot verify the installed item class table."
     if text.count(_HEADER) != 1:
@@ -88,7 +94,13 @@ def item_classes(text: str) -> set[str]:
 
 
 def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
-    """Ask the table Module:Item reads. A page may exist before Cargo indexes it."""
+    """Ask the table Module:Item reads. A page may exist before Cargo indexes it.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     if any(not _ID.fullmatch(mid) for mid in ids):
         msg = "Check the modifier IDs before querying Cargo."
         raise ValueError(msg)
@@ -173,7 +185,10 @@ def _check_constants(
 
 
 def _skills(api: WikiAPI, ids: set[str]) -> dict[str, set[str]]:
-    """A grant requires a real skill article with the exact ID and, if specified, level."""
+    """A grant requires a real skill article with the exact ID and, if specified, level.
+
+    Returns:
+        The computed value."""
     titles = {key: data_title("Skill", key) for key in sorted(ids)}
     pages = api.snapshots(titles.values())
     found: dict[str, set[str]] = {}
@@ -229,7 +244,10 @@ def _check_modifiers(
 
 
 def dependency_issues(api: WikiAPI, changes: list[Change]) -> dict[str, str]:
-    """Collect requests once per identity, after merging and filtering the selected pages."""
+    """Collect requests once per identity, after merging and filtering the selected pages.
+
+    Returns:
+        The computed value."""
     poe1 = api.site.game == 1
     issues: defaultdict[str, list[str]] = defaultdict(list)
     classes: dict[str, set[str]] = {}

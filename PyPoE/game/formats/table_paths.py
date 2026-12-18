@@ -41,7 +41,8 @@ def poe2_tables(index: Index, schema: Iterable[str]) -> Iterator[TableFile]:
         for name in files:
             if name.endswith(_SUFFIXES):
                 key = table_key(name)
-                _ = discovered.setdefault(key.casefold(), key)
+                if key.casefold() not in discovered:
+                    discovered[key.casefold()] = key
     # Also probe expected names directly. Some cached indices only have file hashes.
     for lower, key in sorted((discovered | known).items()):
         try:

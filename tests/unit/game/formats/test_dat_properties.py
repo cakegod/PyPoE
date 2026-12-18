@@ -68,13 +68,13 @@ def test_dat_rejects_out_of_range_numeric_pointer(x64: bool, offset: int, tail_s
     raw = struct.pack("<Ii" + ("Q" if x64 else "I"), 1, 5, offset)
     raw += DAT_FILE_MAGIC_NUMBER + b"\x00" * tail_size
     with pytest.warns(UserWarning, match="Failed to cast"), pytest.raises(struct.error):
-        _ = _reader(x64).read(raw)
+        assert _reader(x64).read(raw) is not None
 
 
 @given(st.integers(0, 11))
 def test_dat_rejects_truncated_empty_table(cutoff: int) -> None:
     with pytest.raises((struct.error, ValueError)):
-        _ = _reader().read(_table([], x64=False)[:cutoff])
+        assert _reader().read(_table([], x64=False)[:cutoff]) is not None
 
 
 @pytest.mark.parametrize("x64", [False, True])
@@ -113,26 +113,26 @@ def test_unterminated_string_fails_and_releases_raw_bytes() -> None:
         pytest.warns(UserWarning, match="Description"),
         pytest.raises(ValueError, match="Unterminated"),
     ):
-        _ = reader.read(raw)
+        assert reader.read(raw) is not None
     assert reader._file_raw == b""
 
 
 def test_invalid_cast_names_the_table_and_column() -> None:
     spec = Specification(1, {_TABLE: TableSpec([Field("invalid", name="Level")])})
     with pytest.raises(ValueError, match=r"PropertyTest\.dat\.Level.*invalid"):
-        _ = Table(_TABLE, specification=spec)
+        assert Table(_TABLE, specification=spec) is not None
 
 
 def test_alias_and_field_share_an_index_until_the_next_read() -> None:
     fields = [Field("int", name="Value")]
     spec = Specification(1, {_TABLE: TableSpec(fields, [Alias("Score", "Value")])})
     table = Table(_TABLE, specification=spec, use_dat_value=False)
-    _ = table.read(struct.pack("<Iii", 2, 5, 5) + DAT_FILE_MAGIC_NUMBER)
+    assert table.read(struct.pack("<Iii", 2, 5, 5) + DAT_FILE_MAGIC_NUMBER) is not None
     table.build_index("Score")
     assert table.index["Score"] is table.index["Value"]
     assert table.index["Score"][5] == table.table_data
-    _ = table.read(struct.pack("<Ii", 1, 7) + DAT_FILE_MAGIC_NUMBER)
-    _ = table.ensure_index("Value")
+    assert table.read(struct.pack("<Ii", 1, 7) + DAT_FILE_MAGIC_NUMBER) is not None
+    table.ensure_index("Value")
     assert set(table.index["Score"]) == {7}
 
 
@@ -153,7 +153,7 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(
     # A key may occur twice in one row or belong to two genuinely different rows.
     rows = struct.pack("<I6Q", 3, 4, 8, 0, 0, 3, 24)
     values = struct.pack("<7I", 17, 0, 17, 0, 17, 42, 42)
-    _ = table.read(rows + DAT_FILE_MAGIC_NUMBER + values)
+    assert table.read(rows + DAT_FILE_MAGIC_NUMBER + values) is not None
     table.build_index()
 
     index = table.index["Values"]
@@ -162,7 +162,7 @@ def test_list_index_returns_each_matching_row_once_without_changing_the_list(
     assert index[42].only() is table[2]
     assert [row.rowid for row in index[17]] == [0, 2]
     with pytest.raises(KeyError, match="2 matches"):
-        index[17].only()
+        assert index[17].only() is not None
     assert [row["Values"] for row in table] == [[17, 0, 17, 0], [], [17, 42, 42]]
 
 
@@ -182,7 +182,7 @@ def test_packed_array_count_and_nulls_agree_in_every_reader(
     count = min(len(numbers) + excess, 0xFFFFFFFF)
     header = struct.pack("<I" + word * 2, 1, count, 8)
     raw = header + DAT_FILE_MAGIC_NUMBER + struct.pack(f"<{len(numbers)}I", *numbers)
-    expected = [None if n in (0xFEFEFEFE, 0xFFFFFFFF) else n for n in numbers]
+    expected = [None if n in {0xFEFEFEFE, 0xFFFFFFFF} else n for n in numbers]
     for wrapped in (False, True):
         for deferred in (False, True):
             table = Table(
@@ -198,4 +198,4 @@ def test_packed_array_count_and_nulls_agree_in_every_reader(
                     else pytest.warns(UserWarning, match="Failed to cast Values"),
                     pytest.raises(struct.error, match="Truncated list Values"),
                 ):
-                    _ = table.read(raw)[0]["Values"]
+                    table.read(raw)[0]["Values"]

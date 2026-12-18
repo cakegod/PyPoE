@@ -3,16 +3,19 @@
 import gzip
 import hashlib
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import asdict, replace
 from io import BytesIO
 from pathlib import Path
+from typing import NoReturn, TypedDict
 from unittest.mock import Mock
 
+import msgspec
 import pytest
 from PIL import Image
+from typing_extensions import Unpack
 
-from PyPoE.cli.contract import release_preview, release_publish
+from PyPoE.cli.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export import inventory as release_inventory
 from PyPoE.export.draft import Draft, ItemKey
@@ -40,6 +43,11 @@ from PyPoE.wiki.release.contracts import FAMILIES, merge
 from PyPoE.wiki.release.review import Review
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki
+
+from ._checks import expect_result
+from ._io import write_bytes as _write_bytes
+from ._io import write_text as _write_text
+from ._spy import Bundle, FakeDataContext, MaybeStrSpy, Spy, VoidSpy
 
 BOT_USER, BOT_PASSWORD = "Mock@Bot", "fake-test-password"
 STYLESHEET = "Template:Item/gem-sections.css"
@@ -71,7 +79,7 @@ BOW = Draft(
 )
 def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection: Draft) -> None:
     with pytest.raises(ValueError, match=r"identity|single infobox"):
-        _ = merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now"))
+        expect_result(merge(projection, Snapshot("Old Spark", 1, 10, OLD, "now")))
 
 
 @pytest.mark.parametrize("existing", [False, True])
@@ -92,7 +100,7 @@ def test_create_and_update_parse_the_same_complete_gem(
     base = Snapshot("Spark", 1, 2, OLD, "now") if existing else Snapshot("Spark", 0, 0, "", "now")
     text = GEM.text.replace("{{Item", "{{Item|rarity_id=normal")
     with pytest.raises(ValueError, match=reason):
-        _ = merge(replace(GEM, text=text.replace(old, new)), base)
+        expect_result(merge(replace(GEM, text=text.replace(old, new)), base))
 
 
 def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
@@ -102,7 +110,9 @@ def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
     assert merge(uncut, target) == text
     for extra in ("skill_id=X", "gem_effect_id=Variant", "gem_level_count=1", "level1=True"):
         with pytest.raises(ValueError, match=r"uncut gem|legacy field"):
-            _ = merge(replace(uncut, text=text.replace("}}", "|" + extra + "}}")), target)
+            expect_result(
+                merge(replace(uncut, text=text.replace("}}", "|" + extra + "}}")), target)
+            )
 
 
 @pytest.mark.parametrize(
@@ -111,7 +121,67 @@ def test_uncut_gem_cannot_acquire_a_skill_or_an_implicit_progression() -> None:
 def test_gem_update_respects_article_availability(marker: str) -> None:
     old = OLD.replace("release_version=Early", marker)
     with pytest.raises(ValueError, match=r"historical|unreleased"):
-        _ = merge(GEM, Snapshot("Spark", 1, 2, old, "now"))
+        expect_result(merge(GEM, Snapshot("Spark", 1, 2, old, "now")))
+
+
+class PreviewOptions(TypedDict, total=False):
+    snapshot: str
+    live: bool
+
+
+class Report(TypedDict):
+    counts: dict[str, dict[str, int]]
+    artwork: dict[str, int | str]
+    mode: str
+    topics: list[str]
+    reviewed: dict[str, object]
+    namespace_index: dict[str, int]
+    client_delta: dict[str, dict[str, int]]
+    read_batch_limit: int
+    reader_login_failed: bool
+    completed: bool
+    run_id: str
+    pypoe_version: str
+    snapshot: str
+    tables: object
+    item_index: object
+    discovery: object
+    list: object
+    direct_lookups: object
+
+
+def load_report(raw: str | bytes) -> Report:
+    data = raw.encode() if isinstance(raw, str) else raw
+    parsed = msgspec.json.decode(data, type=dict[str, object])
+    report = Report(
+        counts=msgspec.convert(parsed.get("counts", {}), type=dict[str, dict[str, int]]),
+        artwork=msgspec.convert(parsed.get("artwork", {}), type=dict[str, int | str]),
+        mode=msgspec.convert(parsed.get("mode", ""), type=str),
+        topics=msgspec.convert(parsed.get("topics", []), type=list[str]),
+        reviewed=parsed.get("reviewed", {}),
+        namespace_index=msgspec.convert(parsed.get("namespace_index", {}), type=dict[str, int]),
+        client_delta=msgspec.convert(
+            parsed.get("client_delta", {}), type=dict[str, dict[str, int]]
+        ),
+        read_batch_limit=msgspec.convert(parsed.get("read_batch_limit", 0), type=int),
+        reader_login_failed=msgspec.convert(parsed.get("reader_login_failed", False), type=bool),
+        completed=msgspec.convert(parsed.get("completed", False), type=bool),
+        run_id=msgspec.convert(parsed.get("run_id", ""), type=str),
+        pypoe_version=msgspec.convert(parsed.get("pypoe_version", ""), type=str),
+        snapshot=msgspec.convert(parsed.get("snapshot", ""), type=str),
+        tables=parsed.get("tables", {}),
+        item_index=parsed.get("item_index", {}),
+        discovery=parsed.get("discovery", {}),
+        list=parsed.get("list", {}),
+        direct_lookups=parsed.get("direct_lookups", {}),
+    )
+    dict.update(report, parsed)
+    return report
+
+
+def load_dict(raw: str | bytes) -> dict[str, object]:
+    data = raw.encode() if isinstance(raw, str) else raw
+    return msgspec.json.decode(data, type=dict[str, object])
 
 
 class Wiki:
@@ -120,11 +190,11 @@ class Wiki:
     title_limit: int = 50
     list_limit: int = 500
     request_stats: dict[str, int]
-    bundle: Mock
+    bundle: Bundle
     pages: dict[str, Snapshot]
-    login: Mock
-    login_reader: Mock
-    enable_edits: Mock
+    login: VoidSpy
+    login_reader: Spy[frozenset[str]]
+    enable_edits: VoidSpy
     writes: list[tuple[str, str]]
     events: list[tuple[str, str]]
     card_html: str
@@ -135,17 +205,22 @@ class Wiki:
     render_errors: set[str]
     pending: set[str]
     rendered: list[str]
-    linked_images: Mock
-    image_for_sha1: Mock
-    image_index: Mock
-    image_bytes: Mock
-    upload_png: Mock
+    linked_images: Spy[list[tuple[str, str]]]
+    image_for_sha1: MaybeStrSpy
+    image_index: Spy[dict[str, str]]
+    image_bytes: Spy[bytes]
+    upload_png: VoidSpy
+    file_states: Spy[dict[str, str | None]]
+    listings: Spy[Iterator[dict[str, object]]]
+    snapshots: Spy[dict[str, Snapshot | None]]
+    request: Spy[dict[str, object]]
+    save: Spy[int]
 
     def __init__(self) -> None:
         self.request_stats = {}
-        self.bundle = Mock()
-        self.image_index = Mock(return_value={})
-        self.image_bytes = Mock(return_value=b"")
+        self.bundle = Bundle()
+        self.image_index = Spy(return_value={})
+        self.image_bytes = Spy(return_value=b"")
         self.pages = {
             "Old Spark": Snapshot("Old Spark", 1, 10, OLD, "now"),
             "History": Snapshot("History", 2, 13, "<!-- TODO: link notes -->", "now"),
@@ -181,9 +256,9 @@ class Wiki:
                 828 if asset.model == "Scribunto" else 10,
                 asset.model,
             )
-        self.login = Mock(side_effect=self._login)
-        self.login_reader = Mock(side_effect=self._login_reader)
-        self.enable_edits = Mock(side_effect=lambda: self.login(BOT_USER, BOT_PASSWORD))
+        self.login = VoidSpy(side_effect=self._login)
+        self.login_reader = Spy(side_effect=self._login_reader)
+        self.enable_edits = VoidSpy(side_effect=self._enable_edits)
         self.writes = []
         self.events = []
         self.card_html = GEM_CARD
@@ -194,15 +269,23 @@ class Wiki:
         self.render_errors = set()
         self.pending = set()
         self.rendered = []
-        self.linked_images = Mock(return_value=[])
-        self.image_for_sha1 = Mock(return_value=None)
-        self.upload_png = Mock(side_effect=self._upload)
+        self.linked_images = Spy(return_value=[])
+        self.image_for_sha1 = MaybeStrSpy()
+        self.upload_png = VoidSpy(side_effect=self._upload)
+        self.file_states = Spy(wraps=self._file_states)
+        self.listings = Spy(wraps=self._listings)
+        self.snapshots = Spy(wraps=self._snapshots)
+        self.request = Spy(wraps=self._handle_request)
+        self.save = Spy(wraps=self._save)
 
-    def file_states(
+    def _file_states(
         self, names: Iterable[str], *, urls: bool | None = None
     ) -> dict[str, str | None]:
         del urls
         return {name: self.files.get(name) for name in names}
+
+    def _enable_edits(self) -> None:
+        self.login(BOT_USER, BOT_PASSWORD)
 
     def _upload(self, name: str, data: bytes, build: str) -> None:
         assert self.enable_edits.called
@@ -220,22 +303,22 @@ class Wiki:
         assert (username, password) == (BOT_USER, BOT_PASSWORD)
         self.events.append(("login", username))
 
-    def listings(self, kind: str, **kwargs: object) -> dict[str, object]:
+    def _listings(self, kind: str, **kwargs: str | int) -> Iterator[dict[str, object]]:
         return SnapshotWiki(self.pages.values()).listings(kind, **kwargs)
 
-    def snapshots(
+    def _snapshots(
         self,
         titles: Iterable[str],
         *,
         script_errors: set[str] | None = None,
-        images: dict[str, object] | None = None,
+        images: set[tuple[str, str]] | None = None,
     ) -> dict[str, Snapshot | None]:
         del script_errors
         if images is not None:
             images.update(self.linked_images(titles))
         return SnapshotWiki(self.pages.values(), complete=self.site.namespaces).snapshots(titles)
 
-    def save(self, base: Snapshot, text: str, build: str, *, summary: str, bot: bool) -> int:
+    def _save(self, base: Snapshot, text: str, build: str, *, summary: str, bot: bool) -> int:
         assert self.login.called
         assert bot
         assert summary
@@ -259,7 +342,11 @@ class Wiki:
         )
         return self.pages[base.title].revision
 
-    def _request(self, method: str, **params: str | int) -> dict[str, object]:
+    @property
+    def _request(self) -> Spy[dict[str, object]]:
+        return self.request
+
+    def _handle_request(self, method: str, **params: str | int) -> dict[str, object]:
         if params == {
             "action": "expandtemplates",
             "text": "{{#invoke:PyPoE|version}}",
@@ -390,11 +477,11 @@ def wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Wiki:
     monkeypatch.setattr(workflow, "_cached_patch", cached_patch)
     monkeypatch.setattr(manifest, "pinned_index_sha256", pinned_digest)
     monkeypatch.setattr(wiki_assets, "pinned_index_sha256", manifest.pinned_index_sha256)
-    monkeypatch.setattr(wiki_assets, "DataContext", Mock())
+    monkeypatch.setattr(wiki_assets, "DataContext", FakeDataContext)
     buf = BytesIO()
     Image.new("RGBA", (4, 4), "green").save(buf, format="DDS")
     api.bundle.dds.return_value = buf.getvalue()
-    monkeypatch.setattr(wiki_assets, "CdnFileSystem", Mock(return_value=api.bundle))
+    monkeypatch.setattr(wiki_assets, "CdnFileSystem", Spy(return_value=api.bundle))
     monkeypatch.setattr(wiki_assets, "article_art", article_art)
 
     def inventory(
@@ -464,11 +551,8 @@ def run(root: Path, action: str, *flags: str | Approval) -> int:
                 publish.extend(compare[i : i + 2])
                 del compare[i : i + 2]
         status = run(root, "preview", *compare)
-        if "--patch" in values:
-            patch = values[values.index("--patch") + 1]
-        else:
-            patch = DEFAULT_BUILD.value
-        review = Review.read(sorted((root / patch).glob("*/report.json"))[-1].parent)
+        patch = values[values.index("--patch") + 1] if "--patch" in values else DEFAULT_BUILD.value
+        review = Review.read(max((root / patch).glob("*/report.json")).parent)
         if not review.completed or not review.changes:
             return status
         return publish_approval(approve(review, review.changes), *publish) or status
@@ -478,8 +562,8 @@ def run(root: Path, action: str, *flags: str | Approval) -> int:
     return main_cli(["wiki", "compare", "--state-dir", str(root), *cache, *source, *values])
 
 
-def reports(root: Path) -> list[dict[str, dict[str, object]]]:
-    return [json.loads(p.read_text()) for p in sorted(root.glob("*/*/report.json"))]
+def reports(root: Path) -> list[Report]:
+    return [load_report(p.read_text()) for p in sorted(root.glob("*/*/report.json"))]
 
 
 def test_preview_proposes_an_id_match_and_collects_todos_without_login(
@@ -493,13 +577,13 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(
     assert report["counts"]["gems"]["update"] == 1
     assert report["counts"]["items"]["missing"] == 1
     [tasks] = tmp_path.glob("*/*/todos.jsonl")
-    marked = [json.loads(line) for line in tasks.read_text().splitlines()]
+    marked = [load_dict(line) for line in tasks.read_text().splitlines()]
     assert {t["title"] for t in marked if t["status"] == "todo" and ":" not in t["title"]} == {
         "Old Spark",
         "History",
     }
     [path] = tmp_path.glob("*/*/plan.jsonl")
-    proposed = json.loads(path.read_text())
+    proposed = load_dict(path.read_text())
     assert proposed["title"] == "Old Spark"
     assert proposed["before"] == OLD
     assert proposed["page_id"] == 1
@@ -519,7 +603,7 @@ def test_renamed_gem_with_a_changed_skill_is_held_even_if_creation_is_allowed(
     assert run(tmp_path, "preview", "--topic", "gem", "--create") == 0
     [plan] = tmp_path.glob("*/*/plan.jsonl")
     assert not plan.read_bytes()
-    problem = json.loads(plan.with_name("todos.jsonl").read_text())
+    problem = load_dict(plan.with_name("todos.jsonl").read_text())
     assert (problem["title"], problem["status"]) == ("Old Spark", "review")
     assert "variant" in problem["reason"]
     assert not wiki.writes
@@ -535,7 +619,7 @@ def test_removed_gems_are_reported_separately_from_variant_conflicts(
     assert run(tmp_path, "preview", "--topic", "gem", "--create") == 0
     [plan] = tmp_path.glob("*/*/plan.jsonl")
     assert not plan.read_bytes()
-    problem = json.loads(plan.with_name("todos.jsonl").read_text())
+    problem = load_dict(plan.with_name("todos.jsonl").read_text())
     assert "historical" in problem["reason"]
     assert problem["game_id"] == GEM.identity[1]
 
@@ -546,10 +630,10 @@ def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
     snapshot_file = tmp_path / "pages.jsonl.gz"
     with gzip.open(snapshot_file, "wt", encoding="utf-8") as file:
         for page in wiki.pages.values():
-            _ = file.write(json.dumps(asdict(page)) + "\n")
-    open_live = Mock(side_effect=AssertionError("Snapshot must not use a live wiki"))
+            expect_result(file.write(json.dumps(asdict(page)) + "\n"))
+    open_live = Spy[object](side_effect=AssertionError("Snapshot must not use a live wiki"))
     monkeypatch.setattr(update_api, "WikiAPI", open_live)
-    import_live = Mock(side_effect=AssertionError("Snapshot must not import live pages"))
+    import_live = Spy[object](side_effect=AssertionError("Snapshot must not import live pages"))
     monkeypatch.setattr(wiki_snapshot, "import_wiki", import_live)
 
     preview = tmp_path / "preview"
@@ -561,12 +645,12 @@ def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
 
     saved = Review.read(next(preview.glob("*/*/plan.jsonl")).parent)
     with pytest.raises(ValueError, match="live comparison"):
-        _ = approve(saved, saved.changes)
+        expect_result(approve(saved, saved.changes))
     open_live.assert_not_called()
     import_live.assert_not_called()
 
 
-def _capture(page):
+def _capture(page: Snapshot) -> bytes:
     return gzip.compress((json.dumps(asdict(page)) + "\n").encode())
 
 
@@ -574,8 +658,8 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     snapshot = tmp_path / "sample wiki.jsonl.gz"
-    _ = snapshot.write_bytes(_capture(wiki.pages["Old Spark"]))
-    monkeypatch.setattr(update_api, "WikiAPI", Mock(side_effect=AssertionError("Live read")))
+    _write_bytes(snapshot, _capture(wiki.pages["Old Spark"]))
+    monkeypatch.setattr(update_api, "WikiAPI", Spy[object](side_effect=AssertionError("Live read")))
 
     def request():
         return release_preview(
@@ -591,17 +675,19 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
     assert complete.directory != partial.directory
     # Finish out of order. Neither caller should need to list the release directory.
     with monkeypatch.context() as scoped:
-        scoped.setattr(workflow, "_site", Mock(side_effect=ValueError("Readers unavailable")))
+        scoped.setattr(
+            workflow, "_site", Spy[object](side_effect=ValueError("Readers unavailable"))
+        )
         assert main_cli(partial.argv) == 1
     assert main_cli(complete.argv) == 0
     for job, completed in ((complete, True), (partial, False)):
-        report = json.loads(job.report.read_bytes())
+        report = load_report(job.report.read_bytes())
         assert report["completed"] is completed
         assert report["run_id"] == job.directory.name
         assert report["topics"] == ["gems"]
         assert report["snapshot"] == str(snapshot)
         assert report["counts"]["gems"] == {"update": 1}
-        change = json.loads((job.directory / "plan.jsonl").read_bytes())
+        change = load_dict((job.directory / "plan.jsonl").read_bytes())
         assert change["title"] == "Old Spark"
         assert change["before"] == OLD
         assert "cost_amounts; 12" in change["after"]
@@ -616,7 +702,7 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
 @pytest.mark.parametrize("name", ["", "..", "../stale", "a/b", r"a\b", "NUL", "a" * 81])
 def test_run_name_cannot_escape_the_build_or_replace_a_report(tmp_path: Path, name: str) -> None:
     with pytest.raises(SystemExit) as exc:
-        _ = run(tmp_path, "preview", "--run-id", name)
+        expect_result(run(tmp_path, "preview", "--run-id", name))
     assert exc.value.code == 2
     assert not list(tmp_path.iterdir())
 
@@ -624,14 +710,14 @@ def test_run_name_cannot_escape_the_build_or_replace_a_report(tmp_path: Path, na
 def test_bad_client_does_not_open_live_wiki_or_try_another_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    api = Mock(side_effect=AssertionError("Unexpected live request"))
+    api = Spy[object](side_effect=AssertionError("Unexpected live request"))
     monkeypatch.setattr(update_api, "WikiAPI", api)
     job = release_preview(
         "gem", patch="1.0.0.2.8", live=True, data_dir=tmp_path, state_dir=tmp_path
     )
-    _ = (tmp_path / "manifest.json").write_text('{"patch":"1.0.0.2.6","files":{},"tables":{}}')
+    _write_text(tmp_path / "manifest.json", '{"patch":"1.0.0.2.6","files":{},"tables":{}}')
     assert main_cli(job.argv) == 1
-    assert not json.loads(job.report.read_bytes())["completed"]
+    assert not load_report(job.report.read_bytes())["completed"]
     assert "cache contains 1.0.0.2.6" in (job.directory / "todos.jsonl").read_text()
     api.assert_not_called()
 
@@ -642,10 +728,11 @@ def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(
     wiki.inventory.pages["items"] = [replace(BOW, title="Silver Bow")]
     saved = tmp_path / "pages.jsonl.gz"
     # Separate gzip members are fine when they describe distinct pages.
-    _ = saved.write_bytes(
+    _write_bytes(
+        saved,
         _capture(Snapshot("Silver_Bow", 1, 10, BOW.text, "now"))
         + _capture(Snapshot("Missing", 0, 0, "", "now"))
-        + _capture(Snapshot("Other", 0, 0, "", "now"))
+        + _capture(Snapshot("Other", 0, 0, "", "now")),
     )
     for _ in range(2):
         assert (
@@ -662,15 +749,21 @@ def test_snapshot_matches_underscore_titles_without_proposing_a_new_article(
     ids=["empty", "another-revision", "same-title", "same-id"],
 )
 def test_empty_or_overlapping_captures_fail_before_planning(
-    wiki: Wiki, tmp_path: Path, capsys: pytest.CaptureFixture[str], title: str, page_id
+    wiki: Wiki,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    title: str,
+    page_id: int | None,
 ) -> None:
+    del wiki
     saved = tmp_path / "pages.jsonl.gz"
     data = gzip.compress(b"")
     if title:
+        assert page_id is not None
         current = Snapshot("Silver Bow", 1, 10, BOW.text, "now")
         stale = Snapshot(title, page_id, 7, BOW.text.replace("1.2", "1.1"), "earlier")
         data = _capture(current) + _capture(stale)
-    _ = saved.write_bytes(data)
+    _write_bytes(saved, data)
     assert (
         run(tmp_path, "preview", "--wiki-snapshot", str(saved), "--topic", "item", "--create") == 1
     )
@@ -718,15 +811,15 @@ def test_missing_reader_requires_manual_install_before_any_approved_writes(
     ],
 )
 def test_bad_render_holds_the_entire_approved_selection(
-    wiki: Wiki, tmp_path: Path, rendered
+    wiki: Wiki, tmp_path: Path, rendered: str
 ) -> None:
     wiki.card_html = rendered
     assert run(tmp_path, "rollout", "--create") == 1
     assert wiki.writes == []
     assert wiki.pages["Old Spark"].text == OLD
     assert reports(tmp_path)[-1]["counts"]["gems"]["blocked"] == 1
-    tasks = sorted(tmp_path.glob("*/*/todos.jsonl"))[-1]
-    [block] = [json.loads(line) for line in tasks.read_text().splitlines() if '"blocked"' in line]
+    tasks = max(tmp_path.glob("*/*/todos.jsonl"))
+    [block] = [load_dict(line) for line in tasks.read_text().splitlines() if '"blocked"' in line]
     assert block["title"] == "Old Spark"
     assert "did not render" in block["reason"]
 
@@ -750,7 +843,7 @@ def test_limit_is_global_and_rerun_finishes_remaining_edits(wiki: Wiki, tmp_path
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value), ("Bow", DEFAULT_BUILD.value)]
 
 
-def reviewed_articles(root, topic: str = None):
+def reviewed_articles(root: Path, topic: str | None = None) -> tuple[Path, tuple[Approval, ...]]:
     flags = ("--topic", "gem", "--topic", "item", "--create")
     assert run(root, "preview", *flags) == 0
     [original] = root.glob("*/*/plan.jsonl")
@@ -779,7 +872,7 @@ def reviewed_articles(root, topic: str = None):
     ],
 )
 def test_article_topics_share_the_review_and_verified_save_path(
-    wiki: Wiki, tmp_path: Path, topic: str, projection: Draft, namespace
+    wiki: Wiki, tmp_path: Path, topic: str, projection: Draft, namespace: int
 ) -> None:
     wiki.inventory.pages = {projection.topic: [projection]}
     if topic != "gem":
@@ -818,7 +911,7 @@ def test_article_topics_share_the_review_and_verified_save_path(
     assert published.completed
     assert published.report["counts"][projection.topic]["saved"] == 1
     with pytest.raises(ValueError, match="completed preview"):
-        _ = published.save_selection(published.changes)
+        expect_result(published.save_selection(published.changes))
 
 
 def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_path: Path) -> None:
@@ -831,11 +924,11 @@ def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_
     saved = report.save_selection([change])
     approved = approve(report, [change])
     plan = report.directory / "plan.jsonl"
-    _ = plan.write_bytes(plan.read_bytes().replace(b"; 12", b"; 99"))
+    _write_bytes(plan, plan.read_bytes().replace(b"; 12", b"; 99"))
     with pytest.raises(ValueError, match="changed"):
-        _ = change.detail()
+        expect_result(change.detail())
     with pytest.raises(ValueError, match="changed"):
-        _ = report.save_selection([change])
+        expect_result(report.save_selection([change]))
     assert not list(report.directory.glob("*.part"))
     publish = release_publish(
         job, approval=approved.path, digest=approved.digest, create=False, limit=1
@@ -851,7 +944,7 @@ def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_
         login_reader=True,
     )
     # This still parses as the same JSON row. The original file fingerprint must win.
-    _ = saved.path.write_bytes(b" " + saved.path.read_bytes())
+    _write_bytes(saved.path, b" " + saved.path.read_bytes())
     assert main_cli(recheck.argv) == 1
     assert main_cli(publish.argv) == 1
     assert not publish.directory.exists()
@@ -860,12 +953,14 @@ def test_selected_rows_and_file_are_pinned_through_confirmation(wiki: Wiki, tmp_
 
 
 def test_publication_requires_a_live_article_preview_and_an_explicit_limit(tmp_path: Path) -> None:
-    def request(topic: str, **options):
+    def request(topic: str, **options: Unpack[PreviewOptions]) -> ReleasePreview:
         return release_preview(
             topic, patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, **options
         )
 
-    def publish(job, *, create=False, limit: int = 1, digest="f" * 64):
+    def publish(
+        job: ReleasePreview, *, create: bool = False, limit: int = 1, digest: str = "f" * 64
+    ) -> ReleasePublication:
         return release_publish(
             job, approval=job.directory / "chosen", digest=digest, limit=limit, create=create
         )
@@ -875,15 +970,15 @@ def test_publication_requires_a_live_article_preview_and_an_explicit_limit(tmp_p
         request("todo", live=True),
     ):
         with pytest.raises(ValueError, match="live comparison"):
-            _ = publish(rejected)
+            expect_result(publish(rejected))
     preview = request("item", live=True)
     for limit in (True, 0, -1):
         with pytest.raises(ValueError, match="positive"):
-            _ = publish(preview, limit=limit)
+            expect_result(publish(preview, limit=limit))
     with pytest.raises(ValueError, match="creation"):
-        _ = publish(preview, create=True)
+        expect_result(publish(preview, create=True))
     with pytest.raises(ValueError, match="verified"):
-        _ = publish(preview, digest="")
+        expect_result(publish(preview, digest=""))
 
 
 def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(
@@ -891,14 +986,14 @@ def test_reviewed_subset_uses_the_real_article_title_and_excludes_other_edits(
 ) -> None:
     selected, flags = reviewed_articles(tmp_path, "gems")
     [spark] = [
-        row for row in selected.read_bytes().splitlines() if json.loads(row)["topic"] == "gems"
+        row for row in selected.read_bytes().splitlines() if load_dict(row)["topic"] == "gems"
     ]
     assert run(tmp_path, "preview", *flags) == 0
     assert "items" not in reports(tmp_path)[-1]["counts"]
     assert not wiki.login.called
     assert run(tmp_path, "publish", *flags) == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
-    assert wiki.pages["Old Spark"].text == json.loads(spark)["after"]
+    assert wiki.pages["Old Spark"].text == load_dict(spark)["after"]
     assert reports(tmp_path)[-1]["reviewed"]["count"] == 1
     assert "Bow" not in wiki.pages
 
@@ -955,7 +1050,7 @@ def test_stale_reviewed_row_blocks_the_whole_batch_before_edit_token(
     elif change == "client_duplicate":
         wiki.inventory.pages["gems"].append(replace(GEM, title="Another name"))
     elif change == "tampered":
-        _ = selection.write_bytes(selection.read_bytes().replace(b"; 12", b"; 777"))
+        _write_bytes(selection, selection.read_bytes().replace(b"; 12", b"; 777"))
     else:
         wiki.pages["Duplicate"] = replace(page, title="Duplicate", page_id=1000)
     assert run(tmp_path, "publish", *flags) == 1
@@ -981,7 +1076,7 @@ def test_invalid_reviewed_selection_stops_before_wiki_access(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, invalid: str
 ) -> None:
     selected, flags = reviewed_articles(tmp_path)
-    rows = [json.loads(line) for line in selected.read_bytes().splitlines()]
+    rows = [load_dict(line) for line in selected.read_bytes().splitlines()]
     gem = next(r for r in rows if r["topic"] == "gems")
     if invalid == "blank":
         rows.clear()
@@ -995,18 +1090,18 @@ def test_invalid_reviewed_selection_stops_before_wiki_access(
         gem["topic"] = "mods"
     elif invalid in {"creation", "site", "all"}:
         report_path = selected.parent / "report.json"
-        report = json.loads(report_path.read_bytes())
+        report = load_report(report_path.read_bytes())
         report.update(
             {"creation": {"create": False}, "site": {"game": 1}, "all": {"topics": ["mods"]}}[
                 invalid
             ]
         )
-        _ = report_path.write_text(json.dumps(report))
+        _write_text(report_path, json.dumps(report))
     else:
         gem["page_id"] = True
     if invalid not in {"creation", "site", "all"}:
-        _ = selected.write_text("".join(json.dumps(r) + "\n" for r in rows))
-    access = Mock(side_effect=AssertionError("Must validate the selection first"))
+        _write_text(selected, "".join(json.dumps(r) + "\n" for r in rows))
+    access = Spy[object](side_effect=AssertionError("Must validate the selection first"))
     monkeypatch.setattr(update_api, "WikiAPI", access)
     assert run(tmp_path, "publish", *flags) == 1
     access.assert_not_called()
@@ -1142,7 +1237,7 @@ def test_next_build_keeps_prose_and_holds_an_editor_override(wiki: Wiki, tmp_pat
     assert not conflict.selectable
     assert conflict.has_diff
     with todo.open("rb") as stream:
-        record = json.loads(conflict.line(stream))
+        record = load_dict(conflict.line(stream))
     assert record["conflicts"] == {
         "attack_speed": {"confirmed": "1.2", "wiki": "1.35", "proposed": "1.4"}
     }
@@ -1177,7 +1272,7 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(
     for patch in ("1.0.0.3", "1.2.0.1"):
         assert run(tmp_path, "preview", "--patch", patch, "--create") == 0
         [report_path] = (tmp_path / patch).glob("*/report.json")
-        assert json.loads(report_path.read_text())["client_delta"]["items"] == {
+        assert load_dict(report_path.read_text())["client_delta"]["items"] == {
             "new": 1,
             "unmatched": 1,
         }
@@ -1225,7 +1320,15 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki: Wiki, tmp_p
     assert len(wiki.writes) == 2
 
 
-def make_catalog(wiki: Wiki, root, build=_TEST_CATALOG_BUILD, *, issues=None, split=False, extra=0):
+def make_catalog(
+    wiki: Wiki,
+    root: Path,
+    build: str = _TEST_CATALOG_BUILD,
+    *,
+    issues: dict[str, TableIssue] | None = None,
+    split: bool = False,
+    extra: int = 0,
+) -> Catalog:
     issues = issues or {}
     names = ("One", "Two", *(f"Table{i}" for i in range(extra)))
     expected = frozenset((*names, *issues))
@@ -1250,7 +1353,7 @@ def make_catalog(wiki: Wiki, root, build=_TEST_CATALOG_BUILD, *, issues=None, sp
 def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(
     wiki: Wiki, tmp_path: Path
 ) -> None:
-    _ = make_catalog(wiki, tmp_path)
+    expect_result(make_catalog(wiki, tmp_path))
     assert run(tmp_path, "rollout", "--topic", "data") == 0
     assert reports(tmp_path)[-1]["counts"]["data"]["missing"] == 1
     assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
@@ -1272,13 +1375,13 @@ def test_catalog_preview_rejects_a_changed_local_shard(
         "bad-utf8": b"\xff",
         "line-endings": original.replace(b"\n", b"\r\n"),
     }
-    _ = path.write_bytes(altered[damage])
+    _write_bytes(path, altered[damage])
 
     flags = ("preview", "--topic", "data", "--create")
     assert run(tmp_path, *flags) == 1
     assert "--publish" not in capsys.readouterr().out
     [plan] = tmp_path.glob("*/*/plan.jsonl")
-    titles = {json.loads(row)["title"] for row in plan.read_text().splitlines()}
+    titles = {load_dict(row)["title"] for row in plan.read_text().splitlines()}
     assert DATA_ROOT + digest not in titles
     assert CATALOG not in titles
     tasks = map(json.loads, plan.with_name("todos.jsonl").read_text().splitlines())
@@ -1288,7 +1391,7 @@ def test_catalog_preview_rejects_a_changed_local_shard(
     assert "SHA-256" in error["reason"]
     assert by_title[CATALOG]["status"] == "blocked"
 
-    _ = path.write_bytes(original)
+    _write_bytes(path, original)
     assert run(tmp_path, *flags) == 0
     assert reports(tmp_path)[-1]["counts"]["data"] == {"create": 3}
     assert not wiki.writes
@@ -1297,7 +1400,9 @@ def test_catalog_preview_rejects_a_changed_local_shard(
 
 @pytest.mark.parametrize("first", [True, False])
 @pytest.mark.parametrize("issue", [TableIssue.ERROR, TableIssue.UNKNOWN])
-def test_catalog_cannot_omit_an_unreadable_table(wiki: Wiki, tmp_path: Path, first, issue) -> None:
+def test_catalog_cannot_omit_an_unreadable_table(
+    wiki: Wiki, tmp_path: Path, first: bool, issue: TableIssue
+) -> None:
     catalog = make_catalog(wiki, tmp_path)
     if not first:
         assert run(tmp_path, "rollout", "--topic", "data", "--create") == 0
@@ -1330,7 +1435,7 @@ def test_stage_limit_and_resume_before_single_activation(wiki: Wiki, tmp_path: P
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
     assert run(tmp_path, *flags) == 0
     assert len(wiki.writes) == 3
-    _ = make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR})
+    expect_result(make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR}))
     assert run(tmp_path, "rollout", "--topic", "data", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
     assert active["Two"].build == _TEST_CATALOG_BUILD
@@ -1365,7 +1470,7 @@ def test_catalog_does_not_activate_a_shard_whose_saved_revision_cannot_be_verifi
     catalog = make_catalog(wiki, tmp_path)
     read = wiki.snapshots
 
-    def mismatched_readback(titles):
+    def mismatched_readback(titles: Iterable[str]) -> dict[str, Snapshot | None]:
         return {
             title: replace(page, revision=page.revision + 1)
             if title.startswith(DATA_ROOT) and page is not None and not page.missing
@@ -1402,7 +1507,7 @@ def test_concurrent_article_creation_is_left_untouched(
     report = reports(tmp_path)[-1]
     assert report["counts"]["items"] == {"create": 1, "conflict": 1}
     [journal] = tmp_path.glob("*/edits.jsonl")
-    [attempt] = [json.loads(row) for row in journal.read_text().splitlines()]
+    [attempt] = [load_dict(row) for row in journal.read_text().splitlines()]
     assert attempt["title"] == "Bow"
     assert attempt["saved"] is None
 
@@ -1446,7 +1551,7 @@ def test_base_item_review_reports_installed_classes_tags_and_cargo(
         item("Duplicate", "Bow", "|implicit1=Double"),
         item("Malformed", "Bow", '|implicit1=Unknown"'),
     ]
-    wiki._request = Mock(
+    wiki.request = Spy(
         return_value={
             "cargoquery": [{"title": {"mid": mid}} for mid in ("Present", "Double", "Double")]
         }
@@ -1462,8 +1567,8 @@ def test_base_item_review_reports_installed_classes_tags_and_cargo(
     assert "Multiple" in reasons["Duplicate"]
     assert "Double" in reasons["Duplicate"]
     assert "implicit1" in reasons["Malformed"]
-    wiki._request.assert_called_once()
-    assert wiki._request.call_args.kwargs["where"] == 'mods.id IN ("Double","NewMod","Present")'
+    wiki.request.assert_called_once()
+    assert wiki.request.call_args.kwargs["where"] == 'mods.id IN ("Double","NewMod","Present")'
     assert not wiki.writes
     assert not wiki.login_reader.called
 
@@ -1508,16 +1613,16 @@ def test_changed_item_dependencies_block_the_whole_marked_batch(
         text=BOW.text.replace("Metadata/Bow", "Metadata/Next"),
     )
     wiki.inventory.pages["items"] = [first, second]
-    original = wiki._request
+    original = wiki.request
     stored = [{"title": {"mid": "First"}}]
 
-    def request(method: str, **params):
+    def request(method: str, **params: str | int) -> dict[str, object]:
         if params.get("tables") == "mods":
             assert params["where"] == 'mods.id IN ("First")'
             return {"cargoquery": stored}
         return original(method, **params)
 
-    wiki._request = request
+    wiki.request = Spy(wraps=request)
     assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
     [plan] = tmp_path.glob("*/*/plan.jsonl")
     review = Review.read(plan.parent)
@@ -1550,8 +1655,10 @@ def test_live_item_preview_only_queries_titles_outside_the_index(
     wiki: Wiki, tmp_path: Path
 ) -> None:
     wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
-    wiki.snapshots = Mock(wraps=wiki.snapshots)
-    wiki.listings = Mock(side_effect=AssertionError("Already discovered item pages"))
+    wiki.snapshots = Spy(wraps=wiki.snapshots)
+    wiki.listings = Spy[Iterator[dict[str, object]]](
+        side_effect=AssertionError("Already discovered item pages")
+    )
     assert run(tmp_path, "preview", "--topic", "item", "--topic", "gem") == 0
     # The subsequent site check reads the gem reader assets separately.
     assert wiki.snapshots.call_args_list[0].args == ({"Spark": None},)
@@ -1561,7 +1668,7 @@ def test_live_item_preview_only_queries_titles_outside_the_index(
 
 
 def test_quick_skips_discovery_but_exhaustive_finds_renamed_gem(wiki: Wiki, tmp_path: Path) -> None:
-    wiki._request = Mock(side_effect=AssertionError("Unexpected Cargo lookup"))
+    wiki.request = Spy[dict[str, object]](side_effect=AssertionError("Unexpected Cargo lookup"))
     assert run(tmp_path, "preview", "--topic", "gem", "--discovery", "quick") == 0
     assert run(tmp_path, "preview", "--topic", "gem", "--discovery", "exhaustive") == 0
     quick, exhaustive = reports(tmp_path)
@@ -1572,7 +1679,7 @@ def test_quick_skips_discovery_but_exhaustive_finds_renamed_gem(wiki: Wiki, tmp_
 
 
 def test_smart_falls_back_on_unavailable_cargo(wiki: Wiki, tmp_path: Path) -> None:
-    wiki._request = Mock(side_effect=WikiRefusal("unknown_action", "no Cargo"))
+    wiki.request = Spy[dict[str, object]](side_effect=WikiRefusal("unknown_action", "no Cargo"))
     assert run(tmp_path, "preview", "--topic", "gem") == 0
     [report] = reports(tmp_path)
     assert report["discovery"] == "exhaustive"
@@ -1588,14 +1695,14 @@ def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(
         return {"title": {"pid": str(pid), "kind": kind, "metadata": metadata, "rarity": "normal"}}
 
     wiki.list_limit = 3
-    wiki._request = Mock(
+    wiki.request = Spy(
         side_effect=[
             {"cargoquery": [row(1, "Bow"), row(2, "Bow"), row(3, None)]},
             {"cargoquery": [row(1, "Active Skill Gem"), row(4, "Bow", "Metadata/Spark")]},
         ]
     )
     assert unrelated_items(wiki, [GEM], {"gems"}) == {2}
-    assert wiki._request.call_args.kwargs["offset"] == 3
+    assert wiki.request.call_args.kwargs["offset"] == 3
 
 
 def test_reader_login_failure_is_blocked_not_an_uncertain_edit(tmp_path: Path) -> None:
@@ -1614,7 +1721,7 @@ def test_reader_failure_signals_setup_without_logging_credentials(
 ) -> None:
     monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
     monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)
-    wiki.login_reader = Mock(side_effect=ValueError(BOT_PASSWORD))
+    wiki.login_reader = Spy[frozenset[str]](side_effect=ValueError(BOT_PASSWORD))
     assert run(tmp_path, "preview", "--topic", "gem", "--login-reader") == 1
     [report] = reports(tmp_path)
     assert report["reader_login_failed"]
@@ -1637,7 +1744,7 @@ def test_reviewed_areas_only_fetch_and_report_marked_zones(wiki: Wiki, tmp_path:
     review = Review.read(plan.parent)
     assert review.problems[0].title == "G1_10"
     chosen = approve(review, review.changes[:2])
-    wiki.snapshots = Mock(wraps=wiki.snapshots)
+    wiki.snapshots = Spy(wraps=wiki.snapshots)
     assert publish_approval(chosen) == 0
     expected = ["Area:MapSwarm", "Area:MapMezzanine"]
     assert [list(call.args[0]) for call in wiki.snapshots.call_args_list] == [expected, expected]
@@ -1650,15 +1757,19 @@ def test_publication_login_failure_never_falls_back_to_anonymous_reads(
 ) -> None:
     _, flags = reviewed_articles(tmp_path)
     wiki.login_reader.side_effect = ValueError(BOT_PASSWORD)
-    wiki.snapshots = Mock(side_effect=AssertionError("Unauthenticated read"))
-    wiki.listings = Mock(side_effect=AssertionError("Unauthenticated listing"))
+    wiki.snapshots = Spy[dict[str, Snapshot | None]](
+        side_effect=AssertionError("Unauthenticated read")
+    )
+    wiki.listings = Spy[Iterator[dict[str, object]]](
+        side_effect=AssertionError("Unauthenticated listing")
+    )
     assert run(tmp_path, "publish", *flags) == 1
     assert not wiki.enable_edits.called
     assert not wiki.writes
     output = capsys.readouterr()
     assert BOT_PASSWORD not in output.out + output.err
     assert BOT_PASSWORD not in json.dumps(reports(tmp_path))
-    [todo] = sorted(tmp_path.glob("*/*/todos.jsonl"))[-1].read_text().splitlines()
+    [todo] = max(tmp_path.glob("*/*/todos.jsonl")).read_text().splitlines()
     assert "sign-in failed" in todo
     assert BOT_PASSWORD not in todo
     first, last = sorted(tmp_path.glob("*/*/plan.jsonl"))
@@ -1677,9 +1788,9 @@ def test_marked_item_checks_only_read_the_real_selected_title(
     row = next(
         line
         for line in selected.read_bytes().splitlines()
-        if json.loads(line)["topic"] == topic + "s"
+        if load_dict(line)["topic"] == topic + "s"
     )
-    target = json.loads(row)["title"]
+    target = load_dict(row)["title"]
     assert target == ("Old Spark" if topic == "gem" else "Bow")
     source = GEM if topic == "gem" else BOW
     rows = {1: wiki.pages["Old Spark"], 4: wiki.pages["Bow"]}
@@ -1693,18 +1804,22 @@ def test_marked_item_checks_only_read_the_real_selected_title(
             replace(source, title=name, key=ItemKey(metadata))
         )
 
-    original = wiki._request
+    original = wiki.request
     requests = []
 
-    def recorded(method: str, **params):
+    def recorded(method: str, **params: str | int) -> dict[str, object]:
         assert wiki.login_reader.called
         assert wiki.title_limit == 500
         if params["action"] == "cargoquery":
-            assert params["fields"].endswith("=value")
+            fields = params["fields"]
+            assert isinstance(fields, str)
+            assert fields.endswith("=value")
         if params["action"] == "query":
             content = "pageids" in params
             if content:
-                ids = list(map(int, params["pageids"].split("|")))
+                pageids = params["pageids"]
+                assert isinstance(pageids, str)
+                ids = list(map(int, pageids.split("|")))
                 assert len(ids) <= wiki.title_limit
                 requests.append("content")
             else:
@@ -1726,17 +1841,22 @@ def test_marked_item_checks_only_read_the_real_selected_title(
     monkeypatch.setattr(wiki_snapshot, "import_wiki", import_wiki)
     monkeypatch.setenv("PYPOE_READ_USER", BOT_USER)
     monkeypatch.setenv("PYPOE_READ_PASSWORD", BOT_PASSWORD)
-    wiki._request = recorded
-    wiki.listings = Mock(side_effect=AssertionError("Unbounded title lookup"))
+    wiki.request = Spy(wraps=recorded)
+    wiki.listings = Spy[Iterator[dict[str, object]]](
+        side_effect=AssertionError("Unbounded title lookup")
+    )
     original_snapshots = wiki.snapshots
     lookups = []
 
-    def snapshots(titles, *, script_errors=None):
+    def snapshots(
+        titles: Iterable[str], *, script_errors: set[str] | None = None
+    ) -> dict[str, Snapshot | None]:
+        del script_errors
         assert wiki.login_reader.called
         lookups.append(list(titles))
         return original_snapshots(lookups[-1])
 
-    wiki.snapshots = snapshots
+    wiki.snapshots = Spy(wraps=snapshots)
     for action, extra in (("preview", ["--login-reader"]), ("publish", [])):
         lookups.clear()
         wiki.login_reader.reset_mock()
@@ -1769,7 +1889,7 @@ def test_stale_cargo_cannot_hide_a_competing_identity_in_reviewed_batch(
     text = OLD if topic == "gems" else BOW.text
     wiki.pages["Another"] = Snapshot("Another", 99, 123, text, "now")
     stale = {"pid": "99", "metadata": "Metadata/Other", "kind": "Bow", "rarity": "unique"}
-    wiki._request = Mock(return_value={"cargoquery": [{"title": stale}]})
+    wiki.request = Spy(return_value={"cargoquery": [{"title": stale}]})
     for action in ("preview", "publish"):
         assert run(tmp_path, action, *flags) == 1
         counts = reports(tmp_path)[-1]["counts"]
@@ -1777,7 +1897,7 @@ def test_stale_cargo_cannot_hide_a_competing_identity_in_reviewed_batch(
         assert counts["items" if topic == "gems" else "gems"]["blocked"] == 1
     assert not wiki.writes
     assert not wiki.enable_edits.called
-    wiki._request.assert_not_called()
+    wiki.request.assert_not_called()
 
 
 @pytest.mark.parametrize("mismatch", ["missing", "unindexed", "content", "revision", "id", "moved"])
@@ -1787,7 +1907,7 @@ def test_reviewed_direct_lookup_must_agree_with_the_index(
     _, flags = reviewed_articles(tmp_path)
     page = wiki.pages["Old Spark"]
     if mismatch == "missing":
-        wiki.snapshots = Mock(return_value={})
+        wiki.snapshots = Spy(return_value={})
     elif mismatch == "unindexed":
         monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *a, **k: [])
     else:
@@ -1834,8 +1954,8 @@ def test_catalog_preview_reports_cumulative_module_progress(
 ) -> None:
     catalog = make_catalog(wiki, tmp_path)
     for number in range(41):
-        _ = catalog.store(str(number))
-    wiki._request = Mock(return_value={"query": {"allpages": [{"title": DATA_ROOT + "partial"}]}})
+        expect_result(catalog.store(str(number)))
+    wiki.request = Spy(return_value={"query": {"allpages": [{"title": DATA_ROOT + "partial"}]}})
     progress = Mock()
     monkeypatch.setattr("PyPoE.wiki.release.publish_catalog.report_progress", progress)
     assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
@@ -1858,13 +1978,13 @@ def test_catalog_preview_reports_cumulative_module_progress(
     ],
 )
 def test_first_catalog_fast_path_requires_explicit_empty_prefix(
-    wiki: Wiki, tmp_path: Path, extra
+    wiki: Wiki, tmp_path: Path, extra: dict[str, object]
 ) -> None:
     catalog = make_catalog(wiki, tmp_path)
     for number in range(41):
-        _ = catalog.store(str(number))
-    wiki.snapshots = Mock(wraps=wiki.snapshots)
-    wiki._request = Mock(
+        expect_result(catalog.store(str(number)))
+    wiki.snapshots = Spy(wraps=wiki.snapshots)
+    wiki.request = Spy(
         return_value={
             "batchcomplete": True,
             "curtimestamp": "now",
@@ -1873,7 +1993,7 @@ def test_first_catalog_fast_path_requires_explicit_empty_prefix(
         }
     )
     assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
-    wiki._request.assert_called_once_with(
+    wiki.request.assert_called_once_with(
         "GET",
         action="query",
         list="allpages",
@@ -2040,7 +2160,9 @@ def test_client_artwork_error_is_visible_even_without_a_file(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, current: bool
 ) -> None:
     reason = "Ambiguous inventory artwork"
-    monkeypatch.setattr(wiki_assets, "article_art", Mock(side_effect=ValueError(reason)))
+    monkeypatch.setattr(
+        wiki_assets, "article_art", Spy[list[Artwork]](side_effect=ValueError(reason))
+    )
     _, review = bow_with_art(wiki, tmp_path, current=current)
     [decision] = review.problems if current else review.changes
     assert decision.title == "Bow"
@@ -2054,12 +2176,12 @@ def test_client_artwork_error_is_visible_even_without_a_file(
 def test_no_default_art_is_only_a_note_in_an_explicit_artwork_check(
     wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(wiki_assets, "article_art", Mock(return_value=[]))
+    monkeypatch.setattr(wiki_assets, "article_art", Spy(return_value=[]))
     _, review = bow_with_art(wiki, tmp_path, current=True)
     assert review.report["counts"]["items"] == {"current": 1}
     assert not review.problems
     draft = tmp_path / "bow.wiki"
-    _ = draft.write_text(BOW.text)
+    _write_text(draft, BOW.text)
     job = release_preview(
         "artwork",
         patch=DEFAULT_BUILD.value,
@@ -2098,7 +2220,7 @@ def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles
 
 
 def shared_keys(wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    def art(context, text: str):
+    def art(_context: object, text: str) -> list[Artwork]:
         name = article_fields(text)["name"]
         assert "inventory_icon" not in article_fields(text)
         return [Artwork(f"{name} inventory icon.png", f"Art/{name}.dds", "inventory_icon")]
@@ -2126,7 +2248,7 @@ def shared_keys(wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 @pytest.mark.parametrize("stem", ["Morukoa", "Vault Key"])
 def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
-    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stem
+    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stem: str
 ) -> None:
     from PyPoE.wiki.release.shared_icons import icon_filename, shared_icons
 
@@ -2159,7 +2281,7 @@ def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
     from PyPoE.wiki.sites import POE2
 
     for line in original.splitlines():
-        row = PlanRow.read(json.loads(line), POE2).choose(choices)
+        row = PlanRow.read(load_dict(line), POE2).choose(choices)
         assert wiki.pages[row.title].text == row.after
         assert article_fields(row.after).get("inventory_icon", row.title) == stem
     results = Review.read(request.directory, mode="publish").publication_results(changes)
@@ -2187,8 +2309,8 @@ def test_shared_icon_rechecks_every_article_and_pixel_before_writing(
     if failure == "occupied":
         wiki.files[target] = "d" * 40
     if failure == "unapproved":
-        _ = saved.path.write_text(
-            saved.path.read_text().replace("Shared inventory", "Unapproved inventory")
+        _write_text(
+            saved.path, saved.path.read_text().replace("Shared inventory", "Unapproved inventory")
         )
     request = release_publish(
         preview,
@@ -2216,7 +2338,7 @@ def test_shared_icon_eligibility_checks_topic_and_filename() -> None:
 
 @pytest.mark.parametrize("shared_icon", [None, 3, "", "Bad.png"])
 def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(
-    tmp_path: Path, shared_icon
+    tmp_path: Path, shared_icon: object
 ) -> None:
     from PyPoE.wiki.release.selection import Selection
 
@@ -2230,9 +2352,9 @@ def test_selection_rejects_invalid_shared_icon_values_as_reviewed_row(
         "after": "new",
         "shared_icon": shared_icon,
     }
-    _ = path.write_text(json.dumps(row) + "\n")
+    _write_text(path, json.dumps(row) + "\n")
     with pytest.raises(ValueError, match="Invalid review row 1"):
-        _ = Selection.read(path, {"items"}, create=False)
+        expect_result(Selection.read(path, {"items"}, create=False))
 
 
 def test_shared_name_only_changes_the_approved_inventory_field() -> None:
@@ -2243,18 +2365,18 @@ def test_shared_name_only_changes_the_approved_inventory_field() -> None:
         assert icon_filename(value) == target
     for value in ("", "___", "Foo|size_x=3", "File:Foo.png", "X\nY", "../foo", "a" * 250):
         with pytest.raises(ValueError, match="name"):
-            _ = icon_filename(value)
+            expect_result(icon_filename(value))
     original = "Before\n{{Item\n|name = Key\n|tags = default\n}}\nAfter"
     linked = link_icon(original, target)
     assert linked == original.replace("}}", "|inventory_icon = Vault Key\n}}")
     assert link_icon(linked, target) == linked
     with pytest.raises(ValueError, match="manual review"):
-        _ = link_icon(linked, "Another inventory icon.png")
+        expect_result(link_icon(linked, "Another inventory icon.png"))
 
 
 @pytest.mark.parametrize("stale", [False, True])
 def test_previously_current_item_reuses_already_uploaded_icon_as_a_link_edit(
-    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale
+    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale: bool
 ) -> None:
     _, reviewed = shared_keys(wiki, tmp_path, monkeypatch)
     target = "Strawberry inventory icon.png"
@@ -2308,9 +2430,9 @@ def test_high_limit_artwork_preview_checks_only_unlisted_names(
     wiki.image_for_sha1.reset_mock()
     indexed = {f"Icon {i}.png": "a" * 40 for i in range(500)}
     wiki.linked_images.return_value = [("Morukoa", name) for name in [*indexed, "Reserved.png"]]
-    wiki.image_index = Mock(return_value={**indexed, "Shared inventory icon.png": upload.sha1})
+    wiki.image_index = Spy(return_value={**indexed, "Shared inventory icon.png": upload.sha1})
     wiki.files["Reserved.png"] = ""
-    wiki.file_states = Mock(wraps=wiki.file_states)
+    wiki.file_states = Spy(wraps=wiki.file_states)
     assert run(tmp_path, "preview", "--topic", "item", "--login-reader") == 0
     wiki.image_index.assert_called_once_with(preview=True)
     wiki.file_states.assert_called_once_with([upload.name, "Reserved.png"], urls=None)
@@ -2333,7 +2455,7 @@ def test_large_mod_preview_refreshes_only_changed_revisions(
     revision = 42
     reads = []
 
-    def recorded(method: str, **params):
+    def recorded(method: str, **params: str | int) -> dict[str, object]:
         assert method == "GET"
         assert params["action"] == "query"
         if "pageids" in params:
@@ -2354,8 +2476,10 @@ def test_large_mod_preview_refreshes_only_changed_revisions(
             rows.append(row)
         return {"curtimestamp": "now", "query": {"pages": rows}}
 
-    wiki._request = recorded
-    wiki.snapshots = Mock(side_effect=AssertionError("Unexpected title lookup"))
+    wiki.request = Spy(wraps=recorded)
+    wiki.snapshots = Spy[dict[str, Snapshot | None]](
+        side_effect=AssertionError("Unexpected title lookup")
+    )
     flags = ("--topic", "mod", "--login-reader", "--cache-file", str(tmp_path / "wiki.db"))
     assert run(tmp_path, "preview", *flags) == 0
     assert reads == ["index", 500, 1]
@@ -2374,7 +2498,7 @@ def test_large_mod_preview_refreshes_only_changed_revisions(
 def test_namespace_preview_leaves_redirects_and_unusual_titles_to_wiki(wiki: Wiki) -> None:
     alias = Snapshot("Modifier:Old", 1, 2, "#REDIRECT [[History]]", "now", 10004, redirect=True)
     wiki.pages[alias.title] = alias
-    wiki.snapshots = Mock(wraps=wiki.snapshots)
+    wiki.snapshots = Spy(wraps=wiki.snapshots)
     preview = wiki_snapshot.NamespacePreview(wiki, [alias], 10004)
     result = preview.snapshots([alias.title, "Modifier:New", "Modifier:É", "History"])
     wiki.snapshots.assert_called_once_with([alias.title, "Modifier:É", "History"])
@@ -2391,9 +2515,9 @@ def test_catalog_shard_groups_bound_expected_bytes_and_title_count(tmp_path: Pat
 
     catalog = Catalog(tmp_path, DEFAULT_BUILD.value)
     for i in range(20):
-        _ = catalog.store(str(i).rjust(PAGE_BYTES - len("return "), "0"))
+        expect_result(catalog.store(str(i).rjust(PAGE_BYTES - len("return "), "0")))
     for i in range(51):
-        _ = catalog.store(str(i))
+        expect_result(catalog.store(str(i)))
     assert [len(group) for group in _shard_groups(catalog)] == [20, 50, 1]
 
 
@@ -2406,7 +2530,7 @@ def test_verify_rechecks_exact_revision_and_blocks_next_batch(
     held.add("Old Spark")
     assert publish_approval(approval, "--batch-size", "1") == 1
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
-    folder = sorted(tmp_path.glob("*/*/report.json"))[-1].parent
+    folder = max(tmp_path.glob("*/*/report.json")).parent
     result = Review.read(folder, mode="publish")
     status = "pending" if failure == "delayed" else "error"
     assert result.report["counts"]["gems"][status] == 1
@@ -2430,21 +2554,21 @@ def test_verify_rechecks_exact_revision_and_blocks_next_batch(
 
 @pytest.mark.parametrize("committed", [True, False])
 def test_uncertain_write_checks_live_state_before_retry(
-    wiki: Wiki, tmp_path: Path, committed
+    wiki: Wiki, tmp_path: Path, committed: bool
 ) -> None:
     _, (approval,) = reviewed_articles(tmp_path)
     save = wiki.save
 
-    def interrupt(*args, **kwargs) -> None:
+    def interrupt(*args: object, **kwargs: object) -> NoReturn:
         journal = approval.path.parent.parent / "edits.jsonl"
-        [attempt] = [json.loads(row) for row in journal.read_bytes().splitlines()]
+        [attempt] = [load_dict(row) for row in journal.read_bytes().splitlines()]
         assert attempt["saved"] is None
         assert attempt["approval"] == approval.digest
         if committed:
-            _ = save(*args, **kwargs)
+            expect_result(save(*args, **kwargs))
         raise ValueError("Connection lost")
 
-    wiki.save = interrupt
+    wiki.save = Spy(side_effect=interrupt)
     assert publish_approval(approval) == 1
     wiki.save = save
     assert publish_approval(approval) == 0
@@ -2455,9 +2579,9 @@ def test_uncertain_write_checks_live_state_before_retry(
 def test_identical_but_unjournaled_revision_is_stale(wiki: Wiki, tmp_path: Path) -> None:
     plan, (approval,) = reviewed_articles(tmp_path)
     row = next(
-        json.loads(line)
+        load_dict(line)
         for line in plan.read_bytes().splitlines()
-        if json.loads(line)["title"] == "Old Spark"
+        if load_dict(line)["title"] == "Old Spark"
     )
     page = wiki.pages["Old Spark"]
     wiki.pages[page.title] = replace(page, text=row["after"], revision=page.revision + 1)
@@ -2514,7 +2638,7 @@ def test_module_creations_are_reviewed_and_editor_code_is_never_replaced(
     wiki.pages[source.title] = replace(page, revision=100, text="-- Site code\n" + page.text)
     wiki.inventory.pages = {"modules": [replace(source, text=source.text.replace("1", "2"))]}
     assert run(tmp_path, "preview", "--topic", "module", "--create") == 0
-    current = Review.read(sorted(tmp_path.glob("*/*/report.json"))[-1].parent)
+    current = Review.read(max(tmp_path.glob("*/*/report.json")).parent)
     assert not current.changes
     assert current.problems[0].title == source.title
     assert len(wiki.writes) == 1
@@ -2545,7 +2669,7 @@ def test_review_single_page_from_cli_then_verify_only_approved_target(
     assert command[:3] == ["pypoe", "wiki", "publish"]
     assert main_cli([*command[1:], "--no-input"]) == 0
     assert wiki.writes == [("Old Spark", DEFAULT_BUILD.value)]
-    out = sorted(tmp_path.glob("*/*/report.json"))[-1].parent
+    out = max(tmp_path.glob("*/*/report.json")).parent
     assert main_cli(["wiki", "verify", str(out)]) == 0
     assert wiki.rendered == ["Old Spark", "Old Spark"]
     assert len(wiki.writes) == 1
@@ -2591,7 +2715,10 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
     buf = BytesIO()
     Image.new("RGBA", (4, 4), "green" if outcome == "pixel_match" else "red").save(buf, "PNG")
 
-    def states(names, *, urls=None):
+    def states(
+        _names: Iterable[str], *, urls: dict[str, str] | None = None
+    ) -> dict[str, str | None]:
+        del _names
         if urls is not None:
             urls[name] = "https://www.poe2wiki.net/images/Bow.png"
         return {
@@ -2600,8 +2727,8 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
             else "b" * 40
         }
 
-    wiki.file_states = states
-    wiki.image_bytes = Mock(return_value=buf.getvalue())
+    wiki.file_states = Spy(side_effect=states)
+    wiki.image_bytes = Spy(return_value=buf.getvalue())
     if outcome == "different":
         wiki.image_bytes.side_effect = ValueError("Wiki image changed during comparison")
     preview = release_preview(
@@ -2647,12 +2774,13 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
     assert len(again.pictures(again.matched[0])) == len(review.pictures(currency))
     wiki.image_bytes.assert_called_once()
 
-    def new_file(names, *, urls=None):
+    def new_file(names: Iterable[str], *, urls: dict[str, str] | None = None) -> dict[str, str]:
+        del names
         if urls is not None:
             urls[name] = "https://www.poe2wiki.net/images/Bow.png"
         return {name: "d" * 40}
 
-    wiki.file_states = new_file
+    wiki.file_states = Spy(side_effect=new_file)
     changed = release_preview(
         "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
     )
@@ -2679,7 +2807,7 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
     ],
 )
 def test_snapshot_comparison_reuses_only_verified_existing_artwork(
-    wiki: Wiki, tmp_path: Path, case
+    wiki: Wiki, tmp_path: Path, case: str
 ) -> None:
     name = "Bow inventory icon.png"
     wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text, "now")
@@ -2693,43 +2821,45 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
     original_png = path.read_bytes()
     page = wiki.pages["Bow"]
     if case == "match":
-        assert json.loads(original.read_text())["files"][0]["file_revision"] == 31
+        assert load_dict(original.read_text())["files"][0]["file_revision"] == 31
     if case == "new file revision":
         file = replace(file, revision=32)
     if case == "other version":
         meta = original.parents[1] / "report.json"
-        report = json.loads(meta.read_text())
+        report = load_report(meta.read_text())
         report["pypoe_version"] = "0.0.0"
-        _ = meta.write_text(json.dumps(report))
+        _write_text(meta, json.dumps(report))
     if case == "changed build":
-        plan = json.loads(original.read_text())
+        plan = load_dict(original.read_text())
         plan["index_sha256"] = "9" * 64
-        _ = original.write_text(json.dumps(plan))
+        _write_text(original, json.dumps(plan))
         meta = original.parents[1] / "report.json"
-        report = json.loads(meta.read_text())
+        report = load_report(meta.read_text())
         report["artwork"]["plan_sha256"] = hashlib.sha256(original.read_bytes()).hexdigest()
-        _ = meta.write_text(json.dumps(report))
+        _write_text(meta, json.dumps(report))
     if case == "new revision":
         page = replace(page, revision=7)
     if case == "other texture":
         wiki.artwork = [Artwork(name, "Art/Next.dds", "inventory_icon")]
     if case == "corrupt PNG":
-        _ = path.write_bytes(b"edited")
+        _write_bytes(path, b"edited")
     if case == "linked PNG":
         target = tmp_path / "outside.png"
-        _ = path.rename(target)
+        expect_result(path.rename(target))
         path.symlink_to(target)
     if case == "changed plan":
-        _ = original.write_bytes(original.read_bytes() + b"\n")
+        _write_bytes(original, original.read_bytes() + b"\n")
     if case in {"changed file", "newer check"}:
         if case == "changed file":
             wiki.files[name] = "c" * 40
         assert run(tmp_path, "preview", "--topic", "item") == 0
-    wiki.file_states = Mock(side_effect=AssertionError("No online file lookups"))
+    wiki.file_states = Spy[dict[str, str | None]](
+        side_effect=AssertionError("No online file lookups")
+    )
     snapshot = tmp_path / "offline.jsonl"
     if case == "file redirect":
         file = replace(file, redirect=True)
-    _ = snapshot.write_text("".join(json.dumps(asdict(v)) + "\n" for v in (page, file)))
+    _write_text(snapshot, "".join(json.dumps(asdict(v)) + "\n" for v in (page, file)))
     preview = release_preview(
         "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot
     )
@@ -2750,9 +2880,9 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
         assert row["saved_run"] == original.parents[1].name
         assert not (preview.directory / "artwork" / "images").exists()
         assert wiki_assets.read_image(folder, row) == original_png
-        _ = path.write_bytes(b"edited after comparison")
+        _write_bytes(path, b"edited after comparison")
         with pytest.raises(ValueError, match="changed since preview"):
-            wiki_assets.read_image(folder, row)
+            expect_result(wiki_assets.read_image(folder, row))
     else:
         assert not any(review.pictures(x) for x in review.problems)
         assert review.report["artwork"]["checked"] == 0
@@ -2762,7 +2892,7 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
 
 @pytest.mark.parametrize("case", ["conflict", "unavailable"])
 def test_existing_artwork_failure_is_reported_on_changed_article(
-    wiki: Wiki, tmp_path: Path, case
+    wiki: Wiki, tmp_path: Path, case: str
 ) -> None:
     name = "Bow inventory icon.png"
     wiki.pages["Bow"] = Snapshot("Bow", 3, 5, BOW.text.replace("1.2", "1.3"), "now")
@@ -2787,7 +2917,7 @@ def test_hash_mismatch_with_unverified_pixels_is_not_current_or_an_upload(
     wiki: Wiki, tmp_path: Path
 ) -> None:
     mapping = tmp_path / "textures.json"
-    _ = mapping.write_text(json.dumps({"Resin.png": "Art/Resin.dds"}))
+    _write_text(mapping, json.dumps({"Resin.png": "Art/Resin.dds"}))
     wiki.files["Resin.png"] = "b" * 40
     assert run(tmp_path, "preview", "--mapping", str(mapping), "--check-existing") == 0
     review = Review.read(next(tmp_path.glob("*/*/report.json")).parent)
@@ -2806,7 +2936,7 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(
     wiki: Wiki, tmp_path: Path
 ) -> None:
     mapping = tmp_path / "textures.json"
-    _ = mapping.write_text(json.dumps({"File one.png": "Art/Icons/FileOne.dds"}))
+    _write_text(mapping, json.dumps({"File one.png": "Art/Icons/FileOne.dds"}))
     assert run(tmp_path, "preview", "--mapping", str(mapping)) == 0
     review = Review.read(next(tmp_path.glob("*/*/report.json")).parent)
     [row] = review.changes
@@ -2839,7 +2969,7 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(
 def test_current_catalog_cannot_stage_a_different_index_under_the_same_patch(
     wiki: Wiki, tmp_path: Path
 ) -> None:
-    _ = make_catalog(wiki, tmp_path, build="1.0.0.4.3")
+    expect_result(make_catalog(wiki, tmp_path, build="1.0.0.4.3"))
     assert run(tmp_path, "rollout", "--topic", "data", "--create", "--patch", "1.0.0.4.3") == 1
     assert reports(tmp_path)[-1]["counts"]["data"] == {"blocked": 1}
     assert not wiki.writes
@@ -2853,7 +2983,7 @@ def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     from PyPoE.wiki.release.approval import read_approval
 
     _, (approval,) = reviewed_articles(tmp_path)
-    record = json.loads(approval.path.read_bytes())
+    record = load_dict(approval.path.read_bytes())
     if damage == "format":
         record["format"] = True
     elif damage == "game":
@@ -2865,9 +2995,9 @@ def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     raw = json.dumps(record).encode()
     if damage == "duplicate":
         raw = b'{"format": 99,' + raw[1:]
-    _ = approval.path.write_bytes(raw)
+    _write_bytes(approval.path, raw)
     with pytest.raises(ValueError, match=r"Expected|Duplicate JSON key"):
-        _ = read_approval(approval.path, hashlib.sha256(raw).hexdigest())
+        expect_result(read_approval(approval.path, hashlib.sha256(raw).hexdigest()))
     assert not wiki.writes
 
 
@@ -2879,14 +3009,14 @@ def test_approval_preserves_canonical_json_and_rejects_changed_report_types(
     assert (
         raw
         == (
-            json.dumps(json.loads(raw), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            json.dumps(load_dict(raw), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
             + "\n"
         ).encode()
     )
     review = Review.read(plan.parent)
-    _ = (plan.parent / "report.json").write_text(json.dumps(review.report | {"completed": 1}))
+    _write_text(plan.parent / "report.json", json.dumps(review.report | {"completed": 1}))
     with pytest.raises(ValueError, match="report changed"):
-        _ = approve(review, review.changes)
+        expect_result(approve(review, review.changes))
 
 
 @pytest.mark.parametrize(
@@ -2924,7 +3054,7 @@ def test_retired_base_rejects_invalid_markers_and_dated_removal(
     [plan] = tmp_path.glob("*/*/plan.jsonl")
     assert not plan.read_bytes()
     assert not wiki.writes
-    row = json.loads(plan.with_name("coverage.jsonl").read_text())
+    row = load_dict(plan.with_name("coverage.jsonl").read_text())
     if not old:
         assert row["status"] == "historical"
         assert "attack_speed" in row["checked_fields"]
@@ -2938,10 +3068,10 @@ def test_retired_base_rejects_invalid_markers_and_dated_removal(
         assert reference.status == "historical"
         assert not reference.selectable
         with pytest.raises(ValueError, match="historical"):
-            _ = merge(draft, wiki.pages["Bow"])
+            expect_result(merge(draft, wiki.pages["Bow"]))
     else:
         assert row["status"] == "review"
-        assert json.loads(plan.with_name("todos.jsonl").read_text()) == row
+        assert load_dict(plan.with_name("todos.jsonl").read_text()) == row
 
 
 def test_retired_base_allows_historical_mechanics_drift(wiki: Wiki, tmp_path: Path) -> None:
@@ -2956,7 +3086,7 @@ def test_retired_base_allows_historical_mechanics_drift(wiki: Wiki, tmp_path: Pa
     [plan] = tmp_path.glob("*/*/plan.jsonl")
     assert not plan.read_bytes()
     assert not wiki.writes
-    row = json.loads(plan.with_name("coverage.jsonl").read_text())
+    row = load_dict(plan.with_name("coverage.jsonl").read_text())
     assert row["status"] == "historical"
     assert "attack_speed" in row["checked_fields"]
     assert "0.3.0" in row["reason"]

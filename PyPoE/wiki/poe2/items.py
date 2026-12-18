@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from enum import Enum
 from functools import cached_property
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, ClassVar, TypeAlias, TypeGuard, overload
 
 from typing_extensions import override
 
@@ -70,6 +71,18 @@ _QUEST_TWIN_COUNT = 2
 _JEWEL_RADIUS_NORMAL = 3
 
 
+def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _is_object_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _is_pair(value: object) -> TypeGuard[tuple[object, object]]:
+    return isinstance(value, tuple) and len(value) == _PAIR_SIZE
+
+
 def _lookup(row: object, key: str) -> object:
     if isinstance(row, DatRecord):
         return row.get(key)
@@ -77,7 +90,7 @@ def _lookup(row: object, key: str) -> object:
         if len(row) != 1:
             return None
         return _lookup(row.only(), key)
-    if isinstance(row, Mapping):
+    if _is_mapping(row):
         return row.get(key)
     return None
 
@@ -85,7 +98,7 @@ def _lookup(row: object, key: str) -> object:
 def _rowlike(value: object) -> RowLike | None:
     if isinstance(value, DatRecord):
         return value
-    if isinstance(value, Mapping):
+    if _is_mapping(value):
         return value
     return None
 
@@ -96,9 +109,8 @@ def _as_record(value: object) -> RowLike | None:
         return row
     if isinstance(value, IndexResult) and len(value) == 1:
         return value.only()
-    if isinstance(value, list) and len(value) == 1:
-        items: list[object] = value
-        return _rowlike(items[0])
+    if _is_object_list(value) and len(value) == 1:
+        return _rowlike(value[0])
     return None
 
 
@@ -114,28 +126,19 @@ def _required_record(row: object, key: str) -> RowLike:
     return record
 
 
-def _dat_record(row: object, key: str) -> DatRecord:
-    record = _record(row, key)
-    if not isinstance(record, DatRecord):
-        msg = f"Expected DAT record in {key!r}, got {type(record).__name__}"
-        raise TypeError(msg)
-    return record
-
-
 def _records(row: object, key: str) -> list[RowLike]:
     value = _lookup(row, key)
     single = _rowlike(value)
     if single is not None:
         return [single]
-    if isinstance(value, list):
-        items: list[object] = value
-        return [found for item in items if (found := _rowlike(item)) is not None]
+    if _is_object_list(value):
+        return [found for item in value if (found := _rowlike(item)) is not None]
     return []
 
 
 def _list(row: object, key: str) -> list[object]:
     value = _lookup(row, key)
-    if isinstance(value, list):
+    if _is_object_list(value):
         return [*value]
     return []
 
@@ -188,9 +191,8 @@ def _row_values(value: object) -> list[RowLike]:
     single = _rowlike(value)
     if single is not None:
         return [single]
-    if isinstance(value, list):
-        items: list[object] = value
-        return [found for item in items if (found := _rowlike(item)) is not None]
+    if _is_object_list(value):
+        return [found for item in value if (found := _rowlike(item)) is not None]
     return []
 
 
@@ -215,7 +217,7 @@ def _stat_values_from(amounts: Iterable[object]) -> list[int | StatValues]:
     for value in amounts:
         if type(value) is int:
             values.append(value)
-        elif isinstance(value, tuple) and len(value) == _PAIR_SIZE:
+        elif _is_pair(value):
             first: object = value[0]
             second: object = value[1]
             if (
@@ -245,13 +247,13 @@ def _item_conditions(ids: list[str], values: list[int | StatValues]) -> None:
 
 
 def _soulcore_type_id(value: object) -> object:
-    if isinstance(value, (DatRecord, IndexResult, Mapping)):
+    if isinstance(value, (DatRecord, IndexResult)) or _is_mapping(value):
         return game_id(value)
     return value
 
 
 def _soulcore_type_name(value: object) -> object:
-    if not isinstance(value, (DatRecord, IndexResult, Mapping)):
+    if not isinstance(value, (DatRecord, IndexResult)) and not _is_mapping(value):
         return value
     name = _lookup(value, "Name")
     if isinstance(name, str):
@@ -282,7 +284,15 @@ def _excluded_base(item: object) -> bool:
     return any(game_id(tag) == "demigods" for tag in tags if tag)
 
 
-def _visible_items(items: Iterable[Row], *, gems: bool = False) -> Iterator[Row]:
+@overload
+def _visible_items(items: Iterable[Row], *, gems: bool = False) -> Iterator[Row]: ...
+
+
+@overload
+def _visible_items(items: Iterable[object], *, gems: bool = False) -> Iterator[object]: ...
+
+
+def _visible_items(items: Iterable[object], *, gems: bool = False) -> Iterator[object]:
     """Gem drafts follow the client class and variant rows, independently of base items.
 
     Yields:
@@ -366,7 +376,10 @@ def context_names(kind: str, data: DataContext) -> set[str]:
     choices = item_choices(data.rr, data.language)
     # A generated suffix such as "(drop level 8)" can disguise an otherwise blank name.
     for row in choices.values():
-        _ = checked_local_name(_text(row, "Name"))
+        name = _text(row, "Name")
+        if checked_local_name(name) != name:
+            msg = "Local item name changed while validating choices"
+            raise ValueError(msg)
     return set(choices)
 
 
@@ -435,18 +448,30 @@ OPTIONAL_CURRENCY_SECTIONS = {
 
 
 class ItemsParser(ItemBuilder, SkillParserShared):
-    _IGNORE_DROP_LEVEL_CLASSES: tuple[str, ...] = IGNORE_DROP_LEVEL_CLASSES
+    _IGNORE_DROP_LEVEL_CLASSES: ClassVar[tuple[str, ...]] = IGNORE_DROP_LEVEL_CLASSES
 
-    _strict_items: bool = False
+    _strict_items: ClassVar[bool] = False
 
     _description: Callable[[str], str] = staticmethod(parser.process_keywords)
     _keywords: Callable[[str], str] = staticmethod(parser.process_keywords)
 
-    _rules: Mapping[str, ItemRule] = RULES
+    _rules: ClassVar[Mapping[str, ItemRule]] = RULES
     _item_help: ItemHelp
 
+    def __init__(
+        self,
+        base_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions | None = None,
+        *,
+        context: DataContext | None = None,
+    ) -> None:
+        super().__init__(base_path, parsed_args, context=context)
+        self._draft_names: Mapping[str, str] = {
+            game_id(row): label for label, row in self._choices.items()
+        }
+
     @override
-    def _in_skip_list(self, item: Row) -> bool:
+    def _in_skip_list(self, item: object) -> bool:
         return _excluded_base(item)
 
     @staticmethod
@@ -544,8 +569,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 ):
                     infobox["required_level"] = _integer(skill_gem, "MinLevelReq")
                 else:
-                    _ = infobox.pop("required_level", None)
-                    _ = infobox.pop("drop_level", None)
+                    infobox.pop("required_level", None)
+                    infobox.pop("drop_level", None)
 
             if support_text := _text(gem_type, "SupportText"):
                 infobox["gem_description"] = parser.process_keywords(support_text)
@@ -571,13 +596,14 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
+    @staticmethod
     def _type_inherent_skill(
         parser: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        _ = linked
+        del linked
         if not isinstance(parser, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
@@ -607,8 +633,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                         effect = _record(effects[0], "GrantedEffect")
                         if effect is not None:
                             skills[game_id(effect)] = effect
-        elif class_id == "Spear":
-            _ = skills.setdefault("SpearThrowPlayer", None)
+        elif class_id == "Spear" and "SpearThrowPlayer" not in skills:
+            skills["SpearThrowPlayer"] = None
 
         for number, (skill_id, effect) in enumerate(skills.items(), 1):
             prefix = f"inherent_skill{number}_"
@@ -632,46 +658,47 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             raise ValueError(reason)
         self.page_issues.append(reason)
 
+    @staticmethod
     def _type_level(
         parser: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        _ = parser, linked
+        del parser, linked
         fields["required_level"] = _lookup(item, "DropLevel")
         return True
 
-    _type_attribute_optional: Callable[..., object] = poe2_component(
+    _type_attribute_optional: Component = poe2_component(
         "AttributeRequirements", *item_fields.ATTRIBUTES, missing="ignore"
     )
-    _type_attribute_strict: Callable[..., object] = poe2_component(
+    _type_attribute_strict: Component = poe2_component(
         "AttributeRequirements", *item_fields.ATTRIBUTES, missing="warn"
     )
 
+    @staticmethod
     def _type_attribute(
         parser: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        _ = linked
+        del linked
         if not isinstance(parser, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
         if _base_item_id(item) in MISSING_ATTRIBUTE_REQUIREMENTS:
-            _ = parser._type_attribute_optional(fields, item)
-            return True
-        _ = parser._type_attribute_strict(fields, item)
-        return True
+            return bool(type(parser)._type_attribute_optional(parser, fields, item))
+        return bool(type(parser)._type_attribute_strict(parser, fields, item))
 
+    @staticmethod
     def _apply_flask_buffs(
         parser: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        _ = item
+        del item
         if not isinstance(parser, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
@@ -699,11 +726,11 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         fields["buff_stat_text"] = "<br>".join(parts)
         return True
 
-    _type_spirit: Callable[..., object] = poe2_component(
+    _type_spirit: Component = poe2_component(
         "ItemSpirit", Column("SpiritGranted", "spirit", when=present), missing="warn"
     )
 
-    _type_quest_item: Callable[..., object] = poe2_component(
+    _type_quest_item: Component = poe2_component(
         "QuestItems",
         Column("HelpText", "help_text", _keyword_text, when=bool),
         Column(
@@ -714,7 +741,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         ),
     )
 
-    _type_forgemark: Callable[..., object] = poe2_component(
+    _type_forgemark: Component = poe2_component(
         "ConquerorsCurrencyTypes",
         Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
         Column("MaximumItemLevel", "crafting_item_level_max", when=bool),
@@ -755,7 +782,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                     self._item_help = ItemHelp(expanded=help_text + " " + text)
         action = _text(currency_row, "Action")
         if action and action.startswith("conquerors_reforge_"):
-            return bool(self._type_forgemark(infobox, base_item_type))
+            return bool(type(self)._type_forgemark(self, infobox, base_item_type))
         if action in {"use_liquid_emotion", "use_liquid_emotion_then_fracture"}:
             try:
                 lines = self._liquid_emotion_outcomes(
@@ -851,14 +878,14 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             raise ValueError(msg)
         return lines
 
-    _type_currency: Callable[..., object] = poe2_component(
+    _type_currency: Component = poe2_component(
         "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="warn"
     )
 
     # Some classes contain both Stack components and unrelated items. Keep
     # any explicit CurrencyItems row, but do not require one for a definition
     # with a known alternative component and no Stack.
-    _optional_currency: Callable[..., object] = poe2_component(
+    _optional_currency: Component = poe2_component(
         "CurrencyItems", *item_fields.currency(), extra=_currency_extra, missing="ignore"
     )
 
@@ -870,21 +897,22 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         except (FileNotFoundError, KeyError):
             return False
 
+    @staticmethod
     def _type_omen_currency(
         parser: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        _ = linked
+        del linked
         if not isinstance(parser, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
         if _base_item_id(item) in OPTIONAL_OMEN_CURRENCY and not parser._currency_row_exists(item):
-            return bool(parser._optional_currency(fields, item))
-        return bool(parser._type_currency(fields, item))
+            return bool(type(parser)._optional_currency(parser, fields, item))
+        return bool(type(parser)._type_currency(parser, fields, item))
 
-    _type_tiered_currency: Callable[..., object] = poe2_component(
+    _type_tiered_currency: Component = poe2_component(
         "TieredCurrency",
         Column("MinimumModLevel", "crafting_mod_level_min", when=bool),
         missing="ignore",
@@ -1061,9 +1089,9 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         ancient = bool(limit and game_id(limit) == "AncientAugment")
         if ancient:
             if self._currency_row_exists(base_item_type):
-                _ = self._type_currency(infobox, base_item_type)
+                handled = type(self)._type_currency(self, infobox, base_item_type)
             else:
-                _ = self._optional_currency(infobox, base_item_type)
+                handled = type(self)._optional_currency(self, infobox, base_item_type)
             direction_text = _text(directions, "Text")
             if directions is not None and direction_text:
                 self._item_help = ItemHelp(inherited=_text(infobox, "help_text"))
@@ -1071,12 +1099,12 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         elif _base_item_id(
             base_item_type
         ) in OPTIONAL_SOULCORE_CURRENCY and not self._currency_row_exists(base_item_type):
-            _ = self._optional_currency(infobox, base_item_type)
+            handled = type(self)._optional_currency(self, infobox, base_item_type)
         else:
-            _ = self._type_currency(infobox, base_item_type)
+            handled = type(self)._type_currency(self, infobox, base_item_type)
         # Some have extra desc that is not in game
         if _text(infobox, "description"):
-            _ = infobox.pop("description")
+            del infobox["description"]
 
         # Group translated lines by destination, keeping client order within each group.
         ordinary: list[str] = []
@@ -1119,9 +1147,9 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             infobox["augment_stat_text"] = parser.process_keywords("<br>".join(ordinary))
         if bonded:
             infobox["augment_stat_text_bonded"] = parser.process_keywords("<br>".join(bonded))
-        return True
+        return bool(handled)
 
-    _type_soulcore: Callable[..., object] = poe2_component(
+    _type_soulcore: Component = poe2_component(
         "SoulCores",
         Column("RequiredLevel", "required_level", when=positive),
         Column(
@@ -1135,13 +1163,14 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         extra=_type_soulcore_extra,
     )
 
+    @staticmethod
     def _type_uncutgem(
         parser: ItemBuilder,
         fields: dict[str, object],
         item: Row,
         linked: Row | None = None,
     ) -> bool:
-        _ = linked
+        del linked
         if not isinstance(parser, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
@@ -1168,7 +1197,20 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
         return True
 
-    _cls_map: Mapping[str, Sequence[Callable[..., object]]] = {
+    @staticmethod
+    def _base_gem_component(
+        parser: ItemBuilder,
+        fields: dict[str, object],
+        item: Row,
+        linked: Row | None = None,
+    ) -> bool | list[dict[str, object]]:
+        del linked
+        if not isinstance(parser, ItemsParser):
+            msg = "Expected ItemsParser"
+            raise TypeError(msg)
+        return parser._type_gem(fields, item)
+
+    _cls_map: ClassVar[Mapping[str, Sequence[Component]]] = {
         **equipment(
             poe2_component,
             armour_class="Focus",
@@ -1198,9 +1240,9 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             (_type_inherent_skill, _type_level),
         ),
         "Sceptre": (_type_inherent_skill, _type_level, _type_spirit),
-        "Active Skill Gem": (ItemBuilder._type_gem,),
-        "Meta Skill Gem": (ItemBuilder._type_gem,),
-        "Support Skill Gem": (_type_level, ItemBuilder._type_gem),
+        "Active Skill Gem": (_base_gem_component,),
+        "Meta Skill Gem": (_base_gem_component,),
+        "Support Skill Gem": (_type_level, _base_gem_component),
         **dict.fromkeys(UNCUT_GEM_CLASSES, (_type_uncutgem,)),
         **dict.fromkeys(CURRENCY_CLASSES, (_type_currency,)),
         "StackableCurrency": (
@@ -1313,10 +1355,6 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     def _choices(self) -> dict[str, Row]:
         return item_choices(self.rr, self.lang)
 
-    @cached_property
-    def _draft_names(self) -> Mapping[str, str]:
-        return {game_id(row): label for label, row in self._choices.items()}
-
     @override
     def by_name(self, parsed_args: BuilderOptions) -> ExporterResult:
         choices = self._choices
@@ -1327,7 +1365,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         )
         return self.export(parsed_args, [choices[name] for name in names])
 
-    _gem_classes: Collection[str] = GEM_ITEM_CLASSES
+    _gem_classes: ClassVar[Collection[str]] = GEM_ITEM_CLASSES
     _compact_gem: Callable[[dict[str, object]], dict[str, object]] | None = staticmethod(
         compact_gem
     )
@@ -1340,7 +1378,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
     @override
     def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:
-        components: Sequence[Callable[..., object]] = self._cls_map.get(kind, ())
+        components: Sequence[Component] = self._cls_map.get(kind, ())
         if kind == "Omen":
             components = tuple(
                 type(self)._type_omen_currency if fn is type(self)._type_currency else fn

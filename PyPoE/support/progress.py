@@ -38,8 +38,12 @@ def report_progress(
     _last, _phase = now, phase
     event = Progress(phase, done, total, unit, detail[:128], rate)
     try:
-        sys.stderr.write(f"\x1e{_tag}:{json.dumps(asdict(event))}\n")
-        sys.stderr.flush()
+        line = f"\x1e{_tag}:{json.dumps(asdict(event))}\n"
+        written = sys.stderr.write(line)
+        if isinstance(written, int) and written != len(line):
+            raise OSError("Short progress write")
+        if sys.stderr.flush() is not None:
+            raise OSError("Unexpected flush result")
     except OSError:
         # Lost telemetry must never interrupt a write or verification.
         pass

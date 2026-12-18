@@ -62,13 +62,19 @@ def main_cli(argv: Sequence[str] | None = None) -> int:
         ):
             words = ["start"]
         result = _execute(words)
-        sys.stdout.flush()
+        flushed = sys.stdout.flush()
+        if flushed is not None:
+            msg = "Unexpected stdout flush result"
+            raise OSError(msg)
         return result
     except BrokenPipeError:
         # A downstream reader such as head closed the pipe. Do not retry
         # the buffered write at interpreter shutdown.
         with suppress(BrokenPipeError):
-            sys.stdout.close()
+            closed = sys.stdout.close()
+            if closed is not None:
+                msg = "Unexpected stdout close result"
+                raise OSError(msg)
         return 1
 
 

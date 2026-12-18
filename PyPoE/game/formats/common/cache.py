@@ -45,7 +45,9 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         preload = self.__getitem__ if files_shortcut else self.get_file
         for name in files or ():
             try:
-                _ = preload(name)
+                loaded = preload(name)
+                if loaded is None:
+                    continue
             except Exception as exc:
                 exc.add_note(f"While preloading {name}")
                 raise
@@ -60,7 +62,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         Returns:
             A copy of the constructor options.
         """
-        _ = file_name
+        del file_name
         return self.instance_options.copy()
 
     def _get_read_args(self, file_name: str) -> dict[str, object]:
@@ -69,7 +71,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         Returns:
             A copy of the read options.
         """
-        _ = file_name
+        del file_name
         return self.read_options.copy()
 
     def _create_instance(self, file_name: str) -> FileType:
@@ -78,7 +80,9 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
             msg = "File cache has no FILE_TYPE"
             raise TypeError(msg)
         file = file_type(**self._get_file_instance_args(file_name))
-        _ = file.read(self.file_system.get_file(file_name), **self._get_read_args(file_name))
+        loaded = file.read(self.file_system.get_file(file_name), **self._get_read_args(file_name))
+        if loaded is not None:
+            return file
         return file
 
     def get_file(self, file_name: str) -> FileType:
@@ -95,4 +99,4 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
 
     def _after_load(self, file_name: str, file: FileType) -> None:
         """Hook for work that needs the file already in ``open_files``."""
-        _ = file_name, file
+        del file_name, file

@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 from typing import Protocol
 
-from PyPoE.cli.arguments import add_text
+from PyPoE.cli.arguments import add_text, register_argument
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 
@@ -26,7 +26,8 @@ def _parse_language(value: str) -> Language:
 
 
 def add_read_language(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
+    register_argument(
+        parser,
         "--language",
         type=_parse_language,
         metavar="NAME",
@@ -55,7 +56,8 @@ def read_language(args: LanguageArgs) -> Language:
 def add_data_arguments(parser: argparse.ArgumentParser, *, poe1_only: bool = False) -> None:
     sources = parser.add_mutually_exclusive_group() if poe1_only else parser
     add_text(sources, "--data-dir", "DIR", "Read a game folder or downloaded build")
-    sources.add_argument(
+    register_argument(
+        sources,
         "--patch",
         type=parse_patch,
         metavar="BUILD",

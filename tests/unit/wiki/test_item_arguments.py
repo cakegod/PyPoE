@@ -52,11 +52,11 @@ def test_item_filter_flags_and_help(game: str, capsys: pytest.CaptureFixture[str
         "BowId"
     ]
     with pytest.raises(SystemExit) as exc:
-        _ = parser.parse_args([*command, "--class", "Bow", "--class-id", "BowId"])
+        pytest.fail(str(parser.parse_args([*command, "--class", "Bow", "--class-id", "BowId"])))
     assert exc.value.code == _EXIT_USAGE
 
     with pytest.raises(SystemExit) as exc:
-        _ = parser.parse_args([*command, "--help"])
+        pytest.fail(str(parser.parse_args([*command, "--help"])))
     assert exc.value.code == _EXIT_OK
     help_text = capsys.readouterr().out
     for flag in ("--filter-name", "--filter-id", "--class ", "--class-id"):

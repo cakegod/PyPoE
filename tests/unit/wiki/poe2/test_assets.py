@@ -9,6 +9,8 @@ from PyPoE.wiki.assets import Artwork, file_name
 from PyPoE.wiki.assets import article_art as resolve_art
 from PyPoE.wiki.poe2 import assets
 
+from ._checks import expect_result
+
 
 def article_art(rr, index, text: str):
     context = DataContext(".", Language("English"))
@@ -36,7 +38,7 @@ def test_areas_and_passives_use_article_identity_and_client_filenames() -> None:
         Artwork("B (Old) passive skill icon.png", path, "passive_icon")
     ]
     with pytest.raises(ValueError, match="differs"):
-        _ = list(article_art(rr, Mock(), "{{Area|id=a|loading_screen=Atlas}}"))
+        expect_result(list(article_art(rr, Mock(), "{{Area|id=a|loading_screen=Atlas}}")))
 
 
 def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -57,9 +59,9 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
     ]
     assert not list(article_art(rr, None, fields + "|inventory_icon=Item}}"))
     with pytest.raises(ValueError, match="differs"):
-        _ = list(article_art(rr, None, fields + "|name=Other}}"))
+        expect_result(list(article_art(rr, None, fields + "|name=Other}}")))
     with pytest.raises(ValueError, match="unique art"):
-        _ = list(article_art(rr, None, fields.replace("normal", "unique") + "}}"))
+        expect_result(list(article_art(rr, None, fields.replace("normal", "unique") + "}}")))
     variants = [
         {
             "Id": i,
@@ -73,7 +75,7 @@ def test_item_art_respects_overrides_and_gem_identity(monkeypatch: pytest.Monkey
     ]
     monkeypatch.setattr(assets, "gem_variants", lambda *args: variants)
     with pytest.raises(ValueError, match="ambiguous"):
-        _ = list(article_art(rr, None, fields + "}}"))
+        expect_result(list(article_art(rr, None, fields + "}}")))
     result = list(article_art(rr, Mock(), fields + "|gem_effect_id=b|skill_id=b}}"))
     assert result[1] == Artwork("Fire skill icon.png", "Art/4k/b.dds", "skill_card_icon")
     package = fields + "|name=Key b|skill_icon=Key b|gem_effect_id=b|skill_id=b}}"
@@ -123,7 +125,7 @@ def test_item_icon_checks_canonical_names_and_composition_without_blocking_share
     assert [a.name for a in article_art(rr, None, uncut)] == ["Uncut Skill Gem inventory icon.png"]
     other["ItemVisualIdentity"]["Composition"] = 1
     with pytest.raises(ValueError, match="Ambiguous"):
-        _ = list(article_art(rr, None, item + "}}"))
+        expect_result(list(article_art(rr, None, item + "}}")))
     assert not list(article_art(rr, None, item + "|inventory_icon=Shared}}"))
 
 
@@ -131,6 +133,6 @@ def test_normalize_wiki_names_and_reject_non_client_paths() -> None:
     assert file_name("a_key.png") == "A key.png"
     for path in ("Art/../A.dds", "/Art/A.dds", "Art/A.svg"):
         with pytest.raises(ValueError, match="indexed Art"):
-            _ = Artwork("A.png", path, "manual")
+            expect_result(Artwork("A.png", path, "manual"))
     with pytest.raises(ValueError, match="Invalid asset filename"):
-        _ = file_name("../A.png")
+        expect_result(file_name("../A.png"))

@@ -115,8 +115,8 @@ class Section(dict[str, object]):
                     msg = f"Inherited field {key!r} must be a list"
                     raise TypeError(msg)
                 self[key] = value + sequence
-            else:
-                _ = self.setdefault(key, value)
+            elif key not in self:
+                self[key] = value
 
 
 class KeyValueFile(AbstractFile, dict[str, Section]):
@@ -152,7 +152,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         *args: object,
         **kwargs: object,
     ) -> None:
-        _ = args
+        del args
         raw_ancestors = kwargs.get("ancestors", frozenset[str]())
         if not isinstance(raw_ancestors, frozenset):
             msg = "ancestors must be a frozenset of strings"
@@ -219,7 +219,10 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
                     text = str(item).lower() if isinstance(item, bool) else str(item)
                     lines.append(f'\t{key} = "{text}"')
             lines.append("}")
-        _ = buffer.write("\n".join(lines).encode("utf-16le"))
+        data = "\n".join(lines).encode("utf-16le")
+        if buffer.write(data) != len(data):
+            msg = "Short write for KeyValue file"
+            raise OSError(msg)
 
 
 FileType = TypeVar("FileType", bound=KeyValueFile)

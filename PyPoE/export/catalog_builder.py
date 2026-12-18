@@ -82,12 +82,17 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
             catalog.record(name, issue)
             row["status"] = issue
             row["reason"] = f"{type(exc).__name__}: {exc}"
-        if number % 32 == 0:
-            gc.collect()
+        if number % 32 == 0 and gc.collect() < 0:
+            msg = "Negative garbage collection count"
+            raise RuntimeError(msg)
 
     report_progress("Building game tables", len(entries), len(entries), "tables")
-    (output / "tables.json").write_text(
-        json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    (output / "catalog.lua").write_bytes(catalog.manifest().encode())
+    tables_text = json.dumps(records, ensure_ascii=False, indent=2) + "\n"
+    if (output / "tables.json").write_text(tables_text, encoding="utf-8") != len(tables_text):
+        msg = "Short write for tables.json"
+        raise OSError(msg)
+    manifest_bytes = catalog.manifest().encode()
+    if (output / "catalog.lua").write_bytes(manifest_bytes) != len(manifest_bytes):
+        msg = "Short write for catalog.lua"
+        raise OSError(msg)
     return catalog, records

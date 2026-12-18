@@ -53,21 +53,21 @@ def test_article_rule_checks_id_and_preserves_surrounding_text(
         "{{bots|deny=all}}" + original,
     ):
         with pytest.raises(ValueError, match=r"game ID|editor comment|historical|bot restrictions"):
-            _ = merge(source, replace(target, text=invalid))
+            pytest.fail(str(merge(source, replace(target, text=invalid))))
     with pytest.raises(ValueError, match="namespace"):
-        _ = merge(source, replace(target, namespace=828))
+        pytest.fail(str(merge(source, replace(target, namespace=828))))
     with pytest.raises(ValueError, match="game ID"):
-        _ = merge(replace(source, internal_name="Other"), target)
+        pytest.fail(str(merge(replace(source, internal_name="Other"), target)))
 
 
 def test_poe1_only_rules_are_unavailable_on_the_sequel() -> None:
     assert POE1.normalize("Mastery:Stun")[1] == POE2.normalize("Buff:Stun")[1] == _SKILL_NAMESPACE
     for topic in ("masteries", "skills", "monsters", "maps", "incursion", "atlas-nodes"):
         with pytest.raises(ValueError, match="Unknown PoE 2"):
-            _ = family_for(2, topic)
+            pytest.fail(str(family_for(2, topic)))
     for topic in ("ascendancies", "uniques"):
         with pytest.raises(ValueError, match="Unknown PoE 1"):
-            _ = family_for(1, topic)
+            pytest.fail(str(family_for(1, topic)))
 
 
 def test_gem_update_checks_base_variant_vaal_and_ruthless_links(tmp_path: Path) -> None:
@@ -87,9 +87,9 @@ def test_gem_update_checks_base_variant_vaal_and_ruthless_links(tmp_path: Path) 
         text.replace("Metadata/Fire", "Metadata/VaalFire"),
     ):
         with pytest.raises(ValueError, match=r"identity|variant"):
-            _ = merge(gem, replace(target, text=invalid))
+            pytest.fail(str(merge(gem, replace(target, text=invalid))))
     with pytest.raises(ValueError, match="managed"):
-        _ = merge(gem, target, fields=("class_id",))
+        pytest.fail(str(merge(gem, target, fields=("class_id",))))
     history = Baseline(tmp_path, "3.30.0.9.2", publish=True, site=POE1)
     history.confirm(gem, target)
     history.commit()
@@ -115,10 +115,10 @@ def test_map_series_and_destination_are_part_of_the_match(kind: str, title: str)
     target = page(title, text.replace("tier=1", "tier=2"))
     assert merge(source, target) == text
     with pytest.raises(ValueError, match="series"):
-        _ = merge(source, page(title, text.replace("Original", "Archive")))
+        pytest.fail(str(merge(source, page(title, text.replace("Original", "Archive")))))
     other = "Map:Beach Map" if kind == "MapKey" else "Beach Map"
     with pytest.raises(ValueError, match="namespace"):
-        _ = merge(source, page(other, text))
+        pytest.fail(str(merge(source, page(other, text))))
 
 
 def test_matching_item_can_clear_a_proven_zero_but_keeps_manual_fields() -> None:
@@ -128,7 +128,7 @@ def test_matching_item_can_clear_a_proven_zero_but_keeps_manual_fields() -> None
     item = Draft("items", "Shield", new, ItemKey("Metadata/Shield"), game=1)
     target = page("Shield", old)
     with pytest.raises(ValueError, match="required_strength"):
-        _ = merge(item, target)
+        pytest.fail(str(merge(item, target)))
     item = replace(item, cleared=frozenset({"required_strength"}))
     assert merge(item, target) == new.replace("Client", "Handwritten")
     assert merge(item, target, fields=("armour_max",)) == old.replace("=3", "=5").replace(
@@ -147,9 +147,11 @@ def test_ruthless_stats_are_replaced_together_and_alternate_passives_cannot_swap
     target = page(source.title, old)
     assert merge(source, target) == new
     with pytest.raises(ValueError, match="Alternate"):
-        _ = merge(source, page(source.title, old.replace("Timeless", "Different")))
+        pytest.fail(str(merge(source, page(source.title, old.replace("Timeless", "Different")))))
     with pytest.raises(ValueError, match="Incomplete"):
-        _ = merge(replace(source, text=new.replace("|ruthless_stat1_value=0", "")), target)
+        pytest.fail(
+            str(merge(replace(source, text=new.replace("|ruthless_stat1_value=0", "")), target))
+        )
 
 
 def test_granted_skills_and_weight_pairs_follow_the_modifier_mode() -> None:
@@ -171,9 +173,13 @@ def test_granted_skills_and_weight_pairs_follow_the_modifier_mode() -> None:
         == ArticleTemplate.read(source.text, "Mod").fields
     )
     with pytest.raises(ValueError, match="mode"):
-        _ = merge(source, replace(target, text=target.text.replace("Ruthless", "Normal")))
+        pytest.fail(
+            str(merge(source, replace(target, text=target.text.replace("Ruthless", "Normal"))))
+        )
     with pytest.raises(ValueError, match="Incomplete"):
-        _ = merge(replace(source, text=source.text.replace("level=0", "other=0")), target)
+        pytest.fail(
+            str(merge(replace(source, text=source.text.replace("level=0", "other=0")), target))
+        )
 
 
 def test_ward_uses_both_bounds_and_can_reapply_a_suppressed_minimum() -> None:
@@ -186,9 +192,9 @@ def test_ward_uses_both_bounds_and_can_reapply_a_suppressed_minimum() -> None:
         # A cleared zero absent from the draft can still be selected explicitly.
         assert merge(draft, page("Helm", base), fields=("ward_min",)) == new
     with pytest.raises(ValueError, match="ward_min"):
-        _ = merge(replace(draft, cleared=frozenset()), page("Helm", old))
+        pytest.fail(str(merge(replace(draft, cleared=frozenset()), page("Helm", old))))
     with pytest.raises(ValueError, match="ward range"):
-        _ = merge(draft, page("Helm", old.replace("=2", "=20")))
+        pytest.fail(str(merge(draft, page("Helm", old.replace("=2", "=20")))))
 
 
 @pytest.mark.parametrize("field", ["tattoo_tribe", "tincture_cooldown", "buff_value1"])
@@ -198,4 +204,4 @@ def test_handwritten_numbers_in_special_item_components_are_protected(field: str
     draft = Draft("items", "Item", prefix + value + "}}", game=1)
     assert merge(draft, page("Item", prefix + "12}}")) == draft.text
     with pytest.raises(ValueError, match=field):
-        _ = merge(draft, page("Item", prefix + "{{Q|12}}}}"))
+        pytest.fail(str(merge(draft, page("Item", prefix + "{{Q|12}}}}"))))

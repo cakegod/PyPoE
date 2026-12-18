@@ -5,8 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, final
 
-from textual.app import ComposeResult
-from textual.binding import BindingType
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
@@ -16,6 +14,7 @@ from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
 from PyPoE.support.settings import PREFERENCE_KEYS
 from PyPoE.tui.appearance import AppearanceScreen
+from PyPoE.tui.calls import require_scheduled, stop_event
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
@@ -23,6 +22,9 @@ from PyPoE.tui.icons import ALIASES, ICONS
 from PyPoE.tui.readout import plain_text
 
 if TYPE_CHECKING:
+    from textual.app import ComposeResult
+    from textual.binding import BindingType
+
     from PyPoE.tui.shell import Shell
 
 
@@ -57,7 +59,7 @@ class LocalPath(ModalScreen[Path | None]):
 
     status: StatusLine
 
-    def __init__(self, label: str, hint: str, value: str = "", *, new_folder: bool = False):
+    def __init__(self, label: str, hint: str, value: str = "", *, new_folder: bool = False) -> None:
         super().__init__()
         self.label, self.hint, self.value = label, hint, value
         self.new_folder = new_folder
@@ -72,7 +74,7 @@ class LocalPath(ModalScreen[Path | None]):
         yield KeyBar("Enter Use path  Esc Cancel  Ctrl+Q Quit", id="keys")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        _ = event.stop()
+        stop_event(event)
         try:
             value = single_value(event.value)
             path = contract.local_path(value, self.label.lower())
@@ -83,7 +85,7 @@ class LocalPath(ModalScreen[Path | None]):
                 if path.parent.exists() and not path.parent.is_dir():
                     msg = "The parent path is a file. Choose a folder."
                     raise ValueError(msg)
-            _ = self.dismiss(path)
+            require_scheduled(self.dismiss(path), "screen dismissal")
         except (ValueError, OSError, RuntimeError) as exc:
             self.status.update(plain_text(str(exc)))
 
@@ -105,7 +107,7 @@ class ChoiceList(Matches):
                 key = None
         elif self.before_search:
             key, self.before_search = self.before_search, None
-        _ = self.set_options(options)
+        require_scheduled(self.set_options(options), "option update")
         self.restore(key)
         self.border_title = (
             title if options else "No matches" if search and search.value else "No entries"
@@ -233,7 +235,7 @@ class Choices(AppearanceScreen[object]):
         self.update_keys()
 
     def enter_verb(self, key: str) -> str:
-        _ = key
+        del key
         if self.kind in PREFERENCE_KEYS or self.kind in {"module", "area"}:
             return "Select"
         return {
@@ -267,11 +269,11 @@ class Choices(AppearanceScreen[object]):
     def action_search(self) -> None:
         if not self.actions.disabled:
             self.search.display = True
-            _ = self.search.focus()
+            self.search = self.search.focus()
 
     def action_browse(self) -> None:
         if self.actions.option_count:
-            _ = self.actions.focus()
+            self.actions = self.actions.focus()
 
     def action_back(self) -> None:
         if self.app.write_task:
@@ -279,18 +281,18 @@ class Choices(AppearanceScreen[object]):
         if self.search.display:
             self.search.value = ""
             self.search.display = False
-            _ = self.actions.focus()
+            self.actions = self.actions.focus()
         else:
-            _ = self.dismiss()
+            require_scheduled(self.dismiss(), "screen dismissal")
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.value == self.search.value:
             self.refresh_choices()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        _ = event.stop()
+        stop_event(event)
         if self.actions.option_count and event.value == self.search.value:
-            _ = self.actions.focus()
+            self.actions = self.actions.focus()
             self.actions.action_select()
 
     def problem(self, message: str) -> None:
@@ -301,12 +303,14 @@ class Choices(AppearanceScreen[object]):
             self.choose(event.option_id)
 
     def choose(self, key: str) -> None:
+        del key
         raise NotImplementedError
 
 
 class ActionMenu(Choices):
     """Choose an action without replacing or rebuilding the underlying view."""
 
+    actions: ChoiceList
     heading: str
     kind: str
     rows: list[tuple[str, str, str]]
@@ -327,7 +331,7 @@ class ActionMenu(Choices):
 
     @override
     def refresh_choices(self) -> None:
-        _ = self.actions.set_class(self.kind == "action", "commands")
+        self.actions = self.actions.set_class(self.kind == "action", "commands")
         self.render_choices(self.rows)
 
     @override
@@ -339,4 +343,4 @@ class ActionMenu(Choices):
 
     @override
     def choose(self, key: str) -> None:
-        _ = self.dismiss(key)
+        require_scheduled(self.dismiss(key), "screen dismissal")

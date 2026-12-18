@@ -44,9 +44,9 @@ def test_missing_columns_differ_from_broken_references() -> None:
 
     columns = (Column("Parent", "parent_id"),)
     with pytest.raises(KeyError, match="unresolved relationship"):
-        _ = project(BrokenReference(), columns)
+        pytest.fail(str(project(BrokenReference(), columns)))
     with pytest.raises(KeyError, match="Parent"):
-        _ = project({}, columns, required=True)
+        pytest.fail(str(project({}, columns, required=True)))
 
 
 def test_scaling_joins_by_level_and_rejects_duplicate_rows() -> None:
@@ -61,4 +61,4 @@ def test_scaling_joins_by_level_and_rejects_duplicate_rows() -> None:
     ]
     reader["Bosses"].append({"MapLevel": 66, "Bonus": 80})
     with pytest.raises(ValueError, match=r"Bosses.*duplicate MapLevel 66"):
-        _ = merge_rows(reader, columns, level="MapLevel")
+        pytest.fail(str(merge_rows(reader, columns, level="MapLevel")))

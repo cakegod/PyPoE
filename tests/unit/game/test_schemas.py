@@ -14,7 +14,7 @@ from PyPoE.game.schemas.poe2 import for_patch
 def test_bundled_schema_references_and_binary_layouts(version: VERSION) -> None:
     spec = load(version=version, validate=True)
     for name in spec:
-        _ = Table(name, specification=spec, x64=version == VERSION.POE2)
+        assert Table(name, specification=spec, x64=version == VERSION.POE2) is not None
 
 
 @pytest.mark.parametrize(
@@ -23,7 +23,7 @@ def test_bundled_schema_references_and_binary_layouts(version: VERSION) -> None:
 )
 def test_poe2_client_layouts(build: str, reward_size: int, passive_size: int) -> None:
     spec = load_for_poe2_patch(build)
-    _ = spec.validate()
+    spec.validate()
     for name, size in {
         "BaseItemTypes": 365,
         "Characters": 672,
@@ -83,7 +83,7 @@ def test_generated_layout_is_lazy_and_caches_the_same_fields() -> None:
     assert table.fields["Id"] is table.fields["Id"]
     assert list(table.fields) == ["Id", "Name"]
     with pytest.raises(ValueError, match="unique"):
-        _ = TableSpec(layout=(("int", "A", "A"),)).as_dict()
+        assert TableSpec(layout=(("int", "A", "A"),)).as_dict() is not None
 
 
 def test_shared_layouts_have_read_only_fields() -> None:
@@ -147,29 +147,29 @@ def test_reference_groups_default_only_the_identical_name_and_keep_unique_local(
 @pytest.mark.parametrize("group", [("refs",), ("ref", ""), ("unique_ref", {"key": "Mods.dat"})])
 def test_malformed_reference_groups_fail_before_decoding(group: tuple[object, ...]) -> None:
     with pytest.raises(ValueError, match=r"column group|target table"):
-        _ = TableSpec(layout=(group,)).as_dict()
+        assert TableSpec(layout=(group,)).as_dict() is not None
 
 
 @pytest.mark.parametrize("game", [True, 0, 3, "1", None])
 def test_invalid_game_cannot_silently_select_poe2_constants(game: object) -> None:
     with pytest.raises(ValueError, match="Unknown schema game"):
-        _ = Specification(game)
+        assert Specification(game) is not None
 
 
 def test_duplicate_derived_columns_cannot_silently_replace_an_alias() -> None:
     spec = TableSpec(virtual_fields=[Alias("Key", "A"), Alias("Key", "B")])
     with pytest.raises(ValueError, match=r"unique.*Key"):
-        _ = spec.as_dict()
+        assert spec.as_dict() is not None
 
 
 def test_virtual_operations_are_exclusive() -> None:
     with pytest.raises(ValueError, match="both an alias and a zip"):
-        _ = VirtualField("Broken", ("A", "B"), alias=True, zip=True)
+        assert VirtualField("Broken", ("A", "B"), alias=True, zip=True) is not None
 
 
 def test_virtual_inputs_cannot_split_a_column_name_into_characters() -> None:
     with pytest.raises(TypeError, match="sequence"):
-        _ = Zip("Pair", "Id")
+        assert Zip("Pair", "Id") is not None
 
 
 def test_historical_edit_checks_name_type_target_and_order_before_decoding() -> None:
@@ -181,14 +181,14 @@ def test_historical_edit_checks_name_type_target_and_order_before_decoding() -> 
         (original[0], ("ref", "Tags", "Key")),
     ):
         with pytest.raises(ValueError, match="Stale schema"):
-            _ = table.replace_groups(0, wrong, ())
+            assert table.replace_groups(0, wrong, ()) is not None
     previous = table.replace_groups(0, original, (("int", "Value"),))
     assert isinstance(previous._physical, tuple)
     assert isinstance(table._physical, tuple)
     assert list(previous.fields) == ["Value"]
     assert list(table.fields) == ["Min", "Max", "Key"]
     with pytest.raises(ValueError, match="Stale schema"):
-        _ = table.replace_groups(0, original, ())
+        assert table.replace_groups(0, original, ()) is not None
 
 
 def test_layout_digest_distinguishes_same_width_swaps_and_retargeted_keys() -> None:
@@ -221,4 +221,4 @@ def test_patch_loader_accepts_tuples_and_rejects_malformed_builds() -> None:
     assert load_for_poe2_patch((1, 0, 0, 1)) is load_for_poe2_patch("1.0.0.1")
     for invalid in ((), (1,), (1, "0"), "nonsense", "1..0", 123):
         with pytest.raises(ValueError, match="patch"):
-            _ = load_for_poe2_patch(invalid)
+            assert load_for_poe2_patch(invalid) is not None

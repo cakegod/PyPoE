@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 import msgspec
 
+from PyPoE.cli.arguments import register_argument
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
 from PyPoE.game.schemas.fields import Alias, Field, Game, Specification, TableSpec, VirtualField
@@ -68,16 +69,18 @@ _ENUMS = {
 def add_arguments(parser: ArgumentParser) -> None:
     parser.epilog = f"Example:\n  {parser.prog} schema.json -o poe2.py"
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument(
-        "--upstream", action="store_true", help="Download the latest upstream schema"
+    register_argument(
+        source, "--upstream", action="store_true", help="Download the latest upstream schema"
     )
-    source.add_argument(
+    register_argument(
+        source,
         "source",
         nargs="?",
         metavar="SOURCE",
         help="Local JSON file or HTTP(S) URL",
     )
-    parser.add_argument(
+    register_argument(
+        parser,
         "-o",
         "--output",
         metavar="FILE",
@@ -111,7 +114,9 @@ def generate(args: Namespace) -> None:
         return
     target.parent.mkdir(parents=True, exist_ok=True)
     with atomic_output(target, overwrite=False) as temporary:
-        temporary.write_text(text, encoding="utf-8")
+        if temporary.write_text(text, encoding="utf-8") != len(text):
+            msg = f"Short write for {target}"
+            raise OSError(msg)
 
 
 _Name = Annotated[str, msgspec.Meta(min_length=1)]
@@ -259,7 +264,7 @@ def _group(kind: str, names: list[str], options: dict[str, object]) -> str:
         if not options and names in (["Id"], ["Name"]):
             return names[0].upper()
     key = options.get("key")
-    if kind in ("ref|out", "ref|list|ref|out") and isinstance(key, str) and key.endswith(".dat"):
+    if kind in {"ref|out", "ref|list|ref|out"} and isinstance(key, str) and key.endswith(".dat"):
         target = key.removesuffix(".dat")
         args = [target] if names == [target] else [target, *names]
         if options.keys() == {"key"}:

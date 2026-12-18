@@ -4,22 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Iterable, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, TypeGuard, final
 
 import msgspec
-from textual.app import ComposeResult
 from textual.containers import VerticalScroll
-from textual.widget import Widget
 from textual.widgets import Input, Static
-from textual.widgets.option_list import Option
 from typing_extensions import override
 
 from PyPoE.cli.arguments import single_value
 from PyPoE.cli.contract import local_path, release_preview
 from PyPoE.tui.appearance import AppearanceScreen
+from PyPoE.tui.calls import focus_widget, require_scheduled
 from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput, command_option
@@ -28,9 +25,17 @@ from PyPoE.tui.readout import plain_text
 from PyPoE.tui.review import ReviewScreen
 from PyPoE.tui.runner import stop_progress
 from PyPoE.wiki.release.review import Decision, Review
+from PyPoE.wiki.sites import POE2
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+
+    from textual.app import ComposeResult
+    from textual.widget import Widget
+    from textual.widgets.option_list import Option
+
     from PyPoE.tui.shell import Shell
+    from PyPoE.wiki.sites import Site
 
 
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -55,6 +60,18 @@ class Artwork(AppearanceScreen[None]):
         @override
         def app(self) -> Shell: ...
 
+    header: HeaderLine
+    site: Site
+    form: VerticalScroll
+    policy: Static
+    output: SingleInput
+    titles: SingleInput
+    files: SingleInput
+    mappings: SingleInput
+    controls: Matches
+    status: StatusLine
+    hint: RowActions
+    keys: KeyBar
     BINDINGS = [
         ("escape", "back", "Back"),
     ]
@@ -85,6 +102,17 @@ class Artwork(AppearanceScreen[None]):
         self.proposed = bool(self.decisions or draft)
         self.build = build
         self.busy = False
+
+        self.site = POE2
+        self.controls = Matches(markup=False)
+        self.files = SingleInput()
+        self.form = VerticalScroll()
+        self.hint = RowActions()
+        self.keys = KeyBar("")
+        self.mappings = SingleInput()
+        self.output = SingleInput()
+        self.policy = Static(markup=False)
+        self.titles = SingleInput()
 
     @override
     def compose(self) -> ComposeResult:
@@ -156,7 +184,7 @@ class Artwork(AppearanceScreen[None]):
             and not self.status.has_class("error")
             and not self.status.has_class("success")
         ):
-            _ = self.call_after_refresh(self.action_check)
+            require_scheduled(self.call_after_refresh(self.action_check), "refresh callback")
 
     @override
     def on_mount(self) -> None:
@@ -165,10 +193,10 @@ class Artwork(AppearanceScreen[None]):
             # The originating action already named the scope and online read.
             return
         if self.app.session.offline:
-            _ = self.output.focus()
+            self.output = self.output.focus()
             self.status.show("Offline · Preview saved PNGs without wiki access.")
         else:
-            _ = self.titles.focus()
+            self.titles = self.titles.focus()
             self.status.show(f"Read {self.site.label} and save a local preview. No uploads.")
         self.update_keys()
 
@@ -206,15 +234,13 @@ class Artwork(AppearanceScreen[None]):
     def refresh_actions(self) -> None:
         session = self.app.session
         if self.proposed:
-            _ = self.policy.update(
-                f"{self.site.label} · {session.artwork_bundle_label} · No uploads"
-            )
+            self.policy.update(f"{self.site.label} · {session.artwork_bundle_label} · No uploads")
             if self.controls.option_count:
-                _ = self.controls.set_options([self._retry_option()])
+                self.controls = self.controls.set_options([self._retry_option()])
                 self.controls.restore("check")
         elif not session.offline:
             current = self.controls.highlighted_option
-            _ = self.controls.set_options(
+            self.controls = self.controls.set_options(
                 [
                     command_option("check", session.artwork_action, "run"),
                     command_option("open", "Open saved artwork…", "folder"),
@@ -240,9 +266,14 @@ class Artwork(AppearanceScreen[None]):
         if self.proposed or self.busy or not self.is_active:
             return
         if not self.app.session.offline:
-            _ = self.app.push_screen(
-                LocalPath("Open saved artwork", "Enter a preview folder or its plan.json file."),
-                self.open_saved,
+            require_scheduled(
+                self.app.push_screen(
+                    LocalPath(
+                        "Open saved artwork", "Enter a preview folder or its plan.json file."
+                    ),
+                    self.open_saved,
+                ),
+                "screen change",
             )
             return
         try:
@@ -263,18 +294,20 @@ class Artwork(AppearanceScreen[None]):
                 folder = folder.parent
             review = Review(folder, report={"game": self.app.session.source.game})
             review.load_artwork(folder, saved=True)
-            _ = self.app.push_screen(ReviewScreen(review, 0, history=True))
+            require_scheduled(
+                self.app.push_screen(ReviewScreen(review, 0, history=True)), "screen change"
+            )
         except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
             self.status.show(plain_text(f"Cannot open artwork: {exc}"), "error")
 
     def check_failed(self, message: str) -> None:
         self.status.show(plain_text(message), "error")
         if self.proposed and not self.app.session.offline:
-            _ = self.controls.set_options([self._retry_option()])
+            self.controls = self.controls.set_options([self._retry_option()])
             self.controls.display = True
             self.controls.restore("check")
             if not self.busy:
-                _ = self.controls.focus()
+                self.controls = self.controls.focus()
                 self.update_keys()
 
     def action_check(self) -> None:
@@ -384,9 +417,9 @@ class Artwork(AppearanceScreen[None]):
             )
             if self.is_active:
                 if self.proposed:
-                    _ = self.app.switch_screen(screen)
+                    require_scheduled(self.app.switch_screen(screen), "screen switch")
                 else:
-                    _ = self.app.push_screen(screen)
+                    require_scheduled(self.app.push_screen(screen), "screen change")
         except asyncio.CancelledError:
             self.check_failed("Artwork check stopped.")
         except (OSError, ValueError, KeyError, RuntimeError, TypeError) as exc:
@@ -394,9 +427,9 @@ class Artwork(AppearanceScreen[None]):
         finally:
             self.form.disabled = self.controls.disabled = False
             if not self.proposed:
-                _ = (previous or self.titles).focus()
+                focus_widget(previous or self.titles)
             elif self.controls.display:
-                _ = self.controls.focus()
+                self.controls = self.controls.focus()
             self.keys.display = True
             self.busy = False
             self.update_keys()
@@ -404,7 +437,7 @@ class Artwork(AppearanceScreen[None]):
 
     def action_back(self) -> None:
         if not self.busy:
-            _ = self.dismiss()
+            require_scheduled(self.dismiss(), "screen dismissal")
         elif self.app.write_task:
-            _ = self.keys.update("Stopping…")
+            self.keys.update("Stopping…")
             stop_progress(self.app.write_task)

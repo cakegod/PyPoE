@@ -80,7 +80,7 @@ def decode_table(name: str, data: bytes) -> Table:
     """Map the CLI's single-table JSON response to literal cells, never a partial row."""
     try:
         text = data.decode()
-        _ = json.loads(text, object_pairs_hook=_object)
+        json.loads(text, object_pairs_hook=_object)
         document = msgspec.json.decode(text, type=object)
         if not _is_list(document) or len(document) != 1:
             raise ValueError
@@ -132,7 +132,7 @@ def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) ->
         raise ValueError(msg)
     try:
         text = data.decode()
-        _ = json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
+        json.loads(text, object_pairs_hook=_object, parse_constant=_invalid_constant)
         raw_report = msgspec.json.decode(text, type=object)
         if not _is_dict(raw_report):
             raise ValueError
@@ -170,7 +170,9 @@ def inspect_report(data: bytes, request: LocalRequest, *, limit: int = LIMIT) ->
             )
         ):
             raise ValueError
-        _ = PatchVersion(patch)
+        parsed_patch = PatchVersion(patch)
+        if not parsed_patch.value:
+            raise ValueError
     except (ValueError, KeyError, TypeError, RecursionError) as exc:
         msg = "Expected one complete gem source report for this request."
         raise ValueError(msg) from exc

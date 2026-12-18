@@ -1,6 +1,6 @@
 """Modifier grants, spawn weights and publication shared by both games."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import ClassVar, TypeGuard
 
 from typing_extensions import override
@@ -20,13 +20,13 @@ def _is_object_list(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
 
-def _records(value: object) -> list[DatRecord]:
-    if isinstance(value, DatRecord):
+def _records(value: object) -> list[DatRecord | Mapping[str, object]]:
+    if isinstance(value, (DatRecord, Mapping)):
         return [value]
     if isinstance(value, IndexResult):
-        return [item for item in value if isinstance(item, DatRecord)]
+        return [item for item in value if isinstance(item, (DatRecord, Mapping))]
     if _is_object_list(value):
-        return [item for item in value if isinstance(item, DatRecord)]
+        return [item for item in value if isinstance(item, (DatRecord, Mapping))]
     return []
 
 
@@ -58,7 +58,7 @@ class ModBuilder(TableSelection, WikiParser):
             for mod in filter_ids(self.rr[self.table_name], parsed_args.re_id)
             if (not domain or getattr(mod["Domain"], "name", None) == domain)
             and (not generation or getattr(mod["GenerationType"], "name", None) == generation)
-            and (mode in (None, "ALL") or getattr(mod["GameMode"], "name", None) in ("ALL", mode))
+            and (mode in {None, "ALL"} or getattr(mod["GameMode"], "name", None) in {"ALL", mode})
         ]
         return self.export(parsed_args, mods)
 
@@ -68,7 +68,7 @@ class ModBuilder(TableSelection, WikiParser):
             self.page_issues.append("Multiple granted buffs cannot share one wiki field")
         if buffs:
             definition = buffs[0].get(self.schema.buff_definition)
-            if isinstance(definition, DatRecord):
+            if isinstance(definition, (DatRecord, Mapping)):
                 fields["granted_buff_id"] = game_id(definition)
                 fields["granted_buff_value"] = buffs[0]["AuraRadius"]
         if skills:

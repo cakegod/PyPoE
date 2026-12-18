@@ -44,7 +44,7 @@ def test_every_physical_column_in_all_reader_modes(build: str | None, x64: bool)
             return pointer, text
         code, choices = samples[kind]
         value = choices[i % len(choices)]
-        missing = type(value) is int and value in (-16843010, null, 0xFFFFFFFF)
+        missing = type(value) is int and value in {-16843010, null, 0xFFFFFFFF}
         return struct.pack("<" + code, value), None if missing else value
 
     for name, layout in schema.items():

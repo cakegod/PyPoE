@@ -89,7 +89,10 @@ def _export_all(context: DataContext, output: Path, digest: str, debug: bool) ->
             name = page_filename(page.title, "Gem")[:55].rstrip(" .")
             flag = " - review" if page.hold else ""
             with (folder / f"{name} ({index:04d}){flag}.wiki").open("x", encoding="utf-8") as file:
-                file.write(page.text.rstrip() + "\n")
+                line = page.text.rstrip() + "\n"
+                if file.write(line) != len(line):
+                    msg = f"Short write for {name}"
+                    raise OSError(msg)
     if held := sum(bool(page.hold) for page in pages):
         review(
             f"needed: {held:,} of {len(pages):,} gem drafts. Check {output / 'gems.json'} for details."
@@ -239,7 +242,10 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 path = visual_value["DDSFile"]
                 if isinstance(path, str) and path:
                     try:
-                        index.get_file_record(path)
+                        record = index.get_file_record(path)
+                        if record.file_size < 0:
+                            msg = f"Invalid bundle record for {path}"
+                            raise ValueError(msg)
                     except FileNotFoundError:
                         console(f"Inventory texture is not in this build's index: {path}")
                     else:
@@ -288,7 +294,10 @@ def export_gem_package(args: GemPackageArgs) -> int:
                             data["skill_icon"] = stem
                         elif i == 0 and art.field == "skill_card_cover":
                             data[art.field] = art.filename
-            (package / filename).write_text(format_item_infobox(data) + "\n", encoding="utf-8")
+            page_text = format_item_infobox(data) + "\n"
+            if (package / filename).write_text(page_text, encoding="utf-8") != len(page_text):
+                msg = f"Short write for {filename}"
+                raise OSError(msg)
             manifest.append(
                 {
                     "infobox": filename,
@@ -298,7 +307,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                     "images": images,
                 }
             )
-        (package / "manifest.json").write_text(
+        manifest_text = (
             json.dumps(
                 {
                     "build": args.patch.value,
@@ -310,13 +319,20 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 ensure_ascii=False,
                 indent=2,
             )
-            + "\n",
-            encoding="utf-8",
+            + "\n"
         )
+        if (package / "manifest.json").write_text(manifest_text, encoding="utf-8") != len(
+            manifest_text
+        ):
+            msg = "Short write for manifest.json"
+            raise OSError(msg)
         package_destination.check()
         if output is None:
             msg = "Choose --output-dir DIR for a gem package."
             raise ValueError(msg)
-        package.rename(output)
+        renamed = package.rename(output)
+        if renamed != output:
+            msg = "Could not publish gem package"
+            raise OSError(msg)
     console(f"Gem package: {output}")
     return 0

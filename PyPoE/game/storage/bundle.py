@@ -12,16 +12,19 @@ from functools import cached_property
 from io import BytesIO
 from itertools import accumulate
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import ooz
-from numpy.typing import NDArray
 from typing_extensions import override
 
 from PyPoE.game.formats.common import AbstractFileReadOnly, FileSource, ReadBuffer
 from PyPoE.game.storage import LocalSpan
 from PyPoE.support.mixins import ReprMixin
 from PyPoE.support.murmur2 import murmur2_64a
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 __all__ = [
     "ENCODE_TYPES",
@@ -232,7 +235,10 @@ class Bundle(AbstractFileReadOnly[None]):
             with source.open() if source else nullcontext() as stream:
                 for i in missing:
                     if stream and source:
-                        stream.seek(source.start + self._offsets[i])
+                        position = stream.seek(source.start + self._offsets[i])
+                        if position < 0:
+                            msg = "Could not seek in bundle"
+                            raise OSError(msg)
                         raw = self._chunk(stream, sizes[i])
                     else:
                         raw = chunks[i]
@@ -288,7 +294,7 @@ class BundleRecord(IndexRecord):
                 contents.read(file_path_or_raw)
             self.contents = contents
         if decompress:
-            self.contents.decompress()
+            self.contents.data = self.contents.decompress()
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,7 +326,7 @@ _ENTRY = struct.Struct("<QIII")
 class FileRecord(IndexRecord):
     """Location of a file within its bundle, unpacked on demand."""
 
-    __slots__ = ("parent", "hash", "bundle", "file_offset", "file_size")
+    __slots__ = ("bundle", "file_offset", "file_size", "hash", "parent")
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = _ENTRY.size
 
@@ -349,7 +355,7 @@ class FileRecord(IndexRecord):
 class DirectoryRecord(IndexRecord):
     """Location of a directory's prefix-compressed paths in the index."""
 
-    __slots__ = ("parent", "hash", "offset", "size", "unknown", "_paths", "_path")
+    __slots__ = ("_path", "_paths", "hash", "offset", "parent", "size", "unknown")
     _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
     SIZE = _ENTRY.size
 
@@ -426,7 +432,7 @@ class _FileLookup:
         rows = keys.argsort(kind="stable").astype(np.uint32)
         bounds = np.empty(65537, dtype=np.int64)
         bounds[0] = 0
-        np.cumsum(np.bincount(keys, minlength=65536), out=bounds[1:])
+        bounds[1:] = np.cumsum(np.bincount(keys, minlength=65536))
         return cls(rows, bounds)
 
     def candidates(self, key: int) -> NDArray[np.uint32]:

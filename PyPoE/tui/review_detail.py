@@ -11,11 +11,11 @@ from typing_extensions import override
 from PyPoE.tui.chrome import semantic_color
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.readout import Readout
-from PyPoE.wiki.release.review import Decision
 
 if TYPE_CHECKING:
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.shell import Shell
+    from PyPoE.wiki.release.review import Decision
 
 _SECTIONS = {
     "How to resolve": "help",
@@ -43,7 +43,7 @@ _SOURCE = re.compile(
 
 def review_text(text: str, kind: str, *, first: bool = True) -> Text:
     """Style plain text. Never interpret markup from article values or error messages."""
-    _ = first
+    del first
     result = Text()
     lines = text.split("\n")
     # Each page starts outside a diff. Diff markers on the page re-enter it;
@@ -51,42 +51,46 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
     in_diff = False
     for i, line in enumerate(lines):
         if i:
-            _ = result.append("\n")
+            result = result.append("\n")
         if not line:
             continue
         if line.startswith(("--- ", "+++ ", "@@ ")):
             in_diff = True
-            _ = result.append(line, semantic_color("secondary"))
+            result = result.append(line, semantic_color("secondary"))
         elif line.startswith(("+", "-")):
-            _ = result.append(line, semantic_color("success" if line[0] == "+" else "error"))
+            result = result.append(line, semantic_color("success" if line[0] == "+" else "error"))
         elif in_diff:
-            _ = result.append(line)
+            result = result.append(line)
         elif heading := _SECTIONS.get(line):
-            _ = result.append(icon_slot(heading) + " " + line, f"bold {semantic_color('active')}")
+            result = result.append(
+                icon_slot(heading) + " " + line, f"bold {semantic_color('active')}"
+            )
             in_diff = heading == "edit"
         elif match := re.match(r"^  (Confirmed|Wiki|Proposed|Client)  +(.+)$", line):
             icon, tint = _VALUES[match[1]]
-            _ = result.append(
+            result = result.append(
                 f"   {icon_slot(icon)} {match[1]:<11}", f"bold {semantic_color(tint)}"
             )
-            _ = result.append(
+            result = result.append(
                 match[2], semantic_color("secondary") if match[2].startswith("(") else ""
             )
         elif i + 1 < len(lines) and lines[i + 1].startswith(("  Confirmed ", "  Wiki ")):
-            _ = result.append(
+            result = result.append(
                 icon_slot("compare") + " " + line, f"bold {semantic_color('changed')}"
             )
         elif match := _SOURCE.fullmatch(line):
             label, _, value = match.groups()
             label = {"Game id": "Game ID", "Class id": "Class ID"}.get(label, label)
-            _ = result.append(f"   {label:<20}", semantic_color("secondary"))
-            _ = result.append(value)
+            result = result.append(f"   {label:<20}", semantic_color("secondary"))
+            result = result.append(value)
         elif i == 0:
-            _ = result.append(icon_slot(kind) + " " + line, f"bold {semantic_color(kind)}")
+            result = result.append(icon_slot(kind) + " " + line, f"bold {semantic_color(kind)}")
         elif line.startswith("File:"):
-            _ = result.append(icon_slot("artwork") + " " + line, f"bold {semantic_color('active')}")
+            result = result.append(
+                icon_slot("artwork") + " " + line, f"bold {semantic_color('active')}"
+            )
         else:
-            _ = result.append(line)
+            result = result.append(line)
     return result
 
 

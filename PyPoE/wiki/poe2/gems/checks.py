@@ -24,8 +24,8 @@ class _CheckSource(Protocol):
     rr: RelationalReader
     data_context: DataContext
 
-    def _index_for(self, table_name: str, column: str) -> IndexMap: ...
-    def _projectile_speed(self, effect: Row) -> str | None: ...
+    def index_for(self, table_name: str, column: str) -> IndexMap: ...
+    def projectile_speed(self, effect: Row) -> str | None: ...
 
 
 _LABELS = {
@@ -406,6 +406,10 @@ def check_stats(
                     actual=found,
                 )
 
+    def validate_pairs(row: Row, ids: str, amounts: str) -> None:
+        for _entry in pairs(row, ids, amounts):
+            continue
+
     def pairs(row: Row, ids: str, amounts: str) -> Iterator[tuple[object, object]]:
         raw_stats = _raw_list(row, ids)
         raw_values = _raw_list(row, amounts)
@@ -429,12 +433,12 @@ def check_stats(
             findings.append(
                 {"severity": "review", "check": "repeated_implicit_flags", "stats": duplicates}
             )
-        _ = pairs(owner, "ConstantStats", "ConstantStatsValues")
+        validate_pairs(owner, "ConstantStats", "ConstantStatsValues")
         base = StatValues.from_set(owner)
         for level in _contiguous_levels(primary, fixed_level):
             row = primary[level]
-            _ = pairs(row, "FloatStats", "BaseResolvedValues")
-            _ = pairs(row, "AdditionalStats", "AdditionalStatsValues")
+            validate_pairs(row, "FloatStats", "BaseResolvedValues")
+            validate_pairs(row, "AdditionalStats", "AdditionalStatsValues")
             dynamic = stats.pop(level, {})
             for stat in sorted(static.keys() & dynamic.keys()):
                 _add_finding(
@@ -450,7 +454,7 @@ def check_stats(
     # Alternate stats have their own targets and may contribute tooltip text.
     bonuses: dict[str, int] = {}
     for row in quality:
-        _ = pairs(row, "AltStats", "AltStatValuesPermille")
+        validate_pairs(row, "AltStats", "AltStatValuesPermille")
         for stat, value in pairs(row, "Stats", "StatsValuesPermille"):
             if stat is not None and isinstance(value, int):
                 key = game_id(stat)
@@ -629,7 +633,7 @@ def variant_findings(
         msg = "Gem variant has no GrantedEffect"
         raise TypeError(msg)
     owner = _record(effect, "StatSet")
-    levels = SkillLevels(source._index_for, effect, gem)
+    levels = SkillLevels(source.index_for, effect, gem)
     findings = check_progression(
         arguments,
         fixed_level=levels.fixed,
@@ -668,7 +672,7 @@ def variant_findings(
         )
     support = _flag(effect, "IsSupport")
     expected_cast = None if support else _number(effect, "CastTime") / 1000
-    expected_speed = source._projectile_speed(effect)
+    expected_speed = source.projectile_speed(effect)
     if not _numeric(arguments.get("projectile_speed"), expected_speed):
         _add_finding(
             findings,
@@ -712,7 +716,7 @@ def variant_findings(
         if key.startswith(("skill_section", "quality_type", "gem_description", "active_skill_name"))
     ):
         _add_finding(findings, "review", "unlocalized_tooltip")
-    quality_match = source._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
+    quality_match = source.index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey").get(
         effect
     )
     quality = list(quality_match) if isinstance(quality_match, IndexResult) else []
@@ -735,7 +739,7 @@ def variant_findings(
         _section_findings(
             arguments,
             owners,
-            dict(source._index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")),
+            dict(source.index_for("GrantedEffectStatSetsPerLevel.dat64", "StatSet")),
             evidence.text if evidence is not None else {},
             primary=owner,
         )
@@ -755,7 +759,7 @@ def variant_findings(
         if evidence.untranslated:
             # Missing CSD text for a private flag does not imply a missing
             # tooltip. Require positive evidence before excluding a stat.
-            index = source._index_for("Stats.dat64", "Id")
+            index = source.index_for("Stats.dat64", "Id")
             unresolved = []
             for key in sorted(evidence.untranslated):
                 rows = index.get(key, ())

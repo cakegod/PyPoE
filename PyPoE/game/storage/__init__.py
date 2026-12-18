@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO
+from typing import TYPE_CHECKING, BinaryIO
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,5 +37,7 @@ class LocalSpan:
             msg = "Offset outside local file range"
             raise ValueError(msg)
         with Path(self.path).open("rb") as stream:
-            stream.seek(self.start + offset)
+            if stream.seek(self.start + offset) < 0:
+                msg = "Could not seek in local source"
+                raise OSError(msg)
             yield stream

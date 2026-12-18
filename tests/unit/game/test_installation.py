@@ -26,9 +26,9 @@ def test_steam_uses_extra_libraries_and_skips_empty_installs(
     library = tmp_path / "My Games"
     client = "steamapps/common/Path of Exile"
     (steam / client).mkdir(parents=True)
-    (steam / "steamapps/libraryfolders.vdf").write_text(
+    assert (steam / "steamapps/libraryfolders.vdf").write_text(
         f'"1"\n{{\n\t"path"\t"{library.as_posix()}"\n}}\n', encoding="utf-8"
-    )
+    ) is not None
     index = library / client / Index.PATH
     index.parent.mkdir(parents=True)
     index.touch()
@@ -46,7 +46,7 @@ def test_steam_uses_extra_libraries_and_skips_empty_installs(
 def test_malformed_steam_configuration_is_ignored(tmp_path: Path) -> None:
     folders = tmp_path / "steamapps/libraryfolders.vdf"
     folders.parent.mkdir()
-    folders.write_bytes(b"\xff")
+    assert folders.write_bytes(b"\xff") is not None
     assert list(installation._steam_libraries(tmp_path)) == [tmp_path]
 
 
@@ -60,10 +60,10 @@ def test_texture_fallback_requires_the_same_game_and_exact_bundle_index(
     for folder in (root, game):
         index = folder / Index.PATH
         index.parent.mkdir(parents=True)
-        index.write_bytes(b"selected build")
+        assert index.write_bytes(b"selected build") is not None
     digest = hashlib.sha256(b"selected build").hexdigest()
     assert installation.matching_steam_client(root, 2, digest) == game
     assert installation.matching_steam_client(root, 1, digest) is None
     assert installation.matching_steam_client(game, 2, digest) is None
-    (game / Index.PATH).write_bytes(b"another build!")
+    assert (game / Index.PATH).write_bytes(b"another build!") is not None
     assert installation.matching_steam_client(root, 2, digest) is None

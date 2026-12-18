@@ -1,11 +1,14 @@
 """Focused test for inherent skill level ranges on weapons."""
 
-from typing import cast, final
+from collections import UserDict
+from typing import TYPE_CHECKING, cast, final
 
 import pytest
 
-from PyPoE.game.formats.dat import RelationalReader
 from PyPoE.wiki.poe2.items import ItemsParser
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import RelationalReader
 
 
 @final
@@ -18,7 +21,7 @@ class _Table:
 
 
 @final
-class _Record(dict[str, object]):
+class _Record(UserDict[str, object]):
     def __init__(self, rowid: int, **values: object) -> None:
         super().__init__(**values)
         self.rowid = rowid
@@ -79,7 +82,7 @@ def test_inherent_skill_keeps_level_caps_separate() -> None:
         }
     )
     infobox: dict[str, object] = {}
-    _ = parser._type_inherent_skill(infobox, _base_item())
+    parser._type_inherent_skill(infobox, _base_item())
     assert infobox == {
         "inherent_skill1_id": "Skill0",
         "inherent_skill1_max_level": 12,
@@ -91,7 +94,7 @@ def test_inherent_skill_keeps_level_caps_separate() -> None:
 def test_spear_throw_needs_no_level_lookup() -> None:
     parser = _parser(**{"ItemInherentSkills.dat64": _Table({"BaseItemType": {}})})
     infobox: dict[str, object] = {}
-    _ = parser._type_inherent_skill(infobox, _base_item("Spear"))
+    parser._type_inherent_skill(infobox, _base_item("Spear"))
     assert infobox == {
         "inherent_skill1_id": "SpearThrowPlayer",
         "inherent_skill1_min_level": 0,

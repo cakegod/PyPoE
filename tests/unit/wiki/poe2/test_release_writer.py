@@ -14,6 +14,8 @@ from PyPoE.wiki.release.selection import Upload
 from PyPoE.wiki.release.state import Baseline
 from PyPoE.wiki.release.writer import ReleaseWriter
 
+from ._checks import expect_result
+
 BUILD = "1.0.0.1"
 ITEM_OLD = "{{Item|metadata_id=Metadata/A|class_id=Bow|stack_size=1}}"
 ITEM_NEW = ITEM_OLD.replace("stack_size=1", "stack_size=2")
@@ -329,7 +331,9 @@ def test_compare_wiki_rechecks_held_script_errors_with_the_live_api(tmp_path: Pa
     live.snapshots.side_effect = lambda titles, *, script_errors: {"A": saved}
     with ReleaseLog(tmp_path, BUILD, True) as log:
         live.site = log.site
-        _ = compare_wiki(Mock(site=log.site), log, [], set(), create=False, live_api=live)
+        expect_result(
+            compare_wiki(Mock(site=log.site), log, [], set(), create=False, live_api=live)
+        )
         live.snapshots.assert_called_once_with(["A"], script_errors=set())
         assert "script_error" not in log.last["A"]
         assert not log.propose(Change("items", saved, ITEM_NEW, source))

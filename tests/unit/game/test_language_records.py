@@ -25,8 +25,8 @@ def test_inline_languages_preserve_native_text_empty_codes_and_unidentified_word
     ]
     for length in range(len(raw)):
         with pytest.raises(ValueError, match=r"Truncated|Unterminated"):
-            read_languages(raw[:length])
+            assert read_languages(raw[:length]) is not None
     with pytest.raises(ValueError, match="trailing"):
-        read_languages(raw + b"\x00")
+        assert read_languages(raw + b"\x00") is not None
     with pytest.raises(ValueError, match="language ID"):
-        read_languages(raw[:4] + struct.pack("<I", 1) + raw[8:])
+        assert read_languages(raw[:4] + struct.pack("<I", 1) + raw[8:]) is not None

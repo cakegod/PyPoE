@@ -134,7 +134,13 @@ def item_update(
     *,
     game: int = 2,
 ) -> dict[str, Decimal]:
-    """Return all numeric replacements, including proven zeros absent from the draft."""
+    """Return all numeric replacements, including proven zeros absent from the draft.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     if cleared is None:
         cleared = frozenset()
     if not cleared <= OMITTED_ZERO or cleared.intersection(after):

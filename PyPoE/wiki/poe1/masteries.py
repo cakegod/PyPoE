@@ -50,7 +50,7 @@ def _stat_value(value: object) -> TypeGuard[int | tuple[int, int]]:
 
 
 class MasteryParser(TableSelection, parser.BaseParser):
-    table_name: str = "PassiveSkillMasteryGroups.datc64"
+    table_name: ClassVar[str] = "PassiveSkillMasteryGroups.datc64"
     _PASSIVES_FILE_NAME: ClassVar[str] = "PassiveSkills.datc64"
     _parsed_args: BuilderOptions | None = None
 

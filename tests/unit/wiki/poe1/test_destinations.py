@@ -126,11 +126,15 @@ def test_rejects_foreign_marks_before_any_lookup(tmp_path: Path) -> None:
         ReleaseLog(tmp_path, "3.30.0.9.2", publish=False, site=POE1) as log,
         pytest.raises(ValueError, match="different wiki"),
     ):
-        _ = compare_wiki(
-            api,
-            log,
-            [ROOM],
-            {ROOM.topic},
-            create=True,
-            selection=Selection({}, "digest", set(), POE2),
+        pytest.fail(
+            str(
+                compare_wiki(
+                    api,
+                    log,
+                    [ROOM],
+                    {ROOM.topic},
+                    create=True,
+                    selection=Selection({}, "digest", set(), POE2),
+                )
+            )
         )

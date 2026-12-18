@@ -50,7 +50,7 @@ def room_image(image: PILImage, record: IDLRecord) -> PILImage:
 
 
 class IncursionRoomParser(TableSelection, parser.BaseParser):
-    table_name: str = "IncursionRooms.dat64"
+    table_name: ClassVar[str] = "IncursionRooms.dat64"
 
     _NAME_APPENDIX_BY_ID: ClassVar[dict[str, dict[str, str]]] = {
         "English": {

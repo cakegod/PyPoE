@@ -2,16 +2,14 @@
 
 import os
 import re
-from collections.abc import Mapping
 from functools import cached_property
-from typing import ClassVar, Protocol
+from typing import ClassVar
 
 from typing_extensions import override
 
 from PyPoE.export import context as export_context
 from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import IndexMap, RelationalReader, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.discovery import resolve_data_root
@@ -49,22 +47,17 @@ def _get_poe2_data_path(
     )
 
 
-class _ParserConstants(Protocol):
-    MOD_TRANSLATION_MAP: Mapping[str, str]
-
-
 class BaseParser(WikiParser):
     schema: ClassVar[GameAdapter] = POE2
-    _constants: ClassVar[_ParserConstants] = constants
 
     @override
-    def _source(self, options: BuilderOptions | None) -> DataContext:
-        language = (options.language if options is not None else None) or get_language()
-        root = _get_poe2_data_path(self.base_path, options)
-        if options is not None:
+    def _source(self, _options: BuilderOptions | None) -> DataContext:
+        language = (_options.language if _options is not None else None) or get_language()
+        root = _get_poe2_data_path(self.base_path, _options)
+        if _options is not None:
             console(f"PoE 2 data: {root}")
         return export_context.DataContext(
-            root, language, options.patch if options is not None else None
+            root, language, _options.patch if _options is not None else None
         )
 
     def _mod_skill_index(self, table: str) -> IndexMap:

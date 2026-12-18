@@ -7,6 +7,7 @@ import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.game.source.builds import DEFAULT_CACHE_POE1, DEFAULT_CACHE_POE2
+from tests.conftest import write_bytes
 
 from ._typing import PoeTables, TableValue, TableWriter
 
@@ -64,11 +65,11 @@ def _write_table(
     for row in rows:
         record = bytearray(struct.pack("<" + layout, *_row_cells(row, payload)))
         for offset in empty_strings:
-            _ = struct.pack_into("<Q", record, offset, len(payload))
+            struct.pack_into("<Q", record, offset, len(payload))
         records.extend(record)
     if empty_strings:
         payload.extend(bytes(4))
-    _ = (data / f"{name}.datc64").write_bytes(struct.pack("<I", len(rows)) + records + payload)
+    write_bytes(data / f"{name}.datc64", struct.pack("<I", len(rows)) + records + payload)
 
 
 def _table_writer(data: Path) -> TableWriter:

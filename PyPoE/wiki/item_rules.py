@@ -30,7 +30,10 @@ DEFAULT = ItemRule()
 def family(
     prefix: str, members: str | Iterable[str | int], *, tiers: Collection[int | str] = ("",)
 ) -> Iterator[str]:
-    """Expand only the listed members and tiers, preserving the client's case."""
+    """Expand only the listed members and tiers, preserving the client's case.
+
+    Yields:
+        The generated values."""
     for member in members.split() if isinstance(members, str) else members:
         for tier in tiers:
             yield f"{prefix}{member}{tier}"
@@ -43,7 +46,10 @@ def item_rules(
     classes: Collection[str],
     patterns: Mapping[str, Collection[str]],
 ) -> tuple[dict[str, ItemRule], ItemExclusions]:
-    """Paths are relative to Metadata/Items unless the client spells the root differently."""
+    """Paths are relative to Metadata/Items unless the client spells the root differently.
+
+    Returns:
+        The computed value."""
 
     def path(key: str) -> str:
         return key if key.startswith("Metadata/") else "Metadata/Items/" + key

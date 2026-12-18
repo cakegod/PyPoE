@@ -14,6 +14,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import TYPE_CHECKING
 
+from PyPoE.cli.arguments import register_argument
 from PyPoE.game.formats.dat import DatFile
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.schemas import load_for_poe2_patch
@@ -128,19 +129,22 @@ def _check_bases(
 
 def _parse_options(argv: Sequence[str] | None) -> tuple[argparse.ArgumentParser, _Options]:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument(
-        "--data-dir", type=Path, required=True, help="Local PoE 2 build directory"
+    assert (
+        parser.add_argument(
+            "--data-dir", type=Path, required=True, help="Local PoE 2 build directory"
+        )
+        is not None
     )
-    _ = parser.add_argument(
-        "--snapshot", dest="unique_file", type=Path, help="Compare a candidate snapshot"
+    register_argument(
+        parser, "--snapshot", dest="unique_file", type=Path, help="Compare a candidate snapshot"
     )
-    _ = parser.add_argument(
+    register_argument(
+        parser,
         "--check-bases",
         action="store_true",
         help="Also validate base/class pairs against local BaseItemTypes and ItemClasses.",
     )
-    options = _Options()
-    _ = parser.parse_args(argv, namespace=options)
+    options = parser.parse_args(argv, namespace=_Options())
     if options.check_bases and options.unique_file is None:
         parser.error("--check-bases requires --snapshot")
     return parser, options
@@ -177,7 +181,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     table_in_spec = "UniqueItems.dat" in specification
     try:
         index = file_system.index
-        _ = find_table(
+        _path, _data = find_table(
             "UniqueItems", index.get_file_record if index else file_system.get_file, sequel=2
         )
         table_in_index = True

@@ -28,6 +28,7 @@ from PyPoE.wiki.release.compare import compare_wiki
 from PyPoE.wiki.release.contracts import merge
 from PyPoE.wiki.release.log import ReleaseLog
 from PyPoE.wiki.snapshot import SnapshotWiki
+from tests.conftest import write_stream, write_text
 
 from ._typing import ExporterCli, decode_object, object_dict, object_list
 
@@ -185,7 +186,7 @@ def test_pinned_gem_release(
     assert "assumed zero" in arrow.hold
     previous = arrow.text.replace("projectile_speed = 54", "projectile_speed = 47")
     with pytest.raises(ValueError, match="assumed zero"):
-        _ = merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))
+        pytest.fail(str(merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))))
 
     clean = next(g for g in gems if g.title == "Find Weakness")
     expected = clean.text + "\n== History ==\nEditor text."
@@ -574,11 +575,12 @@ def test_missing_item_modifiers_are_create_only(
     snapshot = tmp_path / "articles.jsonl"
     # An obsolete but correctly identified page must never appear in the repair plan.
     old = Snapshot(present.title, 1, 21, "{{Mod|id=" + present.identity[1] + "}}", "now", 10004)
-    _ = snapshot.write_text(
+    write_text(
+        snapshot,
         "".join(
             json.dumps(asdict(p)) + "\n"
             for p in [old, *(Snapshot(d.title, 0, 0, "", "now", 10004) for d in [missing, *rest])]
-        )
+        ),
     )
     preview = release_preview(
         "implicit",
@@ -600,7 +602,7 @@ def test_missing_item_modifiers_are_create_only(
     assert {r["title"] for r in rows} == {p.title for p in [missing, *rest]}
     assert exporter_cli(*preview.argv, "--topic", "mod").returncode != 0
     update = tmp_path / "update.jsonl"
-    _ = update.write_text(json.dumps(dict(rows[0], page_id=1, revision=21, before=old.text)) + "\n")
+    write_text(update, json.dumps(dict(rows[0], page_id=1, revision=21, before=old.text)) + "\n")
     retry = release_preview(
         "implicit",
         patch=game_build,
@@ -782,7 +784,7 @@ def test_pinned_module_release(
     )
     assert game_build is not None
     with ReleaseLog(tmp_path, game_build, False) as log:
-        _ = compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True)
+        assert compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True) is not None
         assert log.counts["modules"] == {"review": 2, "current": 1}
     assert not (log.directory / "plan.jsonl").read_bytes()
     [draft] = (log.directory / "modules").glob("*.lua")
@@ -821,10 +823,13 @@ def test_pinned_module_cli_matches_inventory(
     assert sorted(p.read_text(encoding="utf-8").strip() for p in drafts) == sorted(
         p.text for p in modules.values()
     )
-    _ = subprocess.run(
-        [lua, Path(__file__).with_name("wiki_modules.lua"), *map(str, drafts)],
-        check=True,
-        timeout=15,
+    assert (
+        subprocess.run(
+            [lua, Path(__file__).with_name("wiki_modules.lua"), *map(str, drafts)],
+            check=True,
+            timeout=15,
+        ).returncode
+        == 0
     )
 
 
@@ -920,10 +925,10 @@ def test_pinned_table_reader(
             path = _text(info["path"])
             raw = context.file_system.get_file(path)
             assert sha256(raw).hexdigest() == info["sha256"], name
-            _ = stream.write((name + "\n").encode())
+            write_stream(stream, (name + "\n").encode())
             if info.get("layout") == "empty":
                 assert raw == bytes(4) + DAT_FILE_MAGIC_NUMBER
-                _ = stream.write(b"[]")
+                write_stream(stream, b"[]")
                 continue
             if name == "mat_table":
                 fields = list(MAT_SPEC.fields)
@@ -973,15 +978,18 @@ def test_pinned_table_reader(
             assert len(records) == _number(info["count"]), name
             if name != "mat_table":
                 assert len(records) == int.from_bytes(raw[:4], "little"), name
-            _ = stream.write(_wire_value(fields).encode())
+            write_stream(stream, _wire_value(fields).encode())
             for row in records:
-                _ = stream.write("".join(map(_wire_value, row)).encode())
+                write_stream(stream, "".join(map(_wire_value, row)).encode())
             del records
     reader = Path(__file__).resolve().parents[2] / "PyPoE/wiki/poe2/site/PyPoE.lua"
-    _ = subprocess.run(
-        [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory, expected],
-        check=True,
-        timeout=120,
+    assert (
+        subprocess.run(
+            [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory, expected],
+            check=True,
+            timeout=120,
+        ).returncode
+        == 0
     )
 
 

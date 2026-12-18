@@ -1,30 +1,50 @@
 """Verify standalone skill export against synthetic, schema-backed client rows."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Protocol
 
 import pytest
 
 from PyPoE.export.context import DataContext
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.schemas import load_for_poe2_patch
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.skill_fields import POE2_FIELDS
 from tests.conftest import CliResult
 
+from ._checks import expect_result
+from ._io import write_text as _write_text
 
-def _level(owner, number: int, power, stat="echo_power"):
-    return dict.fromkeys(POE2_FIELDS.stat_fields, 0) | {
-        "StatSet": owner,
-        "GemLevel": number,
-        "FloatStats": [{"Id": stat}],
-        "BaseResolvedValues": [power],
-        "AdditionalStats": [],
-        "AdditionalStatsValues": [],
-    }
+
+class _Tables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+
+    def __getitem__(self, name: str) -> Table: ...
+
+
+def _level(
+    owner: object, number: int, power: object, stat: str = "echo_power"
+) -> dict[str, object]:
+    result: dict[str, object] = dict.fromkeys(POE2_FIELDS.stat_fields, 0)
+    result.update(
+        {
+            "StatSet": owner,
+            "GemLevel": number,
+            "FloatStats": [{"Id": stat}],
+            "BaseResolvedValues": [power],
+            "AdditionalStats": [],
+            "AdditionalStatsValues": [],
+        }
+    )
+    return result
 
 
 @pytest.fixture
-def skill_tables(dat_tables, monkeypatch: pytest.MonkeyPatch):
+def skill_tables(
+    dat_tables: Callable[[Specification], _Tables], monkeypatch: pytest.MonkeyPatch
+) -> _Tables:
     rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
     active = rr.add(
         "ActiveSkills.dat64",
@@ -67,41 +87,52 @@ def skill_tables(dat_tables, monkeypatch: pytest.MonkeyPatch):
             )
         ),
     )
-    rr.add(
-        "GemEffects.dat64",
-        {"Id": "EmbeddedGem", "GrantedEffect": effects[2]},
-        {"Id": "EchoGem", "GrantedEffect": effects[4]},
+    expect_result(
+        rr.add(
+            "GemEffects.dat64",
+            {"Id": "EmbeddedGem", "GrantedEffect": effects[2]},
+            {"Id": "EchoGem", "GrantedEffect": effects[4]},
+        )
     )
-    rr.add("GrantedEffectQualityStats.dat64")
-    rr.add(
-        "GrantedEffectsPerLevel.dat64",
-        *(
-            dict.fromkeys(POE2_FIELDS.effect_fields, 0)
-            | {"GrantedEffect": effects[i], "Level": n, "CostAmounts": []}
-            for i, levels in ((0, (2, 1)), (1, (2,)), (3, (3, 1)))
-            for n in levels
-        ),
+    expect_result(rr.add("GrantedEffectQualityStats.dat64"))
+    expect_result(
+        rr.add(
+            "GrantedEffectsPerLevel.dat64",
+            *(
+                dict.fromkeys(POE2_FIELDS.effect_fields, 0)
+                | {"GrantedEffect": effects[i], "Level": n, "CostAmounts": []}
+                for i, levels in ((0, (2, 1)), (1, (2,)), (3, (3, 1)))
+                for n in levels
+            ),
+        )
     )
-    rr.add(
-        "GrantedEffectStatSetsPerLevel.dat64",
-        *(
-            _level(sets[i], n, 10 * n)
-            for i, levels in ((0, (2, 1)), (1, (2,)), (2, (3, 1)))
-            for n in levels
-        ),
+    expect_result(
+        rr.add(
+            "GrantedEffectStatSetsPerLevel.dat64",
+            *(
+                _level(sets[i], n, 10 * n)
+                for i, levels in ((0, (2, 1)), (1, (2,)), (2, (3, 1)))
+                for n in levels
+            ),
+        )
     )
-    monkeypatch.setattr(DataContext, "relational_reader", lambda *_args, **_kwargs: rr)
+
+    def reader(*_args: object, **_kwargs: object) -> _Tables:
+        return rr
+
+    monkeypatch.setattr(DataContext, "relational_reader", reader)
     return rr
 
 
 @pytest.fixture
-def skill_client(tmp_path: Path, skill_tables):
+def skill_client(tmp_path: Path, skill_tables: _Tables) -> tuple[str | Path, ...]:
+    del skill_tables
     root = tmp_path / "client"
     descriptions = root / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
-    _ = (descriptions / "echo.csd").write_text(
-        'description\n 1 echo_power\n 1\n # "Echo power {0}"\n'
-        'description\n 1 pulse_power\n 1\n # "Pulse power {0}"\n',
+    _write_text(
+        descriptions / "echo.csd",
+        'description\n 1 echo_power\n 1\n # "Echo power {0}"\ndescription\n 1 pulse_power\n 1\n # "Pulse power {0}"\n',
         encoding="utf-16",
     )
     return ("skill", "export", "--data-dir", root, "--patch", DEFAULT_BUILD.value)
@@ -118,7 +149,11 @@ def skill_client(tmp_path: Path, skill_tables):
     ],
 )
 def test_exact_skill_failure_writes_nothing(
-    exporter_cli: Callable[..., CliResult], skill_client, tmp_path: Path, selectors, reason: str
+    exporter_cli: Callable[..., CliResult],
+    skill_client: tuple[str | Path, ...],
+    tmp_path: Path,
+    selectors: tuple[str, ...],
+    reason: str,
 ) -> None:
     out = tmp_path / "drafts"
     result = exporter_cli(*skill_client, *selectors, "--output-dir", out, "--quiet")
@@ -130,7 +165,7 @@ def test_exact_skill_failure_writes_nothing(
 
 
 def test_bulk_skills_keep_valid_drafts_and_separate_exclusions_from_failures(
-    exporter_cli: Callable[..., CliResult], skill_client, tmp_path: Path
+    exporter_cli: Callable[..., CliResult], skill_client: tuple[str | Path, ...], tmp_path: Path
 ) -> None:
     out = tmp_path / "drafts"
     result = exporter_cli(*skill_client, "--all", "--output-dir", out)
@@ -169,18 +204,24 @@ def test_bulk_skills_keep_valid_drafts_and_separate_exclusions_from_failures(
 
 
 def test_missing_secondary_level_is_not_a_zero_even_with_identical_wikitext(
-    exporter_cli: Callable[..., CliResult], skill_client, skill_tables
+    exporter_cli: Callable[..., CliResult],
+    skill_client: tuple[str | Path, ...],
+    skill_tables: _Tables,
 ) -> None:
     effect = skill_tables["GrantedEffects.dat64"][0]
     child = skill_tables["GrantedEffectStatSets.dat64"][3]
-    effect["AdditionalStatSets"].append(child)
+    additional = effect["AdditionalStatSets"]
+    assert isinstance(additional, list)
+    additional.append(child)
 
-    def export(*secondary):
-        skill_tables.add(
-            "GrantedEffectStatSetsPerLevel.dat64",
-            _level(effect["StatSet"], 2, 20),
-            _level(effect["StatSet"], 1, 10),
-            *(_level(child, n, value, "pulse_power") for n, value in secondary),
+    def export(*secondary: tuple[int, int]) -> CliResult:
+        expect_result(
+            skill_tables.add(
+                "GrantedEffectStatSetsPerLevel.dat64",
+                _level(effect["StatSet"], 2, 20),
+                _level(effect["StatSet"], 1, 10),
+                *(_level(child, n, value, "pulse_power") for n, value in secondary),
+            )
         )
         result = exporter_cli(*skill_client, "Echo", "--quiet")
         assert result.returncode == 0, result.stderr

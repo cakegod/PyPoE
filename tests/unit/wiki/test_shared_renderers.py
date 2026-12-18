@@ -15,6 +15,7 @@ from PyPoE.wiki.poe2 import items as poe2_item
 from PyPoE.wiki.poe2 import lua as poe2_lua
 from PyPoE.wiki.poe2 import parser as poe2
 from PyPoE.wiki.wikitext import format_template
+from tests.conftest import write_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -74,15 +75,15 @@ def test_template_lua_escapes_values_without_adding_fields(game: int) -> None:
 def test_template_lua_executes_and_returns_literal_fields(tmp_path: Path, lua: str) -> None:
     fields = {"name": 'a"b\\c\né', "missing": None, "a-b": "x\x00y"}
     module = render(2, "item", fields, "module")
-    _ = (tmp_path / "item.lua").write_text(module, encoding="utf-8")
+    write_text(tmp_path / "item.lua", module, encoding="utf-8")
     verify = r"""
         local data = dofile('item.lua')
         assert(data.name == 'a"b\\c\n' .. string.char(195, 169))
         assert(data['a-b'] == 'x' .. string.char(0) .. 'y')
         assert(data.missing == nil)
     """
-    _ = (tmp_path / "check.lua").write_text(verify, encoding="utf-8")
-    _ = subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
+    write_text(tmp_path / "check.lua", verify, encoding="utf-8")
+    assert subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
 
 
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
@@ -92,20 +93,20 @@ def test_lua_data_module_round_trips_lookup_keys_and_values(
     labels = ("end", "Dextérité", "l'arc", 'a"b', r"Path\new\tag")
     fields: dict[str, str] = {key: key for key in labels}
     text = module.LuaFormatter.format_module(fields)
-    _ = (tmp_path / "lookup.lua").write_text(text, encoding="utf-8")
+    write_text(tmp_path / "lookup.lua", text, encoding="utf-8")
     # Lua long strings don't interpret the escapes we're testing.
     checks = ["local rows = dofile('lookup.lua')"]
     for key in labels:
         literal = f"[=[{key}]=]"
         checks.append(f"assert(rows[ {literal} ] == {literal})")
-    _ = (tmp_path / "check.lua").write_text("\n".join(checks), encoding="utf-8")
-    _ = subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
+    write_text(tmp_path / "check.lua", "\n".join(checks), encoding="utf-8")
+    assert subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
 
 
 @pytest.fixture
 def texture() -> Image.Image:
     image = Image.new("RGBA", (2, 1))
-    _ = image.putdata([(48, 128, 255, 42), (230, 20, 110, 255)])
+    image.putdata([(48, 128, 255, 42), (230, 20, 110, 255)])
     return image
 
 

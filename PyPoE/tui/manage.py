@@ -8,7 +8,6 @@ from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING, final
 
-from textual.app import ComposeResult
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
@@ -20,6 +19,7 @@ from PyPoE.cli.arguments import single_value
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, PREFERENCE_KEYS, SETTING_LABELS
+from PyPoE.tui.calls import require_scheduled, stop_event
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, command_option
@@ -27,9 +27,14 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.preview import literal
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
-from PyPoE.tui.session import ICON_STYLES
+from PyPoE.tui.session import ICON_STYLES, Source
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
+    from textual.app import ComposeResult
+
+    from PyPoE.tui.session import Session
     from PyPoE.tui.shell import Shell
 
 
@@ -63,6 +68,21 @@ class Manage(ModalScreen[None]):
         @override
         def app(self) -> Shell: ...
 
+    header: HeaderLine
+    actions: Matches
+    info: Static
+    summary: VerticalScroll
+    confirmation: Confirmation
+    field: SingleInput
+    message: StatusLine
+    row_actions: RowActions
+    keys: KeyBar
+    session: Session
+    original_source: Source
+    original_settings: dict[str, str]
+    labels: dict[str, str]
+    column: int
+    roots: tuple[Path, ...]
     BINDINGS = [
         ("escape", "back", "Back"),
         ("f1", "help", "Help"),
@@ -98,6 +118,21 @@ class Manage(ModalScreen[None]):
         self.pending = ""
         self.saved = False
         self.save_error = ""
+
+        self.actions = Matches(markup=False)
+        self.column = 0
+        self.confirmation = Confirmation()
+        self.field = SingleInput()
+        self.header = HeaderLine("", "")
+        self.info = Static(markup=False)
+        self.keys = KeyBar("")
+        self.labels = {}
+        self.message = StatusLine(markup=False)
+        self.original_settings = {}
+        self.original_source = Source()
+        self.roots = ()
+        self.row_actions = RowActions()
+        self.summary = VerticalScroll()
 
     @override
     def compose(self) -> ComposeResult:
@@ -148,7 +183,7 @@ class Manage(ModalScreen[None]):
         return changed
 
     def update_account(self) -> None:
-        _ = self.actions.replace_option_prompt("account", self.setting_label("account"))
+        self.actions = self.actions.replace_option_prompt("account", self.setting_label("account"))
 
     def setting_value(self, key: str) -> str:
         reader = self.session.reader
@@ -180,7 +215,7 @@ class Manage(ModalScreen[None]):
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
         self.save_error = ""
-        _ = self.remove_class("confirming")
+        require_scheduled(self.remove_class("confirming"), "class update")
         self.mode = "menu"
         self.summary.scroll_home(animate=False)
         self.confirmation.display = False
@@ -261,16 +296,16 @@ class Manage(ModalScreen[None]):
                         command_option("specific", "Download specific build…", "download"),
                     ]
                 )
-            _ = self.call_after_refresh(self.update_source_keys)
+            require_scheduled(self.call_after_refresh(self.update_source_keys), "refresh callback")
         self.info.update(plain_text(info))
-        _ = self.actions.set_options(options)
+        self.actions = self.actions.set_options(options)
         self.actions.restore(selected or None)
-        _ = self.actions.focus()
+        self.actions = self.actions.focus()
         self.update_row_actions()
         self.message.show(plain_text(message), kind)
 
     def on_resize(self) -> None:
-        _ = self.call_after_refresh(self.update_source_keys)
+        require_scheduled(self.call_after_refresh(self.update_source_keys), "refresh callback")
 
     def on_descendant_focus(self) -> None:
         self.update_source_keys()
@@ -280,7 +315,7 @@ class Manage(ModalScreen[None]):
             return
         self.summary.can_focus = bool(self.summary.max_scroll_y)
         if self.summary.has_focus and not self.summary.can_focus:
-            _ = self.actions.focus()
+            self.actions = self.actions.focus()
         if self.summary.has_focus:
             move = "↑↓ Scroll  Tab Actions"
         else:
@@ -321,7 +356,7 @@ class Manage(ModalScreen[None]):
         self.summary.can_focus = False
         self.field.border_title = hint
         self.field.display = True
-        _ = self.field.focus()
+        self.field = self.field.focus()
         self.message.show("")
         self.row_actions.update("")
         verb = {
@@ -355,14 +390,14 @@ class Manage(ModalScreen[None]):
                 if action == "reference":
                     from PyPoE.tui.reference import CLIReference
 
-                    _ = self.app.push_screen(CLIReference())
+                    require_scheduled(self.app.push_screen(CLIReference()), "screen change")
                 elif action == "account":
                     self.open_account()
                 elif action in PREFERENCE_KEYS:
                     self.open_choice(action)
             elif action.startswith("cache"):
                 self.session.select(str(self.roots[event.option_index]))
-                _ = self.dismiss()
+                require_scheduled(self.dismiss(), "screen dismissal")
             elif action == "switch":
                 self.session.discover(3 - source.game)
                 warning = self.session.warning
@@ -372,13 +407,16 @@ class Manage(ModalScreen[None]):
             elif action == "verify":
                 self.verify(())
             elif action == "latest":
-                _ = self.app.push_screen(
-                    Confirm(
-                        "Check latest build?",
-                        f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
-                        "Check version online",
+                require_scheduled(
+                    self.app.push_screen(
+                        Confirm(
+                            "Check latest build?",
+                            f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
+                            "Check version online",
+                        ),
+                        self.check_latest,
                     ),
-                    self.check_latest,
+                    "screen change",
                 )
             elif action == "specific":
                 self.prompt(action, "Build number", self.session.default)
@@ -392,7 +430,7 @@ class Manage(ModalScreen[None]):
             self.refresh_menu(str(exc), "error")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        _ = event.stop()
+        stop_event(event)
         if not self.is_active or not self.field.has_focus:
             return
         try:
@@ -400,14 +438,14 @@ class Manage(ModalScreen[None]):
             if self.mode == "folder":
                 self.session.select(value)
                 if self.session.source.build:
-                    _ = self.dismiss()
+                    require_scheduled(self.dismiss(), "screen dismissal")
                 else:
                     self.refresh_menu(
                         "Folder selected. Build unknown.", "warning", selected="identify"
                     )
             elif self.mode == "identify":
                 self.session.select(str(self.session.source.directory()), PatchVersion(value).value)
-                _ = self.dismiss()
+                require_scheduled(self.dismiss(), "screen dismissal")
             elif self.mode == "specific":
                 self.confirm(PatchVersion(value).value)
             elif self.mode == "tables":
@@ -432,14 +470,17 @@ class Manage(ModalScreen[None]):
             game=source.game, patch=root.name, cache_dir=root.parent, tables=tables
         ).argv
         self.busy("Checking against the local manifest…")
-        _ = self.run_worker(
-            self.run_build(argv, retry_tables=self.field.value if tables else ""), group="check"
+        require_scheduled(
+            self.run_worker(
+                self.run_build(argv, retry_tables=self.field.value if tables else ""), group="check"
+            ),
+            "background worker",
         )
 
     def check_latest(self, approved: bool | None) -> None:
         if approved and self.is_active and not self.session.offline:
             self.busy("Looking up the live build…")
-            _ = self.run_worker(self.latest, group="check")
+            require_scheduled(self.run_worker(self.latest, group="check"), "background worker")
 
     async def latest(self) -> None:
         from PyPoE.game.source.fetch import FetchGame, latest_build
@@ -465,7 +506,7 @@ class Manage(ModalScreen[None]):
                 f"Download PoE {self.session.source.game} build {build} from poecdn.com?\n{size}\nMissing files will be added and damaged files may be replaced.\n\n{self.session.cache / build}"
             )
         )
-        _ = self.add_class("confirming")
+        require_scheduled(self.add_class("confirming"), "class update")
         self.summary.can_focus = False
         self.confirmation.display = True
         self.confirmation.offer("Download build")
@@ -479,7 +520,7 @@ class Manage(ModalScreen[None]):
             return
         self.mode = "download"
         self.confirmation.display = False
-        _ = self.remove_class("confirming")
+        require_scheduled(self.remove_class("confirming"), "class update")
         self.info.update(
             f"PoE {self.session.source.game} · Installing {self.pending}\nDownload missing files and verify integrity"
         )
@@ -525,12 +566,15 @@ class Manage(ModalScreen[None]):
             self.prompt("tables", "Comma-separated table names", retry_tables)
         else:
             self.refresh_menu(title, "success" if success else "error")
-        _ = self.app.push_screen(
-            Readout(
-                title,
-                plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))),
-                outcome="success" if success else "error",
-            )
+        require_scheduled(
+            self.app.push_screen(
+                Readout(
+                    title,
+                    plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))),
+                    outcome="success" if success else "error",
+                )
+            ),
+            "screen change",
         )
 
     def locate(self, key: str) -> None:
@@ -563,9 +607,12 @@ class Manage(ModalScreen[None]):
             (value, label + (" · Current" if value == current else ""), "")
             for value, label in options
         ]
-        _ = self.app.push_screen(
-            ActionMenu(self.labels[key], rows, kind=key, initial=current),
-            partial(self.set_choice, key),
+        require_scheduled(
+            self.app.push_screen(
+                ActionMenu(self.labels[key], rows, kind=key, initial=current),
+                partial(self.set_choice, key),
+            ),
+            "screen change",
         )
 
     def set_choice(self, key: str, choice: object) -> None:
@@ -590,7 +637,9 @@ class Manage(ModalScreen[None]):
         if self.session.offline:
             self.message.show("Wiki account setup is unavailable offline.", "warning")
             return
-        _ = self.app.push_screen(ReaderSetup(), self.account_changed)
+        require_scheduled(
+            self.app.push_screen(ReaderSetup(), self.account_changed), "screen change"
+        )
 
     def account_changed(self, changed: bool | None) -> None:
         if changed:
@@ -613,7 +662,7 @@ class Manage(ModalScreen[None]):
             try:
                 self.session.persist(only=self.edited_settings())
                 self.saved = True
-                _ = self.dismiss()
+                require_scheduled(self.dismiss(), "screen dismissal")
             except (ValueError, RuntimeError, OSError) as exc:
                 self.save_error = plain_text(str(exc))
                 self.message.show("Save failed. Your changes are still here.", "error")
@@ -631,8 +680,8 @@ class Manage(ModalScreen[None]):
                     self.original_settings["artwork_bundles"] == "download"
                 )
                 self.app.theme = self.session.theme
-            _ = self.dismiss()
+            require_scheduled(self.dismiss(), "screen dismissal")
         elif self.mode != "download":
-            _ = self.workers.cancel_group(self, "check")
+            self.workers.cancel_group(self, "check").clear()
             previous = self.actions.highlighted_option
             self.refresh_menu(selected=previous.id if previous and previous.id else "")

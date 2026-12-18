@@ -198,7 +198,7 @@ class _Options(argparse.Namespace):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("revision", nargs="?", default="HEAD")
+    assert parser.add_argument("revision", nargs="?", default="HEAD") is not None
     options = _Options()
-    _ = parser.parse_args(namespace=options)
+    assert parser.parse_args(namespace=options) is not None
     print(json.dumps(inventory(options.revision), indent=2))

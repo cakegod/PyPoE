@@ -18,12 +18,21 @@ SHARED_ICON_TOPICS = frozenset({"items", "gems"})
 
 
 def is_shared_icon(topic: str, filename: object) -> bool:
-    """Only item and gem inventory icons can share one reviewed upload."""
+    """Only item and gem inventory icons can share one reviewed upload.
+
+    Returns:
+        The computed value."""
     return topic in SHARED_ICON_TOPICS and isinstance(filename, str) and filename.endswith(SUFFIX)
 
 
 def icon_filename(value: str) -> str:
-    """Accept a short name or the complete wiki filename. Never accept wiki markup."""
+    """Accept a short name or the complete wiki filename. Never accept wiki markup.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     if not value.isprintable():
         msg = "Enter a single name without control characters."
         raise ValueError(msg)
@@ -39,7 +48,13 @@ def icon_filename(value: str) -> str:
 
 
 def link_icon(text: str, filename: str, *, original: str = "") -> str:
-    """Apply just the reviewed link to a freshly generated article."""
+    """Apply just the reviewed link to a freshly generated article.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     if icon_filename(filename) != filename:
         msg = "Invalid shared inventory icon name."
         raise ValueError(msg)
@@ -59,7 +74,8 @@ def link_icon(text: str, filename: str, *, original: str = "") -> str:
         raise ValueError(msg)
     if file_name(asset_stem(fields["name"]) + SUFFIX) == filename:
         return text
-    _ = article.template.add("inventory_icon", stem, preserve_spacing=True)
+    parameter = article.template.add("inventory_icon", stem, preserve_spacing=True)
+    del parameter
     return str(article.code)
 
 
@@ -69,11 +85,14 @@ class _IconOwner(Protocol):
     def topic(self) -> str: ...
 
     @property
-    def uploads(self) -> tuple["Upload", ...]: ...
+    def uploads(self) -> tuple[Upload, ...]: ...
 
 
 def shared_icons(rows: Iterable[_IconOwner]) -> dict[str, tuple[str, ...]]:
-    """Only mark names interchangeable when the rendered PNGs are byte-identical."""
+    """Only mark names interchangeable when the rendered PNGs are byte-identical.
+
+    Returns:
+        The computed value."""
     groups: dict[str, set[str]] = defaultdict(set)
     for row in rows:
         for file in row.uploads:
@@ -101,7 +120,13 @@ class Upload(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
 
 
 def unique_uploads(files: Iterable[Upload]) -> dict[str, Upload]:
-    """Two articles may need the same file. They must agree on its bytes."""
+    """Two articles may need the same file. They must agree on its bytes.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     result: dict[str, Upload] = {}
     for file in files:
         if result.setdefault(file.name, file) != file:

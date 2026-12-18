@@ -15,12 +15,17 @@ from PyPoE.game.formats.translations import (
     TQNumberFormat,
     TQRelationalData,
     TranslationQuantifier,
+    TranslationQuantifierHandler,
     TranslationWarning,
     enum_member_value,
 )
 
 __all__ = ["install_data_dependant_quantifiers"]
 _POE2_SEQUEL = 2
+
+
+def _register(quantifier: TranslationQuantifier) -> None:
+    TranslationQuantifierHandler.install_quantifier(quantifier)
 
 
 def _text(value: object, source: str) -> str:
@@ -363,29 +368,31 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
             raise
 
     text = TranslationQuantifier.QuantifierTypes.STRING
-    _ = TranslationQuantifier("reminderstring", type=text, handler=reminder)
-    _ = TranslationQuantifier("custom_client_string", type=text, handler=client_string)
+    _register(TranslationQuantifier("reminderstring", type=text, handler=reminder))
+    _register(TranslationQuantifier("custom_client_string", type=text, handler=client_string))
     for name, factory in _COMMON.items():
         if name == "mod_value_to_item_class" and is_1_0:
-            _ = _DropClass(name, relational_reader)
+            _register(_DropClass(name, relational_reader))
         elif name == "tempest_mod_text":
             generation = enum_member_value(constants, "MOD_GENERATION_TYPE", "TEMPEST")
-            _ = factory(name, relational_reader, predicate=("GenerationType", generation))
+            _register(factory(name, relational_reader, predicate=("GenerationType", generation)))
         else:
-            _ = factory(name, relational_reader)
+            _register(factory(name, relational_reader))
     if spec.sequel == 1:
         for name, factory in _POE1.items():
-            _ = factory(name, relational_reader)
+            _register(factory(name, relational_reader))
 
     # Patch-only names are not part of the unbound parser defaults.
     if spec.sequel == _POE2_SEQUEL:
         if is_1_0:
-            _ = TQRelationalData(
-                id="soul_entrapment_soul_name",
-                relational_reader=relational_reader,
-                table="UniqueSoulEntrapment.dat64",
-                index_column="Unknown0",
-                value_column="Id",
+            _register(
+                TQRelationalData(
+                    id="soul_entrapment_soul_name",
+                    relational_reader=relational_reader,
+                    table="UniqueSoulEntrapment.dat64",
+                    index_column="Unknown0",
+                    value_column="Id",
+                )
             )
 
             def monster_mods() -> Iterator[tuple[int, str]]:
@@ -399,8 +406,12 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
                     name = _text(mod["Id"] if mod["Name"] == "TBD" else mod["Name"], "Mods")
                     yield _integer(entry["Index"], "Index"), name
 
-            _ = _IndexedChoice(
-                "headhunter_indexable_monster_mod_name", "a specific Monster Modifier", monster_mods
+            _register(
+                _IndexedChoice(
+                    "headhunter_indexable_monster_mod_name",
+                    "a specific Monster Modifier",
+                    monster_mods,
+                )
             )
 
             def affinities(tier: str) -> Iterator[tuple[int, str]]:
@@ -418,21 +429,25 @@ def install_data_dependant_quantifiers(relational_reader: RelationalReader) -> N
                 ("Medium", "Moderate"),
                 ("Greater", "Greater"),
             ):
-                _ = _IndexedChoice(
-                    f"{tier.lower()}_affinity", f"a {label} Affinity", partial(affinities, tier)
+                _register(
+                    _IndexedChoice(
+                        f"{tier.lower()}_affinity", f"a {label} Affinity", partial(affinities, tier)
+                    )
                 )
 
-            _ = TQRelationalData(
-                id="conquerors_reforge_currency_hash_index",
-                relational_reader=relational_reader,
-                table="ConquerorsCurrencyTypes.dat64",
-                value_column="BaseItemType",
-                format_value=_row_name,
-                placeholder="&lt;Reforge Currency&gt;",
+            _register(
+                TQRelationalData(
+                    id="conquerors_reforge_currency_hash_index",
+                    relational_reader=relational_reader,
+                    table="ConquerorsCurrencyTypes.dat64",
+                    value_column="BaseItemType",
+                    format_value=_row_name,
+                    placeholder="&lt;Reforge Currency&gt;",
+                )
             )
 
         for name, factory in _POE2.items():
-            _ = factory(name, relational_reader)
+            _register(factory(name, relational_reader))
 
 
 class _RoundedRate(TQNumberFormat):
@@ -449,89 +464,97 @@ class _RoundedRate(TQNumberFormat):
 
 def _precision_variants(name: str, *, divisor: int) -> None:
     """Register the four client suffixes in parser order, keeping fixed trailing zeros."""
-    _ = TQNumberFormat(id=f"{name}_0dp", divisor=divisor, dp=0)
+    _register(TQNumberFormat(id=f"{name}_0dp", divisor=divisor, dp=0))
     formatter = (
         _RoundedRate
         if name in {"milliseconds_to_seconds", "per_minute_to_per_second"}
         else TQNumberFormat
     )
     for dp in (1, 2):
-        _ = formatter(id=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True)
-    _ = formatter(id=f"{name}_2dp_if_required", divisor=divisor, dp=2)
+        _register(formatter(id=f"{name}_{dp}dp", divisor=divisor, dp=dp, fixed=True))
+    _register(formatter(id=f"{name}_2dp_if_required", divisor=divisor, dp=2))
 
 
-_ = TQNumberFormat("30%_of_value", multiplier=30, divisor=100)
-_ = TQNumberFormat("60%_of_value", multiplier=60, divisor=100)
-_ = TQNumberFormat("deciseconds_to_seconds", divisor=10)
-_ = TQNumberFormat("divide_by_three", divisor=3)
-_ = TQNumberFormat("divide_by_five", divisor=5)
-_ = TQNumberFormat("divide_by_one_hundred", divisor=100)
-_ = TQNumberFormat("divide_by_one_hundred_and_negate", divisor=-100)
+_register(TQNumberFormat("30%_of_value", multiplier=30, divisor=100))
+_register(TQNumberFormat("60%_of_value", multiplier=60, divisor=100))
+_register(TQNumberFormat("deciseconds_to_seconds", divisor=10))
+_register(TQNumberFormat("divide_by_three", divisor=3))
+_register(TQNumberFormat("divide_by_five", divisor=5))
+_register(TQNumberFormat("divide_by_one_hundred", divisor=100))
+_register(TQNumberFormat("divide_by_one_hundred_and_negate", divisor=-100))
 
 _precision_variants("divide_by_one_hundred", divisor=100)
-_ = TQNumberFormat("divide_by_two_0dp", divisor=2, dp=0)
-_ = TQNumberFormat("divide_by_six", divisor=6)
-_ = TQNumberFormat("divide_by_ten_0dp", divisor=10, dp=0)
-_ = TQNumberFormat("divide_by_ten_1dp", divisor=10, dp=1, fixed=True)
-_ = TQNumberFormat("divide_by_twelve", divisor=12)
-_ = TQNumberFormat("divide_by_fifteen_0dp", divisor=15, dp=0)
-_ = TQNumberFormat("divide_by_twenty_then_double_0dp", multiplier=2, divisor=20, dp=0)
-_ = TQNumberFormat("milliseconds_to_seconds", divisor=1000)
-_ = TQNumberFormat("milliseconds_to_seconds_halved", divisor=500)
+_register(TQNumberFormat("divide_by_two_0dp", divisor=2, dp=0))
+_register(TQNumberFormat("divide_by_six", divisor=6))
+_register(TQNumberFormat("divide_by_ten_0dp", divisor=10, dp=0))
+_register(TQNumberFormat("divide_by_ten_1dp", divisor=10, dp=1, fixed=True))
+_register(TQNumberFormat("divide_by_twelve", divisor=12))
+_register(TQNumberFormat("divide_by_fifteen_0dp", divisor=15, dp=0))
+_register(TQNumberFormat("divide_by_twenty_then_double_0dp", multiplier=2, divisor=20, dp=0))
+_register(TQNumberFormat("milliseconds_to_seconds", divisor=1000))
+_register(TQNumberFormat("milliseconds_to_seconds_halved", divisor=500))
 
 _precision_variants("milliseconds_to_seconds", divisor=1000)
-_ = TQNumberFormat("multiplicative_damage_modifier", addend=100)
-_ = TQNumberFormat("multiplicative_permyriad_damage_modifier", divisor=100, addend=100)
-_ = TQNumberFormat("multiply_by_four", multiplier=4)
-_ = TQNumberFormat("multiply_by_four_and_", multiplier=4)
-_ = TQNumberFormat("negate", multiplier=-1)
-_ = TQNumberFormat("old_leech_percent", divisor=5)
-_ = TQNumberFormat("old_leech_permyriad", divisor=500)
+_register(TQNumberFormat("multiplicative_damage_modifier", addend=100))
+_register(TQNumberFormat("multiplicative_permyriad_damage_modifier", divisor=100, addend=100))
+_register(TQNumberFormat("multiply_by_four", multiplier=4))
+_register(TQNumberFormat("multiply_by_four_and_", multiplier=4))
+_register(TQNumberFormat("negate", multiplier=-1))
+_register(TQNumberFormat("old_leech_percent", divisor=5))
+_register(TQNumberFormat("old_leech_permyriad", divisor=500))
 
 
-_ = _RoundedRate("per_minute_to_per_second", divisor=60, dp=1)
+_register(_RoundedRate("per_minute_to_per_second", divisor=60, dp=1))
 
 _precision_variants("per_minute_to_per_second", divisor=60)
-_ = TQNumberFormat("permyriad_per_minute_to_%_per_second", divisor=6000, dp=1)
-_ = TQNumberFormat("times_twenty", multiplier=20)
-_ = TQNumberFormat("times_one_point_five", multiplier=1.5)
-_ = TQNumberFormat("double", multiplier=2)
-_ = TQNumberFormat("negate_and_double", multiplier=-2)
-_ = TQNumberFormat("divide_by_four", divisor=4)
-_ = TQNumberFormat("divide_by_ten_1dp_if_required", divisor=10, dp=1)
-_ = TQNumberFormat("divide_by_fifty", divisor=50)
-_ = TQNumberFormat("multiply_by_ten", multiplier=10)
-_ = TQNumberFormat("multiply_by_one_hundred", multiplier=100)
-_ = TQNumberFormat("divide_by_one_thousand", divisor=1000)
-_ = TQNumberFormat("plus_two_hundred", addend=200)
-_ = TQNumberFormat("divide_by_twenty", divisor=20)
-_ = TQNumberFormat("locations_to_metres", divisor=10)
-_ = TQNumberFormat("invert_chance", multiplier=-1, addend=100)
+_register(TQNumberFormat("permyriad_per_minute_to_%_per_second", divisor=6000, dp=1))
+_register(TQNumberFormat("times_twenty", multiplier=20))
+_register(TQNumberFormat("times_one_point_five", multiplier=1.5))
+_register(TQNumberFormat("double", multiplier=2))
+_register(TQNumberFormat("negate_and_double", multiplier=-2))
+_register(TQNumberFormat("divide_by_four", divisor=4))
+_register(TQNumberFormat("divide_by_ten_1dp_if_required", divisor=10, dp=1))
+_register(TQNumberFormat("divide_by_fifty", divisor=50))
+_register(TQNumberFormat("multiply_by_ten", multiplier=10))
+_register(TQNumberFormat("multiply_by_one_hundred", multiplier=100))
+_register(TQNumberFormat("divide_by_one_thousand", divisor=1000))
+_register(TQNumberFormat("plus_two_hundred", addend=200))
+_register(TQNumberFormat("divide_by_twenty", divisor=20))
+_register(TQNumberFormat("locations_to_metres", divisor=10))
+_register(TQNumberFormat("invert_chance", multiplier=-1, addend=100))
 
 # One orbit spans 360 degrees; the client tooltip displays seconds per orbit.
-_ = TQNumberFormat(
-    "degrees_per_second_to_degrees_2dp_if_required", multiplier=360, exponent=-1, dp=2
+_register(
+    TQNumberFormat(
+        "degrees_per_second_to_degrees_2dp_if_required", multiplier=360, exponent=-1, dp=2
+    )
 )
-_ = TQNumberFormat("one_hundred_divide_by_value", multiplier=100, exponent=-1, dp=2)
-_ = TQNumberFormat("add_one", addend=1)
-_ = TQNumberFormat("subtract_one", addend=-1)
-_ = TQNumberFormat("divide_by_ten_thousand_1dp", divisor=10000, dp=1)
-_ = TranslationQuantifier(
-    "canonical_line", type=TranslationQuantifier.QuantifierTypes.STRING, arg_size=0
+_register(TQNumberFormat("one_hundred_divide_by_value", multiplier=100, exponent=-1, dp=2))
+_register(TQNumberFormat("add_one", addend=1))
+_register(TQNumberFormat("subtract_one", addend=-1))
+_register(TQNumberFormat("divide_by_ten_thousand_1dp", divisor=10000, dp=1))
+_register(
+    TranslationQuantifier(
+        "canonical_line", type=TranslationQuantifier.QuantifierTypes.STRING, arg_size=0
+    )
 )
-_ = TranslationQuantifier("markup", type=TranslationQuantifier.QuantifierTypes.STRING, arg_size=0)
-_ = TranslationQuantifier("weapon_tree_unique_base_type_name")
-_ = TranslationQuantifier("canonical_stat")
+_register(
+    TranslationQuantifier("markup", type=TranslationQuantifier.QuantifierTypes.STRING, arg_size=0)
+)
+_register(TranslationQuantifier("weapon_tree_unique_base_type_name"))
+_register(TranslationQuantifier("canonical_stat"))
 
 # This doesn't use a table lookup. Each value is mapped to a client string
 # using hardcoded internal mapping in the game client.
-_ = TranslationQuantifier("pelagic_pearl_slot")
+_register(TranslationQuantifier("pelagic_pearl_slot"))
 
 #
 # Can be used in custom descriptions files
 #
-_ = TranslationQuantifier(
-    "custom_hidden", type=TranslationQuantifier.QuantifierTypes.MARKER, arg_size=0
+_register(
+    TranslationQuantifier(
+        "custom_hidden", type=TranslationQuantifier.QuantifierTypes.MARKER, arg_size=0
+    )
 )
 
 
@@ -539,17 +562,25 @@ def _identity(value: QuantifiedScalar) -> QuantifiedScalar:
     return value
 
 
-_ = TranslationQuantifier(
-    "custom_veiled", type=TranslationQuantifier.QuantifierTypes.STRING, handler=_identity
+_register(
+    TranslationQuantifier(
+        "custom_veiled", type=TranslationQuantifier.QuantifierTypes.STRING, handler=_identity
+    )
 )
 
 #
 # These are overwritten by install_data_dependant_quantifiers
 #
-_ = TranslationQuantifier("reminderstring", type=TranslationQuantifier.QuantifierTypes.STRING)
-_ = TranslationQuantifier("custom_client_string", type=TranslationQuantifier.QuantifierTypes.STRING)
+_register(
+    TranslationQuantifier("reminderstring", type=TranslationQuantifier.QuantifierTypes.STRING)
+)
+_register(
+    TranslationQuantifier("custom_client_string", type=TranslationQuantifier.QuantifierTypes.STRING)
+)
 
 for _name in (*_COMMON, *_POE1, *_POE2):
-    _ = TranslationQuantifier(
-        id=_name, arg_size=3 if _name == "alternate_tree_version_keystone" else 1
+    _register(
+        TranslationQuantifier(
+            id=_name, arg_size=3 if _name == "alternate_tree_version_keystone" else 1
+        )
     )

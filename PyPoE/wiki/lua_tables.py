@@ -1,6 +1,7 @@
 """Client rows shared by the two games' Lua modules, before wiki-specific formatting."""
 
 from collections.abc import Iterable, Mapping
+from types import MappingProxyType
 from typing import ClassVar
 
 from PyPoE.export.options import BuilderOptions
@@ -18,7 +19,10 @@ OT_NAMES = ("Character", "Monster")
 def ot_stats(
     builder: WikiParser, name: str, translations: TranslationFileCache
 ) -> list[dict[str, object]]:
-    """Only nonzero object-template stats have a translation in the module."""
+    """Only nonzero object-template stats have a translation in the module.
+
+    Returns:
+        The computed value."""
     stats: list[dict[str, object]] = []
     section = builder.data_context.ot[f"Metadata/{name}s/{name}.ot"]["Stats"]
     for stat, value in section.items():
@@ -68,7 +72,10 @@ def unique_key(key: str, lookup: Mapping[str, object], label: str) -> str:
 def indexed_rows(
     table: Iterable[DatRecord], columns: ColumnMap, *, source_ids: bool = False
 ) -> tuple[list[dict[str, object]], dict[str, int]]:
-    """Export a table and its one-based Lua lookup in the same pass."""
+    """Export a table and its one-based Lua lookup in the same pass.
+
+    Returns:
+        The computed value."""
     rows: list[dict[str, object]] = []
     lookup: dict[str, int] = {}
     for row in table:
@@ -88,7 +95,7 @@ class LuaTables(WikiParser):
     lowercase: ClassVar[bool] = False
     _TYPES: ClassVar[ColumnMap]
     _RESISTANCES: ClassVar[ColumnMap]
-    _LIFE_SCALING: ClassVar[Mapping[str, ColumnMap] | None] = None
+    _LIFE_SCALING: ClassVar[Mapping[str, ColumnMap]] = MappingProxyType({})
     life: ClassVar[str] = "Life"
     required: ClassVar[bool] = False
     _DATA: ClassVar[ColumnMap]
@@ -152,7 +159,7 @@ class LuaTables(WikiParser):
         data: dict[str, object],
         result: ExporterResult,
     ) -> None:
-        _ = pack, entries, data, result
+        del pack, entries, data, result
         raise NotImplementedError
 
     def _extra_packs(self, result: ExporterResult) -> None:

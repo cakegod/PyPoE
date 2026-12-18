@@ -31,7 +31,7 @@ from PyPoE.cli.contract import (
 )
 from PyPoE.cli.frontend import _parser, main_cli
 from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS
-from tests.conftest import CliResult
+from tests.conftest import CliResult, write_text
 
 _SOURCE = "--data-dir --patch"
 _OUTPUT = "-o/--output --output-dir"
@@ -115,7 +115,7 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
     else:
         assert children and not local, f"Unclassified command group or missing handler: {path}"
     for name, child in children.items():
-        _ = inventory.update(_inventory(child, f"{path} {name}".strip()))
+        inventory.update(_inventory(child, f"{path} {name}".strip()))
     return inventory
 
 
@@ -160,7 +160,7 @@ def test_choice_and_default_contract(
     parser = _parser()
     for word in route.split():
         parser = parser.children[word]
-    _ = parser.children
+    assert isinstance(parser.children, dict)
     action = parser._option_string_actions[flag]
     assert action.choices == choices
     assert action.default == default
@@ -175,7 +175,7 @@ def test_localized_export_links_and_exclusive_name_or_id(
     assert parser.parse_args(route).english_file_link
     assert not parser.parse_args([*route, "--no-english-file-links"]).english_file_link
     with pytest.raises(SystemExit) as exc:
-        _ = parser.parse_args([*route, flag, "A", f"{flag}-id=B"])
+        pytest.fail(str(parser.parse_args([*route, flag, "A", f"{flag}-id=B"])))
     assert exc.value.code == 2
     assert f"argument {flag}-id: not allowed with argument {flag}" in capsys.readouterr().err
 
@@ -189,7 +189,7 @@ def test_both_help_entry_points_show_the_same_command(
     assert direct.out.startswith(f"Usage: pypoe {route}")
     assert direct.err == ""
     with pytest.raises(SystemExit) as exc:
-        _ = main_cli([*route.split(), "--help"])
+        pytest.fail(str(main_cli([*route.split(), "--help"])))
     assert exc.value.code == 0
     assert capsys.readouterr() == direct
 
@@ -237,7 +237,7 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
 def test_bulk_export_uses_exact_local_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _ = monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(tmp_path)
     export = bulk_export(
         "gem", game=2, patch="1.2", data_dir="my client", output_dir="--drafts", language="French"
     )
@@ -316,13 +316,13 @@ def test_bulk_export_refuses_invalid_sources_or_destinations(
     invoke: Callable[[], object],
 ) -> None:
     with pytest.raises(ValueError, match=r".+"):
-        _ = invoke()
+        pytest.fail(str(invoke()))
 
 
 def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _ = monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(tmp_path)
     request = release_preview(
         "gem",
         patch="1.0.0.2.8",
@@ -368,53 +368,181 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
 
 
 @pytest.mark.parametrize(
-    "options",
+    "invoke",
     [
-        {"game": 1, "topic": "implicit"},
-        {"game": 3},
-        {"patch": "latest"},
-        {"data_dir": ""},
-        {"state_dir": " "},
-        {"snapshot": "https://example.test/a"},
-        {"snapshot": None},
-        {"live": True},
-        {"live": "yes", "snapshot": None},
-        {"topic": "publish"},
-        {"topic": "data", "reviewed": "plan.jsonl"},
-        {"reviewed": "https://example.test/plan.jsonl"},
-        {"cache_file": "offline.db"},
-        {"reviewed_sha256": "a" * 64},
-        {"reviewed": "approved.jsonl"},
-        {"reviewed": "approved.jsonl", "reviewed_sha256": "invalid"},
-        {"topic": "data", "titles": ("Page",)},
-        {"titles": (" ",)},
-        {"titles": "Spark"},
-        {"titles": ("Spark",), "fields": (" ",)},
-        {"titles": ("Spark",), "fields": "name"},
-        {"topic": "artwork", "live": True, "snapshot": None, "drafts": "draft.wiki"},
-        {"drafts": (Path("article"),)},
+        lambda: release_preview(
+            topic="implicit",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            game=1,
+        ),
+        lambda: release_preview(
+            topic="gem", patch="1.2", data_dir="client", state_dir="runs", snapshot="pages", game=3
+        ),
+        lambda: release_preview(
+            topic="gem", patch="latest", data_dir="client", state_dir="runs", snapshot="pages"
+        ),
+        lambda: release_preview(
+            topic="gem", patch="1.2", data_dir="", state_dir="runs", snapshot="pages"
+        ),
+        lambda: release_preview(
+            topic="gem", patch="1.2", data_dir="client", state_dir=" ", snapshot="pages"
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="https://example.test/a",
+        ),
+        lambda: release_preview(
+            topic="gem", patch="1.2", data_dir="client", state_dir="runs", snapshot=None
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            live=True,
+        ),
+        lambda: release_preview(
+            topic="gem", patch="1.2", data_dir="client", state_dir="runs", snapshot=None, live="yes"
+        ),
+        lambda: release_preview(
+            topic="publish", patch="1.2", data_dir="client", state_dir="runs", snapshot="pages"
+        ),
+        lambda: release_preview(
+            topic="data",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            reviewed="plan.jsonl",
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            reviewed="https://example.test/plan.jsonl",
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            cache_file="offline.db",
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            reviewed_sha256="a" * 64,
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            reviewed="approved.jsonl",
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            reviewed="approved.jsonl",
+            reviewed_sha256="invalid",
+        ),
+        lambda: release_preview(
+            topic="data",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            titles=("Page",),
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            titles=(" ",),
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            titles="Spark",
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            titles=("Spark",),
+            fields=(" ",),
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            titles=("Spark",),
+            fields="name",
+        ),
+        lambda: release_preview(
+            topic="artwork",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot=None,
+            live=True,
+            drafts="draft.wiki",
+        ),
+        lambda: release_preview(
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot="pages",
+            drafts=(Path("article"),),
+        ),
     ],
 )
 def test_release_preview_rejects_an_unsafe_or_incomplete_request(
-    options: dict[str, object],
+    invoke: Callable[[], object],
 ) -> None:
-    defaults: dict[str, object] = {
-        "topic": "gem",
-        "patch": "1.2",
-        "data_dir": "client",
-        "state_dir": "runs",
-        "snapshot": "pages",
-    }
     with pytest.raises(ValueError, match=r"Choose|Invalid patch|only available"):
-        _ = release_preview(**(defaults | options))
+        pytest.fail(str(invoke()))
 
 
 def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _ = monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError, match="at least one"):
-        _ = release_preview("artwork", patch="1.2", data_dir="client", state_dir="runs", live=True)
+        pytest.fail(
+            str(
+                release_preview(
+                    "artwork", patch="1.2", data_dir="client", state_dir="runs", live=True
+                )
+            )
+        )
     job = release_preview(
         "artwork",
         patch="1.2",
@@ -467,26 +595,26 @@ def test_export_distinguishes_snapshot_output_and_literal_name() -> None:
 @pytest.mark.parametrize("name", ["", " ", "\t"])
 def test_empty_exact_name_cannot_widen_to_all(name: str) -> None:
     with pytest.raises(ValueError, match="one unique name"):
-        _ = unique_export(name)
+        pytest.fail(str(unique_export(name)))
 
 
 def test_invalid_arguments_fail_before_launch() -> None:
     with pytest.raises(ValueError, match="NUL"):
-        _ = unique_find("bad\x00query")
+        pytest.fail(str(unique_find("bad\x00query")))
     with pytest.raises(ValueError, match="NUL"):
-        _ = unique_export("Widowhail", output=Path("bad\x00path"))
+        pytest.fail(str(unique_export("Widowhail", output=Path("bad\x00path"))))
 
 
 @pytest.mark.parametrize("flag", ["--domain", "--generation-type", "--game-mode"])
 @pytest.mark.parametrize("value", ["", "   "])
 def test_blank_mod_filters_are_rejected(flag: str, value: str) -> None:
     with pytest.raises(SystemExit) as exc:
-        _ = _parser().parse_args(["mod", "export", "--all", flag, value])
+        pytest.fail(str(_parser().parse_args(["mod", "export", "--all", flag, value])))
     assert exc.value.code == 2
 
 
 def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _ = monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
     args = _parser().parse_args(["gem", "inspect", "Ice Nova", "--article", "~/article.txt"])
     assert args.article == tmp_path / "article.txt"
     output = _parser().parse_args(["gem", "inspect", "Ice Nova", "-o", "~/report.json"])
@@ -503,7 +631,7 @@ def test_existing_destinations_fail_before_export_work(
     from PyPoE.table_export.plan import DatExportError
 
     existing = tmp_path / "report.json"
-    _ = existing.write_text("old")
+    write_text(existing, "old")
     result = exporter_cli("gem", "inspect", "Ice Nova", "-o", existing)
     assert result.returncode == 1
     assert "already exists" in result.stderr
@@ -511,19 +639,21 @@ def test_existing_destinations_fail_before_export_work(
     def no_data(*_args: object, **_kwargs: object) -> NoReturn:
         raise AssertionError("game data read before destination check")
 
-    _ = monkeypatch.setattr(gem_audit, "gem_source", no_data)
+    monkeypatch.setattr(gem_audit, "gem_source", no_data)
     args = Namespace(output=existing, format="json", baseline=None, fail_on_change=False)
     with pytest.raises(ValueError, match="already exists"):
-        _ = gem_audit.audit(args)
+        pytest.fail(str(gem_audit.audit(args)))
     existing_package = tmp_path / "existing package"
-    _ = existing_package.mkdir()
-    _ = monkeypatch.setattr(gem_package, "gem_source", no_data)
+    existing_package.mkdir()
+    monkeypatch.setattr(gem_package, "gem_source", no_data)
     with pytest.raises(ValueError, match="Gem output already exists"):
-        _ = gem_package.export_gem_package(Namespace(output=None, output_dir=existing_package))
-    _ = monkeypatch.setattr(gem_review, "gem_source", no_data)
+        pytest.fail(
+            str(gem_package.export_gem_package(Namespace(output=None, output_dir=existing_package)))
+        )
+    monkeypatch.setattr(gem_review, "gem_source", no_data)
     args = parser().parse_args(["gem", "inspect", "Ice Nova", "-o", str(existing)])
     with pytest.raises(ValueError, match="already exists"):
-        _ = gem_review.review(args)
+        pytest.fail(str(gem_review.review(args)))
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
     table = parser().parse_args(
         [
@@ -540,11 +670,12 @@ def test_existing_destinations_fail_before_export_work(
     )
     table.target = table.output
     with pytest.raises(DatExportError, match="already exists"):
-        _ = tables.export_json(table)
+        pytest.fail(str(tables.export_json(table)))
     # Page exports still validate selected records and translations before a
     # destination conflict so semantic errors win; they never overwrite it.
     snapshot = tmp_path / "uniques.json"
-    _ = snapshot.write_text(
+    write_text(
+        snapshot,
         json.dumps({"uniques": [{"name": "Test", "class_id": "Bow", "base_item": "Crude Bow"}]}),
         encoding="utf-8",
     )
@@ -566,21 +697,21 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: 
     from PyPoE.table_export.plan import DatExportError
 
     existing = tmp_path / "report.json"
-    _ = existing.write_text("old", encoding="utf-8")
+    write_text(existing, "old", encoding="utf-8")
     destination = Destination(existing, kind="file")
     with pytest.raises(ValueError, match="semantic"), destination.after_validation():
         raise ValueError("semantic")
     with pytest.raises(ValueError, match="already exists"), destination.after_validation():
         pass
     with pytest.raises(DatExportError, match="already exists"):
-        _ = Destination(existing, kind="file", error=DatExportError).before_work()
+        Destination(existing, kind="file", error=DatExportError).before_work()
     assert existing.read_text(encoding="utf-8") == "old"
 
     fresh = tmp_path / "fresh.json"
-    _ = Destination(fresh, kind="file").before_work()
+    Destination(fresh, kind="file").before_work()
     stdout = Destination(None)
     assert not stdout.exists()
-    _ = stdout.before_work()
+    stdout.before_work()
     with stdout.after_validation():
         pass
 
@@ -588,11 +719,11 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: 
 def test_build_verification_freezes_the_callers_parent_and_filters(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _ = monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(tmp_path)
     root = tmp_path / "Fábio's cache"
     tables = ("Data/Balance/ItemClasses.datc64", "--force", "--latest")
     request = build_verify(game=1, patch="3.30.0.9", cache_dir=root.name, tables=tables)
-    _ = monkeypatch.chdir(tmp_path.parent)
+    monkeypatch.chdir(tmp_path.parent)
     assert request == BuildVerification(1, "3.30.0.9", root, tables)
     assert request.cache_dir == root
     assert not root.exists()
@@ -645,24 +776,24 @@ def test_build_verification_never_defaults_missing_or_invalid_fields(
     game: int, patch: str, cache_dir: str, tables: tuple[str, ...], message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        _ = build_verify(game=game, patch=patch, cache_dir=cache_dir, tables=tables)
+        pytest.fail(str(build_verify(game=game, patch=patch, cache_dir=cache_dir, tables=tables)))
 
 
 def test_unresolvable_cache_parent_is_a_form_error(monkeypatch: pytest.MonkeyPatch) -> None:
     def no_home(_: str) -> str:
         raise RuntimeError("could not find home directory")
 
-    _ = monkeypatch.setattr(Path, "expanduser", no_home)
+    monkeypatch.setattr(Path, "expanduser", no_home)
     with pytest.raises(ValueError, match="absolute path"):
-        _ = build_verify(game=2, patch="1.2", cache_dir="~/cache")
+        pytest.fail(str(build_verify(game=2, patch="1.2", cache_dir="~/cache")))
 
 
 @pytest.mark.parametrize("char", ["\r", "\n", "\x1b", "\u202e", "\u200b", "\u2009"])
 def test_local_literals_still_reject_controls_and_other_hidden_spaces(char: str) -> None:
     with pytest.raises(ValueError, match="control"):
-        _ = gem_find(f"Gemme\u00a0{char}brute", data_dir=".", language="French")
+        pytest.fail(str(gem_find(f"Gemme\u00a0{char}brute", data_dir=".", language="French")))
     with pytest.raises(ValueError, match="control"):
-        _ = item_find("", data_dir=f"Jeu\u202f{char}local", language="French")
+        pytest.fail(str(item_find("", data_dir=f"Jeu\u202f{char}local", language="French")))
 
 
 def test_only_selectable_labels_need_a_base_character(tmp_path: Path) -> None:
@@ -680,10 +811,10 @@ def test_only_selectable_labels_need_a_base_character(tmp_path: Path) -> None:
 def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _ = monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(tmp_path)
     root = tmp_path / "Fábio's #data"
     lookup = gem_find("--help", data_dir=root.name, language=" frEnCh ", patch="1.0.0.2.8")
-    _ = monkeypatch.chdir(tmp_path.parent)
+    monkeypatch.chdir(tmp_path.parent)
     assert lookup.data_dir == root
     assert not root.exists()
     assert lookup.language == "French"
@@ -736,7 +867,7 @@ def test_invalid_local_reads_never_choose_defaults(
     data_dir: str, language: str, patch: str | None, query: str, message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        _ = item_find(query, data_dir=data_dir, language=language, patch=patch)
+        pytest.fail(str(item_find(query, data_dir=data_dir, language=language, patch=patch)))
 
 
 @pytest.mark.parametrize(
@@ -754,11 +885,11 @@ def test_local_drafts_and_inspection_require_one_typed_selector(
     name: str | None, gem_id: str | None
 ) -> None:
     with pytest.raises(ValueError, match="--id"):
-        _ = gem_inspect(name, gem_id=gem_id, data_dir=".", language="English")
+        pytest.fail(str(gem_inspect(name, gem_id=gem_id, data_dir=".", language="English")))
     with pytest.raises(ValueError, match="--id"):
-        _ = gem_export(name, gem_id=gem_id, data_dir=".", language="English")
+        pytest.fail(str(gem_export(name, gem_id=gem_id, data_dir=".", language="English")))
     with pytest.raises(ValueError, match="--id"):
-        _ = item_export(name, item_id=gem_id, data_dir=".", language="English")
+        pytest.fail(str(item_export(name, item_id=gem_id, data_dir=".", language="English")))
 
 
 def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path) -> None:
@@ -787,7 +918,7 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
 @pytest.mark.parametrize("effect", ["", "  ", "Effect\nID"])
 def test_invalid_effect_cannot_expand_a_gem_draft(effect: str) -> None:
     with pytest.raises(ValueError, match="granted-effect"):
-        _ = gem_export("Spark", effect=effect, data_dir=".", language="English")
+        pytest.fail(str(gem_export("Spark", effect=effect, data_dir=".", language="English")))
 
 
 def test_table_requests_keep_names_and_sources_literal() -> None:
@@ -825,13 +956,15 @@ def test_table_requests_keep_names_and_sources_literal() -> None:
         "--all",
     )
     with pytest.raises(ValueError, match="game"):
-        _ = table_find("", game=3)
+        pytest.fail(str(table_find("", game=3)))
     with pytest.raises(ValueError, match="patch"):
-        _ = table_find("", game=1, patch="1.2")
+        pytest.fail(str(table_find("", game=1, patch="1.2")))
     with pytest.raises(ValueError, match="table"):
-        _ = table_export(" ", game=1, data_dir=Path(), language="English")
+        pytest.fail(str(table_export(" ", game=1, data_dir=Path(), language="English")))
     with pytest.raises(ValueError, match="An explicit layout requires PoE 2"):
-        _ = table_export("Stats", game=1, data_dir=Path(), language="English", patch="1.2")
+        pytest.fail(
+            str(table_export("Stats", game=1, data_dir=Path(), language="English", patch="1.2"))
+        )
 
 
 @pytest.mark.parametrize(
@@ -892,7 +1025,7 @@ def test_preview_dispatch_preserves_the_validated_comparison(
     from PyPoE.wiki.release import Comparison
 
     received: list[object] = []
-    _ = monkeypatch.setattr(workflow, "compare", received.append)
+    monkeypatch.setattr(workflow, "compare", received.append)
     preview = release_preview(
         "item",
         patch="1.2",

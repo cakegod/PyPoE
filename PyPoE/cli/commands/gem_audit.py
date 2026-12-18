@@ -14,6 +14,7 @@ from PyPoE.cli.arguments import (
     file_or_stdout,
     json_needs_ascii,
     nonblank_path,
+    register_argument,
     write_output,
 )
 from PyPoE.cli.data_paths import LanguageArgs, SourceArgs, gem_source
@@ -44,13 +45,15 @@ class GemAuditArgs(SourceArgs, LanguageArgs, Protocol):
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     add_destination(parser)
-    parser.add_argument(
+    register_argument(
+        parser,
         "--format",
         choices=("summary", "json"),
         default="summary",
         help="Output format (default: summary)",
     )
-    parser.add_argument(
+    register_argument(
+        parser,
         "--baseline",
         type=nonblank_path,
         metavar="REPORT.json",

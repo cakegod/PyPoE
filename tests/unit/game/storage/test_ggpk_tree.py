@@ -22,7 +22,7 @@ from .examples import Tree, make_archive, make_bundle, make_raw_index
 def _read(tree: Mapping[str, Tree], version: int = 2) -> GGPKFile:
     archive = GGPKFile()
     archive.read(make_archive(tree, version))
-    _ = archive.build_directory()
+    assert archive.build_directory() is not None
     return archive
 
 
@@ -69,7 +69,7 @@ def test_directory_ignores_absent_offsets_but_rejects_non_content_records() -> N
     assert isinstance(root, GGPKRecord)
     entry.offset = root.offsets[1]
     with pytest.raises(ParserError, match="Directory entry does not point to a file or directory"):
-        _ = archive.build_directory()
+        assert archive.build_directory() is not None
 
 
 def test_archive_diff_reports_only_shared_paths_with_changed_hashes(tmp_path: Path) -> None:
@@ -84,7 +84,7 @@ def test_archive_diff_writes_utf8_report(tmp_path: Path) -> None:
     new = _read({"é": b"1"})
     old = _read({"a": b"1"})
     report = tmp_path / "diff.txt"
-    _ = new.diff(old, str(report))
+    assert new.diff(old, str(report)) is not None
     assert "é\n" in report.read_bytes().decode("utf-8")
 
 
@@ -95,7 +95,7 @@ def test_filesystem_reads_mixed_case_directories_and_files_exactly(tmp_path: Pat
             "data": {"b": b"data-b"},
         }
     )
-    (tmp_path / "Content.ggpk").write_bytes(archive)
+    assert (tmp_path / "Content.ggpk").write_bytes(archive) is not None
     fs = FileSystem(str(tmp_path))
     root = fs.build_directory()
     assert root["Data/a"].data == b"data-a"
@@ -112,7 +112,7 @@ def test_exact_duplicate_names_resolve_to_the_last_disk_entry() -> None:
     archive = GGPKFile()
     archive.read(bytes(raw))
     assert archive.file("a").extract().read() == b"second"
-    _ = archive.build_directory()
+    assert archive.build_directory() is not None
     assert archive["a"].data == b"second"
 
 
@@ -134,7 +134,7 @@ def test_archive_diff_compares_only_shared_hashes_in_path_order(tmp_path: Path) 
         new[path].record.hash = CheckedDigest(digest)
     report = tmp_path / "diff.txt"
     with pytest.raises(ValueError, match="unreadable hash"):
-        _ = new.diff(old, str(report))
+        assert new.diff(old, str(report)) is not None
     assert compared == [1, 2]
     assert not report.exists()
 
@@ -145,7 +145,7 @@ def test_joint_directory_keeps_case_distinct_parents(tmp_path: Path) -> None:
         if directory.exists():
             pytest.skip("Case-insensitive filesystem")
         directory.mkdir()
-        (directory / f"{name}.txt").write_text(name)
+        assert (directory / f"{name}.txt").write_text(name) is not None
 
     root = FileSystem(str(tmp_path)).build_directory()
     for name in ("Data", "data"):
@@ -160,7 +160,7 @@ def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "Data").mkdir()
-    (tmp_path / "Data" / "local.txt").write_bytes(b"disk")
+    assert (tmp_path / "Data" / "local.txt").write_bytes(b"disk") is not None
     fs = FileSystem(str(tmp_path))
     directories = {1: SimpleNamespace(path="data", files=["remote.txt"])}
     monkeypatch.setattr(fs, "index", SimpleNamespace(directories=directories))
@@ -173,10 +173,12 @@ def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
 def test_joint_directory_preserves_source_precedence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (tmp_path / "Content.ggpk").write_bytes(make_archive({"Data": {"a": b"ggpk", "b": b""}}))
-    (tmp_path / "loose").write_bytes(b"disk")
+    assert (tmp_path / "Content.ggpk").write_bytes(
+        make_archive({"Data": {"a": b"ggpk", "b": b""}})
+    ) is not None
+    assert (tmp_path / "loose").write_bytes(b"disk") is not None
     (tmp_path / "Data").mkdir()
-    (tmp_path / "Data" / "local").write_bytes(b"local")
+    assert (tmp_path / "Data" / "local").write_bytes(b"local") is not None
     fs = FileSystem(str(tmp_path))
     directories = {
         1: SimpleNamespace(path="Data", files=["b"]),
@@ -208,9 +210,9 @@ def test_archive_record_headers_round_trip_without_writing_file_data(version: in
             extracted = record.extract(source)
             assert extracted.tell() == 0
             assert source.tell() == record.data_start + record.data_length
-            output.write(extracted.read())
-            extracted.seek(0)
-            extracted.write(b"changed")
+            assert output.write(extracted.read()) is not None
+            assert extracted.seek(0) is not None
+            assert extracted.write(b"changed") is not None
             assert source.getvalue() == raw
             assert record.extract().read() == raw[record.data_start : source.tell()]
     assert output.getvalue() == raw
@@ -241,7 +243,7 @@ def test_archive_failed_read_is_not_an_empty_file() -> None:
     with pytest.raises(TypeError, match="bytes-like object"):
         failed_record = _read({"file": b"data"})["file"].record
         assert isinstance(failed_record, FileRecord)
-        _ = failed_record.extract(FailedRead())
+        assert failed_record.extract(FailedRead()) is not None
 
 
 def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
@@ -255,7 +257,7 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
     with pytest.raises(BufferError) as rejected:
         strided_record = _read({"file": b"acegi"})["file"].record
         assert isinstance(strided_record, FileRecord)
-        _ = strided_record.extract(StridedRead())
+        assert strided_record.extract(StridedRead()) is not None
 
     source.extend(b"k")
     assert rejected.value.__traceback__ is not None
@@ -277,7 +279,7 @@ def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
         }
     )
     path = tmp_path / "Content.ggpk"
-    path.write_bytes(archive)
+    assert path.write_bytes(archive) is not None
     decoded: list[bytes] = []
 
     def decode(chunk: bytes, size: int) -> bytes:
@@ -317,4 +319,4 @@ def test_invalid_ggpk_spans_and_cycles_fail_before_extraction() -> None:
     graph = GGPKFile()
     graph.read(bytes(raw), lazy=True)
     with pytest.raises(ParserError, match="Repeated"):
-        _ = graph.build_directory()
+        assert graph.build_directory() is not None

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from typing_extensions import override
 
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
 
 class ModParser(ModBuilder, parser.BaseParser):
-    _COPY_KEYS: ColumnMap = (
+    _COPY_KEYS: ClassVar[ColumnMap] = (
         *copied("Id", "Domain", "GenerationType"),
         Column("Level", "required_level", when=positive),
         Column("Name", "name", when=bool),

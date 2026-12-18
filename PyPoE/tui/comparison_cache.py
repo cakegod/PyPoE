@@ -10,13 +10,13 @@ from typing import TYPE_CHECKING, TypeGuard, final
 
 import msgspec
 
-from PyPoE.cli.contract import ReleasePreview
 from PyPoE.support.file_version import file_version
 from PyPoE.wiki.release import new_run_name, run_name
-from PyPoE.wiki.release.review import Review
 
 if TYPE_CHECKING:
+    from PyPoE.cli.contract import ReleasePreview
     from PyPoE.tui.session import ReaderLogin
+    from PyPoE.wiki.release.review import Review
 
 InputSignature = tuple[tuple[int, int, int, int, int] | None, ...]
 VersionEntry = tuple[str, str, tuple[int, int, int, int, int] | None]
@@ -172,8 +172,8 @@ class ComparisonCache:
     def remember(self, key: CacheKey, request: ReleasePreview, review: Review, code: int) -> None:
         if (
             not review.completed
-            or code not in (0, 1)
-            or any(r.status in ("error", "blocked", "pending") for r in review.problems)
+            or code not in {0, 1}
+            or any(r.status in {"error", "blocked", "pending"} for r in review.problems)
             or (code and not any(r.status == "conflict" for r in review.problems))
         ):
             return
@@ -182,5 +182,5 @@ class ComparisonCache:
         except OSError:
             return
         if len(self.entries) >= 4:
-            _ = self.entries.pop(next(iter(self.entries)))
+            del self.entries[next(iter(self.entries))]
         self.entries[key] = RecentComparison(request, review, code, monotonic(), inputs)

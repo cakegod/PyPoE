@@ -9,7 +9,7 @@ from tools.release import bench_wiki as bench
 def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int = 0):
     digest = batch.PageDigest()
     if body:
-        _ = digest.update(batch.encode_page("Page", body))
+        digest.update(batch.encode_page("Page", body))
     digest.failures = failures
     return bench._Run(wall=2, cpu=cpu, rss_mb=5, digest=digest, rc=rc)
 
@@ -19,7 +19,7 @@ def result(body: bytes = b"text", *, cpu: float = 1, rc: int = 0, failures: int 
 )
 def test_bad_options_fail_before_export(args: list[str]) -> None:
     with pytest.raises(SystemExit) as exc:
-        _ = bench.main(args)
+        pytest.fail(str(bench.main(args)))
     assert exc.value.code == 2
 
 
@@ -32,7 +32,7 @@ def test_repeated_exports_compare_page_content(
         assert args == ["--patch", "1.0"]
         return next(runs)
 
-    _ = monkeypatch.setattr(bench, "_run_once", export)
+    monkeypatch.setattr(bench, "_run_once", export)
     assert bench.main(["--patch", "1.0", "--runs=2"]) == 1
     assert "Page digest changed" in capsys.readouterr().err
 
@@ -43,7 +43,7 @@ def test_bad_exports_fail_immediately(monkeypatch: pytest.MonkeyPatch, run: obje
         del args
         return run
 
-    _ = monkeypatch.setattr(bench, "_run_once", export)
+    monkeypatch.setattr(bench, "_run_once", export)
     assert bench.main(["--runs", "1"]) == 1
 
 
@@ -54,7 +54,7 @@ def test_compare_to_a_saved_digest(monkeypatch: pytest.MonkeyPatch) -> None:
         del args
         return run
 
-    _ = monkeypatch.setattr(bench, "_run_once", export)
+    monkeypatch.setattr(bench, "_run_once", export)
     assert bench.main(["--expect-sha256", run.digest.sha256]) == 0
     assert bench.main(["--expect-sha256", "0" * 64]) == 1
 
@@ -67,5 +67,5 @@ def test_cpu_guard_uses_the_median(monkeypatch: pytest.MonkeyPatch) -> None:
         del args
         return next(runs)
 
-    _ = monkeypatch.setattr(bench, "_run_once", export)
+    monkeypatch.setattr(bench, "_run_once", export)
     assert bench.main([]) == 1

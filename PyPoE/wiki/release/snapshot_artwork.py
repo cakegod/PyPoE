@@ -11,7 +11,6 @@ from PyPoE.export.context import DataContext
 from PyPoE.game.formats.common import ParserError
 from PyPoE.support.atomic import new_directory
 from PyPoE.wiki import artwork
-from PyPoE.wiki.assets import article_art
 from PyPoE.wiki.images import Artwork, file_name
 from PyPoE.wiki.release.artwork import note_difference
 from PyPoE.wiki.release.artwork_cache import INVALID_PREVIEW, saved_plans
@@ -133,7 +132,7 @@ def check_saved_artwork(
                     text = articles[owner].base.text
                     assets = client.artwork(text) if client else None
                     if assets is None:
-                        assets = article_art(context, text)
+                        assets = artwork.article_art(context, text)
                     resolved[owner] = {(file_name(art.name), art.source) for art in assets}
                 except (ValueError, LookupError, OSError, ParserError):
                     resolved[owner] = set()

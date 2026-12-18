@@ -57,7 +57,11 @@ class Change:
 
 
 def _append(stream: TextIO, row: Mapping[str, object]) -> None:
-    _ = stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+    line = json.dumps(row, ensure_ascii=False) + "\n"
+    written = stream.write(line)
+    if written != len(line):
+        msg = "Incomplete journal write"
+        raise OSError(msg)
 
 
 class ReleaseLog(ExitStack):
@@ -145,7 +149,8 @@ class ReleaseLog(ExitStack):
                     if entry.get("script_error"):
                         self.script_error_holds[page_id] = entry
                     else:
-                        _ = self.script_error_holds.pop(page_id, None)
+                        removed_hold = self.script_error_holds.pop(page_id, None)
+                        del removed_hold
         self.journal = (
             self.enter_context(self.history.open("a", encoding="utf-8")) if publish else None
         )
@@ -256,12 +261,20 @@ class ReleaseLog(ExitStack):
             shared_icon=change.shared_icon,
             artwork_notes=change.artwork_notes,
         )
-        _ = self.plan.write(msgspec.json.encode(plan).decode("utf-8") + "\n")
+        line = msgspec.json.encode(plan).decode("utf-8") + "\n"
+        written = self.plan.write(line)
+        if written != len(line):
+            msg = "Incomplete plan write"
+            raise OSError(msg)
         self.note(change.topic, plan.status.lower(), base.title, revision=base.revision)
         return True
 
     def record(self, entry: Mapping[str, object]) -> None:
-        """Flush the attempt to disk before a network write, including PNGs."""
+        """Flush the attempt to disk before a network write, including PNGs.
+
+        Raises:
+            RuntimeError: Raised for invalid or unsupported input.
+            ValueError: Raised for invalid or unsupported input."""
         if self.journal is None:
             msg = "Cannot publish from a preview"
             raise RuntimeError(msg)
@@ -315,8 +328,10 @@ class ReleaseLog(ExitStack):
             row["script_error"] = True
             self.script_error_holds[page.page_id] = row
         else:
-            _ = row.pop("script_error", None)
-            _ = self.script_error_holds.pop(page.page_id, None)
+            removed = row.pop("script_error", None)
+            del removed
+            held = self.script_error_holds.pop(page.page_id, None)
+            del held
         self.record(row)
         if not issue and source:
             self.baseline.confirm(source, page)
@@ -383,7 +398,8 @@ class ReleaseLog(ExitStack):
                 continue
             cleared = {key: value for key, value in entry.items() if key != "script_error"}
             self.last[title] = cleared
-            _ = self.script_error_holds.pop(page_id, None)
+            removed_hold = self.script_error_holds.pop(page_id, None)
+            del removed_hold
             _append(journal, cleared)
             changed = True
         if changed:
@@ -393,10 +409,12 @@ class ReleaseLog(ExitStack):
         self.metadata["causes"] = dict(self.causes.most_common())
         self.metadata["completed"] = completed
         self.metadata["finished"] = datetime.now(UTC).isoformat()
+        raw_report = json.dumps(self.metadata, indent=2, ensure_ascii=False) + "\n"
         with atomic_output(self.directory / "report.json") as path:
-            _ = path.write_text(
-                json.dumps(self.metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-            )
+            written = path.write_text(raw_report, encoding="utf-8")
+            if written != len(raw_report):
+                msg = "Incomplete report write"
+                raise OSError(msg)
 
     def finish(self, completed: bool) -> int:
         for stream in (self.coverage, self.todos, self.plan):

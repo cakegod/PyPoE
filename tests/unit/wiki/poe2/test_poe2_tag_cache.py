@@ -1,6 +1,10 @@
 """Focused tests for the PoE 2 wiki performance changes."""
 
+from collections import UserDict
+
 from PyPoE.wiki.poe2 import parser
+
+from ._checks import expect_result
 
 
 class _Table:
@@ -14,7 +18,7 @@ class _Table:
             self.index[column] = {}
 
 
-class _Reader(dict):
+class _Reader(UserDict):
     pass
 
 
@@ -42,7 +46,7 @@ def test_tag_handler_keeps_existing_indexes() -> None:
     reader["BaseItemTypes.dat64"] = base_items
     reader["Words.dat64"] = words
 
-    _ = parser._tag_handler_for(reader)
+    expect_result(parser._tag_handler_for(reader))
 
     assert base_items.built == []
     assert words.built == []

@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
-from enum import Enum
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Protocol
@@ -23,6 +21,8 @@ from PyPoE.cli.arguments import (
     new_directory,
     nonblank_path,
     page_filename,
+    register_argument,
+    register_command,
     write_output,
 )
 from PyPoE.cli.commands.data import add_game, add_snapshot
@@ -39,14 +39,17 @@ from PyPoE.export.catalog import (
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe1 as poe1_constants
 from PyPoE.game.constants import poe2 as poe2_constants
-from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.diagnostics import console, quiet_mode
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+    from enum import Enum
+
     from PyPoE.export.catalog import BuilderCommand
     from PyPoE.export.render import ExporterResult
+    from PyPoE.game.formats.identity import Language
 
 # Keep option order, CLI help and the corresponding validation in one place.
 _MOD_FILTERS = {
@@ -122,7 +125,8 @@ def _name_or_id(
 ) -> None:
     group = parser.add_mutually_exclusive_group()
     for option, field, label in ((flag, dest, "name"), (f"{flag}-id", f"{dest}_id", "ID")):
-        _ = group.add_argument(
+        register_argument(
+            group,
             option,
             dest=field,
             metavar=label.upper(),
@@ -132,7 +136,8 @@ def _name_or_id(
 
 
 def _file_links(parser: ParserTarget) -> None:
-    _ = parser.add_argument(
+    register_argument(
+        parser,
         "--no-english-file-links",
         dest="english_file_link",
         action="store_false",
@@ -145,7 +150,8 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
     add_destination(parser, directory=True)
     group = parser.add_argument_group("Output")
     if len(resource.formats) > 1:
-        _ = group.add_argument(
+        register_argument(
+            group,
             "--format",
             choices=resource.formats,
             help=f"Output format (default: {resource.formats[0]})",
@@ -153,7 +159,8 @@ def _output(parser: argparse.ArgumentParser, kind: str) -> None:
     if not resource.images:
         return
     add_output_dir(group, "Extract images into a new directory", dest="images", flag="--images-dir")
-    _ = group.add_argument(
+    register_argument(
+        group,
         "--image-format",
         metavar="FORMAT",
         help="Image type or md5sum (default: dds)",
@@ -165,10 +172,13 @@ def _pattern(value: str) -> str:
         msg = "give a pattern, or use --all to select every row"
         raise argparse.ArgumentTypeError(msg)
     try:
-        _ = re.compile(value)
+        pattern = re.compile(value)
     except re.error as exc:
         msg = f"invalid regular expression: {exc}"
         raise argparse.ArgumentTypeError(msg) from exc
+    if pattern.pattern != value:
+        msg = "pattern was normalized unexpectedly"
+        raise argparse.ArgumentTypeError(msg)
     return value
 
 
@@ -180,15 +190,20 @@ def _enum_name(value: str) -> str:
 
 
 def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
-    _ = parser.add_argument(
-        "name", nargs="*", metavar="NAME", help="Exact in-game names (quote names with spaces)"
+    register_argument(
+        parser,
+        "name",
+        nargs="*",
+        metavar="NAME",
+        help="Exact in-game names (quote names with spaces)",
     )
     selectors = parser.add_argument_group("Selection")
     selection = selectors.add_mutually_exclusive_group()
-    _ = _ = selection.add_argument(
-        "--id", action="append", metavar="ID", help="Exact game ID (repeatable)"
+    register_argument(
+        selection, "--id", action="append", metavar="ID", help="Exact game ID (repeatable)"
     )
-    _ = _ = selection.add_argument(
+    register_argument(
+        selection,
         "--rows",
         type=int,
         nargs=2,
@@ -197,14 +212,16 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
     )
     add_flag(selection, "--all", "Select all rows")
     if kind == "skill":
-        _ = _ = selection.add_argument(
+        register_argument(
+            selection,
             "--gem",
             action="append",
             metavar="NAME",
             help="Select a PoE 1 gem by name (repeatable); for PoE 2 use gem export",
         )
     if kind in {"item", "mod", "area", "monster", "passive", "mastery"}:
-        _ = _ = selectors.add_argument(
+        register_argument(
+            selectors,
             "--filter-id",
             dest="re_id",
             metavar="REGEX",
@@ -213,7 +230,8 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         )
     if kind == "item":
         add_flag(selectors, "--exclude-gems", "Exclude skill and support gems")
-        _ = _ = selectors.add_argument(
+        register_argument(
+            selectors,
             "--filter-name",
             dest="re_name",
             metavar="REGEX",
@@ -228,7 +246,7 @@ def _add_selection(parser: argparse.ArgumentParser, kind: str) -> None:
         )
     elif kind == "mod":
         for field, (_, help_text) in _MOD_FILTERS.items():
-            _ = _ = selectors.add_argument(_flag(field), type=_enum_name, help=help_text)
+            register_argument(selectors, _flag(field), type=_enum_name, help=help_text)
 
 
 def add_export(actions: CommandGroup, kind: str) -> None:
@@ -275,7 +293,8 @@ def add_export(actions: CommandGroup, kind: str) -> None:
             find_hint="Find names with pypoe unique find TEXT.",
         )
     elif kind == "module":
-        _ = actions.add_parser(
+        register_command(
+            actions,
             "export",
             configure=_lua,
             help="Export a named Lua module",
@@ -295,7 +314,8 @@ def add_export(actions: CommandGroup, kind: str) -> None:
         add_output_dir(catalog, "New folder for the catalog and modules", required=True)
         catalog.set_defaults(func=_catalog)
     elif kind == "batch":
-        _ = actions.add_parser(
+        register_command(
+            actions,
             "export",
             configure=_batch,
             help="Build a local batch of wiki drafts",
@@ -321,9 +341,10 @@ def _add_map(actions: CommandGroup) -> None:
             "\n  pypoe map export --kind atlas --series-id Necropolis"
         ),
     )
-    _ = maps.add_argument("name", nargs="*", metavar="NAME", help="Exact map names")
+    register_argument(maps, "name", nargs="*", metavar="NAME", help="Exact map names")
     add_flag(maps, "--all", "Export every map item")
-    _ = maps.add_argument(
+    register_argument(
+        maps,
         "--kind",
         dest="map_kind",
         choices=tuple(MAP_KINDS.values()),
@@ -345,7 +366,8 @@ def _add_table(actions: CommandGroup) -> None:
         description="Give one or more table names or use --all. Find names with pypoe table find. JSON prints or uses --output FILE. Parquet requires --output-dir DIR.",
         epilog="Examples:\n  pypoe table export -o items.json ItemClasses\n  pypoe table export --format parquet --output-dir tables ItemClasses",
     )
-    _ = table.add_argument(
+    register_argument(
+        table,
         "files",
         nargs="*",
         metavar="TABLE",
@@ -356,14 +378,15 @@ def _add_table(actions: CommandGroup) -> None:
         "--all",
         "Export all known tables in the build. Missing indexed bundles stop the export.",
     )
-    _ = table.add_argument(
+    register_argument(
+        table,
         "--format",
         choices=RESOURCES["table"].formats,
         default="json",
         help="Output format (default: JSON)",
     )
     add_destination(table, directory=True)
-    _ = table.add_argument("--language", metavar="NAME", help="Override the saved language")
+    register_argument(table, "--language", metavar="NAME", help="Override the saved language")
     json_options = table.add_argument_group("JSON only")
     for field, help_text in _JSON_OPTIONS.items():
         add_flag(json_options, _flag(field), help_text)
@@ -374,7 +397,8 @@ def _add_table(actions: CommandGroup) -> None:
 
 def _lua(lua: argparse.ArgumentParser) -> None:
     first, second = set(MODULES[1]), set(MODULES[2])
-    _ = lua.add_argument(
+    register_argument(
+        lua,
         "module",
         metavar="MODULE",
         choices=sorted(first | second),
@@ -407,7 +431,9 @@ def _catalog(args: ExportArgs) -> int:
         raise UsageError(msg)
     Destination(args.output_dir).before_work()
     root, patch = gem_source(args)
-    _ = pinned_index_sha256(root, patch)
+    if len(pinned_index_sha256(root, patch)) != 64:
+        msg = "Unexpected index digest length."
+        raise ValueError(msg)
     with new_directory(args.output_dir) as folder:
         catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
     console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
@@ -424,7 +450,8 @@ def _catalog(args: ExportArgs) -> int:
 def _batch(parser: argparse.ArgumentParser) -> None:
     add_game(parser)
     add_data_arguments(parser)
-    _ = parser.add_argument(
+    register_argument(
+        parser,
         "--wiki-titles",
         type=nonblank_path,
         help="JSON title snapshot for new/existing counts",
@@ -588,7 +615,10 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
         staged = Path(temp, "img")
         if staged.is_dir():
             images.check()
-            _ = staged.rename(directory)
+            renamed = staged.rename(directory)
+            if renamed != directory:
+                msg = "Could not move staged artwork."
+                raise OSError(msg)
             console(f"Saved artwork in {directory}")
 
 

@@ -30,13 +30,13 @@ def test_json_matches_standard_encoder_across_batches(
         for i in range(size):
             text = f'"波" \\ {i}\nÅ'
             row = DatRecord(reader, i)
-            _ = row.append(text)
-            _ = reader.table_data.append(row)
-            _ = rows.append({"Name": text} if by_name else [text])
-        _ = tables.append(LoadedTable(TableRequest(name, name), reader))
+            row.append(text)
+            reader.table_data.append(row)
+            rows.append({"Name": text} if by_name else [text])
+        tables.append(LoadedTable(TableRequest(name, name), reader))
         header = {"name": "Name", "rowid": 0, **field.as_dict()}
         virtual = {"name": "Title", "rowid": 0, **alias.as_dict()}
-        _ = expected.append(
+        expected.append(
             {
                 "filename": name,
                 "header": {"Name": header} if by_name else [header],

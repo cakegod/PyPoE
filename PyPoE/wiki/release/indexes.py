@@ -35,8 +35,12 @@ def store(name: str, key: str, data: object) -> None:
     raw = zlib.compress(msgspec.msgpack.encode(data), 1)
     try:
         CACHE.mkdir(parents=True, exist_ok=True)
+        payload = key.encode() + hashlib.sha256(raw).digest() + raw
         with atomic_output(CACHE / name) as temp:
-            _ = temp.write_bytes(key.encode() + hashlib.sha256(raw).digest() + raw)
+            written = temp.write_bytes(payload)
+            if written != len(payload):
+                msg = f"Incomplete index write for {name}"
+                raise OSError(msg)
     except OSError:
         # A read-only installation can always compare without an index.
         return
@@ -85,7 +89,13 @@ def _snapshot_key(site: Site, report: dict[str, object]) -> str:
 
 
 def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) -> WikiItems:
-    """Parse the article source independently of all builds and release history."""
+    """Parse the article source independently of all builds and release history.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     version = (
         file_version(path),
         file_version(path.with_name("report.json"))
@@ -129,8 +139,10 @@ def index_snapshot(path: Path, site: Site, *, wiki: SnapshotWiki | None = None) 
 def install_fields(stack: ExitStack, index: WikiItems) -> None:
     fields = {index.pages[i].text: value for i, value in index.fields.items()}
     notes = {index.pages[i].text: value for i, value in index.removals.items()}
-    _ = stack.callback(prepared_items.reset, prepared_items.set(fields))
-    _ = stack.callback(prepared_removals.reset, prepared_removals.set(notes))
+    restore_items = stack.callback(prepared_items.reset, prepared_items.set(fields))
+    del restore_items
+    restore_removals = stack.callback(prepared_removals.reset, prepared_removals.set(notes))
+    del restore_removals
 
 
 def indexed_snapshot(stack: ExitStack, path: Path, site: Site) -> SnapshotWiki | None:
@@ -151,4 +163,5 @@ def indexed_snapshot(stack: ExitStack, path: Path, site: Site) -> SnapshotWiki |
 def prepare_snapshot(path: Path, site: Site) -> None:
     if site == POE2 and path.stat().st_size >= 1_000_000:
         report_progress("Indexing item articles")
-        _ = index_snapshot(path, site)
+        prepared = index_snapshot(path, site)
+        del prepared

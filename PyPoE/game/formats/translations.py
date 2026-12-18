@@ -977,7 +977,7 @@ class TranslationFile(AbstractFileReadOnly[None]):
         *args: object,
         **kwargs: object,
     ) -> None:
-        _ = args
+        del args
         defer_descriptions = bool(kwargs.get("defer_descriptions"))
         self.next_index = 0
         self._pending.clear()
@@ -1079,7 +1079,9 @@ class TranslationFile(AbstractFileReadOnly[None]):
     def translations_hash(self) -> dict[TranslationId, list[Translation]]:
         """Expand deferred entries and inherited keys only for full enumeration."""
         for key in list(self._pending):
-            _ = self.lookup(key)
+            resolved = self.lookup(key)
+            if resolved is None:
+                continue
         if self._included is not None:
             # Empty local lists mask inherited descriptions. Never mutate the base.
             inherited = self._included.translations_hash
@@ -1110,8 +1112,8 @@ class TranslationFile(AbstractFileReadOnly[None]):
                 remaining = [entry for entry in self.lookup(key) or () if entry is not old]
                 if remaining or self._included is not None:
                     self._hash[key] = remaining
-                else:
-                    _ = self._hash.pop(key, None)
+                elif key in self._hash:
+                    del self._hash[key]
 
     def _add(self, entry: Translation) -> None:
         for key in entry.ids:
@@ -1311,7 +1313,7 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
 
     @override
     def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
-        _ = file_name
+        del file_name
         return {"parent": self}
 
     @override
@@ -1355,4 +1357,7 @@ custom_translation_file = property(
 )
 
 # The declarative handlers register themselves when their module loads.
-_ = importlib.import_module(f"{__package__}.translation_quantifiers")
+module = importlib.import_module(f"{__package__}.translation_quantifiers")
+if module.__name__ != f"{__package__}.translation_quantifiers":
+    msg = "Unexpected translation quantifier module"
+    raise ImportError(msg)

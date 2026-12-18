@@ -26,7 +26,9 @@ def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, AssetPlan]]:
     Returns:
         Finished timestamp, artwork folder, and validated asset plan for each
         reusable comparison.
-    """
+
+    Yields:
+        The generated values."""
     reports: list[tuple[str, Path, str]] = []
     for path in log.directory.parent.glob("*/report.json"):
         run = path.parent
@@ -95,8 +97,9 @@ class PreviewPixels:
                 if not name or not remote_sha1 or not _text(row, "sha256"):
                     continue
                 key = name, remote_sha1
-                if row.get("wiki_sha256") or _text(row, "status") in ("pixel_match", "different"):
-                    _ = self.checks.setdefault(key, (folder, row))
+                if row.get("wiki_sha256") or _text(row, "status") in {"pixel_match", "different"}:
+                    if key not in self.checks:
+                        self.checks[key] = (folder, row)
 
     def compare(
         self,
@@ -112,6 +115,7 @@ class PreviewPixels:
             The pixel change category and any original wiki image bytes.
 
         Raises:
+            WikiRefusal: Raised for invalid or unsupported input.
             LookupError: The saved evidence cannot verify this file.
             ValueError: No original image URL is available.
         """

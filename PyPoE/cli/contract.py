@@ -16,8 +16,9 @@ from PyPoE.export.catalog import (
     comparisons,
 )
 from PyPoE.game.source.builds import PatchVersion
-from PyPoE.support.names import is_local_label as is_local_label
-from PyPoE.support.names import is_local_literal as is_local_literal
+from PyPoE.support.names import is_local_label, is_local_literal
+
+__all__ = ["is_local_label", "is_local_literal"]
 
 
 def _options(**values: str | Path | int | tuple[str | Path, ...] | None) -> tuple[str, ...]:
@@ -114,18 +115,19 @@ class TableInvocation:
             raise ValueError(msg)
 
 
-def _game(game: int) -> str:
-    if type(game) is not int or game not in (1, 2):
+def _game(game: int) -> None:
+    if type(game) is not int or game not in {1, 2}:
         msg = "Choose game 1 or 2."
         raise ValueError(msg)
-    return str(game)
 
 
 def _exact_patch(patch: str | None) -> None:
     if not isinstance(patch, str):
         msg = "Choose an exact patch."
         raise ValueError(msg)
-    PatchVersion(patch)
+    if not PatchVersion(patch).value:
+        msg = "Choose an exact patch."
+        raise ValueError(msg)
 
 
 def _absolute(path: Path, label: str) -> Path:
@@ -404,7 +406,7 @@ def release_preview(
         marks=local_path(reviewed, "saved review file") if reviewed is not None else None,
         marks_digest=reviewed_sha256,
     )
-    selection.targets()
+    _targets, _scope = selection.targets()
     args = _options(
         live=live,
         offline=not live,
@@ -516,7 +518,7 @@ def local_request(
 ) -> LocalRequest:
     from PyPoE.support.settings import validate
 
-    if resource not in ("item", "gem") or action not in ("find", "inspect", "export"):
+    if resource not in {"item", "gem"} or action not in {"find", "inspect", "export"}:
         msg = "Choose a local base item or gem operation."
         raise ValueError(msg)
     if action == "inspect" and resource != "gem":
@@ -657,8 +659,9 @@ def _table_patch(game: int, patch: str | None, error: str) -> str | None:
 def table_find(query: str, *, game: int, patch: str | None = None) -> TableInvocation:
     """Look up bundled schema labels, not the contents of a game installation."""
     layout = _table_patch(game, patch, "Table names vary by patch only for PoE 2.")
+    _game(game)
     return TableInvocation(
-        ("table", "find", *_options(game=_game(game), patch=layout), *_operand(query))
+        ("table", "find", *_options(game=str(game), patch=layout), *_operand(query))
     )
 
 
@@ -677,8 +680,9 @@ def table_export(
     if not name.strip() or not language.strip():
         msg = "Choose one table and a language."
         raise ValueError(msg)
+    _game(game)
     args = _options(
-        game=_game(game),
+        game=str(game),
         format="json",
         data_dir=data_dir,
         language=language,

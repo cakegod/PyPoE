@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
 from time import monotonic
@@ -12,17 +11,21 @@ from typing import TYPE_CHECKING, final
 from rich.cells import cell_len
 from textual.content import Content
 from textual.geometry import Size
-from textual.screen import Screen
-from textual.visual import VisualType
 from textual.widgets import OptionList, Static
 from typing_extensions import override
 
 from PyPoE.support.progress import Progress
+from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.chrome import CommandLabel, NavigationLabel
 from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.runner import progress_listener
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
+    from textual.screen import Screen
+    from textual.visual import VisualType
+
     from PyPoE.tui.controls import TerminalApp
 
 MINIMUM = Size(102, 30)
@@ -63,7 +66,10 @@ class KeyBar(Static):
     """
 
     def on_mount(self) -> None:
-        _ = self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small")
+        require_scheduled(
+            self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small"),
+            "class update",
+        )
         self.actions = next(iter(self.screen.query(RowActions)), None)
         if self.actions is not None:
             self.actions.bar = self
@@ -150,7 +156,7 @@ class KeyBar(Static):
 
     def on_resize(self) -> None:
         self.sync_height()
-        _ = self.refresh(layout=True)
+        require_scheduled(self.refresh(layout=True), "refresh")
 
 
 @final
@@ -192,12 +198,12 @@ class RowActions(Static):
             and cell_len(self.current(inline=True)) + 2
             <= target.get_component_styles("option-list--option").padding.right
         )
-        _ = self.set_class(inline, "inlined")
+        require_scheduled(self.set_class(inline, "inlined"), "class update")
         if inline and isinstance(target, OptionList):
-            _ = target.refresh()
+            target = target.refresh()
         if self.bar is not None:
             self.bar.sync_height()
-            _ = self.bar.refresh()
+            self.bar = self.bar.refresh()
 
     @override
     def update(self, content: VisualType = "", *, layout: bool = False) -> None:
@@ -303,8 +309,8 @@ class StatusLine(Static):
 
     def show(self, text: str | Content, kind: str = "info") -> None:
         if not self.has_class(kind):
-            _ = self.remove_class(*self.kinds)
-            _ = self.add_class(kind)
+            require_scheduled(self.remove_class(*self.kinds), "class update")
+            require_scheduled(self.add_class(kind), "class update")
         if self.content != text:
             self.update(text)
 
@@ -336,8 +342,8 @@ class StatusLine(Static):
         self.activity_keys = keys
         if keys is not None:
             keys.activity = self
-            _ = keys.refresh()
-        _ = self.add_class("activity")
+            keys = keys.refresh()
+        require_scheduled(self.add_class("activity"), "class update")
         self.show("", "working")
         tick()
         timer = self.set_interval(0.25, tick)
@@ -350,6 +356,6 @@ class StatusLine(Static):
             self.activity_keys = None
             if keys is not None:
                 keys.activity = None
-                _ = keys.refresh()
+                keys = keys.refresh()
             self.frame = 0
-            _ = self.remove_class("working", "activity")
+            require_scheduled(self.remove_class("working", "activity"), "class update")

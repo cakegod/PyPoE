@@ -6,13 +6,13 @@ import asyncio
 from hashlib import sha256
 from typing import TYPE_CHECKING, final
 
-from textual.app import ComposeResult
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
 from PyPoE.cli import contract
+from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
 from PyPoE.tui.controls import Confirmation, Document, Matches, SingleInput
@@ -28,6 +28,8 @@ from PyPoE.wiki.release.shared_icons import SUFFIX, icon_filename
 from PyPoE.wiki.sites import SITES
 
 if TYPE_CHECKING:
+    from textual.app import ComposeResult
+
     from PyPoE.tui.shell import Shell
 
 
@@ -41,6 +43,12 @@ class SharedIconPicker(ModalScreen[None]):
         @override
         def app(self) -> Shell: ...
 
+    header: HeaderLine
+    status: StatusLine
+    actions: Matches
+    custom: SingleInput
+    row_actions: RowActions
+    keys: KeyBar
     AUTO_FOCUS = "#actions"
     BINDINGS = [("escape", "back", "Back"), ("down", "names", "Names"), ("f1", "help", "Help")]
     DEFAULT_CSS = """
@@ -65,6 +73,12 @@ class SharedIconPicker(ModalScreen[None]):
         self.groups = list(groups.items())
         self.index = 0
         self.names: dict[str, str] = {}
+        self.actions = Matches(markup=False)
+        self.custom = SingleInput()
+        self.header = HeaderLine("", "")
+        self.keys = KeyBar("")
+        self.row_actions = RowActions()
+        self.status = StatusLine(markup=False)
 
     @override
     def compose(self) -> ComposeResult:
@@ -97,12 +111,12 @@ class SharedIconPicker(ModalScreen[None]):
         if len(self.groups) > 1:
             self.header.context.update(f"Icon {self.index + 1} of {len(self.groups)}")
         selected = self.names.get(digest, "")
-        _ = self.actions.set_options(
+        self.actions = self.actions.set_options(
             Option(navigation_label("file", name), id=str(i)) for i, name in enumerate(names)
         )
         self.actions.highlighted = names.index(selected) if selected in names else 0
         self.custom.value = selected.removesuffix(SUFFIX) if selected not in names else ""
-        _ = (self.custom if self.custom.value else self.actions).focus()
+        focus_widget(self.custom if self.custom.value else self.actions)
         self.update_choice()
 
     def update_choice(self) -> None:
@@ -135,15 +149,15 @@ class SharedIconPicker(ModalScreen[None]):
             self.update_choice()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        _ = event.stop()
+        stop_event(event)
         if event.value and event.value == self.custom.value and self.custom.has_focus:
             self.choose(event.value)
 
     def action_names(self) -> None:
-        _ = self.actions.focus()
+        self.actions = self.actions.focus()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        _ = event.stop()
+        stop_event(event)
         if self.actions.accepts(event):
             self.choose(self.groups[self.index][1][event.option_index])
 
@@ -167,17 +181,17 @@ class SharedIconPicker(ModalScreen[None]):
         except (ValueError, OSError, TypeError, KeyError) as exc:
             self.status.show(plain_text(str(exc)), "error")
             return
-        _ = self.app.switch_screen(dialog)
+        require_scheduled(self.app.switch_screen(dialog), "screen switch")
 
     def action_back(self) -> None:
         if self.custom.has_focus and self.custom.value:
             self.custom.value = ""
-            _ = self.actions.focus()
+            self.actions = self.actions.focus()
         elif self.index:
             self.index -= 1
             self.show_group()
         else:
-            _ = self.dismiss()
+            require_scheduled(self.dismiss(), "screen dismissal")
 
 
 @final
@@ -190,6 +204,11 @@ class PublishBatch(ModalScreen[None]):
         @override
         def app(self) -> Shell: ...
 
+    status: StatusLine
+    messages: Document
+    actions: Confirmation
+    row_actions: RowActions
+    keys: KeyBar
     BINDINGS = [("escape", "back", "Cancel")]
 
     def __init__(
@@ -199,7 +218,7 @@ class PublishBatch(ModalScreen[None]):
         changes: list[Decision],
         *,
         icons: dict[str, str] | None = None,
-    ):
+    ) -> None:
         super().__init__()
         self.preview = preview
         self.site = SITES[preview.game]
@@ -213,6 +232,11 @@ class PublishBatch(ModalScreen[None]):
         self.artwork_only = sum(row.status == "Artwork" for row in changes)
         self.files = sorted({file.name for row in changes for file in row.uploads})
         self.publisher: PublisherLogin | None = None
+        self.actions = Confirmation()
+        self.keys = KeyBar("")
+        self.messages = Document()
+        self.row_actions = RowActions()
+        self.status = StatusLine(markup=False)
 
     @override
     def compose(self) -> ComposeResult:
@@ -256,7 +280,7 @@ class PublishBatch(ModalScreen[None]):
         self.configure()
 
     def configure(self) -> None:
-        _ = self.actions.focus()
+        self.actions = self.actions.focus()
         self.row_actions.update(Confirmation.ROW)
         self.keys.update(Confirmation.HINT)
         self.publisher = None
@@ -284,7 +308,7 @@ class PublishBatch(ModalScreen[None]):
 
     def blocked(self, reason: str) -> None:
         self.status.show(plain_text(reason), "error")
-        _ = self.actions.set_options([CommandLabel("back", "Back")])
+        self.actions = self.actions.set_options([CommandLabel("back", "Back")])
         self.actions.highlighted = 0
         self.row_actions.update("Enter Back")
         self.keys.update(
@@ -368,13 +392,16 @@ class PublishBatch(ModalScreen[None]):
                 report = Review(request.directory, errors=[error])
             results = await asyncio.to_thread(report.publication_results, self.changes)
             self.owner.apply_publication(self.originals, results)
-            _ = self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results))
+            require_scheduled(
+                self.app.switch_screen(ReviewScreen(report, code, error, outcomes=results)),
+                "screen switch",
+            )
         except (ValueError, RuntimeError, OSError) as exc:
             self.publisher = None
             self.actions.disabled = False
-            _ = self.actions.set_options([CommandLabel("back", "Back")])
+            self.actions = self.actions.set_options([CommandLabel("back", "Back")])
             self.actions.highlighted = 0
-            _ = self.actions.focus()
+            self.actions = self.actions.focus()
             self.status.show(plain_text(str(exc)), "error")
             self.row_actions.update("Enter Back")
             self.keys.update("Esc Back · Check live pages before retrying")
@@ -384,18 +411,19 @@ class PublishBatch(ModalScreen[None]):
     def action_back(self) -> None:
         if self.app.write_task:
             return
-        _ = self.dismiss()
+        require_scheduled(self.dismiss(), "screen dismissal")
 
 
 @final
 class SavedReview(Choices):
     """The default action is always to return to the local review."""
 
+    reader: SelectionReader
     heading = "Review saved locally"
     kind = "success"
     help_text = "Saving a review never edits the wiki. Only a fresh live comparison can proceed to a separate publishing confirmation."
 
-    def __init__(self, selection: SavedSelection, owner: ReviewScreen):
+    def __init__(self, selection: SavedSelection, owner: ReviewScreen) -> None:
         super().__init__()
         self.selection = selection
         self.owner = owner
@@ -413,7 +441,7 @@ class SavedReview(Choices):
     @override
     def choose(self, key: str) -> None:
         if key == "back":
-            _ = self.dismiss()
+            require_scheduled(self.dismiss(), "screen dismissal")
         elif key == "file":
             self.reader.open(
                 "Opening saved review…",

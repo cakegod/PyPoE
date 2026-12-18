@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
 
 from typing_extensions import override
 
+from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.translations import StatInput, StatRange
 from PyPoE.support.diagnostics import Msg, console
@@ -72,7 +73,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
         "GrantedEffect2Hardmode",
     )
 
-    def _levels(self, effect: DatRecord) -> list[SkillLevel]:
+    def _levels(self, effect: DatRecord | Mapping[str, object]) -> list[SkillLevel]:
         effects = index_rows(
             self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect"), effect
         )
@@ -118,7 +119,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
 
     def _skill(
         self,
-        gra_eff: DatRecord,
+        gra_eff: DatRecord | Mapping[str, object],
         infobox: dict[str, object],
         parsed_args: BuilderOptions,
         max_level: int | None = None,
@@ -140,7 +141,10 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             tf = self.tc["gem_stat_descriptions.csd"]
 
         max_level = len(levels) if max_level is None else min(max_level, len(levels))
-        stat_set = row_field(gra_eff, "StatSet")
+        stat_set = as_row(row_field(gra_eff, "StatSet"))
+        if stat_set is None:
+            msg = f"{game_id(gra_eff)} has no stat set"
+            raise ValueError(msg)
         progression = skill_progression(
             levels,
             stat_set,
@@ -227,7 +231,10 @@ class SkillParser(SkillBuilder, parser.BaseParser):
                 infobox["skill_icon"] = icon_name
 
     def _write_quality(
-        self, infobox: dict[str, object], gra_eff: DatRecord, tf: _Translations
+        self,
+        infobox: dict[str, object],
+        gra_eff: DatRecord | Mapping[str, object],
+        tf: _Translations,
     ) -> None:
         index = self._index_for("GrantedEffectQualityStats.dat64", "GrantedEffectsKey")
         prefix = "quality_type1_"
@@ -305,12 +312,12 @@ class SkillParser(SkillBuilder, parser.BaseParser):
             infobox[prefix + "breakpoints"] = ",".join(str(v) for v in sorted(breakpoints))
         self._write_stats(infobox, stats, prefix)
 
-    def by_gem(self, parsed_args: BuilderOptions) -> object:
+    def by_gem(self, parsed_args: BuilderOptions) -> ExporterResult:
         table = self.rr["GemEffects.dat64"]
         gems = select_indexed_rows(table, "Id", parsed_args.name)
         return self.export(parsed_args, self._effects_from_gems(gems))
 
-    def _effects_from_gems(self, gem_effects: Iterable[object]) -> object:
+    def _effects_from_gems(self, gem_effects: Iterable[object]) -> list[RowValue]:
         effects: dict[str, RowValue] = {}
         for gem in gem_effects:
             for key in self._GEM_EFFECT_COLUMNS:
@@ -318,7 +325,7 @@ class SkillParser(SkillBuilder, parser.BaseParser):
                     row = as_row(effect)
                     if row is not None:
                         effects[game_id(row)] = row
-        return effects.values()
+        return list(effects.values())
 
     @override
     def _project_skill(

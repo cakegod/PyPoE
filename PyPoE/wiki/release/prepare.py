@@ -19,7 +19,10 @@ def _load_items(snapshot: Path, game: int):
 
 
 def start_snapshot(stack: ExitStack, path: Path, site: Site):
-    """Use one isolated parser for large captures. Never send a wiki session."""
+    """Use one isolated parser for large captures. Never send a wiki session.
+
+    Returns:
+        The computed value."""
     if path.stat().st_size < 1_000_000:
         return None
     if wiki := indexed_snapshot(stack, path, site):

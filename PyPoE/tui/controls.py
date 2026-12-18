@@ -20,6 +20,7 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
+from PyPoE.tui.calls import focus_widget, prevent_event, require_scheduled, stop_event
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.feedback import GLOBAL_KEYS, MINIMUM, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.icons import icon
@@ -41,8 +42,8 @@ class SingleInput(Input):
         self.rejected = None
 
     def on_paste(self, event: events.Paste) -> None:
-        _ = event.prevent_default()
-        _ = event.stop()
+        prevent_event(event)
+        stop_event(event)
         self.paste_value(event.text)
 
     @override
@@ -70,7 +71,7 @@ class Document(VerticalScroll):
 
     @override
     def action_scroll_end(self) -> None:
-        _ = self.anchor()
+        self.anchor()
 
     @override
     def scroll_home(
@@ -87,7 +88,7 @@ class Document(VerticalScroll):
         x_axis: bool = True,
         y_axis: bool = True,
     ) -> None:
-        _ = self.anchor(False)
+        self.anchor(False)
         super().scroll_home(
             animate=animate,
             speed=speed,
@@ -113,20 +114,21 @@ class Matches(OptionList):
 
     search_field: Input | None = None
     preview_on_click: bool = False
+    highlighted: int | None
 
     @override
     async def _on_click(self, event: events.Click) -> None:
         # Textual also dispatches to OptionList. A preview click must not
         # run its action, and a normal click must be dispatched exactly once.
         if self.preview_on_click:
-            _ = event.prevent_default()
+            prevent_event(event)
             index = event.style.meta.get("option")
             if (
                 isinstance(index, int)
                 and 0 <= index < self.option_count
                 and not self.get_option_at_index(index).disabled
             ):
-                _ = self.focus()
+                focus_widget(self)
                 self.highlighted = index
 
     def _step(self, direction: int) -> None:
@@ -180,7 +182,7 @@ class Matches(OptionList):
         segments: list[Segment] = []
         for group in text.split("  "):
             if segments:
-                _ = segments.append(Segment("  ", label))
+                segments.append(Segment("  ", label))
             key, space, verb = group.partition(" ")
             segments.extend([Segment(key, accent), Segment(space + verb, label)])
         return Strip.join([line.crop(0, start), Strip(segments), line.crop(start + cell_len(text))])
@@ -213,7 +215,7 @@ class Matches(OptionList):
         return line
 
     def on_resize(self) -> None:
-        _ = self.call_after_refresh(self.scroll_to_highlight)
+        require_scheduled(self.call_after_refresh(self.scroll_to_highlight), "refresh callback")
 
     def reveal_highlight(self) -> bool:
         # The mouse wheel can scroll away from the highlight. Reveal it first.
@@ -246,7 +248,7 @@ class Matches(OptionList):
             (i for i, option in enumerate(self.options) if option.id == key),
             0 if self.option_count else None,
         )
-        _ = self.call_after_refresh(self.scroll_to_highlight)
+        require_scheduled(self.call_after_refresh(self.scroll_to_highlight), "refresh callback")
 
 
 @final
@@ -262,7 +264,7 @@ class ReviewActions(Matches):
         self.styles.height = len(slots) + 1
         self.display = bool(slots)
         self.visible = self.can_focus = bool(commands)
-        _ = self.set_options(commands)
+        require_scheduled(self.set_options(commands), "option update")
         self.restore(selected.id if selected else None)
 
 
@@ -333,14 +335,14 @@ class MarkableMatches(Matches):
         if not actions.option_count:
             return
         if event.key == "tab" and self.search_field and self.search_field.has_focus:
-            _ = actions.focus()
+            actions = actions.focus()
         elif (
             event.key == "down"
             and self.has_focus
             and (not self.option_count or self.highlighted == self.option_count - 1)
         ):
-            _ = actions.action_first()
-            _ = actions.focus()
+            actions.action_first()
+            actions = actions.focus()
         elif (
             event.key == "up"
             and actions.has_focus
@@ -348,28 +350,28 @@ class MarkableMatches(Matches):
             and all(option.disabled for option in actions.options[: actions.highlighted])
         ):
             if self.option_count:
-                _ = self.focus()
+                focus_widget(self)
             elif self.search_field and self.search_field.display:
-                _ = self.search_field.focus()
+                self.search_field = self.search_field.focus()
         else:
             return
-        _ = event.stop()
-        _ = event.prevent_default()
+        stop_event(event)
+        prevent_event(event)
 
     @override
     async def _on_click(self, event: events.Click) -> None:
         toggle = event.style.meta.get("toggle_mark")
         if not toggle:
             return
-        _ = event.stop()
-        _ = event.prevent_default()
+        stop_event(event)
+        prevent_event(event)
         index = event.style.meta.get("option")
         if index is None or self.disabled or not self.screen.is_active:
             return
-        _ = self.focus()
+        focus_widget(self)
         self.highlighted = index
-        if toggle:
-            _ = await self.app.run_action("mark", self.screen)
+        if toggle and not await self.app.run_action("mark", self.screen):
+            return
 
 
 class TerminalApp(App[None]):
@@ -403,7 +405,7 @@ class TerminalApp(App[None]):
             ):
                 break
         if self._keys:
-            _ = self.call_after_refresh(self._flush_keys, screen)
+            require_scheduled(self.call_after_refresh(self._flush_keys, screen), "refresh callback")
         else:
             self._editing = None
 
@@ -413,7 +415,7 @@ class TerminalApp(App[None]):
             small = not usable(event.size, self.minimum_size)
             for screen in self.screen_stack:
                 for bar in screen.query(KeyBar):
-                    _ = bar.set_class(small, "too-small")
+                    bar = bar.set_class(small, "too-small")
                 if small:
                     for choices in screen.query(Confirmation):
                         if choices.option_count:
@@ -437,7 +439,9 @@ class TerminalApp(App[None]):
                 and (isinstance(event, events.Paste) or event.is_printable)
             ):
                 self._editing = self.screen
-                _ = self.call_after_refresh(self._flush_keys, self.screen)
+                require_scheduled(
+                    self.call_after_refresh(self._flush_keys, self.screen), "refresh callback"
+                )
         await self._route(event)
 
     async def _route(self, event: events.Event) -> None:
@@ -492,14 +496,17 @@ class Confirmation(Matches):
             self.details.scroll_page_down()
 
     def offer(self, action: str, kind: str = "live", *, cancel: str = "Cancel") -> None:
-        _ = self.set_options(
-            [
-                command_option("cancel", cancel, "back"),
-                command_option("confirm", action, kind),
-            ]
+        require_scheduled(
+            self.set_options(
+                [
+                    command_option("cancel", cancel, "back"),
+                    command_option("confirm", action, kind),
+                ]
+            ),
+            "option update",
         )
         self.highlighted = 0
-        _ = self.focus()
+        focus_widget(self)
 
 
 class Confirm(ModalScreen[bool]):
@@ -534,7 +541,7 @@ class Confirm(ModalScreen[bool]):
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.actions.accepts(event):
-            _ = self.dismiss(event.option_id == "confirm")
+            require_scheduled(self.dismiss(event.option_id == "confirm"), "screen dismissal")
 
 
 @final
@@ -543,11 +550,11 @@ class DiscardMarks(Confirm):
     def leave(cls, review: Screen[None], message: str) -> None:
         def finish(discard: bool | None) -> None:
             if discard:
-                _ = review.dismiss()
+                require_scheduled(review.dismiss(), "screen dismissal")
 
-        _ = review.app.push_screen(cls(message), finish)
+        require_scheduled(review.app.push_screen(cls(message), finish), "screen change")
 
-    def __init__(self, message: str, *, quit_app: bool = False):
+    def __init__(self, message: str, *, quit_app: bool = False) -> None:
         super().__init__(
             "Quit PyPoE?" if quit_app else "Leave review?",
             message + "\nSaved files will not change.",

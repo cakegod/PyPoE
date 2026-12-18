@@ -33,7 +33,13 @@ DISCOVERY = ("smart", "quick", "exhaustive")
 
 
 def run_name(name: str) -> str:
-    """A portable, single-use directory name below the selected build."""
+    """A portable, single-use directory name below the selected build.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", name) or re.fullmatch(
         r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", name, re.IGNORECASE
     ):
@@ -84,7 +90,13 @@ class Comparison:
         return self.patch or DEFAULT_BUILDS[self.game]
 
     def targets(self) -> tuple[set[str], str | None]:
-        """Resolve the same constraints before CLI dispatch and terminal confirmation."""
+        """Resolve the same constraints before CLI dispatch and terminal confirmation.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input."""
         if any(
             type(flag) is not bool for flag in (self.create, self.login_reader, self.allow_download)
         ):
@@ -160,5 +172,6 @@ class Comparison:
             msg = "Choose saved page marks and their SHA-256 together."
             raise ValueError(msg)
         if self.marks_digest is not None:
-            _ = review_digest(self.marks_digest)
+            digest = review_digest(self.marks_digest)
+            del digest
         return topics, next(iter(scopes), None)

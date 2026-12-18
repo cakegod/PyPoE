@@ -226,7 +226,7 @@ class MapsParser(ItemsParser):
     def _disambiguate(
         self, kind: str, fields: Fields, item: Row, reader: RelationalReader
     ) -> str | None:
-        _ = fields, reader
+        del fields, reader
         if kind != "Map":
             return None
         # Legacy titles use the generation, which can span many selected series.
@@ -642,7 +642,11 @@ class MapsParser(ItemsParser):
             tablet_images = None if mode == "legacy" else self._get_map_tablet_images(map_series)
 
         for map_data in maps:
-            base_item_type = row_field(map_data, item_column)
+            raw_base_item = row_field(map_data, item_column)
+            base_item_type = as_row(raw_base_item)
+            if not isinstance(base_item_type, (DatRecord, IndexResult)):
+                msg = "Map data has no base item type"
+                raise ValueError(msg)
             name = self._format_map_name(base_item_type)
             name_series = self._format_map_name(base_item_type, map_series)
             # Map keys only need a separate tier read when writing the icon.
@@ -651,7 +655,8 @@ class MapsParser(ItemsParser):
                 tier = self._get_map_series_tier(map_data, map_series)
 
             infobox: dict[str, object] = {}
-            _ = self._process_base_item_type(base_item_type, infobox)
+            definition = self._process_base_item_type(base_item_type, infobox)
+            del definition
             alternatives: tuple[str, ...] = ()
             if map_keys:
                 self._type_map_key(infobox, base_item_type)

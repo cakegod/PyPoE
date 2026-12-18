@@ -9,6 +9,10 @@ import pytest
 from tests.conftest import CliResult
 from tools.release import fetch_unique_snapshot as snapshot
 
+from ._checks import expect_result
+from ._io import write_bytes as _write_bytes
+from ._io import write_text as _write_text
+
 FIXTURES = Path(__file__).parent / "fixtures"
 SEED = FIXTURES / "poe2db_uniques.json"
 PAGE = (FIXTURES / "poe2db" / "page.html").read_text(encoding="utf-8")
@@ -153,7 +157,7 @@ def test_incomplete_or_conflicting_index_leaves_candidate_untouched(
 ) -> None:
     out, pages, calls = capture
     before = SEED.read_bytes()
-    _ = out.write_bytes(before)
+    _write_bytes(out, before)
     pages[snapshot.LIST_URL] = html
     with pytest.raises(SystemExit, match=message):
         _refresh(out, "--alias", "Widowhail", "Test Unique")
@@ -176,7 +180,7 @@ def test_disputed_or_ambiguous_details_do_not_replace_candidate(
 ) -> None:
     out, pages, _ = capture
     before = SEED.read_bytes()
-    _ = out.write_bytes(before)
+    _write_bytes(out, before)
     pages["https://poe2db.tw/us/Test_Unique"] = detail
     with pytest.raises(SystemExit, match="could not be parsed"):
         _refresh(out)
@@ -189,7 +193,7 @@ def test_review_hold_cannot_be_overwritten_by_the_scraper(
     out, pages, calls = capture
     old = json.loads(SEED.read_bytes())
     old["uniques"][0]["review_note"] = "Temporary official hotfix differs from source."
-    _ = out.write_text(json.dumps(old))
+    _write_text(out, json.dumps(old))
     pages[snapshot.LIST_URL] = _index(_card("Widowhail"))
     _refresh(out)
     assert json.loads(out.read_bytes())["uniques"] == old["uniques"]
@@ -231,7 +235,7 @@ def test_malformed_custom_snapshot_never_writes_a_draft(
     target = tmp_path / "draft.txt"
     data = json.loads(SEED.read_bytes())
     data["uniques"][0][bad_field] = bad_value
-    _ = path.write_text(json.dumps(data))
+    _write_text(path, json.dumps(data))
     result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path, "-o", target)
     assert result.returncode == 1
     assert bad_field in result.stderr
@@ -258,11 +262,11 @@ def test_blank_later_row_is_rejected_before_refresh_or_split_export(
     data = json.loads(SEED.read_bytes())
     data["uniques"][1][field] = value
     before = json.dumps(data).encode()
-    _ = out.write_bytes(before)
+    _write_bytes(out, before)
     drafts = out.parent / "drafts"
     drafts.mkdir()
     existing = drafts / "unique_Widowhail.txt"
-    _ = existing.write_text("manual edits")
+    _write_text(existing, "manual edits")
 
     result = exporter_cli(
         "unique", "export", "--all", "--unique-snapshot", out, "--output-dir", drafts
@@ -287,7 +291,7 @@ def test_empty_modifier_lists_and_absent_modifiers_are_valid(
     row = data["uniques"][0]
     row.pop("implicit_mods")
     row["explicit_mods"] = []
-    _ = path.write_text(json.dumps(data))
+    _write_text(path, json.dumps(data))
     result = exporter_cli("unique", "export", "Widowhail", "--unique-snapshot", path)
     assert result.returncode == 0
     assert "|name = Widowhail" in result.stdout
@@ -310,7 +314,7 @@ def test_bad_aliases_fail_before_fetch_or_export(
     out, _, calls = capture
     before = json.loads(SEED.read_bytes())
     before["aliases"] = aliases
-    _ = out.write_text(json.dumps(before))
+    _write_text(out, json.dumps(before))
     with pytest.raises(SystemExit, match="aliases"):
         _refresh(out)
     assert not calls
@@ -337,7 +341,7 @@ def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
     assert "Multiple slots: Widowhail (2)" in report
     assert "Review name: Old Bow -> Widowhail" in report
     with pytest.raises(ValueError, match="WordsKey"):
-        _ = _stash_names([{"WordsKey": -1}], words)
+        expect_result(_stash_names([{"WordsKey": -1}], words))
 
 
 @pytest.mark.parametrize(
@@ -368,7 +372,7 @@ def test_failed_atomic_replacement_leaves_the_original(
 ) -> None:
     out, _, _ = capture
     before = SEED.read_bytes()
-    _ = out.write_bytes(before)
+    _write_bytes(out, before)
 
     def interrupted(source, dest) -> None:
         assert source.parent.parent == dest.parent
@@ -401,7 +405,7 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     seed = json.loads(SEED.read_bytes())
     original = seed["uniques"][0]
     original["drop_info"] = prior
-    _ = out.write_text(json.dumps(seed))
+    _write_text(out, json.dumps(seed))
     pages[snapshot.LIST_URL] = _index(_card().replace("/us/Test_Unique", "/us/Widowhail"))
     pages[original["source_url"]] = PAGE.replace("「Test Boss」Dropped by", detail)
     _refresh(out, "--alias", "Widowhail", "Test Unique")
@@ -491,7 +495,7 @@ def test_bad_provenance_never_replaces_a_candidate(
     old = json.loads(SEED.read_bytes())
     old[field] = bad
     before = json.dumps(old).encode()
-    _ = out.write_bytes(before)
+    _write_bytes(out, before)
     with pytest.raises(SystemExit):
         _refresh(out)
     assert not calls
@@ -510,7 +514,7 @@ def test_stale_detail_cannot_replace_a_newer_named_capture(
     # The detail is newer than the old index, but older than the last named capture.
     seed["uniques"][0]["fetched_at"] = "2026-12-12T00:00:00Z"
     before = json.dumps(seed).encode()
-    _ = out.write_bytes(before)
+    _write_bytes(out, before)
     pages[snapshot.LIST_URL] = _index(_card(name).replace("/us/Test_Unique", "/us/Widowhail"))
     pages["https://poe2db.tw/us/Widowhail"] = PAGE.replace("Test Unique", name)
     monkeypatch.setattr(
@@ -564,7 +568,7 @@ def test_raw_rebuild_never_overwrites_a_reviewed_candidate(
 ) -> None:
     out, _, calls = capture
     saved = SEED.read_bytes()
-    _ = out.write_bytes(saved)
+    _write_bytes(out, saved)
     with pytest.raises(SystemExit):
         snapshot.main(["--out", str(out)])
     assert not calls
@@ -588,7 +592,7 @@ def test_base_audit_checks_the_pair_not_two_independent_names(
     assert "Review base: Widowhail -> Crude Bow (Bow)" in capsys.readouterr().out
     bases[0]["ItemClass"] = -1
     with pytest.raises(ValueError, match="ItemClass"):
-        _ = _check_bases(snapshot_data, bases, classes)
+        expect_result(_check_bases(snapshot_data, bases, classes))
 
 
 def test_bundled_snapshot_is_a_valid_next_patch_input() -> None:

@@ -16,6 +16,9 @@ from PyPoE.tui.runner import LIMIT, Result
 
 pytest.importorskip("textual")
 from PyPoE.tui import preview as ui
+from PyPoE.tui.calls import write_bytes
+
+from . import screen_of
 
 TABLE = "ItemClasses.dat"
 
@@ -43,7 +46,7 @@ def _response(rows: object, **changes: object) -> bytes:
 )
 def test_incomplete_or_misaligned_json_is_not_a_preview(payload: bytes) -> None:
     with pytest.raises(ValueError, match="complete JSON table"):
-        _ = ui.decode_table(TABLE, payload)
+        assert ui.decode_table(TABLE, payload).columns
 
 
 def test_list_columns_keep_their_positions_even_if_labels_repeat() -> None:
@@ -94,11 +97,11 @@ def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(
     context = DataContext(str(root), Language("English"), game=1)
     expected = StringIO()
     plan = ExportPlan.select(context.specification, [TABLE], Language("English"))
-    _ = write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
+    assert write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
     assert gem_reader._table_preview(context, TABLE) == expected.getvalue() + "\n"
     monkeypatch.setattr(gem_reader, "LIMIT", 256)
     with pytest.raises(ValueError, match="No partial rows"):
-        _ = gem_reader._table_preview(context, TABLE)
+        assert gem_reader._table_preview(context, TABLE)
 
 
 def test_table_sample_preserves_whole_rows_and_exact_limit() -> None:
@@ -120,7 +123,7 @@ def test_table_sample_preserves_whole_rows_and_exact_limit() -> None:
         assert (sample.columns, sample.rows) == (full.columns, full.rows[: len(sample.rows)])
     for invalid in (None, True, 0, 1, "8"):
         with pytest.raises(ValueError, match="complete JSON table"):
-            _ = ui.decode_table(TABLE, _response([[1]], preview_total=invalid))
+            assert ui.decode_table(TABLE, _response([[1]], preview_total=invalid)).columns
 
 
 async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_path: Path) -> None:
@@ -139,7 +142,7 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_pat
         if "find" in argv:
             return Result(0, b"AnotherItem.dat\nItemClasses.dat\n", b"")
         if durable:
-            _ = output.write_bytes(_response([[1], [2], [3]]))
+            write_bytes(output, _response([[1], [2], [3]]))
             return Result(0, b"", b"")
         if TABLE not in argv or calls.count((argv, durable)) == 1:
             return Result(1, b"", b"Missing data")
@@ -167,8 +170,7 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_pat
         assert browser.actions.has_focus
         assert "Save as…" in str(highlighted(browser.actions).prompt)
         await pilot.press("enter")
-        save = app.screen
-        assert isinstance(save, SaveNew)
+        save = screen_of(app.screen, SaveNew)
         assert "all rows" in save.spec.effect
         save.destination.value = str(output)
         await pilot.press("enter", "down", "enter")

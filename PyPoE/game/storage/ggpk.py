@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import io
 import os
-from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import starmap
 from pathlib import Path
 from struct import Struct
-from typing import ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from typing_extensions import override
 
@@ -29,11 +28,36 @@ from PyPoE.game.formats.common import (
 )
 from PyPoE.game.storage import LocalSpan
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from typing import TextIO
+
 _PREFIX = Struct("<I4s")
 _HEADER = Struct("<iqq")
 _ENTRY = Struct("<Iq")
 _COUNT = Struct("<i")
 _NEXT = Struct("<q")
+
+
+def _write_all(stream: WriteBuffer, data: bytes) -> None:
+    written = stream.write(data)
+    if written != len(data):
+        msg = f"Short write: {written} of {len(data)} bytes"
+        raise OSError(msg)
+
+
+def _write_text(stream: TextIO, text: str) -> None:
+    written = stream.write(text)
+    if written != len(text):
+        msg = f"Short write: {written} of {len(text)} characters"
+        raise OSError(msg)
+
+
+def _seek(stream: ReadBuffer | WriteBuffer, offset: int) -> None:
+    position = stream.seek(offset)
+    if position < 0:
+        msg = f"Could not seek to {offset}"
+        raise OSError(msg)
 
 
 @dataclass(slots=True)
@@ -53,7 +77,7 @@ class GGPKRecord(Record):
     offsets: tuple[int, int]
 
     def write(self, stream: WriteBuffer) -> None:
-        stream.write(self._prefix() + _HEADER.pack(self.version, *self.offsets))
+        _write_all(stream, self._prefix() + _HEADER.pack(self.version, *self.offsets))
 
 
 @dataclass(slots=True)
@@ -62,7 +86,7 @@ class FreeRecord(Record):
     next_free: int
 
     def write(self, stream: WriteBuffer) -> None:
-        stream.write(self._prefix() + _NEXT.pack(self.next_free))
+        _write_all(stream, self._prefix() + _NEXT.pack(self.next_free))
 
 
 @dataclass(slots=True)
@@ -97,9 +121,9 @@ class DirectoryRecord(NamedRecord):
         if self.entries_length != len(self.entries):
             msg = "Numbers of entries must match with length"
             raise ValueError(msg)
-        stream.write(header)
+        _write_all(stream, header)
         for entry in self.entries:
-            stream.write(_ENTRY.pack(entry.hash, entry.offset))
+            _write_all(stream, _ENTRY.pack(entry.hash, entry.offset))
 
 
 @dataclass(slots=True)
@@ -119,23 +143,26 @@ class FileRecord(NamedRecord):
         return LocalSpan(os.path.abspath(path), self.data_start, self.data_length)
 
     def write(self, stream: WriteBuffer) -> None:
-        stream.write(self._header())
+        _write_all(stream, self._header())
 
     def extract(self, buffer: ReadBuffer | None = None) -> io.BytesIO:
         if buffer is None:
             with read_buffer(self.archive.source) as stream:
                 return self.extract(stream)
-        _ = buffer.seek(self.data_start)
+        _seek(buffer, self.data_start)
         # Keep a rejected view off the traceback and reject short reads.
         result = io.BytesIO()
         if result.write(buffer.read(self.data_length)) != self.data_length:
             msg = f"Truncated file {self.name}"
             raise ParserError(msg)
-        _ = result.seek(0)
+        _seek(result, 0)
         return result
 
     def extract_to(self, directory: str, name: str | None = None) -> None:
-        Path(directory, name or self.name).write_bytes(self.extract().read())
+        written = Path(directory, name or self.name).write_bytes(self.extract().read())
+        if written < 0:
+            msg = "Could not write extracted file"
+            raise OSError(msg)
 
 
 Content = FileRecord | DirectoryRecord
@@ -212,7 +239,7 @@ class GGPKFile:
         if offset < 0 or offset + _PREFIX.size > self.size:
             msg = f"Invalid GGPK offset {offset}"
             raise ParserError(msg)
-        _ = stream.seek(offset)
+        _seek(stream, offset)
         length, tag = _PREFIX.unpack(stream.read(_PREFIX.size))
         if not isinstance(length, int) or not isinstance(tag, bytes):
             msg = "Invalid GGPK record prefix"
@@ -237,7 +264,7 @@ class GGPKFile:
                 msg = "Invalid GGPK free record"
                 raise ParserError(msg)
             record = FreeRecord(offset, length, next_free)
-        elif tag in (b"FILE", b"PDIR") and length >= 44:
+        elif tag in {b"FILE", b"PDIR"} and length >= 44:
             units = _COUNT.unpack(stream.read(4))[0]
             count = _COUNT.unpack(stream.read(4))[0] if tag == b"PDIR" else 0
             if not isinstance(units, int) or not isinstance(count, int):
@@ -258,7 +285,7 @@ class GGPKFile:
             if (
                 not text.endswith("\0")
                 or any(c in text[:-1] for c in "/\\\0")
-                or text[:-1] in (".", "..")
+                or text[:-1] in {".", ".."}
             ):
                 msg = f"Invalid GGPK name at {offset}"
                 raise ParserError(msg)
@@ -319,8 +346,10 @@ class GGPKFile:
                     exact: dict[str, Content] = {}
                     folded: dict[str, Content] = {}
                     for _, child in self._entries(stream, record):
-                        _ = exact.setdefault(child.name, child)
-                        _ = folded.setdefault(child.name.casefold(), child)
+                        if child.name not in exact:
+                            exact[child.name] = child
+                        if child.name.casefold() not in folded:
+                            folded[child.name.casefold()] = child
                     self._children[record.offset] = cached = (exact, folded)
                 exact, folded = cached
                 child = exact.get(part)
@@ -381,12 +410,12 @@ class GGPKFile:
         changed = [key for key in sorted(first) if key in second and first[key] != second[key]]
         if out_file:
             with Path(out_file).open("w", encoding="utf-8") as stream:
-                _ = stream.write("Diff between two ggpk files\n\n")
+                _write_text(stream, "Diff between two ggpk files\n\n")
                 for header, paths in (
                     ("New files", new),
                     ("Removed files", removed),
                     ("Changed files", changed),
                 ):
-                    _ = stream.write(f"\n{'=' * 80}\n{header}\n\n")
-                    _ = stream.writelines(path + "\n" for path in paths)
+                    _write_text(stream, f"\n{'=' * 80}\n{header}\n\n")
+                    stream.writelines(path + "\n" for path in paths)
         return new, removed, changed

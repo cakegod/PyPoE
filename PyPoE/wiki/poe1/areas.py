@@ -100,7 +100,7 @@ class AreaParser(AreaBuilder, parser.BaseParser):
 
     @override
     def _available(self, area: Row, key: str, pages: ExporterResult) -> bool:
-        _ = pages
+        del pages
         name = row_text(area, "Name")
         return bool(
             key not in self._SKIP_AREAS_BY_ID and name and not name.startswith(("[DNT", "[UNUSED"))

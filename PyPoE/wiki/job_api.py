@@ -65,7 +65,8 @@ class JobAPI(WikiAPI):
             sock.set_inheritable(False)
         with sock:
             self._stream = sock.makefile("rwb")
-        _ = atexit.register(self._stream.close)
+        registered = atexit.register(self._stream.close)
+        del registered
         ready = self._send("session")
         game = ready.get("game")
         account = ready.get("account")
@@ -96,13 +97,14 @@ class JobAPI(WikiAPI):
     @override
     def upload_png(self, name: str, data: bytes, build: str) -> None:
         # The supervisor independently checks the confirmed file and sends the multipart request.
-        _ = self._request(
+        response = self._request(
             "upload",
             filename=name,
             build=build,
             token=self.csrf,
             png=base64.b64encode(data).decode("ascii"),
         )
+        del response
 
     @override
     def _send(
@@ -116,8 +118,11 @@ class JobAPI(WikiAPI):
             msg = "Wiki request exceeds the session channel limit."
             raise ValueError(msg)
         try:
-            _ = self._stream.write(packet)
-            _ = self._stream.flush()
+            written = self._stream.write(packet)
+            if written != len(packet):
+                msg = "Wiki session disconnected. Check the report before retrying."
+                raise ValueError(msg)
+            self._stream.flush()
             raw_reply: object = msgspec.json.decode(self._stream.readline(), type=object)
         except (OSError, ValueError, msgspec.DecodeError):
             msg = "Wiki session disconnected. Check the report before retrying."

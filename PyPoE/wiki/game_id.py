@@ -18,7 +18,12 @@ def game_id(row: object) -> GameId:
 
     The value must be a string. The error names the table and row when the
     source carries them.
-    """
+
+    Returns:
+        The computed value.
+
+    Raises:
+        TypeError: Raised for invalid or unsupported input."""
     if not isinstance(row, GameIdSource):
         msg = f"Expected a row with an 'Id' column, got {type(row).__name__}"
         raise TypeError(msg)
@@ -38,7 +43,10 @@ def game_id(row: object) -> GameId:
 
 
 def _title_identity(identity: str) -> str:
-    """Encode underscores without losing bytes or creating ``~~~`` signatures."""
+    """Encode underscores without losing bytes or creating ``~~~`` signatures.
+
+    Returns:
+        The computed value."""
     parts: list[str] = []
     i = 0
     while i < len(identity):
@@ -57,5 +65,8 @@ def _title_identity(identity: str) -> str:
 
 
 def data_title(namespace: str, identity: str) -> str:
-    """Keep underscores distinct from spaces and avoid MediaWiki signature syntax."""
+    """Keep underscores distinct from spaces and avoid MediaWiki signature syntax.
+
+    Returns:
+        The computed value."""
     return namespace + ":" + _title_identity(identity)

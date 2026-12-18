@@ -58,7 +58,10 @@ WEAPON = (
 
 
 def defences(*, split_bounds: bool) -> ColumnMap:
-    """PoE 2 fills both bounds from a single value; PoE 1 stores explicit ranges."""
+    """PoE 2 fills both bounds from a single value; PoE 1 stores explicit ranges.
+
+    Returns:
+        The computed value."""
     return tuple(
         Column(source + (bound if split_bounds else ""), f"{target}_{bound.lower()}", when=positive)
         for source, target in (
@@ -101,7 +104,13 @@ def _field(row: object, key: str) -> object:
 def gem_effects(
     gems: Iterable[DatRecord], default_style: int | None, *, strict: bool = True
 ) -> Iterator[tuple[DatRecord, DatRecord | Mapping[str, object]]]:
-    """Only the default Vaal colour has a draft. Source inspection can include all colours."""
+    """Only the default Vaal colour has a draft. Source inspection can include all colours.
+
+    Yields:
+        The generated values.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     for gem in gems:
         raw_effects = gem["GemEffects"]
         if not isinstance(raw_effects, (list, IndexResult)):

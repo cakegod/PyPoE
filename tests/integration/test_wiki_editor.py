@@ -12,6 +12,7 @@ import pytest
 from PyPoE.game.source.manifest import download_needed
 from PyPoE.tui.runner import LIMIT
 from PyPoE.tui.session import Session, Source
+from tests.conftest import write_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -70,10 +71,11 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
     app = editor()
     drafts = tmp_path / "offline drafts"
     saved = tmp_path / "wiki.jsonl"
-    _ = saved.write_text(
+    write_text(
+        saved,
         json.dumps(
             {"title": "Other", "page_id": 1, "revision": 1, "text": "Text", "server_time": "now"}
-        )
+        ),
     )
     tables = topic == "data"
 

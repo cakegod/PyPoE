@@ -7,6 +7,7 @@ import pytest
 from PyPoE.cli.frontend import main_cli
 from PyPoE.support.settings import Settings
 from PyPoE.tui.session import Session
+from tests.conftest import write_text
 
 
 @pytest.mark.parametrize(
@@ -20,22 +21,22 @@ from PyPoE.tui.session import Session
 )
 def test_read_existing_values(tmp_path: Path, key: str, value: str, expected: str) -> None:
     profile = tmp_path / "profile.conf"
-    _ = profile.write_text(f"[Config]\n{key} = {value}\n", encoding="utf-8")
+    write_text(profile, f"[Config]\n{key} = {value}\n", encoding="utf-8")
     settings = Settings()
-    _ = settings.load(profile)
+    settings.load(profile)
     assert settings.get(key) == expected
 
 
 def test_save_preserves_comments_unknown_settings_and_other_sections(tmp_path: Path) -> None:
     profile = tmp_path / "profile.conf"
     old = "# local profile\n[Config]\nother = keep me\n[Another]\nuser = editor\n"
-    _ = profile.write_text(old, encoding="utf-8")
+    write_text(profile, old, encoding="utf-8")
     folder = tmp_path / "Path of Exile, 100% #2"
-    _ = folder.mkdir()
+    folder.mkdir()
     command = ["--config", str(profile), "config"]
     assert main_cli([*command, "set", "poe2_data_dir", str(folder)]) == 0
     settings = Settings()
-    _ = settings.load(profile)
+    settings.load(profile)
     assert settings.get("poe2_data_dir") == str(folder)
     assert settings.option["other"] == "keep me"
     assert settings.document["Another"]["user"] == "editor"
@@ -84,9 +85,10 @@ def test_invalid_tui_preference_is_rejected_by_shared_schema(
 
 def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_path: Path) -> None:
     folder = tmp_path / "data"
-    _ = folder.mkdir()
+    folder.mkdir()
     profile = tmp_path / "profile.conf"
-    _ = profile.write_text(
+    write_text(
+        profile,
         "[Config]\nlanguage = German\n[Terminal]\n"
         "language = French\ntheme = contrast\nicons = unicode\n"
         "artwork_bundles = download\ngame = 1\nrecent = gem unique\n"
@@ -94,7 +96,7 @@ def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_p
         encoding="utf-8",
     )
     settings = Settings()
-    _ = settings.load(profile)
+    settings.load(profile)
     assert settings.get("language") == "German"
     assert settings.get("theme") == "contrast"
     assert settings.get("icons") == "unicode"
@@ -111,15 +113,15 @@ def test_cli_and_tui_share_migrated_language_and_unset_clears_it(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     profile = tmp_path / "profile.conf"
-    _ = profile.write_text("[Terminal]\nlanguage = French\n", encoding="utf-8")
+    write_text(profile, "[Terminal]\nlanguage = French\n", encoding="utf-8")
     session = Session(profile, offline=True)
-    _ = session.discover()
+    session.discover()
     assert session.source.language == "French"
     assert main_cli(["--config", str(profile), "config", "get", "language"]) == 0
     assert capsys.readouterr().out.strip() == "French"
     assert main_cli(["--config", str(profile), "config", "unset", "language"]) == 0
     assert "Restored language to English." in capsys.readouterr().out
-    _ = session.discover()
+    session.discover()
     assert session.source.language == "English"
     assert main_cli(["--config", str(profile), "config", "get", "language"]) == 0
     assert capsys.readouterr().out.strip() == "English"
@@ -129,98 +131,103 @@ def test_cli_and_tui_share_migrated_language_and_unset_clears_it(
 def test_folder_settings_clear_only_their_own_saved_build(tmp_path: Path) -> None:
     first = tmp_path / "first"
     second = tmp_path / "second"
-    _ = first.mkdir()
-    _ = second.mkdir()
+    first.mkdir()
+    second.mkdir()
     profile = tmp_path / "profile.conf"
-    _ = profile.write_text(
+    write_text(
+        profile,
         f"[Config]\npoe2_data_dir = {first}\nbuild2 = 2.0.0\nggpk_path = {first}\nbuild1 = 1.0.0\n",
         encoding="utf-8",
     )
     settings = Settings()
-    _ = settings.load(profile)
-    _ = settings.set("poe2_data_dir", str(second))
+    settings.load(profile)
+    assert settings.set("poe2_data_dir", str(second)) == str(second)
     assert "build2" not in settings.option
     assert settings.get("build1") == "1.0.0"
-    _ = settings.set("ggpk_path", str(second))
+    assert settings.set("ggpk_path", str(second)) == str(second)
     assert "build1" not in settings.option
 
 
 def test_legacy_build_requires_the_same_canonical_folder(tmp_path: Path) -> None:
     canonical = tmp_path / "canonical"
     legacy = tmp_path / "legacy"
-    _ = canonical.mkdir()
-    _ = legacy.mkdir()
+    canonical.mkdir()
+    legacy.mkdir()
     profile = tmp_path / "profile.conf"
 
-    _ = profile.write_text(
+    write_text(
+        profile,
         f"[Config]\npoe2_data_dir = {canonical}\n[Terminal]\nfolder2 = {legacy}\nbuild2 = 2.0.0\n",
         encoding="utf-8",
     )
     settings = Settings()
-    _ = settings.load(profile)
+    settings.load(profile)
     assert settings.get("poe2_data_dir") == str(canonical)
     assert "build2" not in settings.option
 
-    _ = profile.write_text(
+    write_text(
+        profile,
         f"[Config]\npoe2_data_dir = {canonical}\n[Terminal]\nbuild2 = 2.0.0\n",
         encoding="utf-8",
     )
-    _ = settings.load(profile)
+    settings.load(profile)
     assert "build2" not in settings.option
 
-    _ = profile.write_text(
+    write_text(
+        profile,
         f"[Config]\npoe2_data_dir = {canonical}\n"
         f"[Terminal]\nfolder2 = {canonical}\nbuild2 = 2.0.0\n",
         encoding="utf-8",
     )
-    _ = settings.load(profile)
+    settings.load(profile)
     assert settings.get("build2") == "2.0.0"
 
 
 def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
     folder = tmp_path / "data"
     other = tmp_path / "other"
-    _ = folder.mkdir()
-    _ = other.mkdir()
+    folder.mkdir()
+    other.mkdir()
     profile = tmp_path / "profile.conf"
-    _ = profile.write_text(
+    write_text(
+        profile,
         f"[Config]\npoe2_data_dir = {folder}\nbuild2 = 2.0.0\n"
         f"ggpk_path = {folder}\nbuild1 = 1.0.0\n",
         encoding="utf-8",
     )
     settings = Settings()
-    _ = settings.load(profile)
+    settings.load(profile)
     assert settings.set("poe2_data_dir", str(folder) + "/") == str(folder)
     assert settings.get("build2") == "2.0.0"
     assert settings.set("ggpk_path", str(folder)) == str(folder)
     assert settings.get("build1") == "1.0.0"
-    _ = settings.set("poe2_data_dir", str(other))
+    assert settings.set("poe2_data_dir", str(other)) == str(other)
     assert "build2" not in settings.option
-    _ = settings.set("ggpk_path", "")
+    assert settings.set("ggpk_path", "") == ""
     assert "build1" not in settings.option
 
 
 def test_persist_saves_a_supported_custom_language(tmp_path: Path) -> None:
     folder = tmp_path / "data"
-    _ = (folder / "Data" / "Balance" / "CustomLang").mkdir(parents=True)
+    (folder / "Data" / "Balance" / "CustomLang").mkdir(parents=True)
     profile = tmp_path / "profile.conf"
     session = Session(profile, offline=True)
-    _ = session.discover(2, folder=str(folder), language="CustomLang")
+    session.discover(2, folder=str(folder), language="CustomLang")
     assert session.source.language == "CustomLang"
 
-    _ = session.persist(only={"language"})
+    session.persist(only={"language"})
     saved = Settings()
-    _ = saved.load(profile)
+    saved.load(profile)
     assert saved.option["language"] == "CustomLang"
     with pytest.raises(ValueError, match="Invalid language"):
-        _ = saved.set("language", "CustomLang")
+        pytest.fail(str(saved.set("language", "CustomLang")))
 
-    _ = session.persist()
-    _ = saved.load(profile)
+    session.persist()
+    saved.load(profile)
     assert saved.option["language"] == "CustomLang"
     assert saved.get("poe2_data_dir") == str(folder)
 
     restored = Session(profile, offline=True)
-    _ = restored.discover()
+    restored.discover()
     assert restored.source.language == "CustomLang"
     assert "language" not in restored.setting_warnings

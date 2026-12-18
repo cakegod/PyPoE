@@ -30,6 +30,10 @@ from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
 from tests.conftest import CliResult
 
+from ._checks import expect_result
+from ._io import write_bytes as _write_bytes
+from ._io import write_text as _write_text
+
 BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
@@ -134,35 +138,39 @@ def _add_prism_variants(
             )
         ),
     )
-    _ = rr.add(
-        "BaseItemTypes.dat64",
-        {"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}},
-        {
-            "Id": BASE_ID,
-            "Name": base_name,
-            "ItemClass": {"Id": "Active Skill Gem"},
-            "Width": 1,
-            "Height": 1,
-            "DropLevel": 1,
-            "InheritsFrom": "Metadata/Gem",
-            "Tags": [],
-            "Implicit_Mods": [],
-        },
+    expect_result(
+        rr.add(
+            "BaseItemTypes.dat64",
+            {"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}},
+            {
+                "Id": BASE_ID,
+                "Name": base_name,
+                "ItemClass": {"Id": "Active Skill Gem"},
+                "Width": 1,
+                "Height": 1,
+                "DropLevel": 1,
+                "InheritsFrom": "Metadata/Gem",
+                "Tags": [],
+                "Implicit_Mods": [],
+            },
+        )
     )
     (xp,) = rr.add("ItemExperienceTypes.dat64", {"Id": "PrismProgression"})
-    _ = rr.add(
-        "SkillGems.dat64",
-        {
-            "BaseItemType": 1,
-            "GemEffects": list(variants),
-            "ItemExperienceType": xp,
-            "CraftingLevel": 2,
-            "GemType": 0,
-            "IsVaalVariant": vaal,
-            "StrengthRequirementPercent": 0,
-            "DexterityRequirementPercent": 0,
-            "IntelligenceRequirementPercent": 100,
-        },
+    expect_result(
+        rr.add(
+            "SkillGems.dat64",
+            {
+                "BaseItemType": 1,
+                "GemEffects": list(variants),
+                "ItemExperienceType": xp,
+                "CraftingLevel": 2,
+                "GemType": 0,
+                "IsVaalVariant": vaal,
+                "StrengthRequirementPercent": 0,
+                "DexterityRequirementPercent": 0,
+                "IntelligenceRequirementPercent": 100,
+            },
+        )
     )
     return hot, cold, pulse, xp
 
@@ -178,60 +186,68 @@ def _add_progression(
     pulse_levels: Sequence[tuple[int, int]],
 ) -> None:
     # Each source deliberately has a different order. Level 5 has stats but no timing.
-    _ = rr.add(
-        "ItemExperiencePerLevel.dat64",
-        *(
-            {"ItemExperienceType": xp, "ItemCurrentLevel": n, "Level": req}
-            for n, req in [(2, 13), (3, 21), (1, 0)]
-        ),
+    expect_result(
+        rr.add(
+            "ItemExperiencePerLevel.dat64",
+            *(
+                {"ItemExperienceType": xp, "ItemCurrentLevel": n, "Level": req}
+                for n, req in [(2, 13), (3, 21), (1, 0)]
+            ),
+        )
     )
-    _ = rr.add(
-        "GrantedEffectsPerLevel.dat64",
-        _timing(hot, 3, 16, 9),
-        _timing(cold, 2, 9, 2),
-        _timing(hot, 1, 0, 3),
-        _timing(cold, 3, 13, 4),
-        _timing(hot, 2, 11, 7),
-        _timing(cold, 1, 5, 1),
+    expect_result(
+        rr.add(
+            "GrantedEffectsPerLevel.dat64",
+            _timing(hot, 3, 16, 9),
+            _timing(cold, 2, 9, 2),
+            _timing(hot, 1, 0, 3),
+            _timing(cold, 3, 13, 4),
+            _timing(hot, 2, 11, 7),
+            _timing(cold, 1, 5, 1),
+        )
     )
-    _ = rr.add(
-        "GrantedEffectStatSetsPerLevel.dat64",
-        *(
+    expect_result(
+        rr.add(
+            "GrantedEffectStatSetsPerLevel.dat64",
+            *(
+                {
+                    "StatSet": effect["StatSet"],
+                    "GemLevel": level,
+                    "BaseMultiplier": 0,
+                    "AttackCritChance": 0,
+                    "SpellCritChance": 0,
+                    "FloatStats": [{"Id": "test_prism_power"}],
+                    "BaseResolvedValues": [power],
+                    "AdditionalStats": [],
+                    "AdditionalStatsValues": [],
+                }
+                for effect, levels in (
+                    (hot, hot_levels),
+                    (cold, [(3, 55), (1, 21), (2, 34)]),
+                    (pulse, pulse_levels),
+                )
+                for level, power in levels
+            ),
+        )
+    )
+    expect_result(
+        rr.add(
+            "GrantedEffectQualityStats.dat64",
             {
-                "StatSet": effect["StatSet"],
-                "GemLevel": level,
-                "BaseMultiplier": 0,
-                "AttackCritChance": 0,
-                "SpellCritChance": 0,
-                "FloatStats": [{"Id": "test_prism_power"}],
-                "BaseResolvedValues": [power],
-                "AdditionalStats": [],
-                "AdditionalStatsValues": [],
-            }
-            for effect, levels in (
-                (hot, hot_levels),
-                (cold, [(3, 55), (1, 21), (2, 34)]),
-                (pulse, pulse_levels),
-            )
-            for level, power in levels
-        ),
-    )
-    _ = rr.add(
-        "GrantedEffectQualityStats.dat64",
-        {
-            "GrantedEffect": hot,
-            "Stats": [{"Id": "test_prism_quality"}],
-            "StatsValuesPermille": [250],
-            "AltStats": [{"Id": "test_prism_alt_quality"}],
-            "AltStatValuesPermille": [500],
-        },
-        {
-            "GrantedEffect": pulse,
-            "Stats": [{"Id": "test_secondary_quality"}],
-            "StatsValuesPermille": [100],
-            "AltStats": [],
-            "AltStatValuesPermille": [],
-        },
+                "GrantedEffect": hot,
+                "Stats": [{"Id": "test_prism_quality"}],
+                "StatsValuesPermille": [250],
+                "AltStats": [{"Id": "test_prism_alt_quality"}],
+                "AltStatValuesPermille": [500],
+            },
+            {
+                "GrantedEffect": pulse,
+                "Stats": [{"Id": "test_secondary_quality"}],
+                "StatsValuesPermille": [100],
+                "AltStats": [],
+                "AltStatValuesPermille": [],
+            },
+        )
     )
 
 
@@ -255,11 +271,9 @@ def build_prism_client(
                 'description\n 1 test_prism_quality\n 1\n # gem_quality "{0}% bonus damage"\n'
                 'description\n 1 test_prism_alt_quality\n 1\n # "{0}% bonus pulse damage"\n'
             )
-        _ = (descriptions / f"{name}.csd").write_text(text, encoding="utf-16")
+        _write_text(descriptions / f"{name}.csd", text, encoding="utf-16")
     (client / "Metadata").mkdir()
-    _ = (client / "Metadata" / "Gem.it").write_text(
-        'version 1\nextends "nothing"\n', encoding="utf-16"
-    )
+    _write_text(client / "Metadata" / "Gem.it", 'version 1\nextends "nothing"\n', encoding="utf-16")
 
     # Stub only the binary DAT/archive boundary; keep the actual builder, translations and codecs.
     for command in (gem_package, gem_audit):
@@ -340,7 +354,7 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(
         "gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "Prism"
     )
     assert _pages("\n".join(p.read_text(encoding="utf-8") for p in drafts)) == _pages(one.stdout)
-    _ = drafts[0].write_text("Editor changes", encoding="utf-8")
+    _write_text(drafts[0], "Editor changes", encoding="utf-8")
     assert exporter_cli(*request.argv).returncode
     assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
 
@@ -355,21 +369,23 @@ def _check_artwork_drafts(report: Path, held: Path) -> None:
             (str(checked), checked.read_text(encoding="utf-8"))
         ]
         with pytest.raises(ValueError, match="pinned build"):
-            _ = list(_drafts([path], PatchVersion("1.0.0.2.1")))
+            expect_result(list(_drafts([path], PatchVersion("1.0.0.2.1"))))
     with pytest.raises(ValueError, match="review"):
-        _ = list(_drafts([held], DEFAULT_BUILD))
+        expect_result(list(_drafts([held], DEFAULT_BUILD)))
     with pytest.raises(ValueError, match="pinned build"):
-        _ = list(_drafts([checked], DEFAULT_BUILD, game=1))
+        expect_result(list(_drafts([checked], DEFAULT_BUILD, game=1)))
     with pytest.raises(ValueError, match="pinned build"):
-        _ = list(_drafts([folder], DEFAULT_BUILD, digest="wrong-index"))
-    checked.write_text(
-        checked.read_text(encoding="utf-8").replace("PrismCold", "OtherVariant"), encoding="utf-8"
+        expect_result(list(_drafts([folder], DEFAULT_BUILD, digest="wrong-index")))
+    _write_text(
+        checked,
+        checked.read_text(encoding="utf-8").replace("PrismCold", "OtherVariant"),
+        encoding="utf-8",
     )
     with pytest.raises(ValueError, match="does not match"):
-        _ = list(_drafts([checked], DEFAULT_BUILD))
+        expect_result(list(_drafts([checked], DEFAULT_BUILD)))
     checked.unlink()
     with pytest.raises(ValueError, match="No unheld"):
-        _ = list(_drafts([folder], DEFAULT_BUILD))
+        expect_result(list(_drafts([folder], DEFAULT_BUILD)))
 
 
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
@@ -588,7 +604,11 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     def lookup(_index: object, path: str) -> SimpleNamespace:
         if path not in {"Art/HotPrism.dds", "Art/ColdPrism.dds", "Art/Pulse.dds"}:
             raise FileNotFoundError(path)
-        return SimpleNamespace(bundle=SimpleNamespace(contents=b""), get_file=texture.getvalue)
+        return SimpleNamespace(
+            bundle=SimpleNamespace(contents=b""),
+            get_file=texture.getvalue,
+            span=SimpleNamespace(size=1),
+        )
 
     monkeypatch.setattr(Index, "read_local", _no_local)
     monkeypatch.setattr(Index, "get_file_record", lookup)
@@ -631,9 +651,9 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     legacy = json.loads(manifest.read_bytes())
     for row in legacy["variants"]:
         del row["status"], row["variant"]
-    _ = manifest.write_text(json.dumps(legacy), encoding="utf-8")
+    _write_text(manifest, json.dumps(legacy), encoding="utf-8")
     with pytest.raises(ValueError, match="regenerate with pypoe gem package"):
-        _ = list(_drafts([out], DEFAULT_BUILD))
+        expect_result(list(_drafts([out], DEFAULT_BUILD)))
 
 
 @pytest.mark.parametrize(
@@ -673,7 +693,7 @@ def test_discovery_only_offers_renderable_gems(
         assert set(_pages(draft.stdout)) == (expected if name == "Prism" else {"PrismCold"})
     if "PrismCold" not in expected:
         target = client / "draft.wiki"
-        _ = target.write_text("manual edits")
+        _write_text(target, "manual edits")
         for query in (("Cold Prism",), ("--id", BASE_ID, "--effect", "ColdPrismPlayer")):
             rejected = exporter_cli("gem", "export", *query, *args, "-o", target)
             assert rejected.returncode == 1
@@ -702,7 +722,7 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     report = json.loads(baseline.read_bytes())
     assert report["counts"] == {"checked": 1, "review": 1}
 
-    _ = build_prism_client(vaal=True)  # Only the hot variant still renders.
+    expect_result(build_prism_client(vaal=True))  # Only the hot variant still renders.
     candidate = tmp_path / "candidate.json"
     compare = (*check, "--baseline", baseline, "--fail-on-change", "-o", candidate)
     assert exporter_cli(*compare).returncode == 1
@@ -714,7 +734,7 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
 
     # A review-only extract still claims it contains the checked variant.
     report["records"] = [row for row in report["records"] if row["status"] == "review"]
-    _ = baseline.write_text(json.dumps(report), encoding="utf-8")
+    _write_text(baseline, json.dumps(report), encoding="utf-8")
     rejected = exporter_cli(*compare)
     assert rejected.returncode == 1
     assert "baseline counts" in rejected.stderr
@@ -754,7 +774,7 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
 
     def crosswire(fields: dict[str, object]) -> dict[str, object]:
         if fields["gem_effect_id"] == "PrismHot":
-            fields = fields | {"level2_cost_amounts": "9,2"}  # Cold Prism's level 2 cost.
+            fields |= {"level2_cost_amounts": "9,2"}  # Cold Prism's level 2 cost.
         return compact_gem(fields)
 
     monkeypatch.setattr(items.ItemsParser, "_compact_gem", staticmethod(crosswire))
@@ -787,7 +807,7 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     (tmp_path / "Bundles2").mkdir()
-    _ = (tmp_path / "Bundles2" / "_.index.bin").write_bytes(b"fixture")
+    _write_bytes(tmp_path / "Bundles2" / "_.index.bin", b"fixture")
     source = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
     monkeypatch.setattr("PyPoE.wiki.poe2.gems.source.read_gem_source", lambda *_: source)
     result, output = ascii_pipe_cli(

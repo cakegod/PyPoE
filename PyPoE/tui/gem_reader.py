@@ -19,13 +19,14 @@ from PyPoE import DIR, __version__
 from PyPoE.cli.gem_cache import _stamp, fingerprint
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.tui import preview_cache
+from PyPoE.tui.calls import gather_tasks, wait_process
 from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result
-from PyPoE.tui.session import Source
 
 if TYPE_CHECKING:
     from PyPoE.export.context import DataContext
     from PyPoE.export.options import BuilderOptions
     from PyPoE.export.render import ExporterResult
+    from PyPoE.tui.session import Source
     from PyPoE.wiki.parser_base import WikiParser
     from PyPoE.wiki.poe2.uniques import UniquesParser
 
@@ -116,7 +117,8 @@ def _serve() -> None:
     checked = False
 
     def preview(pages: ExporterResult, options: BuilderOptions) -> tuple[str, str]:
-        _ = check_pages(pages, options)
+        if check_pages(pages, options) < 0:
+            return "", "Invalid page check result."
         return "\n\n".join(page_text(pages)) + "\n", ""
 
     def read(request: Request) -> tuple[str, str]:
@@ -141,7 +143,7 @@ def _serve() -> None:
         if not root or not patch:
             msg = "Choose a known local build first."
             raise ValueError(msg)
-        if kind not in ("gem", "item"):
+        if kind not in {"gem", "item"}:
             msg = "Invalid preview request"
             raise ValueError(msg)
         if operation == "names":
@@ -149,7 +151,8 @@ def _serve() -> None:
             return "\n".join(matching_names(names, "", kind)) + "\n", ""
         gem = kind == "gem"
         if gem and not checked:
-            _ = pinned_index_sha256(Path(root), patch)
+            if not pinned_index_sha256(Path(root), patch):
+                return "", "Missing pinned index digest."
             checked = True
         args = BuilderOptions(
             item_scope="gems" if gem else "items",
@@ -222,7 +225,8 @@ def _serve() -> None:
 async def coalesce(flush: asyncio.Event | None) -> None:
     if flush is not None and not flush.is_set():
         with suppress(TimeoutError):
-            _ = await asyncio.wait_for(flush.wait(), 0.035)
+            if await asyncio.wait_for(flush.wait(), 0.035):
+                return
 
 
 @final
@@ -253,13 +257,14 @@ class GemReader:
 
     async def close(self) -> None:
         if self.pending:
-            _ = self.pending.cancel()
-            _ = await asyncio.gather(self.pending, return_exceptions=True)
+            pending = self.pending
+            if pending.cancel() or pending.done():
+                await gather_tasks(pending)
             self.pending = None
         if self.process and self.process.stdin:
             self.process.stdin.close()
             with suppress(TimeoutError):
-                _ = await asyncio.wait_for(self.process.wait(), 0.5)
+                await asyncio.wait_for(wait_process(self.process), 0.5)
         await self._stop()
         await self.writer.close()
 
@@ -268,7 +273,7 @@ class GemReader:
             child, self.process = self.process, None
             with suppress(ProcessLookupError):
                 child.kill()
-            _ = await child.wait()
+            await wait_process(child)
 
     async def _read(self, source: Source, request: Request) -> tuple[Result, str | None]:
         if self.source != source or not self.process or self.process.returncode is not None:
@@ -362,7 +367,7 @@ class GemReader:
         self.recent[request] = reply
         self.recent.move_to_end(request)
         if len(self.recent) > 64:
-            _ = self.recent.popitem(last=False)
+            del self.recent[next(iter(self.recent))]
         return reply
 
     def cached(self, source: Source, kind: str, name: str) -> tuple[Result, str | None] | None:
@@ -389,8 +394,9 @@ class GemReader:
                     return await asyncio.shield(self.pending)
             except (OSError, ValueError, RuntimeError):
                 if self.pending:
-                    _ = self.pending.cancel()
-                    _ = await asyncio.gather(self.pending, return_exceptions=True)
+                    pending = self.pending
+                    if pending.cancel() or pending.done():
+                        await gather_tasks(pending)
                 await self._stop()
                 raise
             finally:
@@ -446,7 +452,7 @@ class GemReader:
             await coalesce(flush)
             if generation != self.generation:
                 raise asyncio.CancelledError
-            if kind in ("unique", "table") and not name:
+            if kind in {"unique", "table"} and not name:
                 result, aliases = await asyncio.to_thread(_bundled_names, source, kind)
                 if generation != self.generation:
                     raise asyncio.CancelledError

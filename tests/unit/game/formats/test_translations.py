@@ -503,7 +503,7 @@ class TestTranslationResults:
         assert tf_data.get_translation(
             ["test_quantifier_mod_value_to_item_class"], [index]
         ).lines == [
-            "Item class: %s" % row["Name"],
+            "Item class: {}".format(row["Name"]),
         ]
 
     @staticmethod
@@ -584,11 +584,11 @@ def test_custom_translation_override_only_replaces_the_selected_game(
 ) -> None:
     unchanged = translations.get_custom_translation_file(sequel=other)
     try:
-        _ = translations.set_custom_translation_file(dbase_path, sequel=game)
+        translations.set_custom_translation_file(dbase_path, sequel=game)
         assert translations.get_custom_translation_file(sequel=game) == dbase
         assert translations.get_custom_translation_file(sequel=other) is unchanged
     finally:
-        _ = translations.set_custom_translation_file(sequel=game)
+        translations.set_custom_translation_file(sequel=game)
 
 
 """def test_tag1_value1():
@@ -631,16 +631,16 @@ def test_localized_cache_keeps_english_fallback_through_includes(
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
-    (source / "specific.csd").write_text(
+    assert (source / "specific.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n', encoding="utf-16"
-    )
-    (source / "base.csd").write_text(
+    ) is not None
+    assert (source / "base.csd").write_text(
         'description\n 1 damage\n 1\n # "Damage {0}"\n'
         'lang "French"\n 1\n # "Dégâts {0}"\n'
         'lang "German"\n 1\n # "Schaden {0}"\n'
         'description\n 1 life\n 1\n # "Life {0}"\n',
         encoding="utf-16",
-    )
+    ) is not None
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path), sequel=2, language=language
     )
@@ -662,11 +662,11 @@ def test_localized_override_keeps_the_same_stat_order(
     source.mkdir(parents=True)
     damage = 'description\n 1 damage\n 1\n # "Damage {0}"\nlang "French"\n 1\n # "Dégâts {0}"\n'
     life = 'description\n 1 life\n 1\n # "Life {0}"\n'
-    (source / "base.csd").write_text(damage + life, encoding="utf-16")
-    (source / "skill.csd").write_text(
+    assert (source / "base.csd").write_text(damage + life, encoding="utf-16") is not None
+    assert (source / "skill.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n' + damage.replace("Dégâts", "Dommages") + life,
         encoding="utf-16",
-    )
+    ) is not None
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path),
         sequel=2,
@@ -700,9 +700,9 @@ def test_missing_companion_is_zero_in_the_text_and_result() -> None:
     # translation cache across variants must not leak evidence between them.
     with translations.collect_partial_inputs() as first:
         with pytest.warns(translations.PartialTagMatchWarning):
-            tf.get_translation(["high"], [7])
+            assert tf.get_translation(["high"], [7]) is not None
         with translations.collect_partial_inputs() as second:
-            tf.get_translation(["high"], {"high": 7, "low": 0})
+            assert tf.get_translation(["high"], {"high": 7, "low": 0}) is not None
     assert first == {"low"}
     assert second == set()
 
@@ -744,16 +744,16 @@ def test_merged_stat_order_accounts_for_removed_entries(
 ) -> None:
     root = tmp_path / "Data" / "StatDescriptions"
     root.mkdir(parents=True)
-    (root / "base.csd").write_text(
+    assert (root / "base.csd").write_text(
         'description\n 2 old companion\n 1\n # # "Old {0} {1}"\n'
         'description\n 1 life\n 1\n # "Life {0}"\n'
         "no_description old\n",
         encoding="utf-16",
-    )
-    (root / "child.csd").write_text(
+    ) is not None
+    assert (root / "child.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\ndescription\n 1 mana\n 1\n # "Mana {0}"\n',
         encoding="utf-16",
-    )
+    ) is not None
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
     )
@@ -768,10 +768,13 @@ def test_merged_stat_order_accounts_for_removed_entries(
 
 def test_custom_hidden_is_a_marker_not_text(tmp_path: Path) -> None:
     source = tmp_path / "custom.csd"
-    source.write_text(
-        'description\n 1 first\n 1\n # "First {0}" custom_hidden\n'
-        'description\n 1 second\n 1\n # "Second {0}"\n',
-        encoding="utf-16",
+    assert (
+        source.write_text(
+            'description\n 1 first\n 1\n # "First {0}" custom_hidden\n'
+            'description\n 1 second\n 1\n # "Second {0}"\n',
+            encoding="utf-16",
+        )
+        is not None
     )
     translation_file = translations.TranslationFile()
     translation_file.read(str(source))
@@ -893,9 +896,9 @@ def test_client_lookup_uses_unsigned_wager_hash_and_soul_index() -> None:
             "+2 to all &lt;Skill Name&gt; Skills",
         ]
         with pytest.raises(ValueError, match="no UltimatumWagerTypes"):
-            file.get_translation(["a"], [123])
+            assert file.get_translation(["a"], [123]) is not None
         with pytest.raises(ValueError, match="ambiguous"):
-            file.get_translation(["a"], [234])
+            assert file.get_translation(["a"], [234]) is not None
 
 
 def test_poe2_drop_choices_are_not_item_class_rows() -> None:
@@ -957,7 +960,7 @@ def test_mod_choices_use_independent_affinity_indices_and_real_monster_rows() ->
             "Steal a specific Monster Modifier",
         ]
         with pytest.raises(ValueError, match="unknown choice"):
-            file.get_translation(["a"], [3])
+            assert file.get_translation(["a"], [3]) is not None
 
 
 def test_reader_quantifier_resolves_a_real_item_class_only_when_used() -> None:
@@ -1010,10 +1013,11 @@ def test_marker_and_text_quantifiers_are_handled_differently() -> None:
 
         handler.string_handlers[bad.id] = []
         with pytest.raises(TypeError, match="did not return text"):
-            handler.handle([], [])
+            assert handler.handle([], []) is not None
     finally:
         for name in (marker.id, text.id, bad.id):
-            translations.TranslationQuantifierHandler.handlers.pop(name, None)
+            if name in translations.TranslationQuantifierHandler.handlers:
+                del translations.TranslationQuantifierHandler.handlers[name]
 
 
 @pytest.mark.parametrize("share_includes", [False, True])
@@ -1022,24 +1026,24 @@ def test_include_overrides_and_removes_translations_without_reordering(
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
-    (source / "base.csd").write_text(
+    assert (source / "base.csd").write_text(
         'description\n 1 damage\n 1\n # "Old damage {0}"\n'
         'description\n 1 obsolete\n 1\n # "Obsolete {0}"\n'
         'description\n 1 life\n 1\n # "Life {0}"\n',
         encoding="utf-16",
-    )
-    (source / "skill.csd").write_text(
+    ) is not None
+    assert (source / "skill.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n'
         "no_description obsolete\n"
         'description\n 1 damage\n 1\n # "New damage {0}"\n',
         encoding="utf-16",
-    )
+    ) is not None
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
     )
-    (source / "nested.csd").write_text(
+    assert (source / "nested.csd").write_text(
         'include "Data/StatDescriptions/skill.csd"\n', encoding="utf-16"
-    )
+    ) is not None
     nested = cache["nested.csd"]
     assert nested.get_translation(["damage", "life", "obsolete"], [10, 5, 1]).lines == [
         "New damage 10",
@@ -1060,15 +1064,15 @@ def test_quality_only_description_preserves_shared_normal_text(
 ) -> None:
     directory = tmp_path / "Data" / "StatDescriptions"
     directory.mkdir(parents=True)
-    (directory / "base.csd").write_text(
+    assert (directory / "base.csd").write_text(
         'description\n 1 radius\n 1\n # "Radius {0}"\n', encoding="utf-16"
-    )
-    (directory / "child.csd").write_text(
+    ) is not None
+    assert (directory / "child.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n'
         'description\n 1 radius\n 1\n # gem_quality "Extra {0}"\n'
         'description\n 1 charge\n 2\n # "Charges {0}"\n # gem_quality "More {0}"\n',
         encoding="utf-16",
-    )
+    ) is not None
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
     )
@@ -1089,11 +1093,13 @@ def test_quality_only_description_preserves_shared_normal_text(
 def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path: Path) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
-    (source / "base.csd").write_text('description\n 1 life\n 1\n # "Life {0}"\n', encoding="utf-16")
-    (source / "child.csd").write_text(
+    assert (source / "base.csd").write_text(
+        'description\n 1 life\n 1\n # "Life {0}"\n', encoding="utf-16"
+    ) is not None
+    assert (source / "child.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\ndescription\n 1 mana\n 1\n # "Mana {0}"\n',
         encoding="utf-16",
-    )
+    ) is not None
     custom = translations.TranslationFile()
     custom.read('description\n 1 mana\n 1\n # "Custom {0}"\n'.encode("utf-16"))
     cache = translations.TranslationFileCache(
@@ -1137,15 +1143,15 @@ def test_deferred_preview_matches_eager_translation_order_and_overrides(tmp_path
         'description\n 1 mana\n 1\n # "Mana {0}"\n'
         'description\n 1 unused\n 1\n # "Unused {0}"\n'
     )
-    (source / "base.csd").write_text(base, encoding="utf-16")
-    (source / "child.csd").write_text(
+    assert (source / "base.csd").write_text(base, encoding="utf-16") is not None
+    assert (source / "child.csd").write_text(
         'include "Data/StatDescriptions/base.csd"\n'
         'description\n 1 life\n 1\n # "Health {0}"\n'
         'description\n 2 low high\n 1\n # # "Range {0} to {1}"\n'
         'description\n 1 mana\n 1\n # gem_quality "Extra {0}"\n'
         'description\n 1 gone\n 1\n # "Gone {0}"\nno_description gone\n',
         encoding="utf-16",
-    )
+    ) is not None
 
     def load(defer: bool) -> translations.TranslationFile:
         cache = translations.TranslationFileCache(
@@ -1191,17 +1197,17 @@ def test_client_crlf_suppresses_inherited_stat_with_punctuation(
 ) -> None:
     root = tmp_path / "Data" / "StatDescriptions"
     root.mkdir(parents=True)
-    (root / "base.csd").write_bytes(
+    assert (root / "base.csd").write_bytes(
         'description\r\n 1 action_speed_-%\r\n 1\r\n # "Speed {0}"\r\n'.encode("utf-16")
-    )
-    (root / "child.csd").write_bytes(
+    ) is not None
+    assert (root / "child.csd").write_bytes(
         (
             'include "Data/StatDescriptions/base.csd"\r\n'
             "no_description action_speed_-%\r\n"
             "no_description map_summon_exploding_buff_storms\r\n"
             'description\r\n 1 life\r\n 1\r\n # "Life {0}"\r\n'
         ).encode("utf-16")
-    )
+    ) is not None
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path),
         sequel=2,
@@ -1258,7 +1264,7 @@ def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
         assert lookup.handle(lookup.table.table_rows + 1) == "unknown"
         required = translations.TQRelationalData("required", reader, "ItemClasses.dat64")
         with pytest.raises(ValueError, match=r"no ItemClasses\.dat64 entry for -1"):
-            required.handle(-1)
+            assert required.handle(-1) is not None
 
 
 def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
@@ -1297,7 +1303,7 @@ def test_keystone_uses_original_tree_and_revision_not_just_stat_value() -> None:
         assert render(1, 2, 9) == ["2: &lt;random Historical Figure&gt;"]
         rows.append(rows[0])
         with pytest.raises(ValueError, match="ambiguous"):
-            render(1, 2, 0)
+            assert render(1, 2, 0) is not None
 
 
 def test_per_minute_precision_variants_use_decimal_ties() -> None:
@@ -1314,10 +1320,13 @@ def test_custom_client_string_formats_scalar_quantifier_values() -> None:
 
     overrides = {}
     with translations.use_translation_quantifiers(overrides):
-        translations.TranslationQuantifier(
-            "custom_client_string",
-            type=translations.TranslationQuantifier.QuantifierTypes.STRING,
-            handler=client_text,
+        assert (
+            translations.TranslationQuantifier(
+                "custom_client_string",
+                type=translations.TranslationQuantifier.QuantifierTypes.STRING,
+                handler=client_text,
+            )
+            is not None
         )
         file = translations.TranslationFile()
         file.read(
@@ -1337,7 +1346,7 @@ def test_single_quantifier_rejects_out_of_range_stat_positions(position: int) ->
     file = translations.TranslationFile()
     file.read(f'description\n 1 damage\n 1\n # "{{0}}" negate {position}\n'.encode("utf-16"))
     with pytest.raises(ValueError, match=rf"Invalid stat positions for negate: \[{position}\]"):
-        file.get_translation(["damage"], [5])
+        assert file.get_translation(["damage"], [5]) is not None
 
 
 def test_reforge_placeholder_is_escaped() -> None:
@@ -1364,14 +1373,14 @@ def test_no_description_before_include_suppresses_included_stat(
 ) -> None:
     source = tmp_path / "Data" / "StatDescriptions"
     source.mkdir(parents=True)
-    (source / "base.csd").write_text(
+    assert (source / "base.csd").write_text(
         'description\n 1 hidden\n 1\n # "Hidden {0}"\n'
         'description\n 1 visible\n 1\n # "Visible {0}"\n',
         encoding="utf-16",
-    )
-    (source / "child.csd").write_text(
+    ) is not None
+    assert (source / "child.csd").write_text(
         'no_description hidden\ninclude "Data/StatDescriptions/base.csd"\n', encoding="utf-16"
-    )
+    ) is not None
     cache = translations.TranslationFileCache(
         path_or_file_system=str(tmp_path),
         sequel=2,

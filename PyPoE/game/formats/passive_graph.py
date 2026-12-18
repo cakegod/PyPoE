@@ -64,7 +64,7 @@ class PSGFile(AbstractFileReadOnly[None], Generic[Ref]):
 
     @override
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> None:
-        _ = args, kwargs
+        del args, kwargs
         data = buffer.read()
         offset = 0
 

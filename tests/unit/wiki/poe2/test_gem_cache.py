@@ -8,6 +8,10 @@ import pytest
 from PyPoE.cli import gem_cache
 from PyPoE.game.storage.bundle import Index
 
+from ._checks import expect_result
+from ._io import write_bytes as _write_bytes
+from ._io import write_text as _write_text
+
 
 def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:
     key = gem_cache.query_key("Ice Nova")
@@ -17,9 +21,9 @@ def test_cached_exports_are_scoped_and_disposable(tmp_path: Path) -> None:
     assert gem_cache.read(tmp_path, "a", gem_cache.query_key("Ice Nova", "other")) is None
     path = tmp_path / "gem-exports.sqlite3"
     with closing(sqlite3.connect(path)) as db, db:
-        _ = db.execute("UPDATE exports SET text = 'broken'")
+        expect_result(db.execute("UPDATE exports SET text = 'broken'"))
     assert gem_cache.read(tmp_path, "a", key) is None
-    _ = path.write_bytes(b"bad database")
+    _write_bytes(path, b"bad database")
     assert gem_cache.read(tmp_path, "a", key) is None
     gem_cache.store(tmp_path, "a", {key: "text"})
 
@@ -33,13 +37,14 @@ def test_fingerprint_tracks_client_and_exporter(
     monkeypatch.setattr(gem_cache, "DIR", str(source))
     index = tmp_path / Index.PATH
     index.parent.mkdir()
-    _ = index.write_bytes(b"index")
+    _write_bytes(index, b"index")
 
     def fingerprint():
         return gem_cache.fingerprint(tmp_path, version, "English")
 
     assert fingerprint() is None
-    _ = (tmp_path / "manifest.json").write_text(
+    _write_text(
+        tmp_path / "manifest.json",
         json.dumps(
             {"patch": version, "tables": {}, "files": {Index.PATH: {"size": 5, "sha256": "0" * 64}}}
         ),
@@ -52,17 +57,17 @@ def test_fingerprint_tracks_client_and_exporter(
     assert fingerprint() == initial
     critical = source / "wiki/poe2/gems/projection.py"
     critical.parent.mkdir(parents=True)
-    _ = critical.write_text("first", encoding="utf-8")
+    _write_text(critical, "first", encoding="utf-8")
     changed = fingerprint()
     assert changed
     assert changed != initial
-    _ = critical.write_text("second", encoding="utf-8")
+    _write_text(critical, "second", encoding="utf-8")
     edited = fingerprint()
     assert edited
     assert edited != changed
     dependency = source / "resources/poe2/poe2db_uniques.json"
     dependency.parent.mkdir(parents=True)
-    _ = dependency.write_text("{}", encoding="utf-8")
+    _write_text(dependency, "{}", encoding="utf-8")
     with_dependency = fingerprint()
     assert with_dependency
     assert with_dependency != edited
@@ -70,7 +75,7 @@ def test_fingerprint_tracks_client_and_exporter(
     assert fingerprint() != with_dependency
     critical.symlink_to(tmp_path / "outside.py")
     assert fingerprint() is None
-    _ = index.write_bytes(b"new index")
+    _write_bytes(index, b"new index")
     assert edited != fingerprint()
 
 
@@ -91,18 +96,18 @@ def test_exporter_stamp_tracks_preview_dependencies_and_rejects_links(tmp_path: 
         before = gem_cache.exporter_stamp(root)
         dependency = root / relative
         dependency.parent.mkdir(parents=True, exist_ok=True)
-        _ = dependency.write_text(relative, encoding="utf-8")
+        _write_text(dependency, relative, encoding="utf-8")
         assert gem_cache.exporter_stamp(root) != before
     critical = root / "wiki/poe2/gems/projection.py"
-    _ = critical.write_text("second", encoding="utf-8")
+    _write_text(critical, "second", encoding="utf-8")
     changed = gem_cache.exporter_stamp(root)
-    _ = critical.write_text("third", encoding="utf-8")
+    _write_text(critical, "third", encoding="utf-8")
     assert gem_cache.exporter_stamp(root) != changed
-    _ = critical.write_text("fourth", encoding="utf-8")
+    _write_text(critical, "fourth", encoding="utf-8")
     critical.unlink()
     critical.symlink_to(tmp_path / "outside.py")
     with pytest.raises(OSError, match="linked"):
-        _ = gem_cache.exporter_stamp(root)
+        expect_result(gem_cache.exporter_stamp(root))
 
 
 def test_offline_text_export_matches_printed_gem(

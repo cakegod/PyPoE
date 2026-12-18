@@ -98,5 +98,5 @@ def test_nested_tag_returns_to_its_parents_parameter() -> None:
 )
 def test_malformed_markup_raises_with_original_text(source: str, message: str) -> None:
     with pytest.raises(ValueError, match=message) as exc:
-        text.parse_description_tags(source)
+        assert text.parse_description_tags(source) is not None
     assert str(exc.value) == f"{message} in description text: {source!r}"

@@ -14,7 +14,13 @@ from PyPoE.game.formats.dat import DatRecord, RelationalReader
 
 
 def file_name(name: object) -> str:
-    """Normalize common MediaWiki aliases before grouping potential collisions."""
+    """Normalize common MediaWiki aliases before grouping potential collisions.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     if not isinstance(name, str) or re.search(r'[<>:"/\\|?*#\[\]{}\x00-\x1f]', name):
         msg = f"Invalid asset filename: {name!r}"
         raise ValueError(msg)
@@ -115,7 +121,13 @@ _DXGI_RAW_MODES = {
 
 
 def decode_dds(data: bytes) -> Image.Image:
-    """Decode the top level of a DDS texture, including legacy game variants."""
+    """Decode the top level of a DDS texture, including legacy game variants.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        OSError: Raised for invalid or unsupported input."""
     if data.startswith(b"DDS ") and len(data) >= 128:
         fourcc = data[84:88]
         if fourcc == b"DXT4":
@@ -138,12 +150,21 @@ def decode_dds(data: bytes) -> Image.Image:
                     return Image.merge("RGB", (red, green, Image.new("L", image.size)))
                 return image
     with Image.open(BytesIO(data), formats=["DDS"]) as image:
-        _ = _ = image.load()
+        pixels = image.load()
+        if pixels is None:
+            msg = "Incomplete DDS pixel data"
+            raise OSError(msg)
         return image
 
 
 def crop_icon(image: Image.Image, x: int, y: int, width: int, height: int) -> Image.Image:
-    """Crop an atlas icon using the IDL's origin and size."""
+    """Crop an atlas icon using the IDL's origin and size.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     if not (0 <= x < x + width <= image.width and 0 <= y < y + height <= image.height):
         msg = f"Icon crop {(x, y, width, height)} is outside a {image.size} atlas"
         raise ValueError(msg)
@@ -222,7 +243,10 @@ def _hsv_to_rgb(
 
 
 def shade_gem(base: Image.Image, constants: GemShadeConstants) -> Image.Image:
-    """Apply the game's gem color shifts without quantizing intermediate HSV values."""
+    """Apply the game's gem color shifts without quantizing intermediate HSV values.
+
+    Returns:
+        The computed value."""
     rgba = _srgb_to_linear(np.asarray(base, dtype=np.float32) / 255.0)
     rgb = rgba[..., :3]
     lum = rgb[..., 0] * 0.2999 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114

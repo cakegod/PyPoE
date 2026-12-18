@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from PyPoE.export import batch as batch
+from PyPoE.export import batch
 from PyPoE.export.catalog import BuilderCommand
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
@@ -16,6 +16,8 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.uniques import UniquesParser
 from tests.conftest import CliResult
+
+from ._io import write_text as _write_text
 
 
 @pytest.fixture
@@ -36,11 +38,11 @@ def test_runs_builder_with_empty_table_and_reports_zero_pages(
         rr: dict[str, object]
 
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
             self.rr = {"Table.dat": SimpleNamespace(table_rows=0)}
 
         def by_rowid(self, args: BuilderOptions) -> ExporterResult:
-            _ = args
+            del args
             pytest.fail("empty table should not need a chunk")
 
     assert run_batch(BatchJob("empty", BuilderCommand(Empty, Empty.by_rowid), 2, "Table.dat")) == 0
@@ -58,15 +60,15 @@ def test_required_table_lookup_error_fails_batch(
         rr: object
 
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
             self.rr = self
 
         def __getitem__(self, name: str) -> object:
-            _ = name
+            del name
             raise error
 
         def by_rowid(self, args: BuilderOptions) -> ExporterResult:
-            _ = args
+            del args
             pytest.fail("failed table lookup should not need a chunk")
 
     assert (
@@ -107,7 +109,7 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(
         rr: dict[str, object]
 
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
             self.rr = {"Table.dat": SimpleNamespace(table_rows=3)}
 
         def by_rowid(self, args: BuilderOptions) -> ExporterResult:
@@ -119,11 +121,11 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(
 
     class Next:
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
             calls.append("next")
 
         def run(self, args: BuilderOptions) -> list[Draft]:
-            _ = args
+            del args
             return []
 
     assert (
@@ -147,14 +149,14 @@ def test_missing_optional_table_is_not_a_failure(
         rr: object
 
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
             self.rr = self
 
         def __getitem__(self, name: str) -> object:
             raise FileNotFoundError(name)
 
         def by_rowid(self, args: BuilderOptions) -> ExporterResult:
-            _ = args
+            del args
             pytest.fail("missing optional table should not need a chunk")
 
     job = BatchJob(
@@ -169,10 +171,10 @@ def test_batch_hashes_the_exact_stream_written_to_disk(
 ) -> None:
     class Source:
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
 
         def build(self, args: BuilderOptions) -> Iterator[Draft]:
-            _ = args
+            del args
             yield Draft("items", "é", "ü", alternatives=("Skill:Test",))
 
     job = BatchJob("unicode", BuilderCommand(Source, Source.build))
@@ -211,23 +213,24 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
 
     class Source:
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
 
         def build(self, args: BuilderOptions) -> Iterator[Draft]:
-            _ = args
+            del args
             yield Draft("items", names[0], "draft", alternatives=tuple(names[1:]))
 
     job = BatchJob("sample", BuilderCommand(Source, Source.build))
     monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
     snapshot = tmp_path / "titles.json"
     # Namespaces ignore case, but the second word of an article title does not.
-    _ = snapshot.write_text(
+    _write_text(
+        snapshot,
         json.dumps(
             {
                 "items": ["aegis__Aurora", "New title", "Skill:Blocked"],
                 "module": "module:game/gem tags",
             }
-        )
+        ),
     )
     out = tmp_path / "out"
     result = exporter_cli(
@@ -248,7 +251,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
 ) -> None:
     class Source:
         def __init__(self, **kwargs: object) -> None:
-            _ = kwargs
+            del kwargs
 
         def build(self, args: BuilderOptions) -> ExporterResult:
             assert args.item_scope == "items"
@@ -261,7 +264,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
     if broken:
 
         def fail(*args: object) -> None:
-            _ = args
+            del args
             raise OSError("disk full")
 
         monkeypatch.setattr(batch.PageFiles, "write", fail)
@@ -291,7 +294,7 @@ def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path: Path) -> Non
     from PyPoE.wiki.sites import POE1
 
     snapshot = tmp_path / "titles.json"
-    _ = snapshot.write_text(json.dumps(["Mastery:fire", "File:foo"]))
+    _write_text(snapshot, json.dumps(["Mastery:fire", "File:foo"]))
     keys = batch.Batch([])._existing_titles(snapshot, POE1)
     assert keys is not None
     assert batch.Batch._title_key("Mastery:Fire", POE1) in keys
@@ -305,12 +308,12 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
         def __init__(
             self, base_path: object, parsed_args: BuilderOptions, context: DataContext
         ) -> None:
-            _ = base_path
+            del base_path
             assert context.game == parsed_args.game == 1
             assert parsed_args.item_scope is None
 
         def build(self, args: BuilderOptions) -> list[Draft]:
-            _ = args
+            del args
             return [Draft("skills", "Skill:Example", "Skill data", game=1)]
 
     job = BatchJob("items", BuilderCommand(Source, Source.build))

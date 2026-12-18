@@ -39,7 +39,10 @@ def _module(title: str, page: Snapshot | None) -> Snapshot:
 
 
 def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> None:
-    """Check all unchanged dependencies before staging a new active manifest."""
+    """Check all unchanged dependencies before staging a new active manifest.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input."""
     roots: dict[str, int] = {table.digest: table.count for table in retained.values()}
     dependencies: set[str] = set()
     for directories in (True, False):
@@ -63,7 +66,10 @@ def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> 
 
 
 def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
-    """Prove absence in a single live preview read, including partially staged catalogs."""
+    """Prove absence in a single live preview read, including partially staged catalogs.
+
+    Returns:
+        The computed value."""
     report_progress("Checking for existing game table modules")
     result = writer.api._request(
         "GET",
@@ -89,7 +95,10 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
 
 
 def _shard_groups(catalog: Catalog | CatalogRelease) -> Iterator[list[str]]:
-    """Keep the old 20 full-size module budget, packing more small shards."""
+    """Keep the old 20 full-size module budget, packing more small shards.
+
+    Yields:
+        The generated values."""
     group: list[str] = []
     size = 0
     for digest, path in catalog.shards.items():

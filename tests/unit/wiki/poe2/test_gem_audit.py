@@ -1,3 +1,4 @@
+from collections import UserDict
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -44,7 +45,7 @@ def test_shared_lines_must_belong_to_distinct_named_source_blocks() -> None:
 
 
 def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners() -> None:
-    class Owner(dict):
+    class Owner(UserDict):
         __hash__ = object.__hash__
 
     silent = Owner(
@@ -82,7 +83,7 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
 def test_release_and_audit_share_the_rendered_variant_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Base(dict):
+    class Base(UserDict):
         rowid = 12
 
     cls = "Active Skill Gem"

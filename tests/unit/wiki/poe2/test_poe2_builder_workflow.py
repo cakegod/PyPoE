@@ -10,7 +10,11 @@ from PyPoE.export import context as export_context
 from PyPoE.export.context import use_data_context
 from PyPoE.export.jobs import release_jobs
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.formats.translations import TranslationQuantifier, TranslationQuantifierHandler
+from PyPoE.game.formats.translations import (
+    PartialTagMatchWarning,
+    TranslationQuantifier,
+    TranslationQuantifierHandler,
+)
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
 from PyPoE.support.settings import config
@@ -1079,7 +1083,11 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
         'description\n 2 foo missing_number\n 1\n # # "Damage {0} to {1}"\n'
         'description\n 1 local_maximum_suffixes_allowed_+\n 1\n 1 "{0:+d} suffix"\n',
     )
-    [source] = _item_projections(context)
+    if reason == "missing_number":
+        with pytest.warns(PartialTagMatchWarning):
+            [source] = _item_projections(context)
+    else:
+        [source] = _item_projections(context)
     assert reason in source.hold
 
 

@@ -100,8 +100,9 @@ def test_mod_filters_and_stat_text_use_the_selected_client(
 ) -> None:
     field = load_for_poe2_patch(build)["Mods.dat"].fields["Domain"]
     assert field.enum
-    domain = getattr(poe2, field.enum)
-    rows = [{"Domain": domain(number)} for number in (tablet, vault)]
+    domain_factory: object = getattr(poe2, field.enum) if field.enum else None
+    assert callable(domain_factory)
+    rows = [{"Domain": domain_factory(number)} for number in (tablet, vault)]
     assert _filter_mods(rows, "--domain", "tablet") == rows[:1]
     assert _filter_mods(rows, "--domain", "Vault Key") == rows[1:]
     assert get_mod_translation_file(rows[0], poe2) == "tablet_stat_descriptions.csd"

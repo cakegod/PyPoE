@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, final
 from PIL import Image
 from rich.text import Text
 from textual.widgets import Static
+from typing_extensions import override
 
 from PyPoE.tui.chrome import semantic_color
 from PyPoE.tui.icons import icon_slot
@@ -47,7 +48,12 @@ def _picture(
 
 @final
 class Picture(Static):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     # Native graphics can clear cells in the last partial Sixel band below
     # the bitmap. Reserve a full row inside each column, also when paired.
     DEFAULT_CSS = """

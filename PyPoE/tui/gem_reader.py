@@ -11,7 +11,9 @@ from collections import OrderedDict
 from collections.abc import Mapping
 from contextlib import redirect_stderr, redirect_stdout, suppress
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple, final
+from typing import TYPE_CHECKING, NamedTuple, TypeGuard, final
+
+import msgspec
 
 from PyPoE import DIR, __version__
 from PyPoE.cli.gem_cache import _stamp, fingerprint
@@ -75,9 +77,26 @@ def _table_preview(context: DataContext, name: str, game: int = 2) -> str:
         table.reader.release_rows()
 
 
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _field(row: object, key: str) -> object:
+    if isinstance(row, DatRecord):
+        return row.get(key)
+    if isinstance(row, Mapping):
+        return row.get(key)
+    return None
+
+
 def _serve() -> None:
+    from PyPoE.export.catalog import BuilderCommand
     from PyPoE.export.context import DataContext
-    from PyPoE.export.jobs import BuilderCommand, check_pages, page_text, select_pages
+    from PyPoE.export.jobs import check_pages, page_text, select_pages
     from PyPoE.export.options import BuilderOptions
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.builds import PatchVersion
@@ -165,14 +184,12 @@ def _serve() -> None:
         text = "\n\n".join(row.text.rstrip() for row in rows) + "\n"
         icon = ""
         for variant in gem_variants(source.rr, base):
-            effect = variant["GrantedEffect"]
-            if not isinstance(effect, (DatRecord, Mapping)):
-                continue
-            active = effect["ActiveSkill"]
+            effect = _field(variant, "GrantedEffect")
+            active = _field(effect, "ActiveSkill")
             if game_id(effect) == (rows[0].fields or {}).get("skill_id") and isinstance(
                 active, (DatRecord, Mapping)
             ):
-                icon_value = active["Icon_DDSFile"]
+                icon_value = _field(active, "Icon_DDSFile")
                 icon = icon_value if isinstance(icon_value, str) else ""
                 break
         return text, icon
@@ -181,7 +198,17 @@ def _serve() -> None:
         log = io.StringIO()
         with redirect_stdout(log), redirect_stderr(log):
             try:
-                request = Request(*json.loads(line))
+                raw_request = msgspec.json.decode(line, type=object)
+                if not _is_list(raw_request) or len(raw_request) != 3:
+                    msg = "Invalid preview request"
+                    raise ValueError(msg)
+                request_parts = raw_request
+                if not all(isinstance(part, str) for part in request_parts):
+                    msg = "Invalid preview request"
+                    raise ValueError(msg)
+                request = Request(
+                    str(request_parts[0]), str(request_parts[1]), str(request_parts[2])
+                )
                 text, icon = read(request)
                 if len(text.encode()) > LIMIT:
                     msg = "Preview exceeds 64 KiB."
@@ -204,7 +231,7 @@ class GemReader:
         self.process: asyncio.subprocess.Process | None = None
         self.source: Source | None = None
         self.lock = asyncio.Lock()
-        self.pending: asyncio.Task[tuple[Result, str]] | None = None
+        self.pending: asyncio.Task[tuple[Result, str | None]] | None = None
         self.pending_key: tuple[int, Request] | None = None
         self.version: str | None = None
         self.version_source: Source | None = None
@@ -243,7 +270,7 @@ class GemReader:
                 child.kill()
             _ = await child.wait()
 
-    async def _read(self, source: Source, request: Request) -> tuple[Result, str]:
+    async def _read(self, source: Source, request: Request) -> tuple[Result, str | None]:
         if self.source != source or not self.process or self.process.returncode is not None:
             generation = self.generation
             await self._stop()
@@ -277,17 +304,18 @@ class GemReader:
             raise RuntimeError(msg)
         child.stdin.write((json.dumps(request) + "\n").encode())
         await child.stdin.drain()
-        raw: object = json.loads(await child.stdout.readline())
-        if (
-            not isinstance(raw, list)
-            or len(raw) != 4
-            or type(raw[0]) is not int
-            or not all(isinstance(part, str) for part in raw[1:])
-        ):
+        raw = msgspec.json.decode(await child.stdout.readline(), type=object)
+        if not _is_list(raw) or len(raw) != 4:
             msg = "Invalid preview reader response"
             raise ValueError(msg)
-        status, text, log, icon = raw
-        if not isinstance(text, str) or not isinstance(log, str):
+        items = raw
+        status, text, log, icon = items
+        if (
+            type(status) is not int
+            or not isinstance(text, str)
+            or not isinstance(log, str)
+            or (icon is not None and not isinstance(icon, str))
+        ):
             msg = "Invalid preview reader response"
             raise ValueError(msg)
         return Result(status, text.encode(), log.encode()), icon
@@ -346,7 +374,7 @@ class GemReader:
 
     async def _serial(
         self, source: Source, request: Request, generation: int
-    ) -> tuple[Result, str]:
+    ) -> tuple[Result, str | None]:
         async with self.lock:
             try:
                 async with asyncio.timeout(30):
@@ -387,9 +415,10 @@ class GemReader:
             if generation != self.generation:
                 raise asyncio.CancelledError
             with suppress(ValueError, TypeError, RecursionError):
-                parts = json.loads(data)
-                if isinstance(parts, list) and len(parts) == (4 if unique_names else 3):
-                    text, log, icon = parts[:3]
+                decoded = msgspec.json.decode(data, type=object)
+                if _is_list(decoded) and len(decoded) == (4 if unique_names else 3):
+                    cached_parts = decoded
+                    text, log, icon = cached_parts[:3]
                     if (
                         isinstance(text, str)
                         and isinstance(log, str)
@@ -398,14 +427,18 @@ class GemReader:
                         and len(log.encode()) <= LIMIT
                     ):
                         if unique_names:
-                            aliases = parts[3]
+                            aliases = cached_parts[3]
                             canonical = set(text.splitlines())
-                            if not isinstance(aliases, dict) or not all(
+                            if not _is_dict(aliases) or not all(
                                 isinstance(v, str) and v in canonical for v in aliases.values()
                             ):
                                 msg = "Invalid cached aliases"
                                 raise ValueError(msg)
-                            self.aliases = aliases
+                            self.aliases = {
+                                key: value
+                                for key, value in aliases.items()
+                                if isinstance(value, str)
+                            }
                         return self._remember(
                             request, (Result(0, text.encode(), log.encode()), icon)
                         )
@@ -429,8 +462,12 @@ class GemReader:
         if result.returncode or not result.stdout.strip() or len(result.stdout) > LIMIT:
             return result, icon
         if key:
-            parts = [result.stdout.decode(), result.stderr.decode(errors="replace"), icon]
-            if unique_names:
+            parts: list[object] = [
+                result.stdout.decode(),
+                result.stderr.decode(errors="replace"),
+                icon,
+            ]
+            if unique_names and self.aliases is not None:
                 parts.append(self.aliases)
             self.writer.submit(key, json.dumps(parts).encode())
         return self._remember(request, (result, icon))

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import json
 import re
 from functools import lru_cache
 from html import escape
 from pathlib import Path
+from typing import TypeGuard
+
+import msgspec
 
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.infobox import _gem_properties, _text
@@ -21,29 +23,51 @@ _SEPARATOR = "https://www.poe2wiki.net/w/images/a/a5/Item_UI_separator_gem.png"
 _CSS = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
 
 
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _field(value: object, *keys: str) -> object:
+    current = value
+    for key in keys:
+        if not _is_dict(current):
+            return None
+        current = current.get(key)
+    return current
+
+
 def icon_path(fields: dict[str, str], report: bytes) -> str:
     """Follow GrantedEffect -> ActiveSkill. Display names can identify several skills."""
     if not report or len(report) > REPORT_LIMIT:
         return ""
     try:
-        source = json.loads(report)["source"]
-        if source["item"]["Id"] != fields["metadata_id"]:
+        decoded = msgspec.json.decode(report, type=object)
+        if _field(decoded, "source", "item", "Id") != fields["metadata_id"]:
             return ""
-        tables = source["tables"]
-        for effect in tables["GrantedEffects.dat64"]:
-            if effect["ref"]["Id"] != fields["skill_id"]:
+        effects = _field(decoded, "source", "tables", "GrantedEffects.dat64")
+        active_rows = _field(decoded, "source", "tables", "ActiveSkills.dat64")
+        if not _is_list(effects) or not _is_list(active_rows):
+            return ""
+        for effect in effects:
+            if _field(effect, "ref", "Id") != fields["skill_id"]:
                 continue
-            active = effect["resolved"]["ActiveSkill"]
-            for row in tables["ActiveSkills.dat64"]:
-                if row["ref"] == active:
-                    return row["fields"]["Icon_DDSFile"] or ""
+            active = _field(effect, "resolved", "ActiveSkill")
+            for row in active_rows:
+                if _field(row, "ref") == active:
+                    icon = _field(row, "fields", "Icon_DDSFile")
+                    return icon if isinstance(icon, str) else ""
     except (KeyError, ValueError, TypeError, RecursionError):
         return ""
     return ""
 
 
 def art_paths(fields: dict[str, str], icon: str) -> tuple[list[str], list[str]]:
-    icons, covers = [], []
+    icons: list[str] = []
+    covers: list[str] = []
     if isinstance(icon, str) and re.fullmatch(
         r"Art/2DArt/SkillIcons/(?:[A-Za-z0-9_ -]+/)*[A-Za-z0-9_ -]+\.dds", icon
     ):
@@ -91,7 +115,7 @@ def _font(style: str) -> str:
 
 
 def _stats(value: str, css: str = "") -> str:
-    rows = []
+    rows: list[str] = []
     for line in re.split(r"<br\s*/?>|\n", value, flags=re.IGNORECASE):
         if not line.strip():
             continue
@@ -212,7 +236,7 @@ async def capture(fields: dict[str, str], icon_id: str, renderer: wiki_card.GemR
 def _text_palette() -> list[int]:
     # Reserve the actual CSS colors and their antialiased edges against black.
     # Otherwise the artwork can crowd out even the title's entire hue.
-    inks = dict.fromkeys(re.findall(r"\bcolor:\s*#([0-9a-f]{6});", _CSS))
+    inks: dict[str, None] = dict.fromkeys(re.findall(r"\bcolor:\s*#([0-9a-f]{6});", _CSS))
     colors = [0, 0, 0]
     for ink in inks:
         for step in (8, 7, 6, 5, 4, 3, 2, 1):

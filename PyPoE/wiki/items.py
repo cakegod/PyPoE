@@ -109,6 +109,9 @@ def _row_strings(value: object) -> list[str]:
 def _row_id(row: object) -> int:
     if isinstance(row, DatRecord):
         return row.rowid
+    direct = getattr(row, "rowid", None)
+    if type(direct) is int:
+        return direct
     value = _row_value(row, "rowid")
     return value if type(value) is int else 0
 
@@ -155,17 +158,31 @@ def _component(
                     )
             return missing != "skip"
 
-        matched: DatRecord | IndexResult
+        matched: object
         if single:
-            if len(matches) != 1:
-                msg = f"Multiple {table} matches found for {game_id(item)}"
-                raise ValueError(msg)
-            matched = matches[0]
+            found = _row_record(matches)
+            if found is None:
+                if len(matches) != 1:
+                    raw_id = _row_value(item, "Id")
+                    owner = raw_id if isinstance(raw_id, str) else str(getattr(item, "rowid", item))
+                    msg = f"Multiple {table} matches found for {owner}"
+                    raise ValueError(msg)
+                found = matches[0]
+            matched = found
         else:
             matched = matches
         if columns:
             accept = parser.accept_item_value if parser.page_issues is not None else None
-            fields.update(project(matched, columns, accept=accept))
+            target: DatRecord | IndexResult | Mapping[str, object]
+            if isinstance(matched, (DatRecord, IndexResult, Mapping)):
+                target = matched
+            else:
+                rows = _row_records(matched)
+                first_row = _row_record(rows[0]) if rows else None
+                if first_row is None:
+                    return extra is None or extra(parser, fields, item, matched) is not False
+                target = first_row
+            fields.update(project(target, columns, accept=accept))
         return extra is None or extra(parser, fields, item, matched) is not False
 
     return apply
@@ -381,9 +398,10 @@ class ItemBuilder(TableSelection, WikiParser):
                 english["name"] = icon
             title = self._process_name_conflicts(english, item, "English")
             key = "card_art" if class_id == "DivinationCard" else "inventory_icon"
-            english_item = self.english_reader[self.table_name][item.rowid]
             infobox[key] = (
-                _row_text(english, "inventory_icon") or title or _row_text(english_item, "Name")
+                _row_text(english, "inventory_icon")
+                or title
+                or _row_text(self.english_reader[self.table_name][item.rowid], "Name")
             )
 
         raw_icon = infobox.get("inventory_icon")

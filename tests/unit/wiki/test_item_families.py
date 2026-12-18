@@ -50,9 +50,9 @@ def test_fragment_titles_use_client_ordinals_and_the_length_of_each_family(
         assert builder._item_rule(rows[-1], "English").suffix == f" (1 of {count})"
         assert builder._item_rule(rows[0], "English").suffix == f" ({count} of {count})"
         assert builder._item_rule(rows[0], "French").suffix is None
-        rows.pop(1)
+        _ = rows.pop(1)
         with pytest.raises(ValueError, match="Incomplete"):
-            builder._item_rule(rows[0], "English")
+            _ = builder._item_rule(rows[0], "English")
 
 
 def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(

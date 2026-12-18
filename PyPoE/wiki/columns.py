@@ -4,6 +4,7 @@ import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from operator import itemgetter
+from typing import TypeGuard
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult, RelationalReader
 from PyPoE.wiki.game_id import GameIdSource, game_id
@@ -41,6 +42,26 @@ def positive(value: float) -> bool:
     return value > 0
 
 
+def _below_100(value: object) -> bool:
+    return isinstance(value, (int, float)) and value < 100
+
+
+def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
+    return isinstance(value, (list, tuple))
+
+
+def _loading_screen(value: object) -> object:
+    if _is_sequence(value) and value:
+        first: object = value[0]
+        if isinstance(first, str):
+            return first.replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "")
+    return value
+
+
+def _lua_present(value: object) -> bool:
+    return value is not None and value != ""
+
+
 @dataclass(frozen=True, slots=True)
 class Column:
     """Read one field, test the raw value, then format it for the output."""
@@ -67,12 +88,12 @@ AREA_LEVEL = (
     Column("Name", "name", when=bool),
     Column("Act", "act"),
     Column("AreaLevel", "area_level", when=positive),
-    Column("MaxLevel", "level_restriction_max", when=lambda v: v < 100),
+    Column("MaxLevel", "level_restriction_max", when=_below_100),
 )
 LOADING_SCREEN = Column(
     "LoadingScreens",
     "loading_screen",
-    lambda paths: paths[0].replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", ""),
+    _loading_screen,
     when=bool,
 )
 AREA_FLAGS = (
@@ -90,7 +111,7 @@ def project(
     accept: Callable[[str, object], bool] | None = None,
 ) -> dict[str, object]:
     """Offer raw values (None for missing columns) to the caller before formatting."""
-    result = {}
+    result: dict[str, object] = {}
     for column in columns:
         try:
             value = row[column.source]
@@ -100,7 +121,7 @@ def project(
             if required or column.source in names:
                 raise
             if accept:
-                accept(column.target, None)
+                _ = accept(column.target, None)
             continue
         if accept and not accept(column.target, value):
             continue
@@ -111,7 +132,7 @@ def project(
 
 def lua_column(source: str, target: str, format: Callable[..., object] | None = None) -> Column:
     """The sparse Lua tables omit empty strings and missing values but keep zero."""
-    return Column(source, target, format, when=lambda value: value is not None and value != "")
+    return Column(source, target, format, when=_lua_present)
 
 
 def merge_rows(
@@ -124,7 +145,7 @@ def merge_rows(
     """Join scaling tables by client level. Boss rows can start 65 levels earlier."""
     rows: dict[int, dict[str, object]] = {}
     for name, columns in tables.items():
-        seen = set()
+        seen: set[int] = set()
         for index, row in enumerate(reader[name]):
             key = row[level] if level else index
             if not isinstance(key, int) or key in seen:

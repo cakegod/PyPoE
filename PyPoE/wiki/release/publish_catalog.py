@@ -17,6 +17,7 @@ from PyPoE.wiki.poe2.catalog import (
     read_manifest,
     referenced_shards,
 )
+from PyPoE.wiki.release.diagnostics import is_object_dict, object_row
 from PyPoE.wiki.release.log import Change
 from PyPoE.wiki.release.writer import ReleaseWriter
 from PyPoE.wiki.wikitext import content_digest
@@ -39,8 +40,8 @@ def _module(title: str, page: Snapshot | None) -> Snapshot:
 
 def _verify_retained(writer: ReleaseWriter, retained: Mapping[str, Dataset]) -> None:
     """Check all unchanged dependencies before staging a new active manifest."""
-    roots = {table.digest: table.count for table in retained.values()}
-    dependencies = set()
+    roots: dict[str, int] = {table.digest: table.count for table in retained.values()}
+    dependencies: set[str] = set()
     for directories in (True, False):
         hashes = sorted(roots if directories else dependencies)
         if not hashes:
@@ -80,7 +81,7 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
         and "warnings" not in result
         and isinstance(timestamp, str)
         and timestamp
-        and isinstance(query, dict)
+        and is_object_dict(query)
         and query.get("allpages") == []
     ):
         return timestamp
@@ -89,7 +90,7 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
 
 def _shard_groups(catalog: Catalog | CatalogRelease) -> Iterator[list[str]]:
     """Keep the old 20 full-size module budget, packing more small shards."""
-    group = []
+    group: list[str] = []
     size = 0
     for digest, path in catalog.shards.items():
         length = path.stat().st_size
@@ -192,7 +193,9 @@ def plan_catalog(
             response = writer.api._request(
                 "GET", action="expandtemplates", text="{{#invoke:PyPoE|version}}", prop="wikitext"
             )
-            version = response.get("expandtemplates", {}).get("wikitext", "").strip()
+            expanded = response.get("expandtemplates")
+            version = object_row(expanded).get("wikitext", "") if is_object_dict(expanded) else ""
+            version = version.strip() if isinstance(version, str) else ""
             if version != str(FORMAT):
                 msg = "The live PyPoE reader does not support this catalog format"
                 raise ValueError(msg)

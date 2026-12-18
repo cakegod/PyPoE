@@ -12,26 +12,34 @@ from unittest.mock import Mock
 
 import pytest
 
+pytest.importorskip("textual")
+
 from PyPoE.cli import contract
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export import inventory as release_inventory
 from PyPoE.export.context import DataContext
 from PyPoE.game.source import manifest
+from PyPoE.tui.choices import ActionMenu
+from PyPoE.tui.controls import Confirm
+from PyPoE.tui.review import Reports
 from PyPoE.tui.runner import LIMIT, Result
 from PyPoE.tui.session import ReaderLogin, Session, Source
+from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
 from PyPoE.wiki import api as update_api
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.gems.projection import GemBuild
 from PyPoE.wiki.release.approval import read_approval
 from PyPoE.wiki.release.review import Review
 
-from . import action_label, rendered_color, toggle_setting
+from . import action_label, highlighted, rendered_color, screen_of, toggle_setting
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from textual.pilot import Pilot
 
     from PyPoE.tui.shell import Shell
-    from PyPoE.tui.wiki_updates import WikiTask
+    from PyPoE.wiki.poe2.gems.comparison import Record
     from PyPoE.wiki.release.review import Decision
 
     EDITOR = tuple[Shell, list[tuple[str, ...]]]
@@ -63,7 +71,7 @@ def editor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> EDITOR:
     return Shell(session=session, runner=runner), calls
 
 
-def gem(index: int) -> dict[str, object]:
+def gem(index: int) -> Record:
     return {
         "name": f"Gem {index}",
         "id": f"Metadata/Gem{index}",
@@ -124,7 +132,10 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
     from PyPoE.tui.readout import Readout
     from PyPoE.tui.review import ReviewScreen
 
-    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
+    def digest(*_args: object) -> str:
+        return "b" * 64
+
+    monkeypatch.setattr(manifest, "pinned_index_sha256", digest)
     monkeypatch.setattr(
         update_api.WikiAPI, "__init__", Mock(side_effect=AssertionError("Live access"))
     )
@@ -149,9 +160,15 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
             }
         ],
     )
-    texts = {(r["id"], r["variant"]): infobox(i) for i, r in enumerate(records)}
+    texts: dict[tuple[str, str | None], str] = {
+        (r["id"], r["variant"]): infobox(i) for i, r in enumerate(records)
+    }
     build = GemBuild(records, texts, Counter(checked=109, error=1), 0)
-    monkeypatch.setattr(release_inventory, "project_gems", lambda *_, **kwargs: build)
+
+    def project_fixed(*_args: object, **_kwargs: object) -> GemBuild:
+        return build
+
+    monkeypatch.setattr(release_inventory, "project_gems", project_fixed)
 
     async with app.run_test(size=size) as pilot:
         form = await open_preview(app, pilot)
@@ -182,25 +199,26 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         assert report.problems[0].status == "error"
         assert (report.directory / "plan.jsonl").stat().st_size > LIMIT
         await pilot.press("enter")
-        assert isinstance(app.screen, Readout)
-        assert "Unknown variant [bold] [link=bad]" in app.screen.data
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert "Unknown variant [bold] [link=bad]" in readout.data
         await pilot.press("escape", "right")
         assert screen.start == 100
         await pilot.press("slash", *"renamed", "enter", "enter")
         await pilot.pause()
-        assert isinstance(app.screen, Readout)
-        assert "-|cast_time=2\n+|cast_time=1\n" in app.screen.data
-        assert "-Long introduction" not in app.screen.data
-        assert "Cast time: 2 → 1" in app.screen.data
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert "-|cast_time=2\n+|cast_time=1\n" in readout.data
+        assert "-Long introduction" not in readout.data
+        assert "Cast time: 2 → 1" in readout.data
         await pilot.press("right")
-        assert app.screen.index == 1
+        assert readout.index == 1
         await pilot.press("escape", "tab", "end", "enter")
         assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
-            p.name for p in app.screen.paths
+            p.name for p in screen_of(app.screen, Reports).paths
         }
         await pilot.press("down", "down", "enter", "right")
-        assert isinstance(app.screen, Readout)
-        assert app.screen.index == 1
+        assert screen_of(app.screen, Readout).index == 1
         await pilot.press("escape", "escape")
         assert app.screen is screen
         assert screen.search.value == "renamed"
@@ -220,7 +238,11 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     app, calls = editor
     app.session.offline = False
     output = tmp_path / "new drafts"
-    monkeypatch.setattr(gem_package, "pinned_index_sha256", lambda *_: "b" * 64)
+
+    def digest(*_args: object) -> str:
+        return "b" * 64
+
+    monkeypatch.setattr(gem_package, "pinned_index_sha256", digest)
     first, second = gem(0), gem(1)
     first.update(name="Spark", status="review", findings=[{"check": "no_description"}])
     second.update(name="Spark")
@@ -237,7 +259,7 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
-        form = app.screen
+        form = screen_of(app.screen, WikiTask)
         await pilot.press("f6")
         assert form.export
         assert not form.live
@@ -253,11 +275,12 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
         await pilot.pause()
         [argv] = calls
         assert argv[:4] == ("gem", "export", "--offline", "--all")
-        assert isinstance(app.screen, Readout)
-        assert str(output) in app.screen.data
-        assert ("Save incomplete" in app.screen.data) == fail
-        assert app.screen.outcome == ("error" if fail else "success")
-        lines = app.screen._compositor.render_strips()
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert str(output) in readout.data
+        assert ("Save incomplete" in readout.data) == fail
+        assert readout.outcome == ("error" if fail else "success")
+        lines = readout._compositor.render_strips()
         assert sum("Enter View report" in line.text for line in lines) == 1
         assert "Enter View report" in lines[-1].text
         drafts = sorted(output.glob("*.wiki"))
@@ -266,8 +289,8 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
         assert drafts[0].read_text().strip() == infobox(0)
         assert (output / "gems.json").is_file()
         await pilot.press("enter")
-        assert isinstance(app.screen, Readout)
-        assert app.screen.data == output / "gems.json"
+        readout = screen_of(app.screen, Readout)
+        assert readout.data == output / "gems.json"
         assert not (tmp_path / "releases").exists()
 
 
@@ -298,13 +321,14 @@ async def test_topic_actions_keep_the_build_when_switching_format(
             expected.append("compare:implicit")
         assert [o.id for o in actions.options] == expected
         await pilot.press("enter")
-        form = app.screen
+        form = screen_of(app.screen, WikiTask)
         assert form.query_one(".meta").size.width >= len("PoE 2 · 1.0.0.2.8")
         form.actions.restore("details")
         await pilot.press("enter")
-        assert isinstance(app.screen, Readout)
-        assert str(tmp_path) in app.screen.data
-        assert "English" in app.screen.data
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert str(tmp_path) in readout.data
+        assert "English" in readout.data
         await pilot.press("escape")
         (tmp_path / "pages").touch()
         form.set_copy(tmp_path / "pages")
@@ -314,7 +338,7 @@ async def test_topic_actions_keep_the_build_when_switching_format(
         assert "--offline" in preview.argv
         assert "--live" not in preview.argv
         await pilot.press("escape", "down", "enter")
-        form = app.screen
+        form = screen_of(app.screen, WikiTask)
         assert form.export
         assert form.formats[0] == "wikitext"
         form.set_folder(tmp_path / "drafts")
@@ -332,9 +356,10 @@ async def test_topic_actions_keep_the_build_when_switching_format(
                 format="lua",
             ).argv
         ]
-        assert isinstance(app.screen, Readout)
-        assert "Build mismatch" in app.screen.data
-        assert "Save incomplete" in app.screen.data
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert "Build mismatch" in readout.data
+        assert "Save incomplete" in readout.data
         assert not (tmp_path / "drafts").exists()
 
 
@@ -480,19 +505,19 @@ async def test_review_selection_requires_separate_live_confirmation(
         ]
         assert screen.batch_actions.content_region.height == screen.batch_actions.option_count
         await pilot.press("up", "tab", "enter")
-        assert isinstance(app.screen, PublishBatch)
+        publish = screen_of(app.screen, PublishBatch)
         assert not calls
-        assert "Wiki account" in str(app.screen.status.content)
+        assert "Wiki account" in str(publish.status.content)
         await pilot.press("escape")
         app.session.reader = ReaderLogin("Test@Reader", "test", 500)
         await pilot.press("enter")
+        publish = screen_of(app.screen, PublishBatch)
         assert not calls
-        assert "cannot edit" in str(app.screen.status.content)
+        assert "cannot edit" in str(publish.status.content)
         await pilot.press("escape")
         app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
         await pilot.press("enter")
-        dialog = app.screen
-        assert isinstance(dialog, PublishBatch)
+        dialog = screen_of(app.screen, PublishBatch)
         assert not calls
         assert dialog.status.has_class("warning")
         assert len(dialog.changes) == 2
@@ -515,14 +540,14 @@ async def test_review_selection_requires_separate_live_confirmation(
 
         saved = Path(argv[2])
         assert argv[argv.index("--sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
-        assert isinstance(app.screen, ReviewScreen)
-        assert not app.screen.selectable
+        review_screen = screen_of(app.screen, ReviewScreen)
+        assert not review_screen.selectable
         if swapped:
-            assert not app.screen.can_verify
-            assert [e.status for e in app.screen.entries] == ["Unverified", "Unverified"]
+            assert not review_screen.can_verify
+            assert [e.status for e in review_screen.entries] == ["Unverified", "Unverified"]
             assert not screen.can_publish
             return
-        assert app.screen.review.report["counts"]["mods"]["saved"] == 2
+        assert review_screen.review.report["counts"]["mods"]["saved"] == 2
         await pilot.press("escape")
         assert app.screen is screen
         assert not screen.chosen
@@ -567,14 +592,14 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
 
     async with app.run_test(size=(110, 32)) as pilot:
         await pilot.press(*"wiki", "enter", "slash", *"preview")
-        menu = app.screen
+        menu = screen_of(app.screen, WikiUpdates)
         assert menu.actions.option_count
         menu.search.value = search
         await pilot.pause()
         assert menu.actions.option_count == 1
         assert label in str(menu.actions.get_option_at_index(0).prompt)
         await pilot.press("enter")
-        form = app.screen
+        form = screen_of(app.screen, WikiTask)
         form.set_folder(tmp_path / "drafts")
         if action[0] == "passive":
             assert "--alternate" not in form.request().argv
@@ -592,8 +617,9 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
         assert ("--class-id" in argv) == (search == "export gems")
         if operand:
             assert argv[-1] == operand
-        assert isinstance(app.screen, Readout)
-        assert "Drafts saved" in app.screen.data
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert "Drafts saved" in readout.data
 
 
 async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
@@ -609,20 +635,19 @@ async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
 
     async with app.run_test(size=(110, 32)) as pilot:
         await pilot.press(*"wiki", "enter", "enter")
-        menu = app.screen
+        menu = screen_of(app.screen, WikiUpdates)
         topics = comparisons(1).keys() - {"artwork"}
         assert {o.id for o in menu.actions.options} == {f"compare:{key}" for key in topics}
         assert POE1.live in str(menu.info.content)
         for key in ("item", "gem", "mastery", "map-series", "module"):
             menu.actions.restore("compare:" + key)
             await pilot.press("enter")
-            form = app.screen
-            assert isinstance(form, WikiTask)
+            form = screen_of(app.screen, WikiTask)
             assert not {"seed", "discovery"} & {o.id for o in form.actions.options}
             if key == "module":
                 form.actions.restore("module")
                 await pilot.press("enter")
-                assert app.screen.actions.option_count == 14
+                assert screen_of(app.screen, ActionMenu).actions.option_count == 14
                 await pilot.press(*"heist", "enter")
                 assert app.screen is form
             job = form.request()
@@ -632,11 +657,12 @@ async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
             assert "--create" in job.argv
             assert "--offline" not in job.argv
             await pilot.press("end", "enter")
-            assert "www.poewiki.net" in app.screen.message
-            assert "PoE 1" in app.screen.message
+            dialog = screen_of(app.screen, Confirm)
+            assert "www.poewiki.net" in dialog.message
+            assert "PoE 1" in dialog.message
             if key == "module":
                 assert job.argv[job.argv.index("--module") + 1] == "heist"
-                assert "Heist" in app.screen.message
+                assert "Heist" in dialog.message
             await pilot.press("escape", "escape")
             assert app.screen is menu
         assert not calls
@@ -647,7 +673,7 @@ async def test_table_preview_can_include_a_new_catalog(editor: EDITOR, tmp_path:
 
     async with app.run_test(size=(110, 32)) as pilot:
         await pilot.press(*"compare data", "enter")
-        form = app.screen
+        form = screen_of(app.screen, WikiTask)
         (tmp_path / "pages.jsonl").touch()
         form.set_copy(tmp_path / "pages.jsonl")
         assert "--create" in form.request().argv
@@ -669,7 +695,7 @@ async def test_module_draft_suggestions_reuse_the_portable_name(
 
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press(*"wiki", "enter", "slash", *"export minimap", "enter")
-        assert app.screen.output == tmp_path / "minimap drafts (2)"
+        assert screen_of(app.screen, WikiTask).output == tmp_path / "minimap drafts (2)"
 
 
 async def test_live_read_requires_explicit_choice_and_shows_early_failure(editor: EDITOR) -> None:
@@ -712,7 +738,7 @@ async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"wiki", "enter")
-        menu = app.screen
+        menu = screen_of(app.screen, WikiUpdates)
         assert [o.id for o in menu.actions.options] == [
             "compare",
             "history",
@@ -726,21 +752,23 @@ async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -
             ("assets", "artwork"),
         ]:
             await pilot.press(*term)
-            assert menu.actions.highlighted_option.id == key
+            assert highlighted(menu.actions).id == key
             await pilot.press("escape")
         await pilot.press("enter", "enter")
-        form = app.screen
+        form = screen_of(app.screen, WikiTask)
         assert form.status.region.bottom <= 30
         assert "local build" in str(form.status.content)
         assert form.actions.highlighted_option is form.actions.get_option("data")
         assert not isinstance(form, Manage)
         app.session.source = Source(2, tmp_path, "1.0.0.2.8")
         await pilot.press("escape", "enter")
-        assert app.screen.actions.highlighted_option is app.screen.actions.get_option("copies")
-        assert "Choose an offline copy" in str(app.screen.actions.highlighted_option.prompt)
+        form = screen_of(app.screen, WikiTask)
+        assert form.actions.highlighted_option is form.actions.get_option("copies")
+        assert "Choose an offline copy" in str(highlighted(form.actions).prompt)
         await pilot.press("f1")
-        assert isinstance(app.screen, Readout)
-        assert "revision" in app.screen.data
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert "revision" in readout.data
         assert not calls
 
 
@@ -834,9 +862,12 @@ async def test_download_requires_explicit_confirmation_without_a_game(
 
     app.runner = simulate
 
+    from PyPoE.tui.wiki_library import WikiCopies
+
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press(*"copies", "enter", "enter", "escape", "enter")
-        assert ("Helper@Read" if signed_in else "Anonymous") in app.screen.message
+        confirm = screen_of(app.screen, Confirm)
+        assert ("Helper@Read" if signed_in else "Anonymous") in confirm.message
         assert not calls
         await pilot.press("down", "enter")
         if app.write_task:
@@ -845,9 +876,11 @@ async def test_download_requires_explicit_confirmation_without_a_game(
         assert argv[:3] == ("wiki", "audit", "--live")
         assert ("--login-reader" in argv) == signed_in
         assert str(app.session.wiki_cache) in argv
-        assert "1,234 pages" in str(app.screen.actions.highlighted_option.prompt)
+        assert "1,234 pages" in str(highlighted(screen_of(app.screen, WikiCopies).actions).prompt)
         await pilot.press("enter")
-        assert app.session.wiki_copy.is_file()
+        wiki_copy = app.session.wiki_copy
+        assert wiki_copy is not None
+        assert wiki_copy.is_file()
 
 
 async def test_browsing_history_does_not_redirect_future_reports(
@@ -858,11 +891,17 @@ async def test_browsing_history_does_not_redirect_future_reports(
     other = tmp_path / "another folder"
     other.mkdir()
 
+    from PyPoE.tui.choices import LocalPath
+    from PyPoE.tui.wiki_library import History
+
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"history", "enter", "end", "enter")
-        app.screen.query_one("Input").value = str(other)
+        from textual.widgets import Input
+
+        path_screen = screen_of(app.screen, LocalPath)
+        path_screen.query_one(Input).value = str(other)
         await pilot.press("enter")
-        assert app.screen.root == other
+        assert screen_of(app.screen, History).root == other
         assert app.session.reports == original
         assert not calls
 
@@ -916,11 +955,12 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         await app.workers.wait_for_complete()
         await pilot.pause()
         assert isinstance(app.screen, ReviewScreen)
-        assert len(app.screen.chosen) == 1
-        original = app.screen
+        original = screen_of(app.screen, ReviewScreen)
+        assert len(original.chosen) == 1
         await pilot.press("down", "space", "tab", "enter")
-        assert "2 selected articles" in app.screen.message
-        assert "A\nB" in app.screen.message
+        confirm = screen_of(app.screen, Confirm)
+        assert "2 selected articles" in confirm.message
+        assert "A\nB" in confirm.message
         await pilot.press("escape")
         assert app.screen is original
         assert len(original.chosen) == 2
@@ -930,9 +970,9 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         if app.write_task:
             await app.write_task
         await pilot.pause()
-        assert isinstance(app.screen, SavedReview)
+        saved_screen = screen_of(app.screen, SavedReview)
         assert not calls
-        assert "recheck" not in {o.id for o in app.screen.actions.options}
+        assert "recheck" not in {o.id for o in saved_screen.actions.options}
         await pilot.press("escape")
         assert original.results.has_focus
         await pilot.press("tab", "home")
@@ -962,9 +1002,9 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         await pilot.press("down", "enter")
         await pilot.pause()
         assert len(calls) == 1
-        assert isinstance(app.screen, ReviewScreen)
-        assert app.screen.can_publish
-        assert len(app.screen.chosen) == 1
+        rechecked = screen_of(app.screen, ReviewScreen)
+        assert rechecked.can_publish
+        assert len(rechecked.chosen) == 1
         assert previous == set(job.directory.glob("reviewed*.jsonl"))
         _ = saved.write_text(line.replace("old", "changed"))
         with pytest.raises(ValueError, match="does not match"):
@@ -975,9 +1015,10 @@ async def test_live_discovery_and_reader_settings_do_not_leak_offline(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    monkeypatch.setattr(
-        ReaderLogin, "connect", staticmethod(lambda u, p, game: ReaderLogin(u, p, 500, game=game))
-    )
+    def connect(user: str, password: str, game: int) -> ReaderLogin:
+        return ReaderLogin(user, password, 500, game=game)
+
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(connect))
     app, calls = editor
     app.session.offline = False
 
@@ -1016,31 +1057,36 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
     app.session.offline = operation == "offline"
     from PyPoE.support.progress import Progress
     from PyPoE.tui.runner import progress_listener
+    from PyPoE.tui.wiki_library import WikiCopies
 
-    stopped = []
-    reports = []
+    stopped: list[tuple[str, ...]] = []
+    reports: list[Callable[[Progress], None] | None] = []
 
     async def slow(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        _ = durable
         calls.append(argv)
         reports.append(progress_listener.get())
         try:
             _ = await asyncio.Event().wait()
         finally:
             stopped.append(argv)
+        return Result(0, b"", b"")
 
     app.runner = slow
 
     async with app.run_test(size=(102, 30)) as pilot:
         path = tmp_path / "pages.jsonl"
         path.touch()
+        form: WikiTask | WikiCopies
         if operation in ("download", "import"):
             await pilot.press(*"copies", "enter")
-            form = app.screen
-            form.start(path if operation == "import" else None)
+            copies = screen_of(app.screen, WikiCopies)
+            copies.start(path if operation == "import" else None)
+            form = copies
         else:
             if operation == "draft":
                 await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
-                form = app.screen
+                form = screen_of(app.screen, WikiTask)
             else:
                 form = await open_preview(app, pilot)
                 if operation == "offline":
@@ -1065,7 +1111,9 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
             assert "No wiki" not in str(form.keys.content)
         if operation == "draft":
             assert not any(option.id == "run" for option in form.actions.options)
-        reports[0](Progress("Processing", 120, unit="pages", detail="long path " * 24))
+        listener = reports[0]
+        assert listener is not None
+        listener(Progress("Processing", 120, unit="pages", detail="long path " * 24))
         await pilot.pause()
         assert form.status.region == panel
         assert "120 pages" in str(form.status.content)
@@ -1091,12 +1139,13 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
 async def test_reader_login_validates_before_comparison_and_supports_sign_out(
     editor: EDITOR, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
 ) -> None:
+    from PyPoE.tui.manage import Manage
     from PyPoE.tui.reader_login import ReaderSetup
 
     app, calls = editor
     app.session.offline = False
-    urls = []
-    checks = []
+    urls: list[str] = []
+    checks: list[str] = []
     monkeypatch.delenv("PYPOE_READ_USER", raising=False)
     monkeypatch.delenv("PYPOE_READ_PASSWORD", raising=False)
     monkeypatch.setattr(app, "open_url", urls.append)
@@ -1112,10 +1161,9 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
 
     async with app.run_test(size=size) as pilot:
         await pilot.press(*"settings", "enter", "down", "down", "down", "down")
-        form = app.screen
+        form = screen_of(app.screen, Manage)
         await pilot.press("enter", "tab", "tab", "down", "down", "enter", "down", "enter", "tab")
-        setup = app.screen
-        assert isinstance(setup, ReaderSetup)
+        setup = screen_of(app.screen, ReaderSetup)
         assert setup.password.password
         assert urls == ["https://www.poe2wiki.net/wiki/Special:BotPasswords"]
         assert setup.keys.region.bottom <= size[1]
@@ -1489,6 +1537,7 @@ async def test_up_to_date_is_a_success_not_an_empty_list(editor: EDITOR, tmp_pat
 async def test_export_bundled_snapshot_offline_without_a_build(
     editor: EDITOR, tmp_path: Path
 ) -> None:
+    from PyPoE.tui.readout import Readout
     from PyPoE.tui.runner import run_cli
     from PyPoE.wiki.poe2.uniques import UniquesParser
 
@@ -1499,7 +1548,7 @@ async def test_export_bundled_snapshot_offline_without_a_build(
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press("down", "enter", *"unique", "enter")
-        form = app.screen
+        form = screen_of(app.screen, WikiTask)
         assert form.has_data()
         assert form.language == "English"
         form.set_folder(folder)
@@ -1507,7 +1556,9 @@ async def test_export_bundled_snapshot_offline_without_a_build(
         if app.write_task:
             await app.write_task
         await pilot.pause()
-        assert "Drafts saved" in app.screen.data
+        readout = screen_of(app.screen, Readout)
+        assert isinstance(readout.data, str)
+        assert "Drafts saved" in readout.data
         assert len(list(folder.glob("*.txt"))) == len(UniquesParser(None).names)
         assert "{{Item" in (folder / "unique_Widowhail.txt").read_text(encoding="utf-8")
 
@@ -1519,24 +1570,23 @@ async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor:
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"wiki", "enter")
-        wiki = app.screen
+        wiki = screen_of(app.screen, WikiUpdates)
         visible = "\n".join(line.text for line in wiki._compositor.render_strips())
         for label in ("Compare pages", "Review history", "Offline copies"):
             assert label in visible
         await pilot.press("escape", "up", "enter")
-        topics = app.screen
+        topics = screen_of(app.screen, WikiUpdates)
         assert [o.id for o in topics.actions.options] == [
             f"draft:{key}" for key in TOPICS if contract.bulk_formats(key, 2)
         ]
         await pilot.press("end", "up", "enter", *"monster pack", "enter")
-        assert isinstance(app.screen, WikiTask)
-        assert app.screen.module == "packs"
+        task = screen_of(app.screen, WikiTask)
+        assert task.module == "packs"
         await pilot.press("escape", "escape", "escape")
         assert app.screen is topics
         assert topics.actions.highlighted_option.id == "draft:module"
         await pilot.press("escape", *"export packs", "enter")
-        assert isinstance(app.screen, WikiTask)
-        assert app.screen.module == "packs"
+        assert screen_of(app.screen, WikiTask).module == "packs"
         assert not calls
 
 
@@ -1556,13 +1606,11 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"draft item", "enter")
-        form = app.screen
-        assert isinstance(form, WikiTask)
+        form = screen_of(app.screen, WikiTask)
         assert not form.snapshot
-        assert form.actions.highlighted_option.id == "data"
+        assert highlighted(form.actions).id == "data"
         await pilot.press("home", "enter", "down", "enter")
-        path = app.screen
-        assert isinstance(path, LocalPath)
+        path = screen_of(app.screen, LocalPath)
         field = path.query_one(Input)
         field.value = str(tmp_path)
         await pilot.press("enter")
@@ -1577,7 +1625,7 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
         assert form.source == source
         assert form.output == tmp_path / "new drafts"
         assert form.formats[0] == "lua"
-        assert form.actions.highlighted_option.id == "run"
+        assert highlighted(form.actions).id == "run"
         assert not calls
         visible = "\n".join(line.text for line in form._compositor.render_strips())
         assert all(label in visible for label in ("French", "Lua", "new drafts", "Save drafts"))
@@ -1597,14 +1645,14 @@ async def test_missing_copy_can_be_chosen_without_reentering_the_comparison(
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"compare areas", "enter")
-        form = app.screen
-        assert form.actions.highlighted_option.id == "copies"
+        form = screen_of(app.screen, WikiTask)
+        assert highlighted(form.actions).id == "copies"
         await pilot.press("enter")
         assert isinstance(app.screen, WikiCopies)
         await pilot.press("home", "enter")
         assert form.snapshot == pages
         assert app.screen is form
-        assert form.actions.highlighted_option.id == "run"
+        assert highlighted(form.actions).id == "run"
         assert not calls
 
 
@@ -1631,7 +1679,7 @@ async def test_matching_choices_reflect_the_actual_comparison(editor: EDITOR) ->
             assert form.info.region.bottom <= form.actions.region.y
             if topic == "data":
                 await pilot.press("enter")
-                assert "several minutes" in app.screen.message
+                assert "several minutes" in screen_of(app.screen, Confirm).message
                 await pilot.press("escape")
             await pilot.press("escape")
         assert not calls

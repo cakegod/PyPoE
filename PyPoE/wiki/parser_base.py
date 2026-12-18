@@ -3,20 +3,25 @@
 import os
 import re
 import warnings
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from functools import cached_property
 from hashlib import md5
 from pathlib import Path
-from types import ModuleType
-from typing import ClassVar
+from typing import ClassVar, Protocol
 
 from PIL.Image import Image
 
 from PyPoE.export.context import DataContext, active_data
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
-from PyPoE.game.formats.dat import IndexMap, RelationColumns, Table
-from PyPoE.game.formats.identity import Language
+from PyPoE.game.formats.dat import (
+    DatRecord,
+    IndexMap,
+    IndexResult,
+    RelationColumns,
+    RelationalReader,
+)
+from PyPoE.game.formats.identity import Language, TranslationId
 from PyPoE.game.formats.translations import (
     CUSTOM_HIDDEN,
     MissingIdentifierWarning,
@@ -25,7 +30,8 @@ from PyPoE.game.formats.translations import (
     TranslationFileCache,
     TranslationResult,
 )
-from PyPoE.game.simulation.mods import get_mod_translation_file
+from PyPoE.game.schemas.fields import Specification
+from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import console
 from PyPoE.support.settings import config
 from PyPoE.wiki.description_tags import DescriptionTags
@@ -38,15 +44,39 @@ from PyPoE.wiki.selection import Row
 StatValues = tuple[int, int]
 
 
-def mod_slots(mod: Row, *, linked_only: bool = False):
+class _ParserConstants(Protocol):
+    MOD_TRANSLATION_MAP: Mapping[str, str]
+
+
+def mod_slots(
+    mod: Row | Mapping[str, object], *, linked_only: bool = False
+) -> Iterator[tuple[int, str, object, tuple[object, object]]]:
     """Keep the physical ordinal, including holes, until the game validates its ranges."""
-    columns = mod.keys()
+    columns: Iterable[str] = ()
+    if isinstance(mod, DatRecord) or isinstance(mod, Mapping):
+        columns = mod.keys()
+    elif len(mod) == 1:
+        mod = mod.only()
+        columns = mod.keys()
     for i, (poe1, poe2, low, high) in enumerate(MOD_STAT_COLUMNS, 1):
         key = poe1 if poe1 in columns else poe2
-        if key in columns and low in columns:
+        if key in columns and low in columns and isinstance(mod, (DatRecord, Mapping)):
             stat = mod[key]
             if stat is not None or not linked_only:
                 yield i, key, stat, (mod[low], mod[high])
+
+
+def _mod_translation_file(
+    mod: DatRecord | Mapping[str, object], constants: _ParserConstants
+) -> str:
+    domain = getattr(mod["Domain"], "name", None)
+    if domain == "DEEPWATER_CHART" and getattr(mod["GenerationType"], "name", None) == (
+        "DEEPWATER_VOYAGE_PLANNER"
+    ):
+        return "deepwater_implicit_stat_descriptions.csd"
+    if isinstance(domain, str):
+        return constants.MOD_TRANSLATION_MAP.get(domain, "stat_descriptions.csd")
+    return "stat_descriptions.csd"
 
 
 def get_language() -> Language:
@@ -61,10 +91,14 @@ class WikiParser:
     schema: ClassVar[GameAdapter]
     _img_path: Path
     base_path: Path
-    _constants: ClassVar[ModuleType]
+    _constants: ClassVar[_ParserConstants]
     _parsed_args: BuilderOptions | None = None
     lang: str
     tc: TranslationFileCache
+    data_context: DataContext
+    specification: Specification
+    file_system: FileSystem
+    rr: RelationalReader
     _merge_custom_translations: ClassVar[bool] = False
     page_issues: list[str] | None = None
 
@@ -102,6 +136,7 @@ class WikiParser:
         elif context.game != self.game:
             msg = f"PoE {self.game} exporter requires a PoE {self.game} source"
             raise ValueError(msg)
+        self._img_path = self.base_path
         self.data_context = context
         self.lang = context.language
         self.specification = context.specification
@@ -118,6 +153,10 @@ class WikiParser:
 
     def _format_tr(self, tr: TranslationResult) -> str:
         return self._format_lines(tr.lines)
+
+    def format_translation(self, tr: TranslationResult) -> str:
+        """Format one translation result as wiki stat text."""
+        return self._format_tr(tr)
 
     @cached_property
     def _tags(self) -> DescriptionTags:
@@ -142,7 +181,7 @@ class WikiParser:
 
     def _index_for(self, table_name: str, column: str) -> IndexMap:
         table = self.rr[table_name]
-        if isinstance(table, Table):
+        if hasattr(table, "ensure_readonly_relation_index"):
             table.ensure_readonly_relation_index(column)
         else:
             table.ensure_index(column)
@@ -153,28 +192,36 @@ class WikiParser:
 
     def _read_mod_stats(
         self,
-        mod: Row,
+        mod: Row | Mapping[str, object],
         excluded_stats: Iterable[object] = (),
         *,
         include_display: bool = False,
     ) -> tuple[list[str], list[StatValues]]:
         """Read populated stat slots in order. PoE 2 renamed StatsKeyN to StatN."""
-        stats, values = [], []
+        stats: list[str] = []
+        values: list[StatValues] = []
         for _, _, stat, value in mod_slots(mod, linked_only=True):
             if stat in excluded_stats:
                 continue
             name = game_id(stat)
-            if value != (0, 0) or (include_display and name.startswith("local_display_")):
+            low, high = value
+            if (
+                type(low) is int
+                and type(high) is int
+                and (value != (0, 0) or (include_display and name.startswith("local_display_")))
+            ):
                 stats.append(name)
-                values.append(value)
+                values.append((low, high))
         return stats, values
 
     def _stat_markup(self, text: str, *, hidden: bool = False, veiled: str | None = None) -> str:
         """PoE 2 resolves keywords after combining the stat lines."""
+        del hidden, veiled
         return text
 
     def _granted_effect(self, mod: Row, result: TranslationResult) -> str | None:
         """PoE 1 can supply an extra line for a zero-valued display stat."""
+        del mod, result
         return None
 
     def _check_partial_translation(self, result: TranslationResult) -> None:
@@ -190,8 +237,8 @@ class WikiParser:
             self.page_issues.append(reason)
 
     def _monster_lines(
-        self, result: TranslationResult, suppressed: set[str], standalone: bool
-    ) -> tuple[list[str], set[str]]:
+        self, result: TranslationResult, suppressed: set[TranslationId], standalone: bool
+    ) -> tuple[list[str], set[TranslationId]]:
         """Compare game and default wording once, keeping the default stat order."""
         default = self.tc["stat_descriptions.csd"].get_translation(
             result.source_ids,
@@ -200,10 +247,13 @@ class WikiParser:
             standalone=standalone,
         )
         self._check_partial_translation(default)
-        current = [(m.translation.ids, m.text) for m in result.matches]
-        missing = {key for key, _ in result.missing}
-        ids, lines = [], []
-        covered = set()
+        current: list[tuple[list[TranslationId], str]] = [
+            (m.translation.ids, m.text) for m in result.matches
+        ]
+        missing: set[TranslationId] = {key for key, _ in result.missing}
+        ids: list[list[TranslationId]] = []
+        lines: list[str] = []
+        covered: set[TranslationId] = set()
         for match in default.matches:
             keys, text = match.translation.ids, match.text
             if suppressed.intersection(keys):
@@ -239,7 +289,7 @@ class WikiParser:
         self,
         stats: Iterable[str] | None = None,
         values: Iterable[int | StatValues] | None = None,
-        mod: Row | None = None,
+        mod: Row | Mapping[str, object] | None = None,
         translation_file: str | None = None,
         *,
         retained_private: frozenset[str] | None = None,
@@ -251,7 +301,10 @@ class WikiParser:
             if mod is None:
                 msg = "A mod or translation file is required"
                 raise ValueError(msg)
-            translation_file = get_mod_translation_file(mod, self._constants)
+            if not isinstance(mod, (DatRecord, Mapping)):
+                msg = "Modifier rows must be records or mappings"
+                raise TypeError(msg)
+            translation_file = _mod_translation_file(mod, self._constants)
         if stats is None or values is None:
             if mod is None:
                 msg = "A mod or explicit stats and values are required"
@@ -273,13 +326,19 @@ class WikiParser:
 
         dictionary = self.tc[translation_file]
         result = dictionary.get_translation(ids, inputs, lang=self.lang, standalone=standalone)
-        suppressed: set[str] = {key for key, _ in result.missing if dictionary.suppresses(key)}
+        suppressed: set[TranslationId] = {
+            key for key, _ in result.missing if dictionary.suppresses(key)
+        }
         self._check_partial_translation(result)
-        lines = []
-        if mod and (effect := self._granted_effect(mod, result)):
+        lines: list[str] = []
+        if (
+            mod is not None
+            and isinstance(mod, (DatRecord, IndexResult))
+            and (effect := self._granted_effect(mod, result))
+        ):
             lines.append(effect)
-        covered: set[str] = set()
-        if mod and mod["Domain"] == self._constants.MOD_DOMAIN.MONSTER:
+        covered: set[TranslationId] = set()
+        if mod is not None and getattr(mod["Domain"], "name", None) == "MONSTER":
             monster, covered = self._monster_lines(result, suppressed, standalone)
             lines.extend(monster)
         else:
@@ -310,9 +369,10 @@ class WikiParser:
                     "Missing translation for " + ", ".join(k for k, _ in missing)
                 )
             else:
+                ids_list = [key for key, _ in missing]
+                values_list = [value for _, value in missing]
                 warnings.warn(
-                    f"Mod {mod_id}: Missing translations for ids {[key for key, _ in missing]}"
-                    f" and values {[value for _, value in missing]}",
+                    f"Mod {mod_id}: Missing translations for ids {ids_list} and values {values_list}",
                     MissingIdentifierWarning,
                 )
         return [line.replace("\n", "<br>") for line in lines]
@@ -335,7 +395,7 @@ class WikiParser:
         filename = path.name.replace('"', "'", 2).replace("\t", "").replace(":", "_")
         path = path.with_name(filename)
         if parsed_args.convert_images == "md5sum":
-            Path(path.with_suffix(".md5sum")).write_text(
+            _ = Path(path.with_suffix(".md5sum")).write_text(
                 md5(data, usedforsecurity=False).hexdigest()
             )
         elif parsed_args.convert_images:
@@ -352,5 +412,5 @@ class WikiParser:
             # A missing alias target or failed decompression must not truncate an old icon.
             texture = self.file_system.extract_dds(data)
             with Path(path).open("wb") as f:
-                f.write(texture)
+                _ = f.write(texture)
                 console('Wrote "%s"' % path)

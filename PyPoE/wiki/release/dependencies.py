@@ -2,17 +2,38 @@
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from typing import TypeGuard
+from urllib.parse import quote_plus
 
 from PyPoE.export.catalog import ARTICLE_TOPICS
-from PyPoE.wiki.api import WikiAPI, _batches
+from PyPoE.wiki.api import MAX_TITLES, WikiAPI
 from PyPoE.wiki.game_id import data_title
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS
 from PyPoE.wiki.poe2.site.tags import tag_rows
 from PyPoE.wiki.release.contracts import family_for
-from PyPoE.wiki.release.diagnostics import object_row, string_list
+from PyPoE.wiki.release.diagnostics import object_list, object_row
 from PyPoE.wiki.release.log import Change
+
+
+def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
+    group: list[str] = []
+    length = 0
+    for name in names:
+        size = len(quote_plus(name)) + 3
+        if group and (len(group) == limit or length + size > 6000):
+            yield "|".join(group)
+            group, length = [], 0
+        group.append(name)
+        length += size
+    if group:
+        yield "|".join(group)
+
 
 GAME = "Module:Game"
 _HEADER = "game.constants.item.classes = {\n"
@@ -85,9 +106,9 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
             order_by="mods._ID",
         )
         result_row = object_row(result)
-        rows_value = result_row.get("cargoquery")
+        rows_value = object_list(result_row.get("cargoquery"))
         if (
-            not isinstance(rows_value, list)
+            rows_value is None
             or len(rows_value) >= 500
             or result_row.get("warnings")
             or "continue" in result_row
@@ -95,12 +116,12 @@ def stored_modifiers(api: WikiAPI, ids: set[str]) -> Counter[str]:
             msg = "Incomplete Cargo modifier lookup. Compare again."
             raise ValueError(msg)
         for raw_row in rows_value:
-            if not isinstance(raw_row, Mapping):
+            if not _mapping_str(raw_row):
                 msg = "Unexpected Cargo modifier result. Compare again."
                 raise ValueError(msg)
             row = object_row(dict(raw_row))
             raw_fields = row.get("title")
-            if not isinstance(raw_fields, Mapping):
+            if not _mapping_str(raw_fields):
                 msg = "Unexpected Cargo modifier result. Compare again."
                 raise ValueError(msg)
             fields = object_row(dict(raw_fields))

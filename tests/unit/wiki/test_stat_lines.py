@@ -8,12 +8,10 @@ from typing import TYPE_CHECKING, ClassVar, Protocol, cast
 import pytest
 
 from PyPoE.export.options import BuilderOptions
-from PyPoE.game.constants.shared import WORDLISTS
 from PyPoE.game.formats.dat import DatRecord, RelationalReader
 from PyPoE.game.formats.translations import TranslationFile
 from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.text import parse_description_tags
-from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.parser_base import WikiParser, mod_slots
 from PyPoE.wiki.poe1 import parser as poe1
 from PyPoE.wiki.poe1.lua import HarvestTagHandler
@@ -25,8 +23,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
+    from PyPoE.game.constants.shared import WORDLISTS
     from PyPoE.game.formats.dat import DatCell
     from PyPoE.game.schemas.fields import Specification
+    from PyPoE.wiki.description_tags import DescriptionTags
 
 
 class _DomainEnum(Protocol):
@@ -208,12 +208,11 @@ def test_description_tags_use_each_games_item_links(
     tags = handler.tag_handlers
     text = parse_description_tags(
         "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} "
-        "<uniqueitem>{Twin} <corrupted>{Changed}"
+        + "<uniqueitem>{Twin} <corrupted>{Changed}"
     )
-    expected = "{{c|currency|3x %s}} {{c|unique|%s}} {{c|unique|[[Twin]]}} {{c|corrupted|%s}}" % (
-        orb,
-        spectrum,
-        corrupted,
+    expected = (
+        f"{{{{c|currency|3x {orb}}}}} {{{{c|unique|{spectrum}}}}} "
+        f"{{{{c|unique|[[Twin]]}}}} {{{{c|corrupted|{corrupted}}}}}"
     )
     assert text.handle_tags(tags) == expected
 

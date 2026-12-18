@@ -1,12 +1,18 @@
 """Narrow live Template:Item discovery without treating Cargo as article text."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import TypeGuard
 
 from PyPoE.export.draft import Draft
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import WikiAPI
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
+from PyPoE.wiki.release.diagnostics import object_list
+
+
+def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
 
 
 def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) -> set[int]:
@@ -26,28 +32,40 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
             limit=api.list_limit,
             offset=offset,
         )
-        rows = data["cargoquery"]
-        if not isinstance(rows, list) or data.get("warnings"):
+        rows = object_list(data.get("cargoquery"))
+        if rows is None or data.get("warnings"):
             msg = "Invalid Cargo response"
             raise ValueError(msg)
         previous = len(keep | skip)
         for row in rows:
-            fields = row["title"]
-            pid = int(fields["pid"])
-            kind = fields["kind"]
-            metadata = fields["metadata"]
+            if not _mapping_str(row):
+                msg = "Invalid Cargo item"
+                raise ValueError(msg)
+            fields_value = row.get("title")
+            if not _mapping_str(fields_value):
+                msg = "Invalid Cargo item"
+                raise ValueError(msg)
+            fields = fields_value
+            raw_pid = fields.get("pid")
+            if not isinstance(raw_pid, (int, str)):
+                msg = "Invalid Cargo item"
+                raise ValueError(msg)
+            pid = int(raw_pid)
+            kind = fields.get("kind")
+            metadata = fields.get("metadata")
             if pid <= 0 or (kind is not None and not isinstance(kind, str)):
                 msg = "Invalid Cargo item"
                 raise ValueError(msg)
             topic = "gems" if kind in GEM_ITEM_CLASSES else "items"
+            rarity = fields.get("rarity")
             if (
                 not kind
                 or (
                     not topics
                     and (not isinstance(metadata, str) or not metadata.startswith("Metadata/"))
                 )
-                or metadata in identities
-                or (topic in topics and fields["rarity"] != "unique")
+                or (isinstance(metadata, str) and metadata in identities)
+                or (topic in topics and rarity != "unique")
             ):
                 keep.add(pid)
             else:
@@ -65,7 +83,7 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
 
 
 def item_exclusions(
-    api: WikiAPI, sources: list[Draft], topics: set[str], metadata: dict
+    api: WikiAPI, sources: list[Draft], topics: set[str], metadata: dict[str, object]
 ) -> set[int]:
     try:
         return unrelated_items(api, sources, topics)

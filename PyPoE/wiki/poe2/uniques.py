@@ -79,11 +79,13 @@ class UniquesParser:
             msg = f"Unique data file not found: {self.path}. Check the path to your JSON snapshot."
             raise FileNotFoundError(msg) from exc
         try:
-            data = msgspec.json.decode(raw, type=dict[str, object])
+            data = msgspec.json.decode(raw, type=dict[str, object] | list[object])
         except ValueError as exc:
             raise ValueError(
                 'Unique data file "%s" is not valid JSON: %s' % (self.path, exc)
             ) from exc
+        if not isinstance(data, dict):
+            raise ValueError('Unique data file "%s" has no uniques list' % self.path)
         raw_uniques = data.get("uniques")
         if not _is_list(raw_uniques):
             raise ValueError('Unique data file "%s" has no uniques list' % self.path)

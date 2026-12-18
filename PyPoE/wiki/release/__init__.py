@@ -47,7 +47,7 @@ def new_run_name() -> str:
 
 
 def review_digest(digest: str) -> str:
-    if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+    if not re.fullmatch(r"[a-f0-9]{64}", digest):
         msg = "Choose a verified selection of reviewed changes."
         raise ValueError(msg)
     return digest
@@ -135,7 +135,7 @@ class Comparison:
             msg = "Select fields on existing item or gem pages with --page."
             raise ValueError(msg)
         for label, values in (("title", self.titles), ("field", self.fields)):
-            if any(not isinstance(t, str) or not t.strip() or "\0" in t for t in values):
+            if any(not t.strip() or "\0" in t for t in values):
                 msg = f"Choose a non-blank wiki {label}."
                 raise ValueError(msg)
         if self.titles and topics & {"data", "todos"}:
@@ -160,5 +160,5 @@ class Comparison:
             msg = "Choose saved page marks and their SHA-256 together."
             raise ValueError(msg)
         if self.marks_digest is not None:
-            review_digest(self.marks_digest)
+            _ = review_digest(self.marks_digest)
         return topics, next(iter(scopes), None)

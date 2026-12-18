@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import subprocess
+from typing import TYPE_CHECKING, Protocol
 
 import pytest
 from mwparserfromhell import parse
@@ -6,14 +9,31 @@ from PIL import Image
 
 from PyPoE.export.render import render
 from PyPoE.wiki.poe1 import lua as poe1_lua
+from PyPoE.wiki.poe1 import parser as poe1
 from PyPoE.wiki.poe1.maps import MapsParser
 from PyPoE.wiki.poe2 import items as poe2_item
 from PyPoE.wiki.poe2 import lua as poe2_lua
+from PyPoE.wiki.poe2 import parser as poe2
 from PyPoE.wiki.wikitext import format_template
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+    from pathlib import Path
+
+
+class _LuaFormatter(Protocol):
+    @staticmethod
+    def format_module(fields: Mapping[str, str]) -> str: ...
+
+
+class _LuaModule(Protocol):
+    LuaFormatter: type[_LuaFormatter]
+
+    def markup_to_wiki(self, text: str) -> str: ...
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(game):
+def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(game: int) -> None:
     fields = {"name": "A|B", "skip": None, "wiki": "[[A|B]]", "count": 0}
     assert render(game, "area", fields, "template") == format_template(fields, "Area", 33)
     assert (
@@ -23,14 +43,14 @@ def test_template_formatting_preserves_field_order_and_escapes_plain_pipes(game)
     assert list(fields) == ["name", "skip", "wiki", "count"]
 
 
-def test_compact_item_keeps_every_parsed_value():
+def test_compact_item_keeps_every_parsed_value() -> None:
     fields = {"name": "A|B", "skip": None, "quality": 0, "stat_text": "[[A|B]]<br>\n{{x|v=1}}"}
     aligned = format_template(fields, "Item", 32)
     compact = render(2, "item", fields, "template")
     assert len(compact) < len(aligned)
     assert "|name = A{{!}}B" in compact
 
-    def parsed(text):
+    def parsed(text: str) -> list[tuple[str, str]]:
         (item,) = parse(text).filter_templates(recursive=False)
         return [(str(p.name).strip(), str(p.value).strip()) for p in item.params]
 
@@ -38,7 +58,7 @@ def test_compact_item_keeps_every_parsed_value():
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_template_lua_escapes_values_without_adding_fields(game):
+def test_template_lua_escapes_values_without_adding_fields(game: int) -> None:
     fields = {"end": '"É\\\n\x001', "skip": None, "level1": False, "zero": 0, "empty": ""}
     assert render(game, "item", fields, "module") == (
         "return {\n"
@@ -51,43 +71,48 @@ def test_template_lua_escapes_values_without_adding_fields(game):
     assert list(fields) == ["end", "skip", "level1", "zero", "empty"]
 
 
-def test_template_lua_executes_and_returns_literal_fields(tmp_path, lua):
+def test_template_lua_executes_and_returns_literal_fields(tmp_path: Path, lua: str) -> None:
     fields = {"name": 'a"b\\c\né', "missing": None, "a-b": "x\x00y"}
     module = render(2, "item", fields, "module")
-    (tmp_path / "item.lua").write_text(module, encoding="utf-8")
+    _ = (tmp_path / "item.lua").write_text(module, encoding="utf-8")
     verify = r"""
         local data = dofile('item.lua')
         assert(data.name == 'a"b\\c\n' .. string.char(195, 169))
         assert(data['a-b'] == 'x' .. string.char(0) .. 'y')
         assert(data.missing == nil)
     """
-    (tmp_path / "check.lua").write_text(verify, encoding="utf-8")
-    subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
+    _ = (tmp_path / "check.lua").write_text(verify, encoding="utf-8")
+    _ = subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
 
 
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
-def test_lua_data_module_round_trips_lookup_keys_and_values(module, tmp_path, lua):
+def test_lua_data_module_round_trips_lookup_keys_and_values(
+    module: _LuaModule, tmp_path: Path, lua: str
+) -> None:
     labels = ("end", "Dextérité", "l'arc", 'a"b', r"Path\new\tag")
-    text = module.LuaFormatter.format_module({key: key for key in labels})
-    (tmp_path / "lookup.lua").write_text(text, encoding="utf-8")
+    fields: dict[str, str] = {key: key for key in labels}
+    text = module.LuaFormatter.format_module(fields)
+    _ = (tmp_path / "lookup.lua").write_text(text, encoding="utf-8")
     # Lua long strings don't interpret the escapes we're testing.
     checks = ["local rows = dofile('lookup.lua')"]
     for key in labels:
         literal = f"[=[{key}]=]"
         checks.append(f"assert(rows[ {literal} ] == {literal})")
-    (tmp_path / "check.lua").write_text("\n".join(checks), encoding="utf-8")
-    subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
+    _ = (tmp_path / "check.lua").write_text("\n".join(checks), encoding="utf-8")
+    _ = subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10)
 
 
 @pytest.fixture
-def texture():
+def texture() -> Image.Image:
     image = Image.new("RGBA", (2, 1))
-    image.putdata([(48, 128, 255, 42), (230, 20, 110, 255)])
+    _ = image.putdata([(48, 128, 255, 42), (230, 20, 110, 255)])
     return image
 
 
 @pytest.mark.parametrize("shade", [MapsParser._shade_sigil, poe2_item.ItemsParser._shade_sigil])
-def test_sigil_shader_preserves_channels_and_input(shade, texture):
+def test_sigil_shader_preserves_channels_and_input(
+    shade: Callable[..., Image.Image], texture: Image.Image
+) -> None:
     original = texture.tobytes()
     result = shade(None, texture, (32, 96, 208))
     assert result.mode == "RGBA"
@@ -97,14 +122,11 @@ def test_sigil_shader_preserves_channels_and_input(shade, texture):
 
 
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
-def test_shared_lua_tokens_leave_independent_module_formatters_intact(module):
+def test_shared_lua_tokens_leave_independent_module_formatters_intact(module: _LuaModule) -> None:
     assert module.markup_to_wiki("x<RED>{A\nB}y") == "x{{c|red|A}}\n{{c|red|B}}y"
 
 
 @pytest.mark.parametrize("game", [1, 2])
-def test_strip_only_client_keywords(game):
-    from PyPoE.wiki.poe1 import parser as poe1
-    from PyPoE.wiki.poe2 import parser as poe2
-
+def test_strip_only_client_keywords(game: int) -> None:
     parser = poe1 if game == 1 else poe2
     assert parser.strip_keywords("[Fire|Burn] [[Page|Label]] [Cold]") == "Burn [[Page|Label]] Cold"

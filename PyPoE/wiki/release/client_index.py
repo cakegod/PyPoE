@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
@@ -25,10 +25,12 @@ from PyPoE.wiki.images import Artwork
 from PyPoE.wiki.poe2.article import comparison_fields, prepared_drafts
 from PyPoE.wiki.poe2.assets import item_art
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
-from PyPoE.wiki.release.indexes import _digest, _read, _store
+from PyPoE.wiki.release.indexes import digest, read, store
 
 
-def _files(root: Path, *, code: bool = False):
+def _files(
+    root: Path, *, code: bool = False
+) -> Iterator[tuple[str, tuple[int, int, int, int, int] | None]]:
     for directory, subdirs, files in os.walk(root):
         subdirs[:] = sorted(d for d in subdirs if d != "__pycache__")
         for name in sorted(files):
@@ -55,7 +57,7 @@ def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
             list(_files(package / folder, code=True))
             for folder in ("export", "game", "wiki", "resources/poe2", "support")
         ]
-        stamp = _digest(
+        stamp = digest(
             (
                 patch.value,
                 str(root.resolve()),
@@ -73,7 +75,7 @@ def client_key(root: Path, patch: PatchVersion) -> tuple[str, str] | None:
 def _icon_key(fields: Mapping[str, str]) -> str:
     name = fields.get("name", "")
     icon = fields.get("inventory_icon") or name
-    return _digest(
+    return digest(
         (
             name,
             icon,
@@ -91,11 +93,11 @@ class GameItems(msgspec.Struct):
     skipped: list[tuple[str, str, str]]
     fields: list[dict[str, str]]
     icons: dict[str, list[Artwork]]
-    audit: dict = msgspec.field(default_factory=dict)
+    audit: dict[str, object] = msgspec.field(default_factory=dict)
 
     def inventory(self, stack: ExitStack) -> Inventory:
         lookup = {d.text: f for d, f in zip(self.drafts, self.fields, strict=True)}
-        stack.callback(prepared_drafts.reset, prepared_drafts.set(lookup))
+        _ = stack.callback(prepared_drafts.reset, prepared_drafts.set(lookup))
         return Inventory(pages={"items": self.drafts}, skipped=self.skipped, audit=self.audit)
 
     def artwork(self, text: str) -> list[Artwork] | None:
@@ -104,7 +106,7 @@ class GameItems(msgspec.Struct):
 
 
 def read_items(patch: PatchVersion, key: tuple[str, str]) -> GameItems | None:
-    index = _read("items-" + patch.value, key[0], GameItems)
+    index = read("items-" + patch.value, key[0], GameItems)
     if index is None or index.digest != key[1] or len(index.drafts) != len(index.fields):
         return None
     return index
@@ -115,9 +117,9 @@ def store_items(
 ) -> None:
     if inventory.failures or not inventory.pages.get("items"):
         return
-    drafts = []
-    fields = []
-    icons = {}
+    drafts: list[Draft] = []
+    fields: list[dict[str, str]] = []
+    icons: dict[str, list[Artwork]] = {}
     for draft in inventory.pages["items"]:
         if draft.game != 2 or draft.topic != "items":
             return
@@ -135,7 +137,7 @@ def store_items(
             # An ambiguous lookup must still reach the ordinary diagnostics.
             continue
     if key == client_key(Path(context.base_path), patch):
-        _store(
+        store(
             "items-" + patch.value,
             key[0],
             GameItems(key[1], drafts, inventory.skipped, fields, icons, audit=inventory.audit),

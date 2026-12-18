@@ -1,6 +1,6 @@
 """Serial writes from a freshly regenerated approval, with bounded verification."""
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal, recheck_pages
@@ -19,59 +19,89 @@ _PROTECTED = frozenset(
 )
 
 
+def _entry_text(row: Mapping[str, object], key: str) -> str:
+    value = row.get(key)
+    if not isinstance(value, str):
+        msg = f"Invalid journal entry {key!r}"
+        raise ValueError(msg)
+    return value
+
+
+def _entry_int(row: Mapping[str, object], key: str) -> int:
+    value = row.get(key)
+    if type(value) is not int:
+        msg = f"Invalid journal entry {key!r}"
+        raise ValueError(msg)
+    return value
+
+
 def verify_batch(
     api: WikiAPI,
     log: ReleaseLog,
-    entries: Sequence[dict],
+    entries: Sequence[dict[str, object]],
     *,
     changes: dict[str, Change] | None = None,
     retry: bool = False,
 ) -> set[str]:
     """An interrupted request is never retried until the live page proves it safe."""
     errors: set[str] = set()
-    bases = [Snapshot(row["title"], row["page_id"], row["revision"], "", "") for row in entries]
+    bases = [
+        Snapshot(
+            _entry_text(row, "title"),
+            _entry_int(row, "page_id"),
+            _entry_int(row, "revision"),
+            "",
+            "",
+        )
+        for row in entries
+    ]
     pages = recheck_pages(
         api,
         bases,
-        script_errors=errors if any(row["model"] == "wikitext" for row in entries) else None,
+        script_errors=errors
+        if any(_entry_text(row, "model") == "wikitext" for row in entries)
+        else None,
     )
     matched: dict[str, Snapshot] = {}
-    articles = []
-    failed = []
+    articles: list[tuple[str, Snapshot]] = []
+    failed: list[str] = []
     for row in entries:
-        title = row["title"]
+        title = _entry_text(row, "title")
         page = pages.get(title)
+        page_id = _entry_int(row, "page_id")
+        revision = _entry_int(row, "revision")
         same = (
             page
             and not page.redirect
             and page.title == title
-            and (not row["page_id"] or row["page_id"] == page.page_id)
+            and (not page_id or page_id == page.page_id)
             and log.site.normalize(title)[1] == page.namespace
         )
-        saved = row.get("saved") or row.get("submitted")
+        saved_value = row.get("saved") or row.get("submitted")
+        saved = saved_value if type(saved_value) is int else None
         if (
             same
             and page
             and not page.missing
-            and page.model == row["model"]
+            and page.model == _entry_text(row, "model")
             and (not saved or saved == page.revision)
-            and content_digest(page.text) == row["after"]
+            and content_digest(page.text) == _entry_text(row, "after")
         ):
             matched[title] = page
             if page.model == "wikitext" and title not in errors:
-                articles.append((row["topic"], page))
+                articles.append((_entry_text(row, "topic"), page))
         elif (
             retry
             and not saved
             and same
             and page
-            and page.revision == row["revision"]
-            and content_digest(page.text) == row["before"]
+            and page.revision == revision
+            and content_digest(page.text) == _entry_text(row, "before")
         ):
             continue
         else:
             log.note(
-                row["topic"],
+                _entry_text(row, "topic"),
                 "error",
                 title,
                 "Could not verify the saved revision",
@@ -108,14 +138,14 @@ def verify_batch(
 def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -> Selection:
     """Check only the attempted writes belonging to this approval."""
     selection = approval.selection
-    done = set()
-    entries = []
+    done: set[str] = set()
+    entries: list[dict[str, object]] = []
     files = selection.uploads
-    attempted = {}
+    attempted: dict[str, dict[str, object]] = {}
     for title, entry in log.attempts.items():
-        if entry["topic"] == "artwork":
+        if _entry_text(entry, "topic") == "artwork":
             name = title.removeprefix("File:")
-            if name not in files or files[name].sha256 != entry["after"]:
+            if name not in files or files[name].sha256 != _entry_text(entry, "after"):
                 msg = f"Unexpected upload in the journal: {title}"
                 raise ValueError(msg)
             attempted[name] = entry
@@ -123,11 +153,11 @@ def recover(api: WikiAPI, log: ReleaseLog, approval: Approval, *, retry: bool) -
             edit = selection.pending.get(title)
             if (
                 not edit
-                or edit.after != entry["after"]
-                or edit.revision != entry["revision"]
-                or edit.topic != entry["topic"]
-                or edit.model != entry["model"]
-                or (edit.page_id and edit.page_id != entry["page_id"])
+                or edit.after != _entry_text(entry, "after")
+                or edit.revision != _entry_int(entry, "revision")
+                or edit.topic != _entry_text(entry, "topic")
+                or edit.model != _entry_text(entry, "model")
+                or (edit.page_id and edit.page_id != _entry_int(entry, "page_id"))
             ):
                 msg = f"Unexpected edit in the journal: {title}"
                 raise ValueError(msg)
@@ -164,11 +194,11 @@ class ReleaseWriter:
         batch_size: int = 25,
         limit: int | None = None,
     ) -> None:
-        self.api = api
-        self.log = log
-        self.batch_size = batch_size
-        self.remaining = limit
-        self.can_edit = False
+        self.api: WikiAPI = api
+        self.log: ReleaseLog = log
+        self.batch_size: int = batch_size
+        self.remaining: int | None = limit
+        self.can_edit: bool = False
         self.prepared: dict[str, Change] = {}
         self.selection: Selection | None = None
         if not log.publish:
@@ -208,7 +238,7 @@ class ReleaseWriter:
             msg = "Expected one fresh comparison of the approved changes."
             raise ValueError(msg)
         expected = self.selection.pending
-        ready = {}
+        ready: dict[str, Change] = {}
         for change in changes:
             title = change.title
             edit = expected.get(title)
@@ -258,7 +288,7 @@ class ReleaseWriter:
             msg = "This page was not approved for editing."
             raise ValueError(msg)
         self.authenticate()
-        saved = {}
+        saved: dict[str, Change] = {}
         try:
             for number, change in enumerate(changes):
                 report_progress(
@@ -287,6 +317,6 @@ class ReleaseWriter:
         finally:
             if saved:
                 report_progress("Rechecking saved revisions")
-                verify_batch(
+                _ = verify_batch(
                     self.api, self.log, [self.log.attempts[t] for t in saved], changes=saved
                 )

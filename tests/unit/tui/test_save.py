@@ -5,12 +5,17 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from collections.abc import Callable
 from shutil import copytree
 from typing import TypedDict, Unpack
 
 import pytest
 
+pytest.importorskip("textual")
+
+from PyPoE.tui.preview import save_result
 from PyPoE.tui.runner import LIMIT, Result, run_cli
+from PyPoE.tui.session import Source
 
 
 class _SpawnKwargs(TypedDict, total=False):
@@ -60,26 +65,27 @@ def _compete_at_publication(
 async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
     kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    pytest.importorskip("textual")
-    from PyPoE.tui.preview import save_result
-    from PyPoE.tui.session import Source
-
+    snapshot = tmp_path / "bundled.json"
+    root = tmp_path / "game"
+    alias = tmp_path / "selected"
+    name = ""
+    row: dict[str, object] = {}
+    refresh: Callable[[], None] = lambda: None
     if kind == "unique":
-        snapshot = tmp_path / "bundled.json"
         name = "Fábio's Bow"
         row = {"name": name, "base_item": "Bow", "class_id": "Bow", "flavour_text": "x" * 70000}
 
         def refresh() -> None:
-            _ = snapshot.write_text(json.dumps({"uniques": [row], "aliases": {"Old bow": name}}))
+            _ = snapshot.write_text(
+                json.dumps({"uniques": [row], "aliases": {"Old bow": name}}), encoding="utf-8"
+            )
 
         refresh()
         _compete_at_publication(monkeypatch, tmp_path, snapshot)
         source = Source()
         suffix = ".wiki"
     else:
-        root = tmp_path / "game"
         _ = copytree(Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data", root)
-        alias = tmp_path / "selected"
         alias.symlink_to(root, target_is_directory=True)
         source = Source(1, root, None, "French", alias)
         name = "ItemClasses.dat"
@@ -87,6 +93,7 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         suffix = ".json"
 
     async def save(target: Path) -> tuple[str, str]:
+        await asyncio.sleep(0)
         return await save_result(run_cli, target, source.export(kind, name, target))
 
     occupied = tmp_path / ("occupied" + suffix)
@@ -95,7 +102,7 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
     assert occupied.read_bytes() == b"manual edits"
     target = tmp_path / "drafts" / ("Fábio's export" + suffix)
     if kind == "unique":
-        row["flavour_text"] = "new text" + row["flavour_text"]
+        row["flavour_text"] = "new text" + str(row["flavour_text"])
         refresh()
         assert not (await save(target))[0]
         assert b"new text" in target.read_bytes()
@@ -113,7 +120,11 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         assert not (await save(target))[0]
         assert b"TestFlask" in target.read_bytes()
         assert dat.read_bytes() == original
-        assert len(json.loads(target.read_bytes())[0]["data"]) == 105
+        payload: object = json.loads(target.read_bytes())
+        assert isinstance(payload, list)
+        first: object = payload[0]
+        assert isinstance(first, dict)
+        assert len(first["data"]) == 105
         alias.unlink()
         alias.symlink_to(tmp_path, target_is_directory=True)
         with pytest.raises(ValueError, match="folder changed"):
@@ -122,9 +133,6 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
 
 
 async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> None:
-    pytest.importorskip("textual")
-    from PyPoE.tui.preview import save_result
-
     target = tmp_path / "example"
     _ = target.write_bytes(b"")
 
@@ -132,6 +140,7 @@ async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> Non
         assert durable
         if argv:
             raise asyncio.CancelledError
+        await asyncio.sleep(0)
         return Result(0, b"", b"")
 
     assert "interrupted" in (await save_result(run, target, ("save",)))[0]

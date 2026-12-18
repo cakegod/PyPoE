@@ -6,10 +6,11 @@ import os
 from dataclasses import dataclass, replace
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, TypeGuard, final
+
+import msgspec
 
 from PyPoE.cli.contract import ReleasePreview
-from PyPoE.support import strict_json
 from PyPoE.support.file_version import file_version
 from PyPoE.wiki.release import new_run_name, run_name
 from PyPoE.wiki.release.review import Review
@@ -20,6 +21,14 @@ if TYPE_CHECKING:
 InputSignature = tuple[tuple[int, int, int, int, int] | None, ...]
 VersionEntry = tuple[str, str, tuple[int, int, int, int, int] | None]
 CacheKey = tuple[tuple[str, int] | None, Path, tuple[str, ...], tuple[str, ...]]
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
 
 
 def _run_id(request: ReleasePreview) -> int:
@@ -44,17 +53,19 @@ def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
     if plan_path.is_symlink() or not plan_path.is_file():
         return []
     try:
-        plan = strict_json.loads(plan_path.read_bytes())
+        plan = msgspec.json.decode(plan_path.read_bytes(), type=object)
     except (OSError, ValueError, TypeError):
         return []
+    if not _is_dict(plan):
+        return []
     rows = plan.get("files")
-    if not isinstance(rows, list):
+    if not _is_list(rows):
         return []
     paths: list[Path] = []
-    for row in rows:
-        if not isinstance(row, dict):
+    for candidate in rows:
+        if not _is_dict(candidate):
             continue
-        origin, name = row.get("saved_run"), row.get("name")
+        origin, name = candidate.get("saved_run"), candidate.get("name")
         if not isinstance(origin, str) or not isinstance(name, str):
             continue
         try:

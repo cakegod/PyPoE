@@ -4,6 +4,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
+from decimal import Decimal
 
 from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.draft import Draft, ItemKey
@@ -156,8 +157,10 @@ _POE1 = {
         "mod",
         10004,
         "mod_groups mod_type required_level granted_buff_id granted_buff_value granted_skill tags",
-        _STATS + "|" + _WEIGHTS + r"|generation_weight[1-9]\d*_(?:tag|value)"
-        r"|granted_effect[1-9]\d*_(?:id|level)|sell_price[1-9]\d*_(?:name|amount)",
+        _STATS
+        + "|"
+        + _WEIGHTS
+        + r"|generation_weight[1-9]\d*_(?:tag|value)|granted_effect[1-9]\d*_(?:id|level)|sell_price[1-9]\d*_(?:name|amount)",
         "mods.id",
     ),
     "passives": Family(
@@ -270,7 +273,7 @@ def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> 
             msg = f"No replacement for {first}"
             raise ValueError(msg)
 
-    groups = defaultdict(set)
+    groups: defaultdict[str, set[str]] = defaultdict(set)
     for key in after:
         if match := _SLOT.fullmatch(key):
             groups[match[1]].add(match[2])
@@ -281,8 +284,7 @@ def _check_poe1(draft: Draft, before: dict[str, str], after: dict[str, str]) -> 
 
 
 _SLOT = re.compile(
-    r"((?:spawn|generation)_weight\d+|granted_effect\d+|sell_price\d+|"
-    r"(?:(?:effect\d+|quality_type1|level\d+|static|ruthless)_)?stat\d+)_(\w+)"
+    r"((?:spawn|generation)_weight\d+|granted_effect\d+|sell_price\d+|(?:(?:effect\d+|quality_type1|level\d+|static|ruthless)_)?stat\d+)_(\w+)"
 )
 _COMPLETE_SLOTS = (
     {"tag", "value"},
@@ -293,7 +295,12 @@ _COMPLETE_SLOTS = (
 )
 
 
-def _poe1_selection(fields, owned, after, cleared):
+def _poe1_selection(
+    fields: tuple[str, ...],
+    owned: set[str],
+    after: dict[str, str],
+    cleared: frozenset[str],
+) -> set[str]:
     selected = set(fields)
     # A cleared client zero may be absent from the generated draft but remains
     # selectable because owned already includes its proven replacement.
@@ -392,10 +399,11 @@ def merge(
         if random_stats(before) is not None and counts is None:
             msg = "No replacement for the existing random_stats range"
             raise ValueError(msg)
-    numbers = {}
+    numbers: dict[str, Decimal] = {}
     migrate_metadata = False
     omit_drop_level = False
     if family.template == "Item":
+        key = ItemKey.from_fields(after)
         # PoE 2 split the client Shield class. Existing wiki readers group the
         # three subtypes under Shield; class_id is editor-owned, not migrated.
         shield_subtype = (
@@ -541,7 +549,7 @@ def _destination(source: Draft, pages: dict[str, Snapshot | None]) -> Match:
     if len(existing) == 1:
         return Match(source, next(iter(existing.values())))
     # Incursion rooms share names. Legacy map generations share metadata IDs.
-    matches = []
+    matches: list[Snapshot] = []
     rule = family_for(source.game, source.topic)
     if source.internal_name:
         expected = {rule.identity: source.internal_name}
@@ -597,7 +605,7 @@ class ItemIndex:
         all_sources = inventory if inventory is not None else sources
         counts = Counter(src.key.legacy for src in all_sources if src.key)
         identities = Counter(src.identity for src in all_sources)
-        matches = []
+        matches: list[Match] = []
         identified: dict[str, list[Draft]] = defaultdict(list)
         for source in sources:
             if identities[source.identity] > 1:
@@ -629,7 +637,7 @@ class ItemIndex:
                     continue
             matches.append(_destination(source, pages))
         # Account for aliases and title collisions before the first edit in a group.
-        targets = Counter(
+        targets: Counter[str] = Counter(
             m.page.title if m.page else m.projection.title for m in matches if not m.reason
         )
         for match in matches:

@@ -122,7 +122,7 @@ class Matches(OptionList):
             _ = event.prevent_default()
             index = event.style.meta.get("option")
             if (
-                index is not None
+                isinstance(index, int)
                 and 0 <= index < self.option_count
                 and not self.get_option_at_index(index).disabled
             ):
@@ -300,7 +300,7 @@ class MarkableMatches(Matches):
             return
         has_row = self.highlighted_option is not None
         primary = f"Enter {detail}" if has_row else ""
-        movement = []
+        movement: list[str] = []
         if actions.has_focus:
             primary = "Enter Choose"
             if actions.option_count > 1:

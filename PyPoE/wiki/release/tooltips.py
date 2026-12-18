@@ -46,11 +46,11 @@ _LEGACY_HELP_TYPOS = {("delirousness", "deliriousness")}
 def _one_character_edit(old: str, new: str) -> bool:
     if old == new:
         return False
-    old_parts = re.findall(r"[A-Za-z]+|[^A-Za-z]+", old)
-    new_parts = re.findall(r"[A-Za-z]+|[^A-Za-z]+", new)
+    old_parts: list[str] = re.findall(r"[A-Za-z]+|[^A-Za-z]+", old)
+    new_parts: list[str] = re.findall(r"[A-Za-z]+|[^A-Za-z]+", new)
     if len(old_parts) != len(new_parts):
         return False
-    changed = [
+    changed: list[tuple[str, str]] = [
         (before, after)
         for before, after in zip(old_parts, new_parts, strict=True)
         if before != after
@@ -88,7 +88,7 @@ class TooltipReview:
     def updates(
         self, before: dict[str, str], after: dict[str, str], *, item_help: ItemHelp
     ) -> set[str]:
-        owned = set()
+        owned: set[str] = set()
         for key in TOOLTIPS:
             old, new = before.get(key), after.get(key)
             if not old or not new or old == new or _visible(old) == _visible(new):

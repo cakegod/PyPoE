@@ -6,12 +6,16 @@ import asyncio
 import shutil
 from functools import lru_cache
 from pathlib import Path
-from typing import final
+from typing import TYPE_CHECKING, TypeGuard, final
 from urllib.parse import quote, urlsplit
 
+import msgspec
 import requests
 
 from PyPoE.wiki.api import API_URL
+
+if TYPE_CHECKING:
+    from playwright.async_api import Browser, Page, Playwright, Route
 
 _ORIGIN = API_URL.removesuffix("/api.php")
 _STYLE = "/load.php?lang=en&modules=site.styles&only=styles&skin=timeless"
@@ -57,10 +61,12 @@ def _asset(url: str) -> bytes:
     return _get(url)
 
 
-def _markup(title: str) -> str:
-    import json
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
 
-    data = json.loads(
+
+def _markup(title: str) -> str:
+    data = msgspec.json.decode(
         _get(
             API_URL,
             action="parse",
@@ -69,19 +75,24 @@ def _markup(title: str) -> str:
             prop="text",
             format="json",
             formatversion="2",
-        )
+        ),
+        type=object,
     )
-    if (
-        not isinstance(data, dict)
-        or not isinstance(data.get("parse"), dict)
-        or not isinstance(data["parse"].get("text"), str)
-    ):
+    if not _is_dict(data):
         msg = "No published wiki page for this name"
         raise ValueError(msg)
-    return data["parse"]["text"]
+    parse = data.get("parse")
+    if not _is_dict(parse):
+        msg = "No published wiki page for this name"
+        raise ValueError(msg)
+    text = parse.get("text")
+    if not isinstance(text, str):
+        msg = "No published wiki page for this name"
+        raise ValueError(msg)
+    return text
 
 
-async def _launch(pw):
+async def _launch(pw: Playwright) -> Browser:
     executable = None
     if not Path(pw.chromium.executable_path).exists():
         executable = next(
@@ -109,8 +120,8 @@ class GemRenderer:
 
     def __init__(self) -> None:
         self.lock = asyncio.Lock()
-        self.pw = None
-        self.page = None
+        self.pw: Playwright | None = None
+        self.page: Page | None = None
 
     async def close(self) -> None:
         if self.pw:
@@ -132,7 +143,11 @@ class GemRenderer:
                         device_scale_factor=2,
                         viewport={"width": 660, "height": 1000},
                     )
-                    await page.route("**/*", lambda route: route.abort())
+
+                    async def abort(route: Route) -> None:
+                        await route.abort()
+
+                    await page.route("**/*", abort)
                     self.page = page
                 except Error as exc:
                     await self.close()
@@ -149,14 +164,14 @@ class GemRenderer:
                 if page is None:
                     msg = "Gem renderer unavailable"
                     raise ValueError(msg)
-                await page.set_content(html)
+                _ = await page.set_content(html)
                 height = await page.evaluate("""async () => {
                     const card=document.getElementById('gem-card');
                     card.getBoundingClientRect();
                     await document.fonts.ready;
                     return card.offsetHeight;
                 }""")
-                if not 0 < height <= 4096:
+                if not isinstance(height, (int, float)) or not 0 < height <= 4096:
                     msg = "Gem card exceeds preview size"
                     raise ValueError(msg)
                 return await page.screenshot(
@@ -178,7 +193,7 @@ async def capture(title: str) -> bytes:
 
 async def render_card(markup: str) -> bytes:
     """Use a fresh sandboxed browser, with no executable page scripts or direct network access."""
-    from playwright.async_api import Error, Route, async_playwright
+    from playwright.async_api import Error, async_playwright
 
     try:
         async with async_playwright() as pw:
@@ -216,8 +231,8 @@ async def render_card(markup: str) -> bytes:
                             return
                     await route.abort()
 
-                await page.route("**/*", intercept)
-                await page.goto(_ORIGIN + "/")
+                _ = await page.route("**/*", intercept)
+                _ = await page.goto(_ORIGIN + "/")
                 # Inert template: only mount the main card, not the article's other
                 # images, recommendation hover boxes, scripts or navigation.
                 found = await page.evaluate(

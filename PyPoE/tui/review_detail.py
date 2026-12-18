@@ -92,7 +92,11 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
 
 @final
 class ReviewDetail(Readout):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
 
     def __init__(self, screen: ReviewScreen, entry: Decision, text: str, kind: str) -> None:
         super().__init__(

@@ -20,7 +20,7 @@ from PyPoE.tui import preview as ui
 TABLE = "ItemClasses.dat"
 
 
-def _response(rows: object, **changes) -> bytes:
+def _response(rows: object, **changes: object) -> bytes:
     table = {"filename": TABLE, "header": [{"rowid": 0, "name": "Id"}], "data": rows}
     return json.dumps([table | changes]).encode()
 
@@ -55,11 +55,12 @@ def test_list_columns_keep_their_positions_even_if_labels_repeat() -> None:
 
 def test_displayed_unicode_cell_round_trips_as_json() -> None:
     value = "Épée\u00a0e\u0301\u202f\ufffd\u202e"
-    text = ui.decode_table(TABLE, _response([[value]])).row_text(0)
-    assert "Épée" in text
-    assert r"\u00a0" in text
-    assert r"\u202f" in text
-    assert json.loads(text.removeprefix("Id: ")) == value
+    display = ui.decode_table(TABLE, _response([[value]])).row_text(0)
+    assert display is not None
+    assert "Épée" in display
+    assert r"\u00a0" in display
+    assert r"\u202f" in display
+    assert json.loads(display.removeprefix("Id: ")) == value
 
 
 def test_table_save_counts_formatted_labels_and_utf8_bytes_at_the_limit() -> None:
@@ -86,18 +87,11 @@ def test_table_cells_keep_json_literals_and_escape_nonprinting_text() -> None:
 def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from types import SimpleNamespace
-
-    from PyPoE.game.storage.filesystem import FileSystem
+    from PyPoE.export.context import DataContext
     from PyPoE.tui import gem_reader
 
     root = Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data"
-    context = SimpleNamespace(
-        base_path=str(root),
-        file_system=FileSystem(root_path=str(root)),
-        language="English",
-        specification=load(),
-    )
+    context = DataContext(str(root), Language("English"), game=1)
     expected = StringIO()
     plan = ExportPlan.select(context.specification, [TABLE], Language("English"))
     _ = write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
@@ -121,6 +115,7 @@ def test_table_sample_preserves_whole_rows_and_exact_limit() -> None:
         data = preview_table(loaded, limit=limit).encode()
         assert len(data) <= limit
         sample = ui.decode_table(TABLE, data)
+        assert sample.sample_total is not None
         assert 0 < len(sample.rows) < sample.sample_total == len(full.rows)
         assert (sample.columns, sample.rows) == (full.columns, full.rows[: len(sample.rows)])
     for invalid in (None, True, 0, 1, "8"):
@@ -136,10 +131,10 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_pat
 
     from . import highlighted
 
-    calls = []
+    calls: list[tuple[tuple[str, ...], bool]] = []
     output = tmp_path / "complete.json"
 
-    async def run(argv: tuple[str, ...], *, durable: bool = False):
+    async def run(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         calls.append((argv, durable))
         if "find" in argv:
             return Result(0, b"AnotherItem.dat\nItemClasses.dat\n", b"")
@@ -172,9 +167,10 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_pat
         assert browser.actions.has_focus
         assert "Save as…" in str(highlighted(browser.actions).prompt)
         await pilot.press("enter")
-        assert isinstance(app.screen, SaveNew)
-        assert "all rows" in app.screen.spec.effect
-        app.screen.destination.value = str(output)
+        save = app.screen
+        assert isinstance(save, SaveNew)
+        assert "all rows" in save.spec.effect
+        save.destination.value = str(output)
         await pilot.press("enter", "down", "enter")
         assert calls[-1] == (session.source.export("table", TABLE, output), True)
         assert len(ui.decode_table(TABLE, output.read_bytes()).rows) == 3

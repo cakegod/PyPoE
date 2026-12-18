@@ -2,18 +2,23 @@
 
 import os
 import re
+from collections.abc import Mapping
 from functools import cached_property
+from typing import ClassVar, Protocol
+
+from typing_extensions import override
 
 from PyPoE.export import context as export_context
+from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
-from PyPoE.game.formats.dat import Table
+from PyPoE.game.formats.dat import IndexMap, RelationalReader, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.text import parse_description_tags
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
-from PyPoE.wiki.model import POE2
+from PyPoE.wiki.model import POE2, GameAdapter
 from PyPoE.wiki.parser_base import WikiParser, get_language
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink as KeywordLink
@@ -44,18 +49,25 @@ def _get_poe2_data_path(
     )
 
 
-class BaseParser(WikiParser):
-    schema = POE2
-    _constants = constants
+class _ParserConstants(Protocol):
+    MOD_TRANSLATION_MAP: Mapping[str, str]
 
-    def _source(self, options):
-        language = getattr(options, "language", None) or get_language()
+
+class BaseParser(WikiParser):
+    schema: ClassVar[GameAdapter] = POE2
+    _constants: ClassVar[_ParserConstants] = constants
+
+    @override
+    def _source(self, options: BuilderOptions | None) -> DataContext:
+        language = (options.language if options is not None else None) or get_language()
         root = _get_poe2_data_path(self.base_path, options)
         if options is not None:
             console(f"PoE 2 data: {root}")
-        return export_context.DataContext(root, language, getattr(options, "patch", None))
+        return export_context.DataContext(
+            root, language, options.patch if options is not None else None
+        )
 
-    def _mod_skill_index(self, table: str):
+    def _mod_skill_index(self, table: str) -> IndexMap:
         # Older and partial clients can lack these auxiliary tables.
         try:
             links = self.rr[table]
@@ -65,19 +77,20 @@ class BaseParser(WikiParser):
         return links.index["Mod"]
 
     @cached_property
-    def _character_skills(self):
+    def _character_skills(self) -> IndexMap:
         return self._mod_skill_index("CharacterSkillDisplayMods.dat64")
 
-    @property
-    def _tags(self):
+    @cached_property
+    @override
+    def _tags(self) -> DescriptionTags:
         return _tag_handler_for(self.rr)
 
 
 class TagHandler(DescriptionTags):
-    _ITEM_LINK = "{{il|html=|%s}}"
-    _WORDLIST_COLUMN = "Wordlist"
-    links = ("corrupted", "fractured")
-    italics = ("i", "italic")
+    _ITEM_LINK: ClassVar[str] = "{{il|html=|%s}}"
+    _WORDLIST_COLUMN: ClassVar[str] = "Wordlist"
+    links: ClassVar[tuple[str, ...]] = ("corrupted", "fractured")
+    italics: ClassVar[tuple[str, ...]] = ("i", "italic")
 
 
 def get_keywords_rr() -> Table:
@@ -114,7 +127,8 @@ def _keyword_target(key: str, display: str) -> str | None:
     if best is not None:
         return best
     records = get_keywords_rr().index["Id"].get(key)
-    return records[0]["Term"] if records else key
+    value = records[0]["Term"] if records else None
+    return value if isinstance(value, str) else key
 
 
 def _keyword_markup(match: re.Match[str]) -> str:
@@ -145,16 +159,18 @@ def visible_name(name: str | None) -> bool:
     return bool(name and not name.startswith(("[DNT", "[UNUSED")))
 
 
-def _tag_handler_for(rr):
+def _tag_handler_for(rr: RelationalReader) -> TagHandler:
     """Reuse one TagHandler for an immutable RelationalReader."""
-    handler = getattr(rr, "_pypoe_tag_handler", None)
-    if handler is None:
-        handler = TagHandler(rr)
-        rr._pypoe_tag_handler = handler
+    attributes = rr.__dict__
+    cached = attributes.get("_pypoe_tag_handler")
+    if isinstance(cached, TagHandler):
+        return cached
+    handler = TagHandler(rr)
+    attributes["_pypoe_tag_handler"] = handler
     return handler
 
 
-def parse_and_handle_description_tags(rr, text):
+def parse_and_handle_description_tags(rr: RelationalReader, text: str) -> str:
     return (
         parse_description_tags(text)
         .handle_tags(_tag_handler_for(rr).tag_handlers)

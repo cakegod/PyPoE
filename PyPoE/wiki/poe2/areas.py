@@ -1,8 +1,14 @@
 """Build area pages from world records and their area-level map pins."""
 
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from functools import cached_property
+from typing import TypeGuard
 
+from typing_extensions import override
+
+from PyPoE.export.render import ExporterResult
+from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.wiki.areas import AreaBuilder
 from PyPoE.wiki.columns import (
     AREA_FLAGS,
@@ -13,7 +19,9 @@ from PyPoE.wiki.columns import (
     joined_ids,
 )
 from PyPoE.wiki.game_id import game_id
+from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.selection import Row
 
 # Internal scenes and world-map screens are not playable areas.
 _SCENES = frozenset(
@@ -43,17 +51,54 @@ _UNRELEASED = frozenset(
 )
 
 
-def _playable(area) -> bool:
+def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+RowLike = Row | Mapping[str, object]
+
+
+def _get(row: RowLike, key: str) -> object:
+    if isinstance(row, DatRecord):
+        return row.get(key)
+    if _is_mapping(row):
+        return row.get(key)
+    if isinstance(row, IndexResult) and len(row) == 1:
+        return row.only().get(key)
+    return None
+
+
+def _records(row: RowLike, key: str) -> list[object]:
+    value = _get(row, key)
+    if isinstance(value, (DatRecord, IndexResult)) or _is_mapping(value):
+        return [value]
+    if _is_list(value):
+        result: list[object] = []
+        result.extend(value)
+        return result
+    return []
+
+
+def _text(row: RowLike, key: str) -> str:
+    value = _get(row, key)
+    return value if isinstance(value, str) else ""
+
+
+def _playable(area: RowLike) -> bool:
     key = game_id(area)
     return (
         key not in _SCENES
         and key not in _UNRELEASED
-        and parser.visible_name(area["Name"])
-        and not any(game_id(flag) == "NEVER_SET" for flag in area["RequiredFlags"] or ())
+        and parser.visible_name(_text(area, "Name"))
+        and not any(game_id(flag) == "NEVER_SET" for flag in _records(area, "RequiredFlags"))
     )
 
 
-def _distinct(rows):
+def _distinct(rows: Iterable[object]) -> str:
     return ", ".join(dict.fromkeys(map(game_id, rows)))
 
 
@@ -72,34 +117,42 @@ class AreaParser(AreaBuilder, parser.BaseParser):
 
     @cached_property
     def _flavour(self) -> dict[str, set[str]]:
-        texts = defaultdict(set)
+        texts: defaultdict[str, set[str]] = defaultdict(set)
         # The singular WorldArea on a pin also identifies quests and bosses.
         # Only WorldAreasKeys describes the area itself.
         for pin in self.rr["MapPins.datc64"]:
-            for area in pin["WorldAreasKeys"]:
-                if pin["FlavourText"]:
-                    texts[game_id(area)].add(pin["FlavourText"])
+            flavour = _text(pin, "FlavourText")
+            for area in _records(pin, "WorldAreasKeys"):
+                if flavour:
+                    texts[game_id(area)].add(flavour)
         for row in self.rr["EndgameMaps.datc64"]:
-            if row["WorldArea"] and row["FlavourText"]:
-                texts[game_id(row["WorldArea"])].add(row["FlavourText"])
+            world_area = _get(row, "WorldArea")
+            flavour = _text(row, "FlavourText")
+            if world_area and flavour:
+                texts[game_id(world_area)].add(flavour)
         return texts
 
-    def _available(self, area, key, pages):
+    @override
+    def _available(self, area: Row, key: str, pages: ExporterResult) -> bool:
+        name = _text(area, "Name")
         if key in _SCENES:
             return False
-        if not key or not area["Name"]:
-            pages.skipped.append((key or area["Name"] or "?", "Missing area ID or name"))
+        if not key or not name:
+            pages.skipped.append((key or name or "?", "Missing area ID or name"))
             return False
         if _playable(area):
             return True
-        if parser.visible_name(area["Name"]):
+        if parser.visible_name(name):
             pages.skipped.append((key, "Unverified or disabled area"))
         return False
 
-    def _annotate(self, area, record):
-        visible, excluded = [], []
-        for row in area["Connections"]:
-            (visible if _playable(row) else excluded).append(row)
+    @override
+    def _annotate(self, area: Row, record: Record) -> None:
+        visible: list[object] = []
+        excluded: list[object] = []
+        for row in _records(area, "Connections"):
+            if isinstance(row, (DatRecord, IndexResult)) or _is_mapping(row):
+                (visible if _playable(row) else excluded).append(row)
         links = _distinct(visible)
         if links:
             record.fields["connection_ids"] = links

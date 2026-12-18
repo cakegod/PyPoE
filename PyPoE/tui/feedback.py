@@ -47,7 +47,12 @@ def _action(key: str, label: str, accent: str | None) -> Content:
 class KeyBar(Static):
     """Keep whole key/action pairs, prioritizing escape and quit on overflow."""
 
-    app: TerminalApp
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> TerminalApp: ...
+
     actions: RowActions | None = None
     activity: StatusLine | None = None
     content_width: int = 0
@@ -152,7 +157,12 @@ class KeyBar(Static):
 class RowActions(Static):
     """Show an action once, either on its row or in the fixed footer."""
 
-    app: TerminalApp
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> TerminalApp: ...
+
     bar: KeyBar | None = None
     DEFAULT_CSS = "RowActions { display: none; }"
 
@@ -215,7 +225,7 @@ def shortcut_help(screen: Screen[object], description: str = "") -> str:
     if not any(group.startswith("F1 ") for group in global_keys):
         global_keys.insert(0, "F1 Help")
 
-    sections = []
+    sections: list[str] = []
     for heading, items in (
         ("Navigation", navigation),
         ("Selected item", selected),

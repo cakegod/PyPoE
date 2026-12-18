@@ -12,6 +12,7 @@ from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.release.contracts import family_for
+from PyPoE.wiki.release.diagnostics import load_row
 from PyPoE.wiki.release.tooltips import TOOLTIPS
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
@@ -48,15 +49,42 @@ class Confirmed:
         ) and self.fingerprint == _fingerprint(source)
 
 
+def _text_value(value: object, field: str) -> str:
+    if not isinstance(value, str):
+        msg = f"Invalid stored {field}"
+        raise ValueError(msg)
+    return value
+
+
+def _stored_fields(raw: object) -> dict[str, str]:
+    if not isinstance(raw, str):
+        msg = "Invalid stored fields"
+        raise ValueError(msg)
+    loaded = load_row(raw)
+    fields: dict[str, str] = {}
+    for key, value in loaded.items():
+        if not isinstance(value, str):
+            msg = f"Invalid stored field {key!r}"
+            raise ValueError(msg)
+        fields[key] = value
+    return fields
+
+
 class Baseline:
     """Only matching live revisions and verified saves advance this record."""
+
+    build: str
+    publish: bool
+    db: sqlite3.Connection
+    has_item_text: bool
+    records: dict[tuple[str, str], Confirmed]
 
     def __init__(self, root: Path, build: str, publish: bool, *, site: Site = POE2) -> None:
         self.build = build
         self.publish = publish
         path = root / ("poe2wiki.sqlite3" if site.game == 2 else "poewiki.sqlite3")
         self.db = sqlite3.connect(path if publish or path.exists() else ":memory:")
-        self.db.execute("""
+        _ = self.db.execute("""
             CREATE TABLE IF NOT EXISTS confirmed (
                 topic TEXT, game_id TEXT, build TEXT, fingerprint TEXT,
                 title TEXT, page_id INTEGER, revision INTEGER, fields TEXT,
@@ -66,22 +94,40 @@ class Baseline:
         # A confirmed page can still contain manual fields. Old databases
         # didn't record which values actually came from the generator.
         if publish:
-            self.db.execute("""
+            _ = self.db.execute("""
                 CREATE TABLE IF NOT EXISTS generated_item_text (
                     game_id TEXT PRIMARY KEY, revision INTEGER, fields TEXT
                 )
             """)
-        self.has_item_text = bool(
-            self.db.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generated_item_text'"
-            ).fetchone()
-        )
-        self.records = {
-            (topic, game_id): Confirmed(*data)
-            for topic, game_id, *data in self.db.execute(
-                "SELECT topic, game_id, build, fingerprint, title, page_id, revision FROM confirmed"
-            )
-        }
+        table_row: object = self.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generated_item_text'"
+        ).fetchone()
+        self.has_item_text = table_row is not None
+        raw_rows: object = self.db.execute(
+            "SELECT topic, game_id, build, fingerprint, title, page_id, revision FROM confirmed"
+        ).fetchall()
+        records: dict[tuple[str, str], Confirmed] = {}
+        if isinstance(raw_rows, list):
+            for raw in raw_rows:
+                if not isinstance(raw, tuple) or len(raw) != 7:
+                    msg = "Invalid confirmed record"
+                    raise ValueError(msg)
+                topic, game_id, stored_build, fingerprint, title, page_id, revision = raw
+                if type(page_id) is not int or type(revision) is not int:
+                    msg = "Invalid confirmed record"
+                    raise ValueError(msg)
+                key = (
+                    _text_value(topic, "topic"),
+                    _text_value(game_id, "game identity"),
+                )
+                records[key] = Confirmed(
+                    _text_value(stored_build, "build"),
+                    _text_value(fingerprint, "fingerprint"),
+                    _text_value(title, "title"),
+                    page_id,
+                    revision,
+                )
+        self.records = records
 
     def close(self) -> None:
         self.db.close()
@@ -93,17 +139,20 @@ class Baseline:
         previous = self.records.get(source.identity)
         if not self.has_item_text or not previous or source.topic != "items":
             return {}
-        row = self.db.execute(
+        row: object = self.db.execute(
             "SELECT fields FROM generated_item_text WHERE game_id=? AND revision=?",
             (source.identity[1], previous.revision),
         ).fetchone()
-        return json.loads(row[0]) if row else {}
+        if not isinstance(row, tuple) or not row:
+            return {}
+        return _stored_fields(row[0])
 
     def compare(
         self, sources: Iterable[Draft], topics: set[str]
     ) -> tuple[dict[str, Counter[str]], list[tuple[str, Confirmed]]]:
         counts: dict[str, Counter[str]] = defaultdict(Counter)
-        present, held = set(), set()
+        present: set[tuple[str, str]] = set()
+        held: set[tuple[str, str]] = set()
         for source in sources:
             if source.topic == "uniques":
                 continue
@@ -120,7 +169,7 @@ class Baseline:
         # Counting the first unseen record must not turn a missing category
         # into a usable one for the following records.
         usable = set(counts)
-        absent = []
+        absent: list[tuple[str, Confirmed]] = []
         for identity, record in self.records.items():
             topic, _ = identity
             if topic not in topics or identity in present:
@@ -140,10 +189,13 @@ class Baseline:
         if previous is None or previous.revision == page.revision:
             return {}
         live, expected = _fields(source, page.text), _fields(source, proposed)
-        row = self.db.execute(
+        row: object = self.db.execute(
             "SELECT fields FROM confirmed WHERE topic=? AND game_id=?", source.identity
         ).fetchone()
-        old = json.loads(row[0])
+        if not isinstance(row, tuple) or not row:
+            msg = "Invalid confirmed record"
+            raise ValueError(msg)
+        old = _stored_fields(row[0])
         return {
             key: {"confirmed": old.get(key), "wiki": live.get(key), "proposed": expected.get(key)}
             for key in sorted(live.keys() | expected.keys())
@@ -164,11 +216,11 @@ class Baseline:
                 for key in TOOLTIPS
                 if fields.get(key) and generated.get(key) == fields[key]
             }
-            self.db.execute(
+            _ = self.db.execute(
                 "INSERT OR REPLACE INTO generated_item_text VALUES (?,?,?)",
                 (source.identity[1], page.revision, json.dumps(verified, ensure_ascii=False)),
             )
-        self.db.execute(
+        _ = self.db.execute(
             "INSERT OR REPLACE INTO confirmed VALUES (?,?,?,?,?,?,?,?)",
             (
                 *source.identity,

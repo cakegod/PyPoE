@@ -197,6 +197,7 @@ async def test_topic_badges_match_home_in_wiki_tools() -> None:
         assert line.text[column - 3 : column] == icon_slot(kind) + " "
         for text in (title, icon_slot(kind)):
             segment = next(s for s in line if text in s.text)
+            assert segment.style is not None
             assert segment.style.color is not None
             assert segment.style.color.get_truecolor().hex == RESOURCE_COLORS[kind]
         return column
@@ -436,7 +437,7 @@ async def test_icons_use_a_fixed_slot_and_settings_restore_or_persist(tmp_path: 
             menu = app.screen
             assert isinstance(menu, Manage)
             lines = screen_text(app).splitlines()
-            positions = set()
+            positions: set[int] = set()
             for key, label in menu.labels.items():
                 value = menu.setting_value(key)
                 line = next(line for line in lines if label in line and value in line)
@@ -534,7 +535,7 @@ async def test_tiny_terminal_preserves_search_and_disarms_invisible_confirmation
         await pilot.resize_terminal(102, 30)
         await pilot.pause()
         assert "Resize" not in screen_text(app)
-        decisions = []
+        decisions: list[bool | None] = []
         dialog = Confirm("Replace", "Existing data", "Replace")
         await app.push_screen(dialog, decisions.append)
         await pilot.press("down")
@@ -578,7 +579,10 @@ async def test_first_run_actions_and_context_help_at_minimum_size(
     from PyPoE.tui import manage
     from PyPoE.tui.readout import Readout
 
-    monkeypatch.setattr(manage, "cached_roots", lambda **_: ())
+    def no_roots(**_kwargs: object) -> tuple[()]:
+        return ()
+
+    monkeypatch.setattr(manage, "cached_roots", no_roots)
 
     session = Session(tmp_path / "empty.conf", offline=True)
     session.source_warning = (
@@ -723,7 +727,7 @@ async def test_pasted_path_cannot_submit_old_value_or_occupied_destination(
 
     monkeypatch.chdir(tmp_path)
     (tmp_path / "taken").mkdir()
-    writes = []
+    writes: list[Path] = []
 
     app = Shell(session=Session())
     async with app.run_test(size=(102, 30)) as pilot:
@@ -868,14 +872,16 @@ async def test_corrected_query_and_held_draft_warn_before_save_and_on_completion
         await pilot.pause()
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert isinstance(app.screen, Browser)
-        assert app.screen.actions.has_focus
-        assert app.screen.current == ("unique", "Mjölner")
+        browser = app.screen
+        assert isinstance(browser, Browser)
+        assert browser.actions.has_focus
+        assert browser.current == ("unique", "Mjölner")
         assert "Needs review" in screen_text(app)
         assert "Unverified" in screen_text(app)
         await pilot.press("enter")
-        assert isinstance(app.screen, SaveNew)
-        app.screen.destination.value = "saved.wiki"
+        save = app.screen
+        assert isinstance(save, SaveNew)
+        save.destination.value = "saved.wiki"
         await pilot.press("enter", "down", "enter")
         assert "Needs review" in screen_text(app)
         assert "Rechecked" in screen_text(app)
@@ -918,7 +924,7 @@ async def test_topic_shortcuts_follow_labels_not_terminal_edges() -> None:
     async with app.run_test(size=(102, 30)) as pilot:
         screen = WikiUpdates("compare")
         await app.push_screen(screen)
-        columns = set()
+        columns: set[int] = set()
         for size in [(102, 30), (120, 36), (144, 40), (190, 48), (250, 50)]:
             await pilot.resize_terminal(*size)
             await pilot.press("down")
@@ -1396,8 +1402,7 @@ async def test_invalid_saved_preferences_stay_dirty_until_saved_and_are_repaired
     data = tmp_path / "data"
     (data / "Data" / "Balance").mkdir(parents=True)
     _ = profile.write_text(
-        f"[Config]\nlanguage = Broken\ntheme = broken\nicons = broken\n"
-        f"artwork_bundles = broken\npoe2_data_dir = {data}\n",
+        f"[Config]\nlanguage = Broken\ntheme = broken\nicons = broken\nartwork_bundles = broken\npoe2_data_dir = {data}\n",
         encoding="utf-8",
     )
     session = Session(profile, offline=True)

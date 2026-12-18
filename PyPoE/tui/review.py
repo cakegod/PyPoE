@@ -56,10 +56,14 @@ def _is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
     return isinstance(value, dict)
 
 
+def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
+    return isinstance(value, (list, tuple))
+
+
 def _strings(value: object) -> tuple[str, ...]:
     if isinstance(value, str):
         return (value,)
-    if isinstance(value, (list, tuple)):
+    if _is_sequence(value):
         found: list[str] = []
         for item in value:
             if isinstance(item, str):
@@ -224,7 +228,12 @@ def publication_summary(results: list[Decision]) -> tuple[str, str]:
 
 @final
 class ReviewScreen(AppearanceScreen[None]):
-    app: Shell
+    if TYPE_CHECKING:
+
+        @property
+        @override
+        def app(self) -> Shell: ...
+
     chosen: set[Decision]
 
     @property
@@ -745,6 +754,7 @@ class ReviewScreen(AppearanceScreen[None]):
                 new = await self.compare(self.app, fresh_request(preview), refresh=True)
             if self.search.value:
                 new.query_text = self.search.value
+                new.search.value = self.search.value
             if self.mode in {"all", "images", "warnings", "changes"}:
                 new.mode = self.mode
             _ = self.app.switch_screen(new)
@@ -895,9 +905,7 @@ class ReviewScreen(AppearanceScreen[None]):
         _ = self.app.push_screen(
             Confirm(
                 "Verify saved changes?",
-                f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\n"
-                + f"Build {self.review.report['build']} · {self.review.directory.name}\n"
-                + "Check attempted writes for this approval online. No wiki edits or uploads.",
+                f"{session.source.site.domain} · {reader.user if reader else 'Anonymous'}\nBuild {self.review.report['build']} · {self.review.directory.name}\nCheck attempted writes for this approval online. No wiki edits or uploads.",
                 "Verify online",
             ),
             start,
@@ -1041,9 +1049,7 @@ class ReviewScreen(AppearanceScreen[None]):
         targets: object = []
         if isinstance(images, dict):
             targets = images.get("targets", images.get("owners", []))
-        joined = (
-            " ".join(str(term) for term in targets) if isinstance(targets, (list, tuple)) else ""
-        )
+        joined = " ".join(str(term) for term in targets) if _is_sequence(targets) else ""
         return f"{self.label(entry)} {entry.summary} {entry.search} {joined}".casefold()
 
     def filter(self, *, remember: bool = True) -> None:

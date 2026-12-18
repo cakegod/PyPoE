@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from io import BytesIO
+from pathlib import Path
 from struct import pack
 
 import brotli
@@ -12,13 +15,13 @@ from PyPoE.wiki.images import GemShadeConstants, _shade_gem, crop_icon, decode_d
 from PyPoE.wiki.poe1.parser import BaseParser
 
 
-def _dds(image, pixel_format=None):
+def _dds(image: Image.Image, pixel_format: str | None = None) -> bytes:
     with BytesIO() as buffer:
         image.save(buffer, format="DDS", pixel_format=pixel_format)
         return buffer.getvalue()
 
 
-def _dx10_dds(format_id, pixels):
+def _dx10_dds(format_id: int, pixels: bytes) -> bytes:
     header = _dds(Image.new("RGBA", (4, 4)))[:128]
     return (
         header[:8]
@@ -34,7 +37,7 @@ def _dx10_dds(format_id, pixels):
 @pytest.mark.parametrize(
     ("pixel_format", "alpha"), [(None, 136), ("DXT1", 255), ("DXT3", 136), ("DXT5", 136)]
 )
-def test_dds_preserves_pixels(pixel_format, alpha):
+def test_dds_preserves_pixels(pixel_format: str | None, alpha: int) -> None:
     source = Image.new("RGBA", (4, 4), (255, 0, 0, 136))
     result = decode_dds(_dds(source, pixel_format))
     assert result.mode == "RGBA"
@@ -42,7 +45,7 @@ def test_dds_preserves_pixels(pixel_format, alpha):
     assert result.tobytes() == bytes((255, 0, 0, alpha)) * 16
 
 
-def test_dx10_dds_bc7():
+def test_dx10_dds_bc7() -> None:
     # Mode 6 BC7 block with identical endpoints (254, 24, 40, 128).
     block = bytes.fromhex("c0ff9fc1a05080400000000000000000")
     image = decode_dds(_dx10_dds(98, block))
@@ -59,53 +62,57 @@ def test_dx10_dds_bc7():
         (88, (9, 6, 3, 0), (3, 6, 9)),
     ],
 )
-def test_dx10_dds_legacy_raw_formats(format_id, pixel, output):
+def test_dx10_dds_legacy_raw_formats(
+    format_id: int, pixel: tuple[int, ...], output: tuple[int, ...]
+) -> None:
     image = decode_dds(_dx10_dds(format_id, bytes(pixel) * 16))
     assert image.tobytes() == bytes(output) * 16
 
 
-def test_dds_srgb_blocks_and_dxt4_atlas_compatibility():
+def test_dds_srgb_blocks_and_dxt4_atlas_compatibility() -> None:
     source = _dds(Image.new("RGBA", (4, 4), (255, 0, 0, 136)), "DXT5")
     expected = bytes((255, 0, 0, 136)) * 16
     assert decode_dds(_dx10_dds(78, source[128:])).tobytes() == expected
     assert decode_dds(source[:84] + b"DXT4" + source[88:]).tobytes() == expected
 
 
-def test_dds_atlas_crop_uses_origin_and_size():
+def test_dds_atlas_crop_uses_origin_and_size() -> None:
     source = Image.new("RGBA", (4, 4))
-    source.putpixel((1, 2), (10, 20, 30, 40))
+    _ = source.putpixel((1, 2), (10, 20, 30, 40))
     atlas = decode_dds(_dds(source))
     icon = crop_icon(atlas, 1, 2, 2, 1)
     assert icon.tobytes() == bytes((10, 20, 30, 40, 0, 0, 0, 0))
     with pytest.raises(ValueError, match="outside"):
-        crop_icon(atlas, 3, 1, 2, 2)
+        _ = crop_icon(atlas, 3, 1, 2, 2)
 
 
 @pytest.mark.parametrize("storage", ["raw", "brotli", "reference"])
-def test_image_export_converts_each_storage_type(storage, tmp_path):
+def test_image_export_converts_each_storage_type(storage: str, tmp_path: Path) -> None:
     original = Image.new("RGBA", (4, 4), (20, 40, 60, 80))
     contents = _dds(original)
     if storage != "raw":
         contents = len(contents).to_bytes(4, "little") + brotli.compress(contents)
     if storage == "reference":
-        (tmp_path / "texture.dds").write_bytes(contents)
+        _ = (tmp_path / "texture.dds").write_bytes(contents)
         contents = b"*texture.dds"
 
     context = DataContext(str(tmp_path), Language("English"), game=1)
     parser = BaseParser(tmp_path, context=context)
-    parser._write_dds(contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png"))
+    _ = parser._write_dds(
+        contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png")
+    )
     with Image.open(tmp_path / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
 
 
-def test_image_export_replaces_only_the_output_suffix(tmp_path):
+def test_image_export_replaces_only_the_output_suffix(tmp_path: Path) -> None:
     original = Image.new("RGBA", (4, 4), (20, 40, 60, 80))
     contents = _dds(original)
     folder = tmp_path / "texture.dds.dir"
     folder.mkdir()
     context = DataContext(str(tmp_path), Language("English"), game=1)
     parser = BaseParser(tmp_path, context=context)
-    parser._write_dds(contents, str(folder / "icon.dds"), BuilderOptions(convert_images=".png"))
+    _ = parser._write_dds(contents, str(folder / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(folder / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
     assert not (tmp_path / "texture.png.dir").exists()
@@ -124,7 +131,9 @@ def test_image_export_replaces_only_the_output_suffix(tmp_path):
         ),
     ],
 )
-def test_gem_shader_matches_previous_output(shifts, pixels):
+def test_gem_shader_matches_previous_output(
+    shifts: tuple[float, float, float, float], pixels: str
+) -> None:
     # Reference pixels captured from the former Matplotlib-based shader.
     raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
     image = Image.frombytes("RGBA", (4, 2), raw)

@@ -1,8 +1,10 @@
 """Read-only checks for retired bases still present in BaseItemTypes."""
 
 import re
+from collections.abc import Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from mwparserfromhell.nodes import Tag, Text, Wikilink
 
@@ -60,25 +62,87 @@ _REMOVAL = re.compile(
 )
 
 
-def _rows(article: ArticleTemplate):
-    sections = article.code.get_sections(
+@runtime_checkable
+class _NameMatcher(Protocol):
+    def matches(self, other: object) -> bool: ...
+
+
+@runtime_checkable
+class _Parameter(Protocol):
+    value: object
+
+
+@runtime_checkable
+class _Row(Protocol):
+    name: _NameMatcher
+
+    def has(self, index: int) -> bool: ...
+    def get(self, index: int) -> _Parameter: ...
+
+
+@runtime_checkable
+class _Nodes(Protocol):
+    nodes: Sequence[object]
+
+
+@runtime_checkable
+class _TagLike(Protocol):
+    wiki_markup: object
+
+
+@runtime_checkable
+class _Attribute(Protocol):
+    name: object
+    value: object
+
+
+@runtime_checkable
+class _TagNode(Protocol):
+    wiki_markup: object
+    attributes: Sequence[_Attribute]
+    contents: object
+
+
+@runtime_checkable
+class _ArticleCode(Protocol):
+    def get_sections(
+        self, *, matches: object = None, levels: Sequence[int] | None = None
+    ) -> list[object]: ...
+
+
+@runtime_checkable
+class _Section(Protocol):
+    def filter_templates(self, *, recursive: bool = True) -> list[object]: ...
+
+
+def _rows(article: ArticleTemplate) -> list[_Row]:
+    code = article.code
+    if not isinstance(code, _ArticleCode):
+        return []
+    sections = code.get_sections(
         matches=r"(?i)^\s*(?:version history|legacy variants)\s*$", levels=[2]
     )
-    rows = []
+    rows: list[_Row] = []
     for section in sections:
+        if not isinstance(section, _Section):
+            continue
         rows.extend(
             row
             for row in section.filter_templates(recursive=False)
-            if row.name.matches("Version history table row") and row.has(1) and row.has(2)
+            if isinstance(row, _Row)
+            and row.name.matches("Version history table row")
+            and row.has(1)
+            and row.has(2)
         )
     return rows
 
 
-def _hidden_tag(tag: Tag) -> bool:
-    markup = (tag.wiki_markup or "").strip()
+def _hidden_tag(tag: _TagNode) -> bool:
+    markup_value = tag.wiki_markup
+    markup = (markup_value if isinstance(markup_value, str) else "").strip()
     if markup.startswith("<"):
         return True
-    attributes = {}
+    attributes: dict[str, str] = {}
     for attribute in tag.attributes:
         name = str(attribute.name).strip().casefold()
         value = "" if attribute.value is None else str(attribute.value)
@@ -92,7 +156,7 @@ def _hidden_tag(tag: Tag) -> bool:
     return bool({"hidden", "d-none", "invisible"}.intersection(classes))
 
 
-def _node_text(value) -> str:
+def _node_text(value: object) -> str:
     if value is None:
         return ""
     if isinstance(value, Text):
@@ -104,29 +168,31 @@ def _node_text(value) -> str:
     if isinstance(value, Wikilink):
         return _node_text(value.text if value.text is not None else value.title)
     if isinstance(value, Tag):
-        if _hidden_tag(value):
+        if isinstance(value, _TagNode) and _hidden_tag(value):
             return ""
-        return _node_text(value.contents)
-    nodes = getattr(value, "nodes", None)
-    if nodes is not None:
-        return "".join(_node_text(node) for node in nodes)
+        contents = value.contents if isinstance(value, _TagNode) else None
+        return _node_text(contents)
+    if isinstance(value, _Nodes):
+        return "".join(_node_text(node) for node in value.nodes)
     return ""
 
 
-def _lines(row) -> list[str]:
+def _lines(row: _Row) -> list[str]:
     """Plain top-level bullet lines in an active history row."""
     value = row.get(2).value
-    nodes = value.nodes if hasattr(value, "nodes") else []
+    if not isinstance(value, _Nodes):
+        return []
+    nodes = value.nodes
     lines: list[str] = []
     index = 0
     while index < len(nodes):
         marker = nodes[index]
-        if not (isinstance(marker, Tag) and marker.wiki_markup == "*"):
+        if not (isinstance(marker, _TagLike) and marker.wiki_markup == "*"):
             index += 1
             continue
         end = index + 1
         while end < len(nodes) and not (
-            isinstance(nodes[end], Tag) and getattr(nodes[end], "wiki_markup", None) == "*"
+            isinstance(nodes[end], _TagLike) and nodes[end].wiki_markup == "*"
         ):
             end += 1
         segment = _node_text(nodes[index + 1 : end]).strip()
@@ -160,9 +226,11 @@ def _mentions_item(line: str, name: str) -> bool:
     if not name:
         return False
     cleaned = re.sub(r"[']s\b", "", line.casefold())
-    line_stems = [_stem(word) for word in re.findall(r"[a-z0-9]+", cleaned)]
+    words: list[str] = re.findall(r"[a-z0-9]+", cleaned)
+    line_stems = [_stem(word) for word in words]
     name_text = re.sub(r"[']s\b", "", name.casefold())
-    name_stems = [_stem(word) for word in re.findall(r"[a-z0-9]+", name_text)]
+    name_words: list[str] = re.findall(r"[a-z0-9]+", name_text)
+    name_stems = [_stem(word) for word in name_words]
     if not name_stems:
         return False
     width = len(name_stems)

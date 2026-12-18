@@ -1,9 +1,8 @@
 """Explain saved warnings without rerunning the export or reading a different revision."""
 
+import json
 from collections.abc import Mapping
 from typing import TypeGuard
-
-from PyPoE.support import strict_json
 
 
 def _is_mapping(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -35,6 +34,21 @@ def object_row(value: object) -> dict[str, object]:
     return result
 
 
+def _json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            msg = f"Duplicate JSON key: {key!r}"
+            raise ValueError(msg)
+        result[key] = value
+    return result
+
+
+def _invalid_number(token: str) -> None:
+    msg = f"Invalid JSON number: {token}"
+    raise ValueError(msg)
+
+
 def load_row(data: str | bytes) -> dict[str, object]:
     """Load one JSON object while rejecting duplicate keys.
 
@@ -44,7 +58,10 @@ def load_row(data: str | bytes) -> dict[str, object]:
     Raises:
         ValueError: The input is not valid strict JSON or not an object.
     """
-    return object_row(strict_json.loads(data))
+    parsed: object = json.loads(
+        data, object_pairs_hook=_json_object, parse_constant=_invalid_number
+    )
+    return object_row(parsed)
 
 
 def _is_list(value: object) -> TypeGuard[list[object]]:

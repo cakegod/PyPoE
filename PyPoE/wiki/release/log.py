@@ -18,6 +18,7 @@ from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, new_run_name, run_name
+from PyPoE.wiki.release.diagnostics import load_row
 from PyPoE.wiki.release.selection import PlanRow, Upload
 from PyPoE.wiki.release.state import Baseline
 from PyPoE.wiki.sites import POE2, Site
@@ -57,19 +58,6 @@ class Change:
 
 def _append(stream: TextIO, row: Mapping[str, object]) -> None:
     _ = stream.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-
-def _json_row(value: object) -> dict[str, object]:
-    if not isinstance(value, dict):
-        msg = "Invalid journal entry"
-        raise ValueError(msg)
-    result: dict[str, object] = {}
-    for key, item in value.items():
-        if not isinstance(key, str):
-            msg = "Invalid journal entry"
-            raise ValueError(msg)
-        result[key] = item
-    return result
 
 
 class ReleaseLog(ExitStack):
@@ -142,7 +130,7 @@ class ReleaseLog(ExitStack):
         if self.history.exists():
             with self.history.open(encoding="utf-8") as history:
                 for line in history:
-                    entry = _json_row(json.loads(line))
+                    entry = load_row(line)
                     title = entry.get("title")
                     if not isinstance(title, str):
                         continue
@@ -182,8 +170,7 @@ class ReleaseLog(ExitStack):
                 change.topic,
                 "review",
                 change.title,
-                "Item text differs from the client. Check the values and preserve editor notes. "
-                "These fields are excluded from the proposed changes.",
+                "Item text differs from the client. Check the values and preserve editor notes. These fields are excluded from the proposed changes.",
                 revision=base.revision,
                 game_id=change.source.identity[1] if change.source else "",
                 diff=change.tooltip_diff,
@@ -269,7 +256,7 @@ class ReleaseLog(ExitStack):
             shared_icon=change.shared_icon,
             artwork_notes=change.artwork_notes,
         )
-        _append(self.plan, msgspec.to_builtins(plan))
+        _ = self.plan.write(msgspec.json.encode(plan).decode("utf-8") + "\n")
         self.note(change.topic, plan.status.lower(), base.title, revision=base.revision)
         return True
 
@@ -407,7 +394,7 @@ class ReleaseLog(ExitStack):
         self.metadata["completed"] = completed
         self.metadata["finished"] = datetime.now(UTC).isoformat()
         with atomic_output(self.directory / "report.json") as path:
-            path.write_text(
+            _ = path.write_text(
                 json.dumps(self.metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
             )
 

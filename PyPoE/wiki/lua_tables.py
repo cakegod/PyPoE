@@ -1,9 +1,12 @@
 """Client rows shared by the two games' Lua modules, before wiki-specific formatting."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from typing import ClassVar
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
-from PyPoE.game.formats.dat import RelationalReader
+from PyPoE.game.formats.dat import DatRecord, RelationalReader
+from PyPoE.game.formats.translations import TranslationFileCache
 from PyPoE.wiki.columns import Column, ColumnMap, lua_column, merge_rows, project
 from PyPoE.wiki.description_tags import strip_keywords
 from PyPoE.wiki.game_id import game_id
@@ -12,11 +15,14 @@ from PyPoE.wiki.parser_base import WikiParser
 OT_NAMES = ("Character", "Monster")
 
 
-def ot_stats(builder, name: str, translations) -> list[dict[str, object]]:
+def ot_stats(
+    builder: WikiParser, name: str, translations: TranslationFileCache
+) -> list[dict[str, object]]:
     """Only nonzero object-template stats have a translation in the module."""
-    stats = []
-    for stat, value in builder.data_context.ot[f"Metadata/{name}s/{name}.ot"]["Stats"].items():
-        if value == 0:
+    stats: list[dict[str, object]] = []
+    section = builder.data_context.ot[f"Metadata/{name}s/{name}.ot"]["Stats"]
+    for stat, value in section.items():
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or value == 0:
             continue
         translation = translations["stat_descriptions.csd"].get_translation(
             tags=[stat], values=[value]
@@ -26,7 +32,7 @@ def ot_stats(builder, name: str, translations) -> list[dict[str, object]]:
                 "name": name,
                 "id": stat,
                 "value": value,
-                "stat_text": strip_keywords(builder._format_tr(translation)) or "",
+                "stat_text": strip_keywords(builder.format_translation(translation)) or "",
             }
         )
     return stats
@@ -52,17 +58,19 @@ def project_table(
     return [project(row, columns, required=required) for row in reader[table]]
 
 
-def unique_key(key: str, lookup: Mapping, label: str) -> str:
+def unique_key(key: str, lookup: Mapping[str, object], label: str) -> str:
     if not key.strip() or key in lookup:
         msg = f"Empty or duplicate {label}: {key!r}"
         raise ValueError(msg)
     return key
 
 
-def indexed_rows(table, columns: ColumnMap, *, source_ids=False):
+def indexed_rows(
+    table: Iterable[DatRecord], columns: ColumnMap, *, source_ids: bool = False
+) -> tuple[list[dict[str, object]], dict[str, int]]:
     """Export a table and its one-based Lua lookup in the same pass."""
-    rows = []
-    lookup = {}
+    rows: list[dict[str, object]] = []
+    lookup: dict[str, int] = {}
     for row in table:
         rows.append(project(row, columns, required=not source_ids))
         lookup[unique_key(game_id(row), lookup, "lookup ID")] = (
@@ -71,14 +79,22 @@ def indexed_rows(table, columns: ColumnMap, *, source_ids=False):
     return rows, lookup
 
 
-def monster(row):
+def monster(row: DatRecord) -> dict[str, object]:
     return {"monster_id": game_id(row), "name": row["Name"]}
 
 
 class LuaTables(WikiParser):
-    source_ids = False
+    source_ids: ClassVar[bool] = False
+    lowercase: ClassVar[bool] = False
+    _TYPES: ClassVar[ColumnMap]
+    _RESISTANCES: ClassVar[ColumnMap]
+    _LIFE_SCALING: ClassVar[Mapping[str, ColumnMap] | None] = None
+    life: ClassVar[str] = "Life"
+    required: ClassVar[bool] = False
+    _DATA: ClassVar[ColumnMap]
 
-    def minimap(self, parsed_args):
+    def minimap(self, parsed_args: BuilderOptions) -> ExporterResult:
+        del parsed_args
         column = Column if self.source_ids else lua_column
         icons, lookup = indexed_rows(
             self.rr["MinimapIcons.dat64"], (column("Id", "id"),), source_ids=self.source_ids
@@ -87,9 +103,8 @@ class LuaTables(WikiParser):
             {"minimap_icons": icons, "minimap_icons_lookup": lookup}, "Minimap"
         )
 
-    lowercase = False
-
-    def ot(self, parsed_args):
+    def ot(self, parsed_args: BuilderOptions) -> ExporterResult:
+        del parsed_args
         translations = self.data_context.translation_cache(merge_with_custom_file=True)
         tables = {
             f"{name.lower() if self.lowercase else name}_stats": ot_stats(self, name, translations)
@@ -97,13 +112,8 @@ class LuaTables(WikiParser):
         }
         return self.schema.lua.modules(tables, "Data tables")
 
-    _TYPES: ColumnMap
-    _RESISTANCES: ColumnMap
-    _LIFE_SCALING = None
-    life = "Life"
-    required = False
-
-    def monster(self, parsed_args):
+    def monster(self, parsed_args: BuilderOptions) -> ExporterResult:
+        del parsed_args
         column = lua_column if self.required else Column
         base = (
             column("DisplayLevel", "level", int),
@@ -135,17 +145,23 @@ class LuaTables(WikiParser):
             )
         return self.schema.lua.modules(tables, "Monster")
 
-    _DATA: ColumnMap
-
-    def _members(self, pack, entries, data, result):
+    def _members(
+        self,
+        pack: object,
+        entries: Iterable[object],
+        data: dict[str, object],
+        result: ExporterResult,
+    ) -> None:
+        _ = pack, entries, data, result
         raise NotImplementedError
 
-    def _extra_packs(self, result):
-        pass
+    def _extra_packs(self, result: ExporterResult) -> None:
+        del result
 
-    def packs(self, parsed_args):
+    def packs(self, parsed_args: BuilderOptions) -> ExporterResult:
+        del parsed_args
         result = ExporterResult()
-        packs = {}
+        packs: dict[str, dict[str, object]] = {}
         entries = self._index_for("MonsterPackEntries.dat64", "MonsterPacksKey")
         for pack in self.rr["MonsterPacks.dat64"]:
             key = unique_key(game_id(pack), packs, "monster pack ID")

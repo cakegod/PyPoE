@@ -14,38 +14,20 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from typing import Any
 
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.article import comparison_fields
-from PyPoE.wiki.poe2.item_constants import WEAPON_CLASSES
 from PyPoE.wiki.poe2.items import (
     CURRENCY_CLASSES,
+    OPTIONAL_CURRENCY_CLASSES,
     OPTIONAL_CURRENCY_SECTIONS,
-    _visible_items,
+    exportable_items,
 )
 
 _METADATA = re.compile(r"Metadata/[\w/-]+")
 _MISSING_JOIN = re.compile(r"No matching (\w+(?:\.dat64)?) record")
-
-# Classes whose equipment component requires AttributeRequirements.dat64.
-_ARMOUR_CLASSES = frozenset(
-    {
-        "Gloves",
-        "Boots",
-        "Body Armour",
-        "Helmet",
-        "Focus",
-        "Shield",
-        "Buckler",
-        "TowerShield",
-        "Targe",
-        "CrestShield",
-    }
-)
-_ATTRIBUTE_CLASSES = frozenset(WEAPON_CLASSES) | _ARMOUR_CLASSES
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +60,7 @@ class ItemAudit:
     def clean(self) -> bool:
         return not self.issues
 
-    def as_dict(self) -> dict[str, Any]:
+    def as_dict(self) -> dict[str, object]:
         return {
             "total_rows": self.total_rows,
             "visible_rows": self.visible_rows,
@@ -216,8 +198,8 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
     except (FileNotFoundError, KeyError, AttributeError, TypeError):
         return ItemAudit(0, 0, 0, len(list(drafts)), 0, 0, ())
 
-    visible = list(_visible_items(rows))
-    by_metadata: dict[str, list[Any]] = defaultdict(list)
+    visible = list(exportable_items(rr, rows))
+    by_metadata: dict[str, list[object]] = defaultdict(list)
     for row in rows:
         metadata = game_id(row)
         by_metadata[metadata].append(row)
@@ -261,8 +243,10 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
                 "Draft has no visible BaseItemTypes row",
             )
         try:
-            fields = dict(draft.fields) if draft.fields is not None else comparison_fields(
-                draft.text, generated=True
+            fields = (
+                dict(draft.fields)
+                if draft.fields is not None
+                else comparison_fields(draft.text, generated=True)
             )
         except (ValueError, RecursionError) as exc:
             add("invalid_template", metadata, draft.title, str(exc))
@@ -276,7 +260,12 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
         source = visible_by_metadata.get(metadata)
         if source is not None:
             source_class = game_id(source["ItemClass"])
-            if class_id and class_id != source_class:
+            expected_class = {"AtlasCurrency": "MapFragment"}.get(source_class, source_class)
+            if source_class == "StackableCurrency" and _definition_section(
+                _definitions(context, source), "Quest"
+            ):
+                expected_class = "QuestItem"
+            if class_id and class_id != expected_class:
                 add(
                     "class_mismatch",
                     metadata,
@@ -324,30 +313,23 @@ def audit_base_items(context, drafts, skipped=()) -> ItemAudit:
         code, detail = _issue_code(reason)
         add(code, metadata, str(source["Name"] or title), detail)
 
-    # Source/class contracts that must hold even if the parser stops warning.
+    # Source joins the builder relies on. AttributeRequirements is optional for
+    # unique-only bases, and Omen currency rows may be absent for removed items.
     quest_index = _index(rr, "QuestItems.dat64")
     currency_index = _index(rr, "CurrencyItems.dat64")
-    attribute_index = _index(rr, "AttributeRequirements.dat64")
     for row in visible:
         metadata = game_id(row)
         title = str(row["Name"] or "")
         kind = game_id(row["ItemClass"])
         if kind == "QuestItem" and not _has(quest_index, row.rowid):
             add("missing_join", metadata, title, "No matching QuestItems.dat64 record")
-        if kind in CURRENCY_CLASSES or kind == "StackableCurrency":
-            if not _has(currency_index, row.rowid) and not _optional_currency(context, row):
-                add("missing_join", metadata, title, "No matching CurrencyItems.dat64 record")
-        if kind in _ATTRIBUTE_CLASSES and not _has(attribute_index, row.rowid):
-            add("missing_join", metadata, title, "No matching AttributeRequirements.dat64 record")
-        if kind == "StackableCurrency" and _definition_section(
-            _definitions(context, row), "Quest"
+        if (
+            (kind in CURRENCY_CLASSES or kind == "StackableCurrency")
+            and kind not in OPTIONAL_CURRENCY_CLASSES
+            and not _has(currency_index, row.rowid)
+            and not _optional_currency(context, row)
         ):
-            add(
-                "quest_component_on_currency",
-                metadata,
-                title,
-                "StackableCurrency row has a .it Quest component; verify its wiki class",
-            )
+            add("missing_join", metadata, title, "No matching CurrencyItems.dat64 record")
 
     for metadata, row in visible_by_metadata.items():
         if metadata not in drafted and metadata not in skipped_ids:

@@ -3,12 +3,14 @@ from dataclasses import replace
 import pytest
 
 from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft, ItemKey
+from PyPoE.export.draft import Draft, ItemHelp, ItemKey
 from PyPoE.export.inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.release.contracts import ItemIndex, merge
+from PyPoE.wiki.release.history import check_retired_item
+from PyPoE.wiki.release.tooltips import TooltipReview
 
 
 @pytest.mark.parametrize(
@@ -419,3 +421,81 @@ def test_poe2_shield_subtypes_keep_wiki_class_and_require_identity(subtype):
             merge(source, replace(page, text=old.replace("Metadata/Shield", wrong)))
     with pytest.raises(ValueError, match="identity, class or rarity mismatch"):
         merge(source, replace(page, text=old.replace("=Shield|", "=Buckler|")))
+
+
+def test_poe2_fixed_defence_repairs_stale_bound_when_other_matches():
+    old = Snapshot("Test", 1, 2, _item("armour_min=10|armour_max=20"), "now")
+    new = Draft(
+        "items",
+        "Test",
+        _item("armour_min=20|armour_max=20"),
+        ItemKey("Metadata/Items/Fixture"),
+    )
+    assert merge(new, old) == new.text
+
+
+def test_duplicate_item_parameters_use_last_value_when_editing():
+    old = (
+        "{{Item|metadata_id=Metadata/Items/Ring|class_id=Ring"
+        "|inventory_icon=First|inventory_icon=Last|required_level=10}}"
+    )
+    source = Draft("items", "Ring", old.replace("required_level=10", "required_level=12"))
+    page = Snapshot("Ring", 1, 2, old, "now")
+    assert merge(source, page) == (
+        "{{Item|metadata_id=Metadata/Items/Ring|class_id=Ring"
+        "|inventory_icon=Last|required_level=12}}"
+    )
+
+
+def test_deletion_candidate_pages_are_not_indexed():
+    index = ItemIndex()
+    text = "{{Item|metadata_id=Metadata/Items/Bow|class_id=Bow}}"
+    for title in ("Bow (to delete)", "Bow (delete this)"):
+        assert index.add(Snapshot(title, 1, 2, text, "now")) is None
+
+
+def test_retired_page_with_lettered_versions_and_name_suffix():
+    source = Draft(
+        "items",
+        "Book",
+        "{{Item|metadata_id=Metadata/Items/Book|class_id=StackableCurrency"
+        "|name=Book I|rarity_id=normal}}",
+    )
+    page = Snapshot(
+        "Book",
+        1,
+        2,
+        "{{Historical content}}\n{{Item|metadata_id=Metadata/Items/Book"
+        "|class_id=StackableCurrency|name=Book|rarity_id=normal"
+        "|release_version=0.1.1e|removal_version=0.3.1f|drop_enabled=false}}\n"
+        "==Version history==\n{{Version history table row|0.3.1f|\n"
+        "* This item has been removed from the game.\n}}",
+        "now",
+    )
+    assert check_retired_item(source, page, "1.0.0.5.2") is not None
+
+
+def test_tooltip_help_refreshes_stale_quest_prose_typo_and_stack_hint():
+    tips = TooltipReview()
+    assert tips.updates(
+        {
+            "class_id": "QuestItem",
+            "help_text": "This Torn Map Piece can be brought to Makoru in Kingsmarch.",
+        },
+        {
+            "class_id": "QuestItem",
+            "help_text": "This map piece can be given to Dannig in Kingsmarch.",
+        },
+        item_help=ItemHelp(),
+    ) == {"help_text"}
+    assert not tips.differences
+    assert TooltipReview().updates(
+        {"class_id": "Currency", "help_text": "Apply to a ring. Shift click to unstack."},
+        {"class_id": "Currency", "help_text": "Apply to a ring."},
+        item_help=ItemHelp(),
+    ) == {"help_text"}
+    assert TooltipReview().updates(
+        {"help_text": "This is Delirousness."},
+        {"help_text": "This is Deliriousness."},
+        item_help=ItemHelp(),
+    ) == {"help_text"}

@@ -12,6 +12,10 @@ from PyPoE.wiki.numeric import ITEM_RANGES, item_update, random_stats
 from PyPoE.wiki.poe1 import GEM_CLASSES as POE1_GEMS
 from PyPoE.wiki.poe2.article import ArticleTemplate, comparison_fields
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
+from PyPoE.wiki.poe2.item_constants import (
+    IGNORE_DROP_LEVEL_CLASSES,
+    LEGACY_METADATA_ALIASES,
+)
 from PyPoE.wiki.poe2.publishing.article_review import (
     merge_gem,
     require_current,
@@ -351,6 +355,8 @@ def merge(
         if random_stats(before) is not None and counts is None:
             raise ValueError("No replacement for the existing random_stats range")
     numbers = {}
+    migrate_metadata = False
+    omit_drop_level = False
     if family.template == "Item":
         # PoE 2 split the client Shield class. Existing wiki readers group the
         # three subtypes under Shield; class_id is editor-owned, not migrated.
@@ -360,13 +366,59 @@ def merge(
             and before.get("class_id") == "Shield"
             and after.get("class_id") in {"TowerShield", "CrestShield", "Targe"}
         )
-        if not base.missing and (
-            ItemKey.from_fields(before) != key
-            or (before.get("class_id") != after.get("class_id") and not shield_subtype)
-            or before.get("rarity_id", "normal") != "normal"
-        ):
-            raise ValueError("Item identity, class or rarity mismatch")
-        numbers = item_update(before, after, draft.cleared, game=draft.game)
+        if not base.missing:
+            before_metadata = before.get("metadata_id", "")
+            migratable = draft.game == 2 and draft.topic == "items"
+            legacy_alias = (
+                migratable and LEGACY_METADATA_ALIASES.get(before_metadata) == key.metadata
+            )
+            invalid_metadata = (
+                migratable
+                and "base_item_id" not in before
+                and (not before_metadata or before_metadata.startswith("Art/"))
+            )
+            if legacy_alias or invalid_metadata:
+                before_key = key
+                migrate_metadata = True
+            else:
+                before_key = ItemKey.from_fields(before)
+            tags = set(before.get("tags", "").split(", "))
+            class_compatible = (
+                shield_subtype
+                or (
+                    before.get("class_id") == "QuestItem"
+                    and after.get("class_id") == "InstanceLocalItem"
+                    and "quest_item" in tags
+                )
+                or (
+                    before.get("class_id") == "Warstaff"
+                    and after.get("class_id") == "Spear"
+                    and "spear" in tags
+                )
+                or (
+                    before.get("class_id") == "ExpeditionLogbook"
+                    and after.get("class_id") == "Expedition2Logbooks"
+                )
+            )
+            if (
+                before_key != key
+                or (before.get("class_id") != after.get("class_id") and not class_compatible)
+                or before.get("rarity_id", "normal") != "normal"
+            ):
+                raise ValueError("Item identity, class or rarity mismatch")
+            omit_drop_level = (
+                draft.game == 2
+                and draft.topic == "items"
+                and "drop_level" in before
+                and "drop_level" not in after
+                and after.get("class_id") in IGNORE_DROP_LEVEL_CLASSES
+            )
+        numeric_before = (
+            {key: value for key, value in before.items() if key != "drop_level"}
+            if omit_drop_level
+            else before
+        )
+        numbers = item_update(numeric_before, after, draft.cleared, game=draft.game)
     if base.missing:
         return draft.text.strip()
     if draft.topic == "ascendancies":
@@ -396,6 +448,10 @@ def merge(
         )
     if draft.topic == "items":
         owned.update(numbers)
+        if migrate_metadata:
+            owned.add("metadata_id")
+        if omit_drop_level:
+            owned.add("drop_level")
         if not poe1:
             owned.update(
                 (tooltips or TooltipReview()).updates(before, after, item_help=draft.item_help)
@@ -463,6 +519,8 @@ class ItemIndex:
 
     def add(self, page: Snapshot) -> ItemKey | None:
         if page.namespace != 0 or page.model != "wikitext" or page.missing:
+            return None
+        if re.search(r"\(\s*(?:to delete|delete this)\s*\)\s*$", page.title, re.I):
             return None
         try:
             fields = comparison_fields(page.text)

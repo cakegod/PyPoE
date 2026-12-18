@@ -94,6 +94,16 @@ def item_update(
             if low not in values or high not in values:
                 raise ValueError(f"Incomplete {stem} range")
             fixed = game == 2 and stem != "physical_damage"
-            if values[low] > values[high] or (fixed and values[low] != values[high]):
+            repair = (
+                values is current
+                and fixed
+                and low not in cleared
+                and high not in cleared
+                and low in desired
+                and high in desired
+                and desired[low] == desired[high]
+                and (values[low] == desired[low] or values[high] == desired[high])
+            )
+            if values[low] > values[high] or (fixed and values[low] != values[high] and not repair):
                 raise ValueError(f"Review {stem} range before replacing it")
     return desired

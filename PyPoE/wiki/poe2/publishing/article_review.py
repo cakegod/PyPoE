@@ -70,7 +70,7 @@ def require_editable_article(article: str) -> None:
     if _BOT_RESTRICTIONS.search(article):
         raise ValueError("Article has bot restrictions")
     if HISTORICAL.search(article):
-        raise ValueError("Article is marked as historical or unreleased")
+        raise UnavailableItem("Article is marked as historical or unreleased")
 
 
 def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:

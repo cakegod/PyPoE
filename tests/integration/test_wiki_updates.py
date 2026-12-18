@@ -146,11 +146,11 @@ def test_pinned_item_release(client, tmp_path, game_build):
     assert not inventory.failures
     pages = inventory.pages["items"]
     items = {p.title: p for p in pages}
-    assert len(items) == len(pages) == 1757
-    assert sum(p.match_only for p in pages) == 24
+    assert len(items) == len(pages) == 1749
+    assert sum(p.match_only for p in pages) == 12
     assert items["Ancient Crisis Fragment (quest item)"].key.metadata.endswith("Key1Quest")
     assert items["Ancient Crisis Fragment"].key.metadata.endswith("BurningMonolithKey1")
-    assert any("ShaperKey" in reason for _, _, reason in inventory.skipped)
+    assert not inventory.skipped
 
     # Match the source by ID, never by the localized or disambiguated title.
     bases = {row["Id"]: row for row in context.rr["BaseItemTypes.dat"]}
@@ -164,7 +164,14 @@ def test_pinned_item_release(client, tmp_path, game_build):
             assert not page.hold
             emotions[page.title] = fields["description"]
         assert fields["name"] == row["Name"], page.title
-        assert fields["class_id"] == row["ItemClass"]["Id"]
+        expected_class = {"AtlasCurrency": "MapFragment"}.get(
+            row["ItemClass"]["Id"], row["ItemClass"]["Id"]
+        )
+        if expected_class == "StackableCurrency" and "quest_item" in fields.get("tags", "").split(
+            ", "
+        ):
+            expected_class = "QuestItem"
+        assert fields["class_id"] == expected_class, page.title
         if "drop_level" in fields:
             assert int(fields["drop_level"]) == row["DropLevel"], page.title
         implicits = [
@@ -172,8 +179,13 @@ def test_pinned_item_release(client, tmp_path, game_build):
             for key, value in fields.items()
             if key.startswith("implicit") and key[8:].isdigit()
         ]
-        assert implicits == [mod["Id"] for mod in row["Implicit_Mods"]], page.title
-        used_mods.update(implicits)
+        expected_implicits = [mod["Id"] for mod in row["Implicit_Mods"]]
+        if expected_class == "Belt" and not any(
+            mod.startswith("BeltImplicitCharmSlots") for mod in expected_implicits
+        ):
+            expected_implicits.insert(0, "BeltImplicitCharmSlots2")
+        assert implicits == expected_implicits, page.title
+        used_mods.update(mod["Id"] for mod in row["Implicit_Mods"])
     dependencies = build_inventory(context, {"implicit"}, tmp_path, digest)
     assert not dependencies.failures and not dependencies.skipped
     assert {p.internal_name for p in dependencies.pages["mods"]} == used_mods
@@ -189,22 +201,26 @@ def test_pinned_item_release(client, tmp_path, game_build):
         assert fields["inherent_skill1_id"] == effect
         assert fields["inherent_skill1_min_level"] == fields["inherent_skill1_max_level"] == "0"
         assert "inherent_skill2_id" not in fields
-    assert "charm-slot" in items["Rawhide Belt"].hold
+    rawhide = article_fields(items["Rawhide Belt"].text)
+    assert not items["Rawhide Belt"].hold
+    assert rawhide["implicit1"] == "BeltImplicitCharmSlots2"
+    assert rawhide["implicit2"] == "BeltImplicitFlaskLifeRecovery1"
     assert article_fields(items["Stalking Belt"].text)["implicit1"] == "BeltImplicitCharmSlots1"
-    for name in ("Stellar Amulet", "Voltaic Staff"):
-        assert "required_level" not in article_fields(items[name].text) and items[name].hold
-    assert "manual value" in items["Shrine Sceptre (Cold)"].hold
+    for name in ("Stellar Amulet", "Voltaic Staff", "Shrine Sceptre (Cold)"):
+        fields = article_fields(items[name].text)
+        assert fields["required_level"] == fields["drop_level"]
+        assert not items[name].hold
     assert article_fields(items["Call of the Shadows"].text)["stack_size"] == "5"
 
     for name in ("Small Soul Core", "Revelatory Wombgift", "Coalesced Essence"):
         assert not items[name].hold and "stack_size" not in article_fields(items[name].text)
     assert article_fields(items["Rotten Satchel Charge"].text)["stack_size"] == "1"
-    assert "CurrencyItems" in items["Omen of Recombination"].hold
+    assert not items["Omen of Recombination"].hold
 
     idol = items["Idol of Silk"]
     assert not idol.hold
     assert "Bucklers: [[Companion]]s gain [[Onslaught]] when you [[Parry]] (Hidden)" in idol.text
-    assert "AttributeRequirements" in items["Kalguuran Forgehammer"].hold
+    assert not items["Kalguuran Forgehammer"].hold
     bow = items["Crude Bow"]
     fields = article_fields(bow.text)
     assert (fields["physical_damage_min"], fields["physical_damage_max"]) == ("6", "9")

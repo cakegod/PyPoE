@@ -26,7 +26,7 @@ def read_languages(raw: bytes) -> list[tuple[int | str, ...]]:
         if offset + _UINT.size > len(raw):
             msg = "Truncated languages.dat integer"
             raise ValueError(msg)
-        value = _UINT.unpack_from(raw, offset)[0]
+        value = int.from_bytes(raw[offset : offset + _UINT.size], "little")
         offset += _UINT.size
         return value
 
@@ -40,7 +40,7 @@ def read_languages(raw: bytes) -> list[tuple[int | str, ...]]:
         msg = "Unterminated languages.dat string"
         raise ValueError(msg)
 
-    records = []
+    records: list[tuple[int | str, ...]] = []
     for index in range(number()):
         key = number()
         if key != index:

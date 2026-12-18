@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import NewType
+from typing import ClassVar, NewType
 
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
@@ -58,7 +58,7 @@ class TableSelection:
     """Select rows from one DAT table, preserving the caller's order."""
 
     rr: RelationalReader
-    table_name: str
+    table_name: ClassVar[str]
 
     def export(self, parsed_args: BuilderOptions, rows: Sequence[Row], /) -> ExporterResult:
         raise NotImplementedError

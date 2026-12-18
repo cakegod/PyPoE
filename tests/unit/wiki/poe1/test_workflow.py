@@ -2,18 +2,26 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import shlex
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from hashlib import sha1
 from io import BytesIO
-from pathlib import Path
-from typing import Protocol
-from unittest.mock import Mock
+from typing import TYPE_CHECKING, Protocol, TypedDict
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from pathlib import Path
+
+    from PyPoE.game.formats.dat import Table
+    from PyPoE.game.schemas.fields import Specification
+    from PyPoE.game.storage.bundle import Index
+
+import msgspec
 import pytest
 from PIL import Image
+from typing_extensions import override
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
@@ -21,13 +29,11 @@ from PyPoE.export.catalog import SCOPES, Scope
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.inventory import Inventory
-from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import PatchVersion
-from PyPoE.game.source.cdn_filesystem import CdnFileSystem
+from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.wiki import workflow
-from PyPoE.wiki.api import Snapshot, WikiRefusal
+from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import Approval, approve
@@ -60,8 +66,168 @@ def modifier(name: str) -> Draft:
     )
 
 
+class _CompareOptions(TypedDict, total=False):
+    topics: tuple[str, ...]
+    modules: tuple[str, ...]
+    series_id: str
+
+
+class _ImageIndex:
+    @staticmethod
+    def get_file_record(path: str) -> object:
+        del path
+        return None
+
+
+class _ImageFS(FileSystem):
+    index: Index | None
+    dds_fn: Callable[[str], bytes]
+
+    def __init__(self) -> None:
+        super().__init__("")
+        self.index = None
+        self.dds_fn = self._missing
+
+    @staticmethod
+    def _missing(path: str) -> bytes:
+        del path
+        msg = "No DDS texture was configured"
+        raise FileNotFoundError(msg)
+
+    @override
+    def dds(self, path: str) -> bytes:
+        return self.dds_fn(path)
+
+    @override
+    def extract_dds(self, data: bytes) -> bytes:
+        return data
+
+
+class _HistoryAPI(WikiAPI):
+    _reader: str
+    request_calls: list[tuple[str, bytes | None, dict[str, str | int]]]
+    edits_enabled: bool
+    handler: Callable[[str, bytes | None, Mapping[str, str | int]], dict[str, object]]
+
+    def __init__(
+        self, handler: Callable[[str, bytes | None, Mapping[str, str | int]], dict[str, object]]
+    ) -> None:
+        super().__init__(1)
+        self._reader = "Alice"
+        self.request_calls = []
+        self.edits_enabled = False
+        self.handler = handler
+
+    @override
+    def _request(
+        self, method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
+        self.request_calls.append((method, upload, dict(values)))
+        return self.handler(method, upload, values)
+
+    @override
+    def enable_edits(self) -> None:
+        self.edits_enabled = True
+
+
+_TWO_CHANGES = 2
+_THREE_CHANGES = 3
+
 A, B = modifier("A"), modifier("B")
 OLD = Snapshot(A.title, 1, 7, "Lead\n{{Mod|id=A|domain=1|required_level=1}}\nManual", "now", 10004)
+
+
+class _LoginSpy:
+    calls: list[tuple[str, str]]
+
+    def __init__(self) -> None:
+        self.calls = []
+
+    def __call__(self, username: str, password: str) -> frozenset[str]:
+        self.calls.append((username, password))
+        return frozenset({"edit", "upload"})
+
+
+class _EnableSpy:
+    calls: int
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    @property
+    def called(self) -> bool:
+        return self.calls > 0
+
+    def __call__(self) -> None:
+        self.calls += 1
+
+    def reset_mock(self) -> None:
+        self.calls = 0
+
+    def assert_not_called(self) -> None:
+        if self.calls:
+            msg = f"Expected no edit enablement, got {self.calls} calls"
+            raise AssertionError(msg)
+
+
+class _BuildSpy:
+    inventory: Callable[..., Inventory]
+    kwarg_calls: list[dict[str, object]]
+
+    def __init__(self, inventory: Callable[..., Inventory]) -> None:
+        self.inventory = inventory
+        self.kwarg_calls = []
+
+    def __call__(
+        self,
+        context: DataContext,
+        topics: set[str],
+        output: Path,
+        digest: str,
+        debug: bool,
+        *,
+        targets: Mapping[str, set[str]] | None = None,
+        series_id: str | None = None,
+        modules: tuple[str, ...] = (),
+    ) -> Inventory:
+        self.kwarg_calls.append({"targets": targets, "series_id": series_id, "modules": modules})
+        return self.inventory(
+            context,
+            topics,
+            output,
+            digest,
+            debug,
+            targets=targets,
+            series_id=series_id,
+            modules=modules,
+        )
+
+
+class _UploadSpy:
+    upload: Callable[[str, bytes, str], None] | None
+    calls: list[tuple[str, bytes, str]]
+
+    def __init__(self) -> None:
+        self.upload = None
+        self.calls = []
+
+    def set_upload(self, upload: Callable[[str, bytes, str], None]) -> None:
+        self.upload = upload
+
+    def __call__(self, name: str, data: bytes, build: str) -> None:
+        self.calls.append((name, data, build))
+        if self.upload is not None:
+            self.upload(name, data, build)
+
+    def assert_called_once(self) -> None:
+        if len(self.calls) != 1:
+            msg = f"Expected one upload, got {len(self.calls)}"
+            raise AssertionError(msg)
+
+    def assert_not_called(self) -> None:
+        if self.calls:
+            msg = f"Expected no uploads, got {len(self.calls)}"
+            raise AssertionError(msg)
 
 
 class Wiki:
@@ -84,13 +250,13 @@ class Wiki:
     rendered: list[str]
     pending: set[str]
     failure: str | None
-    login_reader: Mock
-    enable_edits: Mock
-    build: Mock
-    linked_images: Mock
+    login_reader: _LoginSpy
+    enable_edits: _EnableSpy
+    build: _BuildSpy
+    linked_images: Callable[..., list[tuple[object, str]]]
     file_states: Callable[..., Mapping[str, str | None]]
     image_for_sha1: Callable[[str], str | None]
-    upload_png: Mock
+    upload_png: _UploadSpy
 
     def __init__(self, root: Path) -> None:
         self.pages = {OLD.title: OLD}
@@ -99,7 +265,7 @@ class Wiki:
         self.client = root / "client"
         self.index = self.client / "Bundles2/_.index.bin"
         self.index.parent.mkdir(parents=True)
-        self.index.write_bytes(b"pinned")
+        _ = self.index.write_bytes(b"pinned")
         self.request = Comparison(
             game=1,
             patch=BUILD,
@@ -115,9 +281,25 @@ class Wiki:
         self.started, self.saved, self.previews, self.rendered = [], [], [], []
         self.pending = set()
         self.failure = None
-        self.login_reader = Mock(return_value={"edit", "upload"})
-        self.enable_edits = Mock()
-        self.build = Mock(side_effect=self.inventory)
+        self.login_reader = _LoginSpy()
+        self.enable_edits = _EnableSpy()
+        self.build = _BuildSpy(self.inventory)
+        self.linked_images = self._no_links
+        self.file_states = self._missing_files
+        self.image_for_sha1 = self._no_image
+        self.upload_png = _UploadSpy()
+
+    @staticmethod
+    def _no_links(_pages: object) -> list[tuple[object, str]]:
+        return []
+
+    @staticmethod
+    def _missing_files(names: Iterable[str], **_kwargs: object) -> Mapping[str, str | None]:
+        return dict.fromkeys(names)
+
+    @staticmethod
+    def _no_image(_digest: str) -> str | None:
+        return None
 
     def inventory(
         self,
@@ -171,8 +353,8 @@ class Wiki:
         assert workflow.compare(request) == 0
         return Review.read(self.directory / request.run_id)
 
+    @staticmethod
     def publish(
-        self,
         approval: Approval,
         run_id: str = "publish",
         *,
@@ -209,11 +391,12 @@ class Wiki:
         summary: str,
         bot: bool,
     ) -> int:
+        del summary
         assert self.enable_edits.called
         assert bot
         assert build == BUILD.value
         journal = self.directory / "edits.jsonl"
-        attempt = json.loads(journal.read_text().splitlines()[-1])
+        attempt = msgspec.json.decode(journal.read_text().splitlines()[-1], type=dict[str, object])
         assert attempt["title"] == base.title
         assert attempt["revision"] == base.revision
         self.started.append(base.title)
@@ -237,12 +420,21 @@ class Wiki:
             raise ValueError(msg)
         return revision
 
+    def api_request(self, method: str, **params: object) -> dict[str, object]:
+        return self._request(method, **params)
+
     def _request(self, method: str, **params: object) -> dict[str, object]:
-        if params["action"] == "parse":
+        action = params.get("action")
+        if action == "parse":
             assert method == "POST"
-            result = {"categories": [], "parsewarnings": [], "text": "<p>OK</p>"}
-            if "oldid" in params:
-                page = next(p for p in self.pages.values() if p.revision == params["oldid"])
+            result: dict[str, object] = {
+                "categories": [],
+                "parsewarnings": [],
+                "text": "<p>OK</p>",
+            }
+            oldid = params.get("oldid")
+            if isinstance(oldid, int):
+                page = next(p for p in self.pages.values() if p.revision == oldid)
                 self.rendered.append(page.title)
                 result.update(pageid=page.page_id, title=page.title, revid=page.revision)
                 if self.failure == "revision":
@@ -250,11 +442,16 @@ class Wiki:
                 if self.failure == "parser":
                     result["text"] = '<span class="error">bad</span>'
             else:
-                self.previews.append(params["title"])
+                title = params.get("title")
+                text = params.get("text")
+                if not isinstance(title, str) or not isinstance(text, str):
+                    msg = "Expected title and text for preview parse"
+                    raise TypeError(msg)
+                self.previews.append(title)
                 assert not self.enable_edits.called or self.saved
-                template = params["text"].removeprefix("{{").split("|")[0].strip()
+                template = text.removeprefix("{{").split("|")[0].strip()
                 result.update(
-                    title=params["title"],
+                    title=title,
                     templates=[
                         {
                             "ns": 10,
@@ -267,11 +464,16 @@ class Wiki:
                     result["parsewarnings"] = ["bad"]
             return {"parse": result}
         assert method == "GET"
-        assert params["action"] == "cargoquery"
-        if params["fields"] == "mods.id=mid":
+        assert action == "cargoquery"
+        fields = params.get("fields")
+        if fields == "mods.id=mid":
             return {"cargoquery": []}
-        assert params["fields"] == "mods._pageID=pid,mods.id=value"
-        ids = set(map(int, params["where"].split("(")[1].rstrip(")").split(",")))
+        assert fields == "mods._pageID=pid,mods.id=value"
+        where = params.get("where")
+        if not isinstance(where, str):
+            msg = "Expected a Cargo where clause"
+            raise TypeError(msg)
+        ids = set(map(int, where.split("(")[1].rstrip(")").split(",")))
         return {
             "cargoquery": [
                 {
@@ -317,12 +519,12 @@ def test_explicit_wiki_cache_path_is_not_relocated(wiki: Wiki, tmp_path: Path) -
 
 def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki: Wiki) -> None:
     review = wiki.compare()
-    assert len(review.changes) == 2
-    assert not wiki.login_reader.called
+    assert len(review.changes) == _TWO_CHANGES
+    assert not wiki.login_reader.calls
     approval = approve(review, [d for d in review.changes if d.title == A.title])
     wiki.drafts.append(modifier("New"))
     assert wiki.publish(approval) == 0
-    assert wiki.build.call_args.kwargs["targets"] == {"mods": {"A"}}
+    assert wiki.build.kwarg_calls[-1]["targets"] == {"mods": {"A"}}
     assert wiki.saved == wiki.previews == wiki.rendered == [A.title]
     assert wiki.pages[A.title].text == OLD.text.replace("required_level=1", "required_level=3")
     assert workflow.verify(wiki.directory / "publish", run_id="verified") == 0
@@ -336,7 +538,7 @@ def test_only_marked_modifiers_are_rebuilt_published_and_verified(wiki: Wiki) ->
     assert result.title == A.title
     assert not result.selectable
     assert "New revision  50" in result.detail()
-    result.path.write_bytes(b"")
+    _ = result.path.write_bytes(b"")
     assert not Review.read(checked.directory, mode=None).completed
     assert (wiki.directory.parent / "poewiki.sqlite3").exists()
     assert not (wiki.directory.parent / "poe2wiki.sqlite3").exists()
@@ -350,19 +552,25 @@ def test_verify_rejects_mismatched_publication_before_connecting(
     approval = approve(review, review.changes)
     assert wiki.publish(approval) == 0
     run = wiki.directory / "publish"
-    report = json.loads((run / "report.json").read_bytes())
+    report = msgspec.json.decode((run / "report.json").read_bytes(), type=dict[str, object])
     report[key] = {
         "game": 2,
         "site": POE2.api,
         "build": "3.30.0.6",
         "reviewed": approval.reference | {"count": 1},
     }[key]
-    (run / "report.json").write_text(json.dumps(report))
-    connect = Mock()
+    _ = (run / "report.json").write_text(json.dumps(report))
+    connect_calls: list[object] = []
+
+    def connect(*_args: object, **_kwargs: object) -> object:
+        connect_calls.append(None)
+        msg = "Unexpected wiki connection"
+        raise AssertionError(msg)
+
     monkeypatch.setattr(workflow, "_connect", connect)
     with pytest.raises(ValueError, match="does not match"):
-        workflow.verify(run)
-    connect.assert_not_called()
+        _ = workflow.verify(run)
+    assert not connect_calls
 
 
 @pytest.mark.parametrize("failure", ["before", "after"])
@@ -371,7 +579,7 @@ def test_restart_checks_the_attempt_before_retrying(wiki: Wiki, failure: str) ->
     approval = approve(review, review.changes)
     wiki.failure = failure
     with pytest.raises(ValueError, match="connection lost"):
-        wiki.publish(approval)
+        _ = wiki.publish(approval)
     assert wiki.started == [A.title]
     wiki.failure = None
     wiki.enable_edits.reset_mock()
@@ -394,7 +602,7 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
     with pytest.raises(
         ValueError, match=r"Template:Mod|render cleanly|Verification incomplete|conflict"
     ):
-        wiki.publish(approval, batch_size=1)
+        _ = wiki.publish(approval, batch_size=1)
     if failure in {"missing", "warning"}:
         assert not wiki.enable_edits.called
         assert not wiki.started
@@ -408,7 +616,7 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
         assert history.report["counts"]["mods"]["pending"] == 1
         assert not history.references
         # Even without the separate to-do list, a saved revision can be pending.
-        (history.directory / "todos.jsonl").write_bytes(b"")
+        _ = (history.directory / "todos.jsonl").write_bytes(b"")
         partial = Review.read(history.directory, mode="publish")
         assert not partial.references
         assert partial.publication_results(review.changes)[0].status == "Verification pending"
@@ -427,15 +635,15 @@ def test_stale_approval_blocks_every_write(wiki: Wiki, stale: str) -> None:
     elif stale == "content":
         wiki.drafts[1] = replace(B, text=B.text.replace("level=3", "level=9"))
     elif stale == "build":
-        wiki.index.write_bytes(b"changed")
+        _ = wiki.index.write_bytes(b"changed")
     elif stale == "site":
         wiki.site = POE2
     else:
         approval = replace(approval, digest="0" * 64)
     if stale in {"build", "site", "digest"}:
         with pytest.raises(ValueError, match=r"build changed|different wiki|SHA-256"):
-            wiki.publish(approval)
-        assert not wiki.login_reader.called
+            _ = wiki.publish(approval)
+        assert not wiki.login_reader.calls
     else:
         assert wiki.publish(approval) == 1
     assert not wiki.enable_edits.called
@@ -454,7 +662,7 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
         Draft(topic, title, "return {1}", game=1)
         for topic, title in zip(("map-series", "atlas-nodes", "modules"), titles, strict=True)
     ]
-    options = {
+    options: _CompareOptions = {
         "topics": ("map-series", "atlas", "module"),
         "series_id": "Necropolis",
         "modules": ("minimap",),
@@ -472,10 +680,10 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
     assert [row.title for row in recheck.changes] == [POE1.normalize(titles[-1])[0]]
     assert recheck.report["modules"] == ["minimap"]
     approval = approve(review, review.changes)
-    assert approval.creates == 3
+    assert approval.creates == _THREE_CHANGES
     assert wiki.publish(approval) == 0
-    assert wiki.build.call_args.kwargs["modules"] == ("minimap",)
-    assert wiki.build.call_args.kwargs["series_id"] == "Necropolis"
+    assert wiki.build.kwarg_calls[-1]["modules"] == ("minimap",)
+    assert wiki.build.kwarg_calls[-1]["series_id"] == "Necropolis"
     assert wiki.saved == [POE1.normalize(title)[0] for title in titles]
     assert all(wiki.pages[t].model == "Scribunto" for t in wiki.saved)
     assert not wiki.rendered
@@ -523,7 +731,7 @@ def test_new_catalogue_scope_replays_without_implying_other_records_were_removed
             modules=modules,
         )
 
-    wiki.build.side_effect = named
+    wiki.build.inventory = named
     wiki.drafts = [replace(A, text=A.text.replace("required_level=3", "required_level=4"))]
     partial = wiki.compare(topics=("named",), run_id="filtered")
     assert partial.report["scope"] == "named"
@@ -539,27 +747,43 @@ def test_limited_batch_resumes_only_the_remaining_creation(wiki: Wiki) -> None:
     assert wiki.publish(approval, limit=1) == 0
     assert wiki.saved == [A.title]
     assert wiki.publish(approval, "next", limit=1) == 0
-    assert wiki.build.call_args.kwargs["targets"] == {"mods": {"B"}}
+    assert wiki.build.kwarg_calls[-1]["targets"] == {"mods": {"B"}}
     assert wiki.saved == [A.title, B.title]
 
 
 @pytest.fixture
 def images(wiki: Wiki, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
-    fs = Mock(spec=CdnFileSystem)
-    fs.index = Mock()
-    monkeypatch.setattr(
-        "PyPoE.wiki.artwork.CdnFileSystem", lambda root, temp, cdn, *, fallback=None: fs
-    )
-    files = {}
-    wiki.linked_images = Mock(return_value=[])
-    wiki.file_states = lambda names, **kwargs: {n: files.get(n) for n in names}
-    wiki.image_for_sha1 = lambda digest: next((k for k, v in files.items() if v == digest), None)
+    fs = _ImageFS()
+    monkeypatch.setattr(fs, "index", _ImageIndex())
+
+    def fake_cdn(root: object, temp: object, cdn: object, *, fallback: object = None) -> FileSystem:
+        del root, temp, cdn, fallback
+        return fs
+
+    monkeypatch.setattr("PyPoE.wiki.artwork.CdnFileSystem", fake_cdn)
+    files: dict[str, str] = {}
+
+    def no_links(_pages: object) -> list[tuple[object, str]]:
+        return []
+
+    def file_states(names: Iterable[str], **_kwargs: object) -> Mapping[str, str | None]:
+        return {name: files.get(name) for name in names}
+
+    def image_for(digest: str) -> str | None:
+        return next((key for key, value in files.items() if value == digest), None)
+
+    wiki.linked_images = no_links
+    wiki.file_states = file_states
+    wiki.image_for_sha1 = image_for
 
     def upload(name: str, data: bytes, build: str) -> None:
         assert wiki.enable_edits.called
         assert name not in files
         assert build == BUILD.value
-        attempt = json.loads((wiki.directory / "edits.jsonl").read_text().splitlines()[-1])
+        attempt = msgspec.json.decode(
+            (wiki.directory / "edits.jsonl").read_text().splitlines()[-1],
+            type=dict[str, object],
+        )
         assert attempt["title"] == "File:" + name
         assert attempt["status"] == "attempted"
         files[name] = sha1(data, usedforsecurity=False).hexdigest()
@@ -575,8 +799,8 @@ def images(wiki: Wiki, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
         image.save(buffer, format="DDS")
         return buffer.getvalue()
 
-    fs.dds.side_effect = dds
-    wiki.upload_png = Mock(side_effect=upload)
+    fs.dds_fn = dds
+    wiki.upload_png.set_upload(upload)
     return files
 
 
@@ -589,14 +813,19 @@ def test_artwork_preview_reads_the_local_mastery_export(
 ) -> None:
     data = DataContext(str(tmp_path), Language("English"), BUILD, game=1)
     data.quantifiers = {}
-    data.rr = rows = dat_tables(data.specification)
+    rows = dat_tables(data.specification)
+    monkeypatch.setattr(data, "rr", rows)
     [mastery] = rows["PassiveSkillMasteryGroups.dat64"] = rows.add(
         "PassiveSkillMasteryGroups.datc64",
         {"Id": "Focus", "Art": {"InactiveIcon": "Art/Snow.dds"}, "MasteryEffects": []},
     )
-    rows.add("PassiveSkills.datc64", {"Id": "Cold", "Name": "Winter", "MasteryGroup": mastery})
-    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", lambda *a, **kw: data)
-    monkeypatch.setattr("PyPoE.wiki.artwork.DataContext", lambda *a, **kw: data)
+    _ = rows.add("PassiveSkills.datc64", {"Id": "Cold", "Name": "Winter", "MasteryGroup": mastery})
+
+    def data_context(*_args: object, **_kwargs: object) -> DataContext:
+        return data
+
+    monkeypatch.setattr("PyPoE.wiki.poe1.parser.DataContext", data_context)
+    monkeypatch.setattr("PyPoE.wiki.artwork.DataContext", data_context)
     export = bulk_export(
         "mastery",
         game=1,
@@ -649,10 +878,10 @@ def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
     assert approval.limit == (1 if existing else 2)
     wiki.failure = "upload"
     with pytest.raises(ValueError, match="lost response"):
-        wiki.publish(approval)
+        _ = wiki.publish(approval)
     assert not wiki.saved
     assert images == {"Beach.png": entry.uploads[0].sha1}
-    png = wiki.upload_png.call_args.args[1]
+    png = wiki.upload_png.calls[0][1]
     assert Image.open(BytesIO(png)).size == (78, 78)
     wiki.failure = None
     assert wiki.publish(approval, "retry") == 0
@@ -676,7 +905,7 @@ def test_changed_module_artwork_holds_the_entire_selection(
     wiki.drafts = [draft, B]
     review = wiki.compare(topics=("module", "mod"), modules=("mercenaries",))
     approval = approve(review, review.changes)
-    assert approval.limit == 3
+    assert approval.limit == _THREE_CHANGES
     if failure == "collision":
         images["Blue.png"] = "a" * 40
     elif failure == "removed":
@@ -701,11 +930,12 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     key: str,
-    options: dict[str, object],
+    options: _CompareOptions,
     topic: str,
     title: str,
 ) -> None:
     pytest.importorskip("textual")
+    from PyPoE.tui.controls import Confirm
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.runner import Result
@@ -716,9 +946,15 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
         Draft(topic, title, "return {1}", game=1),
         Draft(topic, "Module:Other/data", "return {2}", game=1),
     ]
-    review = wiki.compare(topics=(key,), **options)
+    modules = options.get("modules")
+    if modules is not None:
+        review = wiki.compare(topics=(key,), modules=modules)
+    else:
+        series_id = options.get("series_id")
+        assert series_id is not None
+        review = wiki.compare(topics=(key,), series_id=series_id)
     selected = [d for d in review.changes if d.title == POE1.normalize(title)[0]]
-    review.save_selection(selected)
+    _ = review.save_selection(selected)
     for role in ("READ", "BOT"):
         monkeypatch.setenv(f"PYPOE1_{role}_USER", "Edit@Bot")
         monkeypatch.setenv(f"PYPOE1_{role}_PASSWORD", "fake")
@@ -726,9 +962,10 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
     session.reports = tmp_path
     session.source = Source(1, wiki.client, BUILD.value)
     session.reader = ReaderLogin("Edit@Bot", "fake", 50, frozenset({"edit", "createpage"}), game=1)
-    calls = []
+    calls: list[Sequence[str]] = []
 
-    async def runner(argv, *, durable=False):
+    async def runner(argv: Sequence[str], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         calls.append(argv)
         return Result(main_cli(argv), b"", b"")
@@ -739,23 +976,28 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
         await pilot.press(*"history", "enter", "down", "enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert isinstance(app.screen, ReviewScreen)
-        assert app.screen.can_resume
-        assert app.screen.chosen == set(selected)
+        screen = app.screen
+        assert isinstance(screen, ReviewScreen)
+        assert screen.can_resume
+        assert screen.chosen == set(selected)
         await pilot.press("tab", "enter")
-        assert "1 selected page" in app.screen.message
+        confirm = app.screen
+        assert isinstance(confirm, Confirm)
+        assert "1 selected page" in confirm.message
         assert not calls
         await pilot.press("down", "enter")
         if app.write_task:
             await app.write_task
         await pilot.pause()
         screen = app.screen
-        assert isinstance(screen, ReviewScreen) and screen.can_publish, screen.status.content
+        assert isinstance(screen, ReviewScreen)
+        assert screen.can_publish
         assert len(screen.chosen) == 1
         assert not wiki.started
-        assert wiki.build.call_args.kwargs.items() >= options.items()
+        assert wiki.build.kwarg_calls[-1].items() >= options.items()
         await pilot.press("tab", "enter")
-        assert isinstance(app.screen, PublishBatch)
+        batch = app.screen
+        assert isinstance(batch, PublishBatch)
         assert not wiki.started
         await pilot.press("down", "enter")
         if app.write_task:
@@ -763,7 +1005,9 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
         await pilot.pause()
         assert [argv[1] for argv in calls] == ["compare", "publish"]
         assert wiki.saved == [selected[0].title]
-        assert "Published 1 page" in str(app.screen.status.content)
+        result_screen = app.screen
+        assert isinstance(result_screen, ReviewScreen)
+        assert "Published 1 page" in str(result_screen.status.content)
 
 
 @pytest.mark.parametrize("offline", [False, True])
@@ -771,6 +1015,7 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     wiki: Wiki, tmp_path: Path, offline: bool
 ) -> None:
     pytest.importorskip("textual")
+    from PyPoE.tui.controls import Confirm
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin, Session, Source
     from PyPoE.tui.shell import Shell
@@ -780,17 +1025,21 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     approval = approve(review, [d for d in review.changes if d.title == A.title])
     wiki.pending.add(A.title)
     with pytest.raises(ValueError, match="Verification incomplete"):
-        wiki.publish(approval)
+        _ = wiki.publish(approval)
     wiki.pending.clear()
-    wiki.client.rename(tmp_path / "removed")
+    _ = wiki.client.rename(tmp_path / "removed")
     wiki.enable_edits.reset_mock()
     page = wiki.pages[A.title]
 
-    def read(method: str, **params: object) -> dict[str, object]:
-        if params["action"] != "query":
-            return wiki._request(method, **params)
+    def read(
+        method: str, upload: bytes | None, values: Mapping[str, str | int]
+    ) -> dict[str, object]:
+        del upload
+        params = dict(values)
+        if params.get("action") != "query":
+            return wiki.api_request(method, **params)
         assert method == "GET"
-        assert params["titles"] == A.title
+        assert params.get("titles") == A.title
         slot = {"content": page.text, "contentmodel": page.model}
         current = {
             "pageid": page.page_id,
@@ -800,8 +1049,7 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         }
         return {"query": {"pages": [current]}, "curtimestamp": "now"}
 
-    api = Mock(reader_name="Alice", site=POE1)
-    api._request.side_effect = read
+    api = _HistoryAPI(read)
     session = Session(offline=offline)
     session.reports = tmp_path
     session.source = Source(game=1)
@@ -820,22 +1068,25 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         assert isinstance(screen, ReviewScreen)
         assert not screen.selectable
         assert [e.status for e in screen.entries if e.title == A.title] == ["pending"]
-        assert not api._request.called
+        assert not api.request_calls
         actions = [o.id for o in screen.batch_actions.options]
         if offline:
             assert "verify" not in actions
             return
         assert "verify" in actions
         await pilot.press("tab", "down", "enter")
-        assert "Alice@Reader" in app.screen.message
-        assert POE1.domain in app.screen.message
-        api._request.assert_not_called()
+        confirm = app.screen
+        assert isinstance(confirm, Confirm)
+        assert "Alice@Reader" in confirm.message
+        assert POE1.domain in confirm.message
+        assert not api.request_calls
         await pilot.press("down", "enter")
         if app.write_task:
             await app.write_task
         await pilot.pause()
         verified = app.screen
-        assert verified is not screen and isinstance(verified, ReviewScreen), screen.status.content
+        assert verified is not screen
+        assert isinstance(verified, ReviewScreen), screen.status.content
         assert verified.review.completed, [e.detail() for e in verified.entries]
         assert [(e.title, e.status) for e in verified.entries] == [(A.title, "verified")]
         assert not verified.can_verify
@@ -844,7 +1095,7 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         await pilot.press("escape", "escape")
         assert app.screen is history
         assert any(p == verified.review.directory for p, _ in history.files.values())
-    api.enable_edits.assert_not_called()
+    assert not api.edits_enabled
     wiki.enable_edits.assert_not_called()
     assert wiki.rendered == [A.title] * (1 if offline else 2)
     assert wiki.saved == [A.title]
@@ -882,7 +1133,7 @@ def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
         == 0
     )
     run = wiki.directory / "preview"
-    assert not wiki.login_reader.called
+    assert not wiki.login_reader.calls
     assert not wiki.saved
     assert main_cli(["wiki", "review", str(run), "--approve", A.title]) == 0
     output = capsys.readouterr().out
@@ -892,7 +1143,7 @@ def test_cli_runs_the_poe1_workflow_and_never_uses_poe2_credentials(
     assert command[:3] == ["pypoe", "wiki", "publish"]
     assert "--game" not in command
     assert main_cli([*command[1:], "--no-input", "--run-id", "changes"]) == 0
-    wiki.login_reader.assert_called_once_with("PYPOE1@Bot", "PYPOE1-secret")
+    assert wiki.login_reader.calls == [("PYPOE1@Bot", "PYPOE1-secret")]
     assert wiki.saved == [A.title]
     assert main_cli(["wiki", "verify", str(wiki.directory / "changes")]) == 0
     assert wiki.rendered == [A.title, A.title]
@@ -906,11 +1157,17 @@ def test_cli_rejects_a_mislabeled_directory_before_any_wiki_connection(
     args = ["wiki", "compare", "--game", "1", "--topic", "mod", "--live"]
     client = tmp_path / BUILD.value
     (client / "Bundles2").mkdir(parents=True)
-    (client / "Bundles2/_.index.bin").write_bytes(b"pinned")
-    api = Mock(side_effect=AssertionError("unexpected sign-in or read"))
-    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", api)
+    _ = (client / "Bundles2/_.index.bin").write_bytes(b"pinned")
+    calls: list[object] = []
+
+    def unexpected(*_args: object, **_kwargs: object) -> object:
+        calls.append(None)
+        msg = "unexpected sign-in or read"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", unexpected)
     assert (
         main_cli([*args, "--data-dir", str(client), "--patch", "1.2", "--state-dir", str(tmp_path)])
         == 1
     )
-    api.assert_not_called()
+    assert not calls

@@ -14,7 +14,7 @@ from PyPoE.cli.contract import bulk_export, module_names, release_preview
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.inventory import Inventory, build_inventory
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile
+from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
 from PyPoE.game.formats.mat_table import MAT_SPEC, read_mat_table
@@ -29,10 +29,56 @@ from PyPoE.wiki.release.contracts import merge
 from PyPoE.wiki.release.log import ReleaseLog
 from PyPoE.wiki.snapshot import SnapshotWiki
 
-from ._typing import ExporterCli
+from ._typing import ExporterCli, decode_object, object_dict, object_list
 
 pytestmark = pytest.mark.slow
 PINNED_ROWS = {"1.0.0.2.8": 544001, "1.0.0.4.3": 544058, "1.0.0.5.2": 544273}
+
+
+def _field(row: object, key: str) -> object:
+    return _record(row)[key]
+
+
+def _record(value: object) -> DatRecord:
+    if isinstance(value, DatRecord):
+        return value
+    msg = f"Expected DAT record, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _text(value: object) -> str:
+    if isinstance(value, str):
+        return value
+    msg = f"Expected text, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _number(value: object) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    msg = f"Expected integer, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _items(value: object) -> list[object]:
+    if isinstance(value, list):
+        return [*value]
+    msg = f"Expected list, got {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _table_rows(table: object) -> list[DatRecord]:
+    if isinstance(table, Table):
+        return list(table)
+    msg = f"Expected DAT table, got {type(table).__name__}"
+    raise TypeError(msg)
+
+
+def _build(context: DataContext) -> str:
+    if context.patch is None:
+        msg = "Expected a pinned client build"
+        raise ValueError(msg)
+    return context.patch.value
 
 
 @pytest.fixture(scope="module")
@@ -51,23 +97,29 @@ def test_pinned_gem_release(
     client: tuple[DataContext, str], tmp_path: Path, game_build: str | None
 ) -> None:
     context, digest = client
+    assert game_build is not None
     inventory = build_inventory(context, {"gems"}, tmp_path, digest)
     assert not inventory.failures
-    records = json.loads((tmp_path / "gems.json").read_text(encoding="utf-8"))["records"]
-    stats = next(row["fields"] for row in records if row["variant"] == "LightningArrow")
+    audit = decode_object((tmp_path / "gems.json").read_text(encoding="utf-8"))
+    records = [object_dict(row) for row in object_list(audit["records"])]
+    fields_by_variant = {
+        _text(row["variant"]): object_dict(row["fields"]) for row in records if "fields" in row
+    }
+    stats = fields_by_variant["LightningArrow"]
     assert (stats["gem_levels[1].cost_amounts"], stats["gem_levels[20].cost_amounts"]) == (
         "6",
         "40",
     )
     assert stats["skill_id"] == "LightningArrowPlayer"
-    assert "Lightning" in stats["skill_section1_text"]
+    assert "Lightning" in _text(stats["skill_section1_text"])
 
-    by_name = {r["name"]: r for r in records}
+    by_name = {_text(r["name"]): r for r in records}
     for name in ("Living Lightning I", "Shadow Illusion"):
         assert by_name[name]["status"] == "checked"
     nova = by_name["Ice Nova"]
     assert nova["status"] == "checked"
-    assert "[[Chilled Ground]] duration is 8 seconds" in nova["fields"]["skill_section2_text"]
+    nova_fields = object_dict(nova["fields"])
+    assert "[[Chilled Ground]] duration is 8 seconds" in _text(nova_fields["skill_section2_text"])
     if game_build in {"1.0.0.4.3", "1.0.0.5.2"}:
         for name, section, line in (
             ("Molten Crash", 2, "Fissure duration is 8 seconds"),
@@ -77,36 +129,45 @@ def test_pinned_gem_release(
             ("Fangs of Agnar", 2, "[[Ice Crystal]] duration is 5 seconds"),
         ):
             record = by_name[name]
-            assert line in record["fields"][f"skill_section{section}_text"]
-            assert "base_skill_effect_duration" not in record.get("untranslated_stats", ())
+            record_fields = object_dict(record["fields"])
+            assert line in _text(record_fields[f"skill_section{section}_text"])
+            assert "base_skill_effect_duration" not in object_list(
+                record.get("untranslated_stats", [])
+            )
             assert record["status"] == "review"
     for name in ("Coiling Bolts", "Spear Throw"):
         assert by_name[name]["status"] == "review"
-        assert any(f["check"] == "untranslated_public_stats" for f in by_name[name]["findings"])
-    public = {row["Id"] for row in context.rr["Stats.dat"] if row["IsPublic"]}
+        findings = [object_dict(f) for f in object_list(by_name[name]["findings"])]
+        assert any(f["check"] == "untranslated_public_stats" for f in findings)
+    public = {
+        _text(_field(row, "Id"))
+        for row in _table_rows(context.rr["Stats.dat"])
+        if _field(row, "IsPublic")
+    }
     for row in records:
         if row["status"] == "checked":
-            assert public.isdisjoint(row.get("untranslated_stats", ())), row["variant"]
+            assert public.isdisjoint(object_list(row.get("untranslated_stats", []))), row["variant"]
     assert by_name["Hoarfrost"]["status"] == "review"
-    assert "skill_section1_name" not in by_name["Hoarfrost"]["fields"]
-    assert by_name["Elemental Siphon"]["findings"][0]["unaccounted_owners"] == [
+    assert "skill_section1_name" not in object_dict(by_name["Hoarfrost"]["fields"])
+    siphon_findings = [object_dict(f) for f in object_list(by_name["Elemental Siphon"]["findings"])]
+    assert siphon_findings[0]["unaccounted_owners"] == [
         "ElementalSiphonColdPlayer",
         "ElementalSiphonFirePlayer",
         "ElementalSiphonLightningPlayer",
     ]
-    pulses = by_name["Electromagnetism"]["fields"]
-    assert [pulses[f"skill_section{i}_name"] for i in range(2, 6)] == [
+    pulses = object_dict(by_name["Electromagnetism"]["fields"])
+    assert [_text(pulses[f"skill_section{i}_name"]) for i in range(2, 6)] == [
         "Pulse (Spell)",
         "Final Pulse (Spell)",
         "Pulse (Attack)",
         "Final Pulse (Attack)",
     ]
-    assert (
-        by_name["Malignant Growth"]["fields"]["skill_section2_name"] == "Malignant Growth (Spell)"
-    )
-    assert by_name["Catalysing Elements"]["fields"]["skill_section7_name"] == "Fire (Attack)"
-    forge = by_name["Forge of the Molten One"]["fields"]
-    assert "Gain Redblade-Forged" in forge["skill_section1_text"]
+    growth = object_dict(by_name["Malignant Growth"]["fields"])
+    assert growth["skill_section2_name"] == "Malignant Growth (Spell)"
+    catalysing = object_dict(by_name["Catalysing Elements"]["fields"])
+    assert catalysing["skill_section7_name"] == "Fire (Attack)"
+    forge = object_dict(by_name["Forge of the Molten One"]["fields"])
+    assert "Gain Redblade-Forged" in _text(forge["skill_section1_text"])
     assert forge["skill_section2_name"] == "Flare"
     assert forge["skill_section3_name"] == "Eruption"
     assert "skill_section4_text" not in forge
@@ -124,7 +185,7 @@ def test_pinned_gem_release(
     assert "assumed zero" in arrow.hold
     previous = arrow.text.replace("projectile_speed = 54", "projectile_speed = 47")
     with pytest.raises(ValueError, match="assumed zero"):
-        merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))
+        _ = merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))
 
     clean = next(g for g in gems if g.title == "Find Weakness")
     expected = clean.text + "\n== History ==\nEditor text."
@@ -141,8 +202,11 @@ def test_pinned_gem_release(
         [change] = changes["gems"]
         assert change.title == "Find Weakness (support)"
         assert change.text == expected
-    problems = (log.directory / "todos.jsonl").read_text(encoding="utf-8").splitlines()
-    assert {json.loads(line)["game_id"] for line in problems} == {g.identity[1] for g in ambiguous}
+    problems = [
+        decode_object(line)
+        for line in (log.directory / "todos.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert {row["game_id"] for row in problems} == {g.identity[1] for g in ambiguous}
     assert all("Multiple client records" in line for line in problems)
 
 
@@ -152,6 +216,7 @@ def test_pinned_item_release(
     context, digest = client
     inventory = build_inventory(context, {"items"}, tmp_path, digest)
     assert not inventory.failures
+    assert game_build is not None
     pages = inventory.pages["items"]
     items = {p.title: p for p in pages}
     assert len(items) == len(pages) == 1749
@@ -165,12 +230,12 @@ def test_pinned_item_release(
     assert len(inventory.skipped) == 16
     assert any(
         title == "The Shaper's Key" and "Metadata/Items/QuestItems/ShaperKey" in reason
-        for topic, title, reason in inventory.skipped
+        for _topic, title, reason in inventory.skipped
     )
     assert any(
         title == "Metadata/Items/MapFragments/RiteOfTheNamelessFragment"
         and reason == "The client has no item name"
-        for topic, title, reason in inventory.skipped
+        for _topic, title, reason in inventory.skipped
     )
     assert inventory.audit["clean"] is False
     assert (
@@ -183,39 +248,39 @@ def test_pinned_item_release(
     assert inventory.audit["counts"] == {"blank_name": 1, "missing_join": 16}
 
     # Match the source by ID, never by the localized or disambiguated title.
-    bases = {row["Id"]: row for row in context.rr["BaseItemTypes.dat"]}
-    used_mods = set()
-    emotions = {}
+    bases = {_text(_field(row, "Id")): row for row in _table_rows(context.rr["BaseItemTypes.dat"])}
+    used_mods: set[str] = set()
+    emotions: dict[str, str] = {}
     for page in pages:
         assert page.key is not None
         row = bases[page.key.metadata]
         fields = article_fields(page.text)
-        if "mushrune" in fields.get("tags", "").split(", "):
+        if "mushrune" in _text(fields.get("tags", "")).split(", "):
             assert not page.hold
-            emotions[page.title] = fields["description"]
-        assert fields["name"] == row["Name"], page.title
-        expected_class = {"AtlasCurrency": "MapFragment"}.get(
-            row["ItemClass"]["Id"], row["ItemClass"]["Id"]
-        )
-        if expected_class == "StackableCurrency" and "quest_item" in fields.get("tags", "").split(
-            ", "
-        ):
+            emotions[page.title] = _text(fields["description"])
+        assert fields["name"] == _field(row, "Name"), page.title
+        item_class = _record(_field(row, "ItemClass"))
+        class_id = _text(_field(item_class, "Id"))
+        expected_class = {"AtlasCurrency": "MapFragment"}.get(class_id, class_id)
+        tags = _text(fields.get("tags", "")).split(", ")
+        if expected_class == "StackableCurrency" and "quest_item" in tags:
             expected_class = "QuestItem"
         assert fields["class_id"] == expected_class, page.title
         if "drop_level" in fields:
-            assert int(fields["drop_level"]) == row["DropLevel"], page.title
+            assert int(_text(fields["drop_level"])) == _number(_field(row, "DropLevel")), page.title
         implicits = [
-            value
+            _text(value)
             for key, value in fields.items()
             if key.startswith("implicit") and key[8:].isdigit()
         ]
-        expected_implicits = [mod["Id"] for mod in row["Implicit_Mods"]]
+        implicit_rows = [_record(mod) for mod in _items(_field(row, "Implicit_Mods"))]
+        expected_implicits = [_text(_field(mod, "Id")) for mod in implicit_rows]
         if expected_class == "Belt" and not any(
             mod.startswith("BeltImplicitCharmSlots") for mod in expected_implicits
         ):
             expected_implicits.insert(0, "BeltImplicitCharmSlots2")
         assert implicits == expected_implicits, page.title
-        used_mods.update(mod["Id"] for mod in row["Implicit_Mods"])
+        used_mods.update(_text(_field(mod, "Id")) for mod in implicit_rows)
     dependencies = build_inventory(context, {"implicit"}, tmp_path, digest)
     assert not dependencies.failures
     assert not dependencies.skipped
@@ -338,9 +403,9 @@ def check_pages(
         [change] = changes[topic]
         assert change.title == changed.title
         assert change.text == expected
-    problem = json.loads((log.directory / "todos.jsonl").read_bytes())
+    problem = decode_object((log.directory / "todos.jsonl").read_bytes())
     assert problem["title"] == other.title
-    assert "mismatch" in problem["reason"]
+    assert "mismatch" in _text(problem["reason"])
 
 
 @pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
@@ -353,7 +418,7 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
     assert len(mods) == 18697
     assert not {p.title: p.hold for p in mods.values() if p.hold}
     assert sum(bool(p.local_only) for p in mods.values()) == 17
-    assert len(inventory.sources["mods"]["placeholder_names"]) == 107
+    assert len(object_list(inventory.sources["mods"]["placeholder_names"])) == 107
     for implicit, effect in (
         ("BucklerImplicitDisplayParry1", "ParryPlayer"),
         ("ShieldImplicitDisplayRaiseShield1", "ShieldBlockPlayer"),
@@ -364,7 +429,7 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
         assert ArticleTemplate.read(page.text, "Mod").fields["granted_skill"] == effect
     assert not mods["UniqueFragileRegrowth1"].hold
     assert not mods["CorruptedSideAreaLife"].hold
-    inactive = inventory.sources["mods"]["inactive_ranges"]
+    inactive = object_dict(inventory.sources["mods"]["inactive_ranges"])
     assert len(inactive) == 76
     physical = mods["LocalIncreasedPhysicalDamagePercent1"]
     assert not physical.hold
@@ -376,37 +441,45 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
         assert fields["stat1_id"]
         assert not fields.get("stat_text")
     implicits = {
-        mod["Id"] for base in context.rr["BaseItemTypes.dat"] for mod in base["Implicit_Mods"]
+        _text(_field(mod, "Id"))
+        for base in _table_rows(context.rr["BaseItemTypes.dat"])
+        for mod in _items(_field(base, "Implicit_Mods"))
     }
     assert all(not mods[key].local_only for key in implicits)
-    for row in context.rr["Mods.dat"]:
-        page = mods[row["Id"]]
+    for row in _table_rows(context.rr["Mods.dat"]):
+        row_id = _text(_field(row, "Id"))
+        page = mods[row_id]
         fields = ArticleTemplate.read(page.text, "Mod").fields
-        assert fields["id"] == row["Id"]
-        if row["Name"] == "TBD":
+        assert fields["id"] == row_id
+        if _field(row, "Name") == "TBD":
             assert "name" not in fields
         assert bool(page.local_only) == ("[DNT-UNUSED]" in page.text)
-        assert int(fields["required_level"]) == row["Level"]
-        assert int(fields.get("max_level", 100)) == row["MaxLevel"]
-        assert bool(fields.get("domain_name")) == (int(row["Domain"]) >= 29)
-        declared = [stat["Id"] for stat in row["ModType"]["Stat"]]
+        assert int(_text(fields["required_level"])) == _number(_field(row, "Level"))
+        assert int(_text(fields.get("max_level", "100"))) == _number(_field(row, "MaxLevel"))
+        assert bool(fields.get("domain_name")) == (_number(_field(row, "Domain")) >= 29)
+        mod_type = _record(_field(row, "ModType"))
+        declared = [_text(_field(_record(stat), "Id")) for stat in _items(_field(mod_type, "Stat"))]
         assert [fields[f"stat{i}_id"] for i in range(1, len(declared) + 1)] == declared
         for i in range(1, 9):
-            stat = row[f"Stat{i}"]
-            low, high = row[f"Stat{i}Min"], row[f"Stat{i}Max"]
+            stat = _field(row, f"Stat{i}")
+            low, high = _field(row, f"Stat{i}Min"), _field(row, f"Stat{i}Max")
             if stat is None:
                 assert f"stat{i}_id" not in fields
                 if low or high:
                     assert i > len(declared)
-                    assert inactive[row["Id"]][f"Stat{i}"] == (low, high)
+                    inactive_row = object_dict(inactive[row_id])
+                    assert inactive_row[f"Stat{i}"] == (low, high)
                 continue
-            assert fields[f"stat{i}_id"] == stat["Id"], page.title
-            assert int(fields[f"stat{i}_min"]) == low, page.title
-            assert int(fields[f"stat{i}_max"]) == high, page.title
-        weights = list(zip(row["SpawnWeight_Tags"], row["SpawnWeight_Values"], strict=True))
+            stat_record = _record(stat)
+            assert fields[f"stat{i}_id"] == _text(_field(stat_record, "Id")), page.title
+            assert int(_text(fields[f"stat{i}_min"])) == _number(low), page.title
+            assert int(_text(fields[f"stat{i}_max"])) == _number(high), page.title
+        tags = _items(_field(row, "SpawnWeight_Tags"))
+        values = _items(_field(row, "SpawnWeight_Values"))
+        weights = list(zip(tags, values, strict=True))
         for n, (tag, value) in enumerate(weights, 1):
-            assert fields[f"spawn_weight{n}_tag"] == tag["Id"], page.title
-            assert int(fields[f"spawn_weight{n}_value"]) == value, page.title
+            assert fields[f"spawn_weight{n}_tag"] == _text(_field(_record(tag), "Id")), page.title
+            assert int(_text(fields[f"spawn_weight{n}_value"])) == _number(value), page.title
         assert f"spawn_weight{len(weights) + 1}_tag" not in fields
     for name, label in (
         ("Amulets_", "Amulets"),
@@ -417,16 +490,22 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
     ):
         assert f"5 additional Rare {label} (Hidden)" in mods[f"DarkshrineDrop5Rare{name}"].text
     assert "&lt;random item class&gt;" in mods["UniqueMapBossDropsExtraItemsOfClass"].text
-    wagers = {r["HASH16"]: r["DisplayText"] for r in context.rr["UltimatumWagerTypes.dat"]}
+    wagers = {
+        _number(_field(row, "HASH16")): _text(_field(row, "DisplayText"))
+        for row in _table_rows(context.rr["UltimatumWagerTypes.dat"])
+    }
     wager_mods = [
         row
-        for row in context.rr["Mods.dat"]
-        if row["Stat1"] and row["Stat1"]["Id"] == "ultimatum_wager_type_hash"
+        for row in _table_rows(context.rr["Mods.dat"])
+        if _field(row, "Stat1")
+        and _text(_field(_record(_field(row, "Stat1")), "Id")) == "ultimatum_wager_type_hash"
     ]
     assert len(wager_mods) == 20
     for row in wager_mods:
-        assert row["Stat1Min"] == row["Stat1Max"]
-        assert wagers[row["Stat1Min"] & 0xFFFF] in mods[row["Id"]].text
+        assert _field(row, "Stat1Min") == _field(row, "Stat1Max")
+        assert (
+            wagers[_number(_field(row, "Stat1Min")) & 0xFFFF] in mods[_text(_field(row, "Id"))].text
+        )
     assert (
         ArticleTemplate.read(mods["VaultKeyReliquarySetWorldDrop"].text, "Mod").fields[
             "domain_name"
@@ -466,7 +545,7 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
     expected = strength.text.replace("}}", "|tier_text = Editor's choice\n}}") + "\nHistory."
     old = expected.replace("+(5-8)", "+(5-7)")
     check_pages(
-        context.patch.value,
+        _build(context),
         tmp_path,
         strength,
         mods["ExpeditionMonsterModRuneFire"],
@@ -484,6 +563,7 @@ def test_missing_item_modifiers_are_create_only(
     exporter_cli: ExporterCli,
 ) -> None:
     context, digest = client
+    assert game_build is not None
     pages = build_inventory(context, {"implicit"}, tmp_path, digest).pages["mods"]
     present, missing, *rest = pages
     chosen = build_inventory(
@@ -494,7 +574,7 @@ def test_missing_item_modifiers_are_create_only(
     snapshot = tmp_path / "articles.jsonl"
     # An obsolete but correctly identified page must never appear in the repair plan.
     old = Snapshot(present.title, 1, 21, "{{Mod|id=" + present.identity[1] + "}}", "now", 10004)
-    snapshot.write_text(
+    _ = snapshot.write_text(
         "".join(
             json.dumps(asdict(p)) + "\n"
             for p in [old, *(Snapshot(d.title, 0, 0, "", "now", 10004) for d in [missing, *rest])]
@@ -510,16 +590,17 @@ def test_missing_item_modifiers_are_create_only(
     )
     result = exporter_cli(*preview.argv)
     assert result.returncode == 0, result.stderr
-    report = json.loads(preview.report.read_bytes())
+    report = decode_object(preview.report.read_bytes())
     assert report["scope"] == "implicit"
-    assert report["counts"]["mods"] == {"present": 1, "create": 1 + len(rest)}
+    counts = object_dict(report["counts"])
+    assert counts["mods"] == {"present": 1, "create": 1 + len(rest)}
     plan = preview.directory / "plan.jsonl"
-    rows = [json.loads(line) for line in plan.read_bytes().splitlines()]
+    rows = [decode_object(line) for line in plan.read_bytes().splitlines()]
     assert all(r["page_id"] == 0 and not r["before"] for r in rows)
     assert {r["title"] for r in rows} == {p.title for p in [missing, *rest]}
     assert exporter_cli(*preview.argv, "--topic", "mod").returncode != 0
     update = tmp_path / "update.jsonl"
-    update.write_text(json.dumps(dict(rows[0], page_id=1, revision=21, before=old.text)) + "\n")
+    _ = update.write_text(json.dumps(dict(rows[0], page_id=1, revision=21, before=old.text)) + "\n")
     retry = release_preview(
         "implicit",
         patch=game_build,
@@ -541,15 +622,18 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
     nodes = {p.internal_name: p for p in inventory.pages["passives"]}
     assert len(nodes) == 9569
     assert ("passives", "aftershock4", "Missing passive ID or name") in inventory.skipped
-    for row in context.rr["PassiveSkills.dat"]:
-        if not (page := nodes.get(row["Id"])):
+    for row in _table_rows(context.rr["PassiveSkills.dat"]):
+        if not (page := nodes.get(_text(_field(row, "Id")))):
             continue
         fields = ArticleTemplate.read(page.text, "Passive skill").fields
-        for i, stat in enumerate(row["Stats"], 1):
-            assert fields[f"stat{i}_id"] == stat["Id"], page.title
-            assert int(fields[f"stat{i}_value"]) == row[f"Stat{i}Value"], page.title
-        for i in range(len(row["Stats"]) + 1, 8):
-            if row[f"Stat{i}Value"]:
+        stats = _items(_field(row, "Stats"))
+        for i, stat in enumerate(stats, 1):
+            assert fields[f"stat{i}_id"] == _text(_field(_record(stat), "Id")), page.title
+            assert int(_text(fields[f"stat{i}_value"])) == _number(_field(row, f"Stat{i}Value")), (
+                page.title
+            )
+        for i in range(len(stats) + 1, 8):
+            if _field(row, f"Stat{i}Value"):
                 assert f"Stat{i}Value" in page.hold, page.title
     assert "no stat ID" in nodes["buckler1"].hold
     divine = nodes["RedDivinityNotable"]
@@ -585,7 +669,7 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
     expected = divine.text.replace("}}", "|icon_note = Editor's choice\n}}") + "\nHistory."
     old = expected.replace("8% chance", "5% chance")
     check_pages(
-        context.patch.value, tmp_path, divine, alternate, nodes["attributes2"], 10002, old, expected
+        _build(context), tmp_path, divine, alternate, nodes["attributes2"], 10002, old, expected
     )
 
 
@@ -597,15 +681,16 @@ def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) ->
     assert len(areas) == 525
     assert "GallowsLoginFilming" not in areas
     assert ("areas", "G2_11", "Unverified or disabled area") in inventory.skipped
-    for row in context.rr["WorldAreas.dat"]:
-        if not (page := areas.get(row["Id"])):
+    for row in _table_rows(context.rr["WorldAreas.dat"]):
+        if not (page := areas.get(_text(_field(row, "Id")))):
             continue
         fields = ArticleTemplate.read(page.text, "Area").fields
-        assert fields["name"] == row["Name"]
-        assert int(fields["act"]) == row["Act"]
-        assert int(fields.get("area_level", 0)) == row["AreaLevel"]
-        assert (fields.get("has_waypoint") == "True") == row["HasWaypoint"]
-        connections = list(dict.fromkeys(target["Id"] for target in row["Connections"]))
+        assert fields["name"] == _field(row, "Name")
+        assert int(_text(fields["act"])) == _number(_field(row, "Act"))
+        assert int(_text(fields.get("area_level", "0"))) == _number(_field(row, "AreaLevel"))
+        assert (fields.get("has_waypoint") == "True") == _field(row, "HasWaypoint")
+        targets = [_record(target) for target in _items(_field(row, "Connections"))]
+        connections = list(dict.fromkeys(_text(_field(target, "Id")) for target in targets))
         visible = [key for key in connections if key in areas]
         assert fields.get("connection_ids", "") == ", ".join(visible), page.title
         for key in set(connections) - set(visible):
@@ -628,7 +713,7 @@ def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) ->
     expected = vale.text.replace("}}", "|screenshot = Vale.jpg\n}}") + "\nHistory."
     old = expected.replace("= 5\n", "= 4\n")
     check_pages(
-        context.patch.value, tmp_path, vale, areas["G2_3"], areas["G2_3a"], 10012, old, expected
+        _build(context), tmp_path, vale, areas["G2_3"], areas["G2_3a"], 10012, old, expected
     )
 
 
@@ -639,14 +724,17 @@ def test_pinned_ascendancy_release(client: tuple[DataContext, str], tmp_path: Pa
     classes = {p.internal_name: p for p in inventory.pages["ascendancies"]}
     assert len(classes) == 27
     assert "Ranger2" not in classes
-    for row in context.rr["Ascendancy.dat"]:
-        if row["Disabled"] or row["Name"].startswith("[DNT"):
-            assert row["Id"] not in classes
+    for row in _table_rows(context.rr["Ascendancy.dat"]):
+        row_id = _text(_field(row, "Id"))
+        name = _text(_field(row, "Name"))
+        if _field(row, "Disabled") or name.startswith("[DNT"):
+            assert row_id not in classes
             continue
-        fields = ArticleTemplate.read(classes[row["Id"]].text, "Ascendancy class").fields
-        assert fields["name"] == row["Name"]
-        assert fields["flavour_text"][2:-2].split("<br>") == [
-            line.strip() for line in row["FlavourText"].strip().splitlines()
+        fields = ArticleTemplate.read(classes[row_id].text, "Ascendancy class").fields
+        assert fields["name"] == name
+        flavour = _text(fields["flavour_text"])[2:-2]
+        assert flavour.split("<br>") == [
+            line.strip() for line in _text(_field(row, "FlavourText")).strip().splitlines()
         ]
     deadeye = classes["Ranger1"]
     assert deadeye.title == "Deadeye"
@@ -655,9 +743,7 @@ def test_pinned_ascendancy_release(client: tuple[DataContext, str], tmp_path: Pa
     assert "too long.<br>You are vengeance incarnate.''" in shaman.text
     expected = "Introduction.\n" + deadeye.text + "\n== Strategy ==\nEditor's notes."
     old = expected.replace("name = Deadeye", "name = Ranger1")
-    check_pages(
-        context.patch.value, tmp_path, deadeye, shaman, classes["Ranger3"], 0, old, expected
-    )
+    check_pages(_build(context), tmp_path, deadeye, shaman, classes["Ranger3"], 0, old, expected)
 
 
 @pytest.fixture(scope="module")
@@ -694,16 +780,19 @@ def test_pinned_module_release(
             Snapshot(icons.title, 3, 23, icons.text, "now", 828, "wikitext"),
         ]
     )
+    assert game_build is not None
     with ReleaseLog(tmp_path, game_build, False) as log:
-        compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True)
+        _ = compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True)
         assert log.counts["modules"] == {"review": 2, "current": 1}
     assert not (log.directory / "plan.jsonl").read_bytes()
     [draft] = (log.directory / "modules").glob("*.lua")
     assert draft.read_text(encoding="utf-8") == packs.text
-    changed, blocked = map(json.loads, (log.directory / "todos.jsonl").read_bytes().splitlines())
-    assert "boss_chance = 20," in changed["diff"]
-    assert "boss_chance = 33," in changed["diff"]
-    assert "direct Scribunto" in blocked["reason"]
+    changed, blocked = (
+        decode_object(row) for row in (log.directory / "todos.jsonl").read_bytes().splitlines()
+    )
+    assert "boss_chance = 20," in _text(changed["diff"])
+    assert "boss_chance = 33," in _text(changed["diff"])
+    assert "direct Scribunto" in _text(blocked["reason"])
 
 
 def test_pinned_module_cli_matches_inventory(
@@ -714,7 +803,7 @@ def test_pinned_module_cli_matches_inventory(
     lua: str,
     game_build: str | None,
 ) -> None:
-    drafts = []
+    drafts: list[Path] = []
     for name in module_names(2):
         request = bulk_export(
             "module",
@@ -732,8 +821,10 @@ def test_pinned_module_cli_matches_inventory(
     assert sorted(p.read_text(encoding="utf-8").strip() for p in drafts) == sorted(
         p.text for p in modules.values()
     )
-    subprocess.run(
-        [lua, Path(__file__).with_name("wiki_modules.lua"), *drafts], check=True, timeout=15
+    _ = subprocess.run(
+        [lua, Path(__file__).with_name("wiki_modules.lua"), *map(str, drafts)],
+        check=True,
+        timeout=15,
     )
 
 
@@ -749,14 +840,16 @@ def catalog(
 def test_map_pin_passive_choices(client: tuple[DataContext, str], game_build: str | None) -> None:
     if game_build != "1.0.0.5.2":
         pytest.skip("This client predates map pin passive conditions")
-    pins = {row["Id"]: row for row in client[0].table("MapPins")}
+    pins = {_text(_field(row, "Id")): row for row in client[0].table("MapPins")}
     assert len(pins) == 803
     choices = [f"QuestFlagRewardPassiveSnakeLadyPotionUsed{i}" for i in range(1, 4)]
-    assert [s["Id"] for s in pins["G3_4_DenOfSnakes"]["ExcludedPassiveSkills"]] == choices
+    excluded = _items(_field(pins["G3_4_DenOfSnakes"], "ExcludedPassiveSkills"))
+    assert [_text(_field(_record(s), "Id")) for s in excluded] == choices
     for i, choice in enumerate(choices, 1):
         pin = pins[f"G3_4_DenOfSnakesDoneReward{i}"]
-        assert [s["Id"] for s in pin["RequiredPassiveSkills"]] == [choice]
-        assert not pin["ExcludedPassiveSkills"]
+        required = _items(_field(pin, "RequiredPassiveSkills"))
+        assert [_text(_field(_record(s), "Id")) for s in required] == [choice]
+        assert not _items(_field(pin, "ExcludedPassiveSkills"))
 
 
 def test_pinned_table_inventory(
@@ -766,20 +859,20 @@ def test_pinned_table_inventory(
 ) -> None:
     directory, inventory = catalog
     data = inventory.catalog
-    report = json.loads((directory / "tables.json").read_bytes())
-    assert Counter(row["status"] for row in report.values()) == {
-        "ready": 1107,
-        "absent": 302,
-    }
+    assert data is not None
+    assert game_build is not None
+    report = decode_object((directory / "tables.json").read_bytes())
+    entries = [object_dict(row) for row in report.values()]
+    assert Counter(row["status"] for row in entries) == {"ready": 1107, "absent": 302}
     assert {name for _, name, reason in inventory.failures if reason} == data.failures
     assert not data.failures
     materials = 476100 if game_build == "1.0.0.5.2" else 475872
-    assert report["mat_table"]["count"] == materials
-    assert report["languages"]["count"] == 13
-    assert sum(r.get("layout") == "empty" for r in report.values()) == 9
+    assert object_dict(report["mat_table"])["count"] == materials
+    assert object_dict(report["languages"])["count"] == 13
+    assert sum(row.get("layout") == "empty" for row in entries) == 9
     assert len(inventory.skipped) == 18
-    assert report["HeistDoors"]["unindexed"] == {"CounterThaumaturgeDoorIn": [9, 10]}
-    assert report["Incursion2RoomPerLevel"]["unindexed"] == {"": [0, 69, 70]}
+    assert object_dict(report["HeistDoors"])["unindexed"] == {"CounterThaumaturgeDoorIn": [9, 10]}
+    assert object_dict(report["Incursion2RoomPerLevel"])["unindexed"] == {"": [0, 69, 70]}
     checked = CatalogRelease(data, {}, game_build, client[1])
     assert checked.text == (directory / "catalog.lua").read_text()
     assert read_manifest(checked.text) == data.tables
@@ -816,20 +909,21 @@ def test_pinned_table_reader(
 ) -> None:
     directory, inventory = catalog
     context, _ = client
-    report = json.loads((directory / "tables.json").read_bytes())
+    report = decode_object((directory / "tables.json").read_bytes())
     # Compare by physical row, including empty and duplicate keys. Stream one
     # table at a time; the Python and Lua processes need not share memory.
     expected = tmp_path / "rows.bin"
     with expected.open("wb") as stream:
+        assert inventory.catalog is not None
         for name in sorted(inventory.catalog.tables):
-            info = report[name]
-            path = info["path"]
+            info = object_dict(report[name])
+            path = _text(info["path"])
             raw = context.file_system.get_file(path)
             assert sha256(raw).hexdigest() == info["sha256"], name
-            stream.write((name + "\n").encode())
+            _ = stream.write((name + "\n").encode())
             if info.get("layout") == "empty":
                 assert raw == bytes(4) + DAT_FILE_MAGIC_NUMBER
-                stream.write(b"[]")
+                _ = stream.write(b"[]")
                 continue
             if name == "mat_table":
                 fields = list(MAT_SPEC.fields)
@@ -845,6 +939,8 @@ def test_pinned_table_reader(
                     else:
                         assert section == 2
                         assert value is None
+                        assert offset is not None
+                        assert values is not None
                         assert offset * 2 == len(words)
                         spans.extend(struct.pack("<QIH", key, offset, len(values)))
                         words.extend(struct.pack(f"<{len(values)}H", *values))
@@ -874,15 +970,15 @@ def test_pinned_table_reader(
                 )
                 fields, records = list(table.specification.fields), table.table_data
                 del table
-            assert len(records) == info["count"], name
+            assert len(records) == _number(info["count"]), name
             if name != "mat_table":
                 assert len(records) == int.from_bytes(raw[:4], "little"), name
-            stream.write(_wire_value(fields).encode())
+            _ = stream.write(_wire_value(fields).encode())
             for row in records:
-                stream.write("".join(map(_wire_value, row)).encode())
+                _ = stream.write("".join(map(_wire_value, row)).encode())
             del records
     reader = Path(__file__).resolve().parents[2] / "PyPoE/wiki/poe2/site/PyPoE.lua"
-    subprocess.run(
+    _ = subprocess.run(
         [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory, expected],
         check=True,
         timeout=120,
@@ -898,6 +994,8 @@ def test_pinned_table_preview_keeps_reports_and_proposes_no_rewrites(
 ) -> None:
     directory, inventory = catalog
     data = inventory.catalog
+    assert data is not None
+    assert game_build is not None
     snapshot = tmp_path / "tables.jsonl"
     with snapshot.open("w", encoding="utf-8") as file:
         pages = {DATA_ROOT + digest: path for digest, path in data.shards.items()}
@@ -910,12 +1008,10 @@ def test_pinned_table_preview_keeps_reports_and_proposes_no_rewrites(
     )
     result = exporter_cli(*request.argv)
     assert result.returncode == 0
-    report = json.loads(request.report.read_bytes())
+    report = decode_object(request.report.read_bytes())
     assert report["completed"]
-    assert report["counts"]["data"] == {
-        "current": 2131,
-        "review": 18,
-    }
+    counts = object_dict(report["counts"])
+    assert counts["data"] == {"current": 2131, "review": 18}
     assert not (request.directory / "plan.jsonl").read_bytes()
     for filename in ("tables.json", "catalog.lua"):
         assert (request.directory / filename).read_bytes() == (directory / filename).read_bytes()

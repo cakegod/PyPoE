@@ -4,7 +4,7 @@ import gc
 import operator
 import struct
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
@@ -64,7 +64,7 @@ def rr_temp_dir(tmp_path_factory: pytest.TempPathFactory) -> str:
     }
     for name, rows in tables.items():
         data = b"".join(struct.pack(f"<{len(row)}I", *row) for row in rows)
-        (directory / name).write_bytes(
+        _ = (directory / name).write_bytes(
             struct.pack("<I", len(rows)) + data + dat.DAT_FILE_MAGIC_NUMBER
         )
     return str(directory.parent)
@@ -93,7 +93,7 @@ def _reader(
     )
     other = TableSpec([Field("int", name="Value", unique=True)])
     return dat.RelationalReader(
-        path_or_file_system=root,
+        path_or_file_system=root if isinstance(root, str) else str(root),
         specification=Specification(1, {"Main.dat": main, "Other.dat": other}),
         read_options={
             "use_dat_value": wrapped,
@@ -177,18 +177,23 @@ def test_shared_strings_are_decoded_once_per_read(
     assert len(reads) == 3
 
 
-def _pointer(value: object, size: int = 4) -> dat.DatValue:
+def _pointer(value: dat.DatCell, size: int = 4) -> dat.DatValue:
     cell = dat.DatValue(8, offset=0, size=4)
     cell.target = dat.DatValue(value, offset=8, size=size, parent=cell)
     return cell
 
 
-def _list(*values: object) -> dat.DatValue:
+def _list(*values: dat.DatCell) -> dat.DatValue:
     cell = dat.DatValue((len(values), 8), offset=0, size=8)
     cell.target = [
         dat.DatValue(value, offset=8 + 4 * i, size=4, parent=cell) for i, value in enumerate(values)
     ]
     return cell
+
+
+def _only(value: object) -> object:
+    assert isinstance(value, dat.IndexResult)
+    return value.only()
 
 
 def _assert_scalar(cell: dat.DatValue) -> None:
@@ -201,7 +206,7 @@ def _assert_scalar(cell: dat.DatValue) -> None:
 
 
 @pytest.mark.parametrize("value", [5, b"\x00\x00"])
-def test_scalar(value: object) -> None:
+def test_scalar(value: int | bytes) -> None:
     cell = dat.DatValue(value)
     assert cell.get_value() == value
     _assert_scalar(cell)
@@ -223,7 +228,10 @@ def test_pointer_metadata(cell: dat.DatValue, value: object, size: int) -> None:
     assert cell.is_parsed
     assert cell.is_pointer is not isinstance(value, list)
     assert cell.is_list is isinstance(value, list)
-    for child in cell.children if cell.is_list else [cell.child]:
+    children = cell.children if cell.is_list else [cell.child]
+    assert children is not None
+    for child in children:
+        assert child is not None
         assert child.parent is cell
         _assert_scalar(child)
 
@@ -394,10 +402,8 @@ def test_invalid_virtual_field(virtual: VirtualField, error: str) -> None:
 
 def test_local_schema_validates_by_default(tmp_path: Path) -> None:
     module = tmp_path / "schema.py"
-    module.write_text(
-        "from PyPoE.game.schemas.fields import Field, Specification, TableSpec\n"
-        "table = TableSpec([Field('int', name='Missing', key='Absent.dat')])\n"
-        "specification = Specification(1, {'Main.dat': table})\n",
+    _ = module.write_text(
+        "from PyPoE.game.schemas.fields import Field, Specification, TableSpec\ntable = TableSpec([Field('int', name='Missing', key='Absent.dat')])\nspecification = Specification(1, {'Main.dat': table})\n",
         encoding="utf-8",
     )
     with pytest.raises(SpecificationError) as exc:
@@ -408,7 +414,7 @@ def test_local_schema_validates_by_default(tmp_path: Path) -> None:
 
 def test_runtime_missing_specification(testspec_dat_file: bytes) -> None:
     with pytest.raises(SpecificationError) as exc:
-        dat.DatFile("TestSpec.dat", specification=None).read(testspec_dat_file)
+        _ = dat.DatFile("TestSpec.dat", specification=None).read(testspec_dat_file)
     assert exc.value.code == Errors.RUNTIME_MISSING_SPECIFICATION
 
 
@@ -465,7 +471,7 @@ def test_failed_cycle_does_not_cache_back_references(tmp_path: Path) -> None:
     data.mkdir()
     (data / "A.dat").write_bytes(struct.pack("<III", 1, 0, 1) + dat.DAT_FILE_MAGIC_NUMBER)
     for name in ("B.dat", "Stable.dat"):
-        (data / name).write_bytes(struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER)
+        _ = (data / name).write_bytes(struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER)
 
     late = Field("int", name="Late", key="B.dat")
     spec = Specification(
@@ -504,7 +510,7 @@ def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(
     zero = struct.pack("<II", 1, 0) + dat.DAT_FILE_MAGIC_NUMBER
     (data / "Warm.dat").write_bytes(zero)
     (data / "A.dat").write_bytes(struct.pack("<II", 1, 1) + dat.DAT_FILE_MAGIC_NUMBER)
-    (data / "Tail.dat").write_bytes(zero)
+    _ = (data / "Tail.dat").write_bytes(zero)
     spec = Specification(
         1,
         {
@@ -542,7 +548,7 @@ def test_failed_load_restores_a_missing_alias_filled_by_a_nested_read(
 def test_non_unique_key_index_is_built_when_needed(rr_temp_dir: str) -> None:
     rr = _reader(rr_temp_dir, auto_index=True)
     rr.specification["Other.dat"] = TableSpec([Field("int", name="Value")])
-    assert rr["Main.dat"][0]["ForeignKeyCellValue"].only() is rr["Other.dat"][0]
+    assert _only(rr["Main.dat"][0]["ForeignKeyCellValue"]) is rr["Other.dat"][0]
 
 
 def test_missing_foreign_key_warns_without_adding_empty_index_entries(rr_temp_dir: str) -> None:
@@ -569,7 +575,7 @@ def test_relations_and_enums(
         assert row["ForeignKey"] is target
         assert row["ForeignKeyOffset"] is target
         assert row["ForeignKeyNone"] is (None if i == 2 else target)
-        assert row["ForeignKeyCellValue"].only() is target
+        assert _only(row["ForeignKeyCellValue"]) is target
         assert row["ConstTest"] is constants.MOD_DOMAIN(i + 1)
 
 
@@ -712,7 +718,7 @@ def test_relational_reader_defers_foreign_keys_and_enums(
     assert type(raw_enum.get_value() if use_dat_value else raw_enum) is int
     assert rows[0]["ConstTest"] is constants.MOD_DOMAIN(1)
     assert set(rr.open_files) == {"Data/Main.dat"}
-    target = rows[1]["ForeignKeyCellValue"].only()
+    target = _only(rows[1]["ForeignKeyCellValue"])
     assert target is rr["Other.dat"][1]
     assert rows[1]["ForeignKey"] is target
     assert rows[1]["ForeignKeyOffset"] is target
@@ -753,7 +759,7 @@ def test_readonly_grouped_relation_index_matches_resolved_rows(rr_temp_dir: str,
     table = rr["Main.dat"]
     table.ensure_readonly_relation_index(name)
     fast = table.index.pop(name)
-    table.ensure_index(name)
+    _ = table.ensure_index(name)
     assert fast == table.index[name]
 
 
@@ -857,7 +863,7 @@ def test_deferred_row_cannot_read_cells_from_a_later_file(rr_temp_dir: str) -> N
     table.read(struct.pack("<Ii", 1, 123) + dat.DAT_FILE_MAGIC_NUMBER)
     assert table[0]["Value"] == 123
     with pytest.raises(ValueError, match="no longer belongs"):
-        old.raw("Value")
+        _ = old.raw("Value")
     with pytest.raises(ValueError, match="no longer belongs"):
         old["Value"]
 
@@ -896,13 +902,20 @@ def test_fixed_width_scalar_group_zips_only_the_present_stats() -> None:
     spec.validate()
     table = dat.Table("Main.dat", specification=spec)
     row = dat.DatRecord(table, 0)
-    row.extend([[11, 22], 5, 7, 9])
-    assert list(row["StatsZip"]) == [(11, 5), (22, 7)]
+    values: list[dat.DatCell] = [[11, 22], 5, 7, 9]
+    row.extend(values)
+    zip_value = row["StatsZip"]
+    assert isinstance(zip_value, Iterable)
+    assert list(zip_value) == [(11, 5), (22, 7)]
     empty = dat.DatRecord(table, 1)
-    empty.extend([[], 1, 2, 3])
-    assert list(empty["StatsZip"]) == []
+    empty_values: list[dat.DatCell] = [[], 1, 2, 3]
+    empty.extend(empty_values)
+    empty_zip = empty["StatsZip"]
+    assert isinstance(empty_zip, Iterable)
+    assert list(empty_zip) == []
     overflow = dat.DatRecord(table, 2)
-    overflow.extend([[1, 2, 3, 4], 1, 2, 3])
+    overflow_values: list[dat.DatCell] = [[1, 2, 3, 4], 1, 2, 3]
+    overflow.extend(overflow_values)
     with pytest.raises(ValueError, match=r"Main.dat.*row 2.*StatsZip.*unequal lengths"):
         overflow["StatsZip"]
 
@@ -1049,6 +1062,7 @@ def test_packed_array_matches_wrapped_decoder(
                 "Main.dat", specification=spec, x64=x64, use_dat_value=wrapped, defer_cells=deferred
             )
             values = reader.read(raw)[0]["Numbers"]
+            assert isinstance(values, list)
             assert values == [value, 0, value]
             expected_type = bool if kind == "bool" else type(value)
             assert all(type(v) is expected_type for v in values)

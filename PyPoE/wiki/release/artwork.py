@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -11,20 +11,33 @@ from PyPoE.export.catalog import LUA_TOPICS
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.artwork import check_uploads, read_image, stage_assets
-from PyPoE.wiki.assets import Artwork
+from PyPoE.wiki.api import Snapshot, WikiAPI
+from PyPoE.wiki.artwork import AssetPlan, check_uploads, read_image, stage_assets
+from PyPoE.wiki.images import Artwork
 from PyPoE.wiki.release.artwork_cache import PreviewPixels
-from PyPoE.wiki.release.diagnostics import IMAGE_CHANGES
+from PyPoE.wiki.release.diagnostics import (
+    IMAGE_CHANGES,
+    object_row,
+    string_list,
+    string_lists,
+    string_tuple,
+)
 from PyPoE.wiki.release.log import Change, ReleaseLog
-from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Upload, unique_uploads
-from PyPoE.wiki.release.shared_icons import icon_filename, link_icon
+from PyPoE.wiki.release.selection import ARTWORK_TOPICS
+from PyPoE.wiki.release.shared_icons import Upload, icon_filename, link_icon, unique_uploads
 from PyPoE.wiki.release.writer import ReleaseWriter
 
 
-def note_difference(log: ReleaseLog, row: dict, *, saved: bool = False) -> None:
-    if row["status"] == "pixel_mismatch":
-        reason = IMAGE_CHANGES.get(row.get("pixel_change", ""), "Pixels or dimensions differ")
+def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
+    value = row.get(key)
+    return value if isinstance(value, str) else default
+
+
+def note_difference(log: ReleaseLog, row: Mapping[str, object], *, saved: bool = False) -> None:
+    status = _text(row, "status")
+    if status == "pixel_mismatch":
+        change = _text(row, "pixel_change")
+        reason = IMAGE_CHANGES.get(change, "Pixels or dimensions differ")
         reason = (
             "Pixels differ · "
             + reason
@@ -32,40 +45,42 @@ def note_difference(log: ReleaseLog, row: dict, *, saved: bool = False) -> None:
         )
     else:
         reason = "The wiki and client files have different hashes. " + (
-            row.get("error") or "Pixels could not be verified."
+            _text(row, "error") or "Pixels could not be verified."
         )
     log.note(
         "artwork",
         "review",
-        "File:" + row["name"],
+        "File:" + _text(row, "name"),
         ("Saved artwork check · " if saved else "") + reason,
-        reason_code=row["status"],
-        pixel_change=row.get("pixel_change", ""),
+        reason_code=status,
+        pixel_change=_text(row, "pixel_change"),
     )
 
 
-def _record_file_revisions(api, folder: Path, plan: dict, digest: str) -> str:
+def _record_file_revisions(api: WikiAPI, folder: Path, plan: AssetPlan, digest: str) -> str:
     """Pin the File page revision that proved each saved pixel result."""
-    rows = [
-        row
-        for row in plan["files"]
-        if isinstance(row, dict)
-        and isinstance(row.get("name"), str)
-        and isinstance(row.get("remote_sha1"), str)
-        and row["remote_sha1"]
-        and isinstance(row.get("sha1"), str)
-        and isinstance(row.get("sha256"), str)
-        and row.get("status")
-        in {"different", "pixel_match", "pixel_mismatch", "identical", "present"}
-    ]
-    names = sorted({row["name"] for row in rows})
+    files: list[dict[str, object]] = []
+    rows: list[dict[str, object]] = []
+    for raw in plan.get("files", ()):
+        row = dict(raw)
+        files.append(row)
+        status = _text(row, "status")
+        if (
+            _text(row, "name")
+            and _text(row, "remote_sha1")
+            and _text(row, "sha1")
+            and _text(row, "sha256")
+            and status in {"different", "pixel_match", "pixel_mismatch", "identical", "present"}
+        ):
+            rows.append(row)
+    names = sorted({_text(row, "name") for row in rows})
     if not names:
         return digest
     try:
         pages = api.snapshots(["File:" + name for name in names])
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         return digest
-    revisions = {}
+    revisions: dict[str, int] = {}
     for name in names:
         page = pages.get("File:" + name)
         if (
@@ -79,17 +94,32 @@ def _record_file_revisions(api, folder: Path, plan: dict, digest: str) -> str:
         revisions[name] = page.revision
     if not revisions:
         return digest
+    changed = False
     for row in rows:
-        if revision := revisions.get(row["name"]):
+        revision = revisions.get(_text(row, "name"))
+        if revision is not None:
             row["file_revision"] = revision
+            changed = True
+    if not changed:
+        return digest
+    plan["files"] = files
     raw = (json.dumps(plan, ensure_ascii=False, indent=2) + "\n").encode()
     with atomic_output(folder / "plan.json") as temporary:
-        temporary.write_bytes(raw)
+        _ = temporary.write_bytes(raw)
     return hashlib.sha256(raw).hexdigest()
 
 
 class ReleaseArtwork:
     """Stage local pixels once per file, including for articles with no text diff."""
+
+    writer: ReleaseWriter
+    root: Path
+    patch: PatchVersion
+    allow_download: bool
+    check_existing: bool
+    folder: Path
+    digest: str
+    present: set[str]
 
     def __init__(
         self,
@@ -106,7 +136,7 @@ class ReleaseArtwork:
         self.check_existing = check_existing and not writer.log.publish
         self.folder = writer.log.directory / "artwork"
         self.digest = ""
-        self.present: set[str] = set()
+        self.present = set()
 
     def check(self, candidates: list[Change]) -> Iterable[Change]:
         log = self.writer.log
@@ -125,7 +155,9 @@ class ReleaseArtwork:
         report_progress("Checking article artwork", 0, len(articles), "articles")
         # High-limit readers can list thousands of files per request. Never
         # reuse this preview index for publication or across comparisons.
-        image_index = {} if not log.publish and self.writer.api.list_limit == 5000 else None
+        image_index: dict[str, str] | None = (
+            {} if not log.publish and self.writer.api.list_limit == 5000 else None
+        )
         pixels = PreviewPixels(log, bulk=len(articles) > 1) if self.check_existing else None
         plan, self.digest = stage_assets(
             self.writer.api,
@@ -151,57 +183,60 @@ class ReleaseArtwork:
         )
         if self.check_existing:
             self.digest = _record_file_revisions(self.writer.api, self.folder, plan, self.digest)
-        files = plan["files"]
+        files = [dict(row) for row in plan.get("files", ())]
         for row in files:
-            if row.get("remote_sha1") and row["status"] in {"unavailable", "conflict"}:
+            status = _text(row, "status")
+            if row.get("remote_sha1") and status in {"unavailable", "conflict"}:
                 reason = (
-                    row.get("error")
+                    _text(row, "error")
                     or {
                         "conflict": "Multiple client sources",
                         "unavailable": "Client texture unavailable",
-                    }[row["status"]]
+                    }[status]
                 )
                 log.note(
                     "artwork",
                     "review",
-                    "File:" + row["name"],
+                    "File:" + _text(row, "name"),
                     f"Existing artwork check failed: {reason}",
-                    reason_code=row["status"],
+                    reason_code=status,
                 )
-        log.metadata["artwork"] = {
+        artwork_metadata: dict[str, object] = {
             "articles": len(articles),
             "files": len(files),
-            "missing": sum(row["remote_sha1"] is None for row in files),
+            "missing": sum(row.get("remote_sha1") is None for row in files),
             "plan_sha256": self.digest,
         }
+        log.metadata["artwork"] = artwork_metadata
         if pixels:
-            log.metadata["artwork"].update(
-                checked=sum(bool(r.get("sha1") and r["remote_sha1"]) for r in files),
+            artwork_metadata.update(
+                checked=sum(bool(r.get("sha1") and r.get("remote_sha1")) for r in files),
                 cached=pixels.cached,
                 image_requests=pixels.requests,
                 deferred=pixels.deferred,
                 unavailable=sum(
-                    bool(r["remote_sha1"] and r["status"] in {"unavailable", "conflict"})
+                    bool(r.get("remote_sha1") and _text(r, "status") in {"unavailable", "conflict"})
                     for r in files
                 ),
             )
             for row in files:
-                if row["status"] in {"pixel_mismatch", "different"}:
+                if _text(row, "status") in {"pixel_mismatch", "different"}:
                     note_difference(log, row)
-        by_article: dict[str, dict[str, dict]] = defaultdict(dict)
+        by_article: dict[str, dict[str, dict[str, object]]] = defaultdict(dict)
         issues: dict[str, list[str]] = defaultdict(list)
-        for title, reason in plan["issues"]:
+        for title, reason in plan.get("issues", ()):
             issues[title].append(reason)
         for row in files:
-            for title in row["owners"]:
-                by_article[title][row["name"]] = row
+            name = _text(row, "name")
+            for title in string_list(row.get("owners")) or ():
+                by_article[title][name] = row
         # Multiple articles may have the same default image under different
         # filenames. Look up each missing inventory image just once.
         existing: dict[str, str | None] = {}
         if image_index:
-            log.metadata["artwork"]["indexed_images"] = len(image_index)
+            artwork_metadata["indexed_images"] = len(image_index)
             for name, digest in image_index.items():
-                existing.setdefault(digest, name)
+                _ = existing.setdefault(digest, name)
         for change in candidates:
             if change.topic not in topics:
                 yield change
@@ -212,7 +247,7 @@ class ReleaseArtwork:
                 found = rows.get(file.name)
                 if (
                     not found
-                    or found["status"] != "identical"
+                    or _text(found, "status") != "identical"
                     or found.get("sha256") != file.sha256
                     or found.get("remote_sha1") != file.sha1
                 ):
@@ -228,15 +263,15 @@ class ReleaseArtwork:
                     row = rows.get(file.name)
                     if (
                         row
-                        and row["remote_sha1"] == file.sha1
+                        and row.get("remote_sha1") == file.sha1
                         and (file.name != change.shared_icon or row.get("sha256") == file.sha256)
                     ):
                         self.present.add(file.name)
                     elif (
                         not row
-                        or row["status"] != "missing"
-                        or row["sha256"] != file.sha256
-                        or row["sha1"] != file.sha1
+                        or _text(row, "status") != "missing"
+                        or row.get("sha256") != file.sha256
+                        or row.get("sha1") != file.sha1
                     ):
                         log.note(
                             change.topic,
@@ -246,15 +281,19 @@ class ReleaseArtwork:
                         )
                 yield change
                 continue
-            uploads = []
+            uploads: list[Upload] = []
             notes = issues.pop(change.title, [])
             for name, row in rows.items():
-                if row["status"] == "missing":
-                    if change.topic in {"items", "gems"} and row["sources"][0][1] in {
-                        "inventory_icon",
-                        "flask",
-                    }:
-                        digest = row["sha1"]
+                status = _text(row, "status")
+                sources = string_lists(row.get("sources")) or []
+                if status == "missing":
+                    if (
+                        change.topic in {"items", "gems"}
+                        and sources
+                        and len(sources[0]) > 1
+                        and sources[0][1] in {"inventory_icon", "flask"}
+                    ):
+                        digest = _text(row, "sha1")
                         if not image_index and digest not in existing:
                             existing[digest] = self.writer.api.image_for_sha1(digest)
                         if target := existing.get(digest):
@@ -270,24 +309,24 @@ class ReleaseArtwork:
                                     change,
                                     text=linked,
                                     shared_icon="",
-                                    reuse_icon=Upload(target, row["sha256"], digest),
+                                    reuse_icon=Upload(target, _text(row, "sha256"), digest),
                                 )
                             continue
-                    uploads.append(Upload(name, row["sha256"], row["sha1"]))
-                elif row["remote_sha1"] is None or (row["status"] == "reserved" and row["sources"]):
-                    reason = row.get("error") or {
+                    uploads.append(Upload(name, _text(row, "sha256"), _text(row, "sha1")))
+                elif row.get("remote_sha1") is None or (status == "reserved" and sources):
+                    reason = _text(row, "error") or {
                         "conflict": "Multiple client sources",
                         "reserved": "Reserved file name or redirect; verify manually",
                         "unmapped": "No matching client texture",
-                    }.get(row["status"], "Client texture unavailable")
+                    }.get(status, "Client texture unavailable")
                     notes.append(f"{name} · {reason}")
-                elif row.get("remote_sha1") and row["status"] in {"unavailable", "conflict"}:
+                elif row.get("remote_sha1") and status in {"unavailable", "conflict"}:
                     reason = (
-                        row.get("error")
+                        _text(row, "error")
                         or {
                             "conflict": "Multiple client sources",
                             "unavailable": "Client texture unavailable",
-                        }[row["status"]]
+                        }[status]
                     )
                     notes.append(f"{name} · {reason}")
             yield replace(change, uploads=tuple(uploads), artwork_notes=tuple(notes))
@@ -299,26 +338,34 @@ class ReleaseArtwork:
         drafts: tuple[Path, ...] = (),
         mappings: tuple[Path, ...] = (),
         check_existing: bool = False,
-        sources: dict | None = None,
+        sources: Mapping[str, Mapping[str, object]] | None = None,
     ) -> list[Change]:
         """Use the same review and journal for PNGs without a dependent text edit."""
         writer = self.writer
         log = writer.log
-        supplied = []
+        supplied: list[Artwork] = []
         if sources is not None and writer.selection is not None:
-            owners = {}
+            owners: dict[str, int] = {}
             for name in writer.selection.uploads:
                 source = sources[name]
-                supplied.append(Artwork(name, *source["texture"]))
-                owners.update(source["revisions"])
+                texture = string_tuple(source.get("texture"))
+                if texture is None:
+                    msg = f"Invalid texture source for {name}."
+                    raise ValueError(msg)
+                supplied.append(Artwork(name, *texture))
+                for title, revision in object_row(source.get("revisions", {})).items():
+                    if type(revision) is not int:
+                        msg = f"Invalid revision for {title}."
+                        raise ValueError(msg)
+                    owners[title] = revision
             current = writer.api.snapshots(owners) if owners else {}
             for title, revision in owners.items():
                 page = current.get(title)
                 if not page or page.title != title or page.revision != revision or page.redirect:
                     msg = f"{title} changed. Compare artwork again."
                     raise ValueError(msg)
-        links = set()
-        existing = []
+        links: set[tuple[str, str]] = set()
+        existing_pages: list[Snapshot] = []
         if pages:
             found = writer.api.snapshots(pages, images=links)
             for title in pages:
@@ -326,9 +373,9 @@ class ReleaseArtwork:
                 if not page or page.missing or page.redirect:
                     msg = f"Unknown article {title}. Use a local draft instead."
                     raise ValueError(msg)
-                existing.append(page)
+                existing_pages.append(page)
         pixels = (
-            PreviewPixels(log, bulk=len(existing) > 1)
+            PreviewPixels(log, bulk=len(existing_pages) > 1)
             if check_existing and not log.publish
             else None
         )
@@ -337,7 +384,7 @@ class ReleaseArtwork:
             self.root,
             self.patch,
             self.folder,
-            existing,
+            existing_pages,
             drafts=drafts,
             mappings=mappings,
             check_existing=check_existing,
@@ -350,57 +397,69 @@ class ReleaseArtwork:
         )
         if check_existing:
             self.digest = _record_file_revisions(writer.api, self.folder, plan, self.digest)
-        log.metadata["artwork"] = {"plan_sha256": self.digest, "files": len(plan["files"])}
+        files = [dict(row) for row in plan.get("files", ())]
+        artwork_metadata: dict[str, object] = {
+            "plan_sha256": self.digest,
+            "files": len(files),
+        }
+        log.metadata["artwork"] = artwork_metadata
         if pixels:
-            log.metadata["artwork"].update(
+            artwork_metadata.update(
                 cached=pixels.cached, image_requests=pixels.requests, deferred=pixels.deferred
             )
-        existing = {}
-        for file in plan["files"]:
-            if remote := file["remote_sha1"]:
-                existing[remote] = file["name"]
-                if file["status"] == "pixel_match":
-                    existing[file["sha1"]] = file["name"]
-        generated = {}
-        changes = []
-        for title, reason in plan["issues"]:
+        existing: dict[str, str] = {}
+        for file in files:
+            remote = _text(file, "remote_sha1")
+            if remote and (name := _text(file, "name")):
+                existing[remote] = name
+                if _text(file, "status") == "pixel_match":
+                    existing[_text(file, "sha1")] = name
+        revisions: dict[str, int] = {}
+        for owner, value in object_row(plan.get("revisions", {})).items():
+            if type(value) is int:
+                revisions[owner] = value
+        generated: dict[str, dict[str, object]] = {}
+        changes: list[Change] = []
+        for title, reason in plan.get("issues", ()):
             log.note("artwork", "review", title, reason)
-        for row in plan["files"]:
-            name = row["name"]
+        for row in files:
+            name = _text(row, "name")
             title = "File:" + name
-            if row["status"] in {"pixel_mismatch", "different"}:
+            status = _text(row, "status")
+            if status in {"pixel_mismatch", "different"}:
                 note_difference(log, row)
                 continue
-            if row["status"] != "missing":
+            if status != "missing":
                 log.note(
                     "artwork",
                     "present"
-                    if row["status"] == "present"
+                    if status == "present"
                     else "current"
-                    if row["status"] in {"identical", "pixel_match"}
+                    if status in {"identical", "pixel_match"}
                     else "review",
                     title,
-                    row.get("error") or row["status"],
+                    _text(row, "error") or status,
                 )
                 continue
-            if match := existing.get(row["sha1"]):
+            if match := existing.get(_text(row, "sha1")):
                 log.note(
                     "artwork", "review", title, f"Reuse existing File:{match}. No upload needed."
                 )
                 continue
+            sources_list = string_lists(row.get("sources")) or []
+            texture = sources_list[0] if sources_list else []
+            owners_list = string_list(row.get("owners")) or []
             generated[name] = {
-                "texture": row["sources"][0],
+                "texture": texture,
                 "revisions": {
-                    owner: plan["revisions"][owner]
-                    for owner in row["owners"]
-                    if owner in plan["revisions"]
+                    owner: revisions[owner] for owner in owners_list if owner in revisions
                 },
             }
             change = Change(
                 "artwork",
                 Snapshot(title, 0, 0, "", "", 6),
                 "",
-                uploads=(Upload(name, row["sha256"], row["sha1"]),),
+                uploads=(Upload(name, _text(row, "sha256"), _text(row, "sha1")),),
             )
             if log.propose(change):
                 changes.append(change)
@@ -437,7 +496,7 @@ class ReleaseArtwork:
         names = list(pending)
         for start in range(0, len(names), writer.batch_size):
             writer.authenticate()
-            saved = []
+            saved: list[str] = []
             try:
                 for i, name in enumerate(names[start : start + writer.batch_size], start):
                     report_progress("Uploading artwork", i, len(names), "files", detail=name)
@@ -448,7 +507,7 @@ class ReleaseArtwork:
             finally:
                 if saved:
                     states = writer.api.file_states(saved)
-                    failed = []
+                    failed: list[str] = []
                     for name in saved:
                         if states.get(name) == files[name].sha1:
                             writer.log.upload(files[name], verified=True)

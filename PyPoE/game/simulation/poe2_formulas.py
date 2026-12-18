@@ -2,9 +2,15 @@
 
 import math
 
+_MIN_RAW_REQUIREMENT = 3.5
 
-def gem_stat_requirement(level=0, multi=100):
-    """Estimate the PoE 2 requirement, rounding half up before adding the base four."""
+
+def gem_stat_requirement(level: int = 0, multi: int = 100) -> int:
+    """Estimate the PoE 2 requirement, rounding half up before adding the base four.
+
+    Returns:
+        The displayed requirement, or zero when hidden.
+    """
     value = (5 + (level - 3) * 1.7) * math.pow(multi / 100, 0.9)
     # The client hides requirements below eight, including all negative inputs.
-    return 0 if value < 3.5 else math.floor(value + 0.5) + 4
+    return 0 if value < _MIN_RAW_REQUIREMENT else math.floor(value + 0.5) + 4

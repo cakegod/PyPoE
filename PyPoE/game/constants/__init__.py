@@ -1,5 +1,7 @@
 """Select game-specific constants by schema version and client distributor."""
 
+from types import ModuleType
+
 from PyPoE.game.constants import poe1 as poe1constants
 from PyPoE.game.constants import poe2 as poe2constants
 from PyPoE.game.constants.shared import NumericEnum
@@ -7,7 +9,7 @@ from PyPoE.game.constants.shared import NumericEnum
 __all__ = ["DISTRIBUTOR", "VERSION", "sequel"]
 
 
-def sequel(version):
+def sequel(version: int) -> ModuleType:
     return poe1constants if version == 1 else poe2constants
 
 

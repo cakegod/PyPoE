@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import IntEnum
 from io import BytesIO
 from pathlib import Path, PureWindowsPath
-from typing import Generic, Literal, Protocol, TypeVar, overload
+from typing import TYPE_CHECKING, Generic, Literal, Protocol, TypeVar, overload
 
 from PyPoE.support.mixins import ReprMixin
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterator
 
 
 class ParserError(Exception):
@@ -35,12 +37,19 @@ class WriteBuffer(Protocol):
 
 
 FileSource = BytesIO | bytes | str | Path
-ReadResult = TypeVar("ReadResult", covariant=True)
+ReadResult_co = TypeVar("ReadResult_co", covariant=True)
 
 
 @contextmanager
-def read_buffer(source: FileSource) -> Generator[ReadBuffer, None, None]:
-    """Close only streams owned by this read. Network access belongs to the downloader."""
+def read_buffer(source: object) -> Generator[ReadBuffer, None, None]:
+    """Close only streams owned by this read. Network access belongs to the downloader.
+
+    Yields:
+        A readable stream for the supplied source.
+
+    Raises:
+        TypeError: The source is not a path, bytes, or BytesIO.
+    """
     if isinstance(source, BytesIO):
         yield source
     elif isinstance(source, bytes):
@@ -54,20 +63,22 @@ def read_buffer(source: FileSource) -> Generator[ReadBuffer, None, None]:
         raise TypeError(msg)
 
 
-class AbstractFileReadOnly(ReprMixin, Generic[ReadResult]):
-    def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> ReadResult:
+class AbstractFileReadOnly(ReprMixin, Generic[ReadResult_co]):
+    def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> ReadResult_co:
+        _ = buffer, args, kwargs
         raise NotImplementedError
 
-    def read(self, file_path_or_raw: FileSource, *args: object, **kwargs: object) -> ReadResult:
+    def read(self, file_path_or_raw: object, *args: object, **kwargs: object) -> ReadResult_co:
         with read_buffer(file_path_or_raw) as stream:
             return self._read(stream, *args, **kwargs)
 
 
 class AbstractFile(AbstractFileReadOnly[None]):
     def _write(self, buffer: WriteBuffer) -> None:
+        _ = buffer
         raise NotImplementedError
 
-    def write(self, file_path_or_raw: str | Path | BytesIO) -> None:
+    def write(self, file_path_or_raw: object) -> None:
         if isinstance(file_path_or_raw, BytesIO):
             self._write(file_path_or_raw)
         elif isinstance(file_path_or_raw, (str, Path)):
@@ -143,7 +154,10 @@ class AbstractFileSystemNode:
             pending.extend((child, depth + 1) for child in node.children.values())
 
     def search(
-        self, regex: re.Pattern | str, search_files: bool = True, search_directories: bool = True
+        self,
+        regex: re.Pattern[str] | str,
+        search_files: bool = True,
+        search_directories: bool = True,
     ) -> list[AbstractFileSystemNode]:
         pattern: re.Pattern[str] = re.compile(regex)
         return [
@@ -175,7 +189,11 @@ class AbstractFileSystemNode:
     def get_parent(
         self, n: int = -1, stop_at: AbstractFileSystemNode | None = None, make_list: bool = False
     ) -> list[AbstractFileSystemNode] | AbstractFileSystemNode:
-        """Return the requested ancestor or the path below it, excluding the ancestor."""
+        """Return the requested ancestor or the path below it, excluding the ancestor.
+
+        Returns:
+            The ancestor path as a list, or the final ancestor node.
+        """
         nodes: list[AbstractFileSystemNode] = []
         node = self
         while n and node.parent is not None and node is not stop_at:
@@ -185,39 +203,44 @@ class AbstractFileSystemNode:
             n -= 1
         return nodes[::-1] if make_list else node
 
-    def walk(self, function: Callable) -> None:
+    def walk(self, function: Callable[..., object]) -> None:
         for node, depth in self.iter_tree():
-            function(node=node, depth=depth)
+            _ = function(node=node, depth=depth)
 
     def _checked_extract_name(self) -> str:
         name = self.name
+        windows_path = PureWindowsPath(name)
         if (
             not name
-            or name in (".", "..")
+            or name in {".", ".."}
             or "/" in name
             or "\\" in name
-            or Path(name).is_absolute()
-            or PureWindowsPath(name).is_absolute()
-            or PureWindowsPath(name).drive
+            or any(
+                (
+                    Path(name).is_absolute(),
+                    windows_path.is_absolute(),
+                    bool(windows_path.drive),
+                )
+            )
         ):
             msg = f"Unsafe file system node name: {name!r}"
             raise ValueError(msg)
         return name
 
-    def _validate_extract_names(self) -> None:
-        self._checked_extract_name()
+    def validate_extract_names(self) -> None:
+        _ = self._checked_extract_name()
         for node in self.children.values():
-            node._validate_extract_names()
+            node.validate_extract_names()
 
-    def _extract_to(self, directory: Path) -> None:
+    def extract_into(self, directory: Path) -> None:
         path = directory / self.name
         if self.is_directory:
-            path.mkdir(parents=True, exist_ok=True)
+            _ = path.mkdir(parents=True, exist_ok=True)
             for node in self.children.values():
-                node._extract_to(path)
+                node.extract_into(path)
         else:
-            path.write_bytes(self.data)
+            _ = path.write_bytes(self.data)
 
     def extract_to(self, target_directory: str) -> None:
-        self._validate_extract_names()
-        self._extract_to(Path(target_directory))
+        self.validate_extract_names()
+        self.extract_into(Path(target_directory))

@@ -5,20 +5,32 @@ from enum import Enum
 __all__ = ["GemTypes", "gem_stat_requirement"]
 
 
+_MIN_REQUIREMENT = 14
+
+
 class GemTypes(Enum):
     support = 1
     active = 2
 
 
 # Linear fits (slope, intercept) measured for each client attribute weight.
-_FITS = {
+_FITS: dict[GemTypes, dict[int, tuple[float, float]]] = {
     GemTypes.active: {100: (2.1, 7.75), 75: (1.62, 6), 60: (1.325, 4.8), 40: (0.924, 3.2)},
     GemTypes.support: {250: (3.39, 15), 100: (1.495, 6), 60: (0.945, 3.6), 40: (0.6575, 2.4)},
 }
 
 
-def gem_stat_requirement(level, gtype=GemTypes.support, multi=100):
-    """Estimate the displayed requirement. The client hides values below 14."""
+def gem_stat_requirement(
+    level: int | None, gtype: object = GemTypes.support, multi: int = 100
+) -> int:
+    """Estimate the displayed requirement. The client hides values below 14.
+
+    Returns:
+        The displayed requirement, or zero when hidden.
+
+    Raises:
+        ValueError: The gem type or attribute weight is unsupported.
+    """
     if not isinstance(gtype, GemTypes):
         msg = f"Invalid gtype {gtype!r}"
         raise ValueError(msg)
@@ -28,4 +40,4 @@ def gem_stat_requirement(level, gtype=GemTypes.support, multi=100):
         msg = f"Unsupported multi '{multi}'"
         raise ValueError(msg) from None
     result = round(level * slope + intercept) if level is not None else 0
-    return result if result >= 14 else 0
+    return result if result >= _MIN_REQUIREMENT else 0

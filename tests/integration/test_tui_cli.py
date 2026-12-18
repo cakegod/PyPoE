@@ -39,7 +39,11 @@ def test_invalid_views_never_probe_the_extra(
     words: list[str],
     hint: str,
 ) -> None:
-    monkeypatch.setattr(terminal, "find_spec", lambda _: pytest.fail("unexpected launch"))
+    def fail_spec(name: str) -> None:
+        del name
+        pytest.fail("unexpected launch")
+
+    monkeypatch.setattr(terminal, "find_spec", fail_spec)
     result = exporter_cli("tui", *words)
     assert result.returncode == 2
     assert not result.stdout
@@ -63,7 +67,11 @@ def test_unavailable_browser_offers_a_direct_command(
     example: str,
     installed: bool,
 ) -> None:
-    monkeypatch.setattr(terminal, "find_spec", lambda _: object() if installed else None)
+    def spec(name: str) -> object | None:
+        del name
+        return object() if installed else None
+
+    monkeypatch.setattr(terminal, "find_spec", spec)
     result = exporter_cli("tui", *words)
     assert result.returncode == 1
     assert not result.stdout
@@ -84,15 +92,26 @@ def test_any_redirected_terminal_stream_disables_the_browser(
 ) -> None:
     with monkeypatch.context() as streams:
         for name in ("stdin", "stdout", "stderr", "__stdin__", "__stdout__", "__stderr__"):
-            streams.setattr(sys, name, SimpleNamespace(isatty=lambda key=name: key != pipe))
+
+            def isatty(_: str = "", *, selected: str = name) -> bool:
+                return selected != pipe
+
+            streams.setattr(sys, name, SimpleNamespace(isatty=isatty))
         ready = terminal._interactive()
     assert not ready
 
 
 @pytest.fixture
 def apps(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    monkeypatch.setattr(terminal, "find_spec", lambda _: object())
-    monkeypatch.setattr(terminal, "_interactive", lambda: True)
+    def find_tui(name: str) -> object:
+        del name
+        return object()
+
+    def interactive() -> bool:
+        return True
+
+    monkeypatch.setattr(terminal, "find_spec", find_tui)
+    monkeypatch.setattr(terminal, "_interactive", interactive)
     shell = Mock()
     monkeypatch.setitem(sys.modules, "PyPoE.tui.shell", SimpleNamespace(Shell=shell))
     return shell
@@ -135,7 +154,7 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     root.mkdir()
     profile = tmp_path / "settings.conf"
     if saved is not None:
-        profile.write_text(f"[Terminal]\nlanguage = {saved}\nfolder{game} = saved-folder\n")
+        _ = profile.write_text(f"[Terminal]\nlanguage = {saved}\nfolder{game} = saved-folder\n")
     result = exporter_cli("--config", profile, "tui", "table", "--data-dir", root.name, *flags)
     assert result.returncode == 0
     assert not result.stdout
@@ -180,7 +199,7 @@ def test_linux_tty_interactive_preview_and_restore(tables: bool, tmp_path: Path)
     command = [sys.executable, "-B", "-m", "PyPoE", "--offline", "tui"]
     if tables:
         root = tmp_path / "Fábio's game data"
-        copytree(REPO / "tests" / "fixtures" / "minimal_data", root)
+        _ = copytree(REPO / "tests" / "fixtures" / "minimal_data", root)
         command += ["table", "--game", "1", "--data-dir", root.name]
     env = {
         "PATH": os.environ["PATH"],
@@ -194,7 +213,7 @@ def test_linux_tty_interactive_preview_and_restore(tables: bool, tmp_path: Path)
     before = termios.tcgetattr(tty)
     process = subprocess.Popen(command, cwd=tmp_path, env=env, stdin=tty, stdout=tty, stderr=tty)
 
-    def expect(marker):
+    def expect(marker: bytes) -> None:
         # Wait on the terminal, not a sleep, so slow CI machines don't lose keystrokes.
         data = bytearray()
         deadline = time.monotonic() + 15
@@ -209,22 +228,22 @@ def test_linux_tty_interactive_preview_and_restore(tables: bool, tmp_path: Path)
     try:
         if not tables:
             expect(b"Local game resources")
-            os.write(host, b"uniques\r")
+            _ = os.write(host, b"uniques\r")
         expect(b"Find a bundled schema name" if tables else b"Included snapshot")
-        os.write(host, b"ItemClasses\r" if tables else b"Widowhail\r")
+        _ = os.write(host, b"ItemClasses\r" if tables else b"Widowhail\r")
         expect(b"Row 1 of 105" if tables else b"Save as")
         if tables:
-            os.write(host, b"\x1b[C")
+            _ = os.write(host, b"\x1b[C")
             expect(b"Row 2 of 105")
-        os.write(host, b"\r")
+        _ = os.write(host, b"\r")
         expect(b"File name or path")
-        os.write(host, b"\x11")  # Ctrl+Q
+        _ = os.write(host, b"\x11")  # Ctrl+Q
         expect(b"\x1b[?1049l")  # Leave the alternate screen.
         assert process.wait(timeout=5) == 0
         assert termios.tcgetattr(tty) == before
     finally:
         if process.poll() is None:
             process.kill()
-            process.wait(timeout=5)
+            _ = process.wait(timeout=5)
         os.close(tty)
         os.close(host)

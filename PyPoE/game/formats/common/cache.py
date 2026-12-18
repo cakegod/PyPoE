@@ -11,13 +11,16 @@ __all__ = ["AbstractFileCache"]
 
 
 FileType = TypeVar("FileType", bound=AbstractFileReadOnly[object])
-LookupType = TypeVar("LookupType", covariant=True)
+LookupType_co = TypeVar("LookupType_co", covariant=True)
 
 
-class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
+class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
     """Read each file once, then let subclasses project its cached value."""
 
-    FILE_TYPE: type[FileType]
+    FILE_TYPE: type[FileType] | None = None
+    file_system: FileSystem
+    instance_options: dict[str, object]
+    read_options: dict[str, object]
 
     def __init__(
         self,
@@ -47,25 +50,43 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
                 exc.add_note(f"While preloading {name}")
                 raise
 
-    def __getitem__(self, item: str) -> LookupType:
+    def __getitem__(self, item: str) -> LookupType_co:
         """Project a cached file to the value exposed by this cache."""
         raise NotImplementedError
 
     def _get_file_instance_args(self, file_name: str) -> dict[str, object]:
-        """Constructor options for one file."""
+        """Constructor options for one file.
+
+        Returns:
+            A copy of the constructor options.
+        """
+        _ = file_name
         return self.instance_options.copy()
 
     def _get_read_args(self, file_name: str) -> dict[str, object]:
-        """Read options for one file."""
+        """Read options for one file.
+
+        Returns:
+            A copy of the read options.
+        """
+        _ = file_name
         return self.read_options.copy()
 
     def _create_instance(self, file_name: str) -> FileType:
-        file = self.FILE_TYPE(**self._get_file_instance_args(file_name))
+        file_type = self.FILE_TYPE
+        if file_type is None:
+            msg = "File cache has no FILE_TYPE"
+            raise TypeError(msg)
+        file = file_type(**self._get_file_instance_args(file_name))
         _ = file.read(self.file_system.get_file(file_name), **self._get_read_args(file_name))
         return file
 
     def get_file(self, file_name: str) -> FileType:
-        """Cache the file before resolving references so circular lookups terminate."""
+        """Cache the file before resolving references so circular lookups terminate.
+
+        Returns:
+            The cached file instance.
+        """
         if file_name not in self.open_files:
             file = self._create_instance(file_name)
             self.open_files[file_name] = file
@@ -74,3 +95,4 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType]):
 
     def _after_load(self, file_name: str, file: FileType) -> None:
         """Hook for work that needs the file already in ``open_files``."""
+        _ = file_name, file

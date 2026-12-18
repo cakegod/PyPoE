@@ -11,14 +11,14 @@ import msgspec
 from PyPoE.export.catalog import ARTICLE_TOPICS as ARTICLE_TOPICS
 from PyPoE.export.catalog import ARTWORK_TOPICS as ARTWORK_TOPICS
 from PyPoE.export.catalog import LUA_TOPICS, comparisons
-from PyPoE.support import strict_json
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.release.diagnostics import load_row
 from PyPoE.wiki.release.shared_icons import (
-    Upload,
+    Upload as Upload,
     icon_filename,
     is_shared_icon,
     link_icon,
-    unique_uploads,
+    unique_uploads as unique_uploads,
 )
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
@@ -48,7 +48,7 @@ class PlanRow(msgspec.Struct, frozen=True, kw_only=True, omit_defaults=True):
     artwork_notes: tuple[str, ...] = ()
 
     @classmethod
-    def read(cls, row: dict, site: Site) -> "PlanRow":
+    def read(cls, row: dict[str, object], site: Site) -> "PlanRow":
         plan = msgspec.convert(row, type=cls)
         if plan.site != site.api:
             msg = "This selection belongs to a different wiki."
@@ -218,7 +218,7 @@ class Selection:
         for number, line in enumerate(lines, 1):
             digest.update(line)
             try:
-                plan = PlanRow.read(strict_json.loads(line), site)
+                plan = PlanRow.read(load_row(line), site)
                 if icons:
                     plan = plan.choose(icons)
                 topic, title, page = plan.topic, plan.title, plan.page_id

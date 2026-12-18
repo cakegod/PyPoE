@@ -29,7 +29,7 @@ def _guide_commands() -> list[object]:
             if line.startswith("pypoe "):
                 while line.endswith("\\"):
                     line = line[:-1] + next(lines)[1]
-                cases.append(pytest.param(line, id=f"{guide.name}:{number}"))
+                _ = cases.append(pytest.param(line, id=f"{guide.name}:{number}"))
     assert cases, "No pypoe examples found in docs/guides"
     return cases
 
@@ -59,18 +59,18 @@ def test_help_paths_match_flags_without_loading_settings(
     profile: bytes | None,
 ) -> None:
     for variable in ("HOME", "APPDATA", "USERPROFILE"):
-        monkeypatch.setenv(variable, str(tmp_path))
+        _ = monkeypatch.setenv(variable, str(tmp_path))
     config = default_path()
     if profile is not None:
-        config.parent.mkdir()
-        config.write_bytes(profile)
+        _ = config.parent.mkdir()
+        _ = config.write_bytes(profile)
 
     assert main_cli(["help", *path]) == 0
     help_output = capsys.readouterr()
     assert help_output.out.startswith(f"Usage: {' '.join(('pypoe', *path))}")
     assert not help_output.err
     with pytest.raises(SystemExit) as exit_info:
-        main_cli([*path, "--help"])
+        _ = main_cli([*path, "--help"])
     assert exit_info.value.code == 0
     assert capsys.readouterr() == help_output
     if profile is None:
@@ -83,21 +83,21 @@ def test_help_paths_match_flags_without_loading_settings(
 @pytest.mark.parametrize("extra", ["edits.json", "--publish", "--"])
 def test_help_cannot_execute_an_action(extra: str, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
-        main_cli(["help", "wiki", "publish", extra])
+        _ = main_cli(["help", "wiki", "publish", extra])
     assert exit_info.value.code == 2
     assert "pypoe wiki publish --help" in capsys.readouterr().err
 
 
 def test_usage_includes_required_flags_and_names(capsys: pytest.CaptureFixture[str]) -> None:
-    main_cli(["help", "schema", "generate"])
+    _ = main_cli(["help", "schema", "generate"])
     usage = capsys.readouterr().out.splitlines()[0]
     assert "(--upstream | SOURCE)" in usage
     assert "-o FILE" not in usage
-    main_cli(["help", "wiki", "compare"])
+    _ = main_cli(["help", "wiki", "compare"])
     usage = capsys.readouterr().out.splitlines()[0]
     assert "--wiki-snapshot FILE" in usage
     assert "--live" in usage
-    main_cli(["help", "wiki", "publish"])
+    _ = main_cli(["help", "wiki", "publish"])
     usage = capsys.readouterr().out.splitlines()[0]
     assert "APPROVAL" in usage
     assert "--sha256 HASH" in usage
@@ -120,7 +120,7 @@ def test_usage_includes_required_flags_and_names(capsys: pytest.CaptureFixture[s
 def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], path: tuple[str, ...]
 ) -> None:
-    monkeypatch.setenv("COLUMNS", "50")
+    _ = monkeypatch.setenv("COLUMNS", "50")
     assert main_cli(["help", *path]) == 0
     output = capsys.readouterr()
     assert not output.err
@@ -137,9 +137,9 @@ def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
 
 def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None:
     home = tmp_path / "home"
-    home.mkdir()
+    _ = home.mkdir()
     env = dict(os.environ, HOME=str(home), APPDATA=str(home), USERPROFILE=str(home))
-    env.update(PYTHONPATH=str(REPO), PYTHONIOENCODING="utf-8")
+    _ = env.update(PYTHONPATH=str(REPO), PYTHONIOENCODING="utf-8")
     # Start clean; other tests have already imported these backends.
     result = subprocess.run(
         [
@@ -202,7 +202,7 @@ def test_input_errors_offer_a_local_fix(
     words: list[str], hint: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exit_info:
-        main_cli(words)
+        _ = main_cli(words)
     assert exit_info.value.code == 2
     output = capsys.readouterr()
     assert hint in output.err
@@ -228,7 +228,7 @@ def test_unknown_flag_values_are_not_repeated(
     prefix: tuple[str, ...], args: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main_cli([*prefix, *args])
+        _ = main_cli([*prefix, *args])
     assert exc.value.code == 2
     output = capsys.readouterr()
     assert not output.out
@@ -251,11 +251,11 @@ def test_duplicate_options_stop_before_dispatch(
 ) -> None:
     def unexpected(*args: object) -> NoReturn:
         _ = args
-        pytest.fail("A duplicate option reached command dispatch")
+        _ = pytest.fail("A duplicate option reached command dispatch")
 
-    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    _ = monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
     with pytest.raises(SystemExit) as exc:
-        main_cli(words)
+        _ = main_cli(words)
     assert exc.value.code == 2
     output = capsys.readouterr()
     assert not output.out
@@ -265,9 +265,9 @@ def test_duplicate_options_stop_before_dispatch(
 def test_argparse_compatibility_guard_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
     from PyPoE.cli.arguments import CommandParser
 
-    monkeypatch.delattr(argparse._SubParsersAction, "_get_subactions")
+    _ = monkeypatch.delattr(argparse._SubParsersAction, "_get_subactions")
     with pytest.raises(RuntimeError, match=r"CPython 3\.11-3\.15"):
-        CommandParser()
+        _ = CommandParser()
 
 
 def test_repeated_selectors_still_accumulate_and_parser_state_resets() -> None:
@@ -283,9 +283,9 @@ def test_completion_covers_lazy_commands_without_reading_config(
     shell: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     config = tmp_path / "bad.conf"
-    config.write_text("[Config", encoding="utf-8")
+    _ = config.write_text("[Config", encoding="utf-8")
     with pytest.raises(SystemExit) as result:
-        main_cli(["--config", str(config), "--completion", shell])
+        _ = main_cli(["--config", str(config), "--completion", shell])
     assert result.value.code == 0
     script = capsys.readouterr()
     assert not script.err
@@ -310,13 +310,13 @@ def test_gem_names_are_one_operand(command: str) -> None:
     parser = _parser()
     assert parser.parse_args(["gem", command, "Ice Nova"]).gem == "Ice Nova"
     with pytest.raises(SystemExit) as exc:
-        main_cli(["gem", command, "Ice", "Nova"])
+        _ = main_cli(["gem", command, "Ice", "Nova"])
     assert exc.value.code == 2
 
 
 def test_gem_text_and_art_are_separate_destinations(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
-        main_cli(["gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package"])
+        _ = main_cli(["gem", "export", "Ice Nova", "--text", "ice.wiki", "-o", "package"])
     assert exc.value.code == 2
     assert "--text" in capsys.readouterr().err
 
@@ -327,7 +327,7 @@ def test_unknown_short_flags_do_not_disclose_their_values(
     prefix: tuple[str, ...], option: tuple[str, ...], capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main_cli([*prefix, *option])
+        _ = main_cli([*prefix, *option])
     assert exc.value.code == 2
     output = capsys.readouterr()
     assert not output.out
@@ -341,7 +341,7 @@ def test_unknown_short_flag_in_cluster_cannot_disclose_value(
     prefix: tuple[str, ...], option: tuple[str, ...], capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main_cli([*prefix, *option])
+        _ = main_cli([*prefix, *option])
     output = capsys.readouterr()
     assert exc.value.code == 2
     assert not output.out
@@ -391,10 +391,10 @@ def test_blank_path_rejected_before_any_effect(
         "PyPoE.game.source.fetch.latest_build",
         "PyPoE.game.source.fetch.fetch",
     ):
-        monkeypatch.setattr(name, effect)
+        _ = monkeypatch.setattr(name, effect)
     with pytest.raises(SystemExit) as exc:
-        main_cli([*words, option, blank])
-    effect.assert_not_called()
+        _ = main_cli([*words, option, blank])
+    _ = effect.assert_not_called()
     output = capsys.readouterr()
     assert exc.value.code == 2
     assert not output.out
@@ -434,11 +434,11 @@ def test_offline_rejects_all_network_modes_before_dispatch(
     args: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def unexpected(*_: object) -> NoReturn:
-        pytest.fail("unexpected dispatch")
+        _ = pytest.fail("unexpected dispatch")
 
-    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    _ = monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
     with pytest.raises(SystemExit) as exc:
-        main_cli([*args, "--offline"])
+        _ = main_cli([*args, "--offline"])
     output = capsys.readouterr()
     assert exc.value.code == 2
     assert "--offline" in output.err
@@ -473,11 +473,11 @@ def test_missing_or_conflicting_intent_cannot_dispatch(
     args: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def unexpected(*_: object) -> NoReturn:
-        pytest.fail("unexpected dispatch")
+        _ = pytest.fail("unexpected dispatch")
 
-    monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
+    _ = monkeypatch.setattr("PyPoE.cli.frontend.run", unexpected)
     with pytest.raises(SystemExit) as exc:
-        main_cli(args)
+        _ = main_cli(args)
     output = capsys.readouterr()
     assert exc.value.code == 2
     assert output.err
@@ -507,7 +507,7 @@ def test_unquoted_search_or_name_explains_how_to_fix_it(
     capsys: pytest.CaptureFixture[str], route: list[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
-        main_cli([*route, "Ice", "Nova"])
+        _ = main_cli([*route, "Ice", "Nova"])
     assert exc.value.code == 2
     assert "Quote a name or search phrase" in capsys.readouterr().err
 
@@ -517,10 +517,10 @@ def test_no_matches_hint_is_only_for_an_interactive_terminal(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], quiet: bool
 ) -> None:
     for stream in (sys.stderr, sys.stdout):
-        monkeypatch.setattr(stream, "isatty", lambda: True)
+        _ = monkeypatch.setattr(stream, "isatty", lambda: True)
     args = ["unique", "find", "widwhail"]
     if quiet:
-        args.append("--quiet")
+        _ = args.append("--quiet")
     assert main_cli(args) == 0
     captured = capsys.readouterr()
     assert not captured.out

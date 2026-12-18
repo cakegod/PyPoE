@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, TypeVar
@@ -10,10 +9,13 @@ from typing import TYPE_CHECKING, TypeVar
 from PyPoE.game.formats.identity import Language, TableName
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator
+
     from PyPoE.game.storage.bundle import Index
 
 _Table = TypeVar("_Table")
 _SUFFIXES = (".datc64", ".dat64", ".dat")
+_POE2_SEQUEL = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,9 +26,13 @@ class TableFile:
 
 
 def poe2_tables(index: Index, schema: Iterable[str]) -> Iterator[TableFile]:
-    """Reconcile the selected schema and the actual English client directories."""
-    known = {key.casefold(): key for key in schema if key.endswith(".dat")}
-    discovered = {}
+    """Reconcile the selected schema and the actual English client directories.
+
+    Yields:
+        Each known or discovered table and its optional client path.
+    """
+    known: dict[str, str] = {key.casefold(): key for key in schema if key.endswith(".dat")}
+    discovered: dict[str, str] = {}
     for directory in ("Data/Balance", "Data"):
         try:
             files = index.get_dir_record(directory).files
@@ -35,7 +41,7 @@ def poe2_tables(index: Index, schema: Iterable[str]) -> Iterator[TableFile]:
         for name in files:
             if name.endswith(_SUFFIXES):
                 key = table_key(name)
-                discovered.setdefault(key.casefold(), key)
+                _ = discovered.setdefault(key.casefold(), key)
     # Also probe expected names directly. Some cached indices only have file hashes.
     for lower, key in sorted((discovered | known).items()):
         try:
@@ -46,7 +52,11 @@ def poe2_tables(index: Index, schema: Iterable[str]) -> Iterator[TableFile]:
 
 
 def table_key(name: str) -> TableName:
-    """Return the specification key for a bare name or a client path."""
+    """Return the specification key for a bare name or a client path.
+
+    Returns:
+        The normalized table specification key.
+    """
     basename = PurePosixPath(name.replace("\\", "/")).name
     for suffix in _SUFFIXES:
         if basename.endswith(suffix):
@@ -66,13 +76,17 @@ def table_candidates(
     language: Language | None = None,
     prefer_x64: bool | None = None,
 ) -> tuple[str, ...]:
-    """Return paths in lookup order; a path specified by the caller is exact."""
+    """Return paths in lookup order; a path specified by the caller is exact.
+
+    Returns:
+        The candidate client paths in lookup order.
+    """
     if "/" in name or "\\" in name:
         return (name.replace("\\", "/"),)
 
     stem = table_key(name).removesuffix(".dat")
     if prefer_x64 is None:
-        prefer_x64 = sequel == 2
+        prefer_x64 = sequel == _POE2_SEQUEL
     if table_is_64bit(name):
         suffixes = _SUFFIXES[:2]
     elif prefer_x64:
@@ -80,10 +94,10 @@ def table_candidates(
     else:
         suffixes = (".dat", *_SUFFIXES[:2])
 
-    roots = ("Data/Balance", "Data") if sequel == 2 else ("Data",)
+    roots = ("Data/Balance", "Data") if sequel == _POE2_SEQUEL else ("Data",)
     localized = (
         tuple(f"{root}/{language}" for root in roots)
-        if language not in (None, "", "English")
+        if language not in {None, "", "English"}
         else ()
     )
     return tuple(f"{root}/{stem}{suffix}" for root in (*localized, *roots) for suffix in suffixes)
@@ -97,7 +111,14 @@ def find_table(
     language: Language | None = None,
     prefer_x64: bool | None = None,
 ) -> tuple[str, _Table]:
-    """Return the first (path, result) pair, preserving non-lookup errors."""
+    """Return the first (path, result) pair, preserving non-lookup errors.
+
+    Returns:
+        The path and decoded table returned by the reader.
+
+    Raises:
+        FileNotFoundError: No candidate path exists.
+    """
     candidates = table_candidates(name, sequel=sequel, language=language, prefer_x64=prefer_x64)
     for path in candidates:
         try:

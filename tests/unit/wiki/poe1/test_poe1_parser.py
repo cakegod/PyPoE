@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from pathlib import Path
+from collections.abc import Iterator, Mapping, Sequence
+from typing import TYPE_CHECKING, Protocol
 
 import pytest
+from typing_extensions import override
 
 from PyPoE.export.options import BuilderOptions
+from PyPoE.game.formats.translations import TranslationResult
+from PyPoE.game.schemas import load
 from PyPoE.game.text import parse_description_tags
+from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe1 import incursion, parser
 from PyPoE.wiki.poe1.incursion import IncursionRoomParser
 from PyPoE.wiki.poe1.inter_wiki import _compile
@@ -16,20 +21,85 @@ from PyPoE.wiki.poe1.mods import ModParser
 from PyPoE.wiki.poe1.skills import SkillParser
 from PyPoE.wiki.wikitext import find_template
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
-def test_incursion_template_keeps_ordered_titles_and_one_renderer() -> None:
-    room: dict[str, object] = {
-        "Id": "QueensChambersII",
-        "Name": "Queen's Chambers",
-        "Description": None,
-        "FlavourText": None,
-        "Tier": 2,
-        "RoomUpgrade_IncursionRoomsKey": None,
-        "UIIcon": None,
-        "MinLevel": 0,
-        "ModsKey": [],
-        "IncursionArchitectKey": None,
-    }
+    from PyPoE.game.formats.dat import DatRecord, IndexResult, Table
+    from PyPoE.game.formats.translations import StatInput
+    from PyPoE.game.schemas.fields import Specification
+
+
+class _TestTables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+
+
+class _Row(Mapping[str, object]):
+    _values: dict[str, object]
+
+    def __init__(self, **values: object) -> None:
+        self._values = values
+
+    @override
+    def __getitem__(self, key: str) -> object:
+        return self._values.get(key)
+
+    @override
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    @override
+    def __len__(self) -> int:
+        return len(self._values)
+
+    @override
+    def __hash__(self) -> int:
+        return id(self)
+
+
+def _record(tables: _TestTables, name: str, **fields: object) -> DatRecord:
+    return tables.add(name, fields)[0]
+
+
+class _TranslationsLike(Protocol):
+    def get_translation(
+        self,
+        *,
+        tags: Sequence[str],
+        values: Mapping[str, StatInput] | list[StatInput],
+        lang: str | None,
+    ) -> TranslationResult: ...
+
+
+class _TestSkillParser(SkillParser):
+    def write_quality(
+        self, infobox: dict[str, object], gra_eff: DatRecord, tf: _TranslationsLike
+    ) -> None:
+        self._write_quality(infobox, gra_eff, tf)
+
+
+class _TestBaseParser(parser.BaseParser):
+    def get_stats(self, mod: DatRecord | IndexResult) -> list[str]:
+        return self._get_stats(mod=mod)
+
+
+def test_incursion_template_keeps_ordered_titles_and_one_renderer(
+    dat_tables: Callable[[Specification], _TestTables],
+) -> None:
+    tables = dat_tables(load())
+    room = _record(
+        tables,
+        "IncursionRooms.dat64",
+        Id="QueensChambersII",
+        Name="Queen's Chambers",
+        Description=None,
+        FlavourText=None,
+        Tier=2,
+        RoomUpgrade_IncursionRoomsKey=None,
+        UIIcon=None,
+        MinLevel=0,
+        IncursionArchitectKey=None,
+    )
     source = object.__new__(IncursionRoomParser)
     [page] = source.export(BuilderOptions(store_images=False, format="template"), [room])
     assert page.out_file == "incursion_room_Queen's Chambers (tier 2).txt"
@@ -43,20 +113,26 @@ def test_incursion_template_keeps_ordered_titles_and_one_renderer() -> None:
 
 def test_non_english_incursion_export_uses_localized_name_without_english_labels(
     monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[Specification], _TestTables],
 ) -> None:
-    monkeypatch.setattr(incursion, "get_language", lambda: "French")
-    room: dict[str, object] = {
-        "Id": "QueensChambersII",
-        "Name": "Chambre de la Reine",
-        "Description": None,
-        "FlavourText": None,
-        "Tier": 2,
-        "RoomUpgrade_IncursionRoomsKey": None,
-        "UIIcon": None,
-        "MinLevel": 0,
-        "ModsKey": [],
-        "IncursionArchitectKey": None,
-    }
+    def french() -> str:
+        return "French"
+
+    monkeypatch.setattr(incursion, "get_language", french)
+    tables = dat_tables(load())
+    room = _record(
+        tables,
+        "IncursionRooms.dat64",
+        Id="QueensChambersII",
+        Name="Chambre de la Reine",
+        Description=None,
+        FlavourText=None,
+        Tier=2,
+        RoomUpgrade_IncursionRoomsKey=None,
+        UIIcon=None,
+        MinLevel=0,
+        IncursionArchitectKey=None,
+    )
     source = object.__new__(IncursionRoomParser)
     [page] = source.export(BuilderOptions(store_images=False, format="template"), [room])
     assert list(page.titles) == [
@@ -67,27 +143,34 @@ def test_non_english_incursion_export_uses_localized_name_without_english_labels
 
 def test_poe1_quality_combines_rows_and_rejects_malformed_stats(
     monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[Specification], _TestTables],
 ) -> None:
-    class Row(dict[str, object]):
-        __hash__ = object.__hash__
-
-    class Translation:
-        string_instances: list[object] = []
-
     class Translations:
-        def get_translation(self, *, tags: object, values: object, lang: str) -> Translation:
-            return Translation()
+        @staticmethod
+        def get_translation(
+            *,
+            tags: Sequence[str],
+            values: Mapping[str, StatInput] | list[StatInput],
+            lang: str | None,
+        ) -> TranslationResult:
+            del tags, values, lang
+            return TranslationResult(source_ids=[], source_values={}, matches=[], missing=[])
 
-    source = object.__new__(SkillParser)
+    source = object.__new__(_TestSkillParser)
     source.lang = "English"
-    effect = Row(Id="Skill")
+    tables = dat_tables(load())
+    effect = _record(tables, "GrantedEffects.dat64", Id="Skill")
     rows = [
-        Row(StatsKeys=[Row(Id="a"), Row(Id="b")], StatsValuesPermille=[500, -2000]),
-        Row(StatsKeys=[Row(Id="c")], StatsValuesPermille=[400]),
+        _Row(StatsKeys=[_Row(Id="a"), _Row(Id="b")], StatsValuesPermille=[500, -2000]),
+        _Row(StatsKeys=[_Row(Id="c")], StatsValuesPermille=[400]),
     ]
-    monkeypatch.setattr(source, "_index_for", lambda *_: {effect: rows})
+
+    def index_for(_table: str, _column: str) -> dict[object, list[_Row]]:
+        return {effect: rows}
+
+    monkeypatch.setattr(source, "_index_for", index_for)
     fields: dict[str, object] = {}
-    source._write_quality(fields, effect, Translations())
+    source.write_quality(fields, effect, Translations())
     assert fields == {
         "quality_type1_stat1_id": "a",
         "quality_type1_stat1_value": 500,
@@ -98,16 +181,16 @@ def test_poe1_quality_combines_rows_and_rejects_malformed_stats(
         "quality_type1_breakpoints": "2.0,2.5",
     }
 
-    rows = [Row(StatsKeys=[Row(Id="a")], StatsValuesPermille=[])]
+    rows = [_Row(StatsKeys=[_Row(Id="a")], StatsValuesPermille=[])]
     with pytest.raises(ValueError, match="length mismatch"):
-        source._write_quality({}, effect, Translations())
+        source.write_quality({}, effect, Translations())
 
     rows = [
-        Row(StatsKeys=[Row(Id="a")], StatsValuesPermille=[1000]),
-        Row(StatsKeys=[Row(Id="a")], StatsValuesPermille=[-1000]),
+        _Row(StatsKeys=[_Row(Id="a")], StatsValuesPermille=[1000]),
+        _Row(StatsKeys=[_Row(Id="a")], StatsValuesPermille=[-1000]),
     ]
     with pytest.raises(ValueError, match="conflicting quality Stats"):
-        source._write_quality({}, effect, Translations())
+        source.write_quality({}, effect, Translations())
 
 
 def test_mod_export_only_looks_up_known_prices_once(
@@ -121,7 +204,11 @@ def test_mod_export_only_looks_up_known_prices_once(
         return {"Metadata/Items/Currency/CurrencyRerollMagicShard": {"Name": "Localized shard"}}
 
     monkeypatch.setattr(parser, "_index_for", item_index)
-    monkeypatch.setattr(parser, "_get_stats", lambda *args: [])
+
+    def get_stats(*_args: object, **_kwargs: object) -> list[str]:
+        return []
+
+    monkeypatch.setattr(parser, "_get_stats", get_stats)
     mod: dict[str, object] = {
         "Id": "Test",
         "BuffTemplate": None,
@@ -151,7 +238,11 @@ def test_poe1_mod_export_holds_multiple_granted_buffs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     parser = object.__new__(ModParser)
-    monkeypatch.setattr(parser, "_get_stats", lambda *args, **kwargs: [])
+
+    def get_stats(*_args: object, **_kwargs: object) -> list[str]:
+        return []
+
+    monkeypatch.setattr(parser, "_get_stats", get_stats)
     buff: dict[str, object] = {
         "BuffDefinitionsKey": {"Id": "BuffA"},
         "StatsKey": [],
@@ -178,9 +269,9 @@ def test_poe1_mod_export_holds_multiple_granted_buffs(
 
 
 @pytest.fixture(scope="module")
-def parserobj(poe1_data: Path) -> parser.BaseParser:
+def parserobj(poe1_data: Path) -> _TestBaseParser:
     args = BuilderOptions(game=1, data_dir=str(poe1_data), store_images=False)
-    return parser.BaseParser(base_path=poe1_data, parsed_args=args)
+    return _TestBaseParser(base_path=poe1_data, parsed_args=args)
 
 
 # Mod ID, expected results
@@ -354,22 +445,23 @@ This item can be obtained by using a {{il|Divine Vessel}} with a {{il|Beach Map}
 
 
 @pytest.mark.parametrize(("mod_id", "result"), mdata)
-def test_get_stats(parserobj: parser.BaseParser, mod_id: str, result: list[str]) -> None:
+def test_get_stats(parserobj: _TestBaseParser, mod_id: str, result: list[str]) -> None:
     mod = parserobj.rr["Mods.dat64"].index["Id"][mod_id]
-    assert parserobj._get_stats(mod=mod) == result
+    assert parserobj.get_stats(mod=mod) == result
 
 
-def test_divination_card_tags(parserobj: parser.BaseParser) -> None:
+def test_divination_card_tags(parserobj: _TestBaseParser) -> None:
     rr = parserobj.rr
     handler = parser.TagHandler(rr)
     texts = [
-        row["Description"]
+        parser.row_text(row, "Description")
         for row in rr["CurrencyItems.dat64"]
-        if row["BaseItemTypesKey"]["ItemClassesKey"]["Id"] == "DivinationCard"
+        if game_id(parser.row_field(parser.row_field(row, "BaseItemTypesKey"), "ItemClassesKey"))
+        == "DivinationCard"
     ]
     assert texts
     for text in texts:
-        parse_description_tags(text).handle_tags(handler.tag_handlers)
+        _ = parse_description_tags(text).handle_tags(handler.tag_handlers)
 
 
 @pytest.mark.parametrize(("string", "result"), iwdata)
@@ -385,12 +477,16 @@ def test_link_rules_keep_priority_and_treat_plain_names_literally() -> None:
     punctuation = _compile(("?Fire", r"\Cold", "+Life"))
     assert punctuation(r"x?Fire y\Cold z+Life") == r"x[[?Fire]] y[[\Cold]] z[[+Life]]"
     with pytest.raises(ValueError, match="non-capturing"):
-        _compile((("Fire(ball)", "Skill"),))
+        _ = _compile((("Fire(ball)", "Skill"),))
 
 
 def test_cached_links_are_english_only(monkeypatch: pytest.MonkeyPatch) -> None:
     assert parser.make_inter_wiki_links("Life") == "[[Life]]"
-    monkeypatch.setattr(parser, "get_language", lambda: "French")
+
+    def french() -> str:
+        return "French"
+
+    monkeypatch.setattr(parser, "get_language", french)
     assert parser.make_inter_wiki_links("Life") == "Life"
 
 

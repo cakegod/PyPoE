@@ -18,6 +18,12 @@ class AppearanceScreen(Screen[ScreenResult]):
     status: StatusLine
     _appearance: tuple[str, str]
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.header = HeaderLine("", "")
+        self.status = StatusLine(id="status", markup=False)
+        self._appearance = ("", "")
+
     def on_mount(self) -> None:
         self._appearance = icon_style(), self.app.theme
 

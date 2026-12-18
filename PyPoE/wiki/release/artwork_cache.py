@@ -1,43 +1,58 @@
 """Reuse validated preview evidence without treating an old wiki file as current."""
 
-import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from PIL import Image
 
 from PyPoE import __version__
 from PyPoE.wiki import artwork
-from PyPoE.wiki.api import WikiRefusal
+from PyPoE.wiki.api import WikiAPI, WikiRefusal
+from PyPoE.wiki.artwork import AssetPlan
+from PyPoE.wiki.release.diagnostics import load_row, object_row
 from PyPoE.wiki.release.log import ReleaseLog
 
 INVALID_PREVIEW = (KeyError, TypeError, ValueError, OSError, RecursionError)
 
 
-def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, dict]]:
-    """Only original, finished comparisons can supply evidence. Never chain copies."""
-    reports = []
+def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
+    value = row.get(key)
+    return value if isinstance(value, str) else default
+
+
+def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, AssetPlan]]:
+    """Only original, finished comparisons can supply evidence. Never chain copies.
+
+    Returns:
+        Finished timestamp, artwork folder, and validated asset plan for each
+        reusable comparison.
+    """
+    reports: list[tuple[str, Path, str]] = []
     for path in log.directory.parent.glob("*/report.json"):
         run = path.parent
         if run == log.directory or run.is_symlink() or path.is_symlink():
             continue
         try:
-            report = json.loads(path.read_bytes())
+            report = load_row(path.read_bytes())
             if (
-                not isinstance(report, dict)
-                or report.get("mode") != "preview"
+                report.get("mode") != "preview"
                 or report.get("completed") is not True
                 or "snapshot" in report
                 or report.get("game") != log.site.game
                 or report.get("site") != log.site.api
                 or report.get("run_id") != run.name
                 or report.get("build") != log.build
-                or report.get("bundle_index_sha256") != log.metadata["bundle_index_sha256"]
+                or report.get("bundle_index_sha256") != log.metadata.get("bundle_index_sha256")
                 or report.get("pypoe_version") != __version__
                 or not isinstance(report.get("finished"), str)
             ):
                 continue
-            reports.append((report["finished"], run / "artwork", report["artwork"]["plan_sha256"]))
+            raw_artwork = object_row(report.get("artwork"))
+            plan_sha256 = raw_artwork.get("plan_sha256")
+            finished = report.get("finished")
+            if not isinstance(plan_sha256, str) or not isinstance(finished, str):
+                continue
+            reports.append((finished, run / "artwork", plan_sha256))
         except INVALID_PREVIEW:
             continue
     for finished, folder, digest in sorted(reports, reverse=True):
@@ -47,10 +62,10 @@ def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, dict]]:
             plan, actual = artwork.load_plan(folder, log.site)
             if (
                 actual == digest
-                and plan["build"] == log.build
-                and plan["index_sha256"] == log.metadata["bundle_index_sha256"]
-                and isinstance(plan["files"], list)
-                and isinstance(plan["revisions"], dict)
+                and plan.get("build") == log.build
+                and plan.get("index_sha256") == log.metadata.get("bundle_index_sha256")
+                and isinstance(plan.get("files"), list)
+                and isinstance(plan.get("revisions"), dict)
             ):
                 yield finished, folder, plan
         except INVALID_PREVIEW:
@@ -60,46 +75,70 @@ def saved_plans(log: ReleaseLog) -> Iterator[tuple[str, Path, dict]]:
 class PreviewPixels:
     """A fresh file lookup pins the remote hash. No original-image fanout on a page list."""
 
+    bulk: bool
+    checks: dict[tuple[str, str], tuple[Path, dict[str, object]]]
+    rate_limited: bool
+    cached: int
+    requests: int
+    deferred: int
+
     def __init__(self, log: ReleaseLog, *, bulk: bool):
         self.bulk = bulk
         self.checks = {}
         self.rate_limited = False
         self.cached = self.requests = self.deferred = 0
         for _, folder, plan in saved_plans(log):
-            for row in plan["files"]:
-                if not isinstance(row, dict) or not isinstance(row.get("name"), str):
+            for raw in plan.get("files", ()):
+                row = dict(raw)
+                name = _text(row, "name")
+                remote_sha1 = _text(row, "remote_sha1")
+                if not name or not remote_sha1 or not _text(row, "sha256"):
                     continue
-                if not isinstance(row.get("remote_sha1"), str) or not isinstance(
-                    row.get("sha256"), str
-                ):
-                    continue
-                key = row["name"], row["remote_sha1"]
-                if row.get("wiki_sha256") or row.get("status") in ("pixel_match", "different"):
-                    self.checks.setdefault(key, (folder, row))
+                key = name, remote_sha1
+                if row.get("wiki_sha256") or _text(row, "status") in ("pixel_match", "different"):
+                    _ = self.checks.setdefault(key, (folder, row))
 
-    def compare(self, name, remote, data, api, url):
+    def compare(
+        self,
+        name: str,
+        remote: str,
+        data: bytes,
+        api: WikiAPI,
+        url: str | None,
+    ) -> tuple[str, bytes | None]:
+        """Reuse one saved comparison when it still matches the live file hash.
+
+        Returns:
+            The pixel change category and any original wiki image bytes.
+
+        Raises:
+            LookupError: The saved evidence cannot verify this file.
+            ValueError: No original image URL is available.
+        """
         if previous := self.checks.get((name, remote)):
             folder, row = previous
             try:
-                if row.get("wiki_sha256"):
+                wiki_sha256 = row.get("wiki_sha256")
+                if isinstance(wiki_sha256, str):
                     original = artwork.read_image(
                         folder / "wiki",
                         {
                             "name": name,
                             "sha1": remote,
-                            "sha256": row["wiki_sha256"],
+                            "sha256": wiki_sha256,
                         },
                     )
                     difference = artwork.pixel_change(data, original)
                     self.cached += 1
                     return difference, original
                 if artwork.read_image(folder, row) == data:
-                    if row["status"] == "pixel_match":
+                    status = _text(row, "status")
+                    if status == "pixel_match":
                         self.cached += 1
                         return "", None
-                    if row["status"] == "different":
+                    if status == "different":
                         self.cached += 1
-                        raise LookupError(row.get("error") or "Original unavailable")
+                        raise LookupError(_text(row, "error") or "Original unavailable")
             except (*INVALID_PREVIEW, Image.DecompressionBombError):
                 # An invalid local cache can never prove a match.
                 pass

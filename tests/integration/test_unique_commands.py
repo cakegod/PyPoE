@@ -3,6 +3,7 @@
 import errno
 import json
 from pathlib import Path
+from typing import IO
 
 import pytest
 
@@ -181,10 +182,17 @@ def test_disk_full_does_not_leave_partial_drafts(
     folder = tmp_path / "drafts"
     open_file = Path.open
 
-    def stop_after_first(path, mode="r", *args, **kwargs):
+    def stop_after_first(
+        path: Path,
+        mode: str = "r",
+        buffering: int = -1,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> IO[str] | IO[bytes]:
         if mode == "x" and path.suffix == ".txt" and any(path.parent.glob("*.txt")):
             raise OSError(errno.ENOSPC, "No space left on device")
-        return open_file(path, mode, *args, **kwargs)
+        return open_file(path, mode, buffering, encoding, errors, newline)
 
     monkeypatch.setattr(Path, "open", stop_after_first)
     result = exporter_cli("unique", "export", "--output-dir", folder, "Widowhail", "Agnar")

@@ -80,7 +80,7 @@ MOD_DOMAIN_0_5 = NumericEnum(
     {
         domain.name: domain.value - 2 if domain >= MOD_DOMAIN.EXPEDITION_RELIC else domain.value
         for domain in MOD_DOMAIN
-        if domain not in (MOD_DOMAIN.REFORGED, MOD_DOMAIN.CONQUERORS, MOD_DOMAIN.ASSASSIN_COIN)
+        if domain not in {MOD_DOMAIN.REFORGED, MOD_DOMAIN.CONQUERORS, MOD_DOMAIN.ASSASSIN_COIN}
     },
 )
 

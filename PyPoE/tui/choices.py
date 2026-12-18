@@ -55,17 +55,19 @@ class LocalPath(ModalScreen[Path | None]):
     AUTO_FOCUS = "Input"
     DEFAULT_CSS = "LocalPath.compact #info { max-height: 2; }"
 
+    status: StatusLine
+
     def __init__(self, label: str, hint: str, value: str = "", *, new_folder: bool = False):
         super().__init__()
         self.label, self.hint, self.value = label, hint, value
         self.new_folder = new_folder
+        self.status = StatusLine(id="status", markup=False, classes="error")
 
     @override
     def compose(self) -> ComposeResult:
         yield HeaderLine(self.label, "edit")
         yield Static(self.hint, id="info", markup=False)
         yield SingleInput(self.value, placeholder=self.label)
-        self.status = StatusLine(id="status", markup=False, classes="error")
         yield self.status
         yield KeyBar("Enter Use path  Esc Cancel  Ctrl+Q Quit", id="keys")
 
@@ -130,7 +132,7 @@ class ChoiceList(Matches):
         return hint, move.strip()
 
 
-class Choices(AppearanceScreen):
+class Choices(AppearanceScreen[object]):
     """A searchable list. Labels and aliases are both searchable, IDs are not."""
 
     app: Shell
@@ -156,27 +158,28 @@ class Choices(AppearanceScreen):
     kind: str = "wiki"
     prompt: str = "Type to filter"
     initial: str | None = None
-    help_text = "A filter can match several words in any order. Clearing it restores the previous selection."
+    help_text: str = "A filter can match several words in any order. Clearing it restores the previous selection."
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.actions = ChoiceList(id="actions", classes="inline-actions", markup=False)
+        self.info = Static(id="info", markup=False)
+        self.search = Input(id="query", select_on_focus=False, max_length=512)
+        self.search.display = False
+        self.actions.search_field = self.search
+        self.row_actions = RowActions(id="row-actions")
+        self.keys = KeyBar(id="keys")
 
     @override
     def compose(self) -> ComposeResult:
         self.header = HeaderLine(self.heading, self.kind)
         yield self.header
-        self.actions = ChoiceList(id="actions", classes="inline-actions", markup=False)
-        self.info = Static(id="info", markup=False)
+        self.search.placeholder = self.prompt
         yield self.info
         yield self.actions
-        self.search = Input(
-            placeholder=self.prompt, id="query", select_on_focus=False, max_length=512
-        )
-        self.search.display = False
-        self.actions.search_field = self.search
         yield self.search
-        self.status = StatusLine(id="status", markup=False)
         yield self.status
-        self.row_actions = RowActions(id="row-actions")
         yield self.row_actions
-        self.keys = KeyBar(id="keys")
         yield self.keys
 
     def matches(self, label: str, aliases: str) -> bool:
@@ -225,6 +228,7 @@ class Choices(AppearanceScreen):
         self.update_keys()
 
     def enter_verb(self, key: str) -> str:
+        _ = key
         if self.kind in PREFERENCE_KEYS or self.kind in {"module", "area"}:
             return "Select"
         return {

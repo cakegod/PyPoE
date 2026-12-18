@@ -1,20 +1,27 @@
 from __future__ import annotations
 
-from argparse import Namespace
-from collections.abc import Callable
+from collections import UserDict
 from types import SimpleNamespace
+from typing import SupportsIndex, overload
 
 import pytest
+from typing_extensions import override
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe1.lua import Lua, LuaFormatter
 
+_TWO_NPCS = 2
+_THIRD_READ = 3
 
-class Row(dict[str, object]):
+
+class Row(UserDict[str, object]):
     rowid: int = 4
 
 
-class PackRow(dict[str, object]):
-    __hash__: Callable[[PackRow], int] = object.__hash__
+class PackRow(UserDict[str, object]):
+    @override
+    def __hash__(self) -> int:
+        return id(self)
 
 
 def test_minimap_modules_keep_file_and_result_order(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -26,7 +33,7 @@ def test_minimap_modules_keep_file_and_result_order(monkeypatch: pytest.MonkeyPa
         raising=False,
     )
 
-    rows, lookup = parser.minimap(Namespace())
+    rows, lookup = parser.minimap(BuilderOptions())
 
     assert rows.out_file == "minimap_icons.lua"
     assert lookup.text == 'local data = {\n\tportal = 5, \n\t["new-waypoint"] = 5, \n}\nreturn data'
@@ -52,7 +59,7 @@ def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPat
         "DelveCraftingModifiers.dat64": [],
     }
     monkeypatch.setattr(parser, "rr", tables, raising=False)
-    modules = {draft.out_file: draft.text for draft in parser.delve(Namespace())}
+    modules = {draft.out_file: draft.text for draft in parser.delve(BuilderOptions())}
     stats = modules["delve_upgrade_stats.lua"]
     assert stats.count("delve_dynamite_radius_+%") == 1
     assert "value = 25" in stats
@@ -61,13 +68,16 @@ def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPat
 
     row["StatsKeys"] = [Row(Id="other")]
     with pytest.raises(ValueError, match="longer"):
-        parser.delve(Namespace())
+        _ = parser.delve(BuilderOptions())
 
 
 def test_harvest_extra_page_is_nested_under_module_target(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    indexable = SimpleNamespace(ensure_index=lambda name: None)
+    def ensure_index(_name: str) -> None:
+        return None
+
+    indexable = SimpleNamespace(ensure_index=ensure_index)
     parser = object.__new__(Lua)
     monkeypatch.setattr(
         parser,
@@ -80,7 +90,7 @@ def test_harvest_extra_page_is_nested_under_module_target(
         raising=False,
     )
 
-    (result,) = parser.harvest(Namespace())
+    (result,) = parser.harvest(BuilderOptions())
 
     assert result.titles == ("Module:Harvest/harvest_crafting_options",)
     assert result.related == ("Template:Harvest/cargo/harvest_crafting_options/store_data_1",)
@@ -112,9 +122,13 @@ def test_monster_pack_rejects_unpaired_area_weights(
         },
         raising=False,
     )
-    monkeypatch.setattr(parser, "_index_for", lambda *_: {})
+
+    def index_for(_table: str, _column: str) -> dict[object, list[object]]:
+        return {}
+
+    monkeypatch.setattr(parser, "_index_for", index_for)
     with pytest.raises(ValueError, match="zip"):
-        parser.packs(Namespace())
+        _ = parser.packs(BuilderOptions())
 
 
 def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(
@@ -133,9 +147,13 @@ def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(
         },
         raising=False,
     )
-    monkeypatch.setattr(parser, "_index_for", lambda *args: {pack: []})
 
-    results = parser.packs(Namespace())
+    def index_for(_table: str, _column: str) -> dict[object, list[object]]:
+        return {pack: []}
+
+    monkeypatch.setattr(parser, "_index_for", index_for)
+
+    results = parser.packs(BuilderOptions())
 
     assert [r.out_file for r in results] == [
         "monster_packs.lua",
@@ -148,7 +166,7 @@ def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(
     pack["PackLeader2"] = "One\n<white>{Heading}\nPack Leader\n\nDetail\n<red>{Last}"
     assert (
         'leader = "One\\n* {{c|white|Heading}}\\nPack Leader\\n\\n** Detail\\n** {{c|red|Last}}"'
-        in parser.packs(Namespace())[1].text
+        in parser.packs(BuilderOptions())[1].text
     )
 
 
@@ -160,7 +178,7 @@ def test_bench_recipe_rejects_unpaired_costs(
     parser = object.__new__(Lua)
     monkeypatch.setattr(parser, "rr", {"CraftingBenchOptions.dat64": [row]}, raising=False)
     with pytest.raises(ValueError, match="zip"):
-        parser.crafting_bench(Namespace())
+        _ = parser.crafting_bench(BuilderOptions())
 
 
 def test_heist_preserves_raw_stat_values_but_translates_every_integer(
@@ -172,10 +190,28 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(
         return SimpleNamespace(lines=["example"])
 
     class Values(list[float]):
-        def __getitem__(self, i: int) -> float:
+        @overload
+        def __getitem__(self, key: SupportsIndex, /) -> float: ...
+
+        @overload
+        def __getitem__(
+            self,
+            key: slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None],
+            /,
+        ) -> list[float]: ...
+
+        @override
+        def __getitem__(
+            self,
+            key: SupportsIndex
+            | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None],
+            /,
+        ) -> float | list[float]:
             # A later lookup must observe the replacement, not a cached value list.
             npc["StatValues"] = [2.5, -3.25, 5]
-            return super().__getitem__(i)
+            if isinstance(key, slice):
+                return super().__getitem__(key)
+            return super().__getitem__(key)
 
     npc = Row(
         MonsterVarietiesKey=Row(Id="Npc"),
@@ -188,16 +224,16 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(
     cache = {"stat_descriptions.csd": SimpleNamespace(get_translation=translate)}
     monkeypatch.setattr(parser, "tc", cache, raising=False)
     monkeypatch.setattr(parser, "rr", tables, raising=False)
-    modules = {page.out_file: page.text for page in parser.heist(Namespace())}
+    modules = {page.out_file: page.text for page in parser.heist(BuilderOptions())}
     assert 'stat_text = "example"' in modules["heist_npcs.lua"]
     stats = " ".join(modules["heist_npc_stats.lua"].split())
-    assert stats.count('npc_id = "Npc"') == 2
+    assert stats.count('npc_id = "Npc"') == _TWO_NPCS
     assert 'stat_id = "a", value = 2.5' in stats
     assert 'stat_id = "b", value = -3.25' in stats
 
     npc["StatValues"] = [1]
     with pytest.raises(IndexError):
-        parser.heist(Namespace())
+        _ = parser.heist(BuilderOptions())
 
 
 @pytest.mark.parametrize(
@@ -213,52 +249,75 @@ def test_mercenary_icon_read_conversion_and_write_order(
     failure: str | None,
 ) -> None:
     class Icon(str):
+        __slots__: tuple[str, ...] = ()
         # Keep the subtype through extension removal and basename extraction.
-        def replace(self, old: str, new: str, count: int = -1) -> Icon:
+
+        @override
+        def replace(self, old: str, new: str, count: SupportsIndex = -1, /) -> Icon:
             return Icon(super().replace(old, new, count))
 
-        def __getitem__(self, key: int) -> Icon:
+        @override
+        def __getitem__(
+            self,
+            key: SupportsIndex
+            | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None],
+            /,
+        ) -> Icon:
             return Icon(super().__getitem__(key))
 
+        @override
         def __str__(self) -> str:
             if failure == "conversion":
                 msg = "conversion"
                 raise OSError(msg)
             return self
 
+        @override
         def __format__(self, spec: str) -> str:
             return "wrong filename"
 
     class LazyIcon(Row):
         reads: int = 0
 
+        @override
         def __getitem__(self, key: str) -> object:
             if key != column:
                 return super().__getitem__(key)
             self.reads += 1
-            if self.reads == 3 and failure == "lookup":
+            if self.reads == _THIRD_READ and failure == "lookup":
                 msg = "lookup"
                 raise OSError(msg)
             return Icon("Art/Icon.dds") if self.reads == 1 else "Art/Fresh.dds"
 
     parser = object.__new__(Lua)
-    tables = {
+    tables: dict[str, list[object]] = {
         f"Mercenary{name}.dat64": []
         for name in ("Classes", "Builds", "BuildExtraStats", "Skills", "Supports")
     }
     tables[f"Mercenary{table}.dat64"].append(LazyIcon(Id="support", Stats=[]))
     events: list[object] = []
-    source = SimpleNamespace(get_file=lambda path: events.append(path) or b"icon")
+
+    def get_file(path: str) -> bytes:
+        events.append(path)
+        return b"icon"
+
+    def image_init(_args: BuilderOptions) -> None:
+        return None
+
+    def write_dds(**values: object) -> None:
+        events.append(values["out_path"])
+
+    source = SimpleNamespace(get_file=get_file)
     monkeypatch.setattr(parser, "rr", tables, raising=False)
-    monkeypatch.setattr(parser, "_image_init", lambda _: None)
+    monkeypatch.setattr(parser, "_image_init", image_init)
     monkeypatch.setattr(parser, "_img_path", "", raising=False)
     monkeypatch.setattr(parser, "file_system", source, raising=False)
-    monkeypatch.setattr(parser, "_write_dds", lambda **kw: events.append(kw["out_path"]))
+    monkeypatch.setattr(parser, "_write_dds", write_dds)
 
-    args = Namespace(store_images=True)
+    args = BuilderOptions(store_images=True)
     if failure:
         with pytest.raises(OSError, match=failure):
-            parser.mercenaries(args)
+            _ = parser.mercenaries(args)
         assert events == ([] if failure == "lookup" else ["Art/Fresh.dds"])
     else:
         modules = parser.mercenaries(args)

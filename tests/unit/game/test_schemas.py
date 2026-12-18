@@ -7,6 +7,7 @@ from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec, VirtualField, Zip
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
+from PyPoE.game.schemas.poe2 import for_patch
 
 
 @pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])
@@ -107,8 +108,6 @@ def test_map_pins_select_the_new_passive_lists_only_for_the_new_build() -> None:
 
 
 def test_direct_for_patch_normalizes_intermediate_builds_like_the_loader() -> None:
-    from PyPoE.game.schemas.poe2 import for_patch
-
     old = for_patch((1, 0, 0, 4, 3))
     assert old.poe2_patch == (1, 0, 0, 2, 6)
     assert Table("MapPins.dat", specification=old, x64=True).cast_size == 226
@@ -163,10 +162,9 @@ def test_duplicate_derived_columns_cannot_silently_replace_an_alias() -> None:
         _ = spec.as_dict()
 
 
-@pytest.mark.parametrize("flags", [{"alias": True, "zip": True}])
-def test_virtual_operations_are_exclusive(flags: dict[str, bool]) -> None:
+def test_virtual_operations_are_exclusive() -> None:
     with pytest.raises(ValueError, match="both an alias and a zip"):
-        _ = VirtualField("Broken", ("A", "B"), **flags)
+        _ = VirtualField("Broken", ("A", "B"), alias=True, zip=True)
 
 
 def test_virtual_inputs_cannot_split_a_column_name_into_characters() -> None:

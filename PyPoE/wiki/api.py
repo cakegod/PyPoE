@@ -780,7 +780,11 @@ class WikiAPI:
                 if preview and self.preview_cache and timestamp and len(images) > self.list_limit:
                     self.preview_cache.store(6, timestamp, images)
                 return images
-            more = _continuation(result["continue"], continuation_seen)
+            try:
+                more = _continuation(result["continue"], continuation_seen)
+            except ValueError as exc:
+                msg = "Invalid wiki image continuation. Run again."
+                raise ValueError(msg) from exc
             if set(more) != {"continue", "aicontinue"}:
                 msg = "Invalid wiki image continuation. Run again."
                 raise ValueError(msg)

@@ -1,15 +1,17 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Protocol
 
 import pytest
 
 from PyPoE.cli.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
+from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import PatchVersion
@@ -20,29 +22,55 @@ from tests.conftest import CliResult
 BUILD = "1.0.0.2.8"
 
 
+def _draft_files(result: dict[str, str] | str) -> dict[str, str]:
+    assert isinstance(result, dict), result
+    return result
+
+
+class _TableReader(Protocol):
+    read_options: dict[str, object]
+
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+    def __getitem__(self, name: str) -> Table: ...
+    def __setitem__(self, name: str, value: object) -> None: ...
+    def __delitem__(self, name: str) -> None: ...
+
+
+def _digest(_root: object, _patch: object) -> str:
+    return "1" * 64
+
+
 @pytest.fixture
-def tables(tmp_path: Path, dat_tables, monkeypatch: pytest.MonkeyPatch):
+def tables(
+    tmp_path: Path,
+    dat_tables: Callable[[object], _TableReader],
+    monkeypatch: pytest.MonkeyPatch,
+) -> _TableReader:
     client = export_context.DataContext(str(tmp_path), Language("English"), BUILD)
     client.quantifiers = {}
-    client.rr = dat_tables(client.specification)
-    client.rr.read_options = {}
+    tables_reader = dat_tables(client.specification)
+    tables_reader.read_options = {}
+    object.__setattr__(client, "rr", tables_reader)
 
     def context(
         root: str, language: str, patch: PatchVersion, *, game: int = 2
     ) -> export_context.DataContext:
+        del game
         assert Path(root) == tmp_path
         assert language == "English"
         assert patch.value == BUILD
         return client
 
     monkeypatch.setattr(export_context, "DataContext", context)
-    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "1" * 64)
-    return client.rr
+    monkeypatch.setattr(manifest, "pinned_index_sha256", _digest)
+    return tables_reader
 
 
 @pytest.fixture
-def drafts(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
-    def run(topic: str, *, success=True):
+def drafts(
+    tmp_path: Path, exporter_cli: Callable[..., CliResult]
+) -> Callable[..., dict[str, str] | str]:
+    def run(topic: str, *, success: bool = True) -> dict[str, str] | str:
         job = bulk_export(
             topic,
             game=2,
@@ -63,12 +91,17 @@ def drafts(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
 
 
 @pytest.fixture
-def preview(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
-    def run(topic: str, *pages, **options):
+def preview(tmp_path: Path, exporter_cli: Callable[..., CliResult]) -> Callable[..., Path]:
+    def run(topic: str, *pages: Snapshot, modules: tuple[str, ...] = ()) -> Path:
         snapshot = tmp_path / "saved pages.jsonl"
         _ = snapshot.write_text("".join(json.dumps(asdict(p)) + "\n" for p in pages))
         job = release_preview(
-            topic, patch=BUILD, data_dir=tmp_path, state_dir=tmp_path, snapshot=snapshot, **options
+            topic,
+            patch=BUILD,
+            data_dir=tmp_path,
+            state_dir=tmp_path,
+            snapshot=snapshot,
+            modules=modules,
         )
         result = exporter_cli(*job.argv)
         assert result.returncode == 0, result.stderr
@@ -79,7 +112,10 @@ def preview(tmp_path: Path, exporter_cli: Callable[..., CliResult]):
 
 
 def test_module_export_matches_offline_preview(
-    tables, preview: Callable[..., Path], exporter_cli: Callable[..., CliResult], tmp_path: Path
+    tables: _TableReader,
+    preview: Callable[..., Path],
+    exporter_cli: Callable[..., CliResult],
+    tmp_path: Path,
 ) -> None:
     from PyPoE.wiki.release.review import Review
 
@@ -130,8 +166,8 @@ def test_module_export_matches_offline_preview(
 
 
 def test_passive_export_and_preview_cover_regular_and_alternate_trees(
-    tables,
-    drafts,
+    tables: _TableReader,
+    drafts: Callable[..., dict[str, str] | str],
     preview: Callable[..., Path],
     tmp_path: Path,
     exporter_cli: Callable[..., CliResult],
@@ -182,7 +218,7 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
             "PassiveType": [],
         },
     )
-    files = drafts("passive")
+    files = _draft_files(drafts("passive"))
     regular = files["passive_skill_Red.txt"]
     alternate = files["passive_skill_abyss.txt"]
     assert "8 water" in regular
@@ -207,14 +243,20 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
 
 
 def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
-    tables,
-    drafts,
+    tables: _TableReader,
+    drafts: Callable[..., dict[str, str] | str],
     preview: Callable[..., Path],
     exporter_cli: Callable[..., CliResult],
     tmp_path: Path,
 ) -> None:
-    boss = {"Id": "Boss"}
-    common = {"Name": "Gates", "Act": 2, "AreaLevel": 20, "MaxLevel": 100, "Connections": []}
+    boss: dict[str, object] = {"Id": "Boss"}
+    common: dict[str, object] = {
+        "Name": "Gates",
+        "Act": 2,
+        "AreaLevel": 20,
+        "MaxLevel": 100,
+        "Connections": [],
+    }
     tables["WorldAreas.dat"] = tables.add(
         "WorldAreas.datc64",
         common | {"Id": "East", "Bosses_MonsterVarietiesKeys": [boss, boss]},
@@ -243,7 +285,7 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
     assert result.returncode == 1
     assert not result.stdout
     assert "Old" in result.stderr
-    files = drafts("area")
+    files = _draft_files(drafts("area"))
     assert set(files) == {"area_East.txt", "area_West - review.txt"}
     text = files["area_East.txt"]
     assert text.count("Boss") == 1
@@ -263,7 +305,7 @@ def test_area_exports_keep_the_area_pin_and_ignore_quest_text(
 
 @pytest.mark.parametrize("failure", ["build", "render"])
 def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
-    tables,
+    tables: _TableReader,
     tmp_path: Path,
     exporter_cli: Callable[..., CliResult],
     monkeypatch: pytest.MonkeyPatch,
@@ -271,8 +313,8 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
 ) -> None:
     from PyPoE.export import render
 
-    common = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
-    tables.add(
+    common: dict[str, object] = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
+    _ = tables.add(
         "WorldAreas.datc64",
         common | {"Id": "East", "Name": "East Gate"},
         common
@@ -286,7 +328,7 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     if failure == "render":
         original = render.render
 
-        def fail(game, kind: str, fields, fmt):
+        def fail(game: int, kind: str, fields: dict[str, object], fmt: str) -> str:
             if fields["id"] == "West":
                 raise IndexError("Missing rendering data")
             return original(game, kind, fields, fmt)
@@ -316,15 +358,17 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
 
 
 def test_ascendancy_cli_matches_old_class_id_and_keeps_editor_prose(
-    tables, drafts, preview: Callable[..., Path]
+    tables: _TableReader,
+    drafts: Callable[..., dict[str, str] | str],
+    preview: Callable[..., Path],
 ) -> None:
-    tables.add(
+    _ = tables.add(
         "Ascendancy.dat",
         {"Id": "Ranger1", "Name": "Deadeye", "FlavourText": "Aim \r\ntrue."},
         {"Id": "Ranger2", "Name": "Unused", "Disabled": True},
         {"Id": "Ranger3", "Name": "Pathfinder", "FlavourText": "[DNT]"},
     )
-    files = drafts("ascendancy")
+    files = _draft_files(drafts("ascendancy"))
     assert set(files) == {"ascendancy_Ranger1.txt"}
     text = files["ascendancy_Ranger1.txt"]
     assert "|name = Deadeye" in text

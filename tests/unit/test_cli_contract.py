@@ -99,7 +99,7 @@ def _argument(action: argparse.Action) -> str:
 
 def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
     children = parser.children  # Materialize lazy arguments only in this test.
-    inventory = {}
+    inventory: dict[str, list[str]] = {}
     local = sorted(
         _argument(action)
         for action in parser._actions
@@ -115,7 +115,7 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
     else:
         assert children and not local, f"Unclassified command group or missing handler: {path}"
     for name, child in children.items():
-        inventory.update(_inventory(child, f"{path} {name}".strip()))
+        _ = inventory.update(_inventory(child, f"{path} {name}".strip()))
     return inventory
 
 
@@ -189,7 +189,7 @@ def test_both_help_entry_points_show_the_same_command(
     assert direct.out.startswith(f"Usage: pypoe {route}")
     assert direct.err == ""
     with pytest.raises(SystemExit) as exc:
-        main_cli([*route.split(), "--help"])
+        _ = main_cli([*route.split(), "--help"])
     assert exc.value.code == 0
     assert capsys.readouterr() == direct
 
@@ -237,7 +237,7 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
 def test_bulk_export_uses_exact_local_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.chdir(tmp_path)
+    _ = monkeypatch.chdir(tmp_path)
     export = bulk_export(
         "gem", game=2, patch="1.2", data_dir="my client", output_dir="--drafts", language="French"
     )
@@ -251,37 +251,78 @@ def test_bulk_export_uses_exact_local_files(
 
 
 @pytest.mark.parametrize(
-    "options",
+    "invoke",
     [
-        {"game": 1, "topic": "ascendancy"},
-        {"format": "lua"},
-        {"topic": "item", "format": "zip"},
-        {"topic": "publish"},
-        {"patch": "newest"},
-        {"language": "?"},
-        {"data_dir": "https://example.com"},
-        {"output_dir": "//example.com/share"},
-        {"output_dir": "-"},
-        {"output_dir": ""},
+        lambda: bulk_export(
+            game=1,
+            topic="ascendancy",
+            patch="1.2",
+            language="English",
+            data_dir=".",
+            output_dir="x",
+        ),
+        lambda: bulk_export(
+            topic="gem",
+            game=2,
+            patch="1.2",
+            language="English",
+            data_dir=".",
+            output_dir="x",
+            format="lua",
+        ),
+        lambda: bulk_export(
+            topic="item",
+            game=2,
+            patch="1.2",
+            language="English",
+            data_dir=".",
+            output_dir="x",
+            format="zip",
+        ),
+        lambda: bulk_export(
+            topic="publish", game=2, patch="1.2", language="English", data_dir=".", output_dir="x"
+        ),
+        lambda: bulk_export(
+            topic="gem", game=2, patch="newest", language="English", data_dir=".", output_dir="x"
+        ),
+        lambda: bulk_export(
+            topic="gem", game=2, patch="1.2", language="?", data_dir=".", output_dir="x"
+        ),
+        lambda: bulk_export(
+            topic="gem",
+            game=2,
+            patch="1.2",
+            language="English",
+            data_dir="https://example.com",
+            output_dir="x",
+        ),
+        lambda: bulk_export(
+            topic="gem",
+            game=2,
+            patch="1.2",
+            language="English",
+            data_dir=".",
+            output_dir="//example.com/share",
+        ),
+        lambda: bulk_export(
+            topic="gem", game=2, patch="1.2", language="English", data_dir=".", output_dir="-"
+        ),
+        lambda: bulk_export(
+            topic="gem", game=2, patch="1.2", language="English", data_dir=".", output_dir=""
+        ),
     ],
 )
-def test_bulk_export_refuses_invalid_sources_or_destinations(options: dict[str, object]) -> None:
-    defaults: dict[str, object] = {
-        "topic": "gem",
-        "game": 2,
-        "patch": "1.2",
-        "language": "English",
-        "data_dir": ".",
-        "output_dir": "x",
-    }
+def test_bulk_export_refuses_invalid_sources_or_destinations(
+    invoke: Callable[[], object],
+) -> None:
     with pytest.raises(ValueError, match=r".+"):
-        bulk_export(**(defaults | options))
+        _ = invoke()
 
 
 def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.chdir(tmp_path)
+    _ = monkeypatch.chdir(tmp_path)
     request = release_preview(
         "gem",
         patch="1.0.0.2.8",
@@ -365,15 +406,15 @@ def test_release_preview_rejects_an_unsafe_or_incomplete_request(
         "snapshot": "pages",
     }
     with pytest.raises(ValueError, match=r"Choose|Invalid patch|only available"):
-        release_preview(**(defaults | options))
+        _ = release_preview(**(defaults | options))
 
 
 def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.chdir(tmp_path)
+    _ = monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError, match="at least one"):
-        release_preview("artwork", patch="1.2", data_dir="client", state_dir="runs", live=True)
+        _ = release_preview("artwork", patch="1.2", data_dir="client", state_dir="runs", live=True)
     job = release_preview(
         "artwork",
         patch="1.2",
@@ -426,14 +467,14 @@ def test_export_distinguishes_snapshot_output_and_literal_name() -> None:
 @pytest.mark.parametrize("name", ["", " ", "\t"])
 def test_empty_exact_name_cannot_widen_to_all(name: str) -> None:
     with pytest.raises(ValueError, match="one unique name"):
-        unique_export(name)
+        _ = unique_export(name)
 
 
 def test_invalid_arguments_fail_before_launch() -> None:
     with pytest.raises(ValueError, match="NUL"):
-        unique_find("bad\x00query")
+        _ = unique_find("bad\x00query")
     with pytest.raises(ValueError, match="NUL"):
-        unique_export("Widowhail", output=Path("bad\x00path"))
+        _ = unique_export("Widowhail", output=Path("bad\x00path"))
 
 
 @pytest.mark.parametrize("flag", ["--domain", "--generation-type", "--game-mode"])
@@ -445,7 +486,7 @@ def test_blank_mod_filters_are_rejected(flag: str, value: str) -> None:
 
 
 def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("HOME", str(tmp_path))
+    _ = monkeypatch.setenv("HOME", str(tmp_path))
     args = _parser().parse_args(["gem", "inspect", "Ice Nova", "--article", "~/article.txt"])
     assert args.article == tmp_path / "article.txt"
     output = _parser().parse_args(["gem", "inspect", "Ice Nova", "-o", "~/report.json"])
@@ -462,27 +503,27 @@ def test_existing_destinations_fail_before_export_work(
     from PyPoE.table_export.plan import DatExportError
 
     existing = tmp_path / "report.json"
-    existing.write_text("old")
+    _ = existing.write_text("old")
     result = exporter_cli("gem", "inspect", "Ice Nova", "-o", existing)
     assert result.returncode == 1
     assert "already exists" in result.stderr
 
-    def no_data(*args: object, **kwargs: object) -> NoReturn:
+    def no_data(*_args: object, **_kwargs: object) -> NoReturn:
         raise AssertionError("game data read before destination check")
 
-    monkeypatch.setattr(gem_audit, "gem_source", no_data)
+    _ = monkeypatch.setattr(gem_audit, "gem_source", no_data)
     args = Namespace(output=existing, format="json", baseline=None, fail_on_change=False)
     with pytest.raises(ValueError, match="already exists"):
-        gem_audit.audit(args)
+        _ = gem_audit.audit(args)
     existing_package = tmp_path / "existing package"
-    existing_package.mkdir()
-    monkeypatch.setattr(gem_package, "gem_source", no_data)
+    _ = existing_package.mkdir()
+    _ = monkeypatch.setattr(gem_package, "gem_source", no_data)
     with pytest.raises(ValueError, match="Gem output already exists"):
-        gem_package.export_gem_package(Namespace(output=None, output_dir=existing_package))
-    monkeypatch.setattr(gem_review, "gem_source", no_data)
+        _ = gem_package.export_gem_package(Namespace(output=None, output_dir=existing_package))
+    _ = monkeypatch.setattr(gem_review, "gem_source", no_data)
     args = parser().parse_args(["gem", "inspect", "Ice Nova", "-o", str(existing)])
     with pytest.raises(ValueError, match="already exists"):
-        gem_review.review(args)
+        _ = gem_review.review(args)
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
     table = parser().parse_args(
         [
@@ -503,7 +544,7 @@ def test_existing_destinations_fail_before_export_work(
     # Page exports still validate selected records and translations before a
     # destination conflict so semantic errors win; they never overwrite it.
     snapshot = tmp_path / "uniques.json"
-    snapshot.write_text(
+    _ = snapshot.write_text(
         json.dumps({"uniques": [{"name": "Test", "class_id": "Bow", "base_item": "Crude Bow"}]}),
         encoding="utf-8",
     )
@@ -525,21 +566,21 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: 
     from PyPoE.table_export.plan import DatExportError
 
     existing = tmp_path / "report.json"
-    existing.write_text("old", encoding="utf-8")
+    _ = existing.write_text("old", encoding="utf-8")
     destination = Destination(existing, kind="file")
     with pytest.raises(ValueError, match="semantic"), destination.after_validation():
         raise ValueError("semantic")
     with pytest.raises(ValueError, match="already exists"), destination.after_validation():
         pass
     with pytest.raises(DatExportError, match="already exists"):
-        Destination(existing, kind="file", error=DatExportError).before_work()
+        _ = Destination(existing, kind="file", error=DatExportError).before_work()
     assert existing.read_text(encoding="utf-8") == "old"
 
     fresh = tmp_path / "fresh.json"
-    Destination(fresh, kind="file").before_work()
+    _ = Destination(fresh, kind="file").before_work()
     stdout = Destination(None)
     assert not stdout.exists()
-    stdout.before_work()
+    _ = stdout.before_work()
     with stdout.after_validation():
         pass
 
@@ -547,11 +588,11 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: 
 def test_build_verification_freezes_the_callers_parent_and_filters(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.chdir(tmp_path)
+    _ = monkeypatch.chdir(tmp_path)
     root = tmp_path / "Fábio's cache"
     tables = ("Data/Balance/ItemClasses.datc64", "--force", "--latest")
     request = build_verify(game=1, patch="3.30.0.9", cache_dir=root.name, tables=tables)
-    monkeypatch.chdir(tmp_path.parent)
+    _ = monkeypatch.chdir(tmp_path.parent)
     assert request == BuildVerification(1, "3.30.0.9", root, tables)
     assert request.cache_dir == root
     assert not root.exists()
@@ -601,27 +642,27 @@ def test_build_verification_freezes_the_callers_parent_and_filters(
     ],
 )
 def test_build_verification_never_defaults_missing_or_invalid_fields(
-    game: object, patch: str | None, cache_dir: str, tables: object, message: str
+    game: int, patch: str, cache_dir: str, tables: tuple[str, ...], message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        build_verify(game=game, patch=patch, cache_dir=cache_dir, tables=tables)
+        _ = build_verify(game=game, patch=patch, cache_dir=cache_dir, tables=tables)
 
 
 def test_unresolvable_cache_parent_is_a_form_error(monkeypatch: pytest.MonkeyPatch) -> None:
     def no_home(_: str) -> str:
         raise RuntimeError("could not find home directory")
 
-    monkeypatch.setattr(Path, "expanduser", no_home)
+    _ = monkeypatch.setattr(Path, "expanduser", no_home)
     with pytest.raises(ValueError, match="absolute path"):
-        build_verify(game=2, patch="1.2", cache_dir="~/cache")
+        _ = build_verify(game=2, patch="1.2", cache_dir="~/cache")
 
 
 @pytest.mark.parametrize("char", ["\r", "\n", "\x1b", "\u202e", "\u200b", "\u2009"])
 def test_local_literals_still_reject_controls_and_other_hidden_spaces(char: str) -> None:
     with pytest.raises(ValueError, match="control"):
-        gem_find(f"Gemme\u00a0{char}brute", data_dir=".", language="French")
+        _ = gem_find(f"Gemme\u00a0{char}brute", data_dir=".", language="French")
     with pytest.raises(ValueError, match="control"):
-        item_find("", data_dir=f"Jeu\u202f{char}local", language="French")
+        _ = item_find("", data_dir=f"Jeu\u202f{char}local", language="French")
 
 
 def test_only_selectable_labels_need_a_base_character(tmp_path: Path) -> None:
@@ -639,10 +680,10 @@ def test_only_selectable_labels_need_a_base_character(tmp_path: Path) -> None:
 def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.chdir(tmp_path)
+    _ = monkeypatch.chdir(tmp_path)
     root = tmp_path / "Fábio's #data"
     lookup = gem_find("--help", data_dir=root.name, language=" frEnCh ", patch="1.0.0.2.8")
-    monkeypatch.chdir(tmp_path.parent)
+    _ = monkeypatch.chdir(tmp_path.parent)
     assert lookup.data_dir == root
     assert not root.exists()
     assert lookup.language == "French"
@@ -695,7 +736,7 @@ def test_invalid_local_reads_never_choose_defaults(
     data_dir: str, language: str, patch: str | None, query: str, message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        item_find(query, data_dir=data_dir, language=language, patch=patch)
+        _ = item_find(query, data_dir=data_dir, language=language, patch=patch)
 
 
 @pytest.mark.parametrize(
@@ -713,11 +754,11 @@ def test_local_drafts_and_inspection_require_one_typed_selector(
     name: str | None, gem_id: str | None
 ) -> None:
     with pytest.raises(ValueError, match="--id"):
-        gem_inspect(name, gem_id=gem_id, data_dir=".", language="English")
+        _ = gem_inspect(name, gem_id=gem_id, data_dir=".", language="English")
     with pytest.raises(ValueError, match="--id"):
-        gem_export(name, gem_id=gem_id, data_dir=".", language="English")
+        _ = gem_export(name, gem_id=gem_id, data_dir=".", language="English")
     with pytest.raises(ValueError, match="--id"):
-        item_export(name, item_id=gem_id, data_dir=".", language="English")
+        _ = item_export(name, item_id=gem_id, data_dir=".", language="English")
 
 
 def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path) -> None:
@@ -746,7 +787,7 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
 @pytest.mark.parametrize("effect", ["", "  ", "Effect\nID"])
 def test_invalid_effect_cannot_expand_a_gem_draft(effect: str) -> None:
     with pytest.raises(ValueError, match="granted-effect"):
-        gem_export("Spark", effect=effect, data_dir=".", language="English")
+        _ = gem_export("Spark", effect=effect, data_dir=".", language="English")
 
 
 def test_table_requests_keep_names_and_sources_literal() -> None:
@@ -784,41 +825,56 @@ def test_table_requests_keep_names_and_sources_literal() -> None:
         "--all",
     )
     with pytest.raises(ValueError, match="game"):
-        table_find("", game=3)
+        _ = table_find("", game=3)
     with pytest.raises(ValueError, match="patch"):
-        table_find("", game=1, patch="1.2")
+        _ = table_find("", game=1, patch="1.2")
     with pytest.raises(ValueError, match="table"):
-        table_export(" ", game=1, data_dir=Path(), language="English")
+        _ = table_export(" ", game=1, data_dir=Path(), language="English")
     with pytest.raises(ValueError, match="An explicit layout requires PoE 2"):
-        table_export("Stats", game=1, data_dir=Path(), language="English", patch="1.2")
+        _ = table_export("Stats", game=1, data_dir=Path(), language="English", patch="1.2")
 
 
 @pytest.mark.parametrize(
-    ("topic", "options"),
+    ("topic", "series_id", "modules"),
     [
-        ("atlas", {"series_id": "Map2"}),
-        ("module", {"modules": ("delve", "heist")}),
-        ("mastery", {}),
+        ("atlas", "Map2", ()),
+        ("module", None, ("delve", "heist")),
+        ("mastery", None, ()),
     ],
 )
 def test_poe1_preview_and_publish_share_the_site_directory(
-    tmp_path: Path, topic: str, options: dict[str, object]
+    tmp_path: Path, topic: str, series_id: str | None, modules: tuple[str, ...]
 ) -> None:
-    job = release_preview(
-        topic,
-        patch="3.30.0.9.2",
-        game=1,
-        data_dir=tmp_path,
-        state_dir=tmp_path,
-        live=True,
-        **options,
-    )
+    if topic == "atlas":
+        job = release_preview(
+            topic,
+            patch="3.30.0.9.2",
+            game=1,
+            data_dir=tmp_path,
+            state_dir=tmp_path,
+            live=True,
+            series_id=series_id,
+        )
+    elif topic == "module":
+        job = release_preview(
+            topic,
+            patch="3.30.0.9.2",
+            game=1,
+            data_dir=tmp_path,
+            state_dir=tmp_path,
+            live=True,
+            modules=modules,
+        )
+    else:
+        job = release_preview(
+            topic, patch="3.30.0.9.2", game=1, data_dir=tmp_path, state_dir=tmp_path, live=True
+        )
     assert job.argv[:3] == ("wiki", "compare", "--live")
     args = _parser().parse_args(job.argv)
     assert args.topic == [topic]
     assert args.game == 1
-    assert args.series_id == options.get("series_id")
-    assert tuple(args.module or ()) == options.get("modules", ())
+    assert args.series_id == series_id
+    assert tuple(args.module or ()) == modules
     assert job.directory == tmp_path / "poewiki.net" / job.patch / args.run_id
     publication = release_publish(
         job, approval=job.directory / "approve", digest="0" * 64, limit=1, create=False
@@ -835,8 +891,8 @@ def test_preview_dispatch_preserves_the_validated_comparison(
     from PyPoE.wiki import workflow
     from PyPoE.wiki.release import Comparison
 
-    received = []
-    monkeypatch.setattr(workflow, "compare", received.append)
+    received: list[object] = []
+    _ = monkeypatch.setattr(workflow, "compare", received.append)
     preview = release_preview(
         "item",
         patch="1.2",

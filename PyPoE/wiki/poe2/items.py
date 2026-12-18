@@ -5,9 +5,10 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from enum import Enum
 from functools import cached_property
-from typing import TYPE_CHECKING, Protocol, TypeAlias, runtime_checkable
+from typing import TYPE_CHECKING, TypeAlias
 
 from typing_extensions import override
 
@@ -48,7 +49,7 @@ from PyPoE.wiki.poe2.item_constants import (
 from PyPoE.wiki.poe2.skills import SectionEvidence, SkillParserShared
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 
     from PIL.Image import Image
 
@@ -62,14 +63,7 @@ if TYPE_CHECKING:
     from PyPoE.wiki.selection import Row
 
 
-@runtime_checkable
-class _RowMapping(Protocol):
-    def get(self, key: str, default: object = None) -> object: ...
-
-    def __getitem__(self, key: str) -> object: ...
-
-
-RowLike: TypeAlias = DatRecord | _RowMapping
+RowLike: TypeAlias = DatRecord | Mapping[str, object]
 
 _PAIR_SIZE = 2
 _QUEST_TWIN_COUNT = 2
@@ -83,7 +77,7 @@ def _lookup(row: object, key: str) -> object:
         if len(row) != 1:
             return None
         return _lookup(row.only(), key)
-    if isinstance(row, _RowMapping):
+    if isinstance(row, Mapping):
         return row.get(key)
     return None
 
@@ -91,7 +85,7 @@ def _lookup(row: object, key: str) -> object:
 def _rowlike(value: object) -> RowLike | None:
     if isinstance(value, DatRecord):
         return value
-    if isinstance(value, _RowMapping):
+    if isinstance(value, Mapping):
         return value
     return None
 
@@ -251,13 +245,13 @@ def _item_conditions(ids: list[str], values: list[int | StatValues]) -> None:
 
 
 def _soulcore_type_id(value: object) -> object:
-    if isinstance(value, (DatRecord, IndexResult, _RowMapping)):
+    if isinstance(value, (DatRecord, IndexResult, Mapping)):
         return game_id(value)
     return value
 
 
 def _soulcore_type_name(value: object) -> object:
-    if not isinstance(value, (DatRecord, IndexResult, _RowMapping)):
+    if not isinstance(value, (DatRecord, IndexResult, Mapping)):
         return value
     name = _lookup(value, "Name")
     if isinstance(name, str):
@@ -495,7 +489,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
 
     @override
     def _gem_effect(
-        self, infobox: dict[str, object], base_item_type: Row, skill_gem: Row, gem_type: DatRecord
+        self, infobox: dict[str, object], base_item_type: Row, skill_gem: Row, gem_type: RowLike
     ) -> bool:
         name = _text(gem_type, "Name")
         infobox["name"] = gem_name(name or _text(base_item_type, "Name"))
@@ -518,7 +512,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         infobox["gem_tier"] = _lookup(skill_gem, "CraftingLevel")
         infobox["gem_effect_id"] = game_id(gem_type)
 
-        ge = _dat_record(gem_type, "GrantedEffect")
+        ge = _required_record(gem_type, "GrantedEffect")
 
         infobox["skill_id"] = game_id(ge)
         additional = _list(gem_type, "AdditionalGrantedEffects")
@@ -777,8 +771,15 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     def _liquid_emotion_outcomes(self, item: Row, *, fractured: bool) -> list[str]:
         # Both ordinary and Time-Lost jewels have outcomes. Only the former
         # also have the amulet instilling component in BlightCraftingItems.
-        index = self._index_for("LiquidEmotionOutcomes.dat64", "BaseItemType")
-        rows = _row_values(_index_get(index, item))
+        if isinstance(item, DatRecord):
+            index = self._index_for("LiquidEmotionOutcomes.dat64", "BaseItemType")
+            rows = _row_values(_index_get(index, item))
+        else:
+            rows = [
+                found
+                for row in self.rr["LiquidEmotionOutcomes.dat64"]
+                if _lookup(row, "BaseItemType") == item and (found := _rowlike(row)) is not None
+            ]
         if len(rows) != 1:
             msg = f"expected one LiquidEmotionOutcomes row, found {len(rows)}"
             raise ValueError(msg)

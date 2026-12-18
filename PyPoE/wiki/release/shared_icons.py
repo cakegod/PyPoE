@@ -5,16 +5,13 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from collections.abc import Iterable
-from typing import TYPE_CHECKING
+from typing import Protocol, runtime_checkable
 
 import msgspec
 
 from PyPoE.wiki.assets import file_name
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.card_art import asset_stem
-
-if TYPE_CHECKING:
-    from PyPoE.wiki.release.review import Decision
 
 SUFFIX = " inventory icon.png"
 SHARED_ICON_TOPICS = frozenset({"items", "gems"})
@@ -27,7 +24,7 @@ def is_shared_icon(topic: str, filename: object) -> bool:
 
 def icon_filename(value: str) -> str:
     """Accept a short name or the complete wiki filename. Never accept wiki markup."""
-    if not isinstance(value, str) or not value.isprintable():
+    if not value.isprintable():
         msg = "Enter a single name without control characters."
         raise ValueError(msg)
     stem = value.replace("_", " ").strip()
@@ -62,11 +59,20 @@ def link_icon(text: str, filename: str, *, original: str = "") -> str:
         raise ValueError(msg)
     if file_name(asset_stem(fields["name"]) + SUFFIX) == filename:
         return text
-    article.template.add("inventory_icon", stem, preserve_spacing=True)
+    _ = article.template.add("inventory_icon", stem, preserve_spacing=True)
     return str(article.code)
 
 
-def shared_icons(rows: Iterable[Decision]) -> dict[str, tuple[str, ...]]:
+@runtime_checkable
+class _IconOwner(Protocol):
+    @property
+    def topic(self) -> str: ...
+
+    @property
+    def uploads(self) -> tuple["Upload", ...]: ...
+
+
+def shared_icons(rows: Iterable[_IconOwner]) -> dict[str, tuple[str, ...]]:
     """Only mark names interchangeable when the rendered PNGs are byte-identical."""
     groups: dict[str, set[str]] = defaultdict(set)
     for row in rows:

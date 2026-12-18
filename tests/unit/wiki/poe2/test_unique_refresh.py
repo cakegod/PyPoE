@@ -15,7 +15,9 @@ PAGE = (FIXTURES / "poe2db" / "page.html").read_text(encoding="utf-8")
 STAMP = "2026-12-13T00:00:00+00:00"
 
 
-def _card(name: str = "Test Unique", base: str = "Test Base", mod="+(10—20) to maximum Mana"):
+def _card(
+    name: str = "Test Unique", base: str = "Test Base", mod: str = "+(10—20) to maximum Mana"
+) -> str:
     slug = name.replace(" ", "_").replace("'", "")
     return f"""
     <div class="col"><div><div>
@@ -27,7 +29,7 @@ def _card(name: str = "Test Unique", base: str = "Test Base", mod="+(10—20) to
     <div class="explicitMod">{mod}</div></div></div>"""
 
 
-def _index(*cards):
+def _index(*cards: str) -> str:
     return f"""<div class="tab-pane" id="WeaponUnique">
     <h5 class="card-header">Weapon Unique /{len(cards)}</h5>
     {"".join(cards)}</div>""" + "".join(
@@ -38,12 +40,15 @@ def _index(*cards):
 
 
 @pytest.fixture
-def capture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def capture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, dict[str, str], list[str]]:
     monkeypatch.setattr(snapshot, "SNAPSHOT", SEED)
-    calls = []
+    calls: list[str] = []
     pages = {snapshot.LIST_URL: _index(_card()), "https://poe2db.tw/us/Test_Unique": PAGE}
 
-    def fetch(url, cache, delay):
+    def fetch(url: str, cache: object, delay: object) -> tuple[str, str]:
+        del cache, delay
         calls.append(url)
         return pages[url], STAMP
 
@@ -51,7 +56,7 @@ def capture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     return tmp_path / "candidate.json", pages, calls
 
 
-def _refresh(out, *args) -> None:
+def _refresh(out: Path, *args: str) -> None:
     snapshot.main(["--refresh", "--out", str(out), *args])
 
 

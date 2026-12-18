@@ -2,12 +2,43 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, Protocol
 
-import pytest
-
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.poe1 import ATTRIBUTES
 from PyPoE.game.formats.translations import TranslationFile
+from PyPoE.game.schemas import load
+from PyPoE.wiki.poe1 import parser as poe1_parser
 from PyPoE.wiki.poe1 import skills
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    import pytest
+
+    from PyPoE.game.formats.dat import DatRecord, Table
+    from PyPoE.game.schemas.fields import Specification
+
+
+class _TestTables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+
+
+class _TestSkillParser(skills.SkillParser):
+    def gepl_columns(self) -> tuple[str, ...]:
+        return self._GEPL_COPY
+
+    def gesspl_columns(self) -> tuple[str, ...]:
+        return self._GESSPL_COPY
+
+    def skill(
+        self,
+        gra_eff: DatRecord,
+        infobox: OrderedDict[str, object],
+        parsed_args: BuilderOptions,
+    ) -> None:
+        self._skill(gra_eff, infobox, parsed_args)
+
 
 _LEVEL_FOUR = 4
 _FOUR_PLAYER_LEVEL = 4
@@ -20,30 +51,39 @@ def _identity(text: str) -> str:
 
 def test_sparse_effect_and_stat_rows_carry_forward_independently(
     monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[Specification], _TestTables],
 ) -> None:
-    parser = object.__new__(skills.SkillParser)
+    parser = object.__new__(_TestSkillParser)
     parser.lang = "English"
     tf = TranslationFile()
     tf.read('description\n 1 damage\n 1\n # "Damage {0}"\n'.encode("utf-16"))
     monkeypatch.setattr(parser, "tc", {"gem_stat_descriptions.csd": tf}, raising=False)
-    monkeypatch.setattr(skills.parser, "process_keywords", _identity)
-    effect: dict[str, object] = {
-        "Id": "Sparse",
-        "StatSet": {"ConstantStats": [], "ConstantStatsValues": [], "ImplicitStats": []},
-        "ActiveSkill": None,
-        "IsSupport": False,
-        "CastTime": 500,
-        "SupportGemLetter": "",
-        "Attribute": ATTRIBUTES.NONE,
-    }
+    monkeypatch.setattr(poe1_parser, "process_keywords", _identity)
+    tables = dat_tables(load())
+    effect = tables.add(
+        "GrantedEffects.dat64",
+        {
+            "Id": "Sparse",
+            "StatSet1": {
+                "ConstantStats": [],
+                "ConstantStatsValues": [],
+                "ImplicitStats": [],
+            },
+            "ActiveSkill": None,
+            "IsSupport": False,
+            "CastTime": 500,
+            "SupportGemLetter": "",
+            "Attribute": ATTRIBUTES.NONE,
+        },
+    )[0]
     rows: dict[str, object] = {
         "GrantedEffect": [
-            dict.fromkeys(parser._GEPL_COPY, 0)
+            dict.fromkeys(parser.gepl_columns(), 0)
             | {"Level": level, "PlayerLevelReq": level, "CostAmounts": [level], "CostTypes": []}
             for level in (4, 1)
         ],
         "StatSet": [
-            dict.fromkeys(parser._GESSPL_COPY, 0)
+            dict.fromkeys(parser.gesspl_columns(), 0)
             | {
                 "GemLevel": level,
                 "PlayerLevelReq": level + 1,
@@ -64,7 +104,7 @@ def test_sparse_effect_and_stat_rows_carry_forward_independently(
 
     monkeypatch.setattr(parser, "_index_for", index_for)
     fields: OrderedDict[str, object] = OrderedDict()
-    parser._skill(effect, fields, SimpleNamespace(store_images=False))
+    parser.skill(effect, fields, BuilderOptions(store_images=False))
     assert fields["stat_text"] == "Damage (5-10)"
     assert fields["level2_cost_amounts"] == "1"
     assert fields["level3"] == _LEVEL_FOUR

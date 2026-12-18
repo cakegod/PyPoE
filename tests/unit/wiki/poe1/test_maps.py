@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from io import BytesIO
-from pathlib import Path
 from types import SimpleNamespace
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 import pytest
 from PIL import Image
@@ -13,51 +12,101 @@ from PIL import Image
 from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe1.maps import MapsParser
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from PyPoE.export.render import ExporterResult
+
 _LEGACY_TIER = 16
 _NECROPOLIS_TIER = 12
 
 
+class _TestMapsParser(MapsParser):
+    def format_map_name(self, item: object) -> str:
+        return self._format_map_name(item)
+
+    def plates(self) -> dict[str, str]:
+        return self._PLATES
+
+    def tablet_images(self, row: object) -> dict[str, Image.Image | None]:
+        return self._get_map_tablet_images(row)
+
+    def export_map_keys(self, series: object) -> ExporterResult:
+        return self._export_map_keys(series)
+
+    def export_legacy_maps(self, series: object) -> ExporterResult:
+        return self._export_legacy_maps(series)
+
+    def skips_compositing(self, item_id: str) -> bool:
+        return item_id in self._MAPS_TO_SKIP_COMPOSITING
+
+    def map_series_tier(self, map_data: object, series: object) -> int:
+        return self._get_map_series_tier(map_data, series)
+
+
+def _image(images: dict[str, Image.Image | None], key: str) -> Image.Image:
+    image = images[key]
+    if image is None:
+        msg = f"Expected decoded image {key}"
+        raise AssertionError(msg)
+    return image
+
+
 @pytest.fixture
-def parser() -> MapsParser:
-    return object.__new__(MapsParser)
+def parser() -> _TestMapsParser:
+    return object.__new__(_TestMapsParser)
 
 
-def test_harbinger_map_name_falls_back_to_english_labels(parser: MapsParser) -> None:
+def test_harbinger_map_name_falls_back_to_english_labels(parser: _TestMapsParser) -> None:
     parser.lang = "French"
     item: dict[str, object] = {
         "Id": "Metadata/Items/Maps/MapWorldsHarbingerLow",
         "Name": "Carte Harbinger",
     }
-    assert parser._format_map_name(item) == "Carte Harbinger (Low Tier)"
+    assert parser.format_map_name(item) == "Carte Harbinger (Low Tier)"
 
 
 def test_map_tablet_images_decode_dds_for_non_png_conversion(
-    parser: MapsParser, tmp_path: Path
+    parser: _TestMapsParser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     parser.parsed_args = BuilderOptions(game=1, store_images=True, convert_images="md5sum")
     parser.lang = "English"
-    parser._img_path = tmp_path
+    monkeypatch.setattr(parser, "_img_path", tmp_path, raising=False)
     original = Image.new("RGBA", (80, 80), (10, 20, 30, 40))
     original.putpixel((1, 2), (1, 2, 3, 4))
     buffer = BytesIO()
     original.save(buffer, format="DDS")
     data = buffer.getvalue()
-    parser.file_system = SimpleNamespace(get_file=lambda path: data, extract_dds=lambda raw: raw)
-    row: dict[str, object] = dict.fromkeys(parser._PLATES.values())
-    row[parser._PLATES["Base"]] = "base.dds"
-    images = parser._get_map_tablet_images(row)
-    assert images["Base"].size == (78, 78)
-    assert images["Base"].getpixel((1, 2)) == (1, 2, 3, 4)
+
+    def get_file(_path: str) -> bytes:
+        return data
+
+    def extract_dds(raw: bytes) -> bytes:
+        return raw
+
+    monkeypatch.setattr(
+        parser,
+        "file_system",
+        SimpleNamespace(get_file=get_file, extract_dds=extract_dds),
+        raising=False,
+    )
+    plates = parser.plates()
+    row: dict[str, object] = {value: None for value in plates.values()}
+    row[plates["Base"]] = "base.dds"
+    images = parser.tablet_images(row)
+    base_image = _image(images, "Base")
+    assert base_image.size == (78, 78)
+    assert base_image.getpixel((1, 2)) == (1, 2, 3, 4)
     assert images["Shaper"] is None
     assert (tmp_path / "Base.md5sum").is_file()
 
 
 def test_map_tablet_images_decode_once_for_png_conversion(
-    parser: MapsParser, tmp_path: Path
+    parser: _TestMapsParser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     parser.parsed_args = BuilderOptions(game=1, store_images=True, convert_images=".png")
     parser.lang = "English"
-    parser._img_path = tmp_path
+    monkeypatch.setattr(parser, "_img_path", tmp_path, raising=False)
     original = Image.new("RGBA", (80, 80), (10, 20, 30, 40))
     original.putpixel((1, 2), (1, 2, 3, 4))
     buffer = BytesIO()
@@ -65,19 +114,29 @@ def test_map_tablet_images_decode_once_for_png_conversion(
     data = buffer.getvalue()
     calls: list[bytes] = []
 
+    def get_file(_path: str) -> bytes:
+        return data
+
     def extract(raw: bytes) -> bytes:
         calls.append(raw)
         return raw
 
-    parser.file_system = SimpleNamespace(get_file=lambda path: data, extract_dds=extract)
-    row: dict[str, object] = dict.fromkeys(parser._PLATES.values())
-    row[parser._PLATES["Base"]] = "base.dds"
-    images = parser._get_map_tablet_images(row)
+    monkeypatch.setattr(
+        parser,
+        "file_system",
+        SimpleNamespace(get_file=get_file, extract_dds=extract),
+        raising=False,
+    )
+    plates = parser.plates()
+    row: dict[str, object] = {value: None for value in plates.values()}
+    row[plates["Base"]] = "base.dds"
+    images = parser.tablet_images(row)
     assert calls == [data]
-    assert images["Base"].size == (78, 78)
-    assert images["Base"].getpixel((1, 2)) == (1, 2, 3, 4)
+    base_image = _image(images, "Base")
+    assert base_image.size == (78, 78)
+    assert base_image.getpixel((1, 2)) == (1, 2, 3, 4)
     with Image.open(tmp_path / "Base.png") as exported:
-        assert exported.tobytes() == images["Base"].tobytes()
+        assert exported.tobytes() == base_image.tobytes()
 
 
 @pytest.mark.parametrize(
@@ -96,7 +155,7 @@ def test_map_tablet_images_decode_once_for_png_conversion(
 )
 @pytest.mark.parametrize("store_images", [True, False])
 def test_map_export(
-    parser: MapsParser,
+    parser: _TestMapsParser,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     mode: str,
@@ -108,7 +167,7 @@ def test_map_export(
 ) -> None:
     parser.parsed_args = BuilderOptions(game=1, store_images=store_images)
     parser.lang = "English"
-    parser._img_path = tmp_path
+    monkeypatch.setattr(parser, "_img_path", tmp_path, raising=False)
 
     series: dict[str, object] = {"Id": "Sample", "Name": "Sample Series"}
     item: dict[str, object] = {"Id": item_id, "Name": "Example"}
@@ -160,29 +219,34 @@ def test_map_export(
     def conflict_name(_: object, row: dict[str, object], _lang: str) -> str | None:
         return None if row["Id"] == "duplicate" else str(row["Name"]) + " page"
 
-    parser.file_system = SimpleNamespace(get_file=file_data)
+    monkeypatch.setattr(parser, "file_system", SimpleNamespace(get_file=file_data), raising=False)
     monkeypatch.setattr(parser, "_image_init", image_init)
     monkeypatch.setattr(parser, "_get_map_tablet_images", get_tablets)
     monkeypatch.setattr(parser, "_get_map_icon_process", icon_process)
     monkeypatch.setattr(parser, "_write_dds", write_dds)
     monkeypatch.setattr(parser, "_process_base_item_type", no_op)
     if mode == "map_key":
-        export = parser._export_map_keys
+        export = parser.export_map_keys
         key: dict[str, object] = {"BaseItemType": item}
         if store_images:
             key["MapTier"] = _LEGACY_TIER
-        parser.rr = {
-            "MapKeys.dat64": [
-                key,
-                {"BaseItemType": missing_icon},  # No icon means no extra MapTier read.
-                {"BaseItemType": {"Id": "skipped", "Name": "Skipped"}},
-            ],
-        }
+        monkeypatch.setattr(
+            parser,
+            "rr",
+            {
+                "MapKeys.dat64": [
+                    key,
+                    {"BaseItemType": missing_icon},  # No icon means no extra MapTier read.
+                    {"BaseItemType": {"Id": "skipped", "Name": "Skipped"}},
+                ],
+            },
+            raising=False,
+        )
         monkeypatch.setattr(parser, "_in_skip_list", in_skip)
         monkeypatch.setattr(parser, "_type_map_key", type_map_key)
         expected_titles = ("Example",)
     else:
-        export = parser._export_legacy_maps
+        export = parser.export_legacy_maps
         legacy_rows: list[dict[str, object]] = [
             {"BaseItemTypesKey": item, "Tier": 1, "Unique_WorldAreasKey": {"Id": "unique"}},
             {"BaseItemTypesKey": missing_icon, "Tier": 1, "Unique_WorldAreasKey": None},
@@ -206,7 +270,7 @@ def test_map_export(
     assert page.game == 1
     assert page.identity == ("maps", f"{item_id}#Sample")
     assert page.titles == expected_titles
-    is_skipped = item_id in parser._MAPS_TO_SKIP_COMPOSITING
+    is_skipped = parser.skips_compositing(item_id)
     icon_name = "Example" if is_skipped else "Example (Sample Series)"
     icon_field = "inventory_icon" if is_skipped else "map_series_icon"
     fields = page.fields
@@ -220,7 +284,7 @@ def test_map_export(
     if not store_images:
         assert events == []
         return
-    prefix = [("init", parser.parsed_args)]
+    prefix: list[tuple[object, ...]] = [("init", parser.parsed_args)]
     if mode != "legacy":
         prefix.append(("tablets", series))
     assert events == [
@@ -232,7 +296,7 @@ def test_map_export(
 
 
 def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(
-    parser: MapsParser, monkeypatch: pytest.MonkeyPatch
+    parser: _TestMapsParser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class Row(dict[str, object]):
         rowid: int = 42
@@ -246,9 +310,9 @@ def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(
         virtual_fields: ClassVar[dict[str, object]] = {}
 
     class Table:
-        specification = Spec()
+        specification: Spec = Spec()
 
-    parser.rr = {"MapSeriesTiers.dat64": Table()}
+    monkeypatch.setattr(parser, "rr", {"MapSeriesTiers.dat64": Table()}, raising=False)
     index: dict[int, dict[str, int]] = {42: {"EarlierTier": _LEGACY_TIER, "SelectedTier": 0}}
     lookups: list[tuple[str, str]] = []
 
@@ -258,20 +322,18 @@ def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(
 
     monkeypatch.setattr(parser, "_index_for", index_for)
 
-    assert parser._get_map_series_tier(Row(), {"Id": "Selected"}) == 0
+    assert parser.map_series_tier(Row(), {"Id": "Selected"}) == 0
     sanctuary: dict[str, object] = {"Id": "Metadata/Items/Maps/MapWorldsSanctuary"}
     assert (
-        parser._get_map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"})
-        == _LEGACY_TIER
+        parser.map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == _LEGACY_TIER
     )
     beach: dict[str, object] = {"Id": "Metadata/Items/Maps/MapWorldsBeach"}
-    assert parser._get_map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"}) == 0
+    assert parser.map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"}) == 0
     index[42]["SelectedTier"] = _NECROPOLIS_TIER
     assert (
-        parser._get_map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"})
-        == _NECROPOLIS_TIER
+        parser.map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"}) == _NECROPOLIS_TIER
     )
     # A missing row wins even for an off-atlas map.
     index.clear()
-    assert parser._get_map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == 0
+    assert parser.map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == 0
     assert lookups == [("MapSeriesTiers.dat64", "MapsKey")] * 5

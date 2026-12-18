@@ -46,7 +46,7 @@ def test_offline_site_kit_contains_one_source_for_every_target(
 
 
 def test_site_kit_is_complete_when_stdout_cannot_encode_status(
-    tmp_path: Path, ascii_pipe_cli
+    tmp_path: Path, ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]]
 ) -> None:
     target = tmp_path / "kit-雪"
     result, output = ascii_pipe_cli("site", "export", "--output-dir", target)

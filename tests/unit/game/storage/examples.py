@@ -1,17 +1,22 @@
 """Construct small synthetic client containers with known byte positions."""
 
 import struct
+from collections.abc import Mapping, Sequence
 from hashlib import sha256
 from struct import pack
+from typing import TypeAlias
 
 from PyPoE.game.storage.bundle import ENCODE_TYPES
 
+Tree: TypeAlias = bytes | Mapping[str, "Tree"]
+IndexEntry: TypeAlias = tuple[int, int, int]
 
-def _archive(tree, version=2):
+
+def make_archive(tree: Mapping[str, Tree], version: int = 2) -> bytes:
     """Build a small archive, preserving the on-disk order of directory entries."""
     width = 4 if version == 4 else 2
 
-    def encode(name, value, offset):
+    def encode(name: str, value: Tree, offset: int) -> bytes:
         text = (name + "\0").encode("utf-32-le" if width == 4 else "utf-16-le")
         units = len(text) // width
         if isinstance(value, bytes):
@@ -35,7 +40,7 @@ def _archive(tree, version=2):
     )
 
 
-def _bundle(chunks):
+def make_bundle(chunks: Sequence[bytes]) -> bytes:
     size = sum(map(len, chunks))
     sizes = struct.pack(f"<{len(chunks)}I", *map(len, chunks))
     return (
@@ -48,12 +53,12 @@ def _bundle(chunks):
     )
 
 
-def _raw_index(entries, paths=b"paths"):
+def make_raw_index(entries: Sequence[IndexEntry], paths: bytes = b"paths") -> bytes:
     return (
         struct.pack("<II4sII", 1, 4, b"test", 256, len(entries))
         + b"".join(
             struct.pack("<QIII", file_hash, 0, offset, size) for file_hash, offset, size in entries
         )
         + struct.pack("<IQIII", 1, 0x07E47507B4A92E53, 0, len(paths), 0)
-        + _bundle([paths[i : i + 256] for i in range(0, len(paths), 256)])
+        + make_bundle([paths[i : i + 256] for i in range(0, len(paths), 256)])
     )

@@ -2,11 +2,12 @@
 
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Protocol
 
 import mwparserfromhell
 import pytest
@@ -17,6 +18,7 @@ from PyPoE.cli.commands import gem_audit, gem_package
 from PyPoE.cli.contract import bulk_export, gem_export
 from PyPoE.export.context import DataContext
 from PyPoE.game.constants.poe2 import GEM_STYLES
+from PyPoE.game.formats.dat import DatRecord, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas import load_for_poe2_patch
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
@@ -25,13 +27,33 @@ from PyPoE.wiki.artwork import _drafts
 from PyPoE.wiki.assets import article_art
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.gems.infobox import gem_table_rows
+from PyPoE.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
 from tests.conftest import CliResult
 
 BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
-def _effect(name: str, description, cast, path, stat_set):
+def _constant_digest(*_args: object) -> str:
+    return "a" * 64
+
+
+def _fixed_fingerprint(*_args: object) -> str:
+    return "build"
+
+
+def _no_local(*_args: object) -> None:
+    return None
+
+
+class _MemoryTables(Protocol):
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+
+    def __getitem__(self, name: str) -> Table: ...
+
+
+def _effect(
+    name: str, description: str, cast: int, path: str, stat_set: DatRecord | object
+) -> dict[str, object]:
     return {
         "Id": name + "Player",
         "IsSupport": False,
@@ -50,7 +72,7 @@ def _effect(name: str, description, cast, path, stat_set):
     }
 
 
-def _timing(effect, level: int, mana, life):
+def _timing(effect: object, level: int, mana: int, life: int) -> dict[str, object]:
     return {
         "GrantedEffect": effect,
         "Level": level,
@@ -68,13 +90,13 @@ def _timing(effect, level: int, mana, life):
 
 
 def _add_prism_variants(
-    rr,
+    rr: _MemoryTables,
     *,
-    vaal=False,
-    cold_style=GEM_STYLES.UNUSED_1,
-    hot_style=GEM_STYLES.DEFAULT,
-    base_name="Prism",
-):
+    vaal: bool = False,
+    cold_style: object = GEM_STYLES.UNUSED_1,
+    hot_style: object = GEM_STYLES.DEFAULT,
+    base_name: str = "Prism",
+) -> tuple[DatRecord, DatRecord, DatRecord, DatRecord]:
     stats = rr.add(
         "GrantedEffectStatSets.dat64",
         *(
@@ -112,7 +134,7 @@ def _add_prism_variants(
             )
         ),
     )
-    rr.add(
+    _ = rr.add(
         "BaseItemTypes.dat64",
         {"Id": "Metadata/Other", "Name": "Other", "ItemClass": {"Id": "QuestItem"}},
         {
@@ -128,7 +150,7 @@ def _add_prism_variants(
         },
     )
     (xp,) = rr.add("ItemExperienceTypes.dat64", {"Id": "PrismProgression"})
-    rr.add(
+    _ = rr.add(
         "SkillGems.dat64",
         {
             "BaseItemType": 1,
@@ -145,16 +167,25 @@ def _add_prism_variants(
     return hot, cold, pulse, xp
 
 
-def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels) -> None:
+def _add_progression(
+    rr: _MemoryTables,
+    hot: DatRecord,
+    cold: DatRecord,
+    pulse: DatRecord,
+    xp: DatRecord,
+    *,
+    hot_levels: Sequence[tuple[int, int]],
+    pulse_levels: Sequence[tuple[int, int]],
+) -> None:
     # Each source deliberately has a different order. Level 5 has stats but no timing.
-    rr.add(
+    _ = rr.add(
         "ItemExperiencePerLevel.dat64",
         *(
             {"ItemExperienceType": xp, "ItemCurrentLevel": n, "Level": req}
             for n, req in [(2, 13), (3, 21), (1, 0)]
         ),
     )
-    rr.add(
+    _ = rr.add(
         "GrantedEffectsPerLevel.dat64",
         _timing(hot, 3, 16, 9),
         _timing(cold, 2, 9, 2),
@@ -163,7 +194,7 @@ def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels) -> N
         _timing(hot, 2, 11, 7),
         _timing(cold, 1, 5, 1),
     )
-    rr.add(
+    _ = rr.add(
         "GrantedEffectStatSetsPerLevel.dat64",
         *(
             {
@@ -185,7 +216,7 @@ def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels) -> N
             for level, power in levels
         ),
     )
-    rr.add(
+    _ = rr.add(
         "GrantedEffectQualityStats.dat64",
         {
             "GrantedEffect": hot,
@@ -205,7 +236,11 @@ def _add_progression(rr, hot, cold, pulse, xp, *, hot_levels, pulse_levels) -> N
 
 
 @pytest.fixture
-def build_prism_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dat_tables):
+def build_prism_client(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    dat_tables: Callable[[object], _MemoryTables],
+) -> Callable[..., Path]:
     client = tmp_path / "synthetic-client"
     descriptions = client / "Data" / "StatDescriptions"
     descriptions.mkdir(parents=True)
@@ -228,27 +263,46 @@ def build_prism_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dat_tabl
 
     # Stub only the binary DAT/archive boundary; keep the actual builder, translations and codecs.
     for command in (gem_package, gem_audit):
-        monkeypatch.setattr(command, "pinned_index_sha256", lambda *_: "a" * 64)
+        monkeypatch.setattr(command, "pinned_index_sha256", _constant_digest)
 
     def build(
-        *, hot_levels=((2, 12), (5, 60), (1, 9), (3, 16)), pulse_levels=((3, 4), (2, 2)), **styles
-    ):
+        *,
+        hot_levels: Sequence[tuple[int, int]] = ((2, 12), (5, 60), (1, 9), (3, 16)),
+        pulse_levels: Sequence[tuple[int, int]] = ((3, 4), (2, 2)),
+        vaal: bool = False,
+        cold_style: object = GEM_STYLES.UNUSED_1,
+        hot_style: object = GEM_STYLES.DEFAULT,
+        base_name: str = "Prism",
+    ) -> Path:
         rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
         _add_progression(
-            rr, *_add_prism_variants(rr, **styles), hot_levels=hot_levels, pulse_levels=pulse_levels
+            rr,
+            *_add_prism_variants(
+                rr,
+                vaal=vaal,
+                cold_style=cold_style,
+                hot_style=hot_style,
+                base_name=base_name,
+            ),
+            hot_levels=hot_levels,
+            pulse_levels=pulse_levels,
         )
-        monkeypatch.setattr(DataContext, "relational_reader", lambda *_args, **_kwargs: rr)
+
+        def relational_reader(*_args: object, **_kwargs: object) -> _MemoryTables:
+            return rr
+
+        monkeypatch.setattr(DataContext, "relational_reader", relational_reader)
         return client
 
     return build
 
 
 @pytest.fixture
-def prism_client(build_prism_client: Callable[..., Path]):
+def prism_client(build_prism_client: Callable[..., Path]) -> Path:
     return build_prism_client()
 
 
-def _pages(text: str):
+def _pages(text: str) -> dict[str, dict[str, str]]:
     templates = mwparserfromhell.parse(text).filter_templates(recursive=False)
     pages = [article_fields(str(template)) for template in templates]
     by_variant = {fields["gem_effect_id"]: fields for fields in pages}
@@ -256,7 +310,7 @@ def _pages(text: str):
     return by_variant
 
 
-def _row_values(page, field: str):
+def _row_values(page: Mapping[str, str], field: str) -> list[tuple[int, str]]:
     return [
         (int(level), value)
         for level, name, value in gem_table_rows("gem_levels", page["gem_levels"])[1:]
@@ -265,7 +319,7 @@ def _row_values(page, field: str):
 
 
 def test_bulk_drafts_keep_both_variants_and_the_audit(
-    exporter_cli: Callable[..., CliResult], prism_client, tmp_path: Path
+    exporter_cli: Callable[..., CliResult], prism_client: Path, tmp_path: Path
 ) -> None:
     request = bulk_export(
         "gem",
@@ -291,7 +345,7 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(
     assert drafts[0].read_text(encoding="utf-8") == "Editor changes"
 
 
-def _check_artwork_drafts(report, held) -> None:
+def _check_artwork_drafts(report: Path, held: Path) -> None:
     folder = report.parent
     digest = json.loads(report.read_bytes())["bundle_index_sha256"]
     (checked,) = [file for file in folder.glob("*.wiki") if file != held]
@@ -321,7 +375,7 @@ def _check_artwork_drafts(report, held) -> None:
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
 ) -> None:
-    def export(label, levels):
+    def export(label: str, levels: Sequence[tuple[int, int]]) -> dict[str, object]:
         client = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=levels)
         out = tmp_path / label
         result = exporter_cli(
@@ -376,13 +430,13 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
     ],
 )
 def test_bulk_drafts_require_a_new_directory_and_no_other_selectors(
-    exporter_cli: Callable[..., CliResult], options
+    exporter_cli: Callable[..., CliResult], options: Sequence[str]
 ) -> None:
     assert exporter_cli("gem", "export", *options).returncode == 2
 
 
 def test_export_routes_variants_by_identity_and_progression_by_level(
-    exporter_cli: Callable[..., CliResult], prism_client
+    exporter_cli: Callable[..., CliResult], prism_client: Path
 ) -> None:
     args = ("gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value)
     result = exporter_cli(*args, "Prism")
@@ -456,11 +510,15 @@ def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=[(2, 30)])
-    for command in (gem_package, gem_audit):
-        monkeypatch.setattr(command, "gem_source", lambda _: (root, DEFAULT_BUILD))
-    monkeypatch.setattr(gem_cache, "fingerprint", lambda *_: "build")
 
-    def cached(name: str, effect=None):
+    def gem_source(_args: object) -> tuple[Path, PatchVersion]:
+        return root, DEFAULT_BUILD
+
+    for command in (gem_package, gem_audit):
+        monkeypatch.setattr(command, "gem_source", gem_source)
+    monkeypatch.setattr(gem_cache, "fingerprint", _fixed_fingerprint)
+
+    def cached(name: str, effect: str | None = None) -> str | None:
         return gem_cache.read(root, "build", gem_cache.query_key(name, effect))
 
     audit = exporter_cli("gem", "check", "--quiet")
@@ -488,7 +546,11 @@ def test_quiet_selected_drafts_preserve_review_after_audit_and_repeated_exports(
 @pytest.mark.parametrize("effect", ["", " \t"])
 @pytest.mark.parametrize("action", ["export", "package"])
 def test_empty_effect_does_not_expand_to_every_variant(
-    exporter_cli: Callable[..., CliResult], prism_client, action, effect, tmp_path: Path
+    exporter_cli: Callable[..., CliResult],
+    prism_client: Path,
+    action: str,
+    effect: str,
+    tmp_path: Path,
 ) -> None:
     target = tmp_path / "draft"
     destination = "--output-dir" if action == "package" else "-o"
@@ -523,12 +585,12 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     texture = BytesIO()
     Image.new("RGBA", (4, 4), "red").save(texture, format="DDS")
 
-    def lookup(_, path):
+    def lookup(_index: object, path: str) -> SimpleNamespace:
         if path not in {"Art/HotPrism.dds", "Art/ColdPrism.dds", "Art/Pulse.dds"}:
             raise FileNotFoundError(path)
         return SimpleNamespace(bundle=SimpleNamespace(contents=b""), get_file=texture.getvalue)
 
-    monkeypatch.setattr(Index, "read_local", lambda *_: None)
+    monkeypatch.setattr(Index, "read_local", _no_local)
     monkeypatch.setattr(Index, "get_file_record", lookup)
     result = exporter_cli(
         "gem",
@@ -590,8 +652,8 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
 def test_discovery_only_offers_renderable_gems(
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
-    styles,
-    expected,
+    styles: Mapping[str, object],
+    expected: set[str],
 ) -> None:
     client = build_prism_client(**styles)
     args = ("--data-dir", client, "--patch", DEFAULT_BUILD.value)
@@ -660,9 +722,9 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
 
 
 def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
-    exporter_cli: Callable[..., CliResult], prism_client, monkeypatch: pytest.MonkeyPatch
+    exporter_cli: Callable[..., CliResult], prism_client: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def audit(status, counts):
+    def audit(status: int, counts: Mapping[str, int]) -> dict[str, dict[str, object]]:
         result = exporter_cli(
             "gem",
             "check",
@@ -690,12 +752,10 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     assert cold["fields"][cost] == "9,2"
     assert records["PrismHot"]["fields"][cost] == "11,7"
 
-    pack = items.compact_gem
-
-    def crosswire(fields):
+    def crosswire(fields: dict[str, object]) -> dict[str, object]:
         if fields["gem_effect_id"] == "PrismHot":
             fields = fields | {"level2_cost_amounts": "9,2"}  # Cold Prism's level 2 cost.
-        return pack(fields)
+        return compact_gem(fields)
 
     monkeypatch.setattr(items.ItemsParser, "_compact_gem", staticmethod(crosswire))
     records = audit(1, {"error": 1, "checked": 1})
@@ -753,7 +813,7 @@ def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
     ascii_pipe_cli: Callable[..., tuple[CliResult, bytes]],
     build_prism_client: Callable[..., Path],
     tmp_path: Path,
-    destination,
+    destination: str,
 ) -> None:
     client = build_prism_client(base_name="Prï雪m")
     result, output = ascii_pipe_cli(

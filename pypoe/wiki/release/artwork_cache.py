@@ -10,7 +10,7 @@ from pypoe.wiki import artwork
 from pypoe.wiki.api import WikiAPI, WikiRefusalError
 from pypoe.wiki.artwork import AssetPlan
 from pypoe.wiki.release.log import ReleaseLog
-from pypoe.wiki.release.report import ComparisonReport
+from pypoe.wiki.release.report import ComparisonReport, ReportDetails
 
 INVALID_PREVIEW = (KeyError, TypeError, ValueError, OSError, RecursionError)
 
@@ -20,8 +20,7 @@ def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
     return value if isinstance(value, str) else default
 
 
-def _report_matches(report: ComparisonReport, run: Path, log: ReleaseLog) -> bool:
-    details = report.details
+def _report_matches(details: ReportDetails, run: Path, log: ReleaseLog) -> bool:
     if details.mode != "preview" or not details.completed:
         return False
     if details.has_snapshot or details.game != log.site.game:
@@ -40,12 +39,11 @@ def _report_evidence(path: Path, log: ReleaseLog) -> tuple[str, Path, str] | Non
     if run == log.directory or run.is_symlink() or path.is_symlink():
         return None
     try:
-        report = ComparisonReport.read(path)
+        details = ComparisonReport.read(path).details
     except INVALID_PREVIEW:
         return None
-    if not _report_matches(report, run, log):
+    if not _report_matches(details, run, log):
         return None
-    details = report.details
     finished = details.finished
     raw_artwork = details.artwork
     plan_sha256 = None if raw_artwork is None else raw_artwork.get("plan_sha256")

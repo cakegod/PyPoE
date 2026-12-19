@@ -384,6 +384,7 @@ class Review:
         plan_value, digest = load_plan(folder, site)
         plan = _row(plan_value)
         self.image_folder = folder
+        articles = False
         if saved:
             self.report = {
                 "build": plan["build"],
@@ -398,11 +399,11 @@ class Review:
             if plan["build"] != info.build or digest != artwork.get("plan_sha256"):
                 msg = "Artwork changed since comparison. Check the files again."
                 raise ValueError(msg)
+            articles = info.topics != ("artwork",)
         path = folder / "plan.json"
         if saved:
             self._load_artwork_issues(plan, path)
         known = {d.title for d in self.problems + self.changes}
-        articles = not saved and self.report_info.details.topics != ("artwork",)
         raw_files = object_list(plan.get("files", []))
         if raw_files is None:
             raise ValueError("Invalid artwork file list.")
@@ -461,7 +462,7 @@ class Review:
         folder = self.image_folder or self.directory / "artwork"
         origin = row.get("saved_run")
         if (
-            self.report_info.details.has_snapshot
+            "snapshot" in self.report
             and isinstance(origin, str)
             and not (folder / "images").exists()
         ):
@@ -508,7 +509,7 @@ class Review:
 
     @property
     def completed(self) -> bool:
-        return self.report_info.details.completed and not self.errors
+        return self.report.get("completed") is True and not self.errors
 
     def _issue_by_key(self) -> dict[tuple[str, str], Decision]:
         priority = {"error": 2, "pending": 1}

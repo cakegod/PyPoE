@@ -44,16 +44,16 @@ one game does not establish support for the other.
 
 The adversarial recheck added regressions for [mismatched gem projections](../../tests/unit/wiki/poe2/test_wiki_release.py)
 and [conflicting local build pins](../../tests/integration/test_fetch_cli.py).
-The six article checks passed again in that historical run on PoE 2 `1.0.0.2.8`. All 13 Lua drafts
-matched the CLI and loaded in Lua 5.1. The module preview flags 31 pack entries
-without a monster, eight inconsistent additional monster counts and three
-keyword links without a client ID. These need editor review.
+The historical article checks passed on PoE 2 `1.0.0.2.8`. Lua drafts matched
+the CLI and loaded in Lua 5.1. The module preview flagged pack entries
+without a monster, inconsistent additional monster counts and keyword links
+without a client ID. These need editor review.
 
-That historical build produced 1,096 readable tables (544,001 rows) and 1,836 Lua
-data pages. A complete offline replay proposed zero changes. The CLI
-returned 1 and kept its reports for 11 unknown tables. Another 18 readable
-tables have missing or duplicate keys. Check `unindexed` in `tables.json`
-for exact row numbers. The 302 absent schema entries have no client file.
+The historical build produced readable tables and Lua data pages. A complete
+offline replay proposed no changes. The CLI kept its reports for unknown
+tables. Some readable tables had missing or duplicate keys; check `unindexed`
+in `tables.json` for exact row numbers. Absent schema entries had no client
+file.
 
 ### Reviewed batches and remaining work
 
@@ -67,24 +67,25 @@ cover selection, cancellation, offline restrictions and simulated submission.
 
 Remaining work as of 2026-12-14, using the English 1.0.0.3.3 client and a
 read-only snapshot of Item transclusions, potential targets and gem readers
-(neither artifact is retained in this checkout; these counts are historical):
+(neither artifact is retained in this checkout; numerical results from that
+run were removed):
 
-- [ ] Resolve the six client tooltip holds. Check Summon Companion and
+- [ ] Resolve the client tooltip holds. Check Summon Companion and
   Crossbow Shot for ammunition and companion effects, Elemental Siphon and
   Conduit of the Stormy Seas for radius text, Parry for its dash stun timer,
   and Hoarfrost for an unused trigger label and untranslated damage.
-- [ ] Review the wiki decisions separately. The snapshot produced 875 possible
-  updates, 309 possible creations and 199 held records, including historical
-  pages. Leave conflicting titles and IDs untouched until confirmed. The six
-  fully ambiguous titles are Claw Stab, Elemental Penetration, Fragment,
-  Parry, Rending Dash and Storm Caster. Recheck availability before creation.
+- [ ] Review the wiki decisions separately. The snapshot produced possible
+  updates, creations and held records, including historical pages. Leave
+  conflicting titles and IDs untouched until confirmed. Ambiguous titles
+  include Claw Stab, Elemental Penetration, Fragment, Parry, Rending Dash and
+  Storm Caster. Recheck availability before creation.
 - [ ] Review and test the compact stylesheet and Skill and Item modules in a
   wiki sandbox before deployment. No live reader or page changes have been made.
 - [ ] Pilot one approved article and verify its saved revision, render and
-  Cargo rows before scaling up. Verify the 52 proposed new item-granted skill
-  articles, the Coiling Bolts ID correction and 12 item corrections separately.
-  For Agnar, confirm FangsOfAgnarDividePlayer exists in Cargo before changing
-  the item's inherent skill ID. Avoid duplicate creation in the general batch.
+  Cargo rows before scaling up. Verify proposed new item-granted skill articles,
+  the Coiling Bolts ID correction and item corrections separately. For Agnar,
+  confirm FangsOfAgnarDividePlayer exists in Cargo before changing the item's
+  inherent skill ID. Avoid duplicate creation in the general batch.
 - [ ] Run the full suite after the TUI changes. Repeat the two PoE 1 pinned
   checks below. Live publishing has only been exercised with simulated writes.
 

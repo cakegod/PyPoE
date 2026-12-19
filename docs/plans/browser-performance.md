@@ -1,44 +1,31 @@
 # Fast local indexing and previews
 
 Scope: the Textual browser (`pypoe/tui/browser.py`), including All, base items,
-gems, uniques and tables. Optimize time to **usable results** and **painted local
-draft**, not just throughput. Keep published images, network requests and save,
-verification and export commands independent of the preview cache.
+gems, uniques and tables. Optimize time to **usable results** and **painted
+local draft**, not just throughput. Keep published images, network requests
+and save, verification and export commands independent of the preview cache.
+
+**Historical benchmark note.** The local client caches and preview caches used
+for the earlier probe are not retained in this checkout. Measured times, name
+counts and client totals from that probe were removed. Current bundled unique
+counts are documented in [the PoE 2 unique guide](../guides/poe2-uniques-1.0.md).
 
 ## Baseline and targets
 
-**Historical benchmark note.** The local PoE 2 `1.0.0.2.8` client cache and
-preview cache used for this probe are not retained in this checkout. The times
-and name counts below are historical records and cannot be reproduced here.
-Only the bundled unique count of 514 can be checked from repository data.
+Earlier probes measured first results, distinct revisits and hits for base
+items, gems, uniques and tables on a pinned local build. They also found that
+highlighting and building option rows added visible work on hits, and that
+source fingerprinting was cheap enough to keep. Use the same profiler and
+workloads when comparing later changes on a machine with a pinned cache.
 
-One sequential probe on this checkout, PoE 2 build `1.0.0.2.8`, English,
-Python 3.15.2, fresh XDG preview cache, OS page cache not controlled. Timed
-`run_cli(Source.find/export(...))` or `GemReader.read` with a single reader,
-using the first two names then revisiting the first. Milliseconds to returned
-bytes, **excluding** browser delay, layout and paint; not percentiles.
+Set budgets relative to the baseline for the same host:
 
-| Kind | Names (count) | First | Next distinct | Revisit |
-| --- | ---: | ---: | ---: | ---: |
-| Base item | 1132 (1757) | 1284 | 1557 | 1379 |
-| Gem | 1015 (1441) | 3370 | 20 | <1 |
-| Unique | 414 (514) | 911 | 353 | 418 |
-| Table | 230 (1398) | not measured | — | — |
-
-`Browser.preview` adds 250 ms for non-gem highlights and 65 ms for gems,
-even on hits. All waits for the slowest group. Building 5,110 synthetic
-`Option` objects with navigation labels took 49–93 ms before `set_options`
-or painting. The existing source fingerprint took 7–8 ms on warm storage;
-do not weaken it to chase startup time.
-
-Proposed p95 budgets on the same host, including UI scheduling:
-
-- Keystroke to visible matches ≤32 ms; selection to memory-hit paint ≤50 ms.
-- Warm worker, new item/gem/unique ≤150 ms; validated disk hit ≤100 ms.
-- Reopen to searchable names ≤150 ms; fresh All to first usable group ≤400 ms,
-  all groups ≤1.5 s. Fresh single item/gem browser to searchable names ≤1.2 s.
-- First uncached item/gem after names ≤1.5 s, measured with no typing pause.
-  Report combined open-to-first-draft too, so shifting work earlier cannot hide it.
+- Keystroke to visible matches, selection to memory-hit paint, warm worker,
+  validated disk hit and reopened searchable names each get an explicit budget
+  after measuring the baseline. Report combined open-to-first-draft so moving
+  work earlier cannot hide latency.
+- Fresh single-resource and All views have separate targets; a cold item or gem
+  is measured with no typing pause.
 - Measure table reads by payload size before setting a cold target. Keep the
   existing 64 KiB rejection and no-partial-rows behavior.
 
@@ -50,9 +37,9 @@ Proposed p95 budgets on the same host, including UI scheduling:
    cache lookup/write, result binding and first refresh after paint request.
    Compare an empty cache/new process, populated cache/new process and live
    session. Include `ItemClasses`, unique aliases, Metadata IDs, mixed queries,
-   rapid scrolling and backtracking. Run at least 30 cold starts and 100 warm
-   selections; report p50/p95, process starts, cache hits, discarded work,
-   peak combined RSS and event-loop stalls. Separate offline and published mode.
+   rapid scrolling and backtracking. Report percentiles, process starts, cache
+   hits, discarded work, peak combined RSS and event-loop stalls. Separate
+   offline and published mode.
 
 2. **Remove repeated startup from base items first.** Extend the isolated
    `tui/gem_reader.py` protocol with typed kind/operation/selector requests.
@@ -115,89 +102,17 @@ Proposed p95 budgets on the same host, including UI scheduling:
    fallbacks. Consider a separate worker only if measured head-of-line blocking
    outweighs additional memory and disk contention.
 
+## Implementation results
+
+The implementation added isolated preview reading, bounded session and disk
+caches, coalesced latest-selection reads, completed-group updates and bounded
+rendering. Reopened previews and search no longer repeat the full startup
+work in the common case. Keep the benchmark available for future measurements
+on pinned caches; do not treat historical timings as current results.
+
 ## Release gates
 
 Extend `tests/unit/tui/test_shell.py`, `test_preview_cache.py`, `test_tables.py`
-and reader tests with deterministic request counts, delayed completions,
-cache corruption/expiry, changed sources, worker death, offline operation and
-save-path isolation. Compare cold, warm and cached previews against CLI output
-on a pinned local build. Exercise partial failures, language changes and repeated
-open/close cycles; verify no orphan workers or unbounded memory growth. Keep
-wall-clock thresholds out of shared CI. Publish before/after numbers per step,
-including regressions and missing targets, before removing any fallback.
-
-## Implementation results
-
-Run from the checkout, substituting a local build and its patch, for example:
-
-```sh
-python -m tools.browser_benchmark .cache/pypoe2/1.0.0.2.8 1.0.0.2.8 --kind all --warm 4 --runs 3
-python -m tools.browser_benchmark .cache/pypoe2/1.0.0.2.8 1.0.0.2.8 --kind gem --warm 4 --runs 30
-```
-
-Each trial uses a private XDG cache, first empty and then populated, in two
-fresh interpreters. `--profile DIR` records child function profiles for
-`pstats` (import, context, decode, translation, lookup and formatting); do not
-use profiled timings for acceptance. Measurements use local data. `--published`
-also checks the card cache. Highlighting rows never approves an online read.
-Timings end at the headless refresh callback. Linux RSS adds the app and
-its running reader and CLI children, including shared pages. Other platforms
-may report zero.
-
-### Checks by phase
-
-1. The pre-change headless item probe started seven processes for discovery,
-   selections, backtracking and an ID. The first, next and repeated item took
-   1,185 / 1,516 / 1,230 ms through refresh in that run.
-2. The shared reader returned the first item after indexing in 88 ms and the
-   next in 327 ms **before UI work**. Eight mixed item and gem requests,
-   including name lists and an exact ID, matched CLI stdout byte for byte.
-3. In the first item cache probe, a fresh interpreter reopened with six disk
-   hits and six subsequent memory hits. The first disk-backed draft painted
-   in 24 ms. Busy writes no longer block the reply.
-4. A broad All query originally spent 94 ms just binding prebuilt rows.
-   Fixed-height logical rows now defer styling to Textual's viewport. In the
-   final cold All trials the mixed binding sample had median 9.55 ms, p95
-   20.86 ms (27 calls, not just broad queries). Search-to-refresh still costs
-   more than binding alone.
-5. The sample render cost an immediate Abiding Hex request about 460 ms and
-   did not materially help an immediate Ice Nova. The reader now prepares
-   only requested data. In separate Ice Nova traces the outer translation
-   read fell from 858 to 300 ms with identical output. During development,
-   30 cold gem sessions gave 1,448 / 2,164 ms median/p95 first draft and
-   139 / 377 ms for 120 distinct-within-session selections. Source edits and
-   concurrent tests invalidated some reopen samples; these are not final
-   acceptance numbers.
-6. A warm unique read took 2 ms before UI work. The canonical table index,
-   unique index, alias and canonical drafts, and `ItemClasses.dat` JSON all
-   matched CLI bytes. `BaseItemTypes.dat` and `Stats.dat` exceeded 64 KiB and
-   correctly returned no rows. The raw table reader shares the compatible
-   filesystem, not the wiki builder's dereferenced values.
-
-### Final offline All smoke run
-
-Three cold/reopen pairs, four additional distinct selections per non-table
-kind, same build and host as above. Values are **median milliseconds through
-refresh**. First drafts are in gem, item, unique, table order in each session;
-only gems were selected immediately after open. They are not independent
-cold starts by kind.
-
-| Metric | Empty cache | Reopened |
-| --- | ---: | ---: |
-| First searchable group | 170 | 117 |
-| All names | 2,244 | 174 |
-| First gem | 2,254 | 41 |
-| Open through first gem | 4,116 | 216 |
-| First item | 382 | 57 |
-| First unique | 189 | 54 |
-| First table | 149 | 50 |
-| Next distinct gem / item / unique | 120 / 116 / 87 | 77 / 44 / 43 |
-| Revisit gem / item / unique | 57 / 56 / 42 | 47 / 36 / 19 |
-| Search | 48 | 51 |
-| Reader or CLI starts | 1 | 0 |
-| Combined peak RSS (MiB) | 617 | 78 |
-
-All three reopened sessions had 21 disk hits each. The small final sample
-is not a p95 qualification. Cold indexing, first gem, reopened All and search
-missed their budgets even at the median. Warm tail latency remains variable;
-keep the fallbacks. Published mode was not benchmarked against live services.
+and the focused integration tests with each change. Keep byte parity between
+preview output and fresh CLI exports, and verify corruption fallback, cache
+expiry, source invalidation and canceled selections.

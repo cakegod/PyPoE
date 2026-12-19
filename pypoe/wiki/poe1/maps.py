@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard, cast
 from PIL import Image
 from typing_extensions import override
 
-from pypoe.export.context import DataContext
+from pypoe.export.context import new_data_context
 from pypoe.export.render import ExporterResult
 from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult, Table
@@ -296,7 +296,7 @@ class MapsParser(ItemsParser):
         Raises:
             ValueError: If the series IDs are missing, duplicated, or empty.
         """
-        source = cls(root, context=DataContext(root, Language("English"), game=1))
+        source = cls(root, context=new_data_context(root, Language("English"), game=1))
         options: dict[str, str] = {}
         for row in source.rr[cls._MAPSERIES_FILE_NAME]:
             key = game_id(row)

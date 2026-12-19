@@ -11,6 +11,7 @@ from typing import Protocol, cast
 from pypoe import DIR
 from pypoe.cli.arguments import single_value, suggested_file
 from pypoe.cli.commands.data import SearchArgs, name_search
+from pypoe.cli.destinations import Destination
 from pypoe.export.resources import DRAFT_EXAMPLES, NAMES
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
@@ -87,17 +88,12 @@ def _pick(search: Callable[[str], list[str]], example: str, query: str = "") -> 
             return selected
 
 
-def _destination_path(name: str, answer: str) -> Path | None:
+def _destination_path(name: str, answer: str) -> Path:
     path = local_path(answer, "file or folder")
     if path.is_dir():
         return suggested_file(name, ".wiki", path)
-    if path.exists() or path.is_symlink():
-        _show(f"{path} already exists. Choose a new name to keep your old draft.")
-    elif any(parent.exists() and not parent.is_dir() for parent in path.parents):
-        _show("A parent is not a folder. Choose a different path.")
-    else:
-        return path
-    return None
+    Destination(path, kind="name to keep your old draft").check()
+    return path
 
 
 def _destination(name: str) -> Path | None:
@@ -110,12 +106,9 @@ def _destination(name: str) -> Path | None:
         if answer == "-":
             return None
         try:
-            path = _destination_path(name, answer)
+            return _destination_path(name, answer)
         except (ValueError, RuntimeError, OSError) as exc:
             _show(str(exc))
-            continue
-        if path is not None:
-            return path
 
 
 class _GuideArgs(Protocol):

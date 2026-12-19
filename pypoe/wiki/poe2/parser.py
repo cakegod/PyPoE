@@ -62,7 +62,7 @@ class BaseParser(WikiParser):
         root = _get_poe2_data_path(self.base_path, _options)
         if _options is not None:
             console(f"PoE 2 data: {root}")
-        return export_context.DataContext(
+        return export_context.new_data_context(
             root, language, _options.patch if _options is not None else None
         )
 
@@ -96,7 +96,7 @@ def get_keywords_rr() -> Table:
     context = export_context.active_data()
     if context is not None:
         return context.keywords
-    return export_context.DataContext(_get_poe2_data_path(None), Language("English")).keywords
+    return export_context.new_data_context(_get_poe2_data_path(None), Language("English")).keywords
 
 
 def _link_suffix(display: str, prefix: str) -> str | None:

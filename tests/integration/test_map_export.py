@@ -532,12 +532,13 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     write_bytes(root / "icon.dds", replacement)
     collision = exporter_cli(*args, "--images-dir", images, "--quiet")
     assert collision.returncode == 1
-    assert "already exists" in collision.stderr
+    assert error in collision.stderr
+    assert "already exists" not in collision.stderr
+    assert image.read_bytes() == original
     retry = tmp_path / "new artwork"
     repeat = exporter_cli(*args, "--images-dir", retry, "--quiet")
     assert not retry.exists()
     assert repeat.returncode == 1
     assert not repeat.stdout
-    assert image.read_bytes() == original
     assert error in repeat.stderr
     assert "recursion" not in repeat.stderr

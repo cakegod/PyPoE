@@ -79,6 +79,30 @@ def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(
     assert list(tmp_path.iterdir()) == [destination]
 
 
+def test_staged_artwork_defers_destination_conflict_until_validation_passes(
+    tmp_path: Path,
+) -> None:
+    from pypoe.cli.commands import export as export_commands
+
+    image_workspace = cast(
+        "_ImageWorkspace",
+        _private_attribute(export_commands, "_image_workspace"),
+    )
+    images = tmp_path / "art"
+    images.mkdir()
+    with (
+        pytest.raises(ValueError, match="semantic"),
+        image_workspace(images, None),
+    ):
+        raise ValueError("semantic")
+    with (
+        pytest.raises(ValueError, match="Choose a new --images-dir"),
+        image_workspace(images, None),
+    ):
+        pass
+    assert list(tmp_path.iterdir()) == [images]
+
+
 def test_staged_artwork_keeps_a_racing_directory(tmp_path: Path) -> None:
     from pypoe.cli.commands import export as export_commands
 

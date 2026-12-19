@@ -111,13 +111,13 @@ def _download(args: DownloadArgs) -> int:
 
 
 def available_names(kind: str, args: NameSearchArgs) -> set[str]:
-    from pypoe.export.context import DataContext
+    from pypoe.export.context import new_data_context
     from pypoe.game.schemas.errors import SpecificationError
     from pypoe.game.source.manifest import poe2_build
     from pypoe.wiki.poe2.items import context_names
 
     root = resolve_data_root(poe2=True, patch=args.patch, data_dir=args.data_dir)
-    data = DataContext(str(root), read_language(args), args.patch)
+    data = new_data_context(str(root), read_language(args), args.patch)
     try:
         return context_names(kind, data)
     except SpecificationError as exc:
@@ -127,7 +127,7 @@ def available_names(kind: str, args: NameSearchArgs) -> set[str]:
             root, args.patch
         ):
             raise
-        return context_names(kind, DataContext(str(root), data.language, DEFAULT_BUILD))
+        return context_names(kind, new_data_context(str(root), data.language, DEFAULT_BUILD))
 
 
 def name_search(kind: str, args: NameSearchArgs) -> Callable[[str], list[str]]:

@@ -421,19 +421,19 @@ def _lua(lua: argparse.ArgumentParser) -> None:
 
 def _catalog(args: ExportArgs) -> int:
     from pypoe.cli.data_paths import gem_source
-    from pypoe.export.context import DataContext
+    from pypoe.export.context import new_data_context
     from pypoe.game.formats.identity import Language
     from pypoe.game.source.manifest import pinned_index_sha256
     from pypoe.wiki.poe2.catalog_builder import build_catalog
 
     if args.output_dir is None:
         raise UsageError("Choose --output-dir DIR for the catalog.")
-    Destination(args.output_dir).before_work()
+    Destination(args.output_dir).check()
     root, patch = gem_source(args)
     if len(pinned_index_sha256(root, patch)) != _HEX_DIGEST_LENGTH:
         raise ValueError("Unexpected index digest length.")
     with new_directory(args.output_dir) as folder:
-        catalog, _ = build_catalog(DataContext(str(root), Language("English"), patch), folder)
+        catalog, _ = build_catalog(new_data_context(str(root), Language("English"), patch), folder)
     console(f"Saved {len(catalog.tables):,} tables to {args.output_dir}")
     if catalog.unindexed:
         console(
@@ -623,8 +623,6 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
         if images.is_relative_to(pages) or pages.is_relative_to(images):
             raise UsageError("Choose a separate --images-dir for artwork.")
     images = Destination(directory, kind="--images-dir")
-    # Artwork affects rendering and needs its workspace before semantic checks.
-    images.before_work()
     directory.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as temp:
         completed = False
@@ -633,9 +631,9 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
             completed = True
         finally:
             if completed:
+                images.check()
                 staged = Path(temp, "img")
                 if staged.is_dir():
-                    images.check()
                     renamed = staged.rename(directory)
                     if renamed != directory:
                         raise OSError("Could not move staged artwork.")

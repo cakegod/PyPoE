@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, ClassVar, Protocol, TypeAlias, TypeGuard, cast
 
 from typing_extensions import override
 
-from pypoe.export.context import DataContext, get_language
+from pypoe.export.context import DataContext, get_language, new_data_context
 from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.game.source.discovery import resolve_data_root
@@ -229,7 +229,9 @@ class BaseParser(WikiParser):
     def _source(self, _options: BuilderOptions | None) -> DataContext:
         language = getattr(_options, "language", None) or get_language()
         root = getattr(_options, "data_dir", None) or resolve_data_root(poe2=False)
-        return DataContext(str(root), language, getattr(_options, "patch", None), game=self.game)
+        return new_data_context(
+            str(root), language, getattr(_options, "patch", None), game=self.game
+        )
 
     def _export_skill_icon(
         self, active: object, parsed_args: BuilderOptions, *, fallback: Callable[[], str]

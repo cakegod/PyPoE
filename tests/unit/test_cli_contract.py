@@ -774,16 +774,45 @@ def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: 
     with pytest.raises(ValueError, match="already exists"), destination.after_validation():
         pass
     with pytest.raises(DatExportError, match="already exists"):
-        Destination(existing, kind="file", error=DatExportError).before_work()
+        Destination(existing, kind="file", error=DatExportError).check()
     assert existing.read_text(encoding="utf-8") == "old"
 
     fresh = tmp_path / "fresh.json"
-    Destination(fresh, kind="file").before_work()
+    Destination(fresh, kind="file").check()
     stdout = Destination(None)
     assert not stdout.exists()
-    stdout.before_work()
+    stdout.check()
     with stdout.after_validation():
         pass
+
+    blocker = tmp_path / "blocker"
+    write_text(blocker, "not a folder", encoding="utf-8")
+    with pytest.raises(ValueError, match="A parent is not a folder"):
+        Destination(blocker / "child.json", kind="file").check()
+
+
+def test_existing_images_dir_does_not_mask_missing_export_data(
+    tmp_path: Path, exporter_cli: Callable[..., CliResult]
+) -> None:
+    images = tmp_path / "images"
+    images.mkdir()
+    fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
+    result = exporter_cli(
+        "item",
+        "export",
+        "Crude Bow",
+        "--game",
+        "2",
+        "--data-dir",
+        str(fixture),
+        "--offline",
+        "--quiet",
+        "--images-dir",
+        str(images),
+    )
+    assert result.returncode == 1
+    assert "BaseItemTypes.dat64" in result.stderr
+    assert "already exists" not in result.stderr
 
 
 def test_build_verification_freezes_the_callers_parent_and_filters(

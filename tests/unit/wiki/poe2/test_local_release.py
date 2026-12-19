@@ -1,7 +1,6 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
-import sys
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -13,7 +12,6 @@ import pytest
 from pypoe.export import context as export_context
 from pypoe.game.formats.dat import Table
 from pypoe.game.formats.identity import Language
-from pypoe.game.source import manifest
 from pypoe.game.source.builds import PatchVersion
 from pypoe.wiki.api import Snapshot
 from pypoe.wiki.contract import bulk_export, release_preview
@@ -41,42 +39,38 @@ class _TableReader(Protocol):
     def __delitem__(self, name: str) -> None: ...
 
 
-def _digest(_root: object, _patch: object) -> str:
-    return "1" * 64
-
-
 @pytest.fixture
 def tables(
     tmp_path: Path,
     dat_tables: Callable[[object], _TableReader],
-    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[_TableReader]:
-    original_context = export_context.DataContext
-    original_digest = manifest.pinned_index_sha256
     client = export_context.DataContext(str(tmp_path), Language("English"), BUILD)
+    # Cache loose lookup before adding the placeholder index used by digest checks.
+    _ = client.file_system
+    index = tmp_path / "Bundles2" / "_.index.bin"
+    index.parent.mkdir(parents=True, exist_ok=True)
+    index.touch()
     client.quantifiers = {}
     tables_reader = dat_tables(client.specification)
     tables_reader.read_options = {}
     set_attribute(client, "rr", tables_reader)
 
     def context(
-        root: str, language: str, patch: PatchVersion, *, game: int = 2
+        root: str,
+        language: Language,
+        patch: PatchVersion | str | None = None,
+        *,
+        game: int = 2,
     ) -> export_context.DataContext:
         del game
         assert Path(root) == tmp_path
-        assert language == "English"
-        assert patch.value == BUILD
+        assert language == Language("English")
+        assert patch is not None
+        assert (patch.value if isinstance(patch, PatchVersion) else patch) == BUILD
         return client
 
-    monkeypatch.setattr(export_context, "DataContext", context)
-    monkeypatch.setattr(manifest, "pinned_index_sha256", _digest)
-    yield tables_reader
-    # Parser modules bind DataContext on first import while this patch is active.
-    for module in tuple(sys.modules.values()):
-        if getattr(module, "DataContext", None) is context:
-            vars(module)["DataContext"] = original_context
-        if getattr(module, "pinned_index_sha256", None) is _digest:
-            vars(module)["pinned_index_sha256"] = original_digest
+    with export_context.use_data_context_factory(context):
+        yield tables_reader
 
 
 @pytest.fixture

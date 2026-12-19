@@ -19,7 +19,7 @@ from pypoe.cli.arguments import (
 )
 from pypoe.cli.data_paths import LanguageArgs, SourceArgs, gem_source
 from pypoe.cli.destinations import Destination
-from pypoe.export.context import DataContext, get_language
+from pypoe.export.context import get_language, new_data_context
 from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.manifest import pinned_index_sha256
@@ -93,7 +93,7 @@ def _run_gem_build(
 ) -> tuple[GemBuild, str]:
     digest = pinned_index_sha256(root, patch)
     version = None if args.data_dir else gem_cache.fingerprint(root, patch.value, language)
-    context = DataContext(str(root), language, patch)
+    context = new_data_context(str(root), language, patch)
     cache = gem_cache.AuditCache() if version else None
     build = project_gems(
         context,

@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Protocol, cast
 
-from PyPoE.cli import gem_cache
+from PyPoE.wiki.poe2.gems import cache as gem_cache
 from PyPoE.cli.arguments import (
     add_destination,
     add_flag,
@@ -23,13 +23,13 @@ from PyPoE.export.context import DataContext
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import pinned_index_sha256
 from PyPoE.support.diagnostics import console, summary_line
-from PyPoE.wiki.parser_base import get_language
+from PyPoE.export.context import get_language
 from PyPoE.wiki.poe2.gems.checks import finding_label
 from PyPoE.wiki.poe2.gems.comparison import (
     Baseline,
     compare_audits,
 )
-from PyPoE.wiki.poe2.gems.projection import project_gems
+from PyPoE.wiki.poe2.gem_projection import project_gems
 
 
 class GemAuditArgs(SourceArgs, LanguageArgs, Protocol):

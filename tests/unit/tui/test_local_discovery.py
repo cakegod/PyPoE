@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from PyPoE.cli import contract
+from PyPoE.wiki import contract
 from PyPoE.tui.runner import LIMIT
 
 if TYPE_CHECKING:

@@ -91,7 +91,7 @@ def _validate_gem(task: CommandParser, args: _FrontendArgs) -> None:
             return
     if args.action == "inspect":
         _validate_gem_inspect(task, args)
-    from PyPoE.cli.contract import selector
+    from PyPoE.wiki.contract import selector
 
     try:
         args.gem = selector("gem", args.gem, args.gem_id)

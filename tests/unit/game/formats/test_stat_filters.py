@@ -3,7 +3,7 @@
 import pytest
 
 from PyPoE.game.formats import stat_filters
-from PyPoE.game.formats.common import ParserError
+from PyPoE.game.storage.common import ParserError
 
 
 def test_stat_filter_file() -> None:

@@ -289,7 +289,7 @@ async def test_confirmed_publication_uses_displayed_bot_only(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
 
-    from PyPoE.cli.contract import release_preview
+    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.session import PublisherLogin, ReaderLogin
 
     from . import approved_request

@@ -16,7 +16,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.model import POE1, Record
 from PyPoE.wiki.numeric import item_update
-from PyPoE.wiki.parser_base import get_language
+from PyPoE.export.context import get_language
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.verify import verify_articles
 

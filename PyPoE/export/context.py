@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyPoE.game.formats.dat import DatFile, RelationalReader, RelationColumns, Table
+from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.it import ITFileCache
 from PyPoE.game.formats.ot import OTFileCache
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
@@ -22,11 +23,10 @@ from PyPoE.game.schemas import load, load_for_poe2_patch
 from PyPoE.game.source.builds import PatchVersion, Sequel
 from PyPoE.game.source.manifest import poe2_build
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.settings import config
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-
-    from PyPoE.game.formats.identity import Language
     from PyPoE.game.formats.idl import IDLRecord
     from PyPoE.game.schemas.fields import Specification
 
@@ -36,6 +36,16 @@ _POE2 = 2
 
 def active_data() -> DataContext | None:
     return _ACTIVE_DATA_CONTEXT.get()
+
+
+def get_language() -> Language:
+    """Return the configured language, defaulting to English when unset.
+
+    Returns:
+        The computed value.
+    """
+    context = active_data()
+    return context.language if context else Language(config.get("language"))
 
 
 def wiki_reader(

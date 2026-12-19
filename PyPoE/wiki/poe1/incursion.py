@@ -12,7 +12,7 @@ from PyPoE.wiki.columns import Column, ColumnMap, joined_ids, present, project
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import crop_icon, decode_dds
 from PyPoE.wiki.model import Record
-from PyPoE.wiki.parser_base import get_language
+from PyPoE.export.context import get_language
 from PyPoE.wiki.poe1 import parser
 from PyPoE.wiki.poe1.parser import as_row, row_field, row_text
 from PyPoE.wiki.selection import TableSelection

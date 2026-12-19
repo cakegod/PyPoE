@@ -13,8 +13,8 @@ from textual.containers import VerticalScroll
 from textual.widgets import Input, Static
 from typing_extensions import override
 
-from PyPoE.cli.arguments import single_value
-from PyPoE.cli.contract import local_path, release_preview
+from PyPoE.support.arguments import single_value
+from PyPoE.wiki.contract import local_path, release_preview
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import focus_widget, require_scheduled

@@ -84,7 +84,11 @@ def test_discover_and_persist_without_writing_on_startup(
 @pytest.fixture
 def ui(session: Session) -> UI:
     pytest.importorskip("textual")
+    from PyPoE.cli.commands import command_tree
+    from PyPoE.tui.reference import configure_reference
     from PyPoE.tui.shell import Shell
+
+    configure_reference(command_tree)
 
     calls: list[tuple[tuple[str, ...], bool]] = []
 
@@ -1198,7 +1202,7 @@ async def test_game_data_prompts_return_to_the_same_action_and_use_the_entered_f
 
 
 async def test_home_and_browse_share_resource_names_aliases_and_search_scope(ui: UI) -> None:
-    from PyPoE.cli.resources import RESOURCES
+    from PyPoE.export.resources import RESOURCES
     from PyPoE.tui.browser import Browser
     from PyPoE.tui.choices import ActionMenu
     from PyPoE.tui.shell import browse_rows

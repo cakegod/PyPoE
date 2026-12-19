@@ -10,7 +10,7 @@ from typing import TypeVar
 
 import msgspec
 
-from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
+from PyPoE.support.paths import DEFAULT_CACHE_POE2
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.file_version import file_version
 from PyPoE.support.progress import report_progress

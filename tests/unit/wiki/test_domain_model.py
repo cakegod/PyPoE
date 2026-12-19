@@ -72,7 +72,7 @@ def test_native_area_columns_produce_the_same_domain_fields(
 def test_exact_skill_render_failure_rejects_the_whole_selection(
     game: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.export import render
+    from PyPoE.wiki import render
 
     command = RESOURCES["skill"].command(game, "export")
     source = object.__new__(command.parser_class)

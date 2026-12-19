@@ -10,7 +10,7 @@ from typing import NamedTuple, TypeGuard
 
 import msgspec
 
-from PyPoE.cli.contract import LocalRequest
+from PyPoE.wiki.contract import LocalRequest
 from PyPoE.tui.readout import plain_text
 from PyPoE.tui.runner import LIMIT, Runner
 

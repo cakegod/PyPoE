@@ -14,7 +14,7 @@ from typing import TypeGuard, final
 
 import msgspec
 
-from PyPoE.cli.contract import ReleasePublication
+from PyPoE.wiki.contract import ReleasePublication
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.wiki.api import WikiRefusal, read_stop

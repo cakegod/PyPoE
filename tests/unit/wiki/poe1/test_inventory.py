@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, Protocol
 
 import pytest
 
-from PyPoE.cli.contract import bulk_export
+from PyPoE.wiki.contract import bulk_export
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export.context import DataContext
-from PyPoE.export.inventory import build_inventory
+from PyPoE.wiki.inventory import build_inventory
 from PyPoE.game.constants.poe1 import GEM_STYLES
 from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.poe1.skills import SkillParser

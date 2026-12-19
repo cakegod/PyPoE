@@ -17,7 +17,7 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.cli.resources import ALL_RESOURCES, NAMES, RESOURCES
+from PyPoE.export.resources import ALL_RESOURCES, NAMES, RESOURCES
 from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.appearance import AppearanceScreen

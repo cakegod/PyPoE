@@ -4,7 +4,7 @@ import pytest
 from mwparserfromhell import parse
 
 from PyPoE.export.context import DataContext
-from PyPoE.export.inventory import build_inventory
+from PyPoE.wiki.inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from tests.conftest import write_text
 

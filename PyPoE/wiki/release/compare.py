@@ -13,7 +13,7 @@ from PyPoE.export.catalog import LUA_TOPICS
 from PyPoE.export.draft import Draft
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI
-from PyPoE.wiki.audit import discover, tasks
+from PyPoE.wiki.audit_text import discover, tasks
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import UnavailableItem, article_diff
 from PyPoE.wiki.poe2.site.tags import TITLE as TAGS_TITLE

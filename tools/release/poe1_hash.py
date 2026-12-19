@@ -19,7 +19,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.game.source.fetch import FetchGame, latest_build
 from PyPoE.support.settings import config
-from PyPoE.wiki.page_stream import PageDigest, encode_page, write_page_list
+from PyPoE.export.page_stream import PageDigest, encode_page, write_page_list
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

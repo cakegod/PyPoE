@@ -10,10 +10,10 @@ from typing import cast
 
 import pytest
 
-from PyPoE.cli.contract import bulk_export, release_preview
+from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
 from PyPoE.export.context import DataContext
-from PyPoE.export.inventory import build_inventory
+from PyPoE.wiki.inventory import build_inventory
 from PyPoE.export.jobs import BuilderCommand
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations

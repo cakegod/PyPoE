@@ -14,10 +14,10 @@ from PyPoE.export.jobs import BatchJob, release_jobs
 from PyPoE.support import diagnostics
 from PyPoE.wiki.poe2.catalog import Catalog
 from PyPoE.wiki.poe2.gems.checks import finding_label
-from PyPoE.wiki.poe2.gems.projection import GemBuild, project_gems
+from PyPoE.wiki.poe2.gem_projection import GemBuild, project_gems
 
 if TYPE_CHECKING:
-    from PyPoE.export.render import ExporterResult
+    from PyPoE.export.result import ExporterResult
 
 _POE2 = 2
 
@@ -187,7 +187,7 @@ def build_inventory(
     inventory = Inventory()
     with diagnostics.quiet_mode(diagnostics.quiet or not debug) as quiet:
         if context.game == _POE2 and "data" in topics:
-            from PyPoE.export.catalog_builder import build_catalog
+            from PyPoE.wiki.poe2.catalog_builder import build_catalog
 
             if not quiet:
                 _stderr("Indexing client tables…")

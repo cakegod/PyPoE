@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.game.formats.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
+from PyPoE.game.storage.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.game.storage.ggpk import (
     DirectoryRecord,

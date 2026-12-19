@@ -17,10 +17,9 @@ from PyPoE.game.constants.shared import (
     RARITY,
     SOCKET_COLOUR,
     WORDLISTS,
-    NumericEnum,
-    NumericEnumMeta,
     named_enum_member,
 )
+from PyPoE.support.enums import NumericEnum, NumericEnumMeta
 
 __all__ = [
     "ATTRIBUTES",

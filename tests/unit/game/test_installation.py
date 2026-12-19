@@ -7,6 +7,7 @@ import pytest
 
 from PyPoE.game import installation
 from PyPoE.game.constants import DISTRIBUTOR
+from PyPoE.game.source import steam as steam_source
 from PyPoE.game.storage.bundle import Index
 
 
@@ -62,8 +63,8 @@ def test_texture_fallback_requires_the_same_game_and_exact_bundle_index(
         index.parent.mkdir(parents=True)
         assert index.write_bytes(b"selected build") is not None
     digest = hashlib.sha256(b"selected build").hexdigest()
-    assert installation.matching_steam_client(root, 2, digest) == game
-    assert installation.matching_steam_client(root, 1, digest) is None
-    assert installation.matching_steam_client(game, 2, digest) is None
+    assert steam_source.matching_steam_client(root, 2, digest) == game
+    assert steam_source.matching_steam_client(root, 1, digest) is None
+    assert steam_source.matching_steam_client(game, 2, digest) is None
     assert (game / Index.PATH).write_bytes(b"another build!") is not None
-    assert installation.matching_steam_client(root, 2, digest) is None
+    assert steam_source.matching_steam_client(root, 2, digest) is None

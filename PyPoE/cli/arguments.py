@@ -22,6 +22,15 @@ from typing import TYPE_CHECKING, NoReturn, Protocol, TextIO, TypedDict, Unpack,
 
 from typing_extensions import override
 
+from PyPoE.support.arguments import (
+    ArgumentCallOptions,
+    ArgumentOptions,
+    ParserTarget,
+    page_filename,
+    register_argument,
+    suggested_file,
+    single_value,
+)
 from PyPoE.support.atomic import atomic_output, new_directory, require_new
 from PyPoE.support.diagnostics import console
 
@@ -31,9 +40,18 @@ if TYPE_CHECKING:
 
     _N = TypeVar("_N")
 
-__all__ = ["new_directory", "require_new"]
+__all__ = [
+    "ArgumentCallOptions",
+    "ArgumentOptions",
+    "ParserTarget",
+    "new_directory",
+    "page_filename",
+    "register_argument",
+    "require_new",
+    "single_value",
+    "suggested_file",
+]
 
-_MIN_QUOTED_LENGTH = 2
 
 # Argparse parses subcommands in separate namespaces. Track explicit options
 # across those nested parses, never across independent calls or tasks.
@@ -47,23 +65,6 @@ _NEGATIVE_NUMBER = re.compile(r"^-\d+$|^-\d*\.\d+$")
 
 class UsageError(ValueError):
     """The operands or options conflict, before any work can begin."""
-
-
-class ArgumentOptions(TypedDict, total=False):
-    action: str | type[argparse.Action]
-    nargs: int | str | None
-    choices: Iterable[object]
-    required: bool
-    dest: str
-    default: object
-    const: object
-
-
-class ArgumentCallOptions(ArgumentOptions, total=False):
-    type: Callable[[str], object] | str
-    help: str | None
-    metavar: str | tuple[str, ...] | None
-    version: str
 
 
 class CommandGroup(Protocol):
@@ -106,73 +107,12 @@ def _is_append_action(action: argparse.Action) -> bool:
     return any(cls.__name__ == "_AppendAction" for cls in type(action).__mro__)
 
 
-class ParserTarget(Protocol):
-    """Public surface shared by argparse parsers, argument groups and scopes."""
-
-    def add_argument(
-        self,
-        *name_or_flags: str,
-        action: str | type[argparse.Action] = ...,
-        nargs: int | str | None = None,
-        const: object = ...,
-        default: object = ...,
-        type: Callable[[str], object] | str = ...,
-        choices: Iterable[object] | None = ...,
-        required: bool = ...,
-        help: str | None = ...,
-        metavar: str | tuple[str, ...] | None = ...,
-        dest: str | None = ...,
-        version: str = ...,
-        **kwargs: object,
-    ) -> argparse.Action:
-        del (
-            self,
-            name_or_flags,
-            action,
-            nargs,
-            const,
-            default,
-            type,
-            choices,
-            required,
-            help,
-            metavar,
-            dest,
-            version,
-            kwargs,
-        )
-        raise NotImplementedError
-
-    def add_argument_group(
-        self,
-        title: str | None = None,
-        description: str | None = None,
-        *,
-        argument_default: object = ...,
-        conflict_handler: str = ...,
-    ) -> ParserTarget:
-        del self, title, description, argument_default, conflict_handler
-        raise NotImplementedError
-
-    def add_mutually_exclusive_group(self, *, required: bool = False) -> ParserTarget: ...
-    def set_defaults(self, **kwargs: object) -> None: ...
-
-
 class CommandOptions(TypedDict, total=False):
     usage: str | None
     description: str | None
     epilog: str | None
     help: str | None
     configure: Callable[[CommandParser], None] | None
-
-
-def register_argument(
-    parser: ParserTarget, *names: str, **options: Unpack[ArgumentCallOptions]
-) -> None:
-    """Add one argument and keep its action valid."""
-    action = parser.add_argument(*names, **options)
-    if not action.dest:
-        action.dest = "value"
 
 
 def register_command(commands: CommandGroup, name: str, **options: Unpack[CommandOptions]) -> None:
@@ -291,7 +231,7 @@ def add_wiki_reader(parser: argparse.ArgumentParser) -> None:
 
 
 def add_wiki_source(parser: argparse.ArgumentParser) -> None:
-    from PyPoE.game.source.builds import DEFAULT_CACHE_POE2
+    from PyPoE.support.paths import DEFAULT_CACHE_POE2
 
     source = parser.add_mutually_exclusive_group(required=True)
     add_flag(source, "--live", "Read current revisions from the wiki")
@@ -354,39 +294,6 @@ def json_needs_ascii(path: Path | None) -> bool:
     """
     encoding = cast("str | None", getattr(sys.stdout, "encoding", None))
     return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
-
-
-def page_filename(name: str | None, fallback: str) -> str:
-    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name or fallback).strip(" .") or fallback
-
-
-def suggested_file(name: str, suffix: str, folder: Path | None = None) -> Path:
-    if folder is None:
-        folder = Path()
-    """Offer the same unused, portable filename in the guide and the browser."""
-    stem = page_filename(name, "draft").replace("\u00a0", " ").replace("\u202f", " ")
-    # Leave room for a numbered suffix even on filesystems with byte limits.
-    stem = stem.encode("utf-8")[:200].decode("utf-8", "ignore").rstrip(" .") or "draft"
-    if re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])", stem.partition(".")[0]):
-        stem = "_" + stem
-    path = folder / f"{stem}{suffix}"
-    number = 1
-    while path.exists() or path.is_symlink():
-        number += 1
-        path = folder / f"{stem} ({number}){suffix}"
-    return path
-
-
-def single_value(value: str) -> str:
-    """Accept surrounding shell quotes without interpreting shell syntax.
-
-    Returns:
-        The computed value.
-    """
-    value = value.strip()
-    if len(value) >= _MIN_QUOTED_LENGTH and value[0] == value[-1] and value[0] in {"'", '"'}:
-        return value[1:-1]
-    return value
 
 
 @contextmanager

@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 from PyPoE.wiki.item_fields import COMMON_WEAPONS
 from PyPoE.wiki.item_rules import LEGACY_ITEMS, ItemRule, family, item_rules
-from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
+from PyPoE.wiki.gem_constants import GEM_ITEM_CLASSES
 
 # Only distinguish the implicit resistances in the local picker, never on the wiki.
 DRAFT_SUFFIXES = {

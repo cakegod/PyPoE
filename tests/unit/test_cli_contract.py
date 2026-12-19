@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, NoReturn, cast
 import pytest
 
 from PyPoE.cli.arguments import CommandParser
-from PyPoE.cli.contract import (
+from PyPoE.wiki.contract import (
     BuildVerification,
     UniqueInvocation,
     build_verify,

@@ -15,9 +15,9 @@ import pytest
 from PIL import Image
 from typing_extensions import Unpack
 
-from PyPoE.cli.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
+from PyPoE.wiki.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
 from PyPoE.cli.frontend import main_cli
-from PyPoE.export import inventory as release_inventory
+from PyPoE.wiki import inventory as release_inventory
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD

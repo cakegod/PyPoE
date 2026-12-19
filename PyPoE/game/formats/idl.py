@@ -9,7 +9,7 @@ from typing import ClassVar, Self, SupportsIndex, overload
 
 from typing_extensions import override
 
-from PyPoE.game.formats.common import AbstractFile, ParserWarning, ReadBuffer, WriteBuffer
+from PyPoE.game.storage.common import AbstractFile, ParserWarning, ReadBuffer, WriteBuffer
 
 
 @dataclass(slots=True)

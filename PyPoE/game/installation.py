@@ -1,4 +1,4 @@
-"""Locate local game installations and matching artwork bundles."""
+"""Locate local game installations and Steam library folders."""
 
 import re
 import sys
@@ -76,30 +76,11 @@ def poe1_installation(distributor: DISTRIBUTOR = DISTRIBUTOR.DEFAULT) -> Path | 
     return None
 
 
-def matching_steam_client(root: Path, game: int, digest: str) -> Path | None:
-    """A sparse download may use installed bundles only with its exact index.
+def steam_roots() -> Iterator[Path]:
+    """Yield installed Steam roots, honoring the active platform paths."""
+    yield from _steam_roots()
 
-    Returns:
-        The computed value.
-    """
-    from PyPoE.game.source.manifest import sha256
-    from PyPoE.game.storage.bundle import Index
 
-    index = root / Index.PATH
-    if not index.is_file():
-        return None
-    client = {1: "Path of Exile", 2: "Path of Exile 2"}[game]
-    seen = {root.resolve()}
-    for steam in _steam_roots():
-        for library in _steam_libraries(steam):
-            folder = library / "steamapps/common" / client
-            try:
-                candidate = folder / Index.PATH
-                if folder.resolve() in seen or not candidate.is_file():
-                    continue
-                seen.add(folder.resolve())
-                if candidate.stat().st_size == index.stat().st_size and sha256(candidate) == digest:
-                    return folder
-            except OSError:
-                continue
-    return None
+def steam_libraries(root: Path) -> Iterator[Path]:
+    """Yield one Steam root and the library folders in its configuration."""
+    yield from _steam_libraries(root)

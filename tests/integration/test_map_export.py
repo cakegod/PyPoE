@@ -397,7 +397,7 @@ def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     from PyPoE.export.context import DataContext
-    from PyPoE.export.inventory import build_inventory
+    from PyPoE.wiki.inventory import build_inventory
     from PyPoE.game.formats.identity import Language
 
     root, _ = poe1_tables

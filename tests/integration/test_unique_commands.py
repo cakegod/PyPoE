@@ -7,7 +7,7 @@ from typing import IO
 
 import pytest
 
-from PyPoE.cli.contract import unique_export, unique_find
+from PyPoE.wiki.contract import unique_export, unique_find
 from PyPoE.wiki.poe2 import uniques
 from tests.conftest import write_bytes, write_text
 

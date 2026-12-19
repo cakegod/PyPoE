@@ -17,13 +17,13 @@ from PIL import Image
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import ItemKey
-from PyPoE.game.formats.common import ParserError
+from PyPoE.game.storage.common import ParserError
 from PyPoE.game.formats.identity import Language
-from PyPoE.game.installation import matching_steam_client
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.cdn_filesystem import CdnFileSystem
 from PyPoE.game.source.fetch import FetchGame
 from PyPoE.game.source.manifest import pinned_index_sha256
+from PyPoE.game.source.steam import matching_steam_client
 from PyPoE.support.atomic import new_directory, require_new
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.assets import article_art

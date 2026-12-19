@@ -46,7 +46,11 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
         if not match:
             missing.append(str(term))
         elif unique:
-            rows.append(match.only())
+            raw: object = match
+            if isinstance(raw, IndexResult):
+                rows.append(raw.only())
+            else:
+                rows.append(cast("Row", raw))
         else:
             rows.extend(match)
     if missing:

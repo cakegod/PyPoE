@@ -14,7 +14,7 @@ from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.cli.resources import ALL_RESOURCES, RESOURCES
+from PyPoE.export.resources import ALL_RESOURCES, RESOURCES
 from PyPoE.support.bot_login import BotLogin
 from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.browser import Browser
@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
     from textual_image.widget import AutoImage, SixelImage, TGPImage
 
-    from PyPoE.cli.contract import ReleasePreview, ReleasePublication
+    from PyPoE.wiki.contract import ReleasePreview, ReleasePublication
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.save import SaveNew
     from PyPoE.wiki.release.review import Decision, Review, SavedSelection

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, NamedTuple, TypeGuard, cast, final
 import msgspec
 
 from PyPoE import DIR, __version__
-from PyPoE.cli.gem_cache import fingerprint
+from PyPoE.wiki.poe2.gems.cache import fingerprint
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.tui import preview_cache
 from PyPoE.tui.calls import gather_tasks, wait_process
@@ -139,7 +139,7 @@ def _serve() -> None:
     from PyPoE.support.diagnostics import review
     from PyPoE.support.names import matching_names
     from PyPoE.wiki.game_id import game_id
-    from PyPoE.wiki.poe2.gems.projection import build_gem_drafts
+    from PyPoE.wiki.poe2.gem_projection import build_gem_drafts
     from PyPoE.wiki.poe2.gems.source import gem_variants
     from PyPoE.wiki.poe2.items import ItemsParser, context_names
 

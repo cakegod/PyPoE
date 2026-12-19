@@ -86,7 +86,7 @@ class BotLogin(StrEnum):
     PUBLISHER = "PyPoE:poe2wiki.net:publisher"
 
     def for_game(self, game: int) -> "BotLogin":
-        from PyPoE.wiki.sites import SITES
+        from PyPoE.support.sites import SITES
 
         return BotLogin(f"PyPoE:{SITES[game].domain}:{self.value.rsplit(':', 1)[1]}")
 

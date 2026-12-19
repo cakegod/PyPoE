@@ -1,16 +1,42 @@
 """Read-only views of the same command tree that handles --help."""
 
-from typing import final
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Protocol, final
 
 from textual.content import Content
 from typing_extensions import override
 
-from PyPoE.cli.commands import command_tree
 from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import NavigationLabel, command_kind, navigation_label
 from PyPoE.tui.readout import Readout
+
+
+class ReferenceCommand(Protocol):
+    """Read-only command metadata shown in the terminal reference."""
+
+    prog: str
+
+    def command_index(self) -> Iterable[tuple[ReferenceCommand, str]]: ...
+    def format_help(self) -> str: ...
+
+
+class ReferenceProvider(Protocol):
+    """Build the CLI parser tree without importing CLI modules into the TUI layer."""
+
+    def __call__(self, *, color: bool = ...) -> ReferenceCommand: ...
+
+
+_reference_provider: ReferenceProvider | None = None
+
+
+def configure_reference(provider: ReferenceProvider | None) -> None:
+    """Set the CLI-owned provider used when opening the reference screen."""
+    global _reference_provider
+    _reference_provider = provider
 
 
 @final
@@ -23,7 +49,10 @@ class CLIReference(Choices):
 
     def __init__(self) -> None:
         super().__init__()
-        root = command_tree(color=False)
+        if _reference_provider is None:
+            msg = "CLI reference is available when launched from pypoe"
+            raise RuntimeError(msg)
+        root = _reference_provider(color=False)
         self.commands = {"pypoe": root}
         self.rows = [("pypoe", "Global options", "Options shared by all commands")]
         for command, summary in root.command_index():

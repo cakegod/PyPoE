@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
-from PyPoE.game.source.builds import DEFAULT_CACHE_POE1, DEFAULT_CACHE_POE2
+from PyPoE.support.paths import DEFAULT_CACHE_POE1, DEFAULT_CACHE_POE2
 from tests.conftest import write_bytes
 
 from ._typing import PoeTables, TableValue, TableWriter

@@ -16,6 +16,7 @@ from urllib.parse import quote
 from PyPoE.game.source.manifest import sha256
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI, sign_in_reader
+from PyPoE.wiki.audit_text import discover, page_title, tasks
 from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe1 import GEM_CLASSES as POE1_GEMS
 from PyPoE.wiki.poe2.article import ArticleTemplate
@@ -34,10 +35,6 @@ MAIN_TEMPLATES = {
     "BuffBox": "buffs",
     "Map": "maps",
 }
-_TASK = re.compile(
-    r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|update|fix|verify|fact|citation needed|better source needed|math rework needed|merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
-    re.IGNORECASE | re.DOTALL | re.MULTILINE,
-)
 _MAIN = re.compile(
     r"\{\{\s*(?:Template:)?(" + "|".join(MAIN_TEMPLATES) + r")\s*[|}]", re.IGNORECASE
 )
@@ -49,27 +46,6 @@ def _emit(stream: TextIO, text: str) -> None:
     if written is not None and written != len(text):
         msg = "Incomplete output write"
         raise OSError(msg)
-
-
-def tasks(text: str) -> Iterator[tuple[int, str]]:
-    for match in _TASK.finditer(text):
-        yield text.count("\n", 0, match.start()) + 1, " ".join(match[0].split())[:500]
-
-
-def _page_title(page: dict[str, object]) -> str:
-    value = page.get("title")
-    if not isinstance(value, str):
-        msg = "Invalid wiki listing page title"
-        raise ValueError(msg)
-    return value
-
-
-def discover(api: WikiAPI, namespaces: Iterable[int]) -> Iterator[str]:
-    for namespace in namespaces:
-        for page in api.listings(
-            "allpages", apnamespace=namespace, apfilterredir="nonredirects", aplimit=500
-        ):
-            yield _page_title(page)
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,7 +248,7 @@ def _write_audit(args: AuditArgs, output: Path, site: Site, api: WikiAPI | None)
             for report in ("Wantedpages", "Wantedtemplates", "Wantedfiles"):
                 try:
                     for wanted in api.listings("querypage", qppage=report, qplimit=api.list_limit):
-                        issue(report, _page_title(wanted), links=wanted.get("value"))
+                        issue(report, page_title(wanted), links=wanted.get("value"))
                 except ValueError as exc:
                     unavailable.append(str(exc))
     summary: dict[str, object] = {

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar, final, overload
 
 from typing_extensions import override
 
-from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
+from PyPoE.game.storage.common import AbstractFileReadOnly, ReadBuffer
 
 if TYPE_CHECKING:
     from PyPoE.game.formats.dat import IndexMap, Table

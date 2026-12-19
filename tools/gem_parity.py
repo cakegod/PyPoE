@@ -271,12 +271,10 @@ def compare(
 
 def _load_options(argv: list[str] | None = None) -> _Options:
     parser = argparse.ArgumentParser(description=__doc__)
-    assert parser.add_argument("audit", type=Path) is not None
-    assert parser.add_argument("references", type=Path) is not None
-    assert parser.add_argument("output", type=Path) is not None
-    options = _Options()
-    assert parser.parse_args(argv, namespace=options) is not None
-    return options
+    _ = parser.add_argument("audit", type=Path)
+    _ = parser.add_argument("references", type=Path)
+    _ = parser.add_argument("output", type=Path)
+    return parser.parse_args(argv, namespace=_Options())
 
 
 def main(argv: list[str] | None = None) -> None:

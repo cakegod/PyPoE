@@ -74,10 +74,9 @@ def measure(root: str, args: list[str], runs: int) -> _Sample:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    assert parser.add_argument("refs", nargs="+") is not None
-    assert parser.add_argument("--runs", type=int, default=3) is not None
-    options = _Options()
-    assert parser.parse_args(argv, namespace=options) is not None
+    _ = parser.add_argument("refs", nargs="+")
+    _ = parser.add_argument("--runs", type=int, default=3)
+    options = parser.parse_args(argv, namespace=_Options())
     if options.runs < 1:
         parser.error("runs must be positive")
     expected: dict[tuple[str, ...], list[str]] = {}

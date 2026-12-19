@@ -550,6 +550,23 @@ def test_bad_provenance_never_replaces_a_candidate(
     assert out.read_bytes() == before
 
 
+def test_refresh_rejects_bad_row_dates_and_duplicate_keys_before_fetch(
+    capture: tuple[Path, dict[str, str], list[str]],
+) -> None:
+    out, _, calls = capture
+    data = _json(SEED.read_bytes())
+    _uniques(data)[0]["fetched_at"] = "2026-12-11"
+    for text, reason in [
+        (json.dumps(data), "timestamp"),
+        ('{"uniques": [], "uniques": []}', "Duplicate JSON key"),
+    ]:
+        _write_text(out, text)
+        with pytest.raises(SystemExit, match=reason):
+            _refresh(out)
+        assert not calls
+        assert out.read_text() == text
+
+
 @pytest.mark.parametrize("name", ["Widowhail", "Test Unique"])
 def test_stale_detail_cannot_replace_a_newer_named_capture(
     capture: tuple[Path, dict[str, str], list[str]],

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import time
 import urllib.error
@@ -25,10 +26,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import (
     TYPE_CHECKING,
+    Annotated,
     ClassVar,
     Literal,
     NoReturn,
     Protocol,
+    Required,
     Self,
     TypedDict,
     runtime_checkable,
@@ -40,6 +43,8 @@ if TYPE_CHECKING:
 
 import msgspec
 from typing_extensions import override
+
+from pypoe.support import strict_json
 
 SNAPSHOT = Path(__file__).resolve().parents[2] / "pypoe/resources/poe2/poe2db_uniques.json"
 LIST_URL = "https://poe2db.tw/us/Unique_item"
@@ -100,22 +105,27 @@ class _CardFields(TypedDict, total=False):
     explicit_mods: list[str]
 
 
-class _Row(_CardFields, total=False):
-    name: str
-    source_url: str
-    fetched_at: str
+_NonBlank = Annotated[str, msgspec.Meta(pattern=r"\S")]
+
+
+class _Row(TypedDict, total=False):
+    name: Required[_NonBlank]
+    source_url: Required[str]
+    fetched_at: Required[str]
+    base_item: Required[_NonBlank]
+    class_id: Required[_NonBlank]
     slug: str
     section: str
     item_class_category: str
     requirements: str
     properties: list[str]
-    implicit_mods: list[str]
-    explicit_mods: list[str]
+    implicit_mods: Required[list[_NonBlank]]
+    explicit_mods: Required[list[_NonBlank]]
     flavour_text: str
     drop_info: str
     review_note: str
     is_corrupted: bool
-    jewel_limit: int
+    jewel_limit: Annotated[int, msgspec.Meta(ge=1)]
     required_level: int
     required_strength: int
     required_dexterity: int
@@ -311,7 +321,8 @@ def _download(url: str, cache_path: Path | None, delay: float) -> tuple[str, str
             _fail(f"poe2db returned no HTML for {url} (type {content_type})")
         if cache_path is not None:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
-            assert cache_path.write_bytes(body) is not None
+            if cache_path.write_bytes(body) != len(body):
+                raise OSError(f"Short write for {cache_path}")
         fetched_at = datetime.now(UTC).replace(microsecond=0).isoformat()
         return body.decode("utf-8", errors="replace"), fetched_at
     _fail("unreachable")
@@ -749,167 +760,42 @@ def _timestamp(value: str) -> datetime:
     return stamp
 
 
-REQUIRED_ROW_FIELDS = ("name", "base_item", "class_id", "source_url", "fetched_at")
-
-
-def _valid_required(row: _Row) -> bool:
-    for key in REQUIRED_ROW_FIELDS:
-        value = row.get(key)
-        if not isinstance(value, str) or not value.strip():
-            return False
-    return _item_link(row.get("source_url", ""))
-
-
-def _valid_mods(value: object) -> bool:
+def _merge_base(path: Path) -> tuple[_Snapshot, dict[str, _Row]]:
+    # Parse once before any fetch, then check invariants spanning multiple rows.
     try:
-        mods = msgspec.convert(value, type=list[str])
-    except ValueError:
-        return False
-    return all(mod.strip() for mod in mods)
-
-
-def _valid_row(row: _Row) -> bool:
-    jewel_limit = row.get("jewel_limit", 1)
-    return bool(
-        _valid_required(row)
-        and type(row.get("is_corrupted", False)) is bool
-        and type(jewel_limit) is int
-        and jewel_limit >= 1
-        and all(
-            isinstance(row.get(key, ""), str)
-            for key in ("flavour_text", "drop_info", "review_note")
-        )
-        and _valid_mods(row.get("implicit_mods"))
-        and _valid_mods(row.get("explicit_mods"))
-    )
-
-
-def _load_snapshot(path: Path) -> tuple[dict[str, object], list[_Row]]:
-    """Decode a snapshot file without trusting its JSON shape.
-
-    Returns:
-        The decoded mapping and its unique row list.
-    """
-    try:
-        raw = msgspec.json.decode(path.read_text(encoding="utf-8"), type=object)
-    except (OSError, ValueError) as exc:
+        snapshot = msgspec.convert(strict_json.loads(path.read_bytes()), type=_Snapshot)
+    except OSError as exc:
         _fail(f"Cannot read unique snapshot {path}: {exc}")
-    if not isinstance(raw, dict):
+    except (ValueError, TypeError) as exc:
+        _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}: {exc}")
+    rows = snapshot.get("uniques", [])
+    if (
+        not rows
+        or snapshot.get("schema_version") != 1
+        or snapshot.get("source") != LIST_URL
+        or snapshot.get("count") != len(rows)
+        or not all(_item_link(row["source_url"]) for row in rows)
+    ):
         _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}")
-    snapshot = msgspec.convert(raw, type=dict[str, object])
-    rows_obj = snapshot.get("uniques")
-    if not isinstance(rows_obj, list):
-        _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}")
-    try:
-        rows = msgspec.convert(rows_obj, type=list[_Row])
-    except ValueError:
-        _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}")
-    return snapshot, rows
-
-
-def _valid_header(snapshot: dict[str, object], rows: list[_Row]) -> bool:
-    count = snapshot.get("count")
-    return bool(
-        rows
-        and type(snapshot.get("schema_version")) is int
-        and snapshot.get("schema_version") == 1
-        and snapshot.get("source") == LIST_URL
-        and isinstance(snapshot.get("fetched_at"), str)
-        and bool(snapshot.get("fetched_at"))
-        and type(count) is int
-        and count == len(rows)
-        and all(_valid_row(row) for row in rows)
-    )
-
-
-def _validated_names(
-    snapshot: dict[str, object], rows: list[_Row], path: Path
-) -> tuple[dict[str, _Row], set[str]]:
-    by_name: dict[str, _Row] = {}
+    _ = _timestamp(snapshot.get("fetched_at", ""))
     for row in rows:
-        name = row.get("name")
-        if name is None:
-            _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}")
-        by_name[name.casefold()] = row
-    if len(by_name) != len(rows) or len({row.get("source_url") for row in rows}) != len(rows):
+        _ = _timestamp(row["fetched_at"])
+
+    by_name = {row["name"].casefold(): row for row in rows}
+    names = {row["name"] for row in rows}
+    if len(by_name) != len(rows) or len({row["source_url"] for row in rows}) != len(rows):
         _fail(f"Duplicate unique names or URLs in {path}")
-    names = {row.get("name", "") for row in rows}
-    assert _timestamp(str(snapshot.get("fetched_at", ""))) is not None
-    for row in rows:
-        assert _timestamp(str(row.get("fetched_at", ""))) is not None
     if len({s.replace("/", "_").casefold() for s in names}) != len(rows):
         _fail(f"Conflicting output filenames in {path}")
-    return by_name, names
-
-
-def _valid_unlisted(snapshot: dict[str, object], names: set[str], path: Path) -> list[str]:
-    unlisted_obj = snapshot.get("unlisted", [])
-    if not isinstance(unlisted_obj, list):
+    if not names.issuperset(snapshot.get("unlisted", [])):
         _fail(f"Invalid unlisted names in {path}")
-    try:
-        unlisted = msgspec.convert(unlisted_obj, type=list[str])
-    except ValueError:
-        _fail(f"Invalid unlisted names in {path}")
-    if not all(name in names for name in unlisted):
-        _fail(f"Invalid unlisted names in {path}")
-    return unlisted
-
-
-def _valid_aliases(
-    snapshot: dict[str, object], by_name: dict[str, _Row], names: set[str], path: Path
-) -> dict[str, str]:
-    aliases_obj = snapshot.get("aliases", {})
-    if not isinstance(aliases_obj, dict):
-        _fail(f"Invalid unique aliases in {path}")
-    try:
-        aliases = msgspec.convert(aliases_obj, type=dict[str, str])
-    except ValueError:
-        _fail(f"Invalid unique aliases in {path}")
-    valid_targets = all(alias.strip() and target in names for alias, target in aliases.items())
+    aliases = snapshot.get("aliases", {})
     keys = by_name.keys() | {key.casefold() for key in aliases}
-    if not valid_targets or len(keys) != len(by_name) + len(aliases):
+    if len(keys) != len(by_name) + len(aliases) or any(
+        not alias.strip() or target not in names for alias, target in aliases.items()
+    ):
         _fail(f"Invalid unique aliases in {path}")
-    return aliases
-
-
-def _snapshot_value(snapshot: dict[str, object], rows: list[_Row], path: Path) -> _Snapshot:
-    fetched_at = snapshot.get("fetched_at")
-    if not isinstance(fetched_at, str):
-        _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}")
-    by_name, names = _validated_names(snapshot, rows, path)
-    unlisted = _valid_unlisted(snapshot, names, path)
-    aliases = _valid_aliases(snapshot, by_name, names, path)
-    typed: _Snapshot = {
-        "schema_version": 1,
-        "source": LIST_URL,
-        "fetched_at": fetched_at,
-    }
-    count = snapshot.get("count")
-    if isinstance(count, int):
-        typed["count"] = count
-    typed["uniques"] = rows
-    typed["aliases"] = aliases
-    typed["unlisted"] = unlisted
-    list_cards = snapshot.get("list_cards")
-    if isinstance(list_cards, int):
-        typed["list_cards"] = list_cards
-    note = snapshot.get("coverage_note")
-    if isinstance(note, str):
-        typed["coverage_note"] = note
-    return typed
-
-
-def _merge_base(path: Path) -> tuple[_Snapshot, dict[str, _Row]]:
-    """Refuse to replace an unrelated file or silently discard duplicate records.
-
-    Returns:
-        The validated snapshot and its rows indexed by lower-case name.
-    """
-    snapshot, rows = _load_snapshot(path)
-    if not _valid_header(snapshot, rows):
-        _fail(f"Not a valid version 1 PoE2DB unique snapshot: {path}")
-    by_name, _ = _validated_names(snapshot, rows, path)
-    return _snapshot_value(snapshot, rows, path), by_name
+    return snapshot, by_name
 
 
 def _named_rows(
@@ -918,11 +804,7 @@ def _named_rows(
     previous: Mapping[str, _Row],
     aliases: Mapping[str, str] | None = None,
 ) -> list[_ListRow]:
-    by_url: dict[str, _Row] = {}
-    for previous_row in previous.values():
-        url = previous_row.get("source_url")
-        if url is not None:
-            by_url[url] = previous_row
+    by_url = _rows_by_url(previous)
     by_name: defaultdict[str, list[_ListRow]] = defaultdict(list)
     for row in rows:
         by_name[row["name"]].append(row)
@@ -1089,7 +971,7 @@ def _refresh_rows(
     _apply_new_aliases(cards, previous, aliases, new_aliases)
     _validate_alias_names(cards, direct, previous, aliases)
     listed = [card for name, card in cards.items() if name not in aliases]
-    assert _named_rows(listed, [row["name"] for row in listed], previous, aliases) is not None
+    listed = _named_rows(listed, [row["name"] for row in listed], previous, aliases)
     context = _AliasContext(cards, aliases, direct, result.get("unlisted", []))
     added, changed, selected, missing, held = _changed_rows(listed, previous, context)
     _report("Added", added)
@@ -1115,50 +997,8 @@ class _Args:
     unlisted: list[tuple[str, str]]
 
 
-def _paired(value: object) -> list[tuple[str, str]]:
-    if value is None:
-        return []
-    try:
-        return msgspec.convert(value, type=list[tuple[str, str]])
-    except ValueError as exc:
-        raise TypeError("Expected repeated two-item options") from exc
-
-
 def _parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None) -> _Args:
-    args = parser.parse_args(argv)
-    out = getattr(args, "out", None)
-    cache = getattr(args, "cache", None)
-    delay = getattr(args, "delay", 0.5)
-    limit = getattr(args, "limit", None)
-    names = getattr(args, "name", None)
-    refresh = getattr(args, "refresh", False)
-    if not isinstance(out, Path):
-        raise TypeError("--out is required")
-    if cache is not None and not isinstance(cache, Path):
-        raise TypeError("Invalid --cache option")
-    if not isinstance(delay, float | int) or isinstance(delay, bool):
-        raise TypeError("Invalid --delay option")
-    if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool)):
-        raise TypeError("Invalid --limit option")
-    if not isinstance(refresh, bool):
-        raise TypeError("Invalid --refresh option")
-    if names is None:
-        parsed_names: list[str] = []
-    else:
-        try:
-            parsed_names = msgspec.convert(names, type=list[str])
-        except ValueError as exc:
-            raise TypeError("Invalid --name option") from exc
-    return _Args(
-        out=out,
-        cache=cache,
-        delay=float(delay),
-        limit=limit,
-        name=parsed_names,
-        refresh=refresh,
-        alias=_paired(getattr(args, "alias", None)),
-        unlisted=_paired(getattr(args, "unlisted", None)),
-    )
+    return msgspec.convert(vars(parser.parse_args(argv)), type=_Args)
 
 
 def _merge_item(
@@ -1198,76 +1038,53 @@ def _merge_item(
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    assert (
-        parser.add_argument(
-            "--out",
-            type=Path,
-            required=True,
-            help="Separate candidate JSON file. Never overwrites the bundled snapshot.",
-        )
-        is not None
+    _ = parser.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Separate candidate JSON file. Never overwrites the bundled snapshot.",
     )
-    assert (
-        parser.add_argument(
-            "--cache",
-            type=Path,
-            help="Reuse a capture directory. Use a new directory for each patch. Only full rebuilds default to .cache/poe2db.",
-        )
-        is not None
+    _ = parser.add_argument(
+        "--cache",
+        type=Path,
+        help="Reuse a capture directory. Use a new directory for each patch. Only full rebuilds default to .cache/poe2db.",
     )
-    assert (
-        parser.add_argument(
-            "--delay",
-            type=float,
-            default=0.5,
-            help="Seconds between network requests. The default is 2 requests per second.",
-        )
-        is not None
+    _ = parser.add_argument(
+        "--delay",
+        type=float,
+        default=0.5,
+        help="Seconds between network requests. The default is 2 requests per second.",
     )
     selection = parser.add_mutually_exclusive_group()
-    assert (
-        selection.add_argument(
-            "--limit", type=int, help="Fetch only the first N pages, for a test."
-        )
-        is not None
+    _ = selection.add_argument(
+        "--limit", type=int, help="Fetch only the first N pages, for a test."
     )
-    assert (
-        selection.add_argument(
-            "--name",
-            action="append",
-            help="Refresh one exact name, bypassing the HTML cache. Repeat for more names.",
-        )
-        is not None
+    _ = selection.add_argument(
+        "--name",
+        action="append",
+        default=[],
+        help="Refresh one exact name, bypassing the HTML cache. Repeat for more names.",
     )
-    assert (
-        selection.add_argument(
-            "--refresh",
-            action="store_true",
-            help="Reconcile all index cards and fetch only new or changed details.",
-        )
-        is not None
+    _ = selection.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Reconcile all index cards and fetch only new or changed details.",
     )
-    assert (
-        parser.add_argument(
-            "--alias",
-            action="append",
-            nargs=2,
-            metavar=("OLD", "CURRENT"),
-            default=[],
-            help="With --refresh, record a reviewed rename or alternate spelling. Repeatable.",
-        )
-        is not None
+    _ = parser.add_argument(
+        "--alias",
+        action="append",
+        nargs=2,
+        metavar=("OLD", "CURRENT"),
+        default=[],
+        help="With --refresh, record a reviewed rename or alternate spelling. Repeatable.",
     )
-    assert (
-        parser.add_argument(
-            "--unlisted",
-            action="append",
-            nargs=2,
-            metavar=("NAME", "SLUG"),
-            default=[],
-            help="With --refresh, check an exact unlisted PoE2DB name and /us/ slug. Repeatable.",
-        )
-        is not None
+    _ = parser.add_argument(
+        "--unlisted",
+        action="append",
+        nargs=2,
+        metavar=("NAME", "SLUG"),
+        default=[],
+        help="With --refresh, check an exact unlisted PoE2DB name and /us/ slug. Repeatable.",
     )
     return parser
 
@@ -1279,8 +1096,8 @@ def _resolve_target(parser: argparse.ArgumentParser, args: _Args) -> tuple[Path,
         parser.error("Choose an --out FILE distinct from the bundled snapshot")
     if args.limit is not None and args.limit < 1:
         parser.error("--limit needs a positive count")
-    if args.delay < 0:
-        parser.error("--delay must be non-negative")
+    if not math.isfinite(args.delay) or args.delay < 0:
+        parser.error("--delay must be a finite non-negative number")
     merge = bool(args.name or args.refresh)
     if not merge and args.out.exists():
         parser.error("Use a new --out FILE for a raw full or limited rebuild")
@@ -1392,12 +1209,7 @@ def _merge_result(work: _MergeWork) -> None:
 
 
 def _rows_by_url(previous: Mapping[str, _Row]) -> dict[str, _Row]:
-    rows: dict[str, _Row] = {}
-    for row in previous.values():
-        url = row.get("source_url")
-        if url is not None:
-            rows[url] = row
-    return rows
+    return {row["source_url"]: row for row in previous.values()}
 
 
 def _new_snapshot(list_html: str, list_fetched_at: str, uniques: list[_Row]) -> _Snapshot:

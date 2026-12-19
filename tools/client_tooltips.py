@@ -129,10 +129,9 @@ def _load_options(
     argv: list[str] | None = None,
 ) -> tuple[argparse.ArgumentParser, _Options]:
     parser = argparse.ArgumentParser(description=__doc__)
-    assert parser.add_argument("audit", type=Path) is not None
-    assert parser.add_argument("snapshot", type=Path) is not None
-    options = _Options()
-    assert parser.parse_args(argv, namespace=options) is not None
+    _ = parser.add_argument("audit", type=Path)
+    _ = parser.add_argument("snapshot", type=Path)
+    options = parser.parse_args(argv, namespace=_Options())
     return parser, options
 
 

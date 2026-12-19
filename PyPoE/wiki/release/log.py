@@ -96,8 +96,8 @@ class ReleaseLog(ExitStack):
         self,
         root: Path,
         build: str,
-        publish: bool,
         *,
+        publish: bool,
         run_id: str | None = None,
         site: Site = POE2,
         approval: str = "",
@@ -119,7 +119,7 @@ class ReleaseLog(ExitStack):
                 f"Run already exists: {self.directory}. Choose a new --run-id."
             ) from None
         self.baseline = self.enter_context(
-            closing(Baseline(root, build, publish and not verify, site=site))
+            closing(Baseline(root, build, publish=publish and not verify, site=site))
         )
         self.counts = defaultdict(Counter)
         self.metadata = {
@@ -411,7 +411,7 @@ class ReleaseLog(ExitStack):
         if changed:
             journal.flush()
 
-    def report(self, completed: bool) -> None:
+    def report(self, *, completed: bool) -> None:
         self.metadata["causes"] = dict(self.causes.most_common())
         self.metadata["completed"] = completed
         self.metadata["finished"] = datetime.now(UTC).isoformat()
@@ -421,10 +421,10 @@ class ReleaseLog(ExitStack):
             if written != len(raw_report):
                 raise OSError("Incomplete report write")
 
-    def finish(self, completed: bool) -> int:
+    def finish(self, *, completed: bool) -> int:
         for stream in (self.coverage, self.todos, self.plan):
             stream.flush()
-        self.report(completed)
+        self.report(completed=completed)
         totals: Counter[str] = Counter()
         for topic, counts in self.counts.items():
             totals.update(counts)

@@ -232,6 +232,37 @@ _POE2 = {
 }
 
 
+def _item_class_names(reader: RelationalReader) -> dict[str, str]:
+    classes: dict[str, str] = {}
+    for row in reader["ItemClasses.dat64"]:
+        name = row["Name"]
+        if not isinstance(name, str) or not name:
+            continue
+        for label in (row["Id"], name):
+            if isinstance(label, str):
+                classes[label.replace(" ", "")] = name
+    return classes
+
+
+def _drop_class_entry(
+    mod: DatRecord, classes: dict[str, str], owner: str
+) -> tuple[int, str] | None:
+    mod_id = mod["Id"]
+    if not isinstance(mod_id, str):
+        return None
+    match = re.fullmatch(r"DarkshrineDrop\d+Rare([A-Za-z]+)_*", mod_id)
+    if not match or mod["Stat2Min"] != mod["Stat2Max"]:
+        return None
+    stat = mod["Stat2"]
+    if not stat or _row_text(stat, "Id", "Stat2") != "unique_map_boss_class_of_rare_items_to_drop":
+        return None
+    key = mod["Stat2Min"]
+    if not isinstance(key, int):
+        raise TypeError(f"{owner}: drop class key is not an integer")
+    name = classes.get(match[1], re.sub(r"(?<!^)(?=[A-Z])", " ", match[1]))
+    return key, name
+
+
 class _DropClass(TranslationQuantifier):
     """The rare-drop choice is not a row number in PoE 2 ItemClasses."""
 
@@ -243,34 +274,13 @@ class _DropClass(TranslationQuantifier):
 
     @cached_property
     def names(self) -> dict[int, str]:
-        # Each fixed roll names its class in the client ID. The choice IDs
-        # have gaps and may refer to a category (Shields) with no single row.
-        classes: dict[str, str] = {}
-        for row in self.reader["ItemClasses.dat64"]:
-            name = row["Name"]
-            if not isinstance(name, str) or not name:
-                continue
-            for label in (row["Id"], name):
-                if isinstance(label, str):
-                    classes[label.replace(" ", "")] = name
+        classes = _item_class_names(self.reader)
         names: dict[int, str] = {}
         for mod in self.reader["Mods.dat64"]:
-            mod_id = mod["Id"]
-            if not isinstance(mod_id, str):
+            entry = _drop_class_entry(mod, classes, self.id)
+            if entry is None:
                 continue
-            match = re.fullmatch(r"DarkshrineDrop\d+Rare([A-Za-z]+)_*", mod_id)
-            if not match or mod["Stat2Min"] != mod["Stat2Max"]:
-                continue
-            stat = mod["Stat2"]
-            if (
-                not stat
-                or _row_text(stat, "Id", "Stat2") != "unique_map_boss_class_of_rare_items_to_drop"
-            ):
-                continue
-            key = mod["Stat2Min"]
-            if not isinstance(key, int):
-                raise TypeError(f"{self.id}: drop class key is not an integer")
-            name = classes.get(match[1], re.sub(r"(?<!^)(?=[A-Z])", " ", match[1]))
+            key, name = entry
             if names.setdefault(key, name) != name:
                 raise ValueError(f"{self.id}: conflicting drop classes for {key}")
         return names

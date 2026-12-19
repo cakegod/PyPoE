@@ -3,7 +3,7 @@
 import errno
 import json
 from pathlib import Path
-from typing import IO
+from typing import IO, TYPE_CHECKING, cast
 
 import pytest
 
@@ -12,6 +12,9 @@ from PyPoE.wiki.poe2 import uniques
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _USAGE_ERROR = 2
 _EXPECTED_ITEM_PAGES = 2
@@ -188,17 +191,12 @@ def test_disk_full_does_not_leave_partial_drafts(
     open_file = Path.open
 
     def stop_after_first(
-        path: Path,
-        mode: str = "r",
-        buffering: int = -1,
-        encoding: str | None = None,
-        errors: str | None = None,
-        *,
-        newline: str | None = None,
+        path: Path, mode: str = "r", *args: object, **kwargs: object
     ) -> IO[str] | IO[bytes]:
         if mode == "x" and path.suffix == ".txt" and any(path.parent.glob("*.txt")):
             raise OSError(errno.ENOSPC, "No space left on device")
-        return open_file(path, mode, buffering, encoding, errors, newline=newline)
+        opener = cast("Callable[..., IO[str] | IO[bytes]]", open_file)
+        return opener(path, mode, *args, **kwargs)
 
     monkeypatch.setattr(Path, "open", stop_after_first)
     result = exporter_cli("unique", "export", "--output-dir", folder, "Widowhail", "Agnar")

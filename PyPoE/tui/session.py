@@ -27,7 +27,6 @@ from PyPoE.support.settings import (
     Settings,
     validate,
 )
-from PyPoE.tui.errors import raise_error
 from PyPoE.wiki import contract
 from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
 from PyPoE.wiki.request_api import send_request
@@ -159,10 +158,10 @@ class ReaderLogin:
     @classmethod
     def connect(cls, user: str, password: str, game: int = 2) -> ReaderLogin:
         api = WikiAPI(game)
+        if api.site != SITES[game]:
+            api.session.close()
+            raise ValueError("This connection belongs to another wiki.")
         try:
-            if api.site != SITES[game]:
-                msg = "This connection belongs to another wiki."
-                raise_error(ValueError(msg))
             rights = api.login_reader(user, password)
             return cls(user, password, api.title_limit, rights, api, game)
         except BaseException:
@@ -222,7 +221,6 @@ class ReaderLogin:
         Raises:
             TypeError: Raised for invalid or unsupported input.
             ValueError: Raised for invalid or unsupported input.
-            WikiRefusal: Raised for invalid or unsupported input.
         """
         params: dict[str, str | int] = {}
         for key, value in values.items():
@@ -237,40 +235,51 @@ class ReaderLogin:
                 if self.closed or api is None or not api.reader_name:
                     msg = "Wiki session ended. Sign in again in Settings → Wiki account."
                     raise ValueError(msg)
-                try:
-                    return send_request(api, method, **params)
-                except WikiRefusal as exc:
-                    if exc.code not in _EXPIRED:
-                        raise
-                    if publishing or method != "GET" or self.closed:
-                        self.closed = True
-                        raise
-                if (stop := read_stop.get()) is not None and stop.is_set():
-                    msg = "Wiki read stopped."
-                    raise ValueError(msg)
-                self._renew(api)
-                try:
-                    return send_request(api, method, **params)
-                except WikiRefusal as exc:
-                    if exc.code in _EXPIRED:
-                        self.closed = True
-                    raise
+                return self._send_request(api, method, params, publishing=publishing)
         finally:
             if self.closed:
                 self.close()
+
+    def _send_request(
+        self,
+        api: WikiAPI,
+        method: str,
+        params: dict[str, str | int],
+        *,
+        publishing: bool,
+    ) -> dict[str, object]:
+        try:
+            return send_request(api, method, **params)
+        except WikiRefusal as exc:
+            if exc.code not in _EXPIRED:
+                raise
+            if publishing or method != "GET" or self.closed:
+                self.closed = True
+                raise
+        if (stop := read_stop.get()) is not None and stop.is_set():
+            msg = "Wiki read stopped."
+            raise ValueError(msg)
+        self._renew(api)
+        try:
+            return send_request(api, method, **params)
+        except WikiRefusal as exc:
+            if exc.code in _EXPIRED:
+                self.closed = True
+            raise
 
     def _renew(self, api: WikiAPI) -> None:
         name = api.reader_name
         try:
             api.session.cookies.clear()
             rights = api.login_reader(self.user, self.password)
-            if self.closed or name != api.reader_name or rights != self.rights:
-                msg = "Account or permissions changed."
-                raise_error(ValueError(msg))
         except (KeyError, ValueError, OSError):
             self.closed = True
-            msg = "Wiki session expired. Sign in again in Settings → Wiki account."
-            raise ValueError(msg) from None
+            raise ValueError(
+                "Wiki session expired. Sign in again in Settings → Wiki account."
+            ) from None
+        if self.closed or name != api.reader_name or rights != self.rights:
+            self.closed = True
+            raise ValueError("Wiki session expired. Sign in again in Settings → Wiki account.")
 
 
 @dataclass(frozen=True, slots=True)

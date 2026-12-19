@@ -13,7 +13,6 @@ import msgspec
 import requests
 
 from PyPoE.tui.calls import require_scheduled
-from PyPoE.tui.errors import raise_error
 from PyPoE.wiki.api import API_URL
 
 if TYPE_CHECKING:
@@ -69,6 +68,10 @@ def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
     return isinstance(value, dict)
 
 
+def _is_str(value: object) -> TypeGuard[str]:
+    return isinstance(value, str)
+
+
 def _markup(title: str) -> str:
     data = msgspec.json.decode(
         get_bytes(
@@ -90,9 +93,9 @@ def _markup(title: str) -> str:
         msg = "No published wiki page for this name"
         raise ValueError(msg)
     text = parse.get("text")
-    if not isinstance(text, str):
+    if not _is_str(text):
         msg = "No published wiki page for this name"
-        raise_error(ValueError(msg))
+        raise ValueError(msg)
     return text
 
 

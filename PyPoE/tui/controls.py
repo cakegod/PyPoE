@@ -308,38 +308,73 @@ class MarkableMatches(Matches):
             label += " except duplicates"
         return command_option("toggle", label)
 
+    @staticmethod
+    def _actions_focus_hints(
+        actions: Matches, search: Input, *, has_row: bool
+    ) -> tuple[str, list[str]]:
+        movement: list[str] = []
+        if actions.option_count > 1:
+            movement.append("↑↓ Move")
+        if has_row:
+            movement.append("Shift+Tab Results")
+        elif search.display:
+            movement.append("Shift+Tab Filter")
+        return "Enter Choose", movement
+
+    def _list_focus_hints(
+        self, search: Input, *, has_row: bool, action_count: bool, mark: str, paged: bool
+    ) -> tuple[str, list[str]]:
+        primary = ""
+        movement: list[str] = []
+        if search.has_focus:
+            if has_row:
+                movement.append("↓ Results")
+        elif has_row:
+            if mark:
+                primary = f"  Space {mark}"
+            if self.option_count > 1:
+                movement.append("↑↓ Move")
+            if paged:
+                movement.append("←→ Page")
+        if action_count:
+            movement.append("Tab Actions")
+        return primary, movement
+
+    def _control_hints(
+        self,
+        actions: Matches,
+        search: Input,
+        *,
+        detail: str,
+        mark: str,
+        paged: bool,
+    ) -> tuple[str, list[str]]:
+        has_row = self.highlighted_option is not None
+        if actions.has_focus:
+            primary, movement = self._actions_focus_hints(actions, search, has_row=has_row)
+        else:
+            primary = f"Enter {detail}" if has_row else ""
+            extra, movement = self._list_focus_hints(
+                search,
+                has_row=has_row,
+                action_count=actions.option_count > 0,
+                mark=mark,
+                paged=paged,
+            )
+            primary += extra
+        if not search.display and (has_row or self.option_count):
+            movement.append("Type to filter")
+        return primary, movement
+
     def show_controls(
         self, actions: Matches, *, detail: str = "Details", mark: str = "", paged: bool = False
     ) -> None:
         search = self.search_field
         if search is None:
             return
-        has_row = self.highlighted_option is not None
-        primary = f"Enter {detail}" if has_row else ""
-        movement: list[str] = []
-        if actions.has_focus:
-            primary = "Enter Choose"
-            if actions.option_count > 1:
-                movement.append("↑↓ Move")
-            if has_row:
-                movement.append("Shift+Tab Results")
-            elif search.display:
-                movement.append("Shift+Tab Filter")
-        else:
-            if search.has_focus:
-                if has_row:
-                    movement.append("↓ Results")
-            elif has_row:
-                if mark:
-                    primary += f"  Space {mark}"
-                if self.option_count > 1:
-                    movement.append("↑↓ Move")
-                if paged:
-                    movement.append("←→ Page")
-            if actions.option_count:
-                movement.append("Tab Actions")
-        if not search.display and (has_row or self.option_count):
-            movement.append("Type to filter")
+        primary, movement = self._control_hints(
+            actions, search, detail=detail, mark=mark, paged=paged
+        )
         movement.extend(["Esc Clear" if search.display else "Esc Back", GLOBAL_KEYS])
         self.screen.query_one(RowActions).update(primary)
         self.screen.query_one(KeyBar).update("  ".join(movement))

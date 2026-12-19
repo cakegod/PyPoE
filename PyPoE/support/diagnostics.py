@@ -6,7 +6,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, TypeAlias
 
 from colorama import Fore, Style
 
@@ -18,10 +18,12 @@ class Msg(Enum):
 
 
 _quiet: ContextVar[bool] = ContextVar("quiet", default=False)
+ModeFlag: TypeAlias = bool
+_QUIET_DEFAULT = True
 
 
 @contextmanager
-def quiet_mode(enabled: bool = True) -> Generator[bool, None, None]:
+def quiet_mode(enabled: ModeFlag = _QUIET_DEFAULT) -> Generator[bool, None, None]:
     """Temporarily silence progress messages and yield the previous setting.
 
     Yields:

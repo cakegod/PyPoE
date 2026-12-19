@@ -168,12 +168,12 @@ def test_default_opens_home_and_propagates_textual_failure(
 
 
 @pytest.mark.parametrize(
-    ("flags", "saved", "game", "language"),
+    "case",
     [
-        ([], None, 2, "English"),
-        ([], "French", 2, "French"),
-        ([], "Invalid", 2, "English"),
-        (["--game", "1", "--language", "fReNcH"], "German", 1, "French"),
+        pytest.param((cast("list[str]", []), None, 2, "English")),
+        pytest.param((cast("list[str]", []), "French", 2, "French")),
+        pytest.param((cast("list[str]", []), "Invalid", 2, "English")),
+        pytest.param((["--game", "1", "--language", "fReNcH"], "German", 1, "French")),
     ],
 )
 def test_table_launch_uses_explicit_directory_and_resolves_language(
@@ -181,12 +181,9 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     apps: _ShellStub,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    flags: list[str],
-    *,
-    saved: str | None,
-    game: int,
-    language: str,
+    case: tuple[list[str], str | None, int, str],
 ) -> None:
+    flags, saved, game, language = case
     apps.return_value.return_code = None
     monkeypatch.setenv("PYPOE2_DATA_DIR", "absent")
     root = tmp_path / "Fábio's game data"

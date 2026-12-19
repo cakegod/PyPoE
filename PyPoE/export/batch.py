@@ -275,20 +275,30 @@ class Batch:
                     files.write(title, body, row)
                 elif capture:
                     capture.update(encode_page(title or "", body))
-                counts.pages += 1
-                counts.held += int(bool(row.hold))
-                if title is None:
-                    counts.local_drafts += 1
-                elif row.game == _POE2 and title.startswith(("Skill:", "Monster:")):
-                    counts.blocked += 1
-                elif titles is not None:
-                    if self._title_key(title, site) in titles:
-                        counts.updated += 1
-                    else:
-                        counts.created += 1
+                self._count_title(counts, row, title, titles, site)
         if capture:
             capture.failures += counts.failures
         return counts
+
+    @staticmethod
+    def _count_title(
+        counts: PageCounts,
+        row: Draft,
+        title: str | None,
+        titles: AbstractSet[str] | None,
+        site: Site,
+    ) -> None:
+        counts.pages += 1
+        counts.held += int(bool(row.hold))
+        if title is None:
+            counts.local_drafts += 1
+        elif row.game == _POE2 and title.startswith(("Skill:", "Monster:")):
+            counts.blocked += 1
+        elif titles is not None:
+            if Batch._title_key(title, site) in titles:
+                counts.updated += 1
+            else:
+                counts.created += 1
 
     def _build(
         self,

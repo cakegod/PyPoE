@@ -161,12 +161,17 @@ class _TestMapsParser(MapsParser):
         self,
         map_tier: int,
         item: object,
+        *,
         do_coloring: bool,
         do_compositing: bool,
         tablet_images: dict[str, Image.Image | None],
     ) -> Callable[[Image.Image], Image.Image]:
         return self._get_map_icon_process(
-            map_tier, item, do_coloring, do_compositing, tablet_images
+            map_tier,
+            item,
+            do_coloring=do_coloring,
+            do_compositing=do_compositing,
+            tablet_images=tablet_images,
         )
 
 
@@ -469,9 +474,9 @@ def test_map_review_uses_the_client_generation_tier_and_plate(
     processor = _TestMapsParser(client.base_path, context=client).map_icon_process(
         12,
         item,
-        generation == _NECROPOLIS_GENERATION,
-        bool(plate),
-        {"Shaper": shaper, "Base": base},
+        do_coloring=generation == _NECROPOLIS_GENERATION,
+        do_compositing=bool(plate),
+        tablet_images={"Shaper": shaper, "Base": base},
     )
     actual = Image.open(BytesIO(png))
     assert actual.tobytes() == processor(sigil).tobytes()

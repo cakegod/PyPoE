@@ -6,7 +6,7 @@ import re
 import time
 from collections.abc import Iterable, Iterator, Mapping
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from threading import Event
 from typing import TypedDict, TypeGuard, cast
@@ -62,6 +62,82 @@ def _dicts(value: object, error: str = "Invalid wiki response") -> list[dict[str
     if not _is_list(value):
         raise ValueError(error)
     return [_dict(item, error) for item in value]
+
+
+def _revision_fields(
+    page: Mapping[str, object], error: str
+) -> tuple[object, object, object, object, object]:
+    revisions = page["revisions"]
+    if not _is_list(revisions) or len(revisions) != 1:
+        raise ValueError(error)
+    revision = _dict(revisions[0], error)
+    slots = _dict(revision.get("slots"), error)
+    slot = _dict(slots.get("main"), error)
+    return (
+        page.get("pageid"),
+        revision.get("revid"),
+        slot.get("contentmodel"),
+        slot.get("content"),
+        revision.get("timestamp", ""),
+    )
+
+
+def _valid_revision_identity(pid: object, rev: object, page: Mapping[str, object]) -> bool:
+    if type(pid) is not int or pid <= 0:
+        return False
+    if type(rev) is not int or rev <= 0:
+        return False
+    last = page.get("lastrevid", rev)
+    return type(last) is int and last == rev
+
+
+def _valid_revision_text(page: Mapping[str, object], text: object, model: object) -> bool:
+    if not isinstance(text, str) or not isinstance(model, str) or not model:
+        return False
+    return page.get("contentmodel", model) == model
+
+
+def _valid_page_response(response: Mapping[str, object], query: object, timestamp: object) -> bool:
+    if response.get("warnings"):
+        return False
+    if response.get("batchcomplete") is False and "continue" not in response:
+        return False
+    return isinstance(timestamp, str) and bool(timestamp) and _is_dict(query)
+
+
+def _is_current_image_page(
+    values: Mapping[str, str | int], continuation: Mapping[str, object] | None
+) -> bool:
+    if values.get("prop") != "info|imageinfo" or values.get("iilimit") != 1:
+        return False
+    if continuation is None or set(continuation) != {"continue", "iistart"}:
+        return False
+    return (
+        isinstance(continuation.get("continue"), str)
+        and isinstance(continuation.get("iistart"), str)
+        and bool(continuation.get("iistart"))
+    )
+
+
+def _verification_row(
+    row: Mapping[str, object],
+    *,
+    expected: Mapping[int, str],
+    timestamp: str,
+    found: "dict[str, Snapshot | None]",
+    script_errors: set[str] | None,
+) -> None:
+    pageid = row.get("pageid")
+    title = expected.get(pageid) if type(pageid) is int else None
+    if not title or row.get("title") != title or row.get("missing"):
+        raise ValueError("Page moved or disappeared during verification")
+    if script_errors is not None:
+        _check_categories(row, script_errors)
+    if row.get("revisions"):
+        page = Snapshot.from_page(row, timestamp)
+        if (prior := found.get(title)) and not page.same_revision(prior):
+            raise ValueError(f"Conflicting saved revisions for {title}")
+        found[title] = page
 
 
 def _wait(delay: float) -> None:
@@ -142,42 +218,25 @@ class Snapshot:
             return cls(title, 0, 0, "", timestamp, ns, contentmodel)
         error = f"Could not read the current revision of {title!r}"
         try:
-            revisions = page["revisions"]
-            if not _is_list(revisions) or len(revisions) != 1:
-                raise ValueError(error)
-            revision = _dict(revisions[0], error)
-            slots = _dict(revision.get("slots"), error)
-            slot = _dict(slots.get("main"), error)
-            pid, rev, model, text = (
-                page.get("pageid"),
-                revision.get("revid"),
-                slot.get("contentmodel"),
-                slot.get("content"),
-            )
+            pid, rev, model, text, modified = _revision_fields(page, error)
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(error) from exc
-        if (
-            type(pid) is not int
-            or pid <= 0
-            or type(rev) is not int
-            or rev <= 0
-            or type(page.get("lastrevid", rev)) is not int
-            or page.get("lastrevid", rev) != rev
-            or not isinstance(text, str)
-            or not isinstance(model, str)
-            or not model
-            or page.get("contentmodel", model) != model
+        if not _valid_revision_identity(pid, rev, page) or not _valid_revision_text(
+            page, text, model
         ):
             raise ValueError(f"Invalid current revision of {title!r}")
-        modified = revision.get("timestamp", "")
+        pid_value = cast("int", pid)
+        rev_value = cast("int", rev)
+        text_value = cast("str", text)
+        model_value = cast("str", model)
         return cls(
             title,
-            pid,
-            rev,
-            text,
+            pid_value,
+            rev_value,
+            text_value,
             timestamp,
             ns,
-            model,
+            model_value,
             bool(page.get("redirect")),
             modified if isinstance(modified, str) else "",
         )
@@ -238,16 +297,11 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[PageQuer
         ):
             empty_pages: list[dict[str, object]] = []
             query = {"pages": empty_pages}
-        if (
-            response.get("warnings")
-            or (response.get("batchcomplete") is False and "continue" not in response)
-            or not isinstance(timestamp, str)
-            or not timestamp
-            or not _is_dict(query)
-        ):
+        if not _valid_page_response(response, query, timestamp):
             msg = "Incomplete wiki page response. Run again."
             raise ValueError(msg)
         msg = "Incomplete wiki page response. Run again."
+        timestamp = cast("str", timestamp)
         query_map = _dict(query, msg)
         pages = _dicts(query_map.get("pages"), msg)
         parsed: PageQuery = {"pages": pages}
@@ -263,15 +317,7 @@ def page_queries(api: "WikiAPI", **values: str | int) -> Iterator[tuple[PageQuer
         # MediaWiki supplies iistart for older versions of a single file.
         # Only the current version is relevant; file_states still checks that
         # every requested title was returned, including confirmed absences.
-        if (
-            values.get("prop") == "info|imageinfo"
-            and values.get("iilimit") == 1
-            and continuation is not None
-            and set(continuation) == {"continue", "iistart"}
-            and isinstance(continuation.get("continue"), str)
-            and isinstance(continuation.get("iistart"), str)
-            and continuation.get("iistart")
-        ):
+        if _is_current_image_page(values, continuation):
             return
         more = _continuation(raw_continuation, seen)
 
@@ -364,20 +410,304 @@ def recheck_pages(
             rvslots="main",
         ):
             for row in query.get("pages", []):
-                pageid = row.get("pageid")
-                title = expected.get(pageid) if type(pageid) is int else None
-                if not title or row.get("title") != title or row.get("missing"):
-                    raise ValueError("Page moved or disappeared during verification")
-                if script_errors is not None:
-                    _check_categories(row, script_errors)
-                if row.get("revisions"):
-                    page = Snapshot.from_page(row, timestamp)
-                    if (prior := found.get(title)) and not page.same_revision(prior):
-                        raise ValueError(f"Conflicting saved revisions for {title}")
-                    found[title] = page
+                _verification_row(
+                    row,
+                    expected=expected,
+                    timestamp=timestamp,
+                    found=found,
+                    script_errors=script_errors,
+                )
     if found.keys() != set(titles):
         raise ValueError("Incomplete saved revision lookup")
     return found
+
+
+def _retry_delay(response: requests.Response, delay: float) -> float:
+    retry = response.headers.get("Retry-After", "")
+    return max(delay, int(retry)) if retry.isdecimal() else delay
+
+
+def _retryable_network(*, reading: bool, attempt: int, exc: requests.RequestException) -> bool:
+    if not reading or attempt >= MAX_ATTEMPTS - 1:
+        return False
+    return not isinstance(exc, requests.exceptions.ProxyError)
+
+
+def _retryable_status(*, reading: bool, attempt: int, status: int, delay: float) -> float | None:
+    if not reading or attempt >= MAX_ATTEMPTS - 1:
+        return None
+    if status not in {HTTP_TOO_MANY_REQUESTS, 502, 503, 504}:
+        return None
+    if status == HTTP_TOO_MANY_REQUESTS:
+        return max(delay, 60 * (attempt + 1))
+    return delay
+
+
+def _only_exists(warnings: object, name: str) -> bool:
+    if not _is_dict(warnings):
+        return False
+    values = _dict(warnings)
+    exists = values.get("exists")
+    return (
+        set(values) == {"exists"} and isinstance(exists, str) and exists.replace("_", " ") == name
+    )
+
+
+def _upload_confirmed(
+    response: Mapping[str, object], upload: Mapping[str, object], name: str
+) -> bool:
+    if upload.get("result") != "Success" or response.get("warnings") or upload.get("warnings"):
+        return False
+    filename = upload.get("filename", "")
+    return isinstance(filename, str) and filename.replace("_", " ") == name
+
+
+def _staged_key(
+    response: Mapping[str, object],
+    raw_staged: object,
+    staged: Mapping[str, object],
+    name: str,
+) -> str:
+    key = staged.get("filekey")
+    if (
+        response.get("warnings")
+        or raw_staged is None
+        or staged.get("result") != "Warning"
+        or not _only_exists(staged.get("warnings"), name)
+    ):
+        warnings = staged.get("warnings")
+        raise ValueError(
+            f"Replacement stopped before publishing {name}. Unexpected upload warnings or missing stash key. {warnings or ''}".rstrip()
+        )
+    if not isinstance(key, str) or not key.strip():
+        warnings = staged.get("warnings")
+        raise ValueError(
+            f"Replacement stopped before publishing {name}. Unexpected upload warnings or missing stash key. {warnings or ''}".rstrip()
+        )
+    return key
+
+
+def _replacement_confirmed(
+    response: Mapping[str, object], raw_result: object, result: Mapping[str, object], name: str
+) -> bool:
+    if response.get("warnings") or raw_result is None or result.get("result") != "Success":
+        return False
+    if result.get("warnings") and not _only_exists(result["warnings"], name):
+        return False
+    filename = result.get("filename")
+    return isinstance(filename, str) and filename.replace("_", " ") == name
+
+
+def _valid_login_session(account: object, csrf: object, reader: str) -> bool:
+    if not isinstance(account, str) or not account:
+        return False
+    if not isinstance(csrf, str) or not csrf or csrf == "+\\":
+        return False
+    return not reader or account == reader
+
+
+def _image_index_rows(result: Mapping[str, object]) -> list[dict[str, object]]:
+    if result.get("warnings") or result.get("batchcomplete") is not True:
+        raise ValueError("Incomplete wiki image index. Run again.")
+    query = _dict(result.get("query", {}), "Incomplete wiki image index. Run again.")
+    raw_rows = query.get("allimages")
+    if not _is_list(raw_rows):
+        raise ValueError("Incomplete wiki image index. Run again.")
+    return _dicts(raw_rows, "Unexpected wiki image index entry. Run again.")
+
+
+def _image_index_entry(row: Mapping[str, object], images: Mapping[str, str]) -> tuple[str, str]:
+    error = "Unexpected wiki image index entry. Run again."
+    if row.get("ns") != FILE_NAMESPACE:
+        raise ValueError(error)
+    title, digest = row.get("title"), row.get("sha1")
+    if not isinstance(title, str) or not title.startswith("File:") or not title[5:]:
+        raise ValueError(error)
+    if title[5:] in images:
+        raise ValueError(error)
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{40}", digest):
+        raise ValueError(error)
+    return title[5:], digest
+
+
+def _image_index_more(
+    result: Mapping[str, object],
+    seen: set[str],
+    continuation_seen: set[tuple[tuple[str, str | int], ...]],
+) -> dict[str, str | int]:
+    try:
+        more = _continuation(result["continue"], continuation_seen)
+    except ValueError as exc:
+        raise ValueError("Invalid wiki image continuation. Run again.") from exc
+    if set(more) != {"continue", "aicontinue"}:
+        raise ValueError("Invalid wiki image continuation. Run again.")
+    aicontinue = more.get("aicontinue")
+    if not isinstance(aicontinue, str) or aicontinue in seen:
+        raise ValueError("Invalid wiki image continuation. Run again.")
+    seen.add(aicontinue)
+    return more
+
+
+@dataclass(slots=True)
+class _SendRequest:
+    api: "WikiAPI"
+    method: str
+    data: dict[str, str | int]
+    upload: bytes | None
+    values: dict[str, str | int]
+    reading: bool
+    writing: bool
+    action: object
+
+    def attempt(self, attempt: int, delay: float) -> tuple[requests.Response | None, float]:
+        if self.reading and self.method == "GET":
+            pause = self.api.next_query - time.monotonic()
+            if pause > 0:
+                _wait(pause)
+            self.api.next_query = time.monotonic() + 2.25
+        if (stop := read_stop.get()) is not None and stop.is_set():
+            raise ValueError("Wiki read stopped.")
+        if self.writing and isinstance(self.action, str):
+            interval = self.api.write_intervals.get(self.action, 1.0)
+            self.api.next_write = time.monotonic() + interval
+        try:
+            response = self.api.session.request(
+                self.method,
+                self.api.site.api,
+                params=self.data if self.method == "GET" else None,
+                data=self.data if self.method == "POST" else None,
+                timeout=(10, 60),
+                allow_redirects=False,
+                files={"file": (str(self.values["filename"]), self.upload, "image/png")}
+                if self.upload is not None
+                else None,
+            )
+        except requests.RequestException as exc:
+            if not _retryable_network(reading=self.reading, attempt=attempt, exc=exc):
+                raise ValueError(
+                    f"Could not reach {self.api.site.label}. No edit will be retried automatically."
+                ) from exc
+            _wait(delay)
+            return None, delay
+        delay = _retry_delay(response, delay)
+        if response.status_code != HTTP_OK:
+            retry_delay = _retryable_status(
+                reading=self.reading, attempt=attempt, status=response.status_code, delay=delay
+            )
+            if retry_delay is None:
+                raise ValueError(f"{self.api.site.label} returned HTTP {response.status_code}")
+            _wait(retry_delay)
+            return None, retry_delay
+        return response, delay
+
+    def handle_error(self, error_value: object, attempt: int, delay: float) -> None:
+        response_error = f"{self.api.site.label} returned an unexpected response"
+        error = _dict(error_value, response_error)
+        code = error.get("code")
+        if not isinstance(code, str):
+            raise ValueError(response_error)
+        if self.writing and isinstance(self.action, str) and code == "ratelimited":
+            intervals = self.api.write_intervals
+            intervals[self.action] = max(1.0, intervals.get(self.action, 1.0) * 2)
+            delay = max(delay, intervals[self.action])
+            self.api.next_write = time.monotonic() + delay
+        # A replacement authorizes a particular existing version. Even a
+        # definite refusal needs a fresh file check before trying again.
+        replacing = self.action == "upload" and ("filekey" in self.values or "stash" in self.values)
+        if (
+            replacing
+            or attempt == MAX_ATTEMPTS - 1
+            or code not in {"maxlag", "ratelimited", "readonly"}
+        ):
+            info = error.get("info", "")
+            raise WikiRefusal(code, info if isinstance(info, str) else "")
+        _wait(delay)
+
+
+@dataclass(slots=True)
+class _SnapshotBatch:
+    images: set[tuple[str, str]] | None
+    script_errors: set[str] | None
+    pages: dict[str, Snapshot] = field(default_factory=dict)
+    partial: list[Mapping[str, object]] = field(default_factory=list)
+    invalid: set[str] = field(default_factory=set)
+    normal: dict[str, str] = field(default_factory=dict)
+    redirects: dict[str, str] = field(default_factory=dict)
+
+    def add_row(self, row: Mapping[str, object], timestamp: str) -> None:
+        title = row.get("title")
+        if not isinstance(title, str) or not title:
+            raise ValueError("Invalid wiki response title")
+        if self.images is not None:
+            self.images.update(_image_links(row))
+        if self.script_errors is not None:
+            _check_categories(row, self.script_errors)
+        if row.get("invalid"):
+            if title in self.pages or row.get("revisions") or row.get("pageid"):
+                raise ValueError(f"Contradictory wiki response for {title!r}")
+            self.invalid.add(title)
+        elif row.get("missing") or row.get("revisions"):
+            page = Snapshot.from_page(row, timestamp)
+            if title in self.invalid or not self.pages.setdefault(title, page).same_revision(page):
+                raise ValueError(f"Contradictory wiki response for {title!r}")
+        else:
+            self.partial.append(row)
+
+    def add_links(self, key: str, query: Mapping[str, object]) -> None:
+        mapping = self.normal if key == "normalized" else self.redirects
+        links = _dicts(query.get(key, []), f"Invalid wiki {key} list")
+        for link in links:
+            source, target = link.get("from"), link.get("to")
+            if (
+                not isinstance(source, str)
+                or not source
+                or not isinstance(target, str)
+                or not target
+            ):
+                raise ValueError(f"Invalid wiki {key} entry")
+            if mapping.setdefault(source, target) != target:
+                raise ValueError(f"Conflicting wiki target for {source!r}")
+
+    def validate(self) -> None:
+        for row in self.partial:
+            row_title = row.get("title")
+            page = self.pages.get(row_title) if isinstance(row_title, str) else None
+            if (
+                not page
+                or row.get("pageid", page.page_id) != page.page_id
+                or row.get("ns", page.namespace) != page.namespace
+                or row.get("lastrevid", page.revision) != page.revision
+            ):
+                raise ValueError(f"Conflicting wiki page information for {row_title!r}")
+
+    def resolve(self, name: str) -> tuple[str, Snapshot | None]:
+        title = self.normal.get(name, name)
+        seen: set[str] = set()
+        while title in self.redirects and title not in seen:
+            seen.add(title)
+            title = self.redirects[title]
+        page = self.pages.get(title)
+        if page is None and title not in seen and title not in self.invalid:
+            raise ValueError(f"Incomplete wiki response for {name!r}")
+        return title, None if title in seen or (seen and page and page.missing) else page
+
+
+def _snapshot_parameters(
+    *, images: bool, script_errors: bool, list_limit: int
+) -> dict[str, str | int]:
+    prop = "revisions" + ("|images" if images else "") + ("|categories" if script_errors else "")
+    params: dict[str, str | int] = {
+        "redirects": 1,
+        "prop": prop,
+        "rvprop": "ids|content|contentmodel|timestamp",
+        "rvslots": "main",
+    }
+    if images:
+        params["imlimit"] = list_limit
+    if script_errors:
+        params["clcategories"] = SCRIPT_ERRORS
+        params["cllimit"] = 500
+    return params
 
 
 class WikiAPI:
@@ -462,53 +792,12 @@ class WikiAPI:
         writing = method == "POST" and action in self.write_intervals
         if writing and (pause := self.next_write - time.monotonic()) > 0:
             _wait(pause)
+        request = _SendRequest(self, method, data, upload, values, reading, writing, action)
         for attempt in range(MAX_ATTEMPTS):
             delay: float = float(5 << attempt)
-            if reading and method == "GET":
-                if (pause := self.next_query - time.monotonic()) > 0:
-                    _wait(pause)
-                self.next_query = time.monotonic() + 2.25
-            if (stop := read_stop.get()) is not None and stop.is_set():
-                raise ValueError("Wiki read stopped.")
-            if writing and isinstance(action, str):
-                self.next_write = time.monotonic() + self.write_intervals.get(action, 1.0)
-            try:
-                response = self.session.request(
-                    method,
-                    self.site.api,
-                    params=data if method == "GET" else None,
-                    data=data if method == "POST" else None,
-                    timeout=(10, 60),
-                    allow_redirects=False,
-                    files={"file": (str(values["filename"]), upload, "image/png")}
-                    if upload is not None
-                    else None,
-                )
-            except requests.RequestException as exc:
-                if (
-                    reading
-                    and attempt < MAX_ATTEMPTS - 1
-                    and not isinstance(exc, requests.exceptions.ProxyError)
-                ):
-                    _wait(delay)
-                    continue
-                raise ValueError(
-                    f"Could not reach {self.site.label}. No edit will be retried automatically."
-                ) from exc
-            retry = response.headers.get("Retry-After", "")
-            if retry.isdecimal():
-                delay = max(delay, int(retry))
-            if response.status_code != HTTP_OK:
-                if (
-                    reading
-                    and attempt < MAX_ATTEMPTS - 1
-                    and response.status_code in {HTTP_TOO_MANY_REQUESTS, 502, 503, 504}
-                ):
-                    if response.status_code == HTTP_TOO_MANY_REQUESTS:
-                        delay = max(delay, 60 * (attempt + 1))
-                    _wait(delay)
-                    continue
-                raise ValueError(f"{self.site.label} returned HTTP {response.status_code}")
+            response, delay = request.attempt(attempt, delay)
+            if response is None:
+                continue
             try:
                 raw_result: object = cast("object", response.json())
             except ValueError as exc:
@@ -517,25 +806,7 @@ class WikiAPI:
             error_value = result.get("error")
             if not error_value:
                 return result
-            error = _dict(error_value, f"{self.site.label} returned an unexpected response")
-            code = error.get("code")
-            if not isinstance(code, str):
-                raise ValueError(f"{self.site.label} returned an unexpected response")
-            if writing and isinstance(action, str) and code == "ratelimited":
-                self.write_intervals[action] = max(1.0, self.write_intervals.get(action, 1.0) * 2)
-                delay = max(delay, self.write_intervals[action])
-                self.next_write = time.monotonic() + delay
-            # A replacement authorizes a particular existing version. Even a
-            # definite refusal needs a fresh file check before trying again.
-            replacing = action == "upload" and ("filekey" in values or "stash" in values)
-            if (
-                replacing
-                or attempt == MAX_ATTEMPTS - 1
-                or code not in {"maxlag", "ratelimited", "readonly"}
-            ):
-                info = error.get("info", "")
-                raise WikiRefusal(code, info if isinstance(info, str) else "")
-            _wait(delay)
+            request.handle_error(error_value, attempt, delay)
         raise AssertionError("unreachable")
 
     def snapshots(
@@ -562,88 +833,29 @@ class WikiAPI:
         # A single request has no intermediate progress. Keep the caller's
         # stage and global counter instead of resetting it to 0/N for each group.
         batches = list(_batches(names, self.title_limit))
+        params = _snapshot_parameters(
+            images=images is not None,
+            script_errors=script_errors is not None,
+            list_limit=self.list_limit,
+        )
         for titles_encoded in batches:
             if len(batches) > 1:
                 report_progress("Reading revisions", len(found), len(names), "pages")
-            pages: dict[str, Snapshot] = {}
-            partial: list[dict[str, object]] = []
-            invalid: set[str] = set()
-            normal: dict[str, str] = {}
-            redirects: dict[str, str] = {}
-            for query, timestamp in page_queries(
-                self,
-                titles=titles_encoded,
-                redirects=1,
-                prop="revisions"
-                + ("|images" if images is not None else "")
-                + ("|categories" if script_errors is not None else ""),
-                **({"imlimit": self.list_limit} if images is not None else {}),
-                **(
-                    {"clcategories": SCRIPT_ERRORS, "cllimit": 500}
-                    if script_errors is not None
-                    else {}
-                ),
-                rvprop="ids|content|contentmodel|timestamp",
-                rvslots="main",
-            ):
+            batch = _SnapshotBatch(images, script_errors)
+            for query, timestamp in page_queries(self, titles=titles_encoded, **params):
                 for row in query.get("pages", []):
-                    title = row.get("title")
-                    if not isinstance(title, str) or not title:
-                        raise ValueError("Invalid wiki response title")
-                    if images is not None:
-                        images.update(_image_links(row))
-                    if script_errors is not None:
-                        _check_categories(row, script_errors)
-                    if row.get("invalid"):
-                        if title in pages or row.get("revisions") or row.get("pageid"):
-                            raise ValueError(f"Contradictory wiki response for {title!r}")
-                        invalid.add(title)
-                    elif row.get("missing") or row.get("revisions"):
-                        page = Snapshot.from_page(row, timestamp)
-                        if title in invalid or not pages.setdefault(title, page).same_revision(
-                            page
-                        ):
-                            raise ValueError(f"Contradictory wiki response for {title!r}")
-                    else:
-                        partial.append(row)
-                for key, mapping in (("normalized", normal), ("redirects", redirects)):
-                    links = _dicts(query.get(key, []), f"Invalid wiki {key} list")
-                    for link in links:
-                        source, target = link.get("from"), link.get("to")
-                        if (
-                            not isinstance(source, str)
-                            or not source
-                            or not isinstance(target, str)
-                            or not target
-                        ):
-                            raise ValueError(f"Invalid wiki {key} entry")
-                        if mapping.setdefault(source, target) != target:
-                            raise ValueError(f"Conflicting wiki target for {source!r}")
+                    batch.add_row(row, timestamp)
+                batch.add_links("normalized", query)
+                batch.add_links("redirects", query)
             # A continuation may repeat only the title or page metadata. It
             # cannot change the identity returned with the actual revision.
-            for row in partial:
-                row_title = row.get("title")
-                page = pages.get(row_title) if isinstance(row_title, str) else None
-                if (
-                    not page
-                    or row.get("pageid", page.page_id) != page.page_id
-                    or row.get("ns", page.namespace) != page.namespace
-                    or row.get("lastrevid", page.revision) != page.revision
-                ):
-                    raise ValueError(f"Conflicting wiki page information for {row_title!r}")
+            batch.validate()
             targets: set[str] = set()
             for name in titles_encoded.split("|"):
-                title = normal.get(name, name)
-                seen: set[str] = set()
-                while title in redirects and title not in seen:
-                    seen.add(title)
-                    title = redirects[title]
+                title, value = batch.resolve(name)
                 targets.add(title)
-                page = pages.get(title)
-                if page is None and title not in seen and title not in invalid:
-                    raise ValueError(f"Incomplete wiki response for {name!r}")
-                found[name] = None if title in seen or (seen and page and page.missing) else page
-            if pages.keys() - targets:
+                found[name] = value
+            if batch.pages.keys() - targets:
                 raise ValueError("Unexpected wiki page in the title lookup")
         if len(batches) > 1:
             report_progress("Reading revisions", len(found), len(names), "pages")
@@ -735,8 +947,7 @@ class WikiAPI:
             The computed value.
 
         Raises:
-            ValueError: Raised for invalid or unsupported input.
-            WikiRefusal: Raised for invalid or unsupported input."""
+            ValueError: Raised for invalid or unsupported input."""
         if not url.startswith(self.site.origin + "/images/"):
             msg = "No trusted wiki image URL"
             raise ValueError(msg)
@@ -749,43 +960,39 @@ class WikiAPI:
         self.next_query = time.monotonic() + 2.25
         self.request_stats["images"] = self.request_stats.get("images", 0) + 1
         try:
-            with self.session.get(
-                url,
-                timeout=(10, 20),
-                allow_redirects=False,
-                stream=True,
-                headers={"Accept": "image/png", "Cache-Control": "no-transform"},
-            ) as response:
-                if response.status_code == HTTP_TOO_MANY_REQUESTS:
-                    retry = response.headers.get("Retry-After", "")
-                    wait = max(60, int(retry)) if retry.isdecimal() else 60
-                    self.next_query = time.monotonic() + wait
-                    msg = "ratelimited"
-                    raise WikiRefusal(msg, "Image requests paused. Try again later.")
-                if response.status_code != HTTP_OK:
-                    msg = "Wiki image download failed"
-                    raise ValueError(msg)
-                for block in response.iter_content(64 * 1024):
-                    if len(data) + len(block) > 16 * 1024 * 1024:
-                        msg = "Wiki image too large for comparison"
-                        raise ValueError(msg)
-                    data.extend(block)
+            self._stream_image(url, data)
         except requests.RequestException as exc:
-            msg = "Wiki image download failed"
-            raise ValueError(msg) from exc
+            raise ValueError("Wiki image download failed") from exc
         if hashlib.sha1(data, usedforsecurity=False).hexdigest() != expected:
             msg = "Wiki image changed during comparison"
             raise ValueError(msg)
         return bytes(data)
 
+    def _stream_image(self, url: str, data: bytearray) -> None:
+        with self.session.get(
+            url,
+            timeout=(10, 20),
+            allow_redirects=False,
+            stream=True,
+            headers={"Accept": "image/png", "Cache-Control": "no-transform"},
+        ) as response:
+            if response.status_code == HTTP_TOO_MANY_REQUESTS:
+                retry = response.headers.get("Retry-After", "")
+                wait = max(60, int(retry)) if retry.isdecimal() else 60
+                self.next_query = time.monotonic() + wait
+                raise WikiRefusal("ratelimited", "Image requests paused. Try again later.")
+            if response.status_code != HTTP_OK:
+                raise ValueError("Wiki image download failed")
+            for block in response.iter_content(64 * 1024):
+                if len(data) + len(block) > 16 * 1024 * 1024:
+                    raise ValueError("Wiki image too large for comparison")
+                data.extend(block)
+
     def image_index(self, *, preview: bool = False) -> dict[str, str]:
         """Current local files by display name, for one artwork check.
 
         Returns:
-            The computed value.
-
-        Raises:
-            ValueError: Raised for invalid or unsupported input."""
+            The computed value."""
         if preview and self.preview_cache and (cached := self.preview_cache.load(self, 6)):
             cached_data, _ = cached
             if isinstance(cached_data, Mapping):
@@ -812,41 +1019,14 @@ class WikiAPI:
             if not more:
                 raw_timestamp = result.get("curtimestamp")
                 timestamp = raw_timestamp if isinstance(raw_timestamp, str) else None
-            query = _dict(result.get("query", {}), "Incomplete wiki image index. Run again.")
-            raw_rows = query.get("allimages")
-            if (
-                result.get("warnings")
-                or result.get("batchcomplete") is not True
-                or not _is_list(raw_rows)
-            ):
-                raise ValueError("Incomplete wiki image index. Run again.")
-            for row in _dicts(raw_rows, "Unexpected wiki image index entry. Run again."):
-                title, digest = row.get("title"), row.get("sha1")
-                if (
-                    row.get("ns") != FILE_NAMESPACE
-                    or not isinstance(title, str)
-                    or not title.startswith("File:")
-                    or not title[5:]
-                    or title[5:] in images
-                    or not isinstance(digest, str)
-                    or not re.fullmatch(r"[0-9a-f]{40}", digest)
-                ):
-                    raise ValueError("Unexpected wiki image index entry. Run again.")
-                images[title[5:]] = digest
+            for row in _image_index_rows(result):
+                key, digest = _image_index_entry(row, images)
+                images[key] = digest
             if "continue" not in result:
                 if preview and self.preview_cache and timestamp and len(images) > self.list_limit:
                     self.preview_cache.store(6, timestamp, images)
                 return images
-            try:
-                more = _continuation(result["continue"], continuation_seen)
-            except ValueError as exc:
-                raise ValueError("Invalid wiki image continuation. Run again.") from exc
-            if set(more) != {"continue", "aicontinue"}:
-                raise ValueError("Invalid wiki image continuation. Run again.")
-            aicontinue = more.get("aicontinue")
-            if not isinstance(aicontinue, str) or aicontinue in seen:
-                raise ValueError("Invalid wiki image continuation. Run again.")
-            seen.add(aicontinue)
+            more = _image_index_more(result, seen, continuation_seen)
 
     def image_for_sha1(self, digest: str) -> str | None:
         """Find one current local wiki image with these exact bytes, independent of title.
@@ -897,14 +1077,7 @@ class WikiAPI:
         )
         raw_upload = response.get("upload", {})
         upload = _dict(raw_upload) if _is_dict(raw_upload) else {}
-        filename = upload.get("filename", "")
-        if (
-            upload.get("result") != "Success"
-            or response.get("warnings")
-            or upload.get("warnings")
-            or not isinstance(filename, str)
-            or filename.replace("_", " ") != name
-        ):
+        if not _upload_confirmed(response, upload, name):
             raise ValueError(
                 f"Upload not confirmed for {name}: {upload.get('warnings', upload.get('result'))}. Inspect the wiki before retrying."
             )
@@ -927,17 +1100,6 @@ class WikiAPI:
         ):
             raise ValueError("Expected a different version of an existing PNG.")
 
-        def only_exists(warnings: object) -> bool:
-            if not _is_dict(warnings):
-                return False
-            values = _dict(warnings)
-            exists = values.get("exists")
-            return (
-                set(values) == {"exists"}
-                and isinstance(exists, str)
-                and exists.replace("_", " ") == name
-            )
-
         params = {
             "action": "upload",
             "filename": name,
@@ -950,19 +1112,7 @@ class WikiAPI:
         response = self._request("POST", data, stash=1, **params)
         raw_staged = response.get("upload")
         staged = _dict(raw_staged) if _is_dict(raw_staged) else {}
-        key = staged.get("filekey")
-        if (
-            response.get("warnings")
-            or raw_staged is None
-            or staged.get("result") != "Warning"
-            or not only_exists(staged.get("warnings"))
-            or not isinstance(key, str)
-            or not key.strip()
-        ):
-            warnings = staged.get("warnings")
-            raise ValueError(
-                f"Replacement stopped before publishing {name}. Unexpected upload warnings or missing stash key. {warnings or ''}".rstrip()
-            )
+        key = _staged_key(response, raw_staged, staged, name)
         if self.file_states([name]).get(name) != expected:
             raise ValueError(f"File:{name} changed. Compare again before replacing it.")
         # Omit text to preserve the existing file description and licensing.
@@ -975,15 +1125,7 @@ class WikiAPI:
         )
         raw_result = response.get("upload")
         result = _dict(raw_result) if _is_dict(raw_result) else {}
-        filename = result.get("filename")
-        if (
-            response.get("warnings")
-            or raw_result is None
-            or result.get("result") != "Success"
-            or (result.get("warnings") and not only_exists(result["warnings"]))
-            or not isinstance(filename, str)
-            or filename.replace("_", " ") != name
-        ):
+        if not _replacement_confirmed(response, raw_result, result, name):
             raise ValueError(
                 f"Replacement not confirmed for {name}. Inspect the wiki before retrying."
             )
@@ -1095,16 +1237,9 @@ class WikiAPI:
         userinfo = _dict(query.get("userinfo"))
         tokens = _dict(query.get("tokens"))
         account, csrf = userinfo.get("name"), tokens.get("csrftoken")
-        if (
-            not isinstance(account, str)
-            or not account
-            or not isinstance(csrf, str)
-            or not csrf
-            or csrf == "+\\"
-            or (self._reader and account != self._reader)
-        ):
+        if not _valid_login_session(account, csrf, self._reader):
             raise ValueError("Could not establish an authenticated wiki session")
-        self.account, self.csrf = account, csrf
+        self.account, self.csrf = cast("str", account), cast("str", csrf)
         self.write_intervals = {
             action: _write_interval(userinfo, action) for action in ("edit", "upload")
         }

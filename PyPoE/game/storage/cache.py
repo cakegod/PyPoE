@@ -98,4 +98,4 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
 
     def _after_load(self, file_name: str, file: FileType) -> None:
         """Hook for work that needs the file already in ``open_files``."""
-        del file_name, file
+        del self, file_name, file

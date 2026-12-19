@@ -465,6 +465,7 @@ class MapsParser(ItemsParser):
         self,
         map_tier: int,
         base_item_type: object,
+        *,
         do_coloring: bool = False,
         do_compositing: bool = False,
         tablet_images: dict[str, PILImage | None] | None = None,
@@ -606,7 +607,13 @@ class MapsParser(ItemsParser):
             if not raw_path:
                 raise ValueError("Missing map plate")
             tablets[key] = crop_map_icon(load(_str_value(raw_path)))
-        return self._get_map_icon_process(tier, item, color, composite, tablets)(image)
+        return self._get_map_icon_process(
+            tier,
+            item,
+            do_coloring=color,
+            do_compositing=composite,
+            tablet_images=tablets,
+        )(image)
 
     def _export_map_items(
         self,
@@ -705,9 +712,9 @@ class MapsParser(ItemsParser):
                     process=self._get_map_icon_process(
                         _int_value(row_field(map_data, "MapTier")) if map_keys else tier,
                         base_item_type,
-                        do_coloring,
-                        do_compositing,
-                        tablet_images,
+                        do_coloring=do_coloring,
+                        do_compositing=do_compositing,
+                        tablet_images=tablet_images,
                     ),
                 )
         return r

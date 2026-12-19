@@ -79,24 +79,20 @@ def map_patch(poe1_tables: PoeTables) -> str:
 
 
 @pytest.mark.parametrize(
-    ("series", "name", "base", "tier", "level"),
+    "case",
     [
-        ("Mirage", "Vaal Temple Map", "MapKeyVaalTemple", "16", "83"),
-        ("Mirage", "Beach Map", "MapKeyBeach", "2", "69"),
-        ("Necropolis", "Vaal Temple Map", "MapWorldsVaalTemple", "12", "79"),
-        ("Original", "Arcade Map", "MapArcade", "1", "68"),
+        pytest.param(("Mirage", "Vaal Temple Map", "MapKeyVaalTemple", "16", "83")),
+        pytest.param(("Mirage", "Beach Map", "MapKeyBeach", "2", "69")),
+        pytest.param(("Necropolis", "Vaal Temple Map", "MapWorldsVaalTemple", "12", "79")),
+        pytest.param(("Original", "Arcade Map", "MapArcade", "1", "68")),
     ],
 )
 def test_map_export_joins_the_selected_series_and_tier(
     map_patch: str,
     exporter_cli: ExporterCli,
-    series: str,
-    name: str,
-    base: str,
-    *,
-    tier: str,
-    level: str,
+    case: tuple[str, str, str, str, str],
 ) -> None:
+    series, name, base, tier, level = case
     result = exporter_cli(
         "map", "export", name, "--patch", map_patch, "--series", series, "--quiet"
     )
@@ -166,22 +162,20 @@ def test_complete_map_selection_keeps_each_requested_key_once(
 
 
 @pytest.mark.parametrize(
-    ("series", "valid", "missing"),
+    "case",
     [
-        ("Mirage", "Vaal Temple Map", "Beaach Map"),
-        ("Necropolis", "Vaal Temple Map", "Beach Map"),
-        ("Original", "Arcade Map", "Vaal Temple Map"),
+        pytest.param(("Mirage", "Vaal Temple Map", "Beaach Map")),
+        pytest.param(("Necropolis", "Vaal Temple Map", "Beach Map")),
+        pytest.param(("Original", "Arcade Map", "Vaal Temple Map")),
     ],
 )
 def test_incomplete_map_selection_preserves_the_previous_draft(
     map_patch: str,
     exporter_cli: ExporterCli,
     tmp_path: Path,
-    series: str,
-    valid: str,
-    *,
-    missing: str,
+    case: tuple[str, str, str],
 ) -> None:
+    series, valid, missing = case
     target = tmp_path / "maps.wiki"
     write_text(target, "complete draft", encoding="utf-8")
     args = ("--patch", map_patch, "--series", series, "--quiet")
@@ -208,25 +202,23 @@ def test_missing_map_is_reported_before_any_images_or_split_files(
 
 
 @pytest.mark.parametrize(
-    ("selection", "status", "hint"),
+    "case",
     [
-        (("--series-id", "Unknown"), 2, "--kind series"),
-        (("--series", "Mirage"), 2, "--kind series"),
-        (("--series-id", ""), 2, "--kind series"),
-        (("--all-series",), 2, "--kind series"),
-        (("Beach Map",), 2, "map items"),
-        (("--all",), 2, "map items"),
+        pytest.param((("--series-id", "Unknown"), 2, "--kind series")),
+        pytest.param((("--series", "Mirage"), 2, "--kind series")),
+        pytest.param((("--series-id", ""), 2, "--kind series")),
+        pytest.param((("--all-series",), 2, "--kind series")),
+        pytest.param((("Beach Map",), 2, "map items")),
+        pytest.param((("--all",), 2, "map items")),
     ],
 )
 def test_series_catalogue_rejects_selectors_before_replacing_a_draft(
     map_patch: str,
     exporter_cli: ExporterCli,
     tmp_path: Path,
-    selection: tuple[str, ...],
-    *,
-    status: int,
-    hint: str,
+    case: tuple[tuple[str, ...], int, str],
 ) -> None:
+    selection, status, hint = case
     target = tmp_path / "map_series.lua"
     write_text(target, "existing draft", encoding="utf-8")
     args = ("map", "export", "--kind", "series", "--patch", map_patch, "--quiet")
@@ -324,12 +316,69 @@ async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
             await pilot.press("escape")
 
 
+def _check_map_review(
+    exporter_cli: ExporterCli,
+    args: tuple[object, ...],
+    state: Path,
+    map_patch: str,
+    expected: tuple[str, str, str, str],
+) -> None:
+    from PyPoE.wiki.release.review import Review
+    from PyPoE.wiki.sites import POE1
+
+    title, current, series, atlas = expected
+    result = exporter_cli(
+        *args, "--topic", "map", "--topic", "map-series", "--topic", "atlas", "--run-id", "maps"
+    )
+    assert result.returncode == 0, result.stderr
+    folder = POE1.state(state) / map_patch / "maps"
+    review = Review.read(folder)
+    assert review.completed, review.errors
+    assert review.report["series_id"] == "Necropolis"
+    assert review.report["generated"] == {"maps": 1, "map-series": 1, "atlas-nodes": 1}
+    rows = (
+        cast("dict[str, object]", json.loads(line))
+        for line in (folder / "plan.jsonl").read_text().splitlines()
+    )
+    proposals = {cast("str", row["title"]): cast("str", row["after"]) for row in rows}
+    assert proposals == {
+        title: "Lead\n" + current + "Notes",
+        "Module:Atlas/map series": series.strip(),
+        "Module:Atlas/nodes Necropolis": atlas.strip(),
+    }, [row.detail() for row in review.problems]
+    details = exporter_cli("wiki", "review", folder, "--page", title)
+    assert details.returncode == 0
+    assert "map_tier" in details.stdout
+    refused = exporter_cli("wiki", "review", folder, "--approve-all")
+    assert refused.returncode
+    assert not list(folder.glob("approval*.json"))
+
+    # A saved subset rechecks only the selected series and Lua, with no second proposal for maps.
+    selected = [row for row in review.changes if row.topic == "atlas-nodes"]
+    marks = review.save_selection(selected)
+    result = exporter_cli(
+        *args,
+        "--topic",
+        "atlas",
+        "--run-id",
+        "selected",
+        "--marks",
+        marks.path,
+        "--marks-sha256",
+        marks.digest,
+    )
+    assert result.returncode == 0, result.stderr
+    recheck = Review.read(folder.parent / "selected")
+    assert recheck.completed
+    assert recheck.report["generated"] == {"atlas-nodes": 1}
+    [row] = recheck.changes
+    assert row.digest == selected[0].digest
+
+
 def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
     map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
     from PyPoE.wiki.api import Snapshot
-    from PyPoE.wiki.release.review import Review
-    from PyPoE.wiki.sites import POE1
 
     root, _ = poe1_tables
     pin_loose_tables(root)
@@ -364,52 +413,7 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
         "Necropolis",
         "--create",
     )
-    result = exporter_cli(
-        *args, "--topic", "map", "--topic", "map-series", "--topic", "atlas", "--run-id", "maps"
-    )
-    assert result.returncode == 0, result.stderr
-    folder = POE1.state(state) / map_patch / "maps"
-    review = Review.read(folder)
-    assert review.completed, review.errors
-    assert review.report["series_id"] == "Necropolis"
-    assert review.report["generated"] == {"maps": 1, "map-series": 1, "atlas-nodes": 1}
-    rows = (
-        cast("dict[str, object]", json.loads(line))
-        for line in (folder / "plan.jsonl").read_text().splitlines()
-    )
-    proposals = {cast("str", row["title"]): cast("str", row["after"]) for row in rows}
-    assert proposals == {
-        title: "Lead\n" + current + "Notes",
-        pages[1].title: series.strip(),
-        pages[2].title: atlas.strip(),
-    }, [row.detail() for row in review.problems]
-    details = exporter_cli("wiki", "review", folder, "--page", title)
-    assert details.returncode == 0
-    assert "map_tier" in details.stdout
-    refused = exporter_cli("wiki", "review", folder, "--approve-all")
-    assert refused.returncode
-    assert not list(folder.glob("approval*.json"))
-
-    # A saved subset rechecks only the selected series and Lua, with no second proposal for maps.
-    selected = [row for row in review.changes if row.topic == "atlas-nodes"]
-    marks = review.save_selection(selected)
-    result = exporter_cli(
-        *args,
-        "--topic",
-        "atlas",
-        "--run-id",
-        "selected",
-        "--marks",
-        marks.path,
-        "--marks-sha256",
-        marks.digest,
-    )
-    assert result.returncode == 0, result.stderr
-    recheck = Review.read(folder.parent / "selected")
-    assert recheck.completed
-    assert recheck.report["generated"] == {"atlas-nodes": 1}
-    [row] = recheck.changes
-    assert row.digest == selected[0].digest
+    _check_map_review(exporter_cli, args, state, map_patch, (title, current, series, atlas))
 
 
 def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
@@ -494,12 +498,12 @@ def test_series_id_disambiguates_maps_with_the_same_series_name(
 
 
 @pytest.mark.parametrize(
-    ("replacement", "error"),
+    "case",
     [
-        (b"*missing.dds", "missing.dds"),
-        (b"*icon.dds", "Cyclic DDS alias:"),
-        (b"*second.dds", "Cyclic DDS alias:"),
-        (b"\x80\x00\x00\x00broken", "brotli"),
+        pytest.param((b"*missing.dds", "missing.dds")),
+        pytest.param((b"*icon.dds", "Cyclic DDS alias:")),
+        pytest.param((b"*second.dds", "Cyclic DDS alias:")),
+        pytest.param((b"\x80\x00\x00\x00broken", "brotli")),
     ],
     ids=["missing-target", "self-link", "two-link-cycle", "broken-compression"],
 )
@@ -508,11 +512,10 @@ def test_missing_or_unreadable_icon_preserves_previous_dds(
     poe1_tables: PoeTables,
     exporter_cli: ExporterCli,
     tmp_path: Path,
-    replacement: bytes,
-    *,
-    error: str,
+    case: tuple[bytes, str],
 ) -> None:
     root, table = poe1_tables
+    replacement, error = case
     table("ItemVisualIdentity", "QQ604x", ("FixtureIcon", "icon.dds"))
     write_bytes(root / "icon.dds", b"*target.dds")
     write_bytes(root / "second.dds", b"*icon.dds")

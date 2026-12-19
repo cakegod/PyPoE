@@ -254,7 +254,7 @@ class WikiParser:
             self.page_issues.append(reason)
 
     def _monster_lines(
-        self, result: TranslationResult, suppressed: set[TranslationId], standalone: bool
+        self, result: TranslationResult, suppressed: set[TranslationId], *, standalone: bool
     ) -> tuple[list[str], set[TranslationId]]:
         """Compare game and default wording once, keeping the default stat order.
 
@@ -358,7 +358,7 @@ class WikiParser:
             lines.append(effect)
         covered: set[TranslationId] = set()
         if mod is not None and getattr(mod["Domain"], "name", None) == "MONSTER":
-            monster, covered = self._monster_lines(result, suppressed, standalone)
+            monster, covered = self._monster_lines(result, suppressed, standalone=standalone)
             lines.extend(monster)
         else:
             for match in result.matches:

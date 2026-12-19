@@ -249,7 +249,7 @@ def _compare(
         log.metadata["topics"] = sorted(topics)
     if approval:
         log.metadata["reviewed"] = approval.reference
-        log.report(False)
+        log.report(completed=False)
     context = DataContext(str(root), Language("English"), opts.build, game=site.game)
 
     def generate(data: DataContext, targets: dict[str, set[str]] | None = None) -> Inventory:
@@ -526,7 +526,7 @@ def _run(
     with ReleaseLog(
         root,
         opts.build.value,
-        bool(approval),
+        publish=bool(approval),
         site=site,
         run_id=opts.run_id,
         approval=approval.digest if approval else "",
@@ -540,7 +540,7 @@ def _run(
             log.note("run", "error", "Run interrupted", str(exc))
             raise
         finally:
-            result = log.finish(complete)
+            result = log.finish(completed=complete)
         return result
 
 
@@ -577,7 +577,7 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
     with ReleaseLog(
         directory.parents[1],
         build,
-        True,
+        publish=True,
         run_id=run_id,
         site=site,
         approval=approval.digest,
@@ -601,5 +601,5 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
             log.note("run", "error", "Verification interrupted", str(exc))
             raise
         finally:
-            result = log.finish(complete)
+            result = log.finish(completed=complete)
         return result

@@ -16,7 +16,7 @@ from PyPoE.export.draft import Draft
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
-from PyPoE.game.formats.mat_table import MAT_SPEC, read_mat_table
+from PyPoE.game.formats.mat_table import MAT_SPEC, MatRecord, read_mat_table
 from PyPoE.game.formats.table_paths import table_is_64bit
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
@@ -113,16 +113,9 @@ def client(poe_path: str, game_build: str | None) -> tuple[DataContext, str]:
     return DataContext(poe_path, Language("English"), patch), pinned_index_sha256(root, patch)
 
 
-@pytest.mark.filterwarnings("ignore::PyPoE.wiki.poe2.skills.UntranslatedSkillStatWarning")
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
-def test_pinned_gem_release(
-    client: tuple[DataContext, str], tmp_path: Path, game_build: str | None
-) -> None:
-    context, digest = client
-    assert game_build is not None
-    inventory = build_inventory(context, {"gems"}, tmp_path, digest)
-    assert not inventory.failures
+def _gem_audit_records(
+    tmp_path: Path,
+) -> tuple[list[dict[str, object]], dict[str, dict[str, object]]]:
     audit = decode_object((tmp_path / "gems.json").read_text(encoding="utf-8"))
     records = [object_dict(row) for row in object_list(audit["records"])]
     fields_by_variant = {
@@ -135,8 +128,16 @@ def test_pinned_gem_release(
     )
     assert stats["skill_id"] == "LightningArrowPlayer"
     assert "Lightning" in _text(stats["skill_section1_text"])
-
     by_name = {_text(r["name"]): r for r in records}
+    return records, by_name
+
+
+def _check_gem_audit_records(
+    context: DataContext,
+    records: list[dict[str, object]],
+    by_name: dict[str, dict[str, object]],
+    game_build: str,
+) -> None:
     for name in ("Living Lightning I", "Shadow Illusion"):
         assert by_name[name]["status"] == "checked"
     nova = by_name["Ice Nova"]
@@ -170,6 +171,9 @@ def test_pinned_gem_release(
     for row in records:
         if row["status"] == "checked":
             assert public.isdisjoint(object_list(row.get("untranslated_stats", []))), row["variant"]
+
+
+def _check_gem_audit_fields(by_name: dict[str, dict[str, object]]) -> None:
     assert by_name["Hoarfrost"]["status"] == "review"
     assert "skill_section1_name" not in object_dict(by_name["Hoarfrost"]["fields"])
     siphon_findings = [object_dict(f) for f in object_list(by_name["Elemental Siphon"]["findings"])]
@@ -195,21 +199,17 @@ def test_pinned_gem_release(
     assert forge["skill_section3_name"] == "Eruption"
     assert "skill_section4_text" not in forge
 
-    gems = inventory.pages["gems"]
-    arrow = next(g for g in gems if g.title == "Lightning Arrow")
+
+def _check_gem_audit(context: DataContext, tmp_path: Path, game_build: str) -> None:
+    records, by_name = _gem_audit_records(tmp_path)
+    _check_gem_audit_records(context, records, by_name, game_build)
+    _check_gem_audit_fields(by_name)
+
+
+def _check_gem_comparison(tmp_path: Path, game_build: str, gems: list[Draft]) -> None:
     support = next(g for g in gems if g.title == "Essence Harvest")
     ambiguous = [g for g in gems if g.title == "Unleash"]
     assert len(ambiguous) == _EXPECTED_AMBIGUOUS
-    assert article_fields(arrow.text)["projectile_speed"] == "54"
-    assert article_fields(support.text)["reservation_multiplier"] == "110"
-
-    # The numerical speed matches, but the tooltip needs missing companion
-    # inputs. Never plan the change, even for an exact match by variant.
-    assert "assumed zero" in arrow.hold
-    previous = arrow.text.replace("projectile_speed = 54", "projectile_speed = 47")
-    with pytest.raises(ValueError, match="assumed zero"):
-        pytest.fail(str(merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))))
-
     clean = next(g for g in gems if g.title == "Find Weakness")
     expected = clean.text + "\n== History ==\nEditor text."
     old = expected.replace("reservation_multiplier = 120", "reservation_multiplier = 115")
@@ -233,13 +233,41 @@ def test_pinned_gem_release(
     assert all("Multiple client records" in line for line in problems)
 
 
-def test_pinned_item_release(
+@pytest.mark.filterwarnings("ignore::PyPoE.wiki.poe2.skills.UntranslatedSkillStatWarning")
+@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
+@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
+def test_pinned_gem_release(
     client: tuple[DataContext, str], tmp_path: Path, game_build: str | None
 ) -> None:
     context, digest = client
+    assert game_build is not None
+    inventory = build_inventory(context, {"gems"}, tmp_path, digest)
+    assert not inventory.failures
+    _check_gem_audit(context, tmp_path, game_build)
+
+    gems = inventory.pages["gems"]
+    arrow = next(g for g in gems if g.title == "Lightning Arrow")
+    support = next(g for g in gems if g.title == "Essence Harvest")
+    ambiguous = [g for g in gems if g.title == "Unleash"]
+    assert len(ambiguous) == _EXPECTED_AMBIGUOUS
+    assert article_fields(arrow.text)["projectile_speed"] == "54"
+    assert article_fields(support.text)["reservation_multiplier"] == "110"
+
+    # The numerical speed matches, but the tooltip needs missing companion
+    # inputs. Never plan the change, even for an exact match by variant.
+    assert "assumed zero" in arrow.hold
+    previous = arrow.text.replace("projectile_speed = 54", "projectile_speed = 47")
+    with pytest.raises(ValueError, match="assumed zero"):
+        pytest.fail(str(merge(arrow, Snapshot("Lightning Arrow (skill)", 1, 200, previous, "now"))))
+
+    _check_gem_comparison(tmp_path, game_build, gems)
+
+
+def _item_inventory(
+    context: DataContext, tmp_path: Path, digest: str
+) -> tuple[list[Draft], dict[str, Draft]]:
     inventory = build_inventory(context, {"items"}, tmp_path, digest)
     assert not inventory.failures
-    assert game_build is not None
     pages = inventory.pages["items"]
     items = {p.title: p for p in pages}
     assert len(items) == len(pages) == _EXPECTED_ITEMS
@@ -270,6 +298,10 @@ def test_pinned_item_release(
     ) == (5921, 1765, 4156, 1749, 16)
     assert inventory.audit["counts"] == {"blank_name": 1, "missing_join": 16}
 
+    return pages, items
+
+
+def _item_base_rows(context: DataContext, pages: list[Draft]) -> tuple[set[str], dict[str, str]]:
     # Match the source by ID, never by the localized or disambiguated title.
     bases = {_text(_field(row, "Id")): row for row in _table_rows(context.rr["BaseItemTypes.dat"])}
     used_mods: set[str] = set()
@@ -304,11 +336,20 @@ def test_pinned_item_release(
             expected_implicits.insert(0, "BeltImplicitCharmSlots2")
         assert implicits == expected_implicits, page.title
         used_mods.update(_text(_field(mod, "Id")) for mod in implicit_rows)
+    return used_mods, emotions
+
+
+def _item_dependencies(
+    context: DataContext, tmp_path: Path, digest: str, used_mods: set[str]
+) -> None:
     dependencies = build_inventory(context, {"implicit"}, tmp_path, digest)
     assert not dependencies.failures
     assert not dependencies.skipped
     assert {p.internal_name for p in dependencies.pages["mods"]} == used_mods
     assert len(dependencies.pages["mods"]) == len(used_mods) == _EXPECTED_USED_MODS
+
+
+def _item_equipment(items: dict[str, Draft]) -> tuple[Draft, Draft]:
     book = items["Crystalline Core of Knowledge"]
     assert article_fields(book.text)["name"] == "Crystalline Core of Knowledge I"
     for name, effect in (
@@ -350,6 +391,12 @@ def test_pinned_item_release(
     assert fields["stack_size"] == "20"
     assert fields["stack_size_currency_tab"] == "5000"
     assert "[[Rare]]" in fields["description"]
+    return bow, orb
+
+
+def _item_emotions_and_rings(
+    pages: list[Draft], items: dict[str, Draft], emotions: dict[str, str], game_build: str
+) -> list[Draft]:
     assert len(emotions) == _EXPECTED_EMOTIONS
     for title, description in emotions.items():
         intro, _, outcomes = description.partition("<br><br>")
@@ -376,6 +423,13 @@ def test_pinned_item_release(
     ring = items["Two-Stone Ring (Fire and Cold)"]
     assert article_fields(ring.text)["implicit1"] == "RingImplicitFireColdResistance"
 
+    return rings
+
+
+def _item_comparison(
+    tmp_path: Path, game_build: str, bow: Draft, orb: Draft, rings: list[Draft]
+) -> None:
+    ring = next(p for p in rings if p.title == "Two-Stone Ring (Fire and Cold)")
     expected = ring.text.replace("}}", "    |drop_text = From an editor\n}}") + "\nHistory."
     wiki = SnapshotWiki(
         [
@@ -402,18 +456,28 @@ def test_pinned_item_release(
     assert "Ambiguous wiki identity" in problems
 
 
+def test_pinned_item_release(
+    client: tuple[DataContext, str], tmp_path: Path, game_build: str | None
+) -> None:
+    context, digest = client
+    assert game_build is not None
+    pages, items = _item_inventory(context, tmp_path, digest)
+    used_mods, emotions = _item_base_rows(context, pages)
+    _item_dependencies(context, tmp_path, digest, used_mods)
+    bow, orb = _item_equipment(items)
+    rings = _item_emotions_and_rings(pages, items, emotions, game_build)
+    _item_comparison(tmp_path, game_build, bow, orb, rings)
+
+
 def check_pages(
     game_build: str,
     tmp_path: Path,
-    changed: Draft,
-    current: Draft,
-    other: Draft,
-    *,
-    namespace: int,
-    old: str,
-    expected: str,
+    drafts: tuple[Draft, Draft, Draft],
+    expectation: tuple[int, str, str],
 ) -> None:
     """Only one page is eligible. A different game record occupies the third title."""
+    changed, current, other = drafts
+    namespace, old, expected = expectation
     wiki = SnapshotWiki(
         [
             Snapshot(changed.title, 1, 21, old, "now", namespace),
@@ -433,10 +497,9 @@ def check_pages(
     assert "mismatch" in _text(problem["reason"])
 
 
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
-@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
-def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
-    context, digest = client
+def _mod_inventory(
+    context: DataContext, tmp_path: Path, digest: str
+) -> tuple[Inventory, dict[str | None, Draft]]:
     inventory = build_inventory(context, {"mods"}, tmp_path, digest)
     assert not inventory.failures
     mods = {p.internal_name: p for p in inventory.pages["mods"]}
@@ -474,41 +537,59 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
         for mod in _items(_field(base, "Implicit_Mods"))
     }
     assert all(not mods[key].local_only for key in implicits)
+    return inventory, mods
+
+
+def _check_mod_row(
+    row: DatRecord, mods: dict[str | None, Draft], inactive: dict[str, object]
+) -> None:
+    row_id = _text(_field(row, "Id"))
+    page = mods[row_id]
+    fields = ArticleTemplate.read(page.text, "Mod").fields
+    assert fields["id"] == row_id
+    if _field(row, "Name") == "TBD":
+        assert "name" not in fields
+    assert bool(page.local_only) == ("[DNT-UNUSED]" in page.text)
+    assert int(_text(fields["required_level"])) == _number(_field(row, "Level"))
+    assert int(_text(fields.get("max_level", "100"))) == _number(_field(row, "MaxLevel"))
+    assert bool(fields.get("domain_name")) == (_number(_field(row, "Domain")) >= _MIN_DOMAIN_ID)
+    mod_type = _record(_field(row, "ModType"))
+    declared = [_text(_field(_record(stat), "Id")) for stat in _items(_field(mod_type, "Stat"))]
+    assert [fields[f"stat{i}_id"] for i in range(1, len(declared) + 1)] == declared
+    for i in range(1, 9):
+        stat = _field(row, f"Stat{i}")
+        low, high = _field(row, f"Stat{i}Min"), _field(row, f"Stat{i}Max")
+        if stat is None:
+            assert f"stat{i}_id" not in fields
+            if low or high:
+                assert i > len(declared)
+                inactive_row = object_dict(inactive[row_id])
+                assert inactive_row[f"Stat{i}"] == (low, high)
+            continue
+        stat_record = _record(stat)
+        assert fields[f"stat{i}_id"] == _text(_field(stat_record, "Id")), page.title
+        assert int(_text(fields[f"stat{i}_min"])) == _number(low), page.title
+        assert int(_text(fields[f"stat{i}_max"])) == _number(high), page.title
+    tags = _items(_field(row, "SpawnWeight_Tags"))
+    values = _items(_field(row, "SpawnWeight_Values"))
+    weights = list(zip(tags, values, strict=True))
+    for n, (tag, value) in enumerate(weights, 1):
+        assert fields[f"spawn_weight{n}_tag"] == _text(_field(_record(tag), "Id")), page.title
+        assert int(_text(fields[f"spawn_weight{n}_value"])) == _number(value), page.title
+    assert f"spawn_weight{len(weights) + 1}_tag" not in fields
+
+
+def _check_mod_rows(
+    context: DataContext, mods: dict[str | None, Draft], inventory: Inventory
+) -> None:
+    inactive = object_dict(inventory.sources["mods"]["inactive_ranges"])
     for row in _table_rows(context.rr["Mods.dat"]):
-        row_id = _text(_field(row, "Id"))
-        page = mods[row_id]
-        fields = ArticleTemplate.read(page.text, "Mod").fields
-        assert fields["id"] == row_id
-        if _field(row, "Name") == "TBD":
-            assert "name" not in fields
-        assert bool(page.local_only) == ("[DNT-UNUSED]" in page.text)
-        assert int(_text(fields["required_level"])) == _number(_field(row, "Level"))
-        assert int(_text(fields.get("max_level", "100"))) == _number(_field(row, "MaxLevel"))
-        assert bool(fields.get("domain_name")) == (_number(_field(row, "Domain")) >= _MIN_DOMAIN_ID)
-        mod_type = _record(_field(row, "ModType"))
-        declared = [_text(_field(_record(stat), "Id")) for stat in _items(_field(mod_type, "Stat"))]
-        assert [fields[f"stat{i}_id"] for i in range(1, len(declared) + 1)] == declared
-        for i in range(1, 9):
-            stat = _field(row, f"Stat{i}")
-            low, high = _field(row, f"Stat{i}Min"), _field(row, f"Stat{i}Max")
-            if stat is None:
-                assert f"stat{i}_id" not in fields
-                if low or high:
-                    assert i > len(declared)
-                    inactive_row = object_dict(inactive[row_id])
-                    assert inactive_row[f"Stat{i}"] == (low, high)
-                continue
-            stat_record = _record(stat)
-            assert fields[f"stat{i}_id"] == _text(_field(stat_record, "Id")), page.title
-            assert int(_text(fields[f"stat{i}_min"])) == _number(low), page.title
-            assert int(_text(fields[f"stat{i}_max"])) == _number(high), page.title
-        tags = _items(_field(row, "SpawnWeight_Tags"))
-        values = _items(_field(row, "SpawnWeight_Values"))
-        weights = list(zip(tags, values, strict=True))
-        for n, (tag, value) in enumerate(weights, 1):
-            assert fields[f"spawn_weight{n}_tag"] == _text(_field(_record(tag), "Id")), page.title
-            assert int(_text(fields[f"spawn_weight{n}_value"])) == _number(value), page.title
-        assert f"spawn_weight{len(weights) + 1}_tag" not in fields
+        _check_mod_row(row, mods, inactive)
+
+
+def _check_mod_specials(
+    context: DataContext, mods: dict[str | None, Draft], tmp_path: Path
+) -> None:
     for name, label in (
         ("Amulets_", "Amulets"),
         ("Claws", "Claws"),
@@ -575,13 +656,34 @@ def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> 
     check_pages(
         _build(context),
         tmp_path,
-        strength,
-        mods["ExpeditionMonsterModRuneFire"],
-        mods["Strength2"],
-        namespace=10004,
-        old=old,
-        expected=expected,
+        (strength, mods["ExpeditionMonsterModRuneFire"], mods["Strength2"]),
+        (10004, old, expected),
     )
+
+
+@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.DuplicateIdentifierWarning")
+@pytest.mark.filterwarnings("ignore::PyPoE.game.formats.translations.PartialTagMatchWarning")
+def test_pinned_mod_release(client: tuple[DataContext, str], tmp_path: Path) -> None:
+    context, digest = client
+    inventory, mods = _mod_inventory(context, tmp_path, digest)
+    _check_mod_rows(context, mods, inventory)
+    _check_mod_specials(context, mods, tmp_path)
+
+
+def _write_modifier_snapshot(
+    tmp_path: Path, present: Draft, missing: Draft, rest: list[Draft]
+) -> Path:
+    snapshot = tmp_path / "articles.jsonl"
+    # An obsolete but correctly identified page must never appear in the repair plan.
+    old = Snapshot(present.title, 1, 21, "{{Mod|id=" + present.identity[1] + "}}", "now", 10004)
+    write_text(
+        snapshot,
+        "".join(
+            json.dumps(asdict(p)) + "\n"
+            for p in [old, *(Snapshot(d.title, 0, 0, "", "now", 10004) for d in [missing, *rest])]
+        ),
+    )
+    return snapshot
 
 
 def test_missing_item_modifiers_are_create_only(
@@ -599,16 +701,7 @@ def test_missing_item_modifiers_are_create_only(
     )
     assert chosen.pages["mods"] == [missing]
     assert not chosen.failures
-    snapshot = tmp_path / "articles.jsonl"
-    # An obsolete but correctly identified page must never appear in the repair plan.
-    old = Snapshot(present.title, 1, 21, "{{Mod|id=" + present.identity[1] + "}}", "now", 10004)
-    write_text(
-        snapshot,
-        "".join(
-            json.dumps(asdict(p)) + "\n"
-            for p in [old, *(Snapshot(d.title, 0, 0, "", "now", 10004) for d in [missing, *rest])]
-        ),
-    )
+    snapshot = _write_modifier_snapshot(tmp_path, present, missing, rest)
     preview = release_preview(
         "implicit",
         patch=game_build,
@@ -623,13 +716,20 @@ def test_missing_item_modifiers_are_create_only(
     assert report["scope"] == "implicit"
     counts = object_dict(report["counts"])
     assert counts["mods"] == {"present": 1, "create": 1 + len(rest)}
-    plan = preview.directory / "plan.jsonl"
-    rows = [decode_object(line) for line in plan.read_bytes().splitlines()]
+    rows = [
+        decode_object(line) for line in (preview.directory / "plan.jsonl").read_bytes().splitlines()
+    ]
     assert all(r["page_id"] == 0 and not r["before"] for r in rows)
     assert {r["title"] for r in rows} == {p.title for p in [missing, *rest]}
     assert exporter_cli(*preview.argv, "--topic", "mod").returncode != 0
     update = tmp_path / "update.jsonl"
-    write_text(update, json.dumps(dict(rows[0], page_id=1, revision=21, before=old.text)) + "\n")
+    write_text(
+        update,
+        json.dumps(
+            dict(rows[0], page_id=1, revision=21, before="{{Mod|id=" + present.identity[1] + "}}")
+        )
+        + "\n",
+    )
     retry = release_preview(
         "implicit",
         patch=game_build,
@@ -700,12 +800,8 @@ def test_pinned_passive_release(client: tuple[DataContext, str], tmp_path: Path)
     check_pages(
         _build(context),
         tmp_path,
-        divine,
-        alternate,
-        nodes["attributes2"],
-        namespace=10002,
-        old=old,
-        expected=expected,
+        (divine, alternate, nodes["attributes2"]),
+        (10002, old, expected),
     )
 
 
@@ -751,12 +847,8 @@ def test_pinned_area_release(client: tuple[DataContext, str], tmp_path: Path) ->
     check_pages(
         _build(context),
         tmp_path,
-        vale,
-        areas["G2_3"],
-        areas["G2_3a"],
-        namespace=10012,
-        old=old,
-        expected=expected,
+        (vale, areas["G2_3"], areas["G2_3a"]),
+        (10012, old, expected),
     )
 
 
@@ -789,12 +881,8 @@ def test_pinned_ascendancy_release(client: tuple[DataContext, str], tmp_path: Pa
     check_pages(
         _build(context),
         tmp_path,
-        deadeye,
-        shaman,
-        classes["Ranger3"],
-        namespace=0,
-        old=old,
-        expected=expected,
+        (deadeye, shaman, classes["Ranger3"]),
+        (0, old, expected),
     )
 
 
@@ -847,15 +935,19 @@ def test_pinned_module_release(
     assert "direct Scribunto" in _text(blocked["reason"])
 
 
+@pytest.fixture(scope="module")
+def module_cli_build(poe_path: str, game_build: str | None) -> tuple[str, str | None]:
+    return poe_path, game_build
+
+
 def test_pinned_module_cli_matches_inventory(
     modules: dict[str, Draft],
     exporter_cli: ExporterCli,
     tmp_path: Path,
-    poe_path: str,
     lua: str,
-    *,
-    game_build: str | None,
+    module_cli_build: tuple[str, str | None],
 ) -> None:
+    poe_path, game_build = module_cli_build
     drafts: list[Path] = []
     for name in module_names(2):
         request = bulk_export(
@@ -962,6 +1054,34 @@ def _wire_value(value: object) -> str:
     return "[" + "".join(map(_wire_value, items)) + "]"
 
 
+def _check_mat_table(raw: bytes) -> list[MatRecord]:
+    records = read_mat_table(raw)
+    pairs, spans, words = bytearray(), bytearray(), bytearray()
+    for section, key, value, offset, values in records:
+        if section == 1:
+            assert not spans
+            assert offset is None
+            assert values is None
+            pairs.extend(struct.pack("<QQ", key, value))
+        else:
+            assert section == _EXPECTED_SECTION
+            assert value is None
+            assert offset is not None
+            assert values is not None
+            assert offset * 2 == len(words)
+            spans.extend(struct.pack("<QIH", key, offset, len(values)))
+            words.extend(struct.pack(f"<{len(values)}H", *values))
+    assert raw == (
+        struct.pack("<II", 2, 355758)
+        + pairs
+        + struct.pack("<I", 120114)
+        + spans
+        + struct.pack("<I", 2218596)
+        + words
+    )
+    return records
+
+
 def test_pinned_table_reader(
     catalog: tuple[Path, Inventory],
     client: tuple[DataContext, str],
@@ -988,31 +1108,7 @@ def test_pinned_table_reader(
                 continue
             if name == "mat_table":
                 fields = list(MAT_SPEC.fields)
-                records = read_mat_table(raw)
-                # Independently re-encode both sections and the flat payload.
-                pairs, spans, words = bytearray(), bytearray(), bytearray()
-                for section, key, value, offset, values in records:
-                    if section == 1:
-                        assert not spans
-                        assert offset is None
-                        assert values is None
-                        pairs.extend(struct.pack("<QQ", key, value))
-                    else:
-                        assert section == _EXPECTED_SECTION
-                        assert value is None
-                        assert offset is not None
-                        assert values is not None
-                        assert offset * 2 == len(words)
-                        spans.extend(struct.pack("<QIH", key, offset, len(values)))
-                        words.extend(struct.pack(f"<{len(values)}H", *values))
-                assert raw == (
-                    struct.pack("<II", 2, 355758)
-                    + pairs
-                    + struct.pack("<I", 120114)
-                    + spans
-                    + struct.pack("<I", 2218596)
-                    + words
-                )
+                records = _check_mat_table(raw)
             elif name == "languages":
                 fields = list(LANGUAGE_SPEC.fields)
                 records = read_languages(raw)

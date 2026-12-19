@@ -8,7 +8,8 @@ from typing import ClassVar
 
 import pytest
 
-from PyPoE.game.formats.common import ParserError, keyvalues
+from PyPoE.game.storage import keyvalues
+from PyPoE.game.storage.common import ParserError
 from PyPoE.game.formats.it import ITFile
 from PyPoE.game.formats.ot import OTFile
 from PyPoE.game.storage.filesystem import FileSystem

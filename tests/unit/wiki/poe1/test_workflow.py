@@ -23,12 +23,12 @@ import pytest
 from PIL import Image
 from typing_extensions import override
 
-from PyPoE.cli.contract import bulk_export, release_preview
+from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export.catalog import SCOPES, Scope
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
-from PyPoE.export.inventory import Inventory
+from PyPoE.wiki.inventory import Inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.storage.filesystem import FileSystem
@@ -498,7 +498,7 @@ def wiki(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Wiki:
             assert game == 1
             return wiki
 
-    monkeypatch.setattr("PyPoE.export.inventory.build_inventory", wiki.build)
+    monkeypatch.setattr("PyPoE.wiki.inventory.build_inventory", wiki.build)
     monkeypatch.setattr("PyPoE.wiki.api.WikiAPI", FakeAPI)
     return wiki
 

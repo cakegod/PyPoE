@@ -13,7 +13,8 @@ import pytest
 
 from PyPoE import __version__
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
+from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, decode_objects

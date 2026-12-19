@@ -9,8 +9,8 @@ from pathlib import Path
 from threading import Lock
 from typing import TYPE_CHECKING, Literal, final
 
-from PyPoE.cli import contract
-from PyPoE.cli.resources import RESOURCES
+from PyPoE.export.resources import RESOURCES
+from PyPoE.wiki import contract
 from PyPoE.game.source.builds import (
     DEFAULT_BUILDS,
     DEFAULT_CACHE_POE1,

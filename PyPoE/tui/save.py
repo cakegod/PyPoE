@@ -9,7 +9,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 from typing_extensions import override
 
-from PyPoE.cli.arguments import single_value, suggested_file
+from PyPoE.support.arguments import single_value, suggested_file
 from PyPoE.tui.calls import require_scheduled, stop_event
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, SingleInput

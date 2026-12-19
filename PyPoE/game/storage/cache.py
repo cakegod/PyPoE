@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Mapping
 from typing import Generic, TypeVar
 
-from PyPoE.game.formats.common import AbstractFileReadOnly
+from PyPoE.game.storage.common import AbstractFileReadOnly
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.mixins import ReprMixin
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from typing_extensions import override
 
-from PyPoE.game.formats.common import AbstractFileReadOnly, ParserError, ReadBuffer
+from PyPoE.game.storage.common import AbstractFileReadOnly, ParserError, ReadBuffer
 
 
 @dataclass(slots=True, eq=False)

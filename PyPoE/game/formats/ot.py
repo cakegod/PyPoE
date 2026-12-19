@@ -6,7 +6,7 @@ settings may also come from a companion .otc file.
 
 from typing import ClassVar
 
-from PyPoE.game.formats.common.keyvalues import KeyValueCache, KeyValueFile
+from PyPoE.game.storage.keyvalues import KeyValueCache, KeyValueFile
 
 
 class OTFile(KeyValueFile):

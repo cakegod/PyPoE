@@ -14,8 +14,8 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.cli import contract
-from PyPoE.cli.arguments import single_value
+from PyPoE.support.arguments import single_value
+from PyPoE.wiki import contract
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, PREFERENCE_KEYS, SETTING_LABELS

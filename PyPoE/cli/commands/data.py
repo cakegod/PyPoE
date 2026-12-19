@@ -20,7 +20,7 @@ from PyPoE.cli.arguments import (
 )
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
-from PyPoE.cli.resources import NAMES
+from PyPoE.export.resources import NAMES
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.generator import import_schema

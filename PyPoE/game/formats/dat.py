@@ -33,14 +33,14 @@ from weakref import WeakKeyDictionary
 
 from typing_extensions import override
 
-from PyPoE.game.constants.shared import NumericEnumMeta
-from PyPoE.game.formats.common import AbstractFileReadOnly, ReadBuffer
-from PyPoE.game.formats.common.cache import AbstractFileCache
+from PyPoE.game.storage.common import AbstractFileReadOnly, ReadBuffer
+from PyPoE.game.storage.cache import AbstractFileCache
 from PyPoE.game.formats.identity import Language, RowId, TableName
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
 from PyPoE.game.schemas import load
 from PyPoE.game.schemas.errors import SpecificationError, SpecificationWarning
 from PyPoE.game.schemas.fields import Field as SpecField
+from PyPoE.support.enums import NumericEnumMeta
 from PyPoE.game.schemas.fields import (
     FieldName,
     Specification,

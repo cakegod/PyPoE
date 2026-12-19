@@ -3,7 +3,8 @@
 import sys
 from importlib.util import find_spec
 from pathlib import Path
-from typing import Protocol
+
+from PyPoE.support.arguments import TerminalArgs
 
 
 def _interactive() -> bool:
@@ -20,17 +21,6 @@ def _interactive() -> bool:
             sys.__stderr__,
         )
     )
-
-
-class TerminalArgs(Protocol):
-    """Typed values produced by argparse for the terminal launcher."""
-
-    config: Path | None
-    data_dir: str | None
-    game: int
-    language: str | None
-    offline: bool
-    view: str | None
 
 
 def launch(args: TerminalArgs) -> int:
@@ -53,8 +43,12 @@ def launch(args: TerminalArgs) -> int:
         )
         raise RuntimeError(msg)
 
+    from PyPoE.cli.commands import command_tree
+    from PyPoE.tui.reference import configure_reference
     from PyPoE.tui.session import Session
     from PyPoE.tui.shell import Shell
+
+    configure_reference(command_tree)
 
     session = None
     if tables:

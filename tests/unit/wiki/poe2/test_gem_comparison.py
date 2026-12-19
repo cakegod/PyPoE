@@ -123,8 +123,8 @@ def test_bad_or_incompatible_baselines_fail_closed() -> None:
 
 
 def test_internal_variants_stay_in_baselines_but_are_not_release_targets() -> None:
-    from PyPoE.export.inventory import Inventory
-    from PyPoE.wiki.poe2.gems.projection import GemBuild
+    from PyPoE.wiki.inventory import Inventory
+    from PyPoE.wiki.poe2.gem_projection import GemBuild
 
     prior = record()
     internal = record()
@@ -190,7 +190,7 @@ def test_audit_and_artwork_share_the_same_variant_decision() -> None:
 
 
 def test_targeted_release_is_not_a_full_baseline_even_when_its_counts_match() -> None:
-    from PyPoE.wiki.poe2.gems.projection import GemBuild
+    from PyPoE.wiki.poe2.gem_projection import GemBuild
 
     selected = frozenset({"Metadata/Example"})
     build = GemBuild([record()], {}, Counter(checked=1), 0, selected_metadata_ids=selected)

@@ -12,7 +12,8 @@ from PyPoE.export.render import ExporterResult
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.gems import checks, projection
+from PyPoE.wiki.poe2 import gem_projection as projection
+from PyPoE.wiki.poe2.gems import checks
 from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
@@ -147,7 +148,7 @@ def test_release_and_audit_share_the_rendered_variant_identity(
         {"shared"},
         "\n\n".join(build.text[base["Id"], key] for key in ("A", "B")),
     )
-    from PyPoE.export.inventory import Inventory
+    from PyPoE.wiki.inventory import Inventory
 
     inventory = Inventory()
     inventory.add_gems(build, {base["Id"] + "#B"})

@@ -13,8 +13,8 @@ import msgspec
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
-from PyPoE.export.inventory import Inventory, build_inventory
-from PyPoE.game.formats.common import ParserError
+from PyPoE.wiki.inventory import Inventory, build_inventory
+from PyPoE.game.storage.common import ParserError
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import checked_manifest, pinned_index_sha256

@@ -14,7 +14,8 @@ from PyPoE.cli import guide
 from PyPoE.cli.commands import data
 from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source import fetch
-from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_CACHE_POE2
+from PyPoE.game.source.builds import DEFAULT_BUILD
+from PyPoE.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import CliResult, write_bytes, write_text
 
 

@@ -11,7 +11,7 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.cli import contract
+from PyPoE.wiki import contract
 from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import Choices

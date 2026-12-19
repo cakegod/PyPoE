@@ -12,7 +12,7 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.cli import contract
+from PyPoE.wiki import contract
 from PyPoE.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, SERIES_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.apptypes import TuiApp, app_node, app_of

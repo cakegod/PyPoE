@@ -11,7 +11,7 @@ from textual.content import Content
 from textual.widgets import Input, Static
 from typing_extensions import override
 
-from PyPoE.cli.contract import ReleasePreview, release_verify
+from PyPoE.wiki.contract import ReleasePreview, release_verify
 from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.apptypes import TuiApp, app_of

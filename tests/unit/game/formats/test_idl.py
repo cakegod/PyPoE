@@ -8,7 +8,7 @@ from typing import TypeAlias
 
 import pytest
 
-from PyPoE.game.formats.common import ParserWarning
+from PyPoE.game.storage.common import ParserWarning
 from PyPoE.game.formats.idl import IDLFile, IDLRecord
 
 cur_dir = Path(__file__).resolve().parent

@@ -25,7 +25,7 @@ from textual.pilot import Pilot
 from textual_image.widget import Image
 
 from PyPoE.cli.arguments import register_argument
-from PyPoE.cli.gem_cache import fingerprint as gem_cache_fingerprint
+from PyPoE.wiki.poe2.gems.cache import fingerprint as gem_cache_fingerprint
 from PyPoE.support.names import search_ranks
 from PyPoE.tui import preview_cache
 from PyPoE.tui.browser import Browser

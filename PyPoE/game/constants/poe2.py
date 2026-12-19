@@ -12,8 +12,8 @@ from PyPoE.game.constants.shared import (
     RARITY,
     SOCKET_COLOUR,
     WORDLISTS,
-    NumericEnum,
 )
+from PyPoE.support.enums import NumericEnum
 
 __all__ = [
     "BETRAYAL_UPGRADE_SLOTS",

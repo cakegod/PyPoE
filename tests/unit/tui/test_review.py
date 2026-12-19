@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
-    from PyPoE.cli.contract import ReleasePreview
+    from PyPoE.wiki.contract import ReleasePreview
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.runner import Result
     from PyPoE.tui.session import Session
@@ -707,7 +707,7 @@ async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) 
 async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
     shell: ShellT, site: Site
 ) -> None:
-    from PyPoE.cli import contract
+    from PyPoE.wiki import contract
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin
@@ -793,7 +793,7 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
 async def test_hidden_marks_must_be_revealed_before_batch_actions(
     shell: ShellT, route: str
 ) -> None:
-    from PyPoE.cli import contract
+    from PyPoE.wiki import contract
     from PyPoE.tui.review import ReviewScreen
 
     session = shell.session
@@ -1494,7 +1494,7 @@ async def test_comparison_source_picker_preserves_other_choices_and_session_defa
 async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
     shell: ShellT,
 ) -> None:
-    from PyPoE.cli import contract
+    from PyPoE.wiki import contract
     from PyPoE.tui.publish import PublishBatch
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin
@@ -1751,7 +1751,7 @@ async def test_warning_priority(
 async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(
     shell: ShellT,
 ) -> None:
-    from PyPoE.cli import contract
+    from PyPoE.wiki import contract
     from PyPoE.tui.publish import PublishBatch, SharedIconPicker
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.session import ReaderLogin
@@ -1888,7 +1888,7 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
 async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
     shell: ShellT, tmp_path: Path, live: bool
 ) -> None:
-    from PyPoE.cli.contract import release_preview
+    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.runner import Result
 
@@ -1954,7 +1954,7 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
 def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechecks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.cli.contract import release_preview
+    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.comparison_cache import ComparisonCache
     from PyPoE.tui.session import ReaderLogin
 
@@ -2094,7 +2094,7 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
 
 
 def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> None:
-    from PyPoE.cli.contract import ReleasePreview
+    from PyPoE.wiki.contract import ReleasePreview
     from PyPoE.tui.comparison_cache import _inputs
 
     folder = tmp_path / BUILD / "run1"

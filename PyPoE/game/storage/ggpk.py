@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, ClassVar, NoReturn, cast, final
 
 from typing_extensions import override
 
-from PyPoE.game.formats.common import (
+from PyPoE.game.storage.common import (
     FILE_SYSTEM_TYPES,
     AbstractFileSystemNode,
     FileSource,

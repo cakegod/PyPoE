@@ -49,7 +49,7 @@ def read_language(args: LanguageArgs) -> Language:
     language = cast("Language | None", getattr(args, "language", None))
     if language is not None:
         return language
-    from PyPoE.wiki.parser_base import get_language
+    from PyPoE.export.context import get_language
 
     return get_language()
 

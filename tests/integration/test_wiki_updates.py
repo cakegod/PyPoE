@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.cli.contract import bulk_export, module_names, release_preview
+from PyPoE.wiki.contract import bulk_export, module_names, release_preview
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
-from PyPoE.export.inventory import Inventory, build_inventory
+from PyPoE.wiki.inventory import Inventory, build_inventory
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages

@@ -18,7 +18,7 @@ import numpy as np
 import ooz
 from typing_extensions import override
 
-from PyPoE.game.formats.common import AbstractFileReadOnly, FileSource, ReadBuffer
+from PyPoE.game.storage.common import AbstractFileReadOnly, FileSource, ReadBuffer
 from PyPoE.game.storage import LocalSpan
 from PyPoE.support.mixins import ReprMixin
 from PyPoE.support.murmur2 import murmur2_64a

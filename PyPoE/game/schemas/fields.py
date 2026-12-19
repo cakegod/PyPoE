@@ -19,8 +19,8 @@ from types import MappingProxyType, ModuleType
 from typing import Literal, TypeAlias, TypedDict, TypeVar, cast, final, overload
 
 from PyPoE.game import constants
-from PyPoE.game.constants.shared import NumericEnumMeta
 from PyPoE.game.schemas.errors import SpecificationError
+from PyPoE.support.enums import NumericEnumMeta
 
 __all__ = [
     "Alias",

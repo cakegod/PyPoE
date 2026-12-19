@@ -17,7 +17,7 @@ from typing import NamedTuple, Protocol, cast
 
 import msgspec
 
-from PyPoE.cli.contract import ReleasePublication
+from PyPoE.wiki.contract import ReleasePublication
 from PyPoE.support.progress import CHANNEL, Progress
 from PyPoE.tui.calls import gather_tasks, require_scheduled
 from PyPoE.tui.session import PublisherLogin, ReaderLogin

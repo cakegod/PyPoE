@@ -6,7 +6,7 @@ import pytest
 
 from PyPoE.export import batch
 from PyPoE.export.draft import Draft
-from PyPoE.wiki.page_stream import write_page_list
+from PyPoE.export.page_stream import write_page_list
 from tools.release import page_hash
 from tools.release.page_hash import PageHash, encode_pages, hash_pages
 

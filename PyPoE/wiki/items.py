@@ -17,7 +17,7 @@ from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants.poe1 import GEM_STYLES as POE1_GEM_STYLES
 from PyPoE.game.constants.poe2 import GEM_STYLES as POE2_GEM_STYLES
-from PyPoE.game.formats.common import ParserError
+from PyPoE.game.storage.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from PyPoE.game.formats.identity import GameId, Language
 from PyPoE.game.formats.it import ITFile

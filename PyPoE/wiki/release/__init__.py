@@ -14,7 +14,8 @@ from PyPoE.export.catalog import (
     SERIES_TOPICS,
     comparisons,
 )
-from PyPoE.game.source.builds import DEFAULT_BUILDS, DEFAULT_CACHE_POE2, PatchVersion
+from PyPoE.game.source.builds import DEFAULT_BUILDS, PatchVersion
+from PyPoE.support.paths import DEFAULT_CACHE_POE2
 
 PROBLEMS = frozenset(
     {

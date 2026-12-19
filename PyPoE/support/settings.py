@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from configobj import ConfigObj, ConfigObjError, Section
 
 from PyPoE import get_app_dir
-from PyPoE.game.constants import DISTRIBUTOR
+from PyPoE.support.distributor import DISTRIBUTOR
 from PyPoE.support.atomic import atomic_output
 
 if TYPE_CHECKING:

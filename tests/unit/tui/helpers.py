@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from textual.screen import Screen
     from textual.widgets.option_list import Option
 
-    from PyPoE.cli.contract import ReleasePreview, ReleasePublication
+    from PyPoE.wiki.contract import ReleasePreview, ReleasePublication
     from PyPoE.tui.controls import Matches
     from PyPoE.tui.shell import Shell
 
@@ -119,7 +119,7 @@ def review_metadata(root: Path) -> dict[str, object]:
 def approved_request(preview: ReleasePreview, **overrides: object) -> ReleasePublication:
     import json
 
-    from PyPoE.cli.contract import release_publish
+    from PyPoE.wiki.contract import release_publish
     from PyPoE.wiki.release.approval import approve
     from PyPoE.wiki.release.review import Review
 

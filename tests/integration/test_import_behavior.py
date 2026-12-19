@@ -70,7 +70,8 @@ def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
                 import sys
                 from PyPoE.game.source import builds, discovery, fetch, manifest
                 from PyPoE.table_export import json, parquet, plan
-                from PyPoE.wiki.poe2.gems import checks, comparison, projection, source
+                from PyPoE.wiki.poe2 import gem_projection
+                from PyPoE.wiki.poe2.gems import checks, comparison, source
 
                 assert 'PyPoE.cli' not in sys.modules
                 assert 'PyPoE.wiki.poe2.publishing' not in sys.modules

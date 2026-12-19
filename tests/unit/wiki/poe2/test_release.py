@@ -5,7 +5,7 @@ import pytest
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft, ItemHelp, ItemKey
-from PyPoE.export.inventory import build_inventory
+from PyPoE.wiki.inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.api import Snapshot

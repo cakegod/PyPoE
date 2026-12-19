@@ -23,7 +23,7 @@ from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.description_tags import strip_keywords
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2 import parser as parser
-from PyPoE.wiki.poe2.gems.infobox import gem_name
+from PyPoE.wiki.gem_constants import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_properties import (
     effect_properties,

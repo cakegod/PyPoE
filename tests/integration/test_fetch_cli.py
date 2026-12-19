@@ -16,7 +16,7 @@ from unittest.mock import Mock
 import pytest
 from typing_extensions import override
 
-from PyPoE.cli.contract import (
+from PyPoE.wiki.contract import (
     build_verify,
     bulk_export,
     gem_export,
@@ -825,9 +825,9 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
                 "PyPoE.cli.commands.export.TemporaryDirectory",
                 "PyPoE.cli.commands.gem_package.TemporaryDirectory",
                 "PyPoE.cli.commands.gem_package.CdnFileSystem",
-                "PyPoE.cli.gem_cache.fingerprint",
-                "PyPoE.cli.gem_cache.read",
-                "PyPoE.cli.gem_cache.store",
+                "PyPoE.wiki.poe2.gems.cache.fingerprint",
+                "PyPoE.wiki.poe2.gems.cache.read",
+                "PyPoE.wiki.poe2.gems.cache.store",
             ):
                 guard.setattr(symbol, unexpected)
             assert exporter_cli(*named.argv) == baseline

@@ -28,9 +28,9 @@ from PyPoE.support import diagnostics
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.page_stream import PageDigest, encode_page
-from PyPoE.wiki.parser_base import get_language
-from PyPoE.wiki.sites import SITES, Site
+from PyPoE.export.context import get_language
+from PyPoE.export.page_stream import PageDigest, encode_page
+from PyPoE.support.sites import SITES, Site
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Sequence

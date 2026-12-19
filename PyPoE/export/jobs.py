@@ -12,12 +12,13 @@ from PyPoE.export.catalog import (
     RESOURCES,
     SCOPES,
     BuilderCommand,
+    BuilderParser,
     comparisons,
     map_command,
     module_command,
 )
 from PyPoE.export.options import BuilderOptions
-from PyPoE.export.render import ExporterResult
+from PyPoE.export.result import ExporterResult
 from PyPoE.game.formats.table_paths import table_key
 from PyPoE.support.diagnostics import Msg, console, review, single_line
 
@@ -28,11 +29,10 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Iterable, Iterator, Sequence
 
     from PyPoE.export.context import DataContext
-    from PyPoE.wiki.parser_base import WikiParser
 
 
 def select_pages(
-    command: BuilderCommand, source: WikiParser, args: BuilderOptions, kind: str
+    command: BuilderCommand, source: BuilderParser, args: BuilderOptions, kind: str
 ) -> ExporterResult:
     """Check each exact operand before writing any drafts, including picker aliases.
 
@@ -133,7 +133,7 @@ class BatchJob:
         *,
         english_file_link: bool = True,
         item_scope: Literal["items", "gems"] | None = None,
-    ) -> tuple[WikiParser, BuilderOptions]:
+    ) -> tuple[BuilderParser, BuilderOptions]:
         """Open one builder and its row selection for a batch or inventory run.
 
         Returns:
@@ -147,7 +147,7 @@ class BatchJob:
         )
         return self.command.open(context.base_path, args, data_context=context), args
 
-    def windows(self, source: WikiParser) -> Iterable[tuple[int, int | None]]:
+    def windows(self, source: BuilderParser) -> Iterable[tuple[int, int | None]]:
         """Yield the builder's row windows without retaining its rendered pages.
 
         Returns:

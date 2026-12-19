@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from enum import Enum
 
     from PyPoE.export.catalog import BuilderCommand
-    from PyPoE.export.render import ExporterResult
+    from PyPoE.export.result import ExporterResult
     from PyPoE.game.formats.identity import Language
 
 # Keep option order, CLI help and the corresponding validation in one place.
@@ -425,7 +425,7 @@ def _lua(lua: argparse.ArgumentParser) -> None:
 
 def _catalog(args: ExportArgs) -> int:
     from PyPoE.cli.data_paths import gem_source
-    from PyPoE.export.catalog_builder import build_catalog
+    from PyPoE.wiki.poe2.catalog_builder import build_catalog
     from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256

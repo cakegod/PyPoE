@@ -8,7 +8,7 @@ from typing import Protocol
 from PIL import Image
 
 from PyPoE.export.context import DataContext
-from PyPoE.game.formats.common import ParserError
+from PyPoE.game.storage.common import ParserError
 from PyPoE.support.atomic import new_directory
 from PyPoE.wiki import artwork
 from PyPoE.wiki.images import Artwork, file_name

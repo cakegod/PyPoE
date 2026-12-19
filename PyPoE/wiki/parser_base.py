@@ -11,7 +11,7 @@ from typing import ClassVar, Protocol
 
 from PIL.Image import Image
 
-from PyPoE.export.context import DataContext, active_data
+from PyPoE.export.context import DataContext, active_data, get_language
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
 from PyPoE.game.formats.dat import (
@@ -86,15 +86,6 @@ def _mod_translation_file(
     if isinstance(domain, str):
         return constants.MOD_TRANSLATION_MAP.get(domain, "stat_descriptions.csd")
     return "stat_descriptions.csd"
-
-
-def get_language() -> Language:
-    """Return the configured language, defaulting to English when unset.
-
-    Returns:
-        The computed value."""
-    context = active_data()
-    return context.language if context else Language(config.get("language"))
 
 
 class WikiParser:

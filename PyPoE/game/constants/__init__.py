@@ -4,7 +4,8 @@ from types import ModuleType
 
 from PyPoE.game.constants import poe1 as poe1constants
 from PyPoE.game.constants import poe2 as poe2constants
-from PyPoE.game.constants.shared import NumericEnum
+from PyPoE.support.enums import NumericEnum
+from PyPoE.support.distributor import DISTRIBUTOR
 
 __all__ = ["DISTRIBUTOR", "VERSION", "sequel"]
 
@@ -21,15 +22,3 @@ class VERSION(NumericEnum):
     DEFAULT = GENERATED
 
 
-class DISTRIBUTOR(NumericEnum):
-    """Distributors to include when searching for a local installation."""
-
-    GGG = 1
-    STEAM = 2
-    GARENA = 4
-
-    INTERNATIONAL = GGG | STEAM
-
-    ALL = GGG | STEAM | GARENA
-
-    DEFAULT = ALL

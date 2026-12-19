@@ -9,7 +9,7 @@ from typing import Protocol
 
 import pytest
 
-from PyPoE.cli.contract import bulk_export, release_preview
+from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
 from PyPoE.game.formats.dat import Table
 from PyPoE.game.formats.identity import Language
@@ -316,7 +316,7 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     failure: str,
 ) -> None:
-    from PyPoE.export import render
+    from PyPoE.wiki import render
 
     common: dict[str, object] = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
     expect_result(

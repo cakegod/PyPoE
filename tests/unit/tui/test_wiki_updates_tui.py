@@ -14,9 +14,9 @@ import pytest
 
 pytest.importorskip("textual")
 
-from PyPoE.cli import contract
+from PyPoE.wiki import contract
 from PyPoE.cli.frontend import main_cli
-from PyPoE.export import inventory as release_inventory
+from PyPoE.wiki import inventory as release_inventory
 from PyPoE.game.source import manifest
 from PyPoE.tui.calls import write_text
 from PyPoE.tui.choices import ActionMenu
@@ -27,7 +27,7 @@ from PyPoE.tui.session import ReaderLogin, Session, Source
 from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
 from PyPoE.wiki import api as update_api
 from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.poe2.gems.projection import GemBuild
+from PyPoE.wiki.poe2.gem_projection import GemBuild
 from PyPoE.wiki.release.approval import read_approval
 from PyPoE.wiki.release.review import Review
 

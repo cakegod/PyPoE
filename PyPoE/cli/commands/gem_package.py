@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Protocol, cast
 
-from PyPoE.cli import gem_cache
+from PyPoE.wiki.poe2.gems import cache as gem_cache
 from PyPoE.cli.arguments import (
     add_destination,
     add_flag,
@@ -35,7 +35,7 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
 from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
-from PyPoE.wiki.poe2.gems.projection import build_gem_drafts
+from PyPoE.wiki.poe2.gem_projection import build_gem_drafts
 from PyPoE.wiki.poe2.gems.source import gem_variants
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
@@ -79,7 +79,7 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
 
 
 def _export_all(context: DataContext, output: Path, digest: str, *, debug: bool) -> int:
-    from PyPoE.export.inventory import build_inventory
+    from PyPoE.wiki.inventory import build_inventory
 
     with new_directory(output) as folder:
         inventory = build_inventory(context, {"gems"}, folder, digest, debug=debug)

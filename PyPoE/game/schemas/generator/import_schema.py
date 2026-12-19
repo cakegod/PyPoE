@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import msgspec
 
-from PyPoE.cli.arguments import register_argument
+from PyPoE.support.arguments import register_argument
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
 from PyPoE.game.schemas.fields import Alias, Field, Game, Specification, TableSpec, VirtualField

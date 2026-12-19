@@ -1,13 +1,16 @@
 """Estimate PoE 1 gem attribute requirements from observed client values."""
 
 from enum import Enum
-
-from pypoe.support.errors import InvalidValueTypeError
+from typing import NoReturn
 
 __all__ = ["GemTypes", "gem_stat_requirement"]
 
 
 _MIN_REQUIREMENT = 14
+
+
+def _invalid(error: str) -> NoReturn:
+    raise ValueError(error)
 
 
 class GemTypes(Enum):
@@ -31,11 +34,10 @@ def gem_stat_requirement(
         The displayed requirement, or zero when hidden.
 
     Raises:
-        InvalidValueTypeError: The gem type is not a GemTypes value.
-        ValueError: The attribute weight is unsupported.
+        ValueError: The gem type is not a GemTypes value, or the attribute weight is unsupported.
     """
     if not isinstance(gtype, GemTypes):
-        raise InvalidValueTypeError(f"Invalid gtype {gtype!r}")
+        _invalid(f"Invalid gtype {gtype!r}")
     try:
         slope, intercept = _FITS[gtype][multi]
     except KeyError:

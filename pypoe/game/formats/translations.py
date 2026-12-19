@@ -452,7 +452,7 @@ class TranslationRange(NamedTuple):
             The specificity score, or a large negative score on mismatch.
         """
         if self.min is None and self.max is None:
-            return 1
+            return -10000 if self.negated else 1
         inside = (self.min is None or self.min <= value) and (self.max is None or value <= self.max)
         if inside == self.negated:
             return -10000

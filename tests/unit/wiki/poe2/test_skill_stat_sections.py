@@ -198,6 +198,17 @@ def test_section_stats_keep_companion_values_and_respect_ignored_stats() -> None
     assert values == {"min": 7, "max": (15, 20)}
 
 
+def test_section_values_keep_middle_only_progression_endpoints() -> None:
+    base = stat_set("variant", "Variant")
+    levels = [
+        Row(FloatStats=[Row(Id="buff")], BaseResolvedValues=[amount])
+        for amount in (0, 5, 7, 0)
+    ]
+    tags, values = section_values(base, levels, [{}, {}, {}, {}])
+    assert tags == ["buff"]
+    assert values == {"buff": (5, 7)}
+
+
 def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static_sets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -360,6 +371,62 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
     indexes["GrantedEffectStatSetsPerLevel.dat64"][owner] = [set_level(3)]
     with pytest.raises(ValueError, match="no primary stat-set level 1"):
         source.skill(effect, OrderedDict(), BuilderOptions(store_images=False), skill_gem=gem)
+
+
+def test_support_gem_does_not_write_levels_past_its_visible_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner = stat_set("SupportStats", "Support")
+    effect = Row(
+        Id="SupportTestPlayer",
+        StatSet=owner,
+        AdditionalStatSets=[],
+        ActiveSkill=None,
+        IsSupport=True,
+        CastTime=1000,
+        CostTypes=[],
+    )
+
+    def set_level(number: int) -> dict[str, object]:
+        return {
+            "GemLevel": number,
+            "FloatStats": [Row(Id="power")],
+            "BaseResolvedValues": [number],
+            "AdditionalStats": [],
+            "AdditionalStatsValues": [],
+            "SpellCritChance": 0,
+            "AttackCritChance": 0,
+            "BaseMultiplier": 100 * number,
+        }
+
+    source = object.__new__(skills.SkillParser)
+    source.lang = "English"
+    monkeypatch.setattr(
+        source,
+        "tc",
+        {
+            "gem_stat_descriptions.csd": translations(
+                'description\n 1 power\n 1\n # "Power {0}"\n'
+            )
+        },
+        raising=False,
+    )
+    indexes: dict[str, object] = {
+        "GrantedEffectStatSetsPerLevel.dat64": {owner: [set_level(2), set_level(1)]}
+    }
+    monkeypatch.setattr(source, "_index_for", _table_indexes(indexes))
+    monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
+    generated: dict[str, object] = OrderedDict()
+    source.skill(
+        effect,
+        generated,
+        BuilderOptions(store_images=False),
+        gem_effect={"AdditionalGrantedEffects": []},
+    )
+
+    assert generated["level1"] is True
+    assert generated["level1_stat_text"] == "Power 1"
+    assert not any(key == "level2" or key.startswith("level2_") for key in generated)
 
 
 def test_meta_tooltip_uses_the_support_effects_own_translations(

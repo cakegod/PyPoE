@@ -1259,6 +1259,13 @@ def test_negated_bounds_and_implicit_slots_keep_client_order() -> None:
     assert file.get_translation(["a", "b"], [1, -1]).lines == ["fallback"]
 
 
+def test_negated_wildcard_never_matches() -> None:
+    file = translations.TranslationFile(
+        _csd_bytes('description\n 1 damage\n 2\n !# "never"\n # "fallback"\n')
+    )
+    assert file.get_translation(["damage"], [5]).lines == ["fallback"]
+
+
 def test_one_based_quantifier_never_wraps_missing_ids_to_the_last_row() -> None:
     root = Path(__file__).resolve().parents[3] / "fixtures" / "minimal_data"
     reader = RelationalReader(path_or_file_system=str(root), relation_columns={})
@@ -1408,6 +1415,24 @@ def test_no_description_before_include_suppresses_included_stat(
     assert not tf.describes("hidden")
     assert tf.get_translation(["hidden", "visible"], [1, 2]).lines == ["Visible 2"]
     assert [entry.ids for entry in tf.translations] == [["visible"]]
+
+
+@pytest.mark.parametrize("share_includes", [False, True])
+def test_cyclic_translation_include_is_rejected_without_caching(
+    tmp_path: Path, *, share_includes: bool
+) -> None:
+    source = tmp_path / "Data" / "StatDescriptions"
+    source.mkdir(parents=True)
+    _write_csd(source / "a.csd", 'include "Data/StatDescriptions/b.csd"\n')
+    _write_csd(source / "b.csd", 'include "Data/StatDescriptions/a.csd"\n')
+    cache = translations.TranslationFileCache(
+        path_or_file_system=str(tmp_path), sequel=2, share_includes=share_includes
+    )
+    with pytest.raises(ParserError, match="Cyclic file reference") as exc:
+        cache["a.csd"]
+    assert "Data/StatDescriptions/a.csd" in str(exc.value)
+    assert "Data/StatDescriptions/b.csd" in str(exc.value)
+    assert not cache.open_files
 
 
 def test_number_formatting_is_locale_independent() -> None:

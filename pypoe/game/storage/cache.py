@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Mapping
 from typing import Generic, TypeVar
 
-from pypoe.game.storage.common import AbstractFileReadOnly
+from pypoe.game.storage.common import AbstractFileReadOnly, ParserError
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.mixins import ReprMixin
 
@@ -41,6 +41,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         self.instance_options = dict(instance_options or {})
         self.read_options = dict(read_options or {})
         self.open_files: dict[str, FileType] = {}
+        self._loading: list[str] = []
 
         preload = self.__getitem__ if files_shortcut else self.get_file
         for name in files or ():
@@ -85,15 +86,26 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         return file
 
     def get_file(self, file_name: str) -> FileType:
-        """Cache the file before resolving references so circular lookups terminate.
+        """Cache the file once loaded and reject recursive reads before caching.
 
         Returns:
             The cached file instance.
+
+        Raises:
+            ParserError: Loading the file re-enters a file that is still being read.
         """
-        if file_name not in self.open_files:
+        if file_name in self.open_files:
+            return self.open_files[file_name]
+        if file_name in self._loading:
+            chain = " -> ".join((*self._loading, file_name))
+            raise ParserError(f"Cyclic file reference: {chain}")
+        self._loading.append(file_name)
+        try:
             file = self._create_instance(file_name)
-            self.open_files[file_name] = file
-            self._after_load(file_name, file)
+        finally:
+            self._loading.pop()
+        self.open_files[file_name] = file
+        self._after_load(file_name, file)
         return self.open_files[file_name]
 
     def _after_load(self, file_name: str, file: FileType) -> None:

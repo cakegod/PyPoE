@@ -8,7 +8,7 @@ from unittest.mock import Mock
 import pytest
 
 from pypoe.tui.session import ReaderLogin, Session, Source
-from pypoe.wiki.api import WikiAPI, WikiRefusal
+from pypoe.wiki.api import WikiAPI, WikiRefusalError
 from pypoe.wiki.sites import POE1, POE2
 
 from . import MockObject, attr, set_attr, typed_mock
@@ -72,7 +72,7 @@ def test_session_reused_and_closed_on_switch_and_sign_out(reader: ReaderLogin) -
 @pytest.mark.parametrize("outcome", ["ok", "rejected", "changed", "failed", "twice"])
 def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> None:
     api = _api(reader)
-    expired = WikiRefusal("assertuserfailed", "expired")
+    expired = WikiRefusalError("assertuserfailed", "expired")
     _request(api).side_effect = [expired, expired if outcome == "twice" else {"ok": True}]
     if outcome == "changed":
         api.login_reader.return_value = frozenset()
@@ -109,8 +109,8 @@ def test_no_replay_of_publication_or_unrelated_refusal(
     reader: ReaderLogin, method: str, *, publishing: bool, code: str
 ) -> None:
     api = _api(reader)
-    _request(api).side_effect = WikiRefusal(code, "stopped")
-    with pytest.raises(WikiRefusal):
+    _request(api).side_effect = WikiRefusalError(code, "stopped")
+    with pytest.raises(WikiRefusalError):
         assert reader.request(method, {}, publishing=publishing)
     _request(api).assert_called_once()
     api.login_reader.assert_called_once()

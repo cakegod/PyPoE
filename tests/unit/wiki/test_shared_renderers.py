@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import subprocess
 from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
@@ -15,6 +14,7 @@ from pypoe.wiki.poe2 import lua as poe2_lua
 from pypoe.wiki.poe2 import parser as poe2
 from pypoe.wiki.render import render
 from pypoe.wiki.wikitext import format_template
+from tests._process import run_process
 from tests.conftest import write_text
 
 if TYPE_CHECKING:
@@ -93,7 +93,7 @@ def test_template_lua_executes_and_returns_literal_fields(tmp_path: Path, lua: s
         assert(data.missing == nil)
     """
     write_text(tmp_path / "check.lua", verify, encoding="utf-8")
-    assert subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
+    assert run_process([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
 
 
 @pytest.mark.parametrize("module", [poe1_lua, poe2_lua])
@@ -110,7 +110,7 @@ def test_lua_data_module_round_trips_lookup_keys_and_values(
         literal = f"[=[{key}]=]"
         checks.append(f"assert(rows[ {literal} ] == {literal})")
     write_text(tmp_path / "check.lua", "\n".join(checks), encoding="utf-8")
-    assert subprocess.run([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
+    assert run_process([lua, "check.lua"], cwd=tmp_path, check=True, timeout=10).returncode == 0
 
 
 @pytest.fixture

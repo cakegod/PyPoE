@@ -8,7 +8,7 @@ import pytest
 
 from pypoe.cli.frontend import main_cli
 from pypoe.export.context import DataContext
-from pypoe.game.constants.poe1 import GEM_STYLES
+from pypoe.game.constants.poe1 import GemStyles
 from pypoe.game.formats.identity import Language
 from pypoe.wiki.contract import bulk_export
 from pypoe.wiki.inventory import build_inventory
@@ -112,7 +112,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
         "GrantedEffectHardmode": {"Id": "PrismHard"},
         "GrantedEffect2": None,
         "GrantedEffect2Hardmode": None,
-        "ItemColor": GEM_STYLES.DEFAULT,
+        "ItemColor": GemStyles.DEFAULT,
     }
     variants = rows.add(
         "GemEffects.dat64",
@@ -121,7 +121,7 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
             base,
             Name="Prism of Splitting",
             GrantedEffect=split,
-            ItemColor=GEM_STYLES.TRANSFIGURED_X,
+            ItemColor=GemStyles.TRANSFIGURED_X,
         ),
         dict(base, GrantedEffect=vaal_skill, GrantedEffect2=primary),
     )

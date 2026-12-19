@@ -265,7 +265,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             )
             if hidden:
                 self.page_issues.append("Linked to hidden passive " + ", ".join(sorted(hidden)))
-            genesis = _lookup(passive, "SkillType") == constants.PASSIVE_SKILL_TYPES.GENESIS
+            genesis = _lookup(passive, "SkillType") == constants.PassiveSkillTypes.GENESIS
             if genesis and not self._skill_trees.get(GameId("BrequelTree")):
                 self.page_issues.append("Missing Genesis tree graph")
 
@@ -310,7 +310,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
     @override
     def _infobox(self, passive: Row) -> dict[str, object]:
         fields = project(passive, self._COPY_KEYS)
-        if _lookup(passive, "SkillType") == constants.PASSIVE_SKILL_TYPES.ATLAS:
+        if _lookup(passive, "SkillType") == constants.PassiveSkillTypes.ATLAS:
             fields["is_atlas_passive"] = True
         ascendancy = _record(_lookup(passive, "Ascendancy"))
         if (

@@ -12,7 +12,7 @@ import requests
 
 from pypoe import __version__
 from pypoe.wiki import api as update_api
-from pypoe.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.api import API_URL, Snapshot, WikiAPI, WikiRefusalError
 
 from ._checks import expect_result
 
@@ -361,7 +361,7 @@ def test_conflict_is_a_single_explicit_refusal(monkeypatch: pytest.MonkeyPatch) 
         return_value=response({"error": {"code": "editconflict", "info": "Page changed"}})
     )
     monkeypatch.setattr(api.session, "request", request)
-    with pytest.raises(WikiRefusal, match="Page changed") as info:
+    with pytest.raises(WikiRefusalError, match="Page changed") as info:
         expect_result(api.request("POST", action="edit"))
     assert info.value.code == "editconflict"
     request.assert_called_once()
@@ -913,6 +913,6 @@ def test_replacement_is_never_replayed_after_a_rate_limit(monkeypatch: pytest.Mo
     request = Mock(return_value=response({"error": {"code": "ratelimited", "info": "Later"}}))
     monkeypatch.setattr(api.session, "request", request)
     monkeypatch.setattr(update_api, "_wait", Mock())
-    with pytest.raises(WikiRefusal, match="ratelimited"):
+    with pytest.raises(WikiRefusalError, match="ratelimited"):
         expect_result(api.request("POST", action="upload", filekey="key.1.png", ignorewarnings=1))
     assert request.call_count == 1

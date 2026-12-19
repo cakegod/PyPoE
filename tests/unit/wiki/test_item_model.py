@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import UserDict
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
@@ -147,7 +148,7 @@ def test_plant_booster_joins_from_harvest_object_not_seed(
 
 
 def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> None:
-    class Source(dict[str, object]):
+    class Source(UserDict[str, object]):
         reads: int = 0
 
         @override
@@ -178,7 +179,7 @@ def test_only_read_zero_can_remove_a_suppressed_field(parser: Poe1 | Poe2) -> No
 def test_localized_gem_variant_uses_its_english_effect_for_art(
     parser: Poe1 | Poe2, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    class Effect(dict[str, object]):
+    class Effect(UserDict[str, object]):
         rowid: int = 1
 
     parser.lang = Language("French")

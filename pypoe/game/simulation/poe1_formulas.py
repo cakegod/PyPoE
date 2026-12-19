@@ -29,10 +29,11 @@ def gem_stat_requirement(
         The displayed requirement, or zero when hidden.
 
     Raises:
-        ValueError: The gem type or attribute weight is unsupported.
+        TypeError: The gem type is not a GemTypes value.
+        ValueError: The attribute weight is unsupported.
     """
     if not isinstance(gtype, GemTypes):
-        raise ValueError(f"Invalid gtype {gtype!r}")
+        raise TypeError(f"Invalid gtype {gtype!r}")
     try:
         slope, intercept = _FITS[gtype][multi]
     except KeyError:

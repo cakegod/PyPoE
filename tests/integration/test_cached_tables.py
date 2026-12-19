@@ -66,7 +66,7 @@ def test_all_modifier_codes_have_names(
     table = read_table("Mods.dat")
     for column in ("Domain", "GenerationType"):
         constants = poe2 if game_specification.sequel == _POE2_SEQUEL else poe1
-        enum = constants.MOD_DOMAIN if column == "Domain" else constants.MOD_GENERATION_TYPE
+        enum = constants.ModDomain if column == "Domain" else constants.ModGenerationType
         codes: set[int] = set()
         for mod in table:
             value = mod[column]

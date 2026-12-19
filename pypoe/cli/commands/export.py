@@ -556,9 +556,9 @@ def _command(args: ExportArgs) -> BuilderCommand:
     if kind == "mod":
         limits = poe1_constants if game == 1 else poe2_constants
         for field, value, allowed in (
-            ("domain", args.domain, limits.MOD_DOMAIN),
-            ("generation_type", args.generation_type, limits.MOD_GENERATION_TYPE),
-            ("game_mode", args.game_mode, poe1_constants.GAME_MODES if game == 1 else None),
+            ("domain", args.domain, limits.ModDomain),
+            ("generation_type", args.generation_type, limits.ModGenerationType),
+            ("game_mode", args.game_mode, poe1_constants.GameModes if game == 1 else None),
         ):
             if value:
                 if allowed is None:

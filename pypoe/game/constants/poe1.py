@@ -17,6 +17,11 @@ from pypoe.game.constants.shared import (
     RARITY,
     SOCKET_COLOUR,
     WORDLISTS,
+    BetrayalUpgradeSlots,
+    DelveUpgradeType,
+    GameModes,
+    PassiveSkillTypes,
+    SocketColour,
     named_enum_member,
 )
 from pypoe.support.enums import NumericEnum, NumericEnumMeta
@@ -41,6 +46,19 @@ __all__ = [
     "RARITY",
     "SOCKET_COLOUR",
     "WORDLISTS",
+    "BetrayalUpgradeSlots",
+    "CardAnimatedEffects",
+    "DelveUpgradeType",
+    "GameModes",
+    "GemStyles",
+    "ItemVisualCompositions",
+    "LifeforceTypes",
+    "MapGeneration",
+    "ModDomain",
+    "ModGenerationType",
+    "PassiveSkillSizes",
+    "PassiveSkillTypes",
+    "SocketColour",
 ]
 
 
@@ -60,7 +78,7 @@ class ATTRIBUTES(Enum, metaclass=NumericEnumMeta):
         return named_enum_member(cls, identifier, lower, abbr_lower=abbr, colour=colour)
 
 
-class MAP_GENERATION(NumericEnum):
+class MapGeneration(NumericEnum):
     ORIGINAL = 1
     THE_AWAKENING = 2
     ATLAS_OF_WORLDS = 3
@@ -68,14 +86,14 @@ class MAP_GENERATION(NumericEnum):
 
 
 MAP_SERIES_GENERATION_MAP = {
-    "Map": MAP_GENERATION.ORIGINAL,
-    "Map2": MAP_GENERATION.THE_AWAKENING,
-    "MapAtlas": MAP_GENERATION.ATLAS_OF_WORLDS,
-    "MapWorlds": MAP_GENERATION.WAR_FOR_THE_ATLAS,
+    "Map": MapGeneration.ORIGINAL,
+    "Map2": MapGeneration.THE_AWAKENING,
+    "MapAtlas": MapGeneration.ATLAS_OF_WORLDS,
+    "MapWorlds": MapGeneration.WAR_FOR_THE_ATLAS,
 }
 
 
-class MOD_DOMAIN(NumericEnum):
+class ModDomain(NumericEnum):
     """Modifier domains in PoE 1."""
 
     ITEM = 1
@@ -122,7 +140,7 @@ class MOD_DOMAIN(NumericEnum):
     LEGION_MONOLITH = 44
 
 
-class MOD_GENERATION_TYPE(NumericEnum):
+class ModGenerationType(NumericEnum):
     """How a modifier is generated, e.g. as a prefix, a suffix or a unique effect."""
 
     PREFIX = 1
@@ -177,7 +195,7 @@ MOD_TRANSLATION_MAP = {
 }
 
 
-class PASSIVE_SKILL_SIZES(NumericEnum):
+class PassiveSkillSizes(NumericEnum):
     ATTRIBUTE = 1
     SMALL = 2
     NOTABLE = 3
@@ -185,14 +203,14 @@ class PASSIVE_SKILL_SIZES(NumericEnum):
     ABYSS_SPECIAL_ASCENDANCY_NOTABLE = 5
 
 
-class ITEM_VISUAL_COMPOSITIONS(NumericEnum):
+class ItemVisualCompositions(NumericEnum):
     DEFAULT = 0
     FLASK = 1
     DIVCARD = 2
     GEM = 3
 
 
-class GEM_STYLES(NumericEnum):
+class GemStyles(NumericEnum):
     TRANSFIGURED_X = 1
     TRANSFIGURED_Y = 2
     TRARTHAN = 3
@@ -201,7 +219,7 @@ class GEM_STYLES(NumericEnum):
 
 
 @final
-class CARD_ANIMATED_EFFECTS(Enum, metaclass=NumericEnumMeta):
+class CardAnimatedEffects(Enum, metaclass=NumericEnumMeta):
     id: ClassVar[int]
     name_lower: ClassVar[str]
 
@@ -213,12 +231,12 @@ class CARD_ANIMATED_EFFECTS(Enum, metaclass=NumericEnumMeta):
     ADJUDICATOR = (5, "warlord")
     ZANA = (6, "zana")
 
-    def __new__(cls, identifier: int, lower: str) -> CARD_ANIMATED_EFFECTS:
+    def __new__(cls, identifier: int, lower: str) -> CardAnimatedEffects:
         return named_enum_member(cls, identifier, lower)
 
 
 @final
-class LIFEFORCE_TYPES(Enum, metaclass=NumericEnumMeta):
+class LifeforceTypes(Enum, metaclass=NumericEnumMeta):
     id: ClassVar[int]
     name_lower: ClassVar[str]
 
@@ -228,5 +246,16 @@ class LIFEFORCE_TYPES(Enum, metaclass=NumericEnumMeta):
     SACRED = (4, "sacred")
     RANCOUR = (5, "rancour")
 
-    def __new__(cls, identifier: int, lower: str) -> LIFEFORCE_TYPES:
+    def __new__(cls, identifier: int, lower: str) -> LifeforceTypes:
         return named_enum_member(cls, identifier, lower)
+
+
+# Compatibility aliases for the legacy UPPER_CASE class names.
+MAP_GENERATION = MapGeneration
+MOD_DOMAIN = ModDomain
+MOD_GENERATION_TYPE = ModGenerationType
+PASSIVE_SKILL_SIZES = PassiveSkillSizes
+ITEM_VISUAL_COMPOSITIONS = ItemVisualCompositions
+GEM_STYLES = GemStyles
+CARD_ANIMATED_EFFECTS = CardAnimatedEffects
+LIFEFORCE_TYPES = LifeforceTypes

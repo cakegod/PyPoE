@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections import UserDict
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING, Protocol, cast, overload, runtime_checkable
@@ -48,7 +49,7 @@ TWO = 2
 THREE = 3
 
 
-class ItemRow(dict[str, object]):
+class ItemRow(UserDict[str, object]):
     rowid: int = 0
 
 
@@ -1123,7 +1124,7 @@ def test_only_the_item_specific_definition_is_optional(
     assert "|tags = test" in retried.text
 
 
-def _item_projections(context: DataContext) -> list[Draft]:
+def _item_projections(context: DataContext) -> Sequence[Draft]:
     source, args = next(release_jobs()).open(context, item_scope="items")
     assert isinstance(source, ItemsParser)
     return source.by_rowid(args)

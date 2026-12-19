@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 _REQUEST_FIELDS = 3
 _RESPONSE_FIELDS = 4
 _RECENT_LIMIT = 64
+_PREVIEW_FAILURES = (OSError, ValueError, TypeError, KeyError, RuntimeError, IndexError)
 
 
 class Request(NamedTuple):
@@ -257,7 +258,7 @@ def _serve() -> None:
             try:
                 request = _parse_request(line)
                 reply = _preview_reply(read(request), log.getvalue())
-            except Exception as exc:
+            except _PREVIEW_FAILURES as exc:
                 reply = (1, "", str(exc)[:LIMIT], "")
         print(json.dumps(reply, ensure_ascii=False), file=output, flush=True)
 

@@ -79,7 +79,7 @@ class ModBuilder(TableSelection, WikiParser):
 
     def _effects(self, mod: Row, record: Record) -> None:
         del mod, record
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _effects")
 
     def _weights(
         self, mod: Row, fields: dict[str, object], prices: dict[str, dict[str, object]]

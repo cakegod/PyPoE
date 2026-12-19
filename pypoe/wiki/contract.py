@@ -5,7 +5,7 @@ Building a request does not read settings, access a snapshot, or run the task.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, TypedDict, Unpack, cast
 
 from pypoe.export.catalog import (
     ARTWORK_TOPICS,
@@ -194,6 +194,10 @@ def module_names(game: int) -> tuple[str, ...]:
     return tuple(sorted(MODULES[game]))
 
 
+class _LegacyFormatOptions(TypedDict, total=False):
+    format: str
+
+
 def bulk_export(
     topic: str,
     *,
@@ -202,11 +206,12 @@ def bulk_export(
     data_dir: str | Path | None,
     output_dir: str | Path,
     language: str,
-    format: str = "wikitext",
+    output_format: str = "wikitext",
     module: str | None = None,
     series_id: str | None = None,
     alternate: bool = False,
     config: str | Path | None = None,
+    **legacy: Unpack[_LegacyFormatOptions],
 ) -> BulkExport:
     """Save local drafts independently of a wiki comparison.
 
@@ -218,10 +223,14 @@ def bulk_export(
     """
     from pypoe.support.settings import validate
 
+    if "format" in legacy:
+        if output_format != "wikitext":
+            raise ValueError("Pass either output_format or the legacy format option, not both.")
+        output_format = legacy["format"]
     formats = bulk_formats(topic, game)
     if not formats:
         raise ValueError(f"No bulk export for {topic} in PoE {game}.")
-    if format not in formats:
+    if output_format not in formats:
         raise ValueError(f"Choose a supported {topic} format: {', '.join(formats)}.")
     if alternate and topic != "passive":
         raise ValueError("Only passive skills have an alternate tree.")
@@ -235,7 +244,7 @@ def bulk_export(
     resource = RESOURCES[command]
     folder = local_path(output_dir, "output directory")
     if topic == "unique":
-        args = _options(all=True, format=format, output_dir=folder)
+        args = _options(all=True, format=output_format, output_dir=folder)
         return BulkExport(("unique", "export", "--offline", *args), folder)
     if game == _POE2 or patch is not None:
         _exact_patch(patch)
@@ -260,7 +269,7 @@ def bulk_export(
         config=local_path(config, "profile") if config is not None else None,
         exclude_gems=game == 1 and topic == "item",
         game=game if len(resource.games) > 1 and command != "gem" else None,
-        format=format if len(formats) > 1 else None,
+        format=output_format if len(formats) > 1 else None,
         patch=patch if game == _POE2 else None,
         data_dir=root,
         language=validate("language", language) if game == _POE2 and resource.language else None,

@@ -1882,25 +1882,17 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
 
 @pytest.mark.parametrize("pair", [False, True])
 async def test_native_image_leaves_a_clear_row_before_review_text(
-    shell: ShellT, tmp_path: Path, *, pair: bool, monkeypatch: pytest.MonkeyPatch
+    shell: ShellT, tmp_path: Path, *, pair: bool
 ) -> None:
     from PIL import Image
 
     from pypoe.tui.readout import Readout
 
     widget = cast("object", pytest.importorskip("textual_image.widget"))
-    from textual_image._terminal import CellSize
-    from textual_image.widget import _base, sixel
 
     sixel_image = cast("type[SixelImage]", attr(widget, "SixelImage"))
-
-    def cell() -> tuple[int, int]:
-        return CellSize(9, 20)
-
-    monkeypatch.setattr(_base, "get_cell_size", cell)
-    monkeypatch.setattr(sixel, "get_cell_size", cell)
     shell.image_widget = cast("type[AutoImage | SixelImage | TGPImage]", sixel_image)
-    shell.cell_pixels, shell.sixel_height = cell()
+    shell.cell_pixels, shell.sixel_height = (9, 20)
     name = "Sanguar Oil inventory icon.png"
     path = tmp_path / "images" / name
     path.parent.mkdir()

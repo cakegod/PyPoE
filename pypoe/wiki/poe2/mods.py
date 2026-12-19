@@ -10,7 +10,7 @@ from typing_extensions import override
 
 from pypoe.export.options import BuilderOptions
 from pypoe.export.render import ExporterResult
-from pypoe.game.constants.poe2 import MOD_DOMAIN
+from pypoe.game.constants.poe2 import ModDomain
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult
 from pypoe.wiki.columns import (
     Column,
@@ -130,7 +130,7 @@ def _stat_link(mod: Row, key: str, stat: object) -> object:
     # and leaves the original index in place when the target table is missing.
     if stat is None:
         stat = mod.raw(key)
-    if isinstance(stat, int):
+    if type(stat) is int:
         raise ValueError(f"{game_id(mod)}: {key} refers to unavailable Stats row {stat}.")
     return stat
 
@@ -273,7 +273,7 @@ class ModParser(ModBuilder, parser.BaseParser):
         domain = _get(mod, "Domain")
         # In 1.0, several old domain numbers changed meaning. Keep the
         # raw client number, and label it only on pages using the new IDs.
-        if isinstance(domain, MOD_DOMAIN) and domain >= MOD_DOMAIN.REFORGED:
+        if isinstance(domain, ModDomain) and domain >= ModDomain.REFORGED:
             infobox["domain_name"] = domain.name.replace("_", " ").title()
 
         buff_stats = self._grants(mod, infobox, dict.fromkeys(self._skills(mod)))

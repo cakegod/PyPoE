@@ -2,7 +2,6 @@
 
 import json
 import struct
-import subprocess
 from collections import Counter
 from dataclasses import asdict
 from hashlib import sha256
@@ -29,6 +28,7 @@ from pypoe.wiki.release.compare import compare_wiki
 from pypoe.wiki.release.contracts import merge
 from pypoe.wiki.release.log import ReleaseLog
 from pypoe.wiki.snapshot import SnapshotWiki
+from tests._process import run_process
 from tests.conftest import write_stream, write_text
 
 from ._typing import ExporterCli, decode_object, object_dict, object_list
@@ -956,7 +956,7 @@ def test_pinned_module_cli_matches_inventory(
             data_dir=poe_path,
             patch=game_build,
             language="English",
-            format="lua",
+            output_format="lua",
             module=name,
             output_dir=tmp_path / name,
         )
@@ -967,7 +967,7 @@ def test_pinned_module_cli_matches_inventory(
         p.text for p in modules.values()
     )
     assert (
-        subprocess.run(
+        run_process(
             [lua, Path(__file__).with_name("wiki_modules.lua"), *map(str, drafts)],
             check=True,
             timeout=15,
@@ -1136,7 +1136,7 @@ def test_pinned_table_reader(
             del records
     reader = Path(__file__).resolve().parents[2] / "pypoe/wiki/poe2/site/PyPoE.lua"
     assert (
-        subprocess.run(
+        run_process(
             [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory, expected],
             check=True,
             timeout=120,

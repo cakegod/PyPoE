@@ -89,7 +89,7 @@ class SkillBuilder(TableSelection, SkillProjection):
         self, skill: DatRecord | Mapping[str, object], record: Record, parsed_args: BuilderOptions
     ) -> None:
         del skill, record, parsed_args
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _project_skill")
 
     @override
     def export(

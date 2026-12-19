@@ -645,7 +645,7 @@ def test_image_rate_limit_pauses_further_transfers(
         Mock(status_code=429, headers={"Retry-After": "120"})
     )
     url = "https://www.poe2wiki.net/images/Icon.png"
-    with pytest.raises(module.WikiRefusal, match="ratelimited"):
+    with pytest.raises(module.WikiRefusalError, match="ratelimited"):
         pytest.fail(str(checks.compare("Icon.png", "0" * 40, b"", api, url)))
     with pytest.raises(LookupError, match="rate limit"):
         pytest.fail(str(checks.compare("Orb.png", "1" * 40, b"", api, url)))

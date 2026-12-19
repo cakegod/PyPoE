@@ -275,7 +275,7 @@ def _excluded_base(item: object) -> bool:
     key, kind = game_id(item), game_id(_lookup(item, "ItemClass"))
     if kind.endswith("_OLD") or EXCLUSIONS.matches(key, kind):
         return True
-    if _lookup(item, "ModDomain") != constants.MOD_DOMAIN.ITEM:
+    if _lookup(item, "ModDomain") != constants.ModDomain.ITEM:
         return False
 
     # Verisium equipment is crafted from a base. The last Grasping Mail is
@@ -1474,7 +1474,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         comp = _lookup(visual, "Composition")
 
         def process(img: Image) -> Image:
-            if comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK:
+            if comp == constants.ItemVisualCompositions.FLASK:
                 img = flask_icon(img, 105, 212)
             return resize_icon(img, 420)
 

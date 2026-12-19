@@ -9,6 +9,27 @@ from pypoe.support.enums import NumericEnum, NumericEnumMeta
 
 _EnumT = TypeVar("_EnumT", bound=Enum)
 
+__all__ = [
+    "BETRAYAL_UPGRADE_SLOTS",
+    "COMMON_MOD_TRANSLATIONS",
+    "DELVE_UPGRADE_TYPE",
+    "GAME_MODES",
+    "MOD_MAX_STATS",
+    "MOD_SELL_PRICES",
+    "MOD_STATS_RANGE",
+    "MOD_STAT_COLUMNS",
+    "PASSIVE_SKILL_TYPES",
+    "RARITY",
+    "SOCKET_COLOUR",
+    "WORDLISTS",
+    "BetrayalUpgradeSlots",
+    "DelveUpgradeType",
+    "GameModes",
+    "PassiveSkillTypes",
+    "SocketColour",
+    "named_enum_member",
+]
+
 
 def named_enum_member(
     cls: type[_EnumT], identifier: int, lower: str, **attributes: object
@@ -32,7 +53,7 @@ MOD_STAT_COLUMNS = tuple(
 )
 
 
-class BETRAYAL_UPGRADE_SLOTS(NumericEnum):
+class BetrayalUpgradeSlots(NumericEnum):
     """BetrayalUpgrades.dat equipment slots."""
 
     HELMET = 0
@@ -44,7 +65,7 @@ class BETRAYAL_UPGRADE_SLOTS(NumericEnum):
 
 
 @final
-class SOCKET_COLOUR(Enum):
+class SocketColour(Enum):
     """Socket colours have both a single-letter code and a numeric ID."""
 
     # IDs are from CharacterStartItems.dat->Sockets and game testing
@@ -61,7 +82,7 @@ class SOCKET_COLOUR(Enum):
     char: ClassVar[str]
     id: ClassVar[int]
 
-    def __new__(cls, char: str, identifier: int) -> SOCKET_COLOUR:
+    def __new__(cls, char: str, identifier: int) -> SocketColour:
         obj = object.__new__(cls)
         obj._value_ = char
         object.__setattr__(obj, "char", char)
@@ -106,7 +127,7 @@ class WORDLISTS(NumericEnum):
     MERCENARY_SUFFIX = 14
 
 
-class DELVE_UPGRADE_TYPE(NumericEnum):
+class DelveUpgradeType(NumericEnum):
     """Upgrade categories from DelveUpgradeType.dat."""
 
     SULPHITE_CAPACITY = 0
@@ -123,13 +144,13 @@ class DELVE_UPGRADE_TYPE(NumericEnum):
     SULFITE_CAPACITY = SULPHITE_CAPACITY
 
 
-class PASSIVE_SKILL_TYPES(NumericEnum):
+class PassiveSkillTypes(NumericEnum):
     CHARACTER = 0
     ATLAS = 1
     GENESIS = 2
 
 
-class GAME_MODES(NumericEnum):
+class GameModes(NumericEnum):
     ALL = 0
     NORMAL = 1
     RUTHLESS = 2
@@ -219,3 +240,11 @@ MOD_SELL_PRICES = {
     "TemplarLegionJewel": {},
     "EternalEmpireLegionJewel": {},
 }
+
+
+# Compatibility aliases for the legacy UPPER_CASE class names.
+BETRAYAL_UPGRADE_SLOTS = BetrayalUpgradeSlots
+SOCKET_COLOUR = SocketColour
+DELVE_UPGRADE_TYPE = DelveUpgradeType
+PASSIVE_SKILL_TYPES = PassiveSkillTypes
+GAME_MODES = GameModes

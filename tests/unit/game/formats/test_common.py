@@ -18,7 +18,7 @@ class MemoryNode(common.AbstractFileSystemNode):
 @pytest.mark.parametrize("name", ["../escape", "dir/file", "dir\\file", ".", "..", ""])
 def test_extract_to_rejects_unsafe_node_names(tmp_path: Path, name: str) -> None:
     node = MemoryNode(
-        parent=None, file_system_type=common.FILE_SYSTEM_TYPES.DISK, is_file=True, name=name
+        parent=None, file_system_type=common.FileSystemTypes.DISK, is_file=True, name=name
     )
     with pytest.raises(ValueError, match="Unsafe file system node name"):
         node.extract_to(str(tmp_path / "out"))
@@ -29,7 +29,7 @@ def test_extract_to_rejects_unsafe_node_names(tmp_path: Path, name: str) -> None
 def test_extract_to_rejects_absolute_node_name(tmp_path: Path) -> None:
     node = MemoryNode(
         parent=None,
-        file_system_type=common.FILE_SYSTEM_TYPES.DISK,
+        file_system_type=common.FileSystemTypes.DISK,
         is_file=True,
         name=str(tmp_path / "escape"),
     )
@@ -41,11 +41,11 @@ def test_extract_to_rejects_absolute_node_name(tmp_path: Path) -> None:
 
 def test_extract_to_writes_a_safe_tree(tmp_path: Path) -> None:
     root = MemoryNode(
-        parent=None, file_system_type=common.FILE_SYSTEM_TYPES.DISK, is_file=False, name="root"
+        parent=None, file_system_type=common.FileSystemTypes.DISK, is_file=False, name="root"
     )
     child = MemoryNode(
         parent=root,
-        file_system_type=common.FILE_SYSTEM_TYPES.DISK,
+        file_system_type=common.FileSystemTypes.DISK,
         is_file=True,
         name="file.txt",
     )

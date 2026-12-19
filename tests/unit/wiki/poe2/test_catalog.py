@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -17,6 +16,7 @@ from pypoe.wiki.poe2.catalog import (
     referenced_shards,
 )
 from pypoe.wiki.wikitext import content_digest
+from tests._process import run_process
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
@@ -95,7 +95,7 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
     module = Path(__file__).resolve().parents[4] / "pypoe/wiki/poe2/site/PyPoE.lua"
     fixture = Path(__file__).with_name("fixtures") / "catalog.lua"
     expect_result(
-        subprocess.run([lua, str(fixture), str(module), str(tmp_path)], check=True, timeout=10)
+        run_process([lua, str(fixture), str(module), str(tmp_path)], check=True, timeout=10)
     )
 
 

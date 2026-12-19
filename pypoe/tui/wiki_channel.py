@@ -16,7 +16,7 @@ import msgspec
 
 from pypoe.tui.calls import require_scheduled
 from pypoe.tui.session import PublisherLogin, ReaderLogin
-from pypoe.wiki.api import WikiRefusal, read_stop
+from pypoe.wiki.api import WikiRefusalError, read_stop
 from pypoe.wiki.contract import ReleasePublication
 from pypoe.wiki.job_api import CHANNEL, MAX_REQUEST
 from pypoe.wiki.wikitext import content_digest
@@ -277,7 +277,7 @@ class WikiChannel:
         try:
             method, values = self._decode_request(packet)
             reply = {"result": self.exchange(method, values)}
-        except WikiRefusal as exc:
+        except WikiRefusalError as exc:
             reply = {"refusal": exc.code, "error": exc.info}
         except ValueError as exc:
             reply = {"error": str(exc)}

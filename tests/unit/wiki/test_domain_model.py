@@ -1,5 +1,6 @@
 """The catalog must select one implementation per domain, not per game."""
 
+from collections import UserDict
 from typing import Literal, cast
 
 import pytest
@@ -25,7 +26,7 @@ def _set_attr(obj: object, name: str, value: object) -> None:
     setattr(obj, name, value)
 
 
-class ClientRow(dict[str, object]):
+class ClientRow(UserDict[str, object]):
     pass
 
 

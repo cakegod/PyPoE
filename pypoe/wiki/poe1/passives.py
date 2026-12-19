@@ -89,9 +89,9 @@ class PassiveSkillParser(PassiveBuilder, parser.BaseParser):
     def _infobox(self, passive: Row) -> dict[str, object]:
         fields = project(passive, self._COPY_KEYS)
         skill_type = row_field(passive, "SkillType")
-        if skill_type == constants.PASSIVE_SKILL_TYPES.ATLAS:
+        if skill_type == constants.PassiveSkillTypes.ATLAS:
             fields["is_atlas_passive"] = True
-        elif skill_type == constants.PASSIVE_SKILL_TYPES.GENESIS:
+        elif skill_type == constants.PassiveSkillTypes.GENESIS:
             fields["is_genesis_passive"] = True
         self._handle_icon(fields, passive)
         self._write_stats(passive, fields)

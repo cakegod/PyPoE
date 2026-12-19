@@ -487,18 +487,13 @@ def test_retired_page_with_lettered_versions_and_name_suffix() -> None:
     source = Draft(
         "items",
         "Book",
-        "{{Item|metadata_id=Metadata/Items/Book|class_id=StackableCurrency"
-        + "|name=Book I|rarity_id=normal}}",
+        "{{Item|metadata_id=Metadata/Items/Book|class_id=StackableCurrency|name=Book I|rarity_id=normal}}",
     )
     page = Snapshot(
         "Book",
         1,
         2,
-        "{{Historical content}}\n{{Item|metadata_id=Metadata/Items/Book"
-        + "|class_id=StackableCurrency|name=Book|rarity_id=normal"
-        + "|release_version=0.1.1e|removal_version=0.3.1f|drop_enabled=false}}\n"
-        + "==Version history==\n{{Version history table row|0.3.1f|\n"
-        + "* This item has been removed from the game.\n}}",
+        "{{Historical content}}\n{{Item|metadata_id=Metadata/Items/Book|class_id=StackableCurrency|name=Book|rarity_id=normal|release_version=0.1.1e|removal_version=0.3.1f|drop_enabled=false}}\n==Version history==\n{{Version history table row|0.3.1f|\n* This item has been removed from the game.\n}}",
         "now",
     )
     assert check_retired_item(source, page, "1.0.0.5.2") is not None
@@ -639,15 +634,13 @@ def test_reviewed_metadata_migrations_require_identity_name_and_title_agreement(
         "Expedition Logbook",
         1,
         2,
-        "{{Item|metadata_id=Art/2DItems/Currency/Expedition2/ExpeditionLogbook5|"
-        + "class_id=ExpeditionLogbook|name=Wrong}}",
+        "{{Item|metadata_id=Art/2DItems/Currency/Expedition2/ExpeditionLogbook5|class_id=ExpeditionLogbook|name=Wrong}}",
         "now",
     )
     logbook_source = Draft(
         "items",
         "Expedition Logbook",
-        "{{Item|metadata_id=Metadata/Items/Expedition/Expedition2Logbook|"
-        + "class_id=Expedition2Logbooks|name=Expedition Logbook}}",
+        "{{Item|metadata_id=Metadata/Items/Expedition/Expedition2Logbook|class_id=Expedition2Logbooks|name=Expedition Logbook}}",
         ItemKey("Metadata/Items/Expedition/Expedition2Logbook"),
     )
     with pytest.raises(ValueError, match="identity"):
@@ -667,8 +660,7 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
         "Brutal Orb of Sacrifice",
         1,
         2,
-        f"{{{{Item|metadata_id={metadata}|class_id=StackableCurrency|"
-        + "name=Brutal Orb of Sacrifice|is_in_game=false}}",
+        f"{{{{Item|metadata_id={metadata}|class_id=StackableCurrency|name=Brutal Orb of Sacrifice|is_in_game=false}}",
         "now",
     )
     assert check_retired_item(source, wrong, "1.0.0.5.2") is None
@@ -676,8 +668,7 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
         current_name,
         1,
         2,
-        f"{{{{Item|metadata_id={metadata}|class_id=StackableCurrency|"
-        + f"name={current_name}|is_in_game=false}}}}",
+        f"{{{{Item|metadata_id={metadata}|class_id=StackableCurrency|name={current_name}|is_in_game=false}}}}",
         "now",
     )
     assert check_retired_item(source, matching, "1.0.0.5.2") is not None
@@ -740,9 +731,7 @@ def test_retired_item_rejects_wrong_name_and_weak_historical_evidence() -> None:
         "Bow",
         1,
         2,
-        "{{Unreleased}}\n{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|"
-        + "release_version=0.1.0|removal_version=0.3.0|drop_enabled=false}}\n"
-        + "==Version history==\n{{Version history table row|0.3.0|\n* Drop disabled.\n}}",
+        "{{Unreleased}}\n{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|release_version=0.1.0|removal_version=0.3.0|drop_enabled=false}}\n==Version history==\n{{Version history table row|0.3.0|\n* Drop disabled.\n}}",
         "now",
     )
     assert check_retired_item(bow, unreleased, "1.0.0.5.2") is None
@@ -828,8 +817,7 @@ def test_malformed_historical_page_is_reviewed_instead_of_stopping_compare(tmp_p
         "Bow",
         5,
         6,
-        "{{Historical content}}\n"
-        + "{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|name=Other}}",
+        "{{Historical content}}\n{{Item|metadata_id=Metadata/Bow|class_id=Bow|name=Bow|name=Other}}",
         "now",
     )
     assert check_retired_item(source, page, "1.0.0.5.2") is None

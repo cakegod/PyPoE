@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import posixpath
-from collections import Counter, defaultdict
+from collections import Counter, UserString, defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, runtime_checkable
 
 from typing_extensions import override
 
@@ -34,8 +35,7 @@ from pypoe.wiki.poe1.parser import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-    from typing import TypeGuard
+    from collections.abc import Callable, Iterable, Iterator, Mapping
 
     from pypoe.export.options import BuilderOptions
     from pypoe.export.render import ExporterResult
@@ -63,8 +63,8 @@ class _HasNameLower(Protocol):
     def name_lower(self) -> object: ...
 
 
-def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
-    return isinstance(value, (list, tuple))
+def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
+    return isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray))
 
 
 def _items(value: object) -> list[object]:
@@ -105,6 +105,9 @@ def _stat_rows(row: object, stats: Iterable[str], **owner: object) -> Iterator[d
 def _icon(value: object) -> object:
     if isinstance(value, str):
         return posixpath.basename(value.replace(".dds", ""))
+    if isinstance(value, UserString):
+        cleaned = value.replace(".dds", "")
+        return type(cleaned)(posixpath.basename(cleaned.data))
     return value
 
 

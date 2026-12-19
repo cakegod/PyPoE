@@ -31,7 +31,7 @@ from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.wiki import workflow
-from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError
 from pypoe.wiki.contract import bulk_export, release_preview
 from pypoe.wiki.inventory import Inventory
 from pypoe.wiki.poe2.article import ArticleTemplate
@@ -417,7 +417,7 @@ class Wiki:
             raise ValueError(msg)
         if self.failure == "conflict":
             msg = "editconflict"
-            raise WikiRefusal(msg, "changed")
+            raise WikiRefusalError(msg, "changed")
         if base.missing:
             assert base.title not in self.pages
         else:
@@ -873,7 +873,7 @@ def test_artwork_preview_reads_the_local_mastery_export(
 
 @pytest.mark.parametrize("existing", [False, True])
 def test_review_and_recover_missing_atlas_png_without_rewriting_current_lua(
-    wiki: Wiki, images: dict[str, str], existing: bool
+    wiki: Wiki, images: dict[str, str], *, existing: bool
 ) -> None:
     draft = Draft(
         "atlas-nodes",
@@ -1029,7 +1029,7 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
 
 @pytest.mark.parametrize("offline", [False, True])
 async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
-    wiki: Wiki, tmp_path: Path, offline: bool
+    wiki: Wiki, tmp_path: Path, *, offline: bool
 ) -> None:
     pytest.importorskip("textual")
     from pypoe.tui.controls import Confirm

@@ -5,7 +5,6 @@ import os
 import py_compile
 import runpy
 import struct
-import subprocess
 import sys
 from argparse import Namespace
 from types import ModuleType
@@ -16,6 +15,7 @@ import pytest
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, RelationalReader
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.schemas.generator.import_schema import generate
+from tests._process import run_process
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, attr
@@ -75,7 +75,7 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
         ),
     )
     output = tmp_path / "generated.py"
-    result = subprocess.run(
+    result = run_process(
         [
             sys.executable,
             "-m",

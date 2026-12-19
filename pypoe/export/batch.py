@@ -6,6 +6,7 @@ import gc
 import json
 import os
 import re
+import struct
 import sys
 import threading
 import time
@@ -26,6 +27,7 @@ from pypoe.export import context as export_context
 from pypoe.export.context import get_language
 from pypoe.export.page_stream import PageDigest, encode_page
 from pypoe.game.source.discovery import resolve_data_root
+from pypoe.game.storage.common import ParserError
 from pypoe.support import diagnostics
 from pypoe.support.atomic import atomic_output
 from pypoe.support.diagnostics import Msg, console
@@ -47,6 +49,16 @@ __all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
 _capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
 _POE2 = 2
 _PAIR_LENGTH = 2
+_BUILD_FAILURES = (
+    OSError,
+    ValueError,
+    TypeError,
+    KeyError,
+    RuntimeError,
+    IndexError,
+    ParserError,
+    struct.error,
+)
 
 
 def _write_stream(stream: TextIO, line: str) -> None:
@@ -393,7 +405,7 @@ class Batch:
                     reason = self._build(
                         job, data, counts, titles, files, sampler, site, fail_fast=fail_fast
                     )
-                except Exception as exc:
+                except _BUILD_FAILURES as exc:
                     counts.failures += 1
                     if debug:
                         console(traceback.format_exc(), msg=Msg.error)

@@ -6,7 +6,7 @@ from PIL import Image
 
 from pypoe.export.context import DataContext
 from pypoe.export.draft import ItemKey
-from pypoe.game.constants.poe1 import GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
+from pypoe.game.constants.poe1 import GemStyles, ItemVisualCompositions
 from pypoe.game.formats.dat import DatRecord, RelationalReader
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import Artwork, by_id, decode_dds
@@ -49,7 +49,7 @@ def _gem(rr: RelationalReader, item: DatRecord, skill: str) -> RowValue:
     gems.ensure_index("BaseItemTypesKey")
     rows = gems.index["BaseItemTypesKey"].get(item.rowid, ())
     matches: list[RowValue] = []
-    for _, effect in gem_effects(rows, GEM_STYLES.DEFAULT, strict=False):
+    for _, effect in gem_effects(rows, GemStyles.DEFAULT, strict=False):
         granted = as_row(row_field(effect, "GrantedEffect"))
         if granted is not None and game_id(granted) == skill:
             matches.append(effect)
@@ -58,9 +58,9 @@ def _gem(rr: RelationalReader, item: DatRecord, skill: str) -> RowValue:
     return matches[0]
 
 
-def _composition(value: object) -> ITEM_VISUAL_COMPOSITIONS:
+def _composition(value: object) -> ItemVisualCompositions:
     if isinstance(value, int) and not isinstance(value, bool):
-        return ITEM_VISUAL_COMPOSITIONS(value)
+        return ItemVisualCompositions(value)
     raise TypeError(f"Expected a numeric visual composition, got {type(value).__name__}")
 
 
@@ -121,9 +121,9 @@ def item_art(context: DataContext, fields: Mapping[str, object]) -> Iterator[Art
     if fields.get("inventory_icon", stem) != stem or fields.get("name", name) != name:
         return
     comp = _composition(row_field(visual, "Composition"))
-    if comp == ITEM_VISUAL_COMPOSITIONS.GEM and not identity:
+    if comp == ItemVisualCompositions.GEM and not identity:
         raise ValueError("Gem artwork needs an exact variant")
-    role = "flask" if comp == ITEM_VISUAL_COMPOSITIONS.FLASK else "inventory_icon"
+    role = "flask" if comp == ItemVisualCompositions.FLASK else "inventory_icon"
     yield Artwork(stem + " inventory icon.png", path, role, identity)
 
 
@@ -174,7 +174,7 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
         raise ValueError("The gem texture no longer matches the client")
     variant = _gem(context.rr, item, skill)
     comp = _composition(row_field(visual, "Composition"))
-    width = _FLASK_WIDTH if comp == ITEM_VISUAL_COMPOSITIONS.GEM else _ICON_MIN_SIZE
+    width = _FLASK_WIDTH if comp == ItemVisualCompositions.GEM else _ICON_MIN_SIZE
     if (
         row_text(visual, "DDSFile") != art.path
         or image.width < width
@@ -189,6 +189,6 @@ def compose(context: DataContext, art: Artwork, image: Image.Image) -> Image.Ima
         image.convert("RGBA"),
         comp,
         attribute.abbr_lower,
-        GEM_STYLES(_int_value(row_field(variant, "ItemColor"))),
+        GemStyles(_int_value(row_field(variant, "ItemColor"))),
         layer,
     )

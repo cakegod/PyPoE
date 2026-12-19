@@ -614,7 +614,7 @@ def test_relations_and_enums(
         assert row["ForeignKeyOffset"] is target
         assert row["ForeignKeyNone"] is (None if i == _LAST_ROW_INDEX else target)
         assert _only(row["ForeignKeyCellValue"]) is target
-        assert row["ConstTest"] is constants.MOD_DOMAIN(i + 1)
+        assert row["ConstTest"] is constants.ModDomain(i + 1)
 
 
 def test_relational_reader_can_skip_unused_foreign_keys(rr_temp_dir: str) -> None:
@@ -733,7 +733,7 @@ def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
     with pytest.raises(KeyError, match="No Target"):
         assert table.one("Target", _MISSING_ROW_KEY) is not None
     assert _MISSING_ROW_KEY not in table.index["Target"]
-    assert row[-1] is constants.MOD_DOMAIN(_SECOND_MOD_DOMAIN)
+    assert row[-1] is constants.ModDomain(_SECOND_MOD_DOMAIN)
     assert row[1:4] == [row[0], 1, row[0]]
     assert list(row) == [row[key] for key in table.specification.columns_data]
     assert table.index["ForeignKey"][1].only() is row
@@ -768,7 +768,7 @@ def test_relational_reader_defers_foreign_keys_and_enums(
     else:
         raw_value = raw_enum
     assert type(raw_value) is int
-    assert rows[0]["ConstTest"] is constants.MOD_DOMAIN(1)
+    assert rows[0]["ConstTest"] is constants.ModDomain(1)
     assert set(rr.open_files) == {"Data/Main.dat"}
     target = _only(rows[1]["ForeignKeyCellValue"])
     assert target is rr["Other.dat"][1]

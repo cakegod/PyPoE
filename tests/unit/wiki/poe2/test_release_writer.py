@@ -8,7 +8,7 @@ import pytest
 from typing_extensions import Unpack
 
 from pypoe.export.draft import Draft
-from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError
 from pypoe.wiki.release.compare import compare_wiki
 from pypoe.wiki.release.log import Change, ReleaseLog
 from pypoe.wiki.release.review import Review
@@ -181,7 +181,7 @@ def test_bot_logs_verified_revisions_in_bounded_batches_and_does_not_fight_rever
 
 def test_stop_on_edit_conflict_and_verify_prior_pages(tmp_path: Path) -> None:
     api = simulate()
-    api.save.side_effect = [102, WikiRefusal("editconflict", "edited"), 104]
+    api.save.side_effect = [102, WikiRefusalError("editconflict", "edited"), 104]
     with ReleaseLog(tmp_path, BUILD, publish=True) as log:
         writer = approved_writer(api, log, _no_credentials)
         with pytest.raises(ValueError, match="Stopped at B"):

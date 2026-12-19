@@ -15,6 +15,20 @@ from pypoe.support.mixins import ReprMixin
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterator
 
+__all__ = [
+    "FILE_SYSTEM_TYPES",
+    "AbstractFile",
+    "AbstractFileReadOnly",
+    "AbstractFileSystemNode",
+    "FileSource",
+    "FileSystemTypes",
+    "ParserError",
+    "ParserWarning",
+    "ReadBuffer",
+    "WriteBuffer",
+    "read_buffer",
+]
+
 
 class ParserError(Exception):
     """The input could not be decoded."""
@@ -90,7 +104,7 @@ class AbstractFile(AbstractFileReadOnly[None]):
             raise TypeError(msg)
 
 
-class FILE_SYSTEM_TYPES(IntEnum):
+class FileSystemTypes(IntEnum):
     ROOT = -1
     DISK = 0
     BUNDLE = 1
@@ -101,7 +115,7 @@ class FILE_SYSTEM_TYPES(IntEnum):
 @dataclass(slots=True, eq=False)
 class AbstractFileSystemNode:
     parent: AbstractFileSystemNode | None = field(repr=False)
-    file_system_type: FILE_SYSTEM_TYPES
+    file_system_type: FileSystemTypes
     is_file: bool
     name: str
     children: dict[str, AbstractFileSystemNode] = field(
@@ -253,3 +267,7 @@ class AbstractFileSystemNode:
     def extract_to(self, target_directory: str) -> None:
         self.validate_extract_names()
         self.extract_into(Path(target_directory))
+
+
+# Compatibility aliases for the legacy UPPER_CASE class names.
+FILE_SYSTEM_TYPES = FileSystemTypes

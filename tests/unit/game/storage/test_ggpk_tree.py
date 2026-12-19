@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 from typing_extensions import override
 
-from pypoe.game.storage.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
+from pypoe.game.storage.common import AbstractFileSystemNode, FileSystemTypes, ParserError
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.game.storage.ggpk import (
     DirectoryRecord,
@@ -167,8 +167,8 @@ def test_joint_directory_merges_lowercase_bundle_dirs_into_loose_tree(
     directories = {1: SimpleNamespace(path="data", files=["remote.txt"])}
     monkeypatch.setattr(fs, "index", SimpleNamespace(directories=directories))
     root = fs.build_directory()
-    assert root["Data/local.txt"].file_system_type is FILE_SYSTEM_TYPES.DISK
-    assert root["Data/remote.txt"].file_system_type is FILE_SYSTEM_TYPES.BUNDLE
+    assert root["Data/local.txt"].file_system_type is FileSystemTypes.DISK
+    assert root["Data/remote.txt"].file_system_type is FileSystemTypes.BUNDLE
     assert "data" not in root.children
 
 
@@ -189,10 +189,10 @@ def test_joint_directory_preserves_source_precedence(
     monkeypatch.setattr(fs, "index", SimpleNamespace(directories=directories))
     root = fs.build_directory()
     assert "" not in root.children
-    assert root["loose"].file_system_type is FILE_SYSTEM_TYPES.DISK
-    assert root["Data/local"].file_system_type is FILE_SYSTEM_TYPES.DISK
-    assert root["data/a"].file_system_type is FILE_SYSTEM_TYPES.GGPK
-    assert root["Data/b"].file_system_type is FILE_SYSTEM_TYPES.BUNDLE
+    assert root["loose"].file_system_type is FileSystemTypes.DISK
+    assert root["Data/local"].file_system_type is FileSystemTypes.DISK
+    assert root["data/a"].file_system_type is FileSystemTypes.GGPK
+    assert root["Data/b"].file_system_type is FileSystemTypes.BUNDLE
     assert root["Data/Other"].is_directory
     assert root["Data/Other/c"].get_path() == "Data/Other/c"
 

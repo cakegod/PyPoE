@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections import UserDict
+from collections import UserDict, UserString
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import SupportsIndex, overload
 
@@ -189,7 +190,16 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(
         assert values == [2, -3, 5]
         return SimpleNamespace(lines=["example"])
 
-    class Values(list[float]):
+    class Values(Sequence[float]):
+        _values: list[float]
+
+        def __init__(self, values: list[float]) -> None:
+            self._values = values
+
+        @override
+        def __len__(self) -> int:
+            return len(self._values)
+
         @overload
         def __getitem__(self, key: SupportsIndex, /) -> float: ...
 
@@ -210,8 +220,8 @@ def test_heist_preserves_raw_stat_values_but_translates_every_integer(
             # A later lookup must observe the replacement, not a cached value list.
             npc["StatValues"] = [2.5, -3.25, 5]
             if isinstance(key, slice):
-                return super().__getitem__(key)
-            return super().__getitem__(key)
+                return self._values[key]
+            return self._values[key]
 
     npc = Row(
         MonsterVarietiesKey=Row(Id="Npc"),
@@ -248,28 +258,31 @@ def test_mercenary_icon_read_conversion_and_write_order(
     role: str,
     failure: str | None,
 ) -> None:
-    class Icon(str):
+    class Icon(UserString):
         __slots__: tuple[str, ...] = ()
         # Keep the subtype through extension removal and basename extraction.
 
         @override
-        def replace(self, old: str, new: str, count: SupportsIndex = -1, /) -> Icon:
-            return Icon(super().replace(old, new, count))
+        def replace(
+            self, old: str | UserString, new: str | UserString, maxsplit: SupportsIndex = -1
+        ) -> Icon:
+            old_text = old.data if isinstance(old, UserString) else old
+            new_text = new.data if isinstance(new, UserString) else new
+            return Icon(self.data.replace(old_text, new_text, maxsplit))
 
         @override
         def __getitem__(
             self,
-            key: SupportsIndex
+            index: SupportsIndex
             | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None],
-            /,
         ) -> Icon:
-            return Icon(super().__getitem__(key))
+            return Icon(self.data[index])
 
         @override
         def __str__(self) -> str:
             if failure == "conversion":
                 raise OSError("conversion")
-            return self
+            return self.data
 
         @override
         def __format__(self, spec: str) -> str:

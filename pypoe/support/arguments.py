@@ -60,19 +60,7 @@ class ParserTarget(Protocol):
     """Public surface shared by argparse parsers, argument groups and scopes."""
 
     def add_argument(
-        self,
-        *_names: str,
-        action: str | type[argparse.Action] = ...,
-        nargs: int | str | None = None,
-        default: object = ...,
-        type: Callable[[str], object] | str = ...,
-        choices: Iterable[object] | None = ...,
-        required: bool = ...,
-        help: str | None = ...,
-        metavar: str | tuple[str, ...] | None = ...,
-        dest: str | None = ...,
-        version: str = ...,
-        **kwargs: object,
+        self, *_names: str, **options: Unpack[ArgumentCallOptions]
     ) -> argparse.Action: ...
 
     def add_argument_group(

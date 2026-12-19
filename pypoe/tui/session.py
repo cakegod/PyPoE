@@ -28,7 +28,7 @@ from pypoe.support.settings import (
     validate,
 )
 from pypoe.wiki import contract
-from pypoe.wiki.api import WikiAPI, WikiRefusal, read_stop
+from pypoe.wiki.api import WikiAPI, WikiRefusalError, read_stop
 from pypoe.wiki.request_api import send_request
 from pypoe.wiki.sites import SITES, Site
 
@@ -192,7 +192,7 @@ class ReaderLogin:
 
         Raises:
             ValueError: Raised for invalid or unsupported input.
-            WikiRefusal: Raised for invalid or unsupported input.
+            WikiRefusalError: Raised for invalid or unsupported input.
         """
         try:
             with self._lock:
@@ -202,7 +202,7 @@ class ReaderLogin:
                     )
                 try:
                     yield self.api
-                except WikiRefusal as exc:
+                except WikiRefusalError as exc:
                     if exc.code in _EXPIRED:
                         self.closed = True
                     raise
@@ -250,7 +250,7 @@ class ReaderLogin:
     ) -> dict[str, object]:
         try:
             return send_request(api, method, **params)
-        except WikiRefusal as exc:
+        except WikiRefusalError as exc:
             if exc.code not in _EXPIRED:
                 raise
             if publishing or method != "GET" or self.closed:
@@ -262,7 +262,7 @@ class ReaderLogin:
         self._renew(api)
         try:
             return send_request(api, method, **params)
-        except WikiRefusal as exc:
+        except WikiRefusalError as exc:
             if exc.code in _EXPIRED:
                 self.closed = True
             raise

@@ -173,8 +173,6 @@ class Shell(TerminalApp):
     row_actions: RowActions
     keys: KeyBar
     image_widget: type[AutoImage | SixelImage | TGPImage] | None
-    HORIZONTAL_BREAKPOINTS: list[tuple[int, str]] | None = [(0, "slim"), (56, "wide")]
-    VERTICAL_BREAKPOINTS: list[tuple[int, str]] | None = [(0, "compact"), (19, "regular")]
     restoring_reader = reactive(default=False)
     AUTO_FOCUS = "#home"
     BINDINGS: ClassVar[list[BindingType]] = [
@@ -193,6 +191,8 @@ class Shell(TerminalApp):
         initial: str | None = None,
     ) -> None:
         super().__init__()
+        self.HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
+        self.VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
         self.register_theme(POE_THEME)
         self.register_theme(CONTRAST_THEME)
         self.session = session or Session(config_path, offline=offline)

@@ -2,11 +2,9 @@
 
 import re
 from collections.abc import Iterable, Iterator
-from typing import NoReturn, Protocol
+from typing import Protocol
 
-
-def _invalid(error: str) -> NoReturn:
-    raise ValueError(error)
+from pypoe.support.invalid import invalid
 
 
 class _ListingAPI(Protocol):
@@ -27,7 +25,7 @@ def tasks(text: str) -> Iterator[tuple[int, str]]:
 def page_title(page: dict[str, object]) -> str:
     value = page.get("title")
     if not isinstance(value, str):
-        _invalid("Invalid wiki listing page title")
+        invalid("Invalid wiki listing page title")
     return value
 
 

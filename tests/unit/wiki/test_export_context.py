@@ -11,9 +11,7 @@ from pypoe.export.context import (
     DataContext,
     active_data,
     get_language,
-    new_data_context,
     use_data_context,
-    use_data_context_factory,
 )
 from pypoe.export.draft import ItemKey
 from pypoe.export.jobs import release_jobs
@@ -58,26 +56,6 @@ def test_each_operation_owns_its_build_and_language(tmp_path: Path) -> None:
             _interrupted()
         assert get_language() == "French"
     assert active_data() is None
-
-
-def test_data_context_factory_is_context_local(tmp_path: Path) -> None:
-    replacement = DataContext(str(tmp_path), Language("French"), "3.30.0.9.2", game=1)
-
-    def factory(
-        base_path: str, language: Language, patch: object = None, *, game: int = _SECOND_SEQUEL
-    ) -> DataContext:
-        assert base_path == str(tmp_path)
-        assert language == "English"
-        assert patch is None
-        assert game == _SECOND_SEQUEL
-        return replacement
-
-    with use_data_context_factory(factory):
-        assert new_data_context(str(tmp_path), Language("English")) is replacement
-    created = new_data_context(str(tmp_path), Language("English"))
-    assert isinstance(created, DataContext)
-    assert created is not replacement
-    assert DataContext(str(tmp_path), Language("English")).__class__ is DataContext
 
 
 @pytest.mark.parametrize("game", [1, 2])

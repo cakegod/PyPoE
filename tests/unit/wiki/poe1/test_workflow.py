@@ -825,8 +825,7 @@ def test_artwork_preview_reads_the_local_mastery_export(
     def data_context(*_args: object, **_kwargs: object) -> DataContext:
         return data
 
-    monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", data_context)
-    monkeypatch.setattr("pypoe.wiki.artwork.DataContext", data_context)
+    monkeypatch.setattr("pypoe.export.context.DataContext", data_context)
     export = bulk_export(
         "mastery",
         game=1,

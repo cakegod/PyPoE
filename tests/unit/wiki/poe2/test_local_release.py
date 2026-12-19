@@ -1,7 +1,7 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -43,7 +43,8 @@ class _TableReader(Protocol):
 def tables(
     tmp_path: Path,
     dat_tables: Callable[[object], _TableReader],
-) -> Iterator[_TableReader]:
+    monkeypatch: pytest.MonkeyPatch,
+) -> _TableReader:
     client = export_context.DataContext(str(tmp_path), Language("English"), BUILD)
     # Cache loose lookup before adding the placeholder index used by digest checks.
     _ = client.file_system
@@ -69,8 +70,8 @@ def tables(
         assert (patch.value if isinstance(patch, PatchVersion) else patch) == BUILD
         return client
 
-    with export_context.use_data_context_factory(context):
-        yield tables_reader
+    monkeypatch.setattr(export_context, "DataContext", context)
+    return tables_reader
 
 
 @pytest.fixture

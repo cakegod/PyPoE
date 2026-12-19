@@ -29,7 +29,11 @@ if TYPE_CHECKING:
 
 
 def matches_query(query: str, label: str, aliases: str) -> bool:
-    """Match all words in any order. Keep short aliases from matching mid-word."""
+    """Match all words in any order. Keep short aliases from matching mid-word.
+
+    Returns:
+        The computed value.
+    """
     name = label.casefold()
     words = aliases.casefold().split()
     return all(
@@ -39,7 +43,11 @@ def matches_query(query: str, label: str, aliases: str) -> bool:
 
 
 def ranked_choices(rows: list[tuple[str, str, str]], query: str) -> list[tuple[str, str, str]]:
-    """Prefer a title to an alias, keeping the menu order within each group."""
+    """Prefer a title to an alias, keeping the menu order within each group.
+
+    Returns:
+        The computed value.
+    """
     if not query.strip():
         return rows
     return sorted(
@@ -53,7 +61,7 @@ def ranked_choices(rows: list[tuple[str, str, str]], query: str) -> list[tuple[s
 
 @final
 class LocalPath(ModalScreen[Path | None]):
-    BINDINGS = [("escape", "dismiss", "Cancel")]
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "dismiss", "Cancel")]
     AUTO_FOCUS = "Input"
     DEFAULT_CSS = "LocalPath.compact #info { max-height: 2; }"
 
@@ -303,7 +311,7 @@ class Choices(AppearanceScreen[object]):
             self.choose(event.option_id)
 
     def choose(self, key: str) -> None:
-        del key
+        del self, key
         raise NotImplementedError
 
 

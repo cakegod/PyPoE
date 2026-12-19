@@ -1,7 +1,7 @@
 """Focused test for zero spirit values on items."""
 
 from collections import OrderedDict, UserDict
-from typing import final
+from typing import ClassVar, final
 
 import pytest
 
@@ -36,7 +36,7 @@ class _Record(UserDict[str, object]):
 @final
 class _SpiritParent:
     file_name: str = "ItemSpirit.dat64"
-    table_columns: dict[str, int] = {"SpiritGranted": 0}
+    table_columns: ClassVar[dict[str, int]] = {"SpiritGranted": 0}
     specification: TableSpec = TableSpec()
 
 

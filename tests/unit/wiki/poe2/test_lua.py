@@ -8,6 +8,8 @@ from PyPoE.wiki.poe2 import lua
 
 from ._checks import expect_result
 
+REVISION = 27
+
 
 def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch: pytest.MonkeyPatch) -> None:
     class Keyword(UserDict):
@@ -134,11 +136,11 @@ def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path: P
     render = lua.LuaFormatter.format_module
     page = Snapshot(title, 12, 27, render({"old": {}}), "now", 828, "Scribunto")
     source = Draft("modules", title, render({"fire_implicit_skill": {}}))
-    with ReleaseLog(tmp_path, "1.0.0.4.3", False) as log:
+    with ReleaseLog(tmp_path, "1.0.0.4.3", publish=False) as log:
         edits = compare_wiki(SnapshotWiki([page]), log, [source], {"modules"}, create=True)
         assert edits["modules"][0].base == page
         assert not log.history.exists()
     row = json.loads((log.directory / "plan.jsonl").read_bytes())
-    assert row["revision"] == 27
+    assert row["revision"] == REVISION
     assert row["before"] == page.text
     assert row["after"] == render({"old": {}, "fire_implicit_skill": {}})

@@ -1,13 +1,14 @@
 """Compare live or captured pages. Rebuild an approved selection before any write."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from functools import partial
 from itertools import chain
 from pathlib import Path
+from typing import TypeGuard, cast
 
-from PyPoE.export.catalog import SCOPES
+from PyPoE.export.catalog import ARTWORK_TOPICS, SCOPES
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
@@ -16,14 +17,21 @@ from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import Approval, read_approval
-from PyPoE.wiki.release.diagnostics import object_row
+from PyPoE.wiki.release.diagnostics import is_object_dict, object_row
 from PyPoE.wiki.release.log import Change, ReleaseLog
-from PyPoE.wiki.release.selection import ARTWORK_TOPICS, Selection
+from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.verify import preview_readers
+from PyPoE.wiki.release.artwork import ReleaseArtwork
 from PyPoE.wiki.release.writer import ReleaseWriter, recover
 from PyPoE.wiki.sites import SITES, Site
 
 Credentials = Callable[[Site], tuple[str, str]]
+
+
+def _is_str_sequence(value: object) -> TypeGuard[Sequence[str]]:
+    return isinstance(value, (list, tuple)) and all(
+        isinstance(item, str) for item in cast("Sequence[object]", value)
+    )
 
 
 def _artwork_sources(value: object) -> dict[str, dict[str, object]] | None:
@@ -76,7 +84,10 @@ def _site(writer: ReleaseWriter, assets: tuple[Asset, ...] = GEM_ASSETS) -> bool
 
 
 def _publish(
-    writer: ReleaseWriter, changes: dict[str, list[Change]], data: list[Change], artwork
+    writer: ReleaseWriter,
+    changes: dict[str, list[Change]],
+    data: list[Change],
+    artwork: ReleaseArtwork | None,
 ) -> None:
     from PyPoE.wiki.poe2.article import article_fields
     from PyPoE.wiki.poe2.site import preview_gem, preview_modifiers
@@ -98,11 +109,12 @@ def _publish(
         preview_readers(writer.api, writer.prepared.values())
     elif mods := groups.get("mods"):
         preview_modifiers(writer.api, mods)
-    samples = {}
+    samples: dict[tuple[object, bool, bool], Change] = {}
     for change in gems:
         fields = article_fields(change.text)
         shape = fields["class_id"], "skill_section2_text" in fields, "skill_section1_name" in fields
-        samples.setdefault(shape, change)
+        if shape not in samples:
+            samples[shape] = change
     try:
         for sample in samples.values():
             preview_gem(writer.api, sample.title, sample.text)
@@ -156,7 +168,7 @@ def _compare(
     batch_size: int,
 ) -> None:
     from PyPoE.export.context import DataContext
-    from PyPoE.export.inventory import build_inventory
+    from PyPoE.export.inventory import Inventory, build_inventory
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.discovery import resolve_data_root
     from PyPoE.game.source.manifest import pinned_index_sha256
@@ -236,7 +248,7 @@ def _compare(
         log.report(False)
     context = DataContext(str(root), Language("English"), opts.build, game=site.game)
 
-    def generate(data, targets=None):
+    def generate(data: DataContext, targets: dict[str, set[str]] | None = None) -> Inventory:
         if client:
             return client.inventory(log)
         result = build_inventory(
@@ -306,7 +318,7 @@ def _compare(
             site=site,
             complete=site.namespaces,
         )
-    targets = None
+    targets: dict[str, set[str]] | None = None
     if selection:
         targets = {}
         for edit in selection.pending.values():
@@ -333,10 +345,12 @@ def _compare(
         from PyPoE.wiki.release.contracts import family_for
 
         namespace = family_for(site.game, topic).namespace
-        stats = {}
-        log.metadata["namespace_index"] = stats
+        namespace_stats: dict[str, int] = {}
+        log.metadata["namespace_index"] = namespace_stats
         reader = NamespacePreview(
-            api, import_wiki(api, cache, [namespace], stats=stats, preview=True), namespace
+            api,
+            import_wiki(api, cache, [namespace], stats=namespace_stats, preview=True),
+            namespace,
         )
     item_pages = None
     if live and "todos" not in topics and topics & {"items", "gems"}:
@@ -353,19 +367,19 @@ def _compare(
         else:
             # Cargo alone cannot rule out competing identities. Check live revision IDs
             # and reuse unchanged cached articles, then fetch the selected edit bases.
-            exclude = set()
+            exclude: set[int] = set()
             if mode == "smart":
                 sources = [s for t in ("gems", "items") for s in inventory.pages.get(t, ())]
                 exclude = item_exclusions(api, sources, topics, log.metadata)
-            stats = {}
-            log.metadata["item_index"] = stats
+            item_stats: dict[str, int] = {}
+            log.metadata["item_index"] = item_stats
             item_pages = import_wiki(
                 api,
                 cache,
                 [0],
                 items_only=True,
                 exclude=exclude,
-                stats=stats,
+                stats=item_stats,
                 preview=selection is None,
             )
     log.metadata.update(
@@ -467,17 +481,15 @@ def publish(
         or not isinstance(cache_file, str)
         or type(create) is not bool
         or type(allow_download) is not bool
-        or not isinstance(raw_fields, (list, tuple))
-        or not all(isinstance(item, str) for item in raw_fields)
-        or not isinstance(raw_modules, (list, tuple))
-        or not all(isinstance(item, str) for item in raw_modules)
+        or not _is_str_sequence(raw_fields)
+        or not _is_str_sequence(raw_modules)
         or (series_id is not None and not isinstance(series_id, str))
         or (scope_value is not None and not isinstance(scope_value, str))
     ):
         msg = "Approval report has invalid comparison settings."
         raise ValueError(msg)
-    fields = tuple(item for item in raw_fields if isinstance(item, str))
-    modules = tuple(item for item in raw_modules if isinstance(item, str))
+    fields = tuple(raw_fields)
+    modules = tuple(raw_modules)
     opts = Comparison(
         game=game,
         patch=PatchVersion(build),
@@ -537,26 +549,36 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     directory = directory.expanduser().resolve()
-    report = json.loads((directory / "report.json").read_bytes())
-    if (
-        not isinstance(report, dict)
-        or report.get("mode") != "publish"
-        or report.get("run_id") != directory.name
-    ):
+    raw_report = cast("object", json.loads((directory / "report.json").read_bytes()))
+    if not is_object_dict(raw_report):
         msg = "Choose a publishing run to verify."
         raise ValueError(msg)
-    reviewed = report.get("reviewed")
-    if not isinstance(reviewed, dict) or not isinstance(reviewed.get("path"), str):
+    report = object_row(raw_report)
+    if report.get("mode") != "publish" or report.get("run_id") != directory.name:
+        msg = "Choose a publishing run to verify."
+        raise ValueError(msg)
+    raw_reviewed = report.get("reviewed")
+    if not is_object_dict(raw_reviewed):
         msg = "This publication has no recorded approval."
         raise ValueError(msg)
-    approval = read_approval(Path(reviewed["path"]), reviewed.get("sha256", ""))
+    reviewed = object_row(raw_reviewed)
+    reviewed_path = reviewed.get("path")
+    reviewed_sha = reviewed.get("sha256", "")
+    if not isinstance(reviewed_path, str) or not isinstance(reviewed_sha, str):
+        msg = "This publication has no recorded approval."
+        raise ValueError(msg)
+    approval = read_approval(Path(reviewed_path), reviewed_sha)
     site = approval.selection.site
     if not approval.matches(report) or directory.parent != approval.path.parent.parent:
         msg = "This publication does not match the approval site or build."
         raise ValueError(msg)
+    build = report.get("build")
+    if not isinstance(build, str):
+        msg = "This publication does not match the approval site or build."
+        raise ValueError(msg)
     with ReleaseLog(
         directory.parents[1],
-        report["build"],
+        build,
         True,
         run_id=run_id,
         site=site,

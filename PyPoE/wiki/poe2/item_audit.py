@@ -15,14 +15,16 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from typing import Protocol, TypeGuard, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, TypeGuard, runtime_checkable
 
-from PyPoE.export.draft import Draft
 from PyPoE.game.formats.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.article import comparison_fields
+
+if TYPE_CHECKING:
+    from PyPoE.export.draft import Draft
 from PyPoE.wiki.poe2.item_constants import (
     MISSING_ATTRIBUTE_REQUIREMENTS,
     OPTIONAL_OMEN_CURRENCY,
@@ -32,7 +34,7 @@ from PyPoE.wiki.poe2.item_constants import (
 from PyPoE.wiki.poe2.items import (
     CURRENCY_CLASSES,
     OPTIONAL_CURRENCY_SECTIONS,
-    _visible_items,
+    visible_items,
 )
 
 _METADATA = re.compile(r"Metadata/[\w/-]+")
@@ -241,7 +243,12 @@ def _row_parent(row: object) -> str | None:
 
 
 def _definitions(context: _AuditContext, row: object) -> Iterator[object]:
-    """Yield the item's own and inherited ``.it`` definitions, nearest first."""
+    """
+    Yield the item's own and inherited ``.it`` definitions, nearest first.
+
+    Yields:
+        The computed values.
+    """
     seen: set[str] = set()
     metadata = _row_id(row)
     parent = _row_parent(row)
@@ -378,14 +385,19 @@ def _issue_code(reason: str) -> tuple[str, str]:
     return "held_draft", reason
 
 
+_POE2_GAME = 2
+_SKIPPED_WITH_TOPIC = 3
+_SKIPPED_WITHOUT_TOPIC = 2
+
+
 def _normalize_skipped(skipped: Iterable[object]) -> list[tuple[str, str]]:
     result: list[tuple[str, str]] = []
     for entry in skipped:
         if not _is_sequence(entry):
             continue
-        if len(entry) == 3:
+        if len(entry) == _SKIPPED_WITH_TOPIC:
             topic, title, reason = entry
-        elif len(entry) == 2:
+        elif len(entry) == _SKIPPED_WITHOUT_TOPIC:
             topic = "items"
             title, reason = entry
         else:
@@ -403,8 +415,11 @@ def audit_base_items(
     ``drafts`` is usually ``inventory.pages["items"]`` and ``skipped`` is
     ``inventory.skipped``.  The function never raises for malformed source
     data; every anomaly becomes an :class:`ItemIssue`.
+
+    Returns:
+        The computed value.
     """
-    draft_list = [draft for draft in drafts if draft.game == 2 and draft.topic == "items"]
+    draft_list = [draft for draft in drafts if draft.game == _POE2_GAME and draft.topic == "items"]
     normalized_skipped = _normalize_skipped(skipped)
     held = sum(1 for draft in draft_list if draft.hold)
     rr = getattr(context, "rr", {})
@@ -466,7 +481,7 @@ def audit_base_items(
     visible: list[object] = []
     for row in rows:
         try:
-            visible.extend(_visible_items([row]))
+            visible.extend(visible_items([row]))
         except (KeyError, TypeError, AttributeError, ValueError, IndexError):
             add(
                 "malformed_source_row",

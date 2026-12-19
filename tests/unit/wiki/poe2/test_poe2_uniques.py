@@ -5,7 +5,7 @@ import os
 from argparse import Namespace
 from io import BytesIO
 from pathlib import Path
-from typing import Protocol
+from typing import ClassVar, Protocol
 
 import pytest
 
@@ -21,6 +21,11 @@ FIXTURE = Path(__file__).parent / "fixtures" / "poe2db_uniques.json"
 HTML_FIXTURES = Path(__file__).parent / "fixtures" / "poe2db"
 
 
+TWO = 2
+THREE = 3
+REQUIRED_INTELLIGENCE = 14
+
+
 def _args(path: str | Path = FIXTURE, names: list[str] | None = None) -> Namespace:
     return Namespace(format="template", unique_file=str(path), name=names or [])
 
@@ -29,7 +34,7 @@ def test_unique_pages_use_base_mods_flavour_and_drop_info() -> None:
     parser = UniquesParser(None, _args())
     rows = parser.all(_args())
 
-    assert len(rows) == 2
+    assert len(rows) == TWO
     widowhail = " ".join(rows[0].text.split())
     assert "|rarity_id = unique" in widowhail
     assert "|name = Widowhail" in widowhail
@@ -95,7 +100,7 @@ def test_poe2db_html_parser_reads_page_and_list() -> None:
     assert data["name"] == "Test Unique"
     assert data["class_id"] == "Wand"
     assert data["base_item"] == "Test Base"
-    assert data["required_intelligence"] == 14
+    assert data["required_intelligence"] == REQUIRED_INTELLIGENCE
     assert data["implicit_mods"] == ["Grants Skill: Test Skill"]
     assert data["explicit_mods"] == ["+(10\u201420) to maximum Mana"]
     assert data["flavour_text"] == "First line\nSecond line"
@@ -124,12 +129,12 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
     requests: list[str] = []
 
     class Response(BytesIO):
-        headers: dict[str, str] = {"content-type": "text/html"}
+        headers: ClassVar[dict[str, str]] = {"content-type": "text/html"}
 
     class _UrlRequest(Protocol):
         full_url: str
 
-    def fetch_page(request: _UrlRequest, timeout: int) -> Response:
+    def fetch_page(request: _UrlRequest, _timeout: int) -> Response:
         requests.append(request.full_url)
         return Response(pages[request.full_url].encode())
 
@@ -140,7 +145,7 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
     assert first["uniques"][:2] == old["uniques"]
     snapshot.main([*options, "--name", "Widowhail"])
     merged = json.loads(out.read_text())
-    assert merged["count"] == 3
+    assert merged["count"] == THREE
     assert merged["fetched_at"] == old["fetched_at"]
     updated, untouched, added = merged["uniques"]
     assert updated["name"] == "Widowhail"
@@ -149,7 +154,7 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
     assert untouched == old["uniques"][1]
     assert added == first["uniques"][2]
     assert added["source_url"] == "https://poe2db.tw/us/Test_Unique"
-    assert added["flavour_text"] == ""
+    assert not added["flavour_text"]
     assert requests == [
         snapshot.LIST_URL,
         added["source_url"],

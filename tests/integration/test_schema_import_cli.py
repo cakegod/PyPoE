@@ -18,6 +18,13 @@ from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli
 
+_POE2_SEQUEL = 2
+_EXPECTED_AREA_VALUE = 42
+_EXPECTED_WEIGHT_MIN = 2
+_EXPECTED_WEIGHT_MAX = 8
+_FALSE = False
+_TRUE = True
+
 
 def _column(name: str | None, type_: str, **changes: object) -> dict[str, object]:
     return {
@@ -75,6 +82,7 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     spec = load(path=output)
@@ -82,10 +90,10 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
     assert set(spec) == {
         "AtlasNode.dat",
         "WorldAreas.dat",
-        "OnlyTwo.dat" if sequel == 2 else "OnlyOne.dat",
+        "OnlyTwo.dat" if sequel == _POE2_SEQUEL else "OnlyOne.dat",
     }
 
-    folder = tmp_path / ("Data/Balance" if sequel == 2 else "Data")
+    folder = tmp_path / ("Data/Balance" if sequel == _POE2_SEQUEL else "Data")
     folder.mkdir(parents=True)
     write_bytes(
         folder / f"AtlasNode{suffix}",
@@ -96,10 +104,10 @@ def test_schema_import_filters_and_generates_working_alias_and_relation(
     row = reader["AtlasNode.dat"][0]
     area = row["Area1"]
     assert isinstance(area, DatRecord)
-    assert area["Value"] == 42
+    assert area["Value"] == _EXPECTED_AREA_VALUE
     assert row["WorldAreasKey"] is area
-    assert row["WeightMin"] == 2
-    assert row["WeightMax"] == 8
+    assert row["WeightMin"] == _EXPECTED_WEIGHT_MIN
+    assert row["WeightMax"] == _EXPECTED_WEIGHT_MAX
 
 
 def test_schema_generation_preserves_literals_and_numbers_unnamed_columns_per_table(
@@ -188,7 +196,8 @@ def test_schema_reserves_authored_names_without_moving_anonymous_fields(
     spec = load(path=output)
     assert list(spec["Sample.dat"].columns_unique) == ["Unknown0"]
     raw = (
-        struct.pack("<IiIiii??", 1, -3, 0xF0000001, -7, 41, 9, False, True) + DAT_FILE_MAGIC_NUMBER
+        struct.pack("<IiIiii??", 1, -3, 0xF0000001, -7, 41, 9, _FALSE, _TRUE)
+        + DAT_FILE_MAGIC_NUMBER
     )
     table = DatFile("Sample.dat", spec).read(raw, use_dat_value=False, x64=True)
     row = table.table_data[0]
@@ -229,7 +238,7 @@ def test_schema_rejects_ambiguous_names_before_output(
             "--quiet", "schema", "generate", source, "--game", "2", "-o", destination
         )
         assert result.returncode == 1
-        assert result.stdout == ""
+        assert not result.stdout
         assert "Sample.dat" in result.stderr
         assert reason in result.stderr
         assert output.read_bytes() == b"previous candidate"

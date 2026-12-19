@@ -8,7 +8,7 @@ import re
 from functools import lru_cache
 from html import escape
 from pathlib import Path
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
 import msgspec
 
@@ -16,11 +16,18 @@ from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.infobox import gem_properties, text_value
 from PyPoE.tui.runner import REPORT_LIMIT
 
+if TYPE_CHECKING:
+    from PIL import Image
+
 _CDN = "https://cdn.poe2db.tw/image/"
 _HOVER = "Art/2DArt/UIImages/InGame/SmartHover/"
 _FRAME = "https://www.poe2wiki.net/w/images/0/00/Item_UI_header_gem.png"
 _SEPARATOR = "https://www.poe2wiki.net/w/images/a/a5/Item_UI_separator_gem.png"
 _CSS = Path(__file__).with_suffix(".css").read_text(encoding="utf-8")
+
+
+_MIN_SAMPLE_CHANNEL = 5
+_MIN_COLOR_DISTANCE = 6
 
 
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -41,7 +48,11 @@ def _field(value: object, *keys: str) -> object:
 
 
 def icon_path(fields: dict[str, str], report: bytes) -> str:
-    """Follow GrantedEffect -> ActiveSkill. Display names can identify several skills."""
+    """Follow GrantedEffect -> ActiveSkill. Display names can identify several skills.
+
+    Returns:
+        The computed value.
+    """
     if not report or len(report) > REPORT_LIMIT:
         return ""
     try:
@@ -158,7 +169,11 @@ def _description(value: str) -> str:
 def document(
     fields: dict[str, str], *, icon: str, cover: str, frame: str, fonts: str, separator: str = ""
 ) -> str:
-    """Only embed escaped game text and locally encoded image and font bytes."""
+    """Only embed escaped game text and locally encoded image and font bytes.
+
+    Returns:
+        The computed value.
+    """
     tags = [text_value(tag.strip()) for tag in fields.get("gem_tags", "").split(",") if tag.strip()]
     divider = f'<div class="divider"><img src="{separator}" alt=""></div>' if separator else ""
     parts = [
@@ -178,15 +193,13 @@ def document(
         links = ", ".join(f"<u>{escape(tag)}</u>" for tag in tags)
         parts.append(f'<div class="tags">{links}</div>')
     has_properties = bool(tags)
-    for label, value in gem_properties(fields):
-        css = "requires" if label.startswith("Requires") else ""
+    for raw_label, raw_value in gem_properties(fields):
+        css = "requires" if raw_label.startswith("Requires") else ""
         if css and has_properties:
             parts.append(divider)
         has_properties = True
-        if label == "Critical Strike Chance":
-            label = "Critical Hit Chance"
-        if value.endswith(" s"):
-            value = value[:-2] + " sec"
+        label = "Critical Hit Chance" if raw_label == "Critical Strike Chance" else raw_label
+        value = raw_value[:-2] + " sec" if raw_value.endswith(" s") else raw_value
         parts.append(
             f'<div class="{css}">{escape(label)}: <span class="value">{escape(value)}</span></div>'
         )
@@ -245,8 +258,12 @@ def _text_palette() -> list[int]:
     return colors
 
 
-def sixel_image(png: bytes, width: int, cell_height: int):
-    """Downsample once, then budget Sixel's 256 colors across the card's regions."""
+def sixel_image(png: bytes, width: int, cell_height: int) -> Image.Image:
+    """Downsample once, then budget Sixel's 256 colors across the card's regions.
+
+    Returns:
+        The computed value.
+    """
     import io
 
     import numpy as np
@@ -273,7 +290,7 @@ def sixel_image(png: bytes, width: int, cell_height: int):
             x, y, right, bottom = (round(n * scale) for n in box)
             region = pixels[y:bottom, x:right]
         samples = region[::2, ::2].reshape(-1, 3)
-        samples = samples[samples.max(axis=1) > 5]
+        samples = samples[samples.max(axis=1) > _MIN_SAMPLE_CHANNEL]
         if not len(samples):
             continue
         swatch = Image.fromarray(samples.reshape(1, -1, 3)).quantize(count)
@@ -281,7 +298,7 @@ def sixel_image(png: bytes, width: int, cell_height: int):
         # buckets. Do not let a nearly identical art color win that lookup.
         art = np.array((swatch.getpalette() or [])[: count * 3], dtype=np.int16).reshape(-1, 3)
         distances = np.abs(art[:, None, :] - inks).max(axis=2)
-        colors.extend(art[distances.min(axis=1) > 6].flatten().tolist())
+        colors.extend(art[distances.min(axis=1) > _MIN_COLOR_DISTANCE].flatten().tolist())
     palette = Image.new("P", (1, 1))
     palette.putpalette(colors)
     return image.quantize(palette=palette, dither=Image.Dither.NONE)

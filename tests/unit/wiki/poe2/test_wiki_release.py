@@ -70,6 +70,18 @@ BOW = Draft(
 )
 
 
+TWO = 2
+THREE = 3
+FOUR = 4
+FIVE = 5
+TEN = 10
+PAGE_LIMIT = 500
+LIST_LIMIT = 5000
+SHARD_LIMIT = 501
+SHARD_COUNT = 10004
+REVISION = 31
+
+
 @pytest.mark.parametrize(
     "projection",
     [
@@ -95,7 +107,7 @@ def test_existing_gem_requires_the_exported_identity_and_one_infobox(projection:
     ],
 )
 def test_create_and_update_parse_the_same_complete_gem(
-    existing: bool, old: str, new: str, reason: str
+    *, existing: bool, old: str, new: str, reason: str
 ) -> None:
     base = Snapshot("Spark", 1, 2, OLD, "now") if existing else Snapshot("Spark", 0, 0, "", "now")
     text = GEM.text.replace("{{Item", "{{Item|rarity_id=normal")
@@ -442,7 +454,7 @@ def wiki(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Wiki:
 
     class FakeAPI:
         def __new__(cls, game: int = 2) -> Wiki:
-            assert game == 2
+            assert game == TWO
             return api
 
     monkeypatch.setattr(update_api, "WikiAPI", FakeAPI)
@@ -518,7 +530,11 @@ _TEST_CATALOG_BUILD = "1.0.0.2.5"
 
 
 def run(root: Path, action: str, *flags: str | Approval) -> int:
-    """Simulated editor. A rollout compares and explicitly approves every eligible row."""
+    """Simulated editor. A rollout compares and explicitly approves every eligible row.
+
+    Returns:
+        The computed value.
+    """
     approval = flags[0] if flags and isinstance(flags[0], Approval) else None
     values = [flag for flag in flags if isinstance(flag, str)]
     if approval is not None:
@@ -587,7 +603,7 @@ def test_preview_proposes_an_id_match_and_collects_todos_without_login(
     assert proposed["title"] == "Old Spark"
     assert proposed["before"] == OLD
     assert proposed["page_id"] == 1
-    assert proposed["revision"] == 10
+    assert proposed["revision"] == TEN
     assert "Editor text. {{Todo|verify boss}}" in proposed["after"]
     assert BOT_PASSWORD not in path.read_text()
     assert not list(tmp_path.glob("*/edits.jsonl"))
@@ -625,7 +641,7 @@ def test_removed_gems_are_reported_separately_from_variant_conflicts(
 
 
 def test_snapshot_preview_reads_gzip_and_publish_refuses_it_before_opening_wiki(
-    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     snapshot_file = tmp_path / "pages.jsonl.gz"
     with gzip.open(snapshot_file, "wt", encoding="utf-8") as file:
@@ -661,7 +677,7 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
     _write_bytes(snapshot, _capture(wiki.pages["Old Spark"]))
     monkeypatch.setattr(update_api, "WikiAPI", Spy[object](side_effect=AssertionError("Live read")))
 
-    def request():
+    def request() -> ReleasePreview:
         return release_preview(
             "gem",
             patch=DEFAULT_BUILD.value,
@@ -703,7 +719,7 @@ def test_two_previews_find_their_own_decisions_after_a_late_failure(
 def test_run_name_cannot_escape_the_build_or_replace_a_report(tmp_path: Path, name: str) -> None:
     with pytest.raises(SystemExit) as exc:
         expect_result(run(tmp_path, "preview", "--run-id", name))
-    assert exc.value.code == 2
+    assert exc.value.code == TWO
     assert not list(tmp_path.iterdir())
 
 
@@ -797,7 +813,7 @@ def test_missing_reader_requires_manual_install_before_any_approved_writes(
     assert "Editor text" in result
     assert "12" in fields["gem_levels"]
     assert run(tmp_path, "publish", *flags) == 0
-    assert len(wiki.writes) == 2
+    assert len(wiki.writes) == TWO
     assert wiki.login.call_count == 1
     assert reports(tmp_path)[-1]["counts"]["gems"]["current"] == 1
 
@@ -904,7 +920,7 @@ def test_article_topics_share_the_review_and_verified_save_path(
     assert main_cli(publish.argv) == 0
     wiki.login_reader.assert_called_once_with(BOT_USER, BOT_PASSWORD)
     wiki.enable_edits.assert_called_once()
-    assert reports(tmp_path)[-1]["read_batch_limit"] == 500
+    assert reports(tmp_path)[-1]["read_batch_limit"] == PAGE_LIMIT
     assert wiki.writes == [(decision.title, DEFAULT_BUILD.value)]
     assert "Editor text." in wiki.pages[decision.title].text
     published = Review.read(publish.directory, mode="publish")
@@ -1277,7 +1293,7 @@ def test_previews_never_promote_the_candidate_or_erase_removed_pages(
             "unmatched": 1,
         }
     assert wiki.pages == pages
-    assert len(wiki.writes) == 2
+    assert len(wiki.writes) == TWO
     assert wiki.login.call_count == 1
     assert journal.read_bytes() == history
     assert list(tmp_path.glob("*/edits.jsonl")) == [journal]
@@ -1317,7 +1333,7 @@ def test_foreign_page_cannot_be_recreated_through_an_old_title(wiki: Wiki, tmp_p
     del wiki.pages["Bow"]
     assert run(tmp_path, "rollout", "--patch", "2.0.0.7", "--create") == 1
     assert "Bow" not in wiki.pages
-    assert len(wiki.writes) == 2
+    assert len(wiki.writes) == TWO
 
 
 def make_catalog(
@@ -1357,7 +1373,7 @@ def test_catalog_requires_explicit_first_creation_and_uses_no_login_in_preview(
     assert run(tmp_path, "rollout", "--topic", "data") == 0
     assert reports(tmp_path)[-1]["counts"]["data"]["missing"] == 1
     assert run(tmp_path, "preview", "--topic", "data", "--create") == 0
-    assert reports(tmp_path)[-1]["counts"]["data"]["create"] == 3
+    assert reports(tmp_path)[-1]["counts"]["data"]["create"] == THREE
     assert not wiki.writes
     assert not wiki.login.called
 
@@ -1401,7 +1417,7 @@ def test_catalog_preview_rejects_a_changed_local_shard(
 @pytest.mark.parametrize("first", [True, False])
 @pytest.mark.parametrize("issue", [TableIssue.ERROR, TableIssue.UNKNOWN])
 def test_catalog_cannot_omit_an_unreadable_table(
-    wiki: Wiki, tmp_path: Path, first: bool, issue: TableIssue
+    wiki: Wiki, tmp_path: Path, *, first: bool, issue: TableIssue
 ) -> None:
     catalog = make_catalog(wiki, tmp_path)
     if not first:
@@ -1434,13 +1450,13 @@ def test_stage_limit_and_resume_before_single_activation(wiki: Wiki, tmp_path: P
     assert all(wiki.pages[t].model == "Scribunto" for t, _ in wiki.writes)
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
     assert run(tmp_path, *flags) == 0
-    assert len(wiki.writes) == 3
+    assert len(wiki.writes) == THREE
     expect_result(make_catalog(wiki, tmp_path, build="1.2.0.1", issues={"Two": TableIssue.ERROR}))
     assert run(tmp_path, "rollout", "--topic", "data", "--patch", "1.2.0.1") == 0
     active = read_manifest(wiki.pages[CATALOG].text)
     assert active["Two"].build == _TEST_CATALOG_BUILD
     assert active["One"].build == "1.2.0.1"
-    assert len(wiki.writes) == 4
+    assert len(wiki.writes) == FOUR
     assert wiki.writes[-1][0] == CATALOG
 
 
@@ -1484,7 +1500,7 @@ def test_catalog_does_not_activate_a_shard_whose_saved_revision_cannot_be_verifi
     assert [title for title, _ in wiki.writes] == [DATA_ROOT + digest for digest in catalog.shards]
     assert CATALOG not in wiki.pages
     report = reports(tmp_path)[-1]
-    assert report["counts"]["data"]["error"] == 2
+    assert report["counts"]["data"]["error"] == TWO
     assert report["counts"]["run"]["error"] == 1
 
 
@@ -1536,7 +1552,7 @@ def test_unrecognized_reader_blocks_writes(wiki: Wiki, tmp_path: Path, bad: str)
 def test_base_item_review_reports_installed_classes_tags_and_cargo(
     wiki: Wiki, tmp_path: Path
 ) -> None:
-    def item(name: str, kind: str, extra):
+    def item(name: str, kind: str, extra: str) -> Draft:
         return Draft(
             "items",
             name,
@@ -1626,7 +1642,7 @@ def test_changed_item_dependencies_block_the_whole_marked_batch(
     assert run(tmp_path, "preview", "--topic", "item", "--create") == 0
     [plan] = tmp_path.glob("*/*/plan.jsonl")
     review = Review.read(plan.parent)
-    assert len(review.changes) == 2
+    assert len(review.changes) == TWO
     chosen = approve(review, review.changes)
     if failure == "class":
         page = wiki.pages["Module:Game"]
@@ -1686,9 +1702,7 @@ def test_smart_falls_back_on_unavailable_cargo(wiki: Wiki, tmp_path: Path) -> No
     assert report["counts"]["gems"] == {"update": 1}
 
 
-def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(
-    wiki: Wiki, tmp_path: Path
-) -> None:
+def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified() -> None:
     from PyPoE.wiki.release.discovery import unrelated_items
 
     def row(pid: int, kind: str | None, metadata: str | None = None) -> dict[str, object]:
@@ -1702,7 +1716,7 @@ def test_smart_filters_unrelated_pages_but_keeps_duplicates_and_unclassified(
         ]
     )
     assert unrelated_items(wiki, [GEM], {"gems"}) == {2}
-    assert wiki.request.call_args.kwargs["offset"] == 3
+    assert wiki.request.call_args.kwargs["offset"] == THREE
 
 
 def test_reader_login_failure_is_blocked_not_an_uncertain_edit(tmp_path: Path) -> None:
@@ -1809,7 +1823,7 @@ def test_marked_item_checks_only_read_the_real_selected_title(
 
     def recorded(method: str, **params: str | int) -> dict[str, object]:
         assert wiki.login_reader.called
-        assert wiki.title_limit == 500
+        assert wiki.title_limit == PAGE_LIMIT
         if params["action"] == "cargoquery":
             fields = params["fields"]
             assert isinstance(fields, str)
@@ -1824,7 +1838,7 @@ def test_marked_item_checks_only_read_the_real_selected_title(
                 requests.append("content")
             else:
                 assert params["prop"] == "info"
-                assert params["geilimit"] == 5000
+                assert params["geilimit"] == LIST_LIMIT
                 ids = list(rows)
                 requests.append("index")
             output = []
@@ -1909,7 +1923,7 @@ def test_reviewed_direct_lookup_must_agree_with_the_index(
     if mismatch == "missing":
         wiki.snapshots = Spy(return_value={})
     elif mismatch == "unindexed":
-        monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *a, **k: [])
+        monkeypatch.setattr(wiki_snapshot, "import_wiki", lambda *_a, **_k: [])
     else:
         changes = {
             "content": {"text": OLD + "Note"},
@@ -1918,7 +1932,7 @@ def test_reviewed_direct_lookup_must_agree_with_the_index(
             "moved": {"title": "Moved Spark"},
         }
         monkeypatch.setattr(
-            wiki_snapshot, "import_wiki", lambda *a, **k: [replace(page, **changes[mismatch])]
+            wiki_snapshot, "import_wiki", lambda *_a, **_k: [replace(page, **changes[mismatch])]
         )
     assert run(tmp_path, "publish", *flags) == 1
     assert not wiki.writes
@@ -2021,7 +2035,9 @@ def test_catalog_publication_never_assumes_empty_prefix(wiki: Wiki, tmp_path: Pa
     assert reports(tmp_path)[-1]["counts"]["data"]["blocked"] == 1
 
 
-def bow_with_art(wiki: Wiki, tmp_path: Path, *, current: bool = False):
+def bow_with_art(
+    wiki: Wiki, tmp_path: Path, *, current: bool = False
+) -> tuple[ReleasePreview, Review]:
     wiki.pages["Bow"] = Snapshot(
         "Bow", 3, 5, BOW.text if current else BOW.text.replace("1.2", "1.1"), "now"
     )
@@ -2035,7 +2051,7 @@ def bow_with_art(wiki: Wiki, tmp_path: Path, *, current: bool = False):
 
 @pytest.mark.parametrize("current", [False, True])
 def test_one_review_verifies_missing_png_before_any_article_edit(
-    wiki: Wiki, tmp_path: Path, current: bool
+    wiki: Wiki, tmp_path: Path, *, current: bool
 ) -> None:
     preview, review = bow_with_art(wiki, tmp_path, current=current)
     [change] = review.changes
@@ -2067,7 +2083,7 @@ def test_one_review_verifies_missing_png_before_any_article_edit(
     assert wiki.events[1] == ("upload", upload.name)
     if current:
         assert not wiki.writes
-        assert wiki.pages["Bow"].revision == 5
+        assert wiki.pages["Bow"].revision == FIVE
     else:
         assert wiki.events[2] == ("edit", "Bow")
     # Idempotent retries must not attempt a second upload or a no-op page edit.
@@ -2140,7 +2156,7 @@ def test_missing_artwork_without_local_texture_is_never_counted_current(
 
 @pytest.mark.parametrize("current", [False, True])
 def test_reserved_file_needs_review_without_suggesting_an_upload(
-    wiki: Wiki, tmp_path: Path, current: bool
+    wiki: Wiki, tmp_path: Path, *, current: bool
 ) -> None:
     name = "Bow inventory icon.png"
     wiki.files[name] = ""
@@ -2157,7 +2173,7 @@ def test_reserved_file_needs_review_without_suggesting_an_upload(
 
 @pytest.mark.parametrize("current", [False, True])
 def test_client_artwork_error_is_visible_even_without_a_file(
-    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, current: bool
+    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, current: bool
 ) -> None:
     reason = "Ambiguous inventory artwork"
     monkeypatch.setattr(
@@ -2207,7 +2223,7 @@ def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles
     wiki.inventory.pages["items"].append(second)
     wiki.pages["Bow 2"] = Snapshot("Bow 2", 4, 8, second.text, "now")
     preview, review = bow_with_art(wiki, tmp_path, current=True)
-    assert len(review.changes) == 2
+    assert len(review.changes) == TWO
     saved = approve(review, review.changes)
     request = release_publish(
         preview, approval=saved.path, digest=saved.digest, create=False, limit=1
@@ -2219,7 +2235,9 @@ def test_shared_missing_filename_is_uploaded_only_once_for_the_selected_articles
     assert [r.status for r in outcomes] == ["Artwork verified", "Artwork verified"]
 
 
-def shared_keys(wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def shared_keys(
+    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[ReleasePreview, Review]:
     def art(_context: object, text: str) -> list[Artwork]:
         name = article_fields(text)["name"]
         assert "inventory_icon" not in article_fields(text)
@@ -2242,7 +2260,7 @@ def shared_keys(wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     )
     assert main_cli(preview.argv) == 0
     review = Review.read(preview.directory)
-    assert len(review.changes) == 3
+    assert len(review.changes) == THREE
     return preview, review
 
 
@@ -2257,10 +2275,10 @@ def test_reviewed_shared_icon_has_one_verified_upload_and_exact_article_links(
     target = icon_filename(stem)
     choices = {digest: target}
     changes = review.with_shared_icons(review.changes, choices)
-    assert len(changes) == 3
+    assert len(changes) == THREE
     original = (preview.directory / "plan.jsonl").read_bytes()
     saved = approve(review, review.changes, icons=choices)
-    assert saved.creates == 2
+    assert saved.creates == TWO
     assert len(saved.selection.pending) - saved.selection.edit_count == int(stem == "Morukoa")
     assert (preview.directory / "plan.jsonl").read_bytes() == original
     selection = saved.selection
@@ -2376,7 +2394,7 @@ def test_shared_name_only_changes_the_approved_inventory_field() -> None:
 
 @pytest.mark.parametrize("stale", [False, True])
 def test_previously_current_item_reuses_already_uploaded_icon_as_a_link_edit(
-    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stale: bool
+    wiki: Wiki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, stale: bool
 ) -> None:
     _, reviewed = shared_keys(wiki, tmp_path, monkeypatch)
     target = "Strawberry inventory icon.png"
@@ -2438,7 +2456,7 @@ def test_high_limit_artwork_preview_checks_only_unlisted_names(
     wiki.file_states.assert_called_once_with([upload.name, "Reserved.png"], urls=None)
     wiki.image_for_sha1.assert_not_called()
     report = reports(tmp_path)[-1]
-    assert report["artwork"]["indexed_images"] == 501
+    assert report["artwork"]["indexed_images"] == SHARD_LIMIT
     assert report["artwork"]["missing"] == 1
     assert report["counts"]["items"] == {"missing": 2, "update": 1}
 
@@ -2462,8 +2480,8 @@ def test_large_mod_preview_refreshes_only_changed_revisions(
             ids = list(map(int, params["pageids"].split("|")))
             reads.append(len(ids))
         else:
-            assert params["gapnamespace"] == 10004
-            assert params["gaplimit"] == 5000
+            assert params["gapnamespace"] == SHARD_COUNT
+            assert params["gaplimit"] == LIST_LIMIT
             ids = range(1, 502)
             reads.append("index")
         rows = []
@@ -2554,7 +2572,7 @@ def test_verify_rechecks_exact_revision_and_blocks_next_batch(
 
 @pytest.mark.parametrize("committed", [True, False])
 def test_uncertain_write_checks_live_state_before_retry(
-    wiki: Wiki, tmp_path: Path, committed: bool
+    wiki: Wiki, tmp_path: Path, *, committed: bool
 ) -> None:
     _, (approval,) = reviewed_articles(tmp_path)
     save = wiki.save
@@ -2609,7 +2627,7 @@ def test_catalog_requires_approved_dependencies_and_pins_activation(
     assert [t for t, _ in wiki.writes] == [first.title, second.title, CATALOG]
     assert read_manifest(wiki.pages[CATALOG].text) == catalog.tables
     assert publish_approval(approval) == 0
-    assert len(wiki.writes) == 3
+    assert len(wiki.writes) == THREE
 
 
 def test_catalog_stale_manifest_prevents_even_staging(wiki: Wiki, tmp_path: Path) -> None:
@@ -2785,7 +2803,7 @@ def test_compare_pages_checks_existing_icon_even_when_text_is_current(
         "item", patch=DEFAULT_BUILD.value, data_dir=tmp_path, state_dir=tmp_path, live=True
     )
     assert main_cli(changed.argv) == 0
-    assert wiki.image_bytes.call_count == 2
+    assert wiki.image_bytes.call_count == TWO
     assert Review.read(changed.directory).report["artwork"]["cached"] == 0
 
 
@@ -2821,7 +2839,7 @@ def test_snapshot_comparison_reuses_only_verified_existing_artwork(
     original_png = path.read_bytes()
     page = wiki.pages["Bow"]
     if case == "match":
-        assert load_dict(original.read_text())["files"][0]["file_revision"] == 31
+        assert load_dict(original.read_text())["files"][0]["file_revision"] == REVISION
     if case == "new file revision":
         file = replace(file, revision=32)
     if case == "other version":
@@ -2956,7 +2974,7 @@ def test_standalone_artwork_rebuilds_png_and_records_attempt_and_verification(
     assert publish_approval(approval) == 0
     assert wiki.upload_png.call_count == 1
     publications = sorted(review.directory.parent.glob("*/report.json"))[1:]
-    assert len(publications) == 2
+    assert len(publications) == TWO
     for path in publications:
         report = Review.read(path.parent, mode="publish")
         [outcome] = report.publication_results([row])
@@ -3001,9 +3019,7 @@ def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
     assert not wiki.writes
 
 
-def test_approval_preserves_canonical_json_and_rejects_changed_report_types(
-    wiki: Wiki, tmp_path: Path
-) -> None:
+def test_approval_preserves_canonical_json_and_rejects_changed_report_types(tmp_path: Path) -> None:
     plan, (approval,) = reviewed_articles(tmp_path)
     raw = approval.path.read_bytes()
     assert (

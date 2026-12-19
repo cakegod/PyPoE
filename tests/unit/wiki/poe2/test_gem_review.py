@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -10,11 +11,12 @@ from PyPoE.wiki.poe2.publishing.article_review import editable_field, merge_gem,
 
 from ._checks import expect_result
 
+BASE_REVISION = 123
 FALLING_THUNDER = "Metadata/Items/Gems/SkillGemFallingThunder"
 FIXTURE = Path(__file__).parent / "fixtures" / "falling_thunder_legacy.wiki"
 
 
-def candidate(article):
+def candidate(article: str) -> dict[str, str]:
     return {
         str(param.name).strip(): str(param.value).strip()
         for param in parse(article).filter_templates(recursive=False)[0].params
@@ -26,7 +28,7 @@ def test_falling_thunder_legacy_round_trip_and_selective_update() -> None:
     generated = candidate(original)
     unchanged = review_article(original, generated, FALLING_THUNDER)
     assert unchanged.proposed == original
-    assert unchanged.diff == ""
+    assert not unchanged.diff
     assert unchanged.changes == []
 
     expect_result(generated.pop("release_version"))
@@ -55,7 +57,7 @@ def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
         "generated_sha256",
         "field_differences",
     }
-    assert report["base_revision"] == 123
+    assert report["base_revision"] == BASE_REVISION
     differences = report["field_differences"]
     assert isinstance(differences, list)
     assert any(isinstance(row, dict) and row.get("field") == "stat_text" for row in differences)
@@ -70,7 +72,9 @@ def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
         (lambda s: s.replace("FallingThunderPlayer", "WrongSkill"), "skill variants"),
     ],
 )
-def test_ambiguous_or_mismatched_articles_are_not_edited(alter, error: str) -> None:
+def test_ambiguous_or_mismatched_articles_are_not_edited(
+    alter: Callable[[str], str], error: str
+) -> None:
     original = FIXTURE.read_text(encoding="utf-8")
     with pytest.raises(ValueError, match=error):
         expect_result(review_article(alter(original), candidate(original), FALLING_THUNDER))
@@ -107,7 +111,7 @@ def test_legacy_proposal_cannot_write_into_a_compact_article() -> None:
         expect_result(review_article(compact, candidate(original), FALLING_THUNDER, ["stat_text"]))
 
 
-def export_thunder():
+def export_thunder() -> dict[str, str]:
     fields = candidate(FIXTURE.read_text(encoding="utf-8"))
     fields["gem_effect_id"] = "ThunderVariant"
     fields["skill_section1_text"] = fields.pop("stat_text")
@@ -145,7 +149,7 @@ def test_migrate_real_legacy_infobox_preserving_editor_fields_and_prose() -> Non
 
 
 @pytest.mark.parametrize("version", [1, 2, 3])
-def test_compact_update_removes_obsolete_effects_as_a_group(version) -> None:
+def test_compact_update_removes_obsolete_effects_as_a_group(version: int) -> None:
     old = (
         "{{Item|gem_format="
         + str(version)
@@ -226,7 +230,7 @@ def test_support_item_level_is_reviewable_and_updated() -> None:
     ],
 )
 def test_update_client_gem_properties_without_guessing_unmapped_values(
-    name: str, cls, effect, field: str, old: str, new: str
+    name: str, cls: str, effect: str, field: str, old: str, new: str
 ) -> None:
     gem = (
         "{{Item|gem_format=1|metadata_id=Metadata/Gem|class_id=" + cls + " Skill Gem"
@@ -248,7 +252,7 @@ def test_update_client_gem_properties_without_guessing_unmapped_values(
         "|gem_format=3|gem_level_count=1|gem_levels=level;field;value\n1;cost_amounts;0",
     ],
 )
-def test_migrate_wide_or_flat_gem_to_current_layout(layout) -> None:
+def test_migrate_wide_or_flat_gem_to_current_layout(layout: str) -> None:
     old = (
         "{{Item|metadata_id=" + FALLING_THUNDER + "|class_id=Active Skill Gem"
         "|skill_id=FallingThunderPlayer" + layout + "}}"

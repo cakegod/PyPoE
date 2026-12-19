@@ -102,8 +102,24 @@ class ParserTarget(Protocol):
         version: str = ...,
         **kwargs: object,
     ) -> argparse.Action:
-        del name_or_flags, const
+        del (
+            self,
+            name_or_flags,
+            action,
+            nargs,
+            const,
+            default,
+            type,
+            choices,
+            required,
+            help,
+            metavar,
+            dest,
+            version,
+            kwargs,
+        )
         raise NotImplementedError
+
     def add_argument_group(
         self,
         title: str | None = None,
@@ -112,8 +128,9 @@ class ParserTarget(Protocol):
         argument_default: object = ...,
         conflict_handler: str = ...,
     ) -> ParserTarget:
-        del title, description, argument_default, conflict_handler
+        del self, title, description, argument_default, conflict_handler
         raise NotImplementedError
+
     def add_mutually_exclusive_group(self, *, required: bool = False) -> ParserTarget: ...
     def set_defaults(self, **kwargs: object) -> None: ...
 
@@ -148,7 +165,11 @@ def register_command(commands: CommandGroup, name: str, **options: Unpack[Comman
 
 
 def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
-    """Fail clearly when a different argparse lacks hooks used by this module."""
+    """Fail clearly when a different argparse lacks hooks used by this module.
+
+    Raises:
+        RuntimeError: Raised when the operation cannot complete.
+    """
     missing = [
         f"ArgumentParser.{name}"
         for name in (
@@ -265,7 +286,14 @@ def add_wiki_source(parser: argparse.ArgumentParser) -> None:
 
 
 def nonblank(value: str) -> str:
-    """An explicitly empty selector or path must not silently choose a default."""
+    """An explicitly empty selector or path must not silently choose a default.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ArgumentTypeError: Raised when the operation cannot complete.
+    """
     if not value.strip():
         msg = "expected a non-blank value"
         raise argparse.ArgumentTypeError(msg)
@@ -298,7 +326,11 @@ def file_or_stdout(path: Path | None) -> Path | None:
 
 
 def json_needs_ascii(path: Path | None) -> bool:
-    """Let JSON escape Unicode before a legacy stdout codec can lose or reject it."""
+    """Let JSON escape Unicode before a legacy stdout codec can lose or reject it.
+
+    Returns:
+        The computed value.
+    """
     encoding = getattr(sys.stdout, "encoding", None)
     return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
 
@@ -325,7 +357,11 @@ def suggested_file(name: str, suffix: str, folder: Path | None = None) -> Path:
 
 
 def single_value(value: str) -> str:
-    """Accept surrounding shell quotes without interpreting shell syntax."""
+    """Accept surrounding shell quotes without interpreting shell syntax.
+
+    Returns:
+        The computed value.
+    """
     value = value.strip()
     if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
         return value[1:-1]
@@ -334,7 +370,11 @@ def single_value(value: str) -> str:
 
 @contextmanager
 def text_output(path: Path | None, *, overwrite: bool = True) -> Generator[TextIO]:
-    """Publish a file only after the entire export succeeds."""
+    """Publish a file only after the entire export succeeds.
+
+    Yields:
+        The computed value.
+    """
     if path is None:
         yield sys.stdout
         return
@@ -456,6 +496,8 @@ class HelpFormatter(argparse.HelpFormatter):
 
 
 class CommandParser(argparse.ArgumentParser):
+    _configure: Callable[[CommandParser], None] | None
+
     def __init__(
         self,
         *,
@@ -593,7 +635,7 @@ class CommandParser(argparse.ArgumentParser):
         # up to the command word; only its own parser knows the rest.
         tokens = iter(args)
         for word in tokens:
-            if word == "--" or word == "-h":
+            if word in {"--", "-h"}:
                 break
             if not word.startswith("--"):
                 if self._commands and not word.startswith("-"):
@@ -678,11 +720,19 @@ class CommandParser(argparse.ArgumentParser):
         return self._commands.choices if self._commands else {}
 
     def has_route(self) -> bool:
-        """Return whether a route marker exists, including reference-only None handlers."""
+        """Return whether a route marker exists, including reference-only None handlers.
+
+        Returns:
+            The computed value.
+        """
         return "func" in self._defaults
 
     def command_index(self) -> Iterable[tuple[CommandParser, str]]:
-        """Expose the CLI's actual routes and summaries without configuring leaf commands."""
+        """Expose the CLI's actual routes and summaries without configuring leaf commands.
+
+        Yields:
+            The computed value.
+        """
 
         def summaries(parent: CommandParser) -> Iterable[tuple[CommandParser, str]]:
             parent._load()

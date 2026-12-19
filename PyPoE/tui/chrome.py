@@ -63,6 +63,9 @@ CONTRAST_THEME = replace(
 )
 
 
+_LABEL_PARTS = 2
+
+
 def resource_label(key: str, label: str, suffix: str = "", *, prefix: str = "") -> Content:
     color = RESOURCE_COLORS.get(key, POE_THEME.primary)
     return Content.assemble(prefix, (label, color), (suffix, "#acb8ca"))
@@ -110,7 +113,11 @@ def destination_kind(key: str) -> str:
 
 
 def semantic_color(key: str) -> str:
-    """Reserve success and failure for outcomes, not proposed actions."""
+    """Reserve success and failure for outcomes, not proposed actions.
+
+    Returns:
+        The computed value.
+    """
     app = active_app.get(None)
     theme = CONTRAST_THEME if app and app.theme == CONTRAST_THEME.name else POE_THEME
     key = ALIASES.get(key, key)
@@ -216,7 +223,7 @@ class SourceLabel(Static):
             label = " · ".join(parts)
             if cell_len(label) <= self.size.width:
                 return Content(label)
-            if len(parts) == 2 and cell_len(label) - 2 <= self.size.width:
+            if len(parts) == _LABEL_PARTS and cell_len(label) - 2 <= self.size.width:
                 return Content(" ".join(parts))
             parts = parts[:-1]
         return Content("")

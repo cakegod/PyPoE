@@ -49,7 +49,14 @@ def _error_message(exc: Exception) -> str:
 def run(
     parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Callable[[], None]
 ) -> int:
-    """Run a parsed command with predictable exit status and diagnostics."""
+    """Run a parsed command with predictable exit status and diagnostics.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        BrokenPipeError: Raised when the operation cannot complete.
+    """
     try:
         with diagnostics.quiet_mode(args.quiet), _memory_limit(parser, args.mem):
             if diagnostics.quiet:

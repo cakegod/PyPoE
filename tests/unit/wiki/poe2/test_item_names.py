@@ -15,7 +15,7 @@ def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_it
 
 
 class NameTable:
-    def __init__(self, names) -> None:
+    def __init__(self, names: dict[str, object]) -> None:
         self.names = names
         self.index = {}
         self.builds = 0
@@ -59,7 +59,7 @@ def test_gem_visibility_belongs_to_the_current_export() -> None:
 def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
     from PyPoE.game.constants.poe2 import MOD_DOMAIN
 
-    def equipment(key: str, name: str, *tags):
+    def equipment(key: str, name: str, *tags: str) -> dict[str, object]:
         return {
             "Id": "Metadata/Items/" + key,
             "ItemClass": {"Id": "Body Armour"},

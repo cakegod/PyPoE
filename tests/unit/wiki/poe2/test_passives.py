@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
@@ -16,6 +18,9 @@ if TYPE_CHECKING:
     from PyPoE.game.storage.filesystem import FileSystem
 
 
+MAX_PASSIVE_ID = 65535
+
+
 def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -25,7 +30,7 @@ def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
     monkeypatch.setattr(
         parser,
         "_get_stats",
-        lambda stats, values, **kwargs: [
+        lambda stats, values, **_kwargs: [
             stat for stat, value in zip(stats, values, strict=True) if value
         ],
     )
@@ -70,7 +75,7 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source = object.__new__(PassiveSkillParser)
-    source._skill_trees = {
+    source._graph_trees = {
         "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
         "Atlas": {2: SimpleNamespace(connections=[4])},
     }
@@ -87,14 +92,12 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
             assert not source.page_issues
 
 
-def test_tree_links_handle_duplicate_rows_and_missing_connections(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:
     class Row:
-        def __init__(self, id, rowid: int) -> None:
-            self.id, self.rowid = id, rowid
+        def __init__(self, item_id: str, rowid: int) -> None:
+            self.id, self.rowid = item_id, rowid
 
-        def __getitem__(self, key: str):
+        def __getitem__(self, key: str) -> object:
             assert key == "Id"
             return self.id
 
@@ -115,7 +118,7 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections(
     }
     with pytest.raises(ValueError, match="out of range"):
         expect_result(normalize(65536))
-    assert normalize(65535) == 65535
+    assert normalize(MAX_PASSIVE_ID) == MAX_PASSIVE_ID
 
 
 def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
@@ -123,13 +126,14 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
 ) -> None:
     class Graph:
         @classmethod
-        def __class_getitem__(cls, item):
+        def __class_getitem__(cls, item: object) -> type[Graph]:
+            del item
             return cls
 
         def __init__(self) -> None:
             self.groups = []
 
-        def read(self, data) -> None:
+        def read(self, _data: object) -> None:
             duplicate = SimpleNamespace(passive_skill=2, connections=[1, 99])
             first = SimpleNamespace(passive_skill=2, connections=[3])
             other = SimpleNamespace(passive_skill=3, connections=[])
@@ -144,7 +148,7 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
 
 def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     source = object.__new__(PassiveSkillParser)
-    source._skill_trees = {"Default": {12: SimpleNamespace(connections=[])}}
+    source._graph_trees = {"Default": {12: SimpleNamespace(connections=[])}}
     base, absent = (
         {"Id": key, "Name": key, "PassiveSkillGraphId": number, "VariantType": {"Id": key}}
         for key, number in (("base", 12), ("orphan", 13))

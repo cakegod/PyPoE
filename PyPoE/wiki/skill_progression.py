@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import starmap
+from typing import cast
 
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
@@ -18,7 +19,7 @@ StatPairs = tuple[tuple[str, StatNumber], ...]
 def _list(row: DatRecord | Mapping[str, object], key: str) -> list[object]:
     value = row[key]
     if isinstance(value, (list, IndexResult)):
-        return list(value)
+        return list(cast("Iterable[object]", value))
     return []
 
 
@@ -117,7 +118,9 @@ def _translate(
             keys, numbers = zip(*pairs, strict=True)
             # Single-level inputs contain only scalar values.
             scalar_values = tuple(
-                _number(value) for value in numbers if not isinstance(value, StatRange)
+                _number(value)
+                for value in cast("tuple[object, ...]", numbers)
+                if not isinstance(value, StatRange)
             )
             groups[keys] = _Translation(scalar_values, text, order)
     for key, value in result.missing:
@@ -221,7 +224,7 @@ def skill_progression(
             lines.append(translated[0])
 
     summary = StatBlock(common, tuple(lines), tuple(values))
-    changes = []
+    changes: list[StatBlock] = []
     dynamic = [ids for ids in keys if ids in varying]
     for row, attributes in zip(rows, fields, strict=True):
         present = [ids for ids in dynamic if ids in row]

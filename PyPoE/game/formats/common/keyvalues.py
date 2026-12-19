@@ -205,7 +205,11 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
 
     @override
     def _write(self, buffer: WriteBuffer) -> None:
-        """Write effective settings as a standalone file, including inherited values."""
+        """Write effective settings as a standalone file, including inherited values.
+
+        Raises:
+            OSError: Raised when the operation cannot complete.
+        """
         lines = [f"version {self.version}"]
         if self.abstract:
             lines.append("abstract")

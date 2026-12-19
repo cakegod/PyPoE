@@ -26,6 +26,8 @@ from PyPoE.wiki.parser_base import mod_slots
 from PyPoE.wiki.poe2 import parser
 from PyPoE.wiki.selection import Row
 
+_MAX_MOD_LEVEL = 100
+
 _RUNE_ICON = re.compile(r"<<ExpedRune\w+>>\s*")
 
 
@@ -106,11 +108,16 @@ def _enum_name(value: object) -> str | None:
 
 
 def _mod_level(level: object) -> bool:
-    return level != 100
+    return level != _MAX_MOD_LEVEL
 
 
 def _mod_name(name: str) -> str:
-    """A coloured tooltip has a one-line title above its effect descriptions."""
+    """
+    A coloured tooltip has a one-line title above its effect descriptions.
+
+    Returns:
+        The computed value.
+    """
     if name.startswith("<"):
         title = _RUNE_ICON.sub("", name.splitlines()[0])
         if match := re.fullmatch(r"<rgb\(\d+,\d+,\d+\)>\{([^{}]+)\}", title):

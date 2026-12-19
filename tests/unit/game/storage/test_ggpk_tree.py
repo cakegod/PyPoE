@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from struct import pack
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from typing_extensions import override
@@ -237,12 +238,14 @@ def test_archive_invalid_header_does_not_write_a_partial_record() -> None:
 
 def test_archive_failed_read_is_not_an_empty_file() -> None:
     class FailedRead(BytesIO):
-        def read(self, size=-1):
+        @override
+        def read(self, size: int | None = -1, /) -> bytes:
             del size
+            raise TypeError("bytes-like object")
 
+    failed_record = _read({"file": b"data"})["file"].record
+    assert isinstance(failed_record, FileRecord)
     with pytest.raises(TypeError, match="bytes-like object"):
-        failed_record = _read({"file": b"data"})["file"].record
-        assert isinstance(failed_record, FileRecord)
         assert failed_record.extract(FailedRead()) is not None
 
 
@@ -250,13 +253,14 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
     source = bytearray(b"abcdefghij")
 
     class StridedRead(BytesIO):
-        def read(self, size=-1):
+        @override
+        def read(self, size: int | None = -1, /) -> bytes:
             del size
-            return memoryview(source)[::2]
+            return cast("bytes", cast("object", memoryview(source)[::2]))
 
+    strided_record = _read({"file": b"acegi"})["file"].record
+    assert isinstance(strided_record, FileRecord)
     with pytest.raises(BufferError) as rejected:
-        strided_record = _read({"file": b"acegi"})["file"].record
-        assert isinstance(strided_record, FileRecord)
         assert strided_record.extract(StridedRead()) is not None
 
     source.extend(b"k")
@@ -265,7 +269,10 @@ def test_archive_rejected_view_does_not_pin_source_in_traceback() -> None:
 
 @pytest.mark.parametrize("sparse", [True, False])
 def test_archive_bundle_lookup_reads_only_necessary_headers_and_chunks(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sparse: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    sparse: bool,
 ) -> None:
     from PyPoE.game.storage.bundle import fnv1a_64
 

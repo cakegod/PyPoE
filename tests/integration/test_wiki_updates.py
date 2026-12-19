@@ -197,7 +197,7 @@ def test_pinned_gem_release(
             Snapshot(support.title, 2, 201, support.text, "now"),
         ]
     )
-    with ReleaseLog(tmp_path, game_build, False) as log:
+    with ReleaseLog(tmp_path, game_build, publish=False) as log:
         changes = compare_wiki(wiki, log, [clean, support, *ambiguous], {"gems"}, create=True)
         assert log.counts["gems"] == {"update": 1, "current": 1, "review": 3}
         [change] = changes["gems"]
@@ -331,7 +331,8 @@ def test_pinned_item_release(
     assert len(emotions) == 26
     for title, description in emotions.items():
         intro, _, outcomes = description.partition("<br><br>")
-        assert intro and outcomes.startswith(
+        assert intro, title
+        assert outcomes.startswith(
             ("Ruby Prefix: ", "Ruby Suffix: ", "Any Jewel Prefix: ", "Any Jewel Suffix: ")
         ), title
         assert ("{{c|fractured|" in outcomes) == title.endswith("Contempt")
@@ -368,7 +369,7 @@ def test_pinned_item_release(
             Snapshot("Another orb", 4, 24, orb.text, "now"),
         ]
     )
-    with ReleaseLog(tmp_path, game_build, False) as log:
+    with ReleaseLog(tmp_path, game_build, publish=False) as log:
         changes = compare_wiki(wiki, log, [bow, orb, *rings], {"items"}, create=True)
         assert log.counts["items"] == {"update": 1, "current": 1, "review": 3}
         [change] = changes["items"]
@@ -398,7 +399,7 @@ def check_pages(
         ]
     )
     topic = changed.topic
-    with ReleaseLog(tmp_path, game_build, False) as log:
+    with ReleaseLog(tmp_path, game_build, publish=False) as log:
         changes = compare_wiki(wiki, log, [changed, current, other], {topic}, create=True)
         assert log.counts[topic] == {"update": 1, "current": 1, "review": 1}
         [change] = changes[topic]
@@ -783,7 +784,7 @@ def test_pinned_module_release(
         ]
     )
     assert game_build is not None
-    with ReleaseLog(tmp_path, game_build, False) as log:
+    with ReleaseLog(tmp_path, game_build, publish=False) as log:
         assert compare_wiki(wiki, log, [packs, tags, icons], {"modules"}, create=True) is not None
         assert log.counts["modules"] == {"review": 2, "current": 1}
     assert not (log.directory / "plan.jsonl").read_bytes()
@@ -890,7 +891,11 @@ def test_pinned_table_inventory(
 
 
 def _wire_value(value: object) -> str:
-    """Independent, typed comparison format, not a second Lua source generator."""
+    """Independent, typed comparison format, not a second Lua source generator.
+
+    Returns:
+        The wire value.
+    """
     if value is None:
         return "-"
     if isinstance(value, bool):

@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from PyPoE.export.draft import Draft
 from PyPoE.wiki.api import Snapshot
@@ -99,34 +100,39 @@ class Baseline:
                     game_id TEXT PRIMARY KEY, revision INTEGER, fields TEXT
                 )
             """).close()
-        table_row: object = self.db.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generated_item_text'"
-        ).fetchone()
+        table_row = cast(
+            "object",
+            self.db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generated_item_text'"
+            ).fetchone(),
+        )
         self.has_item_text = table_row is not None
-        raw_rows: object = self.db.execute(
-            "SELECT topic, game_id, build, fingerprint, title, page_id, revision FROM confirmed"
-        ).fetchall()
+        raw_rows = cast(
+            "list[tuple[object, ...]]",
+            self.db.execute(
+                "SELECT topic, game_id, build, fingerprint, title, page_id, revision FROM confirmed"
+            ).fetchall(),
+        )
         records: dict[tuple[str, str], Confirmed] = {}
-        if isinstance(raw_rows, list):
-            for raw in raw_rows:
-                if not isinstance(raw, tuple) or len(raw) != 7:
-                    msg = "Invalid confirmed record"
-                    raise ValueError(msg)
-                topic, game_id, stored_build, fingerprint, title, page_id, revision = raw
-                if type(page_id) is not int or type(revision) is not int:
-                    msg = "Invalid confirmed record"
-                    raise ValueError(msg)
-                key = (
-                    _text_value(topic, "topic"),
-                    _text_value(game_id, "game identity"),
-                )
-                records[key] = Confirmed(
-                    _text_value(stored_build, "build"),
-                    _text_value(fingerprint, "fingerprint"),
-                    _text_value(title, "title"),
-                    page_id,
-                    revision,
-                )
+        for raw in raw_rows:
+            if len(raw) != 7:
+                msg = "Invalid confirmed record"
+                raise ValueError(msg)
+            topic, game_id, stored_build, fingerprint, title, page_id, revision = raw
+            if not isinstance(page_id, int) or not isinstance(revision, int):
+                msg = "Invalid confirmed record"
+                raise ValueError(msg)
+            key = (
+                _text_value(topic, "topic"),
+                _text_value(game_id, "game identity"),
+            )
+            records[key] = Confirmed(
+                _text_value(stored_build, "build"),
+                _text_value(fingerprint, "fingerprint"),
+                _text_value(title, "title"),
+                page_id,
+                revision,
+            )
         self.records = records
 
     def close(self) -> None:
@@ -139,11 +145,14 @@ class Baseline:
         previous = self.records.get(source.identity)
         if not self.has_item_text or not previous or source.topic != "items":
             return {}
-        row: object = self.db.execute(
-            "SELECT fields FROM generated_item_text WHERE game_id=? AND revision=?",
-            (source.identity[1], previous.revision),
-        ).fetchone()
-        if not isinstance(row, tuple) or not row:
+        row = cast(
+            "tuple[object, ...] | None",
+            self.db.execute(
+                "SELECT fields FROM generated_item_text WHERE game_id=? AND revision=?",
+                (source.identity[1], previous.revision),
+            ).fetchone(),
+        )
+        if row is None or not row:
             return {}
         return _stored_fields(row[0])
 
@@ -195,10 +204,13 @@ class Baseline:
         if previous is None or previous.revision == page.revision:
             return {}
         live, expected = _fields(source, page.text), _fields(source, proposed)
-        row: object = self.db.execute(
-            "SELECT fields FROM confirmed WHERE topic=? AND game_id=?", source.identity
-        ).fetchone()
-        if not isinstance(row, tuple) or not row:
+        row = cast(
+            "tuple[object, ...] | None",
+            self.db.execute(
+                "SELECT fields FROM confirmed WHERE topic=? AND game_id=?", source.identity
+            ).fetchone(),
+        )
+        if row is None or not row:
             msg = "Invalid confirmed record"
             raise ValueError(msg)
         old = _stored_fields(row[0])

@@ -115,11 +115,11 @@ def test_preview_uses_only_infobox_and_requires_correct_rendered_identity() -> N
     api = Mock()
     article = "{{Item|gem_format=1|gem_effect_id=Spark|gem_level_count=20}}\nArticle prose"
     card = '<span class="item-box -gem" data-gem-format="1" data-gem-effect-id="Spark" data-gem-level-count="20"></span>'
-    api._request.return_value = {"parse": {"text": card}}
+    api.request.return_value = {"parse": {"text": card}}
     preview_gem(api, "Spark", article)
-    assert "Article prose" not in api._request.call_args.kwargs["text"]
+    assert "Article prose" not in api.request.call_args.kwargs["text"]
     for bad in ("", card.replace("Spark", "Other"), card + '<span class="error">Lua error</span>'):
-        api._request.return_value = {"parse": {"text": bad}}
+        api.request.return_value = {"parse": {"text": bad}}
         with pytest.raises(ValueError, match="live Item preview"):
             preview_gem(api, "Spark", article)
     api.save.assert_not_called()
@@ -156,14 +156,14 @@ def test_mod_preflight_renders_one_selected_example_per_shape_and_stops_on_stale
     sample = Change("mods", base, text + "\nHistory")
     untouched = Change("mods", base, "{{Mod|id=One|domain=1}}")
     preview_modifiers(api, [untouched])
-    api._request.assert_not_called()
+    api.request.assert_not_called()
     html = '<div class="modbox"><td>Tablet (36)</td><td>1 (client maximum 68)</td></div>'
-    api._request.return_value = {"parse": {"text": html}}
+    api.request.return_value = {"parse": {"text": html}}
     preview_modifiers(api, [sample, sample])
-    assert api._request.call_count == 1
-    assert api._request.call_args.kwargs["text"] == text
+    assert api.request.call_count == 1
+    assert api.request.call_args.kwargs["text"] == text
     for bad in ("", html.replace("Tablet", "Vault key"), html + '<span class="scribunto-error">'):
-        api._request.return_value = {"parse": {"text": bad}}
+        api.request.return_value = {"parse": {"text": bad}}
         with pytest.raises(ValueError, match=r"Mod\.lua\.diff"):
             preview_modifiers(api, [sample])
     api.save.assert_not_called()

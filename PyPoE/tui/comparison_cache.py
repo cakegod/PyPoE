@@ -23,6 +23,12 @@ VersionEntry = tuple[str, str, tuple[int, int, int, int, int] | None]
 CacheKey = tuple[tuple[str, int] | None, Path, tuple[str, ...], tuple[str, ...]]
 
 
+_POE2 = 2
+
+_MAX_AGE_SECONDS = 300
+_MAX_ENTRIES = 4
+
+
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
     return isinstance(value, dict)
 
@@ -85,10 +91,14 @@ def _saved_artwork_paths(folder: Path, build: Path) -> list[Path]:
 
 
 def _inputs(request: ReleasePreview) -> tuple[InputSignature, tuple[VersionEntry, ...]]:
-    """Cheap change detection for reopening only. Publishing still verifies bytes."""
+    """Cheap change detection for reopening only. Publishing still verifies bytes.
+
+    Returns:
+        The computed value.
+    """
     folder, root = request.directory, request.data_dir
     build = folder.parent
-    state = build.parent / ("poe2wiki.sqlite3" if request.game == 2 else "poewiki.sqlite3")
+    state = build.parent / ("poe2wiki.sqlite3" if request.game == _POE2 else "poewiki.sqlite3")
     paths = [
         root / "manifest.json",
         root / "Content.ggpk",
@@ -146,7 +156,8 @@ class ComparisonCache:
     def clear(self) -> None:
         self.entries.clear()
 
-    def key(self, request: ReleasePreview, reader: ReaderLogin | None) -> CacheKey | None:
+    @staticmethod
+    def key(request: ReleasePreview, reader: ReaderLogin | None) -> CacheKey | None:
         if request.topic == "artwork" or any(
             flag in request.argv for flag in ("--marks", "--seed-dump", "--draft", "--mapping")
         ):
@@ -160,7 +171,7 @@ class ComparisonCache:
 
     def find(self, key: CacheKey) -> RecentComparison | None:
         hit = self.entries.pop(key, None)
-        if hit and (not hit.request.live or hit.age < 300):
+        if hit and (not hit.request.live or hit.age < _MAX_AGE_SECONDS):
             try:
                 if hit.inputs == _inputs(hit.request):
                     self.entries[key] = hit
@@ -181,6 +192,6 @@ class ComparisonCache:
             inputs = _inputs(request)
         except OSError:
             return
-        if len(self.entries) >= 4:
+        if len(self.entries) >= _MAX_ENTRIES:
             del self.entries[next(iter(self.entries))]
         self.entries[key] = RecentComparison(request, review, code, monotonic(), inputs)

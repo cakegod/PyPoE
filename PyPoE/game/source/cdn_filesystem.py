@@ -12,6 +12,10 @@ from PyPoE.game.storage.filesystem import FileSystem
 class CdnFileSystem(FileSystem):
     """Use local files first; fetch only needed bundles into temporary storage."""
 
+    temp: Path
+    cdn: str | None
+    fallback: Path | None
+
     def __init__(
         self, root: Path, temp: Path, cdn: str | None, *, fallback: Path | None = None
     ) -> None:

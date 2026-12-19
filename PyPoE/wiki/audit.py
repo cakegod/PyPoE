@@ -36,9 +36,9 @@ MAIN_TEMPLATES = {
 }
 _TASK = re.compile(
     r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|"
-    r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
-    r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
-    r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
+    + r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
+    + r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
+    + r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
     re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
 _MAIN = re.compile(

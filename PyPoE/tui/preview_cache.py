@@ -11,6 +11,10 @@ from pathlib import Path
 from typing import final
 
 
+_MAX_CACHE_BYTES = 4 * 1024 * 1024
+_MAX_ENTRIES = 16
+
+
 def _path() -> Path:
     return Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "pypoe" / "tui.sqlite3"
 
@@ -39,7 +43,7 @@ def get(key: str, *, days: int = 7) -> bytes | None:
 
 
 def put(key: str, value: bytes) -> None:
-    if not value or len(value) > 4194304:
+    if not value or len(value) > _MAX_CACHE_BYTES:
         return
     try:
         path = _path()
@@ -69,11 +73,11 @@ class Writer:
         self.task: asyncio.Task[None] | None = None
 
     def submit(self, key: str, data: bytes) -> None:
-        if not data or len(data) > 4194304:
+        if not data or len(data) > _MAX_CACHE_BYTES:
             return
         self.queue[key] = data
         self.queue.move_to_end(key)
-        if len(self.queue) > 16:
+        if len(self.queue) > _MAX_ENTRIES:
             del self.queue[next(iter(self.queue))]
         if not self.task or self.task.done():
             self.task = asyncio.create_task(self._flush())

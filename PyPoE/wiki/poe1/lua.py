@@ -35,7 +35,7 @@ from PyPoE.wiki.poe1.parser import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-    from typing import ClassVar, TypeGuard
+    from typing import TypeGuard
 
     from PyPoE.export.options import BuilderOptions
     from PyPoE.export.render import ExporterResult

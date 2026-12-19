@@ -6,7 +6,7 @@ import re
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
-from typing import ClassVar
+from typing import ClassVar, cast
 
 from typing_extensions import override
 
@@ -27,7 +27,7 @@ from PyPoE.wiki.selection import PassiveNodeId, Row, TableSelection, filter_ids,
 
 def _row_value(row: object, key: str) -> object:
     if isinstance(row, Mapping):
-        return row.get(key)
+        return cast("Mapping[str, object]", row).get(key)
     if isinstance(row, DatRecord):
         return row[key]
     if isinstance(row, IndexResult) and len(row) == 1:
@@ -37,7 +37,7 @@ def _row_value(row: object, key: str) -> object:
 
 def _rows(value: object) -> list[object]:
     if isinstance(value, (list, IndexResult)):
-        return list(value)
+        return list(cast("Iterable[object]", value))
     return []
 
 
@@ -115,6 +115,7 @@ def add_stat_slots(
 class PassiveBuilder(TableSelection, WikiParser):
     table_name: ClassVar[str] = "PassiveSkills.datc64"
     page_issues: list[str] | None = None
+    parsed_args: BuilderOptions
     _COPY_KEYS: ClassVar[ColumnMap]
     _exclude_prefixes: tuple[str, ...] = ()
     _review: bool = False
@@ -165,6 +166,7 @@ class PassiveBuilder(TableSelection, WikiParser):
         return pages
 
     def _infobox(self, passive: Row) -> dict[str, object]:
+        del passive
         raise NotImplementedError
 
     def _validate(self, _passive: Row, fields: dict[str, object], issues: list[str]) -> None:

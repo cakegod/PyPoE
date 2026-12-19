@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -24,7 +26,13 @@ if TYPE_CHECKING:
     from PyPoE.game.formats.dat import Table
 
 
-def table(fields, rows):
+SIX = 6
+TWO = 2
+PAGE_BYTES = 1600
+ROW_COUNT = 120
+
+
+def table(fields: list[Field], rows: list[list[object]]) -> Table:
     return cast(
         "Table",
         SimpleNamespace(
@@ -37,7 +45,7 @@ def table(fields, rows):
     )
 
 
-def records(override=0):
+def records(override: int = 0) -> Table:
     fields = [
         Field(name="Id", type="ref|string"),
         Field(name="Value", type="int"),
@@ -59,13 +67,15 @@ def records(override=0):
             0,
             tags.get(n, [0, 1]),
         ]
-        for n in range(120)
+        for n in range(ROW_COUNT)
     ]
     return table(fields, rows)
 
 
-def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path: Path, lua) -> None:
-    catalog = Catalog(tmp_path, "1.2.3.4", page_bytes=1600)
+def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
+    tmp_path: Path, lua: object
+) -> None:
+    catalog = Catalog(tmp_path, "1.2.3.4", page_bytes=PAGE_BYTES)
     expect_result(catalog.add("Records", records()))
     expect_result(
         catalog.add(
@@ -77,7 +87,7 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path: 
         )
     )
     expect_result(catalog.add("Anonymous", table([Field(name="Cost", type="int")], [[0], [7]])))
-    assert len(catalog.shards) > 6
+    assert len(catalog.shards) > SIX
     _write_text(tmp_path / "catalog.lua", catalog.manifest(), encoding="utf-8")
     module = Path(__file__).resolve().parents[4] / "PyPoE/wiki/poe2/site/PyPoE.lua"
     fixture = Path(__file__).with_name("fixtures") / "catalog.lua"
@@ -89,12 +99,12 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(tmp_path: 
 def test_patch_changes_only_one_shard_and_its_directory(tmp_path: Path) -> None:
     first = Catalog(tmp_path / "old", "1.0", 1600)
     expect_result(first.add("Records", records()))
-    other = Catalog(tmp_path / "new", "1.1", 1600)
+    other = Catalog(tmp_path / "new", "1.1", PAGE_BYTES)
     expect_result(other.add("Records", records(1)))
-    assert len(other.shards.keys() - first.shards.keys()) == 2
+    assert len(other.shards.keys() - first.shards.keys()) == TWO
     assert first.shards.keys() & other.shards.keys()
     for digest, path in other.shards.items():
-        assert path.stat().st_size <= 1600
+        assert path.stat().st_size <= PAGE_BYTES
         assert content_digest(path.read_text(encoding="utf-8")) == digest
 
 
@@ -180,7 +190,7 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path
     expect_result(new.add_rows("Empty", TableSpec(), []))
     release = CatalogRelease(new, old.tables, "1.1", "a" * 64)
     assert release.retained == {"Old": previous}
-    assert read_manifest(release.text)["Old"].count == 120
+    assert read_manifest(release.text)["Old"].count == ROW_COUNT
     assert read_manifest(release.text)["Empty"].count == 0
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from hashlib import sha256
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
@@ -29,6 +29,7 @@ from PyPoE.wiki.sites import SITES
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
+    from textual.binding import BindingType
 
     from PyPoE.tui.shell import Shell
 
@@ -50,7 +51,11 @@ class SharedIconPicker(ModalScreen[None]):
     row_actions: RowActions
     keys: KeyBar
     AUTO_FOCUS = "#actions"
-    BINDINGS = [("escape", "back", "Back"), ("down", "names", "Names"), ("f1", "help", "Help")]
+    BINDINGS: ClassVar[list[BindingType]] = [
+        ("escape", "back", "Back"),
+        ("down", "names", "Names"),
+        ("f1", "help", "Help"),
+    ]
     DEFAULT_CSS = """
     SharedIconPicker #status { height: 2; }
     SharedIconPicker #actions { width: 100%; max-width: 100%; }
@@ -209,7 +214,7 @@ class PublishBatch(ModalScreen[None]):
     actions: Confirmation
     row_actions: RowActions
     keys: KeyBar
-    BINDINGS = [("escape", "back", "Cancel")]
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "back", "Cancel")]
 
     def __init__(
         self,

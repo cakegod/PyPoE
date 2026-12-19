@@ -8,8 +8,10 @@ from PyPoE.wiki.api import WikiAPI
 from PyPoE.wiki.preview_cache import PreviewCache
 from PyPoE.wiki.snapshot import import_wiki
 
+THREE = 3
 
-def response(now, **values):
+
+def response(now: datetime, **values: object) -> dict[str, object]:
     return {
         "batchcomplete": True,
         "curtimestamp": now.isoformat(),
@@ -29,7 +31,7 @@ def response(now, **values):
         {"query": {}},
     ],
 )
-def test_preview_index_rejects_changes_or_incomplete_feed(tmp_path: Path, extra) -> None:
+def test_preview_index_rejects_changes_or_incomplete_feed(tmp_path: Path, extra: object) -> None:
     now = datetime.now(UTC)
     cache = PreviewCache(tmp_path / "pages.db", "Account")
     cache.store(6, now.isoformat(), {"A.png": "a" * 40})
@@ -67,7 +69,7 @@ def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publis
     assert PreviewCache(cache.path, "Other").load(api, 6) is None
     cache.store(6, (now - timedelta(hours=1)).isoformat(), images)
     assert cache.load(api, 6) is None
-    assert api._request.call_count == 3
+    assert api._request.call_count == THREE
 
 
 def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_path: Path) -> None:
@@ -90,5 +92,5 @@ def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_pa
     )
     first = list(import_wiki(api, path, [10012], preview=True))
     assert list(import_wiki(api, path, [10012], preview=True)) == first
-    assert api._request.call_count == 3
+    assert api._request.call_count == THREE
     assert api._request.call_args.kwargs["list"] == "recentchanges"

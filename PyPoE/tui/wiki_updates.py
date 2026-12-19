@@ -6,7 +6,7 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, TypeGuard, final
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, final
 
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
@@ -34,6 +34,7 @@ from PyPoE.tui.wiki_library import History, WikiCopies, available_copy, copy_lab
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
+    from textual.binding import BindingType
     from textual.screen import Screen
 
     from PyPoE.tui.session import Session, Source
@@ -44,11 +45,18 @@ TOPICS = {key: entry.label for key, entry in (RESOURCES | SCOPES).items()}
 FORMATS = {"wikitext": "Wikitext", "lua": "Lua"}
 
 
+_POE2 = 2
+
+
+_MIN_HINT_WIDTH = 46
+_MAX_PATH_WIDTH = 36
+
+
 def _is_sequence(value: object) -> TypeGuard[list[object] | tuple[object, ...]]:
     return isinstance(value, (list, tuple))
 
 
-def workflows(offline: bool) -> list[tuple[str, str, str]]:
+def workflows(*, offline: bool) -> list[tuple[str, str, str]]:
     return [
         ("compare", "Compare pages", "wiki preview diff update outdated"),
         ("history", "Review history", "wiki saved reviews batches changes selection comparison"),
@@ -82,7 +90,11 @@ def task_verb(key: str) -> str:
 
 
 def task_screen(source: Source, key: str) -> Screen[object] | Screen[str | None]:
-    """Resolve the same task from the topic menu or a search result."""
+    """Resolve the same task from the topic menu or a search result.
+
+    Returns:
+        The computed value.
+    """
     if key == "draft:module":
         return WikiUpdates("modules")
     kind, topic = key.split(":", 1)
@@ -95,7 +107,11 @@ def task_screen(source: Source, key: str) -> Screen[object] | Screen[str | None]
 
 
 def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str, str, str]]:
-    """The same direct searches work on Home and in Wiki."""
+    """The same direct searches work on Home and in Wiki.
+
+    Returns:
+        The computed value.
+    """
     rows: list[tuple[str, str, str]] = []
     comparable = [key for key in comparisons(game) if key not in {"unique", "todo", "artwork"}]
     for key in comparable if section == "compare" else TOPICS:
@@ -132,8 +148,12 @@ def topic_tasks(game: int, query: str = "", section: str = "") -> list[tuple[str
 
 
 def wiki_destinations(session: Session, query: str) -> list[tuple[str, str, str]]:
-    """The full set of searchable wiki workflows and topics in this session."""
-    return [*workflows(session.offline), *topic_tasks(session.source.game, query)]
+    """The full set of searchable wiki workflows and topics in this session.
+
+    Returns:
+        The computed value.
+    """
+    return [*workflows(offline=session.offline), *topic_tasks(session.source.game, query)]
 
 
 def open_wiki(app: Shell, key: str, menu: WikiUpdates | None = None) -> None:
@@ -220,7 +240,7 @@ class WikiUpdates(Choices):
     @override
     def choice_label(self, key: str, label: str) -> NavigationLabel:
         hint = ""
-        if self.size.width >= 46:
+        if self.size.width >= _MIN_HINT_WIDTH:
             hint = {
                 "compare": "Offline copy" if self.app.session.offline else "Live or offline",
                 "history": "Resume a review",
@@ -242,7 +262,7 @@ class WikiUpdates(Choices):
         game = source.game
         self.header.context.update(source.build_label)
         section = self.section
-        menu = workflows(session.offline)
+        menu = workflows(offline=session.offline)
         if section == "modules":
             rows = [
                 (f"module:{name}", module_label(name), f"{name} save export lua module")
@@ -332,7 +352,7 @@ class WikiTask(AppearanceScreen[str | None]):
     row_actions: RowActions
     keys: KeyBar
     enter_hints: dict[str, str]
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("escape", "back", "Back"),
     ]
     DEFAULT_CSS = """
@@ -519,7 +539,7 @@ class WikiTask(AppearanceScreen[str | None]):
     def matching_mode(self) -> str | None:
         return (
             self.discovery[0]
-            if self.live_items and self.source.game == 2 and not self.reviewed
+            if self.live_items and self.source.game == _POE2 and not self.reviewed
             else None
         )
 
@@ -592,7 +612,7 @@ class WikiTask(AppearanceScreen[str | None]):
                     self.matching_mode.capitalize(),
                     "Change matching",
                 )
-            if self.live_items and self.source.game == 2:
+            if self.live_items and self.source.game == _POE2:
                 field(
                     "seed",
                     "edit",
@@ -628,7 +648,7 @@ class WikiTask(AppearanceScreen[str | None]):
             "folder",
             "edit",
             "New folder" if self.export else "Reports folder",
-            path if len(path) <= 36 else "…/" + path[-32:].lstrip("/"),
+            path if len(path) <= _MAX_PATH_WIDTH else "…/" + path[-32:].lstrip("/"),
             "Edit path",
         )
         field("details", "info", "Details", "Full paths", "Show details")
@@ -665,7 +685,7 @@ class WikiTask(AppearanceScreen[str | None]):
     def has_data(self) -> bool:
         if self.bundled:
             return True
-        if not self.source.build and (not self.export or self.source.game == 2):
+        if not self.source.build and (not self.export or self.source.game == _POE2):
             return False
         if self.required_build and self.required_build != self.source.build:
             return False
@@ -775,7 +795,11 @@ class WikiTask(AppearanceScreen[str | None]):
             self.refresh_mode("create")
 
     async def choose_series(self) -> None:
-        """Names can repeat, so keep the game ID visible and send only that ID."""
+        """Names can repeat, so keep the game ID visible and send only that ID.
+
+        Raises:
+            CancelledError: Raised for invalid or unsupported input.
+        """
         if self.busy or self.app.write_task:
             return
         from PyPoE.wiki.poe1.maps import MapsParser

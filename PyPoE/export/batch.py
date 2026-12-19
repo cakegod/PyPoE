@@ -33,7 +33,9 @@ from PyPoE.wiki.parser_base import get_language
 from PyPoE.wiki.sites import SITES, Site
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable, Sequence, Set
+    from collections.abc import Callable, Generator, Iterable, Sequence
+    from collections.abc import Set as AbstractSet
+    from typing import BinaryIO, TextIO
 
     from PyPoE.export.draft import Draft
     from PyPoE.export.jobs import BatchJob
@@ -54,7 +56,11 @@ def _schedule_exit(stack: ExitStack, callback: Callable[[], object]) -> None:
 
 @contextmanager
 def capture_pages(digest: PageDigest | None = None) -> Generator[PageDigest, None, None]:
-    """Measure a CLI run in this context, including summary-only exports."""
+    """Measure a CLI run in this context, including summary-only exports.
+
+    Yields:
+        The computed value.
+    """
     digest = digest or PageDigest()
     token = _capture.set(digest)
     try:
@@ -64,6 +70,11 @@ def capture_pages(digest: PageDigest | None = None) -> Generator[PageDigest, Non
 
 
 class PageFiles:
+    directory: Path
+    stream: BinaryIO
+    manifest: TextIO
+    digest: PageDigest
+
     def __init__(self, directory: Path, stack: ExitStack) -> None:
         directory.mkdir(parents=True, exist_ok=True)
         self.directory = directory
@@ -133,6 +144,11 @@ class BuilderReport:
 class MemorySampler:
     """Sample the current RSS so each builder gets its own peak."""
 
+    current: float
+    peak: float
+    _stop: threading.Event
+    _thread: threading.Thread
+
     def __init__(self) -> None:
         self.current = 0.0
         self.peak = 0.0
@@ -143,8 +159,7 @@ class MemorySampler:
     @staticmethod
     def _rss_mb() -> float:
         try:
-            with Path("/proc/self/statm").open(encoding="ascii") as handle:
-                pages = int(handle.read().split()[1])
+            pages = int(Path("/proc/self/statm").read_text(encoding="ascii").split()[1])
             return pages * os.sysconf("SC_PAGE_SIZE") / 1024.0 / 1024.0
         except (OSError, ValueError, IndexError):
             return 0.0
@@ -167,11 +182,17 @@ class MemorySampler:
 
 
 def _peak_mb(value: float, platform: str = sys.platform) -> float:
-    """Normalize ru_maxrss: macOS reports bytes, Linux reports KiB."""
+    """Normalize ru_maxrss: macOS reports bytes, Linux reports KiB.
+
+    Returns:
+        The computed value.
+    """
     return value / (1048576.0 if platform == "darwin" else 1024.0)
 
 
 class Batch:
+    jobs: Sequence[BatchJob]
+
     def __init__(self, jobs: Sequence[BatchJob]) -> None:
         self.jobs = jobs
 
@@ -203,7 +224,7 @@ class Batch:
     def _render_result(
         self,
         result: Iterable[Draft],
-        titles: Set[str] | None,
+        titles: AbstractSet[str] | None,
         files: PageFiles | None = None,
         site: Site | None = None,
     ) -> PageCounts:
@@ -245,7 +266,7 @@ class Batch:
         job: BatchJob,
         data: export_context.DataContext,
         counts: PageCounts,
-        titles: Set[str] | None,
+        titles: AbstractSet[str] | None,
         fail_fast: bool,
         files: PageFiles | None,
         sampler: MemorySampler | None,
@@ -415,8 +436,8 @@ class Batch:
     ) -> None:
         print(f"PoE {game} builder summary")
         print(
-            "%-22s %8s %7s %7s %8s %8s %9s"
-            % ("Builder", "Pages", "New", "Update", "Blocked", "Failures", "Time")
+            f"{'Builder':<22} {'Pages':>8} {'New':>7} {'Update':>7} "
+            f"{'Blocked':>8} {'Failures':>8} {'Time':>9}"
         )
         print("-" * 79)
 

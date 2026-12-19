@@ -26,15 +26,20 @@ def _cached_roots(cache: Path, patch: PatchVersion | None) -> Iterator[Path]:
         if patch is not None:
             yield root / patch.value
         elif root.is_dir():
-            candidates: list[tuple[tuple[int, ...], Path]] = []
-            for path in root.iterdir():
-                if path.is_dir() and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", path.name):
-                    candidates.append((PatchVersion(path.name).sort_key, path))
+            candidates: list[tuple[tuple[int, ...], Path]] = [
+                (PatchVersion(path.name).sort_key, path)
+                for path in root.iterdir()
+                if path.is_dir() and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", path.name)
+            ]
             yield from (path for _, path in sorted(candidates, reverse=True))
 
 
 def cached_roots(*, poe2: bool) -> tuple[Path, ...]:
-    """List local versioned folders, newest first, keeping cwd precedence on ties."""
+    """List local versioned folders, newest first, keeping cwd precedence on ties.
+
+    Returns:
+        The computed value.
+    """
     cache = DEFAULT_CACHE_POE2 if poe2 else DEFAULT_CACHE_POE1
     return tuple(
         sorted(
@@ -57,7 +62,11 @@ def _local_path(value: str) -> Path:
 
 
 def _is_poe2_root(value: object) -> bool:
-    """Prevent a legacy PoE 1 ggpk_path from being picked up by PoE 2."""
+    """Prevent a legacy PoE 1 ggpk_path from being picked up by PoE 2.
+
+    Returns:
+        The computed value.
+    """
     from PyPoE.game.storage.bundle import Index
     from PyPoE.game.storage.filesystem import FileSystem
 

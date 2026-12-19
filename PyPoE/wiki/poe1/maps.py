@@ -644,7 +644,7 @@ class MapsParser(ItemsParser):
         for map_data in maps:
             raw_base_item = row_field(map_data, item_column)
             base_item_type = as_row(raw_base_item)
-            if not isinstance(base_item_type, (DatRecord, IndexResult)):
+            if not isinstance(base_item_type, (DatRecord, IndexResult, Mapping)):
                 msg = "Map data has no base item type"
                 raise ValueError(msg)
             name = self._format_map_name(base_item_type)

@@ -43,7 +43,11 @@ def wiki_reader(
     language: Language,
     relation_columns: RelationColumns | None = None,
 ) -> RelationalReader:
-    """Resolve only the cells used by the current export, keeping raw index keys."""
+    """Resolve only the cells used by the current export, keeping raw index keys.
+
+    Returns:
+        The computed value.
+    """
     return RelationalReader(
         path_or_file_system=files,
         specification=specification,
@@ -92,7 +96,11 @@ class DataContext:
         return self.relational_reader()
 
     def table(self, name: str) -> Table:
-        """Accept short or physical table names."""
+        """Accept short or physical table names.
+
+        Returns:
+            The computed value.
+        """
         return self.rr[name if "." in name else name + ".dat"]
 
     def relational_reader(

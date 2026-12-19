@@ -43,6 +43,10 @@ if TYPE_CHECKING:
     from tests.conftest import CliResult
 
 
+TWO = 2
+THREE = 3
+
+
 class ItemRow(UserDict[str, object]):
     rowid: int = 0
 
@@ -137,7 +141,7 @@ def _tables(context: DataContext) -> _TableStore:
     reader = context.rr
     if not isinstance(reader, _TableStore):
         msg = "Expected in-memory test tables"
-        raise AssertionError(msg)
+        raise TypeError(msg)
     return reader
 
 
@@ -279,7 +283,7 @@ def test_single_and_batch_item_builders_render_same_page(
 
 @pytest.mark.parametrize(("english", "icon"), [(True, "StarStaff"), (False, "SceptreÉtoilé")])
 def test_localized_item_icon_matches_exported_filename(
-    item_data: DataContext, tmp_path: Path, english: bool, icon: str
+    item_data: DataContext, tmp_path: Path, *, english: bool, icon: str
 ) -> None:
     source, args = next(release_jobs()).open(item_data, english_file_link=english)
     assert isinstance(source, ItemsParser)
@@ -366,7 +370,7 @@ def test_wiki_data_context_uses_the_manifest_even_in_a_renamed_folder(tmp_path: 
     root = tmp_path / "1.0.0.1"
     root.mkdir()
 
-    def fields():
+    def fields() -> dict[str, object]:
         context = export_context.DataContext(str(root), Language("English"))
         return context.specification["GrantedEffects.dat"].fields
 
@@ -489,7 +493,7 @@ def test_item_picker_distinguishes_local_variants_and_skips_missing_quests(
         ("Lost Key", "No matching QuestItems.dat64 record for Metadata/Items/Rings/FourRing13c")
     ]
     assert main_cli(["item", "export", "--all", *options]) == 0
-    assert capsys.readouterr().out.count("|name = Two-Stone Ring") == 2
+    assert capsys.readouterr().out.count("|name = Two-Stone Ring") == TWO
 
 
 def test_bulk_and_release_use_the_same_local_ring_variants(
@@ -521,7 +525,7 @@ def test_bulk_and_release_use_the_same_local_ring_variants(
         )
         result = exporter_cli(*job.argv)
         assert not result.returncode, result.stderr
-        assert len(list(job.directory.iterdir())) == 3
+        assert len(list(job.directory.iterdir())) == THREE
         assert exporter_cli(*job.argv).returncode
     draft = (tmp_path / "wikitext" / "item_Two-Stone Ring (Fire and Cold).txt").read_text()
     assert str(items[0]["Id"]) in draft
@@ -1003,7 +1007,7 @@ def test_bad_weapon_join_does_not_export_partial_fields_or_hide_the_valid_weapon
 
 @pytest.mark.parametrize("explicit", [True, False])
 def test_belt_charm_slots_default_before_the_base_implicit(
-    item_context: Callable[..., DataContext], explicit: bool
+    item_context: Callable[..., DataContext], *, explicit: bool
 ) -> None:
     belt = item_row("Fixture Belt", "Belt", "Belt")
     implicit_mods: list[dict[str, str]] = [{"Id": "LocalBeltImplicitResistance"}]
@@ -1255,7 +1259,7 @@ def test_missing_forgemark_row_cannot_clear_a_level(
     ],
 )
 def test_recognize_only_the_client_stack_hint_on_stackable_items(
-    item_context: Callable[..., DataContext], stack: int, suffix: str, review: bool
+    item_context: Callable[..., DataContext], stack: int, suffix: str, *, review: bool
 ) -> None:
     context, _ = _stackable_currency(item_context, "use")
     expect_result(
@@ -1409,7 +1413,7 @@ def test_augment_incomplete_or_independent_stats_still_require_review(
 
 @pytest.mark.parametrize("directions", [True, False])
 def test_ancient_augment_directions_or_inherited_help_without_currency(
-    item_context: Callable[..., DataContext], tmp_path: Path, directions: bool
+    item_context: Callable[..., DataContext], tmp_path: Path, *, directions: bool
 ) -> None:
     context = _augment(
         item_context,

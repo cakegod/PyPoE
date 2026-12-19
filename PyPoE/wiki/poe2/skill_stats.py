@@ -272,11 +272,7 @@ def _fixed_level(level: int, effect: Row, primary: Mapping[int, Row]) -> SkillLe
 
 
 def _skill_level(number: int, effect: Row | None, stats: Row) -> SkillLevel:
-    level = SkillLevel.__new__(SkillLevel)
-    object.__setattr__(level, "number", number)
-    object.__setattr__(level, "effect", effect)
-    object.__setattr__(level, "stats", stats)
-    return level
+    return SkillLevel(number, effect, stats)
 
 
 def lookup_rows(index: IndexMap, owner: Row) -> Sequence[Row]:

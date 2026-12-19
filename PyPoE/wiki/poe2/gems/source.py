@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from enum import Enum
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
-from PyPoE.export.context import DataContext
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord, IndexKey, IndexResult, RelationalReader
 from PyPoE.support.names import checked_local_name, id_words, suggestion
@@ -18,7 +17,11 @@ from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_stats import legacy_level_keys
 from PyPoE.wiki.poe2.skills import SkillParser
 
+if TYPE_CHECKING:
+    from PyPoE.export.context import DataContext
+
 RowLike = DatRecord | Mapping[str, object]
+_MAX_MATCH_SUGGESTIONS = 6
 
 # Follow only useful edges; all other source columns are still copied unchanged.
 _RENDER_RELATIONS = dict(SkillParser.relation_columns() or {})
@@ -185,7 +188,12 @@ def _gem_choices(
 
 
 def _qualified(name: str, base: DatRecord) -> str:
-    """Distinguish identical game names using the readable part of the client ID."""
+    """
+    Distinguish identical game names using the readable part of the client ID.
+
+    Returns:
+        The computed value.
+    """
     words = id_words(game_id(base))
     if words.casefold().endswith(" " + name.casefold()):
         words = words[: -len(name) - 1]
@@ -228,12 +236,13 @@ def select_gem(
     for base, variants in _gem_choices(
         rr, item_id=query if by_id else None, include_unrendered=include_unrendered
     ):
+        filtered = variants
         if effect:
-            variants = tuple(v for v in variants if game_id(_lookup(v, "GrantedEffect")) == effect)
-            if not variants:
+            filtered = tuple(v for v in variants if game_id(_lookup(v, "GrantedEffect")) == effect)
+            if not filtered:
                 continue
         display = gem_name(_text(base, "Name"))
-        aliases = [gem_name(_text(v, "Name")) for v in variants if _text(v, "Name")]
+        aliases = [gem_name(_text(v, "Name")) for v in filtered if _text(v, "Name")]
         names.add(display)
         names.update(aliases)
         primary = (
@@ -253,7 +262,7 @@ def select_gem(
         hint = suggestion(query, names) if not by_id else ""
         msg = f"No matching PoE 2 gem: {query!r}.{hint}\nFind names with pypoe gem find TEXT."
         raise ValueError(msg)
-    if len(matches) > 6:
+    if len(matches) > _MAX_MATCH_SUGGESTIONS:
         msg = f"{len(matches)} gems match {query!r}. Choose a full name from pypoe gem find."
         raise ValueError(msg)
     if len(matches) > 1:
@@ -272,6 +281,9 @@ def gem_source(rr: RelationalReader, item: DatRecord) -> dict[str, object]:
 
     Returns:
         Source rows, resolved links, commands, variants and diagnostics.
+
+    Raises:
+        ValueError: If the input is invalid.
     """
     records: dict[str, dict[int, dict[str, object]]] = {}
     diagnostics: list[dict[str, object]] = []

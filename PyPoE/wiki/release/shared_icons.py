@@ -9,7 +9,7 @@ from typing import Protocol, runtime_checkable
 
 import msgspec
 
-from PyPoE.wiki.assets import file_name
+from PyPoE.wiki.images import file_name
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.card_art import asset_stem
 

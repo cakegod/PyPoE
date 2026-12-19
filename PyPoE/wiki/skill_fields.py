@@ -1,6 +1,7 @@
 """Legacy skill fields shared by the two wiki renderers."""
 
-from collections.abc import Callable, Mapping, MutableMapping
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
+from typing import cast
 from dataclasses import dataclass
 
 from PyPoE.wiki.columns import Column
@@ -32,13 +33,21 @@ def _has_cost(values: list[object]) -> bool:
     return bool(values) and values[0] is not None
 
 
+def _join_amounts(value: object) -> str:
+    return ",".join(str(item) for item in cast("Iterable[object]", value))
+
+
+def _join_cost_types(value: object) -> str:
+    return ",".join(game_id(item) for item in cast("Iterable[object]", value))
+
+
+def _attack_speed(value: int) -> str:
+    return f"{value + 100:n}"
+
+
 _number = "{:n}".format
-_amounts = SkillColumn(
-    "CostAmounts", "cost_amounts", lambda v: ",".join(map(str, v)), _has_cost, static_when=bool
-)
-_cost_types = SkillColumn(
-    "CostTypes", "cost_types", lambda v: ",".join(map(game_id, v)), _has_cost, static_when=bool
-)
+_amounts = SkillColumn("CostAmounts", "cost_amounts", _join_amounts, _has_cost, static_when=bool)
+_cost_types = SkillColumn("CostTypes", "cost_types", _join_cost_types, _has_cost, static_when=bool)
 _costs = (
     SkillColumn("CostMultiplier", "cost_multiplier", _number, support_only=True),
     SkillColumn("StoredUses", "stored_uses", _number, bool),
@@ -51,7 +60,7 @@ _costs = (
 )
 _damage = (
     SkillColumn("BaseMultiplier", "damage_multiplier", _multiplier, from_stats=True),
-    SkillColumn("AttackSpeedMultiplier", "attack_speed_multiplier", lambda v: f"{v + 100:n}"),
+    SkillColumn("AttackSpeedMultiplier", "attack_speed_multiplier", _attack_speed),
     SkillColumn("BaseDuration", "duration", _seconds, static_when=bool),
 )
 _attack_time = SkillColumn("AttackTime", "attack_time", _seconds, bool)

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import posixpath
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from typing import cast
 
 from PyPoE.export.context import DataContext
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.wiki.images import Artwork, by_id, passive_icon
-from PyPoE.wiki.images import file_name
 from PyPoE.wiki.poe1.incursion import room_icon
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
@@ -16,7 +16,7 @@ from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
 
 def _field(row: object, key: str) -> object:
     if isinstance(row, Mapping):
-        return row.get(key)
+        return cast("Mapping[str, object]", row).get(key)
     if isinstance(row, DatRecord):
         return row[key]
     if isinstance(row, IndexResult) and len(row) == 1:
@@ -31,13 +31,13 @@ def _text(value: object) -> str:
 
 
 def _identity(fields: Mapping[str, object], key: str, table: str) -> str:
-    value = _text(fields.get(key))
-    return value
+    del table
+    return _text(fields.get(key))
 
 
 def _rows(value: object) -> list[object]:
     if isinstance(value, (list, IndexResult)):
-        return list(value)
+        return list(cast("Iterable[object]", value))
     if isinstance(value, DatRecord) and len(value) == 1:
         return [value[0]]
     return []

@@ -35,7 +35,15 @@ def _is_mapping(value: object) -> TypeGuard[Mapping[object, object]]:
 
 
 def literal(value: object) -> str:
-    """Emit only Lua literals. Escape every string, including keys and line breaks."""
+    """
+    Emit only Lua literals. Escape every string, including keys and line breaks.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     if value is None:
         return "nil"
     if isinstance(value, str):
@@ -123,7 +131,7 @@ class Catalog:
 
     @property
     def failures(self) -> set[str]:
-        return {k for k, v in self._outcomes.items() if v in (TableIssue.ERROR, TableIssue.UNKNOWN)}
+        return {k for k, v in self._outcomes.items() if v in {TableIssue.ERROR, TableIssue.UNKNOWN}}
 
     def store(self, body: str) -> str:
         text = "return " + body
@@ -145,7 +153,12 @@ class Catalog:
     def _parts(
         self, entries: Sequence[str], ends: Sequence[str | int]
     ) -> Iterator[tuple[str | int, str]]:
-        """Split fixed row ranges so one changed cell cannot move every later shard."""
+        """
+        Split fixed row ranges so one changed cell cannot move every later shard.
+
+        Yields:
+            The computed values.
+        """
 
         def emit(start: int, end: int) -> Iterator[tuple[str | int, str]]:
             body = "{" + ",\n".join(entries[start:end]) + "}"
@@ -160,7 +173,15 @@ class Catalog:
             yield from emit(start, min(start + 2048, len(entries)))
 
     def add(self, name: str, table: Table) -> Dataset:
-        """Publish all physical columns in client order, including zero and false."""
+        """
+        Publish all physical columns in client order, including zero and false.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: If the input is invalid.
+        """
         if table.table_rows and table.cast_size != table.table_record_length:
             msg = (
                 f"Row layout mismatch: schema {table.cast_size}, client {table.table_record_length}"
@@ -198,7 +219,7 @@ class Catalog:
             if col is None:
                 continue
             key_value = values[col]
-            if not isinstance(key_value, (str, int)) or key_value == "":
+            if not isinstance(key_value, (str, int)) or not key_value:
                 unindexed.setdefault("", []).append(number - 1)
                 continue
             value = str(key_value)
@@ -245,7 +266,12 @@ class Catalog:
         return "-- PyPoE " + content_digest(body) + "\n" + body
 
     def retained(self, previous: Mapping[str, Dataset]) -> dict[str, Dataset]:
-        """Unknown tables come from the case-folded bundle index, without schema casing."""
+        """
+        Unknown tables come from the case-folded bundle index, without schema casing.
+
+        Returns:
+            The computed value.
+        """
         unavailable = {k.casefold() for k, v in self._outcomes.items() if isinstance(v, TableIssue)}
         return {name: data for name, data in previous.items() if name.casefold() in unavailable}
 
@@ -307,7 +333,7 @@ class CatalogRelease:
             msg = "Missing or invalid bundle index digest"
             raise ValueError(msg)
         outcomes = draft.outcomes
-        if not draft.expected or draft.expected != set(outcomes):
+        if not draft.expected or draft.expected != frozenset(outcomes):
             msg = "Catalog does not account for every discovered table"
             raise ValueError(msg)
         if len({n.casefold() for n in outcomes}) != len(outcomes):
@@ -378,7 +404,15 @@ _ENTRY = re.compile(
 
 
 def read_manifest(text: str) -> dict[str, Dataset]:
-    """Accept only our own complete manifest, without executing any wiki code."""
+    """
+    Accept only our own complete manifest, without executing any wiki code.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     marker, _, body = text.partition("\n")
     lines = body.splitlines()
     if (
@@ -411,7 +445,15 @@ _PART = re.compile(r'\{(?:([1-9][0-9]*)|"(?:[^"\\]|\\.)*"),"([0-9a-f]{64})"\}')
 
 
 def referenced_shards(text: str, count: int) -> set[str]:
-    """Read both row and key directories of a verified content-addressed module."""
+    """
+    Read both row and key directories of a verified content-addressed module.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     prefix, split, tail = text.rpartition('["parts"]={')
     if '},["rows"]={' in tail and '},["ids"]={' in tail:
         return set()

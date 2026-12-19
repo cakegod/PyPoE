@@ -14,6 +14,10 @@ from PyPoE.wiki.sites import POE1, POE2
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from requests import Session as RequestsSession
+
+    from PyPoE.support.progress import Progress
+
 
 def _api(reader: ReaderLogin) -> Mock:
     api = reader.api
@@ -64,7 +68,7 @@ def test_renew_only_rejected_read_once(reader: ReaderLogin, outcome: str) -> Non
         api.login_reader.side_effect = ValueError("sensitive")
     elif outcome == "rejected":
 
-        def change_user(*args):
+        def change_user(*_args: object) -> frozenset[str]:
             api.reader_name = "Bob"
             return reader.rights
 
@@ -110,13 +114,13 @@ async def test_two_comparisons_and_download_reuse_one_session(
     from PyPoE.cli.contract import release_preview
     from PyPoE.tui.runner import progress_listener, run_cli
 
-    def wiki(method: str, **params):
+    def wiki(method: str, **params: object) -> dict[str, object]:
         assert method == "GET"
         assert params["action"] == "query"
         if "list" in params:
             assert params["qplimit"] == 5000
             return {"query": {"querypage": {"results": []}}}
-        page = {"pageid": 42, "title": "Example", "ns": 0, "lastrevid": 7}
+        page: dict[str, object] = {"pageid": 42, "title": "Example", "ns": 0, "lastrevid": 7}
         if "pageids" in params:
             assert params["pageids"] == "42"
             slot = {"contentmodel": "wikitext", "content": "<!-- TODO: check -->\n" + "星" * 80000}
@@ -128,13 +132,22 @@ async def test_two_comparisons_and_download_reuse_one_session(
             "query": {"pages": [page] if not params.get("gapnamespace") else []},
         }
 
-    logins = []
-    reads = []
+    logins: list[object] = []
+    reads: list[RequestsSession] = []
 
-    def respond(session, method: str, url, *, params, data, **kwargs):
+    def respond(
+        session: RequestsSession,
+        method: str,
+        _url: str,
+        *,
+        params: dict[str, object],
+        data: dict[str, object] | None,
+        **_kwargs: object,
+    ) -> Mock:
         if data and data["action"] == "login":
             logins.append(data["lgname"])
-            session.cookies.set("wiki", "simulated-login")
+            cookie = session.cookies.set("wiki", "simulated-login")
+            assert cookie is not None
             payload = {"login": {"result": "Success"}}
         elif params.get("meta") == "tokens":
             payload = {"query": {"tokens": {"logintoken": "fake"}}}
@@ -149,11 +162,11 @@ async def test_two_comparisons_and_download_reuse_one_session(
         return Mock(status_code=200, headers={}, json=lambda: payload)
 
     monkeypatch.setattr(requests.Session, "request", respond)
-    monkeypatch.setattr("PyPoE.wiki.api._wait", lambda delay: None)
+    monkeypatch.setattr("PyPoE.wiki.api._wait", lambda _delay: None)
     reader = ReaderLogin.connect("Alice@Wiki", "fake-test-password")
     cache = tmp_path / "cache.sqlite"
     output = tmp_path / "download"
-    events = []
+    events: list[Progress] = []
 
     token = progress_listener.set(events.append)
     for _ in range(2):
@@ -252,7 +265,7 @@ async def test_stop_interrupts_backoff_without_poisoning_shared_session(
     reader = ReaderLogin("Alice@Wiki", "fake", 50, api=api)
     blocked = Event()
 
-    def rate_limited(*args, **kwargs):
+    def rate_limited(*_args: object, **kwargs: dict[str, object]) -> Mock:
         assert kwargs["params"]["assertuser"] == "Alice"
         blocked.set()
         return Mock(status_code=429, headers={})

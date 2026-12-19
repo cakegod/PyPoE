@@ -12,6 +12,8 @@ from PyPoE.wiki.poe2.skill_stats import quality_lines, section_values
 
 from ._checks import expect_result
 
+SIX = 6
+
 
 class Row(UserDict[str, object]):
     @override
@@ -341,7 +343,7 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
     assert "level2_cost_amounts" not in generated
     assert "level2_level_requirement" not in generated
     assert generated["level3_cost_amounts"] == "18"
-    assert generated["level3_level_requirement"] == 6
+    assert generated["level3_level_requirement"] == SIX
     assert "level4" not in generated
     assert "level5" not in generated
 
@@ -662,6 +664,7 @@ def test_bad_quality_vector_cannot_produce_a_partial_infobox(
     monkeypatch: pytest.MonkeyPatch,
     stats: Sequence[object],
     amounts: Sequence[object],
+    *,
     alternate: bool,
 ) -> None:
     source = object.__new__(skills.SkillParser)

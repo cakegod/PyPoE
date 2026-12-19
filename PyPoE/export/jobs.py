@@ -31,7 +31,14 @@ if TYPE_CHECKING:
 def select_pages(
     command: BuilderCommand, source: WikiParser, args: BuilderOptions, kind: str
 ) -> ExporterResult:
-    """Check each exact operand before writing any drafts, including picker aliases."""
+    """Check each exact operand before writing any drafts, including picker aliases.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     if (
         args.game != 2
         or kind not in {"item", "area", "ascendancy", "passive"}
@@ -61,7 +68,14 @@ def select_pages(
 
 
 def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
-    """Explain incomplete drafts and reject empty exports before any output."""
+    """Explain incomplete drafts and reject empty exports before any output.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
 
     def report(records: Sequence[tuple[str, str]], label: str, level: Msg) -> None:
         if records:
@@ -116,7 +130,11 @@ class BatchJob:
         english_file_link: bool = True,
         item_scope: Literal["items", "gems"] | None = None,
     ) -> tuple[WikiParser, BuilderOptions]:
-        """Open one builder and its row selection for a batch or inventory run."""
+        """Open one builder and its row selection for a batch or inventory run.
+
+        Returns:
+            The computed value.
+        """
         args = BuilderOptions(
             game=context.game,
             patch=context.patch,
@@ -126,7 +144,14 @@ class BatchJob:
         return self.command.open(context.base_path, args, data_context=context), args
 
     def windows(self, source: WikiParser) -> Iterable[tuple[int, int | None]]:
-        """Yield the builder's row windows without retaining its rendered pages."""
+        """Yield the builder's row windows without retaining its rendered pages.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         if not self.chunk:
             return ((0, None),)
         if self.table is None:
@@ -164,14 +189,21 @@ _ORDER = {
 def release_jobs(
     topics: set[str] | None = None, modules: tuple[str, ...] = (), *, game: int = 2
 ) -> Iterator[BatchJob]:
-    """Choose builders before loading any game tables. New topics follow the stable batch order."""
+    """Choose builders before loading any game tables. New topics follow the stable batch order.
+
+    Raises:
+        TypeError: Raised when the operation cannot complete.
+
+    Yields:
+        The computed value.
+    """
     if topics and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
         if game in scope.games:
             command = RESOURCES[scope.resource].command(game, scope.action)
             yield BatchJob(scope.topic, command, topic=scope.topic)
         return
     if game == 1 and topics and "gems" in topics:
-        topics = topics | {"items"}  # One pass over BaseItemTypes includes all gem variants.
+        topics |= {"items"}  # One pass over BaseItemTypes includes all gem variants.
     available = comparisons(game)
     for key in dict.fromkeys((*_ORDER[game], *RESOURCES)):
         resource = RESOURCES[key]

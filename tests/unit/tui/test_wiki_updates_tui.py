@@ -1789,9 +1789,10 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
         assert release.wait(5)
         return [("Test", "Test Series")]
 
-    monkeypatch.setattr(
-        MapsParser, "series_options", classmethod(lambda cls, *a, **k: series_options())
-    )
+    def series_options_stub(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
+        return series_options()
+
+    monkeypatch.setattr(MapsParser, "series_options", classmethod(series_options_stub))
     form = WikiTask(app.session.source, "map-series", export=True)
     async with app.run_test(size=(102, 30)) as pilot:
         await app.push_screen(form)
@@ -1834,9 +1835,10 @@ async def test_map_series_lookup_can_be_cancelled(
         assert release.wait(5)
         return [("Test", "Test Series")]
 
-    monkeypatch.setattr(
-        MapsParser, "series_options", classmethod(lambda cls, *a, **k: series_options())
-    )
+    def series_options_stub(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
+        return series_options()
+
+    monkeypatch.setattr(MapsParser, "series_options", classmethod(series_options_stub))
     form = WikiTask(app.session.source, "atlas", export=True)
     async with app.run_test(size=(102, 30)) as pilot:
         try:

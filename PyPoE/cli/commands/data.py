@@ -86,10 +86,7 @@ def _download(args: DownloadArgs) -> int:
         if args.force
         else fetch.FetchMode.REUSE
     )
-    if args.latest:
-        patch = fetch.latest_build(game)
-    else:
-        patch = args.patch or DEFAULT_BUILDS[args.game]
+    patch = fetch.latest_build(game) if args.latest else args.patch or DEFAULT_BUILDS[args.game]
     request = fetch.FetchRequest(
         game,
         patch,
@@ -129,7 +126,11 @@ def available_names(kind: str, args: SearchArgs) -> set[str]:
 
 
 def name_search(kind: str, args: SearchArgs) -> Callable[[str], list[str]]:
-    """Load once for either a single command or repeated searches in the guide."""
+    """Load once for either a single command or repeated searches in the guide.
+
+    Returns:
+        The computed value.
+    """
     if kind == "unique":
         from PyPoE.wiki.poe2.uniques import UniquesParser
 

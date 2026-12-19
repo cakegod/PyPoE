@@ -4,14 +4,13 @@ import posixpath
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
-from typing import ClassVar, TypeGuard
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast
 
 from typing_extensions import override
 
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.game.formats.identity import GameId
-from PyPoE.game.formats.passive_graph import GraphGroupNode
 from PyPoE.wiki.columns import (
     Column,
     ColumnMap,
@@ -22,6 +21,9 @@ from PyPoE.wiki.columns import (
     project,
 )
 from PyPoE.wiki.game_id import game_id
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.passive_graph import GraphGroupNode
 from PyPoE.wiki.passives import (
     FLAVOUR,
     IDENTITY,
@@ -96,13 +98,14 @@ def _alternate_tree(value: object) -> object:
     return _lookup(tree, "ConquerorType") if tree is not None else None
 
 
+_INT_PAIR_LENGTH = 2
+
+
 def _is_int_pair(value: object) -> TypeGuard[tuple[int, int]]:
-    return (
-        isinstance(value, tuple)
-        and len(value) == 2
-        and type(value[0]) is int
-        and type(value[1]) is int
-    )
+    if not isinstance(value, tuple):
+        return False
+    items = cast("tuple[object, ...]", value)
+    return len(items) == _INT_PAIR_LENGTH and type(items[0]) is int and type(items[1]) is int
 
 
 class BasePassiveSkillParser(PassiveBuilder, parser.BaseParser):
@@ -120,10 +123,9 @@ class BasePassiveSkillParser(PassiveBuilder, parser.BaseParser):
     def _stat_text(
         self, stats: Iterable[str], values: Iterable[object], translation_file: str
     ) -> str:
-        typed: list[int | tuple[int, int]] = []
-        for value in values:
-            if type(value) is int or _is_int_pair(value):
-                typed.append(value)
+        typed: list[int | tuple[int, int]] = [
+            value for value in values if type(value) is int or _is_int_pair(value)
+        ]
         lines = self._get_stats(stats, typed, translation_file=translation_file)
         return parser.process_keywords("<br>".join(lines))
 
@@ -179,15 +181,6 @@ class PassiveSkillParser(BasePassiveSkillParser):
             return {}
 
     @cached_property
-    def _graph_trees(self) -> dict[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]]:
-        trees: dict[GameId, Mapping[PassiveNodeId, GraphGroupNode[int]]] = {}
-        for row in self.rr["PassiveSkillTrees.dat64"]:
-            graph = _text(row, "PassiveSkillGraph")
-            if graph:
-                trees[game_id(row)] = self._build_psg(graph + ".psg")
-        return trees
-
-    @cached_property
     def _hidden_nodes(self) -> set[str]:
         return {
             game_id(row)
@@ -208,7 +201,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if not parser.visible_name(_text(row, "Name")) or not _text(row, "Id"):
                 continue
             position = _int(row, "PassiveSkillGraphId", -1)
-            if not any(position in nodes for nodes in self._graph_trees.values()):
+            if not any(position in nodes for nodes in self._skill_trees.values()):
                 continue
             anchors.add(game_id(row))
             variant = _record(_lookup(row, "VariantType"))
@@ -222,7 +215,11 @@ class PassiveSkillParser(BasePassiveSkillParser):
         ):
             if table not in self.specification:
                 continue
-            for row in self.rr[table]:
+            try:
+                rows = self.rr[table]
+            except (KeyError, FileNotFoundError):
+                continue
+            for row in rows:
                 target = _record(_lookup(row, "Override"))
                 source = _record(_lookup(row, "SkillToOverride"))
                 owner_row = _record(_lookup(row, owner))
@@ -252,11 +249,11 @@ class PassiveSkillParser(BasePassiveSkillParser):
     def _connections(self, passive: Row, fields: dict[str, object]) -> None:
         graph_id = normalize(_int(passive, "PassiveSkillGraphId"))
         by_id = self._index_for(self.table_name, "PassiveSkillGraphId")
-        add_tree_links(fields, graph_id, self._graph_trees, by_id)
+        add_tree_links(fields, graph_id, self._skill_trees, by_id)
         if self.page_issues is not None:
             # A DAT record can outlive its tree. An isolated node with no
             # edges is different from one missing from every client graph.
-            if not any(graph_id in nodes for nodes in self._graph_trees.values()) and (
+            if not any(graph_id in nodes for nodes in self._skill_trees.values()) and (
                 not _text(passive, "Id") or game_id(passive) not in self._graph_replacements
             ):
                 self.page_issues.append("Passive is absent from all available client graphs")
@@ -269,7 +266,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             if hidden:
                 self.page_issues.append("Linked to hidden passive " + ", ".join(sorted(hidden)))
             genesis = _lookup(passive, "SkillType") == constants.PASSIVE_SKILL_TYPES.GENESIS
-            if genesis and not self._graph_trees.get(GameId("BrequelTree")):
+            if genesis and not self._skill_trees.get(GameId("BrequelTree")):
                 self.page_issues.append("Missing Genesis tree graph")
 
     def _grant_text(self, kind: str, amount: int) -> str:

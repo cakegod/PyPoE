@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from functools import partial
-from typing import TYPE_CHECKING, TypeGuard, TypeVar, final
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, TypeVar, final
 
 from textual.content import Content
 from textual.widgets import Input, Static
@@ -47,12 +47,16 @@ if TYPE_CHECKING:
 
     from textual import events
     from textual.app import ComposeResult
+    from textual.binding import BindingType
     from textual.widgets.option_list import Option
 
     from PyPoE.tui.shell import Shell
 
 
 T = TypeVar("T")
+
+
+_SUMMARY_WIDTH = 65
 
 
 def _is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -299,7 +303,7 @@ class ReviewScreen(AppearanceScreen[None]):
     DEFAULT_CSS = """
     ReviewScreen #warning { max-height: 2; padding: 0 1; }
     """
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("f5", "compare_again", "Refresh"),
         ("escape", "back", "Back"),
         ("down", "browse", "Browse"),
@@ -318,7 +322,14 @@ class ReviewScreen(AppearanceScreen[None]):
         *,
         refresh: bool = False,
     ) -> ReviewScreen:
-        """Only unmarked previews can reopen a recent, unmodified report."""
+        """Only unmarked previews can reopen a recent, unmodified report.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input.
+        """
         if app.session.offline and request.live:
             msg = "Wiki access is disabled offline."
             raise ValueError(msg)
@@ -1126,8 +1137,8 @@ class ReviewScreen(AppearanceScreen[None]):
                         plain_text(row.title) + self.artwork_label(row),
                         (
                             " · "
-                            + plain_text(row.summary[:65])
-                            + ("…" if len(row.summary) > 65 else "")
+                            + plain_text(row.summary[:_SUMMARY_WIDTH])
+                            + ("…" if len(row.summary) > _SUMMARY_WIDTH else "")
                             if row.summary
                             else "",
                             semantic_color("secondary"),
@@ -1226,7 +1237,7 @@ class ReviewScreen(AppearanceScreen[None]):
             return self.entries[self.start + index]
         return None
 
-    def highlighted_change(self):
+    def highlighted_change(self) -> Decision | None:
         row = self.highlighted_entry()
         return row if row and row.selectable else None
 

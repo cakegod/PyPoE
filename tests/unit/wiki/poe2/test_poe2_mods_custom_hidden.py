@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -20,6 +21,7 @@ from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
+from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.mods import ModParser
@@ -32,8 +34,13 @@ from ._io import write_text as _write_text
 FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
 
 
-def _record(fixture):
-    columns = {name: index for index, name in enumerate(fixture["columns"])}
+TWO = 2
+
+
+def _record(fixture: dict[str, object]) -> DatRecord:
+    columns_data = cast("list[str]", fixture["columns"])
+    row_data = cast("dict[str, object]", fixture["row"])
+    columns = {name: index for index, name in enumerate(columns_data)}
     parent = SimpleNamespace(
         file_name="Mods.datc64",
         table_columns=columns,
@@ -41,11 +48,13 @@ def _record(fixture):
     )
     row = DatRecord(parent, 0)
     values = {
-        **fixture["row"],
-        "Domain": getattr(constants.MOD_DOMAIN, fixture["row"]["Domain"]),
-        "GenerationType": getattr(constants.MOD_GENERATION_TYPE, fixture["row"]["GenerationType"]),
+        **row_data,
+        "Domain": getattr(constants.MOD_DOMAIN, cast("str", row_data["Domain"])),
+        "GenerationType": getattr(
+            constants.MOD_GENERATION_TYPE, cast("str", row_data["GenerationType"])
+        ),
     }
-    row.extend(values[name] for name in fixture["columns"])
+    row.extend(values[name] for name in columns_data)
     return row
 
 
@@ -74,7 +83,9 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path: Path) -> None
 
 
 @pytest.fixture
-def modifier_client(tmp_path: Path, dat_tables):
+def modifier_client(
+    tmp_path: Path, dat_tables: Callable[..., object]
+) -> Callable[..., DataContext]:
     source = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.2.8")
     source.quantifiers = {}
     folder = tmp_path / "Data" / "StatDescriptions"
@@ -86,7 +97,7 @@ def modifier_client(tmp_path: Path, dat_tables):
     }.items():
         _write_text(folder / f"{name}_descriptions.csd", body, encoding="utf-16")
 
-    def build(*rows):
+    def build(*rows: dict[str, object]) -> DataContext:
         records = []
         for n, changes in enumerate(rows):
             fixture = json.loads(FIXTURE.read_text())
@@ -112,7 +123,7 @@ def modifier_client(tmp_path: Path, dat_tables):
     [("CharacterSkillDisplayMods", "SkillGem"), ("ModGrantedSkills", "Skill")],
 )
 def test_granted_skills_follow_the_linked_modifier(
-    modifier_client: Callable[..., DataContext], tmp_path: Path, table, key: str
+    modifier_client: Callable[..., DataContext], tmp_path: Path, table: str, key: str
 ) -> None:
     context = modifier_client({"Stat1": None, "Stat1Min": 0, "Stat1Max": 0})
     mod = context.rr["Mods.dat"].table_data[0]
@@ -322,7 +333,7 @@ def test_partial_description_requires_review_even_when_a_line_renders(
     with pytest.warns(translations.PartialTagMatchWarning):
         inventory = build_inventory(context, {"mods"}, tmp_path, "digest")
     assert not inventory.failures
-    assert len(inventory.pages["mods"]) == 2
+    assert len(inventory.pages["mods"]) == TWO
     for page in inventory.pages["mods"]:
         assert "100 Power" in page.text
         assert "assumed zero for missing inputs: companion" in page.hold
@@ -358,7 +369,8 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
     )
     patch = "1.0.0.2.8"
 
-    def context(root, language: str, build, *, game=2):
+    def context(root: object, language: str, build: PatchVersion, *, game: int = 2) -> DataContext:
+        del game
         assert Path(root) == tmp_path
         assert language == "English"
         assert build.value == patch

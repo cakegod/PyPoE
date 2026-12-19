@@ -44,13 +44,15 @@ def write_table(target: Path, reader: Table) -> None:
         [pa.field("_rowid", pa.int64(), nullable=False)]
         + [pa.field(name, _arrow_type(reader.column_cast(name))) for name in fields]
     )
-    with atomic_output(target) as temporary:
-        with parquet.ParquetWriter(temporary, schema, compression="zstd") as writer:
-            for start in range(0, len(reader.table_data), _BATCH_ROWS):
-                rows = reader.table_data[start : start + _BATCH_ROWS]
-                columns = [pa.array(range(start, start + len(rows)), type=pa.int64())]
-                columns.extend(
-                    pa.array(values, type=field.type)
-                    for field, values in zip(list(schema)[1:], zip(*rows, strict=True), strict=True)
-                )
-                writer.write_batch(pa.RecordBatch.from_arrays(columns, schema=schema))
+    with (
+        atomic_output(target) as temporary,
+        parquet.ParquetWriter(temporary, schema, compression="zstd") as writer,
+    ):
+        for start in range(0, len(reader.table_data), _BATCH_ROWS):
+            rows = reader.table_data[start : start + _BATCH_ROWS]
+            columns = [pa.array(range(start, start + len(rows)), type=pa.int64())]
+            columns.extend(
+                pa.array(values, type=field.type)
+                for field, values in zip(list(schema)[1:], zip(*rows, strict=True), strict=True)
+            )
+            writer.write_batch(pa.RecordBatch.from_arrays(columns, schema=schema))

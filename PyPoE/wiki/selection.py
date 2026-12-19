@@ -43,7 +43,7 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
         if not match:
             missing.append(str(term))
         elif unique:
-            rows.append(match)
+            rows.append(match.only())
         else:
             rows.extend(match)
     if missing:
@@ -60,10 +60,11 @@ def select_indexed_rows(table: Table, column: str, terms: Iterable[str]) -> list
 class TableSelection:
     """Select rows from one DAT table, preserving the caller's order."""
 
-    rr: RelationalReader
+    rr: RelationalReader = None  # type: ignore[assignment]
     table_name: ClassVar[str]
 
     def export(self, parsed_args: BuilderOptions, rows: Sequence[Row], /) -> ExporterResult:
+        del parsed_args, rows
         raise NotImplementedError
 
     def by_rowid(self, parsed_args: BuilderOptions) -> ExporterResult:

@@ -9,7 +9,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextlib import closing
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import TypeGuard
+from typing import TypeGuard, cast
 
 import msgspec
 from typing_extensions import override
@@ -156,9 +156,9 @@ def _index_queries(
     # can change without an edit to the article itself.
     cache = api.preview_cache if preview and ns in {10002, 10004, 10012} else None
     if cache and (cached := cache.load(api, ns)):
-        rows, timestamp = cached
-        if _is_list(rows):
-            entries = [_object(row, "Invalid wiki page index. Run again.") for row in rows]
+        cached_rows, timestamp = cached
+        if _is_list(cached_rows):
+            entries = [_object(row, "Invalid wiki page index. Run again.") for row in cached_rows]
             yield {"pages": entries}, timestamp
             return
     rows: list[dict[str, object]] = []
@@ -257,12 +257,11 @@ def import_wiki(
                 if stats is not None:
                     stats.update(candidates=0, cached=0, downloads=0)
                 continue
-            existing = {
-                id_: (revision, title)
-                for id_, revision, title in db.execute(
-                    "SELECT id, revision, title FROM wiki WHERE ns=?", (ns,)
-                )
-            }
+            existing_rows = cast(
+                "Iterable[tuple[int, int, str]]",
+                db.execute("SELECT id, revision, title FROM wiki WHERE ns=?", (ns,)),
+            )
+            existing = {id_: (revision, title) for id_, revision, title in existing_rows}
             pending = [i for i, state in current.items() if existing.get(i) != state[:2]]
             seeded: dict[int, Snapshot] = {}
             if (
@@ -274,10 +273,13 @@ def import_wiki(
             ):
                 for key in pending:
                     revision, title, _ = current[key]
-                    result = db.execute(
-                        "SELECT data FROM seed WHERE id=? AND revision=? AND title=? AND ns=?",
-                        (key, revision, title, ns),
-                    ).fetchone()
+                    result = cast(
+                        "tuple[str] | None",
+                        db.execute(
+                            "SELECT data FROM seed WHERE id=? AND revision=? AND title=? AND ns=?",
+                            (key, revision, title, ns),
+                        ).fetchone(),
+                    )
                     if result:
                         seeded[key] = _cached_page(result[0], key, current[key], ns, items_only)
                 pending = [key for key in pending if key not in seeded]
@@ -343,7 +345,11 @@ def import_wiki(
                         ),
                     ).close()
             report_progress("Cached " + label, len(current), len(current), "pages", detail=detail)
-            for key, raw in db.execute("SELECT id, data FROM wiki WHERE ns=?", (ns,)):
+            cached_rows = cast(
+                "Iterable[tuple[int, str]]",
+                db.execute("SELECT id, data FROM wiki WHERE ns=?", (ns,)),
+            )
+            for key, raw in cached_rows:
                 if key in current and key not in seeded:
                     yield _cached_page(raw, key, current.pop(key), ns, items_only)
             if current.keys() != seeded.keys():
@@ -363,6 +369,7 @@ class SnapshotWiki(WikiAPI):
     def __init__(
         self, pages: Iterable[Snapshot], *, site: Site = POE2, complete: Iterable[int] = ()
     ) -> None:
+        super().__init__(site.game)
         self.site = site
         self.complete = frozenset(complete)
         self.pages = {site.normalize(p.title)[0]: p for p in pages}
@@ -398,7 +405,9 @@ class SnapshotWiki(WikiAPI):
         return wiki
 
     @override
-    def _request(self, method: str, upload: bytes | None = None, /, **values: str | int) -> dict:
+    def _request(
+        self, method: str, upload: bytes | None = None, /, **values: str | int
+    ) -> dict[str, object]:
         del method, upload, values
         msg = "A wiki snapshot is read-only"
         raise ValueError(msg)

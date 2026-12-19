@@ -3,11 +3,12 @@
 import hashlib
 import json
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
+from typing import cast
 from dataclasses import replace
 from pathlib import Path
 
-from PyPoE.export.catalog import LUA_TOPICS
+from PyPoE.export.catalog import ARTWORK_TOPICS, LUA_TOPICS
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.progress import report_progress
@@ -21,7 +22,6 @@ from PyPoE.wiki.release.diagnostics import (
     string_list,
 )
 from PyPoE.wiki.release.log import Change, ReleaseLog
-from PyPoE.wiki.release.selection import ARTWORK_TOPICS
 from PyPoE.wiki.release.shared_icons import Upload, icon_filename, link_icon, unique_uploads
 from PyPoE.wiki.release.writer import ReleaseWriter
 
@@ -35,7 +35,7 @@ def _text_values(value: object) -> list[str] | None:
     if not isinstance(value, (list, tuple)):
         return None
     found: list[str] = []
-    for item in value:
+    for item in cast("Sequence[object]", value):
         if not isinstance(item, str):
             return None
         found.append(item)
@@ -46,7 +46,7 @@ def _text_groups(value: object) -> list[list[str]] | None:
     if not isinstance(value, (list, tuple)):
         return None
     groups: list[list[str]] = []
-    for item in value:
+    for item in cast("Sequence[object]", value):
         group = _text_values(item)
         if group is None:
             return None

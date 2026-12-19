@@ -40,4 +40,4 @@ class AppearanceScreen(Screen[ScreenResult]):
 
     def resumed(self, appearance_changed: bool) -> None:
         """Refresh any screen-specific content once after returning from another screen."""
-        del appearance_changed
+        del self, appearance_changed

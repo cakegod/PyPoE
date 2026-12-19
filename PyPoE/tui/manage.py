@@ -6,7 +6,7 @@ import asyncio
 import shlex
 from dataclasses import replace
 from functools import partial
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
@@ -21,7 +21,7 @@ from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, PREFERENCE_KEYS, SETTING_LABELS
 from PyPoE.tui.calls import require_scheduled, stop_event
 from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.chrome import CommandLabel, HeaderLine, navigation_label
+from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, command_option
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.preview import literal
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from textual.app import ComposeResult
+    from textual.binding import BindingType
 
     from PyPoE.tui.session import Session
     from PyPoE.tui.shell import Shell
@@ -55,8 +56,15 @@ ACTIONS = (
 ACTION_KEYS = tuple(key for key, _, _ in ACTIONS)
 
 
+_POE2 = 2
+
+
 def settings_rows() -> list[tuple[str, str, str]]:
-    """The settings menu and Home index share labels, order and availability."""
+    """The settings menu and Home index share labels, order and availability.
+
+    Returns:
+        The computed value.
+    """
     return [*PREFERENCES, *ACTIONS]
 
 
@@ -83,7 +91,7 @@ class Manage(ModalScreen[None]):
     labels: dict[str, str]
     column: int
     roots: tuple[Path, ...]
-    BINDINGS = [
+    BINDINGS: ClassVar[list[BindingType]] = [
         ("escape", "back", "Back"),
         ("f1", "help", "Help"),
     ]
@@ -202,7 +210,7 @@ class Manage(ModalScreen[None]):
             "reference": "Commands and examples",
         }[key]
 
-    def setting_label(self, key: str):
+    def setting_label(self, key: str) -> CommandLabel | NavigationLabel:
         value = plain_text(self.setting_value(key))
         title = self.labels[key].ljust(self.column)
         if key in ACTION_KEYS:
@@ -253,7 +261,7 @@ class Manage(ModalScreen[None]):
             self.summary.display = True
             self.actions.border_title = "Builds and actions"
             try:
-                self.roots = cached_roots(poe2=source.game == 2)
+                self.roots = cached_roots(poe2=source.game == _POE2)
             except OSError as exc:
                 self.roots = ()
                 message = str(exc)
@@ -498,7 +506,7 @@ class Manage(ModalScreen[None]):
         self.actions.display = self.field.display = False
         size = (
             "About 710 MiB for the default PoE 2 build. Actual size varies."
-            if self.session.source.game == 2
+            if self.session.source.game == _POE2
             else "Size varies by build and is not known in advance."
         )
         self.info.update(

@@ -124,12 +124,12 @@ def audit(args: GemAuditArgs) -> int:
             lines.append(f"  {count:>4}  {finding_label(reason)}")
     if build.rendering_warnings and not args.debug:
         console(f"{build.rendering_warnings} rendering warnings. Use --debug for details.")
-    for item in records:
-        for finding in item["findings"]:
-            if finding["severity"] == "error":
-                lines.append(
-                    f"  {item['name']} ({item['id']}): {finding.get('message', finding['check'])}"
-                )
+    lines.extend(
+        f"  {item['name']} ({item['id']}): {finding.get('message', finding['check'])}"
+        for item in records
+        for finding in item["findings"]
+        if finding["severity"] == "error"
+    )
     if counts["review"]:
         lines.append("Add --format json -o audit.json to save all findings.")
     if path:

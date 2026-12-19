@@ -23,6 +23,11 @@ from ._typing import ExporterCli, PoeTables, ProcessResult
 
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"
+_EXPECTED_ROWS = 105
+_EXPECTED_RECORD_LENGTH = 153
+_EXPECTED_QUEST_FLAG = 17
+_USAGE_ERROR = 2
+_EXPECTED_SCALE = -2.5
 FILE_PATH = "Data/ItemClasses.datc64"
 
 
@@ -54,8 +59,8 @@ def test_item_classes_fixture_decodes_and_indexes_every_row() -> None:
         data_file.read(file_path_or_raw=data, use_dat_value=False, x64=True), dat.Table
     )
 
-    assert reader.table_rows == len(reader.table_data) == 105
-    assert reader.cast_size == reader.table_record_length == 153
+    assert reader.table_rows == len(reader.table_data) == _EXPECTED_ROWS
+    assert reader.cast_size == reader.table_record_length == _EXPECTED_RECORD_LENGTH
     assert (reader[0]["Id"], reader[0]["Name"]) == ("LifeFlask", "Life Flasks")
     assert reader[25]["IdentifyAchievements"] == [9539]
     assert (reader[-1]["Id"], reader[-1]["Name"]) == ("VisualBowArrow", "")
@@ -85,7 +90,7 @@ def test_json_export_path(tmp_path: Path, exporter_cli: ExporterCli) -> None:
     output = msgspec.json.decode(target.read_bytes(), type=list[_TableJson])
     assert len(output) == 1
     assert output[0]["filename"] == TABLE
-    assert len(output[0]["data"]) == 105
+    assert len(output[0]["data"]) == _EXPECTED_ROWS
 
 
 @pytest.fixture
@@ -171,7 +176,7 @@ def test_poe1_patch_accepts_loose_files_and_a_matching_manifest(
     args = ("table", "export", TABLE, "--game", "1", "--patch", poe1_cache.name)
     loose = exporter_cli(*args)
     assert loose.returncode == 0, loose.stderr
-    assert len(_tables(loose.stdout)[0]["data"]) == 105
+    assert len(_tables(loose.stdout)[0]["data"]) == _EXPECTED_ROWS
 
     write_text(
         poe1_cache / "manifest.json",
@@ -233,7 +238,7 @@ def test_json_only_options_reject_parquet_before_writing(
     args = ("table", "export", TABLE, "--game", "1", "--data-dir", ROOT)
     folder = tmp_path / "tables"
     result = exporter_cli(*args, "--format", "parquet", flag, "--output-dir", folder)
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert not result.stdout
     assert "JSON output options cannot be used with Parquet" in result.stderr
     assert not folder.exists()
@@ -323,6 +328,7 @@ def test_reward_export_follows_manifest_not_folder_name(
     exporter_cli: ExporterCli,
     build: str,
     folder_name: str,
+    *,
     has_second_passive: bool,
 ) -> None:
     root = tmp_path / folder_name
@@ -356,7 +362,7 @@ def test_reward_export_follows_manifest_not_folder_name(
     assert table.get("record_length") == len(row)
     [reward] = table["data"]
     assert reward["PassiveSkill1"] == 0
-    assert reward["QuestFlag1"] == 17
+    assert reward["QuestFlag1"] == _EXPECTED_QUEST_FLAG
     assert reward["QuestFlag2"] is None
     if has_second_passive:
         assert reward["PassiveSkill2"] == 2**32 + 11
@@ -414,7 +420,7 @@ def test_nonfinite_json_names_the_cell_before_writing(
         assert last["Id"] == "NaN"
         assert last[column] == [-2.5]
     else:
-        assert last[column] == -2.5
+        assert last[column] == pytest.approx(_EXPECTED_SCALE)
 
     write_bytes(path, _float_table(table, bad))
     target = tmp_path / "previous.json"
@@ -487,7 +493,7 @@ def test_explicit_table_invocation_is_profile_free_and_byte_stable(
 
     printed = run()
     assert printed.returncode == 0
-    assert len(_tables(printed.stdout)[0]["data"]) == 105
+    assert len(_tables(printed.stdout)[0]["data"]) == _EXPECTED_ROWS
     target = tmp_path / "fresh table.json"
     saved = run(target)
     assert saved.returncode == 0
@@ -517,7 +523,7 @@ def test_new_output_cannot_shadow_fallback_input_or_metadata(
     args = table_export("ItemClasses", game=1, data_dir=poe1_cache, language="French").argv
     before = exporter_cli(*args)
     assert before.returncode == 0
-    assert len(_tables(before.stdout)[0]["data"]) == 105
+    assert len(_tables(before.stdout)[0]["data"]) == _EXPECTED_ROWS
 
     rejected = exporter_cli(*args, "-o", target)
     assert rejected.returncode == 1

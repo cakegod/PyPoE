@@ -2,9 +2,12 @@
 
 from collections import UserDict
 from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.wiki.poe2.item_audit import ItemAudit, audit_base_items
+
+TWO = 2
 
 
 class Row(UserDict[str, object]):
@@ -42,13 +45,10 @@ class Table:
             self._indexes[column] = {}
 
 
+@dataclass
 class Context:
     rr: object
     it: object
-
-    def __init__(self, rr: object, it: object) -> None:
-        self.rr = rr
-        self.it = it
 
 
 def _row(name: str, path: str, item_class: str, *, rowid: int = 0) -> Row:
@@ -289,7 +289,7 @@ def test_blank_name_is_visible_and_unknown_draft_identity_reported() -> None:
     )
     codes = issue_codes(audit)
     assert set(codes) == {"blank_name", "unknown_draft_identity"}
-    assert audit.visible_rows == 2
+    assert audit.visible_rows == TWO
     assert audit.excluded_rows == 0
     assert audit.skipped == 1
 

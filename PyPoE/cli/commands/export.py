@@ -534,10 +534,11 @@ def _selection(args: ExportArgs) -> str:
 
 def _command(args: ExportArgs) -> BuilderCommand:
     kind, game = args.kind, args.game
-    if kind == "unique" or (kind == "map" and args.map_kind == "item"):
-        if bool(args.name) == args.all:
-            msg = f"Give one or more {kind} names, or use --all"
-            raise UsageError(msg)
+    if (kind == "unique" or (kind == "map" and args.map_kind == "item")) and (
+        bool(args.name) == args.all
+    ):
+        msg = f"Give one or more {kind} names, or use --all"
+        raise UsageError(msg)
     if kind == "unique":
         return RESOURCES[kind].command(game, "all")
     if game == 2 and kind == "skill" and args.gem:
@@ -597,7 +598,15 @@ def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
 
 @contextmanager
 def _image_workspace(directory: Path | None, target: Path | None) -> Generator[str]:
-    """The builders write to workspace/img. Publish completed artwork to DIR."""
+    """The builders write to workspace/img. Publish completed artwork to DIR.
+
+    Raises:
+        OSError: Raised when the operation cannot complete.
+        UsageError: Raised when the operation cannot complete.
+
+    Yields:
+        The computed value.
+    """
     if directory is None:
         yield "."
         return
@@ -680,7 +689,14 @@ def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
 
 
 def _split_files(pages: ExporterResult, lua: bool) -> dict[str, tuple[str, str]]:
-    """Resolve every filename and collision before publishing pages or images."""
+    """Resolve every filename and collision before publishing pages or images.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: Raised when the operation cannot complete.
+    """
     files = {}
     for index, page in enumerate(pages, 1):
         name = page_filename(page.out_file, f"page-{index}.wiki")
@@ -746,7 +762,10 @@ def _pages(args: ExportArgs) -> int:
         with new_directory(output_dir) as folder:
             for name, text in files.values():
                 with (folder / name).open("x", encoding="utf-8") as stream:
-                    stream.write(text)
+                    written = stream.write(text)
+                    if written != len(text):
+                        msg = f"Short write for {name}"
+                        raise OSError(msg)
         console(
             f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {args.output_dir}"
         )

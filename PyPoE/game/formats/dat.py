@@ -1582,6 +1582,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
         """Register lazy column resolvers or resolve the cached rows immediately.
 
         Raises:
+            RuntimeError: Raised when the operation cannot complete.
             SpecificationError: The relation or table specification is invalid.
         """
         aliases = len(self._tables)
@@ -1627,7 +1628,7 @@ class RelationalReader(AbstractFileCache[DatFile, Table]):
                 key, table = self._tables.popitem()
                 if key in self._tables:
                     msg = "Table rollback did not remove a key"
-                    raise RuntimeError(msg)
+                    raise RuntimeError(msg) from None
             discarded: set[int] = set()
             while file_name in self.open_files:
                 _, entry = self.open_files.popitem()

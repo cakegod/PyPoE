@@ -1,7 +1,7 @@
 """Modifier grants, spawn weights and publication shared by both games."""
 
-from collections.abc import Collection, Mapping, Sequence
-from typing import ClassVar, TypeGuard
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from typing import ClassVar, TypeGuard, cast
 
 from typing_extensions import override
 
@@ -21,10 +21,12 @@ def _is_object_list(value: object) -> TypeGuard[list[object]]:
 
 
 def _records(value: object) -> list[DatRecord | Mapping[str, object]]:
-    if isinstance(value, (DatRecord, Mapping)):
+    if isinstance(value, DatRecord):
         return [value]
+    if isinstance(value, Mapping):
+        return [cast("Mapping[str, object]", value)]
     if isinstance(value, IndexResult):
-        return [item for item in value if isinstance(item, (DatRecord, Mapping))]
+        return list(value)
     if _is_object_list(value):
         return [item for item in value if isinstance(item, (DatRecord, Mapping))]
     return []
@@ -32,7 +34,7 @@ def _records(value: object) -> list[DatRecord | Mapping[str, object]]:
 
 def _integers(value: object) -> list[int]:
     if isinstance(value, IndexResult):
-        return [item for item in value if type(item) is int]
+        return [item for item in cast("Iterable[object]", value) if type(item) is int]
     if _is_object_list(value):
         return [item for item in value if type(item) is int]
     if type(value) is int:

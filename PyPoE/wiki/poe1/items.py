@@ -6,7 +6,7 @@ import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, cast, runtime_checkable
 
 from PIL import Image
 from typing_extensions import override
@@ -582,9 +582,10 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             return parser.row_text(rows[0], "Text") if rows else ""
 
         def add_line(text: str, mod: object) -> None:
-            row = parser.as_row(mod)
-            if row is not None:
-                out.append(f"{text}: {'<br>'.join(self._get_stats(mod=row))}")
+            if mod is not None:
+                out.append(
+                    f"{text}: {'<br>'.join(self._get_stats(mod=cast('Row | Mapping[str, object]', mod)))}"
+                )
 
         restriction = parser.row_field(essence, "ItemLevelRestriction")
         if restriction != 0:

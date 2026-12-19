@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple, final
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, final
 
 from textual.app import ComposeResult
 from textual.screen import ModalScreen
@@ -14,6 +14,9 @@ from PyPoE.tui.calls import require_scheduled, stop_event
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
+
+if TYPE_CHECKING:
+    from textual.binding import BindingType
 
 
 def _destination(value: str) -> Path:
@@ -48,7 +51,11 @@ def _destination(value: str) -> Path:
 
 
 def review_warning(diagnostics: str) -> str:
-    """Summarize holds; the complete diagnostic is still available in Details."""
+    """Summarize holds; the complete diagnostic is still available in Details.
+
+    Returns:
+        The computed value.
+    """
     return "\n".join(
         line.partition(" · ")[2] or line.removeprefix("Review ")
         for line in diagnostics.splitlines()
@@ -69,7 +76,7 @@ class SaveNew(ModalScreen[None]):
     """The input, review and result live above an unchanged preview."""
 
     AUTO_FOCUS = "#destination"
-    BINDINGS = [("escape", "back", "Back")]
+    BINDINGS: ClassVar[list[BindingType]] = [("escape", "back", "Back")]
 
     def __init__(self, spec: SaveSpec, start: Callable[[Path], None]) -> None:
         super().__init__()

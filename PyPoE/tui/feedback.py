@@ -31,6 +31,19 @@ if TYPE_CHECKING:
 MINIMUM = Size(102, 30)
 
 
+_MIN_ACTIVITY_WIDTH = 90
+_MIN_RESIZE_WIDTH = 18
+_WIDE_RESIZE_WIDTH = 60
+_MAX_GROUP_WORDS = 4
+_COMPACT_WIDTH = 68
+_KEY_GAP = 2
+_MAX_HELP_LINES = 2
+_KIB = 1024
+_IDLE_SECONDS = 10
+_STALE_SECONDS = 15
+_PERCENT_STEP = 10
+
+
 def usable(size: Size, minimum: Size = MINIMUM) -> bool:
     return size.width >= minimum.width and size.height >= minimum.height
 
@@ -77,7 +90,7 @@ class KeyBar(Static):
 
     def activity_hint(self) -> str:
         # Keep a cancel or lock message next to the operation when it fits.
-        if self.activity is None or self.activity.content_size.width < 90:
+        if self.activity is None or self.activity.content_size.width < _MIN_ACTIVITY_WIDTH:
             return ""
         return str(self.content).partition("  ")[0]
 
@@ -114,19 +127,19 @@ class KeyBar(Static):
         if self.has_class("too-small"):
             minimum = self.app.minimum_size
             target = f"{minimum.width}x{minimum.height}"
-            if width < 18:
+            if width < _MIN_RESIZE_WIDTH:
                 return Content(f"Resize\n{target}")
             text = f"Resize to {target}"
-            if width >= 60:
+            if width >= _WIDE_RESIZE_WIDTH:
                 text += f" or larger · Now {self.app.size.width}x{self.app.size.height} · Esc Back  Ctrl+Q Quit"
             return Content(text)
         groups = self.groups()
-        if len(groups) == 1 and len(groups[0].split()) > 4:
+        if len(groups) == 1 and len(groups[0].split()) > _MAX_GROUP_WORDS:
             return Content(groups[0])
         # Avoid splitting an action at a line break even with wide key glyphs.
         lines: list[list[Content]] = [[]]
         used = 0
-        compact = width < 68
+        compact = width < _COMPACT_WIDTH
         if cell_len("  ".join(groups)) > 2 * width - 12:
             priority = {"Esc": 0, "Ctrl+Q": 1, "Enter": 2, "Tab": 3, "F1": 4}
             groups.sort(key=lambda group: priority.get(group.partition(" ")[0], 5))
@@ -145,8 +158,8 @@ class KeyBar(Static):
             size = cell_len(str(action))
             if size > width:
                 continue
-            if used and used + 2 + size > width:
-                if len(lines) == 2:
+            if used and used + _KEY_GAP + size > width:
+                if len(lines) == _MAX_HELP_LINES:
                     continue
                 lines.append([])
                 used = 0
@@ -213,7 +226,11 @@ class RowActions(Static):
 
 
 def shortcut_help(screen: Screen[object], description: str = "") -> str:
-    """Group the visible controls for F1 Help without a second key map."""
+    """Group the visible controls for F1 Help without a second key map.
+
+    Returns:
+        The computed value.
+    """
     selected: list[str] = []
     for widget in screen.query(RowActions):
         selected.extend(_split_groups(widget.current()))
@@ -246,21 +263,25 @@ def shortcut_help(screen: Screen[object], description: str = "") -> str:
 
 
 def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
-    """Use determinate progress only for counts with a known denominator."""
+    """Use determinate progress only for counts with a known denominator.
+
+    Returns:
+        The computed value.
+    """
     phase = event.phase
     timer = f"{elapsed // 60:02}:{elapsed % 60:02}"
     parts: list[str] = []
     if event.unit == "bytes":
 
         def size(n: float) -> str:
-            if n < 1024:
+            if n < _KIB:
                 return f"{n:.0f} B"
             if n < 1024**2:
                 return f"{n / 1024:.1f} KiB"
             return f"{n / 1024**2:.1f} MiB"
 
         parts.append(size(event.done) + (f"/{size(event.total)}" if event.total else ""))
-        if event.rate and idle < 10:
+        if event.rate and idle < _IDLE_SECONDS:
             parts.append(f"{size(event.rate)}/s")
             if event.total > event.done:
                 parts.append(f"ETA {int((event.total - event.done) / event.rate)}s")
@@ -270,10 +291,10 @@ def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
     if event.total and event.done <= event.total:
         percent = event.done * 100 // event.total
         parts.insert(0, f"{percent}%")
-        if width >= 68:
-            cells = percent // 10
-            parts.insert(0, "[" + "#" * cells + "-" * (10 - cells) + "]")
-    if idle >= 15:
+        if width >= _COMPACT_WIDTH:
+            cells = percent // _PERCENT_STEP
+            parts.insert(0, "[" + "#" * cells + "-" * (_PERCENT_STEP - cells) + "]")
+    if idle >= _STALE_SECONDS:
         parts.insert(0, f"No update for {idle}s")
     if event.detail:
         parts.append(event.detail)

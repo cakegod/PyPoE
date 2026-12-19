@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
-from typing import Protocol, TypeGuard
+from typing import Protocol, TypeGuard, cast
 
 from PyPoE import __version__
 from PyPoE.export.catalog import BuilderCommand
@@ -103,9 +103,17 @@ class GemBuild:
 
 
 def source_variants(gems: Iterable[Row]) -> dict[str, tuple[Row, Row]]:
-    """Key selectable source rows by variant, never by display name or granted effect."""
+    """
+    Key selectable source rows by variant, never by display name or granted effect.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     variants: dict[str, tuple[Row, Row]] = {}
-    for gem, variant in gem_effects(gems, GEM_STYLES.DEFAULT):
+    for gem, variant in gem_effects(cast("Iterable[DatRecord]", gems), GEM_STYLES.DEFAULT):
         key = game_id(variant)
         if key in variants:
             msg = f"Ambiguous source variant {key}"
@@ -121,7 +129,15 @@ def check_gem_page(
     page: Draft,
     section_sources: Mapping[str, SectionEvidence],
 ) -> tuple[Record, str]:
-    """Validate a single rendered infobox for both bulk and selected exports."""
+    """
+    Validate a single rendered infobox for both bulk and selected exports.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
 
     raw_name = base["Name"]
     metadata = game_id(base)
@@ -187,7 +203,15 @@ def project_gems(
     on_export: Callable[[str, str, set[str], str | None], None] | None = None,
     metadata_ids: set[str] | None = None,
 ) -> GemBuild:
-    """Pass optional observers for progress and the disposable command cache."""
+    """
+    Pass optional observers for progress and the disposable command cache.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     from PyPoE.wiki.poe2.items import ItemsParser
 
     diagnostics: Counter[str] = Counter()
@@ -226,7 +250,10 @@ def project_gems(
             progress(f"  {len(records):,} records processed")
             next_progress += 250
         metadata = game_id(base)
-        try:
+
+        def project_one(
+            base: DatRecord, name: str, cls: str, gems: list[Row], metadata: str
+        ) -> list[Record]:
             if gems and cls not in GEM_CLASSES:
                 msg = f"Unsupported SkillGems item class {cls!r}"
                 raise ValueError(msg)
@@ -241,6 +268,7 @@ def project_gems(
                 msg = "No generated infobox"
                 raise ValueError(msg)
             seen: set[str | None] = set()
+            new_records: list[Record] = []
             for page in pages:
                 record, rendered_text = check_gem_page(
                     gem_source, base, variants, page, section_sources
@@ -256,7 +284,7 @@ def project_gems(
                     msg = f"Duplicate export {identity_key}"
                     raise ValueError(msg)
                 text_by_variant[identity_key] = rendered_text
-                records.append(record)
+                new_records.append(record)
             if missing := variants.keys() - seen:
                 msg = f"Missing variants: {sorted(missing)}"
                 raise ValueError(msg)
@@ -269,6 +297,10 @@ def project_gems(
                     if (text := _row_text(v, "Name"))
                 )
                 on_export(metadata, name, names, "\n\n".join(rendered) if cacheable else None)
+            return new_records
+
+        try:
+            records.extend(project_one(base, name, cls, gems, metadata))
         except Exception as exc:
             records.append(
                 {
@@ -329,7 +361,15 @@ def build_gem_drafts(
     on_review: Callable[[str], None],
     before_render: Callable[[], None] | None = None,
 ) -> tuple[DatRecord, list[Draft]]:
-    """Select the same variants for CLI export and the reusable TUI reader."""
+    """
+    Select the same variants for CLI export and the reusable TUI reader.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
     gem_source = _require_gem_source(source)
     base, match_base = select_gem(gem_source.rr, args.gem, args.effect)
     variants = source_variants(
@@ -380,9 +420,11 @@ def build_gem_drafts(
                 raise ValueError(msg)
             reasons.append(_finding_text(finding))
         if reasons:
-            page = replace(page, hold="; ".join(reasons))
-            on_review(f"{label} · {page.hold}")
-        selected.append(page)
+            updated_page = replace(page, hold="; ".join(reasons))
+            on_review(f"{label} · {updated_page.hold}")
+        else:
+            updated_page = page
+        selected.append(updated_page)
     if not selected:
         msg = f"No exportable gem infobox for {args.gem!r}"
         raise ValueError(msg)

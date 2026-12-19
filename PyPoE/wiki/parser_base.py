@@ -331,6 +331,8 @@ class WikiParser:
             if mod is None:
                 msg = "A mod or translation file is required"
                 raise ValueError(msg)
+            if isinstance(mod, IndexResult) and len(mod) == 1:
+                mod = mod.only()
             if not isinstance(mod, (DatRecord, Mapping)):
                 msg = "Modifier rows must be records or mappings"
                 raise TypeError(msg)

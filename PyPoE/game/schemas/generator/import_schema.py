@@ -5,7 +5,7 @@ import string
 import urllib.request
 from argparse import ArgumentParser, Namespace
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from difflib import SequenceMatcher
 from itertools import groupby
 from pathlib import Path
@@ -233,8 +233,7 @@ def _physical(table: str, raw: tuple[object, ...]) -> list[Field]:
                 counts[col.prefix] += 1
                 if owners.keys().isdisjoint(names):
                     break
-        for name in names:
-            physical.append(col.field(table, name))
+        physical.extend(col.field(table, name) for name in names)
     return physical
 
 
@@ -308,7 +307,11 @@ def _table(layout: _Layout) -> str:
 
 
 def _installed(schema: Specification) -> dict[str, _Layout]:
-    """Normalize bundled definitions exactly like upstream columns, including field order."""
+    """Normalize bundled definitions exactly like upstream columns, including field order.
+
+    Returns:
+        The computed value.
+    """
     defaults = {}
     layouts = {}
     for key, spec in schema.items():
@@ -353,7 +356,11 @@ def _module(body: str) -> str:
 
 
 def _changes(current: dict[str, _Layout], earlier: dict[str, _Layout]) -> Iterator[str]:
-    """Reverse physical edits from right to left so later offsets cannot shift."""
+    """Reverse physical edits from right to left so later offsets cannot shift.
+
+    Yields:
+        The computed value.
+    """
     for name, old in earlier.items():
         if name not in current or current[name][1] != old[1]:
             yield f"tables[{name!r}] = {_table(old)}"
@@ -400,7 +407,7 @@ def _poe2(
     previous = list(_changes(current, prior))
     previous.extend(f"del tables[{n!r}]" for n in current if n not in prior)
 
-    def edits(lines):
+    def edits(lines: Iterable[str]) -> str:
         return indent("\n".join(lines) or "pass", "        ")
 
     return _module(f"""from functools import cache
@@ -443,7 +450,11 @@ specification = for_patch((1, 0, 0, 5, 2))""")
 
 
 def bundled_modules(source: str | None = None) -> dict[str, str]:
-    """Regenerate current layouts and derive historical deltas from verified builds."""
+    """Regenerate current layouts and derive historical deltas from verified builds.
+
+    Returns:
+        The computed value.
+    """
     legacy = _installed(schemas.load_for_poe2_patch("0.5.5.10"))
     initial = _installed(schemas.load_for_poe2_patch("1.0.0.1"))
     prior = _installed(schemas.load_for_poe2_patch("1.0.0.2.6"))
@@ -474,7 +485,11 @@ def _common_aliases(name: str) -> Iterator[str]:
 
 
 def _virtual_fields(table: str, source: set[str], schema: Specification) -> dict[str, VirtualField]:
-    """Carry the selected game's aliases forward when their columns still exist."""
+    """Carry the selected game's aliases forward when their columns still exist.
+
+    Returns:
+        The computed value.
+    """
     spec = schema.get(f"{table}.dat")
     # Keep existing column order when replacing a definition or adding a new slot.
     virtual = dict(spec.virtual_fields) if spec else {}

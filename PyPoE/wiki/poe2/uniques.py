@@ -7,18 +7,21 @@ the game data. It never contacts the wiki.
 
 from __future__ import annotations
 
-from collections.abc import KeysView
 from pathlib import Path
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
 import msgspec
 
 from PyPoE import DATA_DIR
-from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.support.names import exact_names, matching_names
 from PyPoE.wiki.model import POE2, Record
+
+if TYPE_CHECKING:
+    from collections.abc import KeysView
+
+    from PyPoE.export.options import BuilderOptions
 
 DATA_FILE = Path(DATA_DIR) / "poe2" / "poe2db_uniques.json"
 
@@ -81,14 +84,12 @@ class UniquesParser:
         try:
             data = msgspec.json.decode(raw, type=dict[str, object] | list[object])
         except ValueError as exc:
-            raise ValueError(
-                'Unique data file "%s" is not valid JSON: %s' % (self.path, exc)
-            ) from exc
+            raise ValueError(f'Unique data file "{self.path}" is not valid JSON: {exc}') from exc
         if not isinstance(data, dict):
-            raise ValueError('Unique data file "%s" has no uniques list' % self.path)
+            raise ValueError(f'Unique data file "{self.path}" has no uniques list')
         raw_uniques = data.get("uniques")
         if not _is_list(raw_uniques):
-            raise ValueError('Unique data file "%s" has no uniques list' % self.path)
+            raise ValueError(f'Unique data file "{self.path}" has no uniques list')
         fetched_at = data.get("fetched_at", "")
         source = data.get("source", "")
         self.fetched_at: str = fetched_at if isinstance(fetched_at, str) else ""
@@ -202,7 +203,7 @@ class UniquesParser:
         result = ExporterResult()
         rows = self._rows(parsed_args)
         if not rows:
-            console("No unique items found in %s" % self.path, msg=Msg.warning)
+            console(f"No unique items found in {self.path}", msg=Msg.warning)
             return result
         for row in rows:
             Record(

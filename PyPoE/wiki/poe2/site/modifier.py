@@ -3,6 +3,7 @@
 from PyPoE.wiki.api import Snapshot
 
 TITLE = "Module:Mod"
+_SCRIBUNTO_NAMESPACE = 828
 
 # The reader's Cargo columns and legacy domain table stay unchanged. New
 # client domain IDs overlap old ones, so a global renumber would mislabel
@@ -23,8 +24,21 @@ _PATCH = """        local text = tpl_args[key]
 
 
 def reader_draft(page: Snapshot) -> str:
-    """Patch one known block in place. Never replace the surrounding site code."""
-    if page.title != TITLE or page.namespace != 828 or page.model != "Scribunto" or page.redirect:
+    """
+    Patch one known block in place. Never replace the surrounding site code.
+
+    Returns:
+        The computed value.
+
+    Raises:
+        ValueError: If the input is invalid.
+    """
+    if (
+        page.title != TITLE
+        or page.namespace != _SCRIBUNTO_NAMESPACE
+        or page.model != "Scribunto"
+        or page.redirect
+    ):
         msg = f"{TITLE} needs a direct Scribunto revision."
         raise ValueError(msg)
     text = page.text.replace("\r\n", "\n")

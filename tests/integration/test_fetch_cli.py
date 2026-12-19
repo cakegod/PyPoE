@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import io
 import json
@@ -9,7 +10,7 @@ import urllib.request
 from collections.abc import Generator, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Protocol, TypeAlias
+from typing import Protocol, Self, TypeAlias
 from unittest.mock import Mock
 
 import pytest
@@ -92,9 +93,9 @@ def test_table_discovery_reconciles_new_tables_and_missing_schema_entries(
     monkeypatch.setattr(index, "get_dir_record", get_dir_record)
     monkeypatch.setattr(index, "get_file_record", get_file_record)
     assert list(poe2_tables(index, ["Known.dat", "Old.dat"])) == [
-        TableFile("Known.dat", "Data/Known.datc64", True),
-        TableFile("new.dat", "Data/Balance/new.datc64", False),
-        TableFile("Old.dat", None, True),
+        TableFile("Known.dat", "Data/Known.datc64", known=True),
+        TableFile("new.dat", "Data/Balance/new.datc64", known=False),
+        TableFile("Old.dat", None, known=True),
     ]
     monkeypatch.setattr("PyPoE.game.schemas.load_for_poe2_patch", load_tables)
     assert fetch.all_poe2_tables(index) == ["Data/Balance/new.datc64", "Data/Known.datc64"]
@@ -221,7 +222,10 @@ def test_check_matches_export_for_cached_fallback_paths(
 
 @pytest.mark.parametrize("verify", [True, False], ids=["offline", "reuse"])
 def test_fallback_hit_does_not_certify_an_absent_exact_path(
-    fetch_fixture: FetchFixture, verify: bool, capsys: pytest.CaptureFixture[str]
+    fetch_fixture: FetchFixture,
+    *,
+    verify: bool,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     run, root, calls, _ = fetch_fixture
     assert run("--table", "ItemClasses") == 0
@@ -466,7 +470,11 @@ def retry_cache(fetch_fixture: FetchFixture, monkeypatch: pytest.MonkeyPatch) ->
 def partial_table_cache(
     fetch_fixture: FetchFixture, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[Path, list[str]]:
-    """The index lists two tables, but only the first bundle was requested."""
+    """The index lists two tables, but only the first bundle was requested.
+
+    Returns:
+        The fixture value.
+    """
     run, root, calls, downloads = fetch_fixture
     # Keep one schema table absent from the index, without probing the whole game.
     schema = schemas.load_for_poe2_patch(root.name)
@@ -588,14 +596,22 @@ def _local_names(
         ("Metadata/Items/Test/Gem", 1, 1, 1, gem, "Metadata/Test", 1, null),
     ]
     if extra is not None:
-        rows.append(("Metadata/Items/Test/Urn2", 0, 1, 2, extra, "Metadata/Test", 8, null))
-        rows.append(("Metadata/Items/Test/Gem2", 1, 1, 1, extra, "Metadata/Test", 1, null))
+        rows.extend(
+            (
+                ("Metadata/Items/Test/Urn2", 0, 1, 2, extra, "Metadata/Test", 8, null),
+                ("Metadata/Items/Test/Gem2", 1, 1, 1, extra, "Metadata/Test", 1, null),
+            )
+        )
     table(folder + "BaseItemTypes", "QQ8xiiQQiQ8x297x", *rows)
 
 
 @pytest.fixture
 def local_discovery_source(poe2_tables: PoeTables) -> Path:
-    """Synthetic DAT rows in two languages and a minimal index; no game client or CDN."""
+    """Synthetic DAT rows in two languages and a minimal index; no game client or CDN.
+
+    Returns:
+        The fixture value.
+    """
     root, table = poe2_tables
     table(
         "ItemClasses", "QQ134x", ("Relic", "Relics"), ("UncutSkillGemStackable", "Uncut Skill Gems")
@@ -635,7 +651,9 @@ async def test_french_labels_and_paths_round_trip_exactly(
     _local_names(table, "French/", item, gem)
     folder = tmp_path / f"Jeu{space}local"
     folder.mkdir()
-    root = local_discovery_source.rename(folder / local_discovery_source.name)
+    root = await asyncio.to_thread(
+        local_discovery_source.rename, folder / local_discovery_source.name
+    )
     for kind, name, find, draft in (
         ("item", item, item_find, item_export),
         ("gem", gem, gem_find, gem_export),
@@ -796,7 +814,8 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
         baseline = exporter_cli(
             *named.argv[:2], name, "--offline", "--config", selected, "--data-dir", root
         )
-        assert baseline.returncode == 0 and name in baseline.stdout, baseline.stderr
+        assert baseline.returncode == 0, baseline.stderr
+        assert name in baseline.stdout
         if name == gem:
             assert description in baseline.stdout
         with monkeypatch.context() as guard:
@@ -878,7 +897,8 @@ def test_missing_item_component_bundle_cannot_replace_a_complete_draft(
 
     args = ("item", "export", "--data-dir", root, "--quiet")
     good = exporter_cli(*args, "Urn Relic")
-    assert good.returncode == 0 and "Metadata/Items/Test/Urn" in good.stdout, good.stderr
+    assert good.returncode == 0, good.stderr
+    assert "Metadata/Items/Test/Urn" in good.stdout
 
     output = tmp_path / "items.wiki"
     write_bytes(output, b"reviewed draft")
@@ -987,7 +1007,11 @@ def test_bulk_export_recovers_after_checking_and_explicitly_repairing_the_cache(
 
 @pytest.fixture
 def nested_cache(retry_cache: FetchFixture) -> FetchFixture:
-    """Two real file records, including a prefix-compressed nested stat path."""
+    """Two real file records, including a prefix-compressed nested stat path.
+
+    Returns:
+        The fixture value.
+    """
     _, _, _, downloads = retry_cache
     # Pinned MurmurHash64A vectors (non-default seed 0x5C0FFEE0C1), independent of the reader.
     root, folder = 0xBAC99EF162780CC6, 0xD925FA9F0FD82B23
@@ -1058,6 +1082,7 @@ def test_pinned_export_rejects_mixed_archive_and_loose_index(
     fetch_fixture: FetchFixture,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
+    *,
     with_manifest: bool,
 ) -> None:
     run, root, calls, _ = fetch_fixture
@@ -1098,7 +1123,6 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
     assert run() == 0
     calls.clear()
     import gzip
-    import hashlib
 
     from PyPoE.wiki.sites import POE2
 
@@ -1195,7 +1219,10 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
 
 @pytest.mark.parametrize("interrupt", [False, True])
 def test_interrupted_download_resumes_only_verified_files(
-    nested_cache: FetchFixture, monkeypatch: pytest.MonkeyPatch, interrupt: bool
+    nested_cache: FetchFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    interrupt: bool,
 ) -> None:
     run, root, calls, _ = nested_cache
     download = fetch._download_to
@@ -1312,7 +1339,7 @@ def test_download_failure_leaves_no_partial_file_and_wraps_errors(
         def __init__(self) -> None:
             self.sent = False
 
-        def __enter__(self) -> "ShortResponse":
+        def __enter__(self) -> Self:
             return self
 
         def __exit__(self, *exc: object) -> bool:

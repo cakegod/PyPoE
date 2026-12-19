@@ -12,7 +12,7 @@ from functools import cached_property
 from io import BytesIO
 from itertools import accumulate
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar, cast, final
 
 import numpy as np
 import ooz
@@ -90,6 +90,9 @@ class Bundle(AbstractFileReadOnly[None]):
 
     def __init__(self) -> None:
         super().__init__()
+        self.uncompressed_size = 0
+        self.data_size = 0
+        self.head_size = 0
         self.encoder: ENCODE_TYPES | None = None
         self.unknown: int | None = None
         self.size_decompressed: int | None = None
@@ -138,7 +141,14 @@ class Bundle(AbstractFileReadOnly[None]):
         return raw
 
     def verify_file(self, path: str) -> int:
-        """Check every compressed chunk without keeping the decoded payload."""
+        """Check every compressed chunk without keeping the decoded payload.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         with Path(path).open("rb") as stream:
             chunks = self._chunks(stream, os.fstat(stream.fileno()).st_size)
             size = sum(len(self._unpack(i, raw)) for i, raw in enumerate(chunks))
@@ -172,17 +182,16 @@ class Bundle(AbstractFileReadOnly[None]):
             self.unknown4,
             self.unknown5,
             self.unknown6,
-        ) = _HEADER.unpack(buffer.read(_HEADER.size))
+        ) = cast("tuple[int, ...]", _HEADER.unpack(buffer.read(_HEADER.size)))
         self.encoder = ENCODE_TYPES(encoder)
-        if self.entry_count is None:
-            msg = "Bundle header has no entry count"
-            raise ValueError(msg)
         size = 4 * self.entry_count
         offset = _HEADER.size + size
         if length is not None and offset > length:
             msg = "Truncated bundle chunk table"
             raise struct.error(msg)
-        self.chunks = struct.unpack(f"<{self.entry_count}I", buffer.read(size))
+        self.chunks = cast(
+            "tuple[int, ...]", struct.unpack(f"<{self.entry_count}I", buffer.read(size))
+        )
         self._offsets = list(accumulate(self.chunks, initial=offset))
         if length is not None and self._offsets[-1] > length:
             msg = "Truncated bundle chunk data"
@@ -198,7 +207,14 @@ class Bundle(AbstractFileReadOnly[None]):
         return bytes(ooz.decompress(raw, size))
 
     def extract(self, span: BundleSpan) -> bytes:
-        """Decode only the chunks intersecting a file, then trim the ends."""
+        """Decode only the chunks intersecting a file, then trim the ends.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         if isinstance(self.data, bytes):
             return span.extract(self.data)
         if not self.chunk_size or self.size_decompressed is None:
@@ -214,7 +230,15 @@ class Bundle(AbstractFileReadOnly[None]):
         return BundleSpan(offset, span.size).extract(self.decompress(first, last + 1))
 
     def decompress(self, start: int = 0, end: int | None = None) -> bytes:
-        """Return decoded chunks [start, end), opening a local source at most once."""
+        """Return decoded chunks [start, end), opening a local source at most once.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            OSError: Raised when the operation cannot complete.
+            ValueError: Raised when the operation cannot complete.
+        """
         sizes = self.chunks
         if not sizes or not self.chunk_size:
             msg = "Bundle does not contain a loaded chunk table"
@@ -265,8 +289,8 @@ class PATH_TYPES(IntEnum):
 
 
 class IndexRecord(ReprMixin):
-    __slots__ = ()
-    SIZE = None
+    __slots__: ClassVar[tuple[str, ...]] = ()
+    SIZE: ClassVar[int] = 0
 
 
 @dataclass(slots=True, eq=False)
@@ -304,7 +328,7 @@ class BundleSpan:
     offset: int
     size: int
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.offset < 0 or self.size < 0:
             msg = "Invalid bundle span"
             raise ValueError(msg)
@@ -323,16 +347,25 @@ class BundleSpan:
 _ENTRY = struct.Struct("<QIII")
 
 
+@final
 class FileRecord(IndexRecord):
     """Location of a file within its bundle, unpacked on demand."""
 
-    __slots__ = ("bundle", "file_offset", "file_size", "hash", "parent")
-    _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
-    SIZE = _ENTRY.size
+    __slots__: ClassVar[tuple[str, ...]] = (
+        "bundle",
+        "file_offset",
+        "file_size",
+        "hash",
+        "parent",
+    )
+    _REPR_EXTRA_ATTRIBUTES: ClassVar[dict[str, str | None]] = dict.fromkeys(__slots__)
+    SIZE: ClassVar[int] = _ENTRY.size
 
-    def __init__(self, raw: bytes | bytearray, parent: Index, offset: int):
+    def __init__(self, raw: bytes | bytearray, parent: Index, offset: int) -> None:
         self.parent = parent
-        self.hash, bundle, self.file_offset, self.file_size = _ENTRY.unpack_from(raw, offset)
+        self.hash, bundle, self.file_offset, self.file_size = cast(
+            "tuple[int, int, int, int]", _ENTRY.unpack_from(raw, offset)
+        )
         try:
             self.bundle = parent.bundles[bundle]
         except KeyError:
@@ -344,7 +377,14 @@ class FileRecord(IndexRecord):
         return BundleSpan(self.file_offset, self.file_size)
 
     def get_file(self) -> bytes:
-        """Extract this file from its loaded bundle."""
+        """Extract this file from its loaded bundle.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         contents = self.bundle.contents
         if contents is None:
             msg = f"Bundle {self.bundle.file_name!r} is not loaded"
@@ -352,16 +392,27 @@ class FileRecord(IndexRecord):
         return contents.extract(self.span)
 
 
+@final
 class DirectoryRecord(IndexRecord):
     """Location of a directory's prefix-compressed paths in the index."""
 
-    __slots__ = ("_path", "_paths", "hash", "offset", "parent", "size", "unknown")
-    _REPR_EXTRA_ATTRIBUTES = dict.fromkeys(__slots__)
-    SIZE = _ENTRY.size
+    __slots__: ClassVar[tuple[str, ...]] = (
+        "_path",
+        "_paths",
+        "hash",
+        "offset",
+        "parent",
+        "size",
+        "unknown",
+    )
+    _REPR_EXTRA_ATTRIBUTES: ClassVar[dict[str, str | None]] = dict.fromkeys(__slots__)
+    SIZE: ClassVar[int] = _ENTRY.size
 
-    def __init__(self, raw: bytes | bytearray, parent: Index, offset: int):
+    def __init__(self, raw: bytes | bytearray, parent: Index, offset: int) -> None:
         self.parent = parent
-        self.hash, self.offset, self.size, self.unknown = _ENTRY.unpack_from(raw, offset)
+        self.hash, self.offset, self.size, self.unknown = cast(
+            "tuple[int, int, int, int]", _ENTRY.unpack_from(raw, offset)
+        )
         self._paths: list[bytes] | None = None
         self._path: str | None = None
 
@@ -392,7 +443,11 @@ class DirectoryRecord(IndexRecord):
 
 
 def fnv1a_64(data: bytes) -> int:
-    """Compute the unsigned 64-bit FNV-1a hash used in older bundle indexes."""
+    """Compute the unsigned 64-bit FNV-1a hash used in older bundle indexes.
+
+    Returns:
+        The computed value.
+    """
     value = 0xCBF29CE484222325
     for byte in data:
         value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
@@ -402,18 +457,23 @@ def fnv1a_64(data: bytes) -> int:
 class FileRecordMap(Mapping[int, FileRecord]):
     """Mapping of file hash to a record built on demand."""
 
-    def __init__(self, parent: Index):
+    parent: Index
+
+    def __init__(self, parent: Index) -> None:
         self.parent = parent
 
+    @override
     def __getitem__(self, key: int) -> FileRecord:
         row = self.parent._find_file_row(key)
         if row is None:
             raise KeyError(key)
         return self.parent._file_record(row)
 
+    @override
     def __iter__(self) -> Iterator[int]:
         return map(int, self.parent._file_hashes)
 
+    @override
     def __len__(self) -> int:
         return len(self.parent._file_hashes)
 
@@ -441,21 +501,33 @@ class _FileLookup:
 
 
 class Index(Bundle):
-    PATH = "Bundles2/_.index.bin"
+    PATH: ClassVar[str] = "Bundles2/_.index.bin"
+    _sparse_lookup: bool
+    _sparse_rows: dict[int, int | None]
+    bundles: dict[int, BundleRecord]
+    files: FileRecordMap
+    _raw: bytearray
+    _file_offset: int
+    _directory_offset: int
+    _paths_offset: int
+    _file_hashes: NDArray[np.uint64]
+    _file_lookup: _FileLookup | None
+    hash_algorithm: HASH_ALGORITHM | None
+    hash_seed: int
 
     def __init__(self, *, sparse_lookup: bool = False) -> None:
         super().__init__()
         self._sparse_lookup = sparse_lookup
-        self._sparse_rows: dict[int, int | None] = {}
-        self.bundles: dict[int, BundleRecord] = {}
-        self.files: FileRecordMap = FileRecordMap(self)
+        self._sparse_rows = {}
+        self.bundles = {}
+        self.files = FileRecordMap(self)
         self._raw = bytearray()
         self._file_offset = 0
         self._directory_offset = 0
         self._paths_offset = 0
-        self._file_hashes: NDArray[np.uint64] = np.empty(0, dtype=np.uint64)
-        self._file_lookup: _FileLookup | None = None
-        self.hash_algorithm: HASH_ALGORITHM | None = None
+        self._file_hashes = np.empty(0, dtype=np.uint64)
+        self._file_lookup = None
+        self.hash_algorithm = None
         self.hash_seed = 0
 
     @cached_property
@@ -463,7 +535,7 @@ class Index(Bundle):
         """Only directory walks need the directory records and the packed paths."""
         if not self._raw:
             return {}
-        records = {}
+        records: dict[int, DirectoryRecord] = {}
         for offset in range(self._directory_offset, self._paths_offset, DirectoryRecord.SIZE):
             directory = DirectoryRecord(self._raw, self, offset)
             records[directory.hash] = directory
@@ -517,12 +589,16 @@ class Index(Bundle):
         return FileRecord(self._raw, self, self._file_offset + row * FileRecord.SIZE)
 
     def get_hash(self, path: str | bytes, type: PATH_TYPES | None = None) -> int:
-        """Hash client paths. Only legacy directory names are case-sensitive."""
+        """Hash client paths. Only legacy directory names are case-sensitive.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         if isinstance(path, str):
             path = path.encode()
-        elif not isinstance(path, bytes):
-            msg = "path must be a string or bytes"
-            raise TypeError(msg)
         if path.endswith(b"/"):
             path = path.strip(b"/")
             if type is None:
@@ -537,14 +613,19 @@ class Index(Bundle):
         raise ValueError(msg)
 
     def read_local(self, path: str | Path | LocalSpan) -> None:
-        """Leave the packed path dictionary in the source until a directory walk."""
+        """Leave the packed path dictionary in the source until a directory walk.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
         if self._raw:
             msg = "Index bundle has been read already."
             raise ValueError(msg)
-        self._source = LocalSpan.from_path(path)
+        self._source: LocalSpan | None = LocalSpan.from_path(path)
         with self._source.open() as stream:
             self._read(stream, self._source.length)
 
+    @override
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> None:
         length_value = args[0] if args else kwargs.get("length")
         if length_value is not None and not isinstance(length_value, int):
@@ -621,9 +702,16 @@ class Index(Bundle):
 
     @staticmethod
     def _make_paths(raw: bytes, *, first_only: bool = False) -> list[bytes]:
-        """Resolve the directory's packed prefix references."""
-        temp = []
-        paths = []
+        """Resolve the directory's packed prefix references.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised when the operation cannot complete.
+        """
+        temp: list[bytes] = []
+        paths: list[bytes] = []
         base = False
         offset = 0
         rawlen = len(raw) - 4

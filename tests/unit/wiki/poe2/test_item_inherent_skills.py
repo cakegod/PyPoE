@@ -11,6 +11,9 @@ if TYPE_CHECKING:
     from PyPoE.game.formats.dat import RelationalReader
 
 
+MAX_INHERENT_LEVEL = 20
+
+
 @final
 class _Table:
     def __init__(self, index: dict[str, object]) -> None:
@@ -62,7 +65,7 @@ def test_inherent_skill_on_weapon_gets_level_range(kind: str) -> None:
     assert ItemsParser._type_inherent_skill(parser, infobox, _base_item(kind)) is True
     assert infobox["inherent_skill1_id"] == "TestPlayer"
     assert "inherent_skill1_min_level" not in infobox
-    assert infobox["inherent_skill1_max_level"] == 20
+    assert infobox["inherent_skill1_max_level"] == MAX_INHERENT_LEVEL
 
 
 def test_inherent_skill_keeps_level_caps_separate() -> None:

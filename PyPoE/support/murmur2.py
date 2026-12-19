@@ -8,14 +8,18 @@ from struct import iter_unpack
 
 
 def murmur2_64a(data: bytes | bytearray | memoryview, seed: int = 0x1337B33F) -> int:
-    """Hash little-endian 64-bit words and one optional partial word."""
+    """Hash little-endian 64-bit words and one optional partial word.
+
+    Returns:
+        The computed value.
+    """
     m = 0xC6A4A7935BD1E995
     mask = 0xFFFFFFFFFFFFFFFF
     raw = bytes(data)
     h = (seed ^ (m * len(raw))) & mask
     end = len(raw) - len(raw) % 8
-    for (word,) in iter_unpack("<Q", raw[:end]):
-        word = (word * m) & mask
+    for (raw_word,) in iter_unpack("<Q", raw[:end]):
+        word = (raw_word * m) & mask
         word ^= word >> 47
         word = (word * m) & mask
         h = ((h ^ word) * m) & mask

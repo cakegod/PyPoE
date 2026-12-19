@@ -36,7 +36,12 @@ def normalize_stat_text(key: str, value: str) -> str:
 
 
 def normalized_field(key: str, value: str) -> str | list[list[str]]:
-    """Ignore presentation-only whitespace and expand MediaWiki's escaped pipes."""
+    """
+    Ignore presentation-only whitespace and expand MediaWiki's escaped pipes.
+
+    Returns:
+        The computed value.
+    """
     value = value.strip().replace("{{!}}", "|")
     if key in GEM_TABLES:
         return gem_table_rows(key, value)
@@ -46,12 +51,22 @@ def normalized_field(key: str, value: str) -> str | list[list[str]]:
 
 
 def projection_fields(arguments: Mapping[str, str]) -> dict[str, str]:
-    """Validate raw Item arguments before comparing them to an audit or an article."""
+    """
+    Validate raw Item arguments before comparing them to an audit or an article.
+
+    Returns:
+        The computed value.
+    """
     return decoded_fields(decode_gem(arguments))
 
 
 def decoded_fields(decoded: Mapping[str, str]) -> dict[str, str]:
-    """Use cell addresses for diffs so alignment and stat slot shifts don't cause churn."""
+    """
+    Use cell addresses for diffs so alignment and stat slot shifts don't cause churn.
+
+    Returns:
+        The computed value.
+    """
     fields: dict[str, str] = {}
     for key, value in decoded.items():
         field = normalized_field(key, value)
@@ -85,7 +100,12 @@ def _index(records: Iterable[Record]) -> dict[tuple[str, str | None], Record]:
 
 
 def audit_status(row: Record) -> str:
-    """Only an error-free, visible gem without review findings can be checked."""
+    """
+    Only an error-free, visible gem without review findings can be checked.
+
+    Returns:
+        The computed value.
+    """
     if any(entry["severity"] == "error" for entry in row["findings"]):
         return "error"
     if row.get("internal_reason"):
@@ -184,7 +204,12 @@ def _fields(row: Record) -> dict[str, str]:
 
 
 def compare_audits(baseline: Baseline, records: Sequence[Record]) -> dict[str, object]:
-    """Report changes separately from same-build correctness checks."""
+    """
+    Report changes separately from same-build correctness checks.
+
+    Returns:
+        The computed value.
+    """
     before = baseline.records
     # Even a failed projection may contain fields for diagnostics. A failed
     # sibling cannot establish that an old variant disappeared in this patch.

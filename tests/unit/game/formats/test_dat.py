@@ -128,7 +128,9 @@ def test_repeated_table_reads_skip_unavailable_localized_paths(
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
 def test_lists_keep_later_fields_aligned_and_empty_values_independent(
-    wrapped: bool, deferred: bool
+    *,
+    wrapped: bool,
+    deferred: bool,
 ) -> None:
     spec = TableSpec(
         [
@@ -156,7 +158,9 @@ def test_lists_keep_later_fields_aligned_and_empty_values_independent(
 
 @pytest.mark.parametrize("x64", [False, True])
 def test_shared_strings_are_decoded_once_per_read(
-    monkeypatch: pytest.MonkeyPatch, x64: bool
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    x64: bool,
 ) -> None:
     spec = TableSpec([Field("ref|string", name="Label")])
     table = dat.Table(
@@ -265,6 +269,7 @@ def test_comparison_dereferences_values(
     left: object,
     right: object,
     compare: Callable[[object, object], bool],
+    *,
     expected: bool,
 ) -> None:
     assert compare(left, right) is expected
@@ -277,7 +282,9 @@ def _assert_comparison(first: object, second: object, *, equal: bool) -> None:
 
 
 @pytest.mark.parametrize("deferred", [False, True])
-def test_record_identity_is_independent_of_loaded_cells(rr_temp_dir: str, deferred: bool) -> None:
+def test_record_identity_is_independent_of_loaded_cells(
+    rr_temp_dir: str, *, deferred: bool
+) -> None:
     reader = _reader(rr_temp_dir, defer_cells=deferred, defer_relations=deferred)
     first, second = reader["Other.dat"][:2]
     same = _reader(rr_temp_dir, defer_cells=not deferred)["Other.dat"][0]
@@ -341,7 +348,7 @@ def test_build_index_can_still_rebuild(rr_instance: dat.RelationalReader) -> Non
 
 
 @pytest.mark.parametrize("use_dat_value", [False, True])
-def test_dat_file(testspec_dat_file: bytes, use_dat_value: bool) -> None:
+def test_dat_file(testspec_dat_file: bytes, *, use_dat_value: bool) -> None:
     types = [name for name, _, _ in test_data] + ["ref|string", "ref|list|int", "ref|ref|ref|int"]
     table = TableSpec([Field(kind, name=kind) for kind in types])
     df = dat.DatFile("TestSpec.dat", Specification(1, {"TestSpec.dat": table}))
@@ -454,6 +461,7 @@ def test_missing_foreign_key(
     column: str,
     key_id: str | None,
     offset: int,
+    *,
     deferred: bool,
 ) -> None:
     rr = _reader(rr_temp_dir, raise_error_on_missing_relation=True, defer_relations=deferred)
@@ -574,7 +582,11 @@ def test_missing_foreign_key_warns_without_adding_empty_index_entries(rr_temp_di
 @pytest.mark.parametrize("deferred", [False, True])
 @pytest.mark.parametrize("defer_cells", [False, True])
 def test_relations_and_enums(
-    rr_temp_dir: str, wrapped: bool, deferred: bool, defer_cells: bool
+    rr_temp_dir: str,
+    *,
+    wrapped: bool,
+    deferred: bool,
+    defer_cells: bool,
 ) -> None:
     rr = _reader(rr_temp_dir, wrapped=wrapped, defer_relations=deferred, defer_cells=defer_cells)
     main = rr["Main.dat"]
@@ -634,7 +646,10 @@ def _index_ten(row: dat.DatRecord) -> int:
 )
 @pytest.mark.parametrize("wrapped", [False, True])
 def test_lazy_sequence_reads_match_eager_rows(
-    rr_temp_dir: str, read: Callable[[dat.DatRecord], object], wrapped: bool
+    rr_temp_dir: str,
+    read: Callable[[dat.DatRecord], object],
+    *,
+    wrapped: bool,
 ) -> None:
     eager = _reader(rr_temp_dir, wrapped=wrapped)["Other.dat"][0]
     lazy = _reader(rr_temp_dir, wrapped=wrapped, defer_cells=True)["Other.dat"][0]
@@ -669,7 +684,10 @@ def test_sparse_reads_share_rows_with_slices_scans_and_reload(rr_temp_dir: str) 
 @pytest.mark.parametrize("policy", [True, "lazy"])
 @pytest.mark.parametrize("readonly", [True, False])
 def test_deferred_cells_keep_raw_index_keys_and_resolve_on_access(
-    rr_temp_dir: str, policy: bool | Literal["lazy"], readonly: bool
+    rr_temp_dir: str,
+    *,
+    policy: bool | Literal["lazy"],
+    readonly: bool,
 ) -> None:
     rr = _reader(rr_temp_dir, defer_cells=True, auto_index=policy, defer_relations=True)
     spec = rr.specification["Main.dat"]
@@ -717,7 +735,9 @@ def test_deferred_cells_do_not_decode_unused_columns() -> None:
 
 @pytest.mark.parametrize("use_dat_value", [True, False])
 def test_relational_reader_defers_foreign_keys_and_enums(
-    rr_temp_dir: str, use_dat_value: bool
+    rr_temp_dir: str,
+    *,
+    use_dat_value: bool,
 ) -> None:
     rr = _reader(rr_temp_dir, wrapped=use_dat_value, auto_index=True, defer_relations=True)
     rows = rr["Main.dat"]
@@ -786,7 +806,9 @@ def test_readonly_index_keeps_order_across_distinct_null_markers(tmp_path: Path)
 
 @pytest.mark.parametrize("deferred", [False, True])
 def test_selecting_a_renamed_key_resolves_only_its_physical_source(
-    rr_temp_dir: str, deferred: bool
+    rr_temp_dir: str,
+    *,
+    deferred: bool,
 ) -> None:
     rr = _reader(
         rr_temp_dir,
@@ -809,7 +831,7 @@ def test_selecting_a_renamed_key_resolves_only_its_physical_source(
 
 
 @pytest.mark.parametrize("lazy", [False, True])
-def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, lazy: bool) -> None:
+def test_index_follows_a_chain_of_renamed_unique_fields(rr_temp_dir: str, *, lazy: bool) -> None:
     rr = _reader(rr_temp_dir, auto_index="lazy" if lazy else True, defer_cells=lazy)
     spec = rr.specification["Other.dat"]
     rr.specification["Other.dat"] = TableSpec(
@@ -836,7 +858,9 @@ def test_zip_cannot_treat_an_alias_of_a_scalar_as_a_list() -> None:
 
 @pytest.mark.parametrize("deferred", [False, True])
 def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
-    rr_temp_dir: str, deferred: bool
+    rr_temp_dir: str,
+    *,
+    deferred: bool,
 ) -> None:
     table = _reader(rr_temp_dir, defer_cells=deferred, auto_index=True)["Other.dat"]
     assert table.table_data
@@ -853,7 +877,10 @@ def test_bad_reread_cannot_mix_previous_rows_with_new_file_metadata(
 @pytest.mark.parametrize("wrapped", [True, False])
 @pytest.mark.parametrize("deferred", [False, True])
 def test_pointer_cannot_decode_separator_bytes_as_data(
-    kind: str, wrapped: bool, deferred: bool
+    kind: str,
+    *,
+    wrapped: bool,
+    deferred: bool,
 ) -> None:
     table = TableSpec([Field(kind, name="Test")])
     df = dat.DatFile("Test.dat", Specification(1, {"Test.dat": table}))
@@ -932,7 +959,9 @@ def test_fixed_width_scalar_group_zips_only_the_present_stats() -> None:
 @pytest.mark.parametrize("wrapped", [False, True])
 @pytest.mark.parametrize("deferred", [False, True])
 def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(
-    wrapped: bool, deferred: bool
+    *,
+    wrapped: bool,
+    deferred: bool,
 ) -> None:
     spec = TableSpec(
         [
@@ -951,7 +980,7 @@ def test_numeric_equality_with_an_integer_null_marker_does_not_erase_floats(
         raw, use_dat_value=wrapped, defer_cells=deferred
     )
     row = reader[0]
-    assert row["Amount"] == float(number)
+    assert row["Amount"] == pytest.approx(float(number))
     assert row["Missing"] is None
     assert row["Amounts"] == [float(number), 4294967295.0]
 
@@ -1012,7 +1041,7 @@ def test_row_plan_is_shared_only_for_the_same_layout_and_pointer_width() -> None
 
 
 @pytest.mark.parametrize("x64", [False, True])
-def test_row_plan_maps_null_positions_before_collapsing_list_pointers(x64: bool) -> None:
+def test_row_plan_maps_null_positions_before_collapsing_list_pointers(*, x64: bool) -> None:
     fields = [
         Field("ref|list|int", name="Values"),
         Field("int", name="Missing"),
@@ -1059,7 +1088,7 @@ def test_row_plan_maps_null_positions_before_collapsing_list_pointers(x64: bool)
     [*test_data, ("float", "f", -16843010.0), ("double", "d", 4294967295.0)],
 )
 def test_packed_array_matches_wrapped_decoder(
-    x64: bool, kind: str, code: str, value: float
+    *, x64: bool, kind: str, code: str, value: float
 ) -> None:
     table = TableSpec([Field("ref|list|" + kind, name="Numbers")])
     spec = Specification(2, {"Main.dat": table})

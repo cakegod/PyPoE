@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, ClassVar, final
 
 from textual import events, work
 from textual.reactive import reactive
@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from textual.app import ComposeResult
+    from textual.binding import BindingType
     from textual_image.widget import AutoImage, SixelImage, TGPImage
 
     from PyPoE.cli.contract import ReleasePreview, ReleasePublication
@@ -61,6 +62,12 @@ HOME = {
     ),
     "settings": ("Settings", "Language, display, account", "preferences"),
 }
+
+
+_POE2 = 2
+
+
+_MIN_HINT_WIDTH = 44
 
 
 def browse_rows() -> list[tuple[str, str, str]]:
@@ -108,7 +115,7 @@ class Destinations(Matches):
             selected = current.id if query == self.active_query and current else None
         else:
             for key, (title, description, _) in HOME.items():
-                hint = description if self.size.width >= 44 else ""
+                hint = description if self.size.width >= _MIN_HINT_WIDTH else ""
                 options.append(Option(navigation_label(key, title.ljust(15), hint), id=key))
             selected = self.section
         self.active_query = query
@@ -128,11 +135,14 @@ class Shell(TerminalApp):
     row_actions: RowActions
     keys: KeyBar
     image_widget: type[AutoImage | SixelImage | TGPImage] | None
-    HORIZONTAL_BREAKPOINTS = [(0, "slim"), (56, "wide")]
-    VERTICAL_BREAKPOINTS = [(0, "compact"), (19, "regular")]
+    HORIZONTAL_BREAKPOINTS: ClassVar[list[tuple[int, str]]] = [(0, "slim"), (56, "wide")]
+    VERTICAL_BREAKPOINTS: ClassVar[list[tuple[int, str]]] = [(0, "compact"), (19, "regular")]
     restoring_reader = reactive(False)
     AUTO_FOCUS = "#home"
-    BINDINGS = [("f1", "context_help", "Help"), ("f2", "open_settings", "Settings")]
+    BINDINGS: ClassVar[list[BindingType]] = [
+        ("f1", "context_help", "Help"),
+        ("f2", "open_settings", "Settings"),
+    ]
     CSS = SHELL_CSS
 
     def __init__(
@@ -406,7 +416,7 @@ class Shell(TerminalApp):
                 )
             return
         source = self.session.source
-        if key in {"gem", "item"} and (not source.root or source.game != 2):
+        if key in {"gem", "item"} and (not source.root or source.game != _POE2):
             self.pending_resource = key
             setup = Manage()
             require_scheduled(self.push_screen(setup, self.managed), "screen change")
@@ -434,7 +444,7 @@ class Shell(TerminalApp):
         self.warning = self.warning.refresh()
         self.login_status = self.login_status.refresh()
         pending, self.pending_resource = self.pending_resource, None
-        if pending and self.session.source.root and self.session.source.game == 2:
+        if pending and self.session.source.root and self.session.source.game == _POE2:
             self.navigate(pending)
 
     def recheck(

@@ -22,6 +22,9 @@ from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.wikitext import content_digest
 
 
+_PACKET_SIZE = 2
+
+
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
     return isinstance(value, dict)
 
@@ -51,7 +54,14 @@ class WikiChannel:
 
     @classmethod
     def reviewed(cls, reader: ReaderLogin, request: ReleasePublication) -> "WikiChannel":
-        """Independently pin targets even if the worker is interrupted."""
+        """Independently pin targets even if the worker is interrupted.
+
+        Returns:
+            The computed value.
+
+        Raises:
+            ValueError: Raised for invalid or unsupported input.
+        """
         from PyPoE.wiki.release.approval import read_approval
 
         channel = cls(reader)
@@ -220,7 +230,7 @@ class WikiChannel:
     def _reply(self, packet: bytes) -> bytes:
         try:
             raw = msgspec.json.decode(packet, type=object)
-            if not _is_list(raw) or len(raw) != 2:
+            if not _is_list(raw) or len(raw) != _PACKET_SIZE:
                 msg = "Invalid Wiki parameters."
                 raise ValueError(msg)
             request = raw

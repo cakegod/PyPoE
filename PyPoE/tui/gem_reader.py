@@ -22,6 +22,8 @@ from PyPoE.tui import preview_cache
 from PyPoE.tui.calls import gather_tasks, wait_process
 from PyPoE.tui.runner import _RUNTIME_PATHS, LIMIT, Result
 
+_PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+
 if TYPE_CHECKING:
     from PyPoE.export.context import DataContext
     from PyPoE.export.options import BuilderOptions
@@ -29,6 +31,11 @@ if TYPE_CHECKING:
     from PyPoE.tui.session import Source
     from PyPoE.wiki.parser_base import WikiParser
     from PyPoE.wiki.poe2.uniques import UniquesParser
+
+
+_REQUEST_FIELDS = 3
+_RESPONSE_FIELDS = 4
+_RECENT_LIMIT = 64
 
 
 class Request(NamedTuple):
@@ -43,8 +50,15 @@ class Request(NamedTuple):
         )
 
 
+_POE2 = 2
+
+
 def _bundled_names(source: Source, kind: str) -> tuple[Result, dict[str, str]]:
-    """Independent of the reader pipe, even while the game is opening."""
+    """Independent of the reader pipe, even while the game is opening.
+
+    Returns:
+        The computed value.
+    """
     from PyPoE.support.names import matching_names
 
     aliases = {}
@@ -202,7 +216,7 @@ def _serve() -> None:
         with redirect_stdout(log), redirect_stderr(log):
             try:
                 raw_request = msgspec.json.decode(line, type=object)
-                if not _is_list(raw_request) or len(raw_request) != 3:
+                if not _is_list(raw_request) or len(raw_request) != _REQUEST_FIELDS:
                     msg = "Invalid preview request"
                     raise ValueError(msg)
                 request_parts = raw_request
@@ -292,7 +306,7 @@ class GemReader:
                 source.build or "",
                 str(source.game),
                 env={key: os.environ[key] for key in _RUNTIME_PATHS if key in os.environ},
-                cwd=Path(__file__).resolve().parents[2],
+                cwd=_PACKAGE_ROOT,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
@@ -310,7 +324,7 @@ class GemReader:
         child.stdin.write((json.dumps(request) + "\n").encode())
         await child.stdin.drain()
         raw = msgspec.json.decode(await child.stdout.readline(), type=object)
-        if not _is_list(raw) or len(raw) != 4:
+        if not _is_list(raw) or len(raw) != _RESPONSE_FIELDS:
             msg = "Invalid preview reader response"
             raise ValueError(msg)
         items = raw
@@ -343,7 +357,7 @@ class GemReader:
                     self.bundled = stamp.hex()
                 version = self.bundled
                 identity = () if request.kind == "unique" else (source.game, source.build)
-            elif source.root and source.game == 2 and source.build:
+            elif source.root and source.game == _POE2 and source.build:
                 if self.version is None:
                     version = await asyncio.to_thread(
                         fingerprint, source.directory(), source.build, source.language
@@ -366,7 +380,7 @@ class GemReader:
     ) -> tuple[Result, str | None]:
         self.recent[request] = reply
         self.recent.move_to_end(request)
-        if len(self.recent) > 64:
+        if len(self.recent) > _RECENT_LIMIT:
             del self.recent[next(iter(self.recent))]
         return reply
 

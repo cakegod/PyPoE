@@ -9,7 +9,15 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 @contextmanager
 def atomic_output(target: Path, *, overwrite: bool = True) -> Generator[Path]:
-    """Publish a complete file, optionally refusing even a racing destination."""
+    """Publish a complete file, optionally refusing even a racing destination.
+
+    Raises:
+        OSError: Raised when the operation cannot complete.
+        ValueError: Raised when the operation cannot complete.
+
+    Yields:
+        The computed value.
+    """
     with NamedTemporaryFile(dir=target.parent, suffix=".part", delete=False) as handle:
         temporary = Path(handle.name)
     try:
@@ -47,7 +55,15 @@ def require_new(target: Path, label: str = "destination") -> None:
 
 @contextmanager
 def new_directory(target: Path) -> Generator[Path]:
-    """Stage local drafts together. Only expose the folder once every file is closed."""
+    """Stage local drafts together. Only expose the folder once every file is closed.
+
+    Raises:
+        OSError: Raised when the operation cannot complete.
+        ValueError: Raised when the operation cannot complete.
+
+    Yields:
+        The computed value.
+    """
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".pypoe-", dir=target.parent) as temp:

@@ -14,7 +14,6 @@ from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.lua_tables import LuaTables
 from PyPoE.wiki.lua_tables import indexed_rows as _indexed_rows
 from PyPoE.wiki.lua_tables import unique_key as _unique
-from PyPoE.wiki.lua_tokens import markup_to_wiki as markup_to_wiki
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.parser import BaseParser, strip_keywords
 
@@ -163,12 +162,13 @@ class Lua(LuaTables, BaseParser):
         for key, links in _KEYWORD_LINK_MAP.items():
             # Use a replacement only if the legacy ID is absent and the actual
             # English glossary term agrees. Never manufacture an alias row.
+            lookup_key = key
             if key not in lookup and key in _RENAMED_KEYWORDS:
                 new, term = _RENAMED_KEYWORDS[key]
                 if new in lookup and keywords[lookup[new] - 1].get("title") == term:
-                    key = new
-            if key in lookup:
-                keywords[lookup[key] - 1].update(links)
+                    lookup_key = new
+            if lookup_key in lookup:
+                keywords[lookup[lookup_key] - 1].update(links)
             else:
                 skipped.append((key, "Keyword link has no matching client ID"))
         result = LuaFormatter.modules({"keywords": keywords, "keywords_lookup": lookup}, "Keyword")

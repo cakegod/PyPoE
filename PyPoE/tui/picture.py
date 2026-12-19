@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 
 def _picture(
-    folder: Path, row: Mapping[str, object], native: bool, height_limit: int
+    folder: Path, row: Mapping[str, object], *, native: bool, height_limit: int
 ) -> tuple[int, int, io.BytesIO | Text]:
     data = read_image(folder, row)
     with Image.open(io.BytesIO(data)) as image:
@@ -79,7 +79,7 @@ class Picture(Static):
         try:
             widget = self.app.image_widget
             width, height, image = await asyncio.to_thread(
-                _picture, self.folder, self.row, bool(widget), 24
+                _picture, self.folder, self.row, native=bool(widget), height_limit=24
             )
             raw_name = self.row["name"]
             if not isinstance(raw_name, str):

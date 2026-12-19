@@ -2,8 +2,6 @@
 
 import argparse
 import os
-import shlex
-import subprocess
 import sys
 from collections.abc import Callable
 from copy import copy
@@ -18,6 +16,7 @@ from pypoe.game.formats.identity import Language
 from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
 from pypoe.game.source.discovery import resolve_data_root
 from pypoe.support.paths import DEFAULT_CACHE_POE2
+from pypoe.support.shell import format_command_line
 from pypoe.wiki.contract import local_path
 
 
@@ -246,10 +245,7 @@ def _draft(args: _GuideArgs, resource: str, query: str, execute: Callable[[list[
         shortcut = ["pypoe", *command, *options, *(["--"] if name.startswith("-") else []), name]
         if os.environ.get("UV_RUN_RECURSION_DEPTH"):
             shortcut = ["uv", "run", "--locked", "--no-dev", *shortcut]
-        _show(
-            "Print this draft again with "
-            + (subprocess.list2cmdline(shortcut) if os.name == "nt" else shlex.join(shortcut))
-        )
+        _show("Print this draft again with " + format_command_line(shortcut))
     return status
 
 

@@ -1,8 +1,10 @@
 """Tests for the release page hash tool."""
 
-from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 import pytest
 
@@ -15,10 +17,10 @@ from tools.release.page_hash import PageHash, encode_pages, hash_pages
 
 def _render_result(handler: batch.Batch, drafts: list[Draft], value: object) -> object:
     method = cast(
-        "Callable[[list[Draft], object], object]",
-        object.__getattribute__(handler, "_render_result"),
+        "Callable[[batch.Batch, list[Draft], object], object]",
+        vars(type(handler))["_render_result"],
     )
-    return method(drafts, value)
+    return method(handler, drafts, value)
 
 
 def test_encode_pages_uses_little_endian_byte_lengths() -> None:

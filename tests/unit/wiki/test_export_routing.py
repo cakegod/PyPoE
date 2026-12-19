@@ -48,7 +48,7 @@ def _attr(obj: object, name: str) -> object:
 
 
 class _ModConstants(Protocol):
-    MOD_GENERATION_TYPE: type[Enum]
+    ModGenerationType: type[Enum]
     MOD_TRANSLATION_MAP: Mapping[str, str]
 
 
@@ -177,8 +177,8 @@ def test_mod_filters_and_stat_text_use_the_selected_client(
 def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation() -> None:
     rows = [
         {"GameMode": mode, "GenerationType": generation}
-        for mode in poe1.GAME_MODES
-        for generation in (poe1.MOD_GENERATION_TYPE.PREFIX, poe1.MOD_GENERATION_TYPE.SUFFIX)
+        for mode in poe1.GameModes
+        for generation in (poe1.ModGenerationType.PREFIX, poe1.ModGenerationType.SUFFIX)
     ]
     assert _filter_mods(rows, "--game", "1", "--game-mode", "all") == rows
     selected = _filter_mods(
@@ -189,13 +189,13 @@ def test_poe1_mod_filters_include_shared_modes_and_combine_with_generation() -> 
 
 def test_chart_translation_depends_on_generation() -> None:
     mod = {
-        "Domain": poe1.MOD_DOMAIN.DEEPWATER_CHART,
-        "GenerationType": poe1.MOD_GENERATION_TYPE.PREFIX,
+        "Domain": poe1.ModDomain.DEEPWATER_CHART,
+        "GenerationType": poe1.ModGenerationType.PREFIX,
     }
     assert (
         get_mod_translation_file(_mod_row(mod), _mod_constants(poe1)) == "map_stat_descriptions.csd"
     )
-    mod["GenerationType"] = poe1.MOD_GENERATION_TYPE.DEEPWATER_VOYAGE_PLANNER
+    mod["GenerationType"] = poe1.ModGenerationType.DEEPWATER_VOYAGE_PLANNER
     assert (
         get_mod_translation_file(_mod_row(mod), _mod_constants(poe1))
         == "deepwater_implicit_stat_descriptions.csd"

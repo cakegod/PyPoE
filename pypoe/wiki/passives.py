@@ -16,7 +16,7 @@ from pypoe.support.diagnostics import Msg, console
 from pypoe.wiki.columns import Column, ColumnMap, add_stat_ranges, project
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import passive_icon
-from pypoe.wiki.model import GameAdapter, Record
+from pypoe.wiki.model import POE2, GameAdapter, Record
 from pypoe.wiki.numeric import random_stats
 from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.selection import PassiveNodeId, Row, TableSelection, filter_ids, index_passive_graph
@@ -168,7 +168,7 @@ class PassiveBuilder(TableSelection, WikiParser):
 
     def _infobox(self, passive: Row) -> dict[str, object]:
         del passive
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _infobox")
 
     @staticmethod
     def _validate(_passive: Row, fields: dict[str, object], issues: list[str]) -> None:
@@ -287,6 +287,8 @@ class AlternatePassives(PassiveBuilder):
     table_name: ClassVar[str] = "AlternatePassiveSkills.datc64"
 
     def _translation_file(self, _key: str) -> str:
+        if self.schema.game != POE2.game:
+            raise NotImplementedError(f"Game {self.schema.game} must implement _translation_file")
         return "passive_skill_stat_descriptions.csd"
 
     @override
@@ -301,9 +303,9 @@ class AlternatePassives(PassiveBuilder):
             except ValueError as exc:
                 self.page_issues.append(str(exc))
         for size in _rows(_row_value(passive, "PassiveType")):
-            if size == self._constants.PASSIVE_SKILL_SIZES.KEYSTONE:
+            if size == self._constants.PassiveSkillSizes.KEYSTONE:
                 fields["is_keystone"] = True
-            elif size == self._constants.PASSIVE_SKILL_SIZES.NOTABLE:
+            elif size == self._constants.PassiveSkillSizes.NOTABLE:
                 fields["is_notable"] = True
         self._handle_icon(fields, passive)
 

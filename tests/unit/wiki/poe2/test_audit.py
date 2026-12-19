@@ -10,7 +10,7 @@ import pytest
 
 from pypoe.cli.frontend import main_cli
 from pypoe.wiki import audit
-from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError
 from pypoe.wiki.audit_text import tasks
 from pypoe.wiki.sites import POE2, Site
 from pypoe.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
@@ -89,7 +89,7 @@ def test_audit_captures_wanted_reports_and_round_trips_offline(
     api.listings.side_effect = [
         [{"title": "Equipped", "value": "370"}],
         [],
-        WikiRefusal("disabled", "Unavailable"),
+        WikiRefusalError("disabled", "Unavailable"),
     ]
 
     def api_factory(_game: int = TWO) -> _FakeAuditAPI:

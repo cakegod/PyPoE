@@ -10,8 +10,16 @@ import operator
 import struct
 import sys
 import warnings
-from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from collections import UserDict, defaultdict
+from collections.abc import (
+    Callable,
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    MutableMapping,
+    Sequence,
+)
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from functools import cached_property, lru_cache, partial
@@ -857,7 +865,7 @@ class _RowIndex(Mapping[IndexKey, IndexResult]):
         return result
 
 
-class _LazyIndexes(dict[ColumnName, IndexMap]):
+class _LazyIndexes(UserDict[ColumnName, IndexMap]):
     """Keep direct index[column] lookups working without scanning unrelated columns."""
 
     table: Table
@@ -919,7 +927,7 @@ class Table(ReprMixin):
         self.x64 = x64
         if auto_build_index == "lazy" and not defer_cells:
             raise ValueError("Lazy indexes require deferred cells")
-        self.index: dict[ColumnName, IndexMap] = (
+        self.index: MutableMapping[ColumnName, IndexMap] = (
             _LazyIndexes(self) if auto_build_index == "lazy" else {}
         )
         self.data_offset = 0

@@ -12,7 +12,7 @@ import brotli
 from typing_extensions import override
 
 from pypoe.game.storage.bundle import Index
-from pypoe.game.storage.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
+from pypoe.game.storage.common import AbstractFileSystemNode, FileSystemTypes, ParserError
 from pypoe.game.storage.ggpk import GGPKFile
 
 if TYPE_CHECKING:
@@ -140,7 +140,7 @@ class FileSystem:
         self,
         parent: FileSystemNode,
         name: str,
-        source: FILE_SYSTEM_TYPES,
+        source: FileSystemTypes,
         *,
         is_file: bool = False,
         merge_case: bool = False,
@@ -177,9 +177,9 @@ class FileSystem:
         for path, directories, files in os.walk(self.root_path):
             parent = disk.pop(path)
             for name in directories:
-                disk[str(Path(path) / name)] = self._add_node(parent, name, FILE_SYSTEM_TYPES.DISK)
+                disk[str(Path(path) / name)] = self._add_node(parent, name, FileSystemTypes.DISK)
             for name in files:
-                node = self._add_node(parent, name, FILE_SYSTEM_TYPES.DISK, is_file=True)
+                node = self._add_node(parent, name, FileSystemTypes.DISK, is_file=True)
                 if not node.is_file:
                     raise ValueError(f"Expected file node for {name}")
 
@@ -195,7 +195,7 @@ class FileSystem:
                 node = self._add_node(
                     parent,
                     child.name,
-                    FILE_SYSTEM_TYPES.GGPK,
+                    FileSystemTypes.GGPK,
                     is_file=child.is_file,
                 )
                 if child.is_directory:
@@ -208,9 +208,9 @@ class FileSystem:
         for record in self.index.directories.values():
             parent = root
             for name in filter(None, record.path.split("/")):
-                parent = self._add_node(parent, name, FILE_SYSTEM_TYPES.BUNDLE, merge_case=True)
+                parent = self._add_node(parent, name, FileSystemTypes.BUNDLE, merge_case=True)
             for name in record.files:
-                node = self._add_node(parent, name, FILE_SYSTEM_TYPES.BUNDLE, is_file=True)
+                node = self._add_node(parent, name, FileSystemTypes.BUNDLE, is_file=True)
                 if not node.is_file:
                     raise ValueError(f"Expected file node for {name}")
 
@@ -222,7 +222,7 @@ class FileSystem:
         """
         root = FileSystemNode(
             parent=None,
-            file_system_type=FILE_SYSTEM_TYPES.ROOT,
+            file_system_type=FileSystemTypes.ROOT,
             is_file=False,
             name="",
             file_system=self,

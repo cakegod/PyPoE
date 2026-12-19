@@ -53,7 +53,7 @@ def _dict(value: object, error: str = "Invalid wiki response") -> dict[str, obje
     result: dict[str, object] = {}
     for key, item in value.items():
         if not isinstance(key, str):
-            raise ValueError(error)
+            raise TypeError(error)
         result[key] = item
     return result
 
@@ -163,7 +163,9 @@ def _batches(names: list[str], limit: int = MAX_TITLES) -> Iterator[str]:
         yield "|".join(group)
 
 
-class WikiRefusal(ValueError):
+class WikiRefusalError(ValueError):
+    """The wiki refused an operation with a protocol-level error code."""
+
     code: str
     info: str
 
@@ -171,6 +173,10 @@ class WikiRefusal(ValueError):
         super().__init__(f"Wiki refused the request ({code}): {info}")
         self.code = code
         self.info = info
+
+
+# Public compatibility alias for the pre-2.0 exception name.
+WikiRefusal = WikiRefusalError
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,7 +217,7 @@ class Snapshot:
             raise ValueError("Invalid wiki page identity")
         contentmodel = page.get("contentmodel", "wikitext")
         if not isinstance(contentmodel, str):
-            raise ValueError(f"Invalid wiki page model for {title!r}")
+            raise TypeError(f"Invalid wiki page model for {title!r}")
         if page.get("missing"):
             if page.get("revisions") or page.get("pageid"):
                 raise ValueError(f"Contradictory wiki response for {title!r}")
@@ -349,7 +355,7 @@ def _write_interval(user: Mapping[str, object], action: str) -> float:
 def _image_links(page: Mapping[str, object]) -> Iterator[tuple[str, str]]:
     title = page.get("title")
     if not isinstance(title, str):
-        raise ValueError("Unexpected wiki image namespace")
+        raise TypeError("Unexpected wiki image namespace")
     for image in _dicts(page.get("images", []), "Unexpected wiki image namespace"):
         image_title = image.get("title")
         if not isinstance(image_title, str) or not image_title.startswith("File:"):
@@ -605,7 +611,7 @@ class _SendRequest:
         error = _dict(error_value, response_error)
         code = error.get("code")
         if not isinstance(code, str):
-            raise ValueError(response_error)
+            raise TypeError(response_error)
         if self.writing and isinstance(self.action, str) and code == "ratelimited":
             intervals = self.api.write_intervals
             intervals[self.action] = max(1.0, intervals.get(self.action, 1.0) * 2)
@@ -620,7 +626,7 @@ class _SendRequest:
             or code not in {"maxlag", "ratelimited", "readonly"}
         ):
             info = error.get("info", "")
-            raise WikiRefusal(code, info if isinstance(info, str) else "")
+            raise WikiRefusalError(code, info if isinstance(info, str) else "")
         _wait(delay)
 
 
@@ -980,7 +986,7 @@ class WikiAPI:
                 retry = response.headers.get("Retry-After", "")
                 wait = max(60, int(retry)) if retry.isdecimal() else 60
                 self.next_query = time.monotonic() + wait
-                raise WikiRefusal("ratelimited", "Image requests paused. Try again later.")
+                raise WikiRefusalError("ratelimited", "Image requests paused. Try again later.")
             if response.status_code != HTTP_OK:
                 raise ValueError("Wiki image download failed")
             for block in response.iter_content(64 * 1024):
@@ -1174,7 +1180,7 @@ class WikiAPI:
         tokens = _dict(token_query.get("tokens"))
         logintoken = tokens.get("logintoken")
         if not isinstance(logintoken, str):
-            raise ValueError("Bot login failed. Check the Bot Password login name and credential.")
+            raise TypeError("Bot login failed. Check the Bot Password login name and credential.")
         raw_login = self._request(
             "POST",
             action="login",

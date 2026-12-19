@@ -89,9 +89,9 @@ def _numbers(value: object) -> list[StatInput]:
 
 
 GEM_OVERLAYS: dict[int, str] = {
-    int(constants.GEM_STYLES.TRARTHAN): "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
+    int(constants.GemStyles.TRARTHAN): "Art/2DItems/Gems/Overlays/Sparklebackground.dds",
     int(
-        constants.GEM_STYLES.EXCEPTIONAL
+        constants.GemStyles.EXCEPTIONAL
     ): "Art/2DItems/Gems/Overlays/ExceptionalSupportGemOverlay.dds",
 }
 
@@ -121,9 +121,9 @@ def gem_icon(
         The composed gem icon image.
     """
     icon = image.crop((0, 0, 78, 78))
-    if composition == constants.ITEM_VISUAL_COMPOSITIONS.GEM:
+    if composition == constants.ItemVisualCompositions.GEM:
         base = image.crop((156, 0, 234, 78))
-        if style in {constants.GEM_STYLES.TRANSFIGURED_X, constants.GEM_STYLES.TRANSFIGURED_Y}:
+        if style in {constants.GemStyles.TRANSFIGURED_X, constants.GemStyles.TRANSFIGURED_Y}:
             base = shade_gem(base, SHADE_LUT[attribute, style])
         icon = Image.alpha_composite(base, icon)
     if path := GEM_OVERLAYS.get(style):
@@ -402,7 +402,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
     )
     PLACEHOLDER_IMAGES: Collection[str] = _PLACEHOLDER_IMAGES
 
-    _tattoo: ClassVar[Component] = _tattoo_impl
+    tattoo_component: ClassVar[Component] = _tattoo_impl
 
     @override
     def _gem_effect(
@@ -844,7 +844,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                 "Staff",
             ),
         ),
-        **dict.fromkeys(GEM_CLASSES, (cast("Component", ItemBuilder._type_gem),)),
+        **dict.fromkeys(GEM_CLASSES, (cast("Component", ItemBuilder.type_gem),)),
         **dict.fromkeys(
             (
                 "Currency",
@@ -857,7 +857,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             ),
             (_type_currency,),
         ),
-        "StackableCurrency": (_type_currency, _type_essence, _type_blight_item, _tattoo),
+        "StackableCurrency": (_type_currency, _type_essence, _type_blight_item, tattoo_component),
         "DivinationCard": (_type_currency, _type_divination_card),
         "HarvestSeed": (_type_currency, _type_harvest_seed),
         "HarvestPlantBooster": (_type_currency, _type_harvest_plant_booster),
@@ -1008,7 +1008,7 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         comp = parser.row_field(visual, "Composition")
         if not isinstance(comp, int) or isinstance(comp, bool):
             raise TypeError(f"Invalid visual composition {comp!r}")
-        flask = comp == constants.ITEM_VISUAL_COMPOSITIONS.FLASK
+        flask = comp == constants.ItemVisualCompositions.FLASK
         if flask or game_id(parser.row_field(base_item_type, "ItemClassesKey")) not in GEM_CLASSES:
 
             def resize(image: PILImage) -> PILImage:

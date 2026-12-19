@@ -79,7 +79,7 @@ class _TestItemsParser(ItemsParser):
         return self._essence_extra(fields, base, essence)
 
     def tattoo(self, fields: Fields, item: SelectionRow) -> bool | list[Fields]:
-        return type(self)._tattoo(self, fields, item)
+        return type(self).tattoo_component(self, fields, item)
 
 
 class _TestAreaParser(AreaParser):

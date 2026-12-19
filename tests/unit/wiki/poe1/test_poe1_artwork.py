@@ -11,7 +11,7 @@ from typing_extensions import override
 
 from pypoe.export.context import DataContext
 from pypoe.export.options import BuilderOptions
-from pypoe.game.constants.poe1 import ATTRIBUTES, GEM_STYLES, ITEM_VISUAL_COMPOSITIONS
+from pypoe.game.constants.poe1 import ATTRIBUTES, GemStyles, ItemVisualCompositions
 from pypoe.game.formats.dat import DatRecord, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.storage.filesystem import FileSystem
@@ -294,12 +294,12 @@ def test_client_inventory_layers_match_the_local_png_and_ignore_editor_aliases(
         pytest.fail(str(list(article_art(client, text[:-2] + "|rarity_id=unique}}"))))
 
 
-@pytest.mark.parametrize("style", list(GEM_STYLES))
+@pytest.mark.parametrize("style", list(GemStyles))
 def test_gem_art_rebuilds_the_exact_style_from_the_reviewed_variant(
-    client: DataContext, style: GEM_STYLES, monkeypatch: pytest.MonkeyPatch
+    client: DataContext, style: GemStyles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    item = add_item(client, "Active Skill Gem", ITEM_VISUAL_COMPOSITIONS.GEM)
-    name = "" if style == GEM_STYLES.DEFAULT else "Ice of Winter"
+    item = add_item(client, "Active Skill Gem", ItemVisualCompositions.GEM)
+    name = "" if style == GemStyles.DEFAULT else "Ice of Winter"
     grant = {"Id": "IceA", "Attribute": ATTRIBUTES.INTELLIGENCE, "ActiveSkill": None}
     effect = {"Name": name, "GrantedEffect": grant, "ItemColor": int(style)}
     assert (
@@ -349,7 +349,7 @@ def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(
         pytest.fail(str(list(article_art(client, text))))
     visual = item["ItemVisualIdentity"]
     assert _is_object_dict(visual)
-    visual["Composition"] = ITEM_VISUAL_COMPOSITIONS.GEM
+    visual["Composition"] = ItemVisualCompositions.GEM
     [art] = article_art(client, text)
     _fs(client).dds_call.return_value = dds(Image.new("RGBA", (234, 78)))
     with pytest.raises(ValueError, match="98"):
@@ -359,7 +359,7 @@ def test_unknown_inventory_and_gem_codes_do_not_fall_back_to_default_art(
 def test_card_art_is_separate_from_inventory_and_never_uses_an_editor_alias(
     client: DataContext,
 ) -> None:
-    assert add_item(client, "DivinationCard", ITEM_VISUAL_COMPOSITIONS.DIVCARD) is not None
+    assert add_item(client, "DivinationCard", ItemVisualCompositions.DIVCARD) is not None
     assert (
         _add(client, "DivinationCardArt.dat64", {"BaseItemTypesKey": 0, "ArtFile": "Art/Test"})
         is not None

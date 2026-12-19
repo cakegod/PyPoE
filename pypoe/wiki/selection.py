@@ -73,7 +73,7 @@ class TableSelection:
 
     def export(self, parsed_args: BuilderOptions, rows: Sequence[Row], /) -> ExporterResult:
         del parsed_args, rows
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement export")
 
     def by_rowid(self, parsed_args: BuilderOptions) -> ExporterResult:
         rows = self.rr[self.table_name][parsed_args.start : parsed_args.end]

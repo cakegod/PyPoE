@@ -51,7 +51,7 @@ class _DomainEnum(Protocol):
 
 
 class _ModConstants(Protocol):
-    MOD_DOMAIN: _DomainEnum
+    ModDomain: _DomainEnum
     WORDLISTS: type[WORDLISTS]
 
 
@@ -104,7 +104,7 @@ def test_mod_uses_its_own_stat_wording(module: _ParserModule, domain: str, wordi
     _set_tc(parser, {f"{wording}_stat_descriptions.csd": _translations(x="Bonus {0}")})
     mod: dict[str, object] = {
         "Id": "Test",
-        "Domain": module.constants.MOD_DOMAIN[domain],
+        "Domain": module.constants.ModDomain[domain],
         "GrantedEffectsPerLevelKeys": [],
     }
     assert parser.get_stats(["x"], [5], mod) == ["Bonus 5"]
@@ -148,7 +148,7 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(
     )
     mod: dict[str, object] = {
         "Id": "Test",
-        "Domain": module.constants.MOD_DOMAIN.MONSTER,
+        "Domain": module.constants.ModDomain.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
     }
 
@@ -175,7 +175,7 @@ def test_monster_comparison_keeps_multiple_game_only_lines_in_order(
     )
     mod: dict[str, object] = {
         "Id": "Test",
-        "Domain": module.constants.MOD_DOMAIN.MONSTER,
+        "Domain": module.constants.ModDomain.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
     }
     assert parser.get_stats(["x", "b", "a"], [(1, 1), 2, 3], mod, "mods.csd") == [
@@ -357,7 +357,7 @@ def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(
     )
     mod: dict[str, object] = {
         "Id": "Test",
-        "Domain": module.constants.MOD_DOMAIN.MONSTER,
+        "Domain": module.constants.ModDomain.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
     }
     assert parser.get_stats(["x", "y", "z"], [1, 2, 3], mod, "mods.csd") == ["Shown 2 (Hidden)"]

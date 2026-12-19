@@ -3,8 +3,6 @@
 import argparse
 import getpass
 import os
-import shlex
-import subprocess
 import sys
 import warnings
 from collections.abc import Mapping
@@ -28,6 +26,7 @@ from pypoe.export.catalog import comparisons
 from pypoe.game.source.builds import PatchVersion
 from pypoe.support.bot_login import BotLogin
 from pypoe.support.paths import DEFAULT_CACHE_POE2
+from pypoe.support.shell import format_command_line
 from pypoe.wiki.release import DISCOVERY, Comparison, run_name
 from pypoe.wiki.sites import SITES, Site
 
@@ -361,7 +360,7 @@ def _review(args: ReviewArgs) -> int:
 
 
 def _command_line(words: list[str]) -> str:
-    return subprocess.list2cmdline(words) if os.name == "nt" else shlex.join(words)
+    return format_command_line(words)
 
 
 def _publish(args: PublishArgs) -> int:

@@ -102,13 +102,13 @@ def test_gem_visibility_belongs_to_the_current_export() -> None:
 
 
 def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
-    from pypoe.game.constants.poe2 import MOD_DOMAIN
+    from pypoe.game.constants.poe2 import ModDomain
 
     def equipment(key: str, name: str, *tags: str) -> dict[str, object]:
         return {
             "Id": "Metadata/Items/" + key,
             "ItemClass": {"Id": "Body Armour"},
-            "ModDomain": MOD_DOMAIN.ITEM,
+            "ModDomain": ModDomain.ITEM,
             "Name": name,
             "TagsKeys": [{"Id": tag} for tag in tags],
         }

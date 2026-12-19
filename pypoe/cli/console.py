@@ -98,7 +98,15 @@ def run(
         return ExitCode.INTERRUPTED
     except BrokenPipeError:
         raise
-    except Exception as exc:
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        RuntimeError,
+        MemoryError,
+        ImportError,
+        argparse.ArgumentTypeError,
+    ) as exc:
         if debug:
             traceback.print_exc()
         else:

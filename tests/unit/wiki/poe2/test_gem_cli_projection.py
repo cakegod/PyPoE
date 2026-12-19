@@ -16,7 +16,7 @@ from PIL import Image
 
 from pypoe.cli.commands import gem_audit, gem_package
 from pypoe.export.context import DataContext
-from pypoe.game.constants.poe2 import GEM_STYLES
+from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, Table
 from pypoe.game.formats.identity import Language
 from pypoe.game.schemas import load_for_poe2_patch
@@ -148,8 +148,8 @@ def _add_prism_variants(
     rr: _MemoryTables,
     *,
     vaal: bool = False,
-    cold_style: object = GEM_STYLES.UNUSED_1,
-    hot_style: object = GEM_STYLES.DEFAULT,
+    cold_style: object = GemStyles.UNUSED_1,
+    hot_style: object = GemStyles.DEFAULT,
     base_name: str = "Prism",
 ) -> tuple[DatRecord, DatRecord, DatRecord, DatRecord]:
     stat_rows: list[dict[str, object]] = [
@@ -333,8 +333,8 @@ def build_prism_client(
         hot_levels: Sequence[tuple[int, int]] = ((2, 12), (5, 60), (1, 9), (3, 16)),
         pulse_levels: Sequence[tuple[int, int]] = ((3, 4), (2, 2)),
         vaal: bool = False,
-        cold_style: object = GEM_STYLES.UNUSED_1,
-        hot_style: object = GEM_STYLES.DEFAULT,
+        cold_style: object = GemStyles.UNUSED_1,
+        hot_style: object = GemStyles.DEFAULT,
         base_name: str = "Prism",
     ) -> Path:
         rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
@@ -716,12 +716,12 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
         pytest.param({}, {"PrismHot", "PrismCold"}, id="regular-includes-other-colours"),
         pytest.param({"vaal": True}, {"PrismHot"}, id="vaal-unnamed-only"),
         pytest.param(
-            {"vaal": True, "cold_style": GEM_STYLES.DEFAULT, "hot_style": GEM_STYLES.UNUSED_2},
+            {"vaal": True, "cold_style": GemStyles.DEFAULT, "hot_style": GemStyles.UNUSED_2},
             {"PrismCold"},
             id="vaal-named-only",
         ),
         pytest.param(
-            {"vaal": True, "hot_style": GEM_STYLES.UNUSED_2},
+            {"vaal": True, "hot_style": GemStyles.UNUSED_2},
             set[str](),
             id="vaal-no-draft",
         ),
@@ -764,7 +764,7 @@ def test_discovery_only_offers_renderable_gems(
 def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
 ) -> None:
-    client = build_prism_client(vaal=True, cold_style=GEM_STYLES.DEFAULT)
+    client = build_prism_client(vaal=True, cold_style=GemStyles.DEFAULT)
     check = (
         "gem",
         "check",

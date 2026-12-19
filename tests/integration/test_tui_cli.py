@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import re
 import select
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -17,6 +16,7 @@ from unittest.mock import Mock
 import pytest
 
 from pypoe.cli.commands import terminal
+from tests._process import Process
 from tests.conftest import write_text
 
 from ._typing import ExporterCli, attr
@@ -254,7 +254,7 @@ def test_linux_tty_interactive_preview_and_restore(*, tables: bool, tmp_path: Pa
     host, tty = os.openpty()
     termios.tcsetwinsize(tty, (30, 120))
     before = termios.tcgetattr(tty)
-    process = subprocess.Popen(command, cwd=tmp_path, env=env, stdin=tty, stdout=tty, stderr=tty)
+    process = Process(command, cwd=tmp_path, env=env, stdin=tty, stdout=tty, stderr=tty)
 
     def expect(marker: bytes) -> None:
         # Wait on the terminal, not a sleep, so slow CI machines don't lose keystrokes.
@@ -288,5 +288,6 @@ def test_linux_tty_interactive_preview_and_restore(*, tables: bool, tmp_path: Pa
         if process.poll() is None:
             process.kill()
             assert process.wait(timeout=5) is not None
+        process.close()
         os.close(tty)
         os.close(host)

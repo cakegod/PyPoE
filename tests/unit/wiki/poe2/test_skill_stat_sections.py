@@ -111,10 +111,7 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(
     monkeypatch.setattr(source, "_index_for", _empty_indexes)
     monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
     tf = translations(
-        'description\n 1 convert\n 1\n # "Converts {0}%"\n'
-        + 'description\n 1 pierce\n 1\n # "Pierces all Targets"\n'
-        + 'description\n 1 charge_damage\n 1\n # "{0}% more Damage per Charge"\n'
-        + 'description\n 1 extra\n 1\n # "Triggers {0} Aftershocks"\n'
+        'description\n 1 convert\n 1\n # "Converts {0}%"\ndescription\n 1 pierce\n 1\n # "Pierces all Targets"\ndescription\n 1 charge_damage\n 1\n # "{0}% more Damage per Charge"\ndescription\n 1 extra\n 1\n # "Triggers {0} Aftershocks"\n'
     )
     levels: list[dict[str, object]] = [
         {
@@ -273,8 +270,7 @@ def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
 
 def test_quality_renders_restricted_and_unrestricted_text_from_zero() -> None:
     tf = translations(
-        'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\n'
-        + 'description\n 1 save_charges\n 1\n # "{0}% chance to not remove Charges"\n'
+        'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\ndescription\n 1 save_charges\n 1\n # "{0}% chance to not remove Charges"\n'
     )
     assert quality_lines(tf, {"charge_damage": 1000, "save_charges": 1000}, "English") == [
         "(0-20)% more Damage per Charge",
@@ -561,8 +557,12 @@ def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch: pytest.Monk
     parser.lang = "English"
     monkeypatch.setattr(parser, "_index_for", _empty_indexes)
     tf = translations(
-        f'description\n 1 {damage}\n 1\n # "Deals {{0}} damage"\n'
-        + 'description\n 1 radius\n 1\n # "Radius {0}"\n'
+        "".join(
+            (
+                f'description\n 1 {damage}\n 1\n # "Deals {{0}} damage"\n',
+                'description\n 1 radius\n 1\n # "Radius {0}"\n',
+            )
+        )
     )
     level: dict[str, object] = {
         "GemLevel": 3,

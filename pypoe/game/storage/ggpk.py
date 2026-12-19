@@ -19,9 +19,9 @@ from typing_extensions import override
 
 from pypoe.game.storage import LocalSpan
 from pypoe.game.storage.common import (
-    FILE_SYSTEM_TYPES,
     AbstractFileSystemNode,
     FileSource,
+    FileSystemTypes,
     ParserError,
     ReadBuffer,
     WriteBuffer,
@@ -181,9 +181,7 @@ class DirectoryNode(AbstractFileSystemNode):
     def __init__(
         self, parent: DirectoryNode | None, record: Content, entry_hash: int | None
     ) -> None:
-        super().__init__(
-            parent, FILE_SYSTEM_TYPES.GGPK, isinstance(record, FileRecord), record.name
-        )
+        super().__init__(parent, FileSystemTypes.GGPK, isinstance(record, FileRecord), record.name)
         self.record = record
         self.hash = entry_hash
 

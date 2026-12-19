@@ -67,22 +67,22 @@ class UsageError(ValueError):
     """The operands or options conflict, before any work can begin."""
 
 
+class CommandOptions(TypedDict, total=False):
+    usage: str | None
+    description: str | None
+    epilog: str | None
+    help: str | None
+    configure: Callable[[CommandParser], None] | None
+
+
 class CommandGroup(Protocol):
     """Typed view of the argparse subcommand container."""
 
     @property
     def choices(self) -> Mapping[str, CommandParser]: ...
 
-    def add_parser(
-        self,
-        name: str,
-        *,
-        usage: str | None = ...,
-        description: str | None = ...,
-        epilog: str | None = ...,
-        help: str | None = ...,
-        configure: Callable[[CommandParser], None] | None = ...,
-    ) -> CommandParser: ...
+    @property
+    def add_parser(self) -> Callable[..., CommandParser]: ...
 
 
 class _ExclusiveGroup(Protocol):
@@ -105,14 +105,6 @@ def _subactions(owner: object) -> list[argparse.Action] | None:
 
 def _is_append_action(action: argparse.Action) -> bool:
     return any(cls.__name__ == "_AppendAction" for cls in type(action).__mro__)
-
-
-class CommandOptions(TypedDict, total=False):
-    usage: str | None
-    description: str | None
-    epilog: str | None
-    help: str | None
-    configure: Callable[[CommandParser], None] | None
 
 
 def register_command(commands: CommandGroup, name: str, **options: Unpack[CommandOptions]) -> None:
@@ -691,6 +683,28 @@ class CommandParser(argparse.ArgumentParser):
         self._action_groups.insert(0, self._action_groups.pop())
         return tasks
 
+    def actions(self) -> tuple[argparse.Action, ...]:
+        """Return this parser's registered argument actions.
+
+        Returns:
+            The parser's argument actions.
+        """
+        return tuple(self._actions)
+
+    def option_action(self, option: str) -> argparse.Action:
+        """Return the action registered for an option string.
+
+        Returns:
+            The matching argument action.
+
+        Raises:
+            KeyError: Raised when no action is registered for the option.
+        """
+        action = self._option_string_actions.get(option)
+        if action is None:
+            raise KeyError(option)
+        return action
+
     def show_help(self, path: Sequence[str]) -> None:
         """Walk only registered command names. Never dispatch a task in help mode."""
         task = self
@@ -728,9 +742,9 @@ class Completion(argparse.Action):
         def prepare(task: CommandParser) -> None:
             for child in task.children.values():
                 prepare(child)
-            for action in task._actions:
+            for action in task.actions():
                 if action.help == argparse.SUPPRESS and action.option_strings:
-                    action.help = parser._option_string_actions[action.option_strings[0]].help
+                    action.help = parser.option_action(action.option_strings[0]).help
                 if action.metavar == "DIR":
                     vars(action)["complete"] = shtab.DIRECTORY
                 elif action.type is Path or action.metavar in {"FILE", "PATH", "SOURCE"}:

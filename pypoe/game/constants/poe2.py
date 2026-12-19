@@ -1,5 +1,7 @@
 """PoE 2 enums and mappings used to interpret game records."""
 
+from __future__ import annotations
+
 from pypoe.game.constants.shared import (
     BETRAYAL_UPGRADE_SLOTS,
     COMMON_MOD_TRANSLATIONS,
@@ -12,6 +14,11 @@ from pypoe.game.constants.shared import (
     RARITY,
     SOCKET_COLOUR,
     WORDLISTS,
+    BetrayalUpgradeSlots,
+    DelveUpgradeType,
+    GameModes,
+    PassiveSkillTypes,
+    SocketColour,
 )
 from pypoe.support.enums import NumericEnum
 
@@ -31,10 +38,20 @@ __all__ = [
     "RARITY",
     "SOCKET_COLOUR",
     "WORDLISTS",
+    "BetrayalUpgradeSlots",
+    "DelveUpgradeType",
+    "GameModes",
+    "GemStyles",
+    "ItemVisualCompositions",
+    "ModDomain",
+    "ModGenerationType",
+    "PassiveSkillSizes",
+    "PassiveSkillTypes",
+    "SocketColour",
 ]
 
 
-class MOD_DOMAIN(NumericEnum):
+class ModDomain(NumericEnum):
     """Modifier domains in PoE 2 since 1.0."""
 
     ITEM = 1
@@ -78,14 +95,14 @@ class MOD_DOMAIN(NumericEnum):
 MOD_DOMAIN_0_5 = NumericEnum(
     "MOD_DOMAIN_0_5",
     {
-        domain.name: domain.value - 2 if domain >= MOD_DOMAIN.EXPEDITION_RELIC else domain.value
-        for domain in MOD_DOMAIN
-        if domain not in {MOD_DOMAIN.REFORGED, MOD_DOMAIN.CONQUERORS, MOD_DOMAIN.ASSASSIN_COIN}
+        domain.name: domain.value - 2 if domain >= ModDomain.EXPEDITION_RELIC else domain.value
+        for domain in ModDomain
+        if domain not in {ModDomain.REFORGED, ModDomain.CONQUERORS, ModDomain.ASSASSIN_COIN}
     },
 )
 
 
-class MOD_GENERATION_TYPE(NumericEnum):
+class ModGenerationType(NumericEnum):
     """How a modifier is generated, e.g. as a prefix, a suffix or a unique effect."""
 
     PREFIX = 1
@@ -123,20 +140,28 @@ MOD_TRANSLATION_MAP = {
 }
 
 
-class PASSIVE_SKILL_SIZES(NumericEnum):
+class PassiveSkillSizes(NumericEnum):
     ATTRIBUTE = 1
     SMALL = 2
     NOTABLE = 3
     KEYSTONE = 4
 
 
-class ITEM_VISUAL_COMPOSITIONS(NumericEnum):
+class ItemVisualCompositions(NumericEnum):
     DEFAULT = 0
     FLASK = 1
     DIVCARD = 2
 
 
-class GEM_STYLES(NumericEnum):
+class GemStyles(NumericEnum):
     UNUSED_1 = 1
     UNUSED_2 = 2
     DEFAULT = 3
+
+
+# Compatibility aliases for the legacy UPPER_CASE class names.
+MOD_DOMAIN = ModDomain
+MOD_GENERATION_TYPE = ModGenerationType
+PASSIVE_SKILL_SIZES = PassiveSkillSizes
+ITEM_VISUAL_COMPOSITIONS = ItemVisualCompositions
+GEM_STYLES = GemStyles

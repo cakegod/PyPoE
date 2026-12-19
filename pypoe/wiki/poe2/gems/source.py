@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from enum import Enum
 from typing import TYPE_CHECKING, TypeGuard
 
-from pypoe.game.constants.poe2 import GEM_STYLES
+from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexKey, IndexResult, RelationalReader
 from pypoe.support.names import checked_local_name, id_words, suggestion
 from pypoe.wiki.game_id import game_id
@@ -163,7 +163,7 @@ def gem_variants(
     rr: RelationalReader, base: DatRecord, *, include_unrendered: bool = False
 ) -> tuple[RowLike, ...]:
     found = _indexed(rr, "SkillGems", "BaseItemType", base.rowid)
-    style = None if include_unrendered else GEM_STYLES.DEFAULT
+    style = None if include_unrendered else GemStyles.DEFAULT
     return tuple(effect for _, effect in gem_effects(found, style, strict=False))
 
 

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Literal, cast
 from pypoe.export.context import DataContext
 from pypoe.export.draft import Draft, ItemKey
 from pypoe.export.jobs import BatchJob, release_jobs
+from pypoe.game.storage.common import ParserError
 from pypoe.support import diagnostics
 from pypoe.wiki.poe2.catalog import Catalog
 from pypoe.wiki.poe2.gem_projection import GemBuild, project_gems
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
     from pypoe.export.result import ExporterResult
 
 _POE2 = 2
+_WINDOW_FAILURES = (OSError, ValueError, TypeError, KeyError, RuntimeError, IndexError, ParserError)
 
 
 def _stderr(line: str) -> None:
@@ -126,7 +128,7 @@ def _build_job(
                 with use_data_context(context):
                     export_fn = cast("Callable[..., ExporterResult]", export)
                     pages = export_fn(args, selected[start:end])
-        except Exception as exc:
+        except _WINDOW_FAILURES as exc:
             # One malformed record should not hide every good page in its window.
             if isinstance(exc, ValueError) and end is not None and end - start > 1:
                 middle = (start + end) // 2

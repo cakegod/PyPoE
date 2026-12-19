@@ -36,7 +36,7 @@ from pypoe.support.diagnostics import console
 from pypoe.wiki.description_tags import DescriptionTags
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import decode_dds
-from pypoe.wiki.model import GameAdapter
+from pypoe.wiki.model import POE2, GameAdapter
 from pypoe.wiki.selection import Row
 
 # A stat's (min, max) value pair as read from a DAT row.
@@ -50,7 +50,7 @@ class _PassiveSkillSizes(Protocol):
 
 class ParserConstants(Protocol):
     MOD_TRANSLATION_MAP: Mapping[str, str]
-    PASSIVE_SKILL_SIZES: _PassiveSkillSizes
+    PassiveSkillSizes: _PassiveSkillSizes
 
 
 def mod_slots(
@@ -231,6 +231,8 @@ class WikiParser:
         Returns:
             The computed value."""
         del hidden, veiled
+        if self.schema.game != POE2.game:
+            raise NotImplementedError(f"Game {self.schema.game} must implement _stat_markup")
         return text
 
     def _granted_effect(self, mod: Row, result: TranslationResult) -> str | None:
@@ -239,6 +241,8 @@ class WikiParser:
         Returns:
             The computed value."""
         del mod, result
+        if self.schema.game != POE2.game:
+            raise NotImplementedError(f"Game {self.schema.game} must implement _granted_effect")
         return None
 
     def _check_partial_translation(self, result: TranslationResult) -> None:

@@ -326,7 +326,7 @@ class MapsParser(ItemsParser):
     @staticmethod
     def _get_map_generation(series_id: str) -> int:
         return constants.MAP_SERIES_GENERATION_MAP.get(
-            series_id, constants.MAP_GENERATION.WAR_FOR_THE_ATLAS
+            series_id, constants.MapGeneration.WAR_FOR_THE_ATLAS
         )
 
     def _is_legacy_series(self, series_id: str, *, warn: bool = True) -> bool:
@@ -334,7 +334,7 @@ class MapsParser(ItemsParser):
             # If series is missing tier data, it's probably a legacy map series.
             # Otherwise, there's a problem with the dat spec.
             generation = self._get_map_generation(series_id)
-            if generation < constants.MAP_GENERATION.WAR_FOR_THE_ATLAS:
+            if generation < constants.MapGeneration.WAR_FOR_THE_ATLAS:
                 return True
             if warn:
                 console(

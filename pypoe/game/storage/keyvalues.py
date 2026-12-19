@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import warnings
-from collections import OrderedDict
+from collections import OrderedDict, UserDict
 from typing import ClassVar, Generic, TypeGuard, TypeVar
 
 from typing_extensions import override
@@ -59,7 +59,7 @@ def _is_ordered(value: object) -> TypeGuard[OrderedDict[object, object]]:
     return isinstance(value, OrderedDict)
 
 
-class Section(dict[str, object]):
+class Section(UserDict[str, object]):
     parent: KeyValueFile
     name: str
 
@@ -69,9 +69,9 @@ class Section(dict[str, object]):
         self.name = name
 
     @override
-    def __setitem__(self, key: str, value: object) -> None:
+    def __setitem__(self, key: str, item: object) -> None:
         field = self.name, key
-        if field in self.parent.ORDERED and not _is_dict(value):
+        if field in self.parent.ORDERED and not _is_dict(item):
             current = self.get(key)
             target: OrderedDict[object, object]
             if current is None:
@@ -82,8 +82,8 @@ class Section(dict[str, object]):
             else:
                 msg = f"Ordered field {key!r} must be a mapping"
                 raise TypeError(msg)
-            target[value] = True
-        elif field in self.parent.APPEND and not _is_list(value):
+            target[item] = True
+        elif field in self.parent.APPEND and not _is_list(item):
             current = self.get(key)
             target_list: list[object]
             if current is None:
@@ -94,9 +94,9 @@ class Section(dict[str, object]):
             else:
                 msg = f"Append field {key!r} must be a list"
                 raise TypeError(msg)
-            target_list.append(value)
+            target_list.append(item)
         else:
-            super().__setitem__(key, value)
+            super().__setitem__(key, item)
 
     def inherit(self, parent: Section) -> None:
         for key, value in parent.items():

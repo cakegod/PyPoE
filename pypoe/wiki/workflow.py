@@ -544,6 +544,10 @@ def _run(
         return result
 
 
+def _is_text(value: object) -> TypeGuard[str]:
+    return isinstance(value, str)
+
+
 def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = None) -> int:
     """Recheck journaled revisions and files, without an edit token or client install.
 
@@ -565,14 +569,14 @@ def verify(directory: Path, *, login_reader: bool = False, run_id: str | None = 
     reviewed = object_row(raw_reviewed)
     reviewed_path = reviewed.get("path")
     reviewed_sha = reviewed.get("sha256", "")
-    if not isinstance(reviewed_path, str) or not isinstance(reviewed_sha, str):
+    if not _is_text(reviewed_path) or not _is_text(reviewed_sha):
         raise ValueError("This publication has no recorded approval.")
     approval = read_approval(Path(reviewed_path), reviewed_sha)
     site = approval.selection.site
     if not approval.matches(report) or directory.parent != approval.path.parent.parent:
         raise ValueError("This publication does not match the approval site or build.")
     build = report.get("build")
-    if not isinstance(build, str):
+    if not _is_text(build):
         raise ValueError("This publication does not match the approval site or build.")
     with ReleaseLog(
         directory.parents[1],

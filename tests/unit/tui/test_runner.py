@@ -344,7 +344,7 @@ async def test_confirmed_publication_uses_displayed_bot_only(
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     program = """
 from pypoe.wiki.job_api import JobAPI
-from pypoe.wiki.api import Snapshot, WikiRefusal
+from pypoe.wiki.api import Snapshot, WikiRefusalError
 api = JobAPI.inherited()
 assert api.reader_name == "Test"
 assert not api.csrf
@@ -361,7 +361,7 @@ for page, text in [(base,'other'), (Snapshot('New',0,0,'','now'),'b'), (Snapshot
         raise AssertionError('unreviewed edit')
 try:
     api.save(base, 'b', 'test')
-except WikiRefusal as exc:
+except WikiRefusalError as exc:
     assert exc.code == 'editconflict'
 else:
     raise AssertionError('lost refusal')
@@ -372,7 +372,7 @@ except ValueError as exc:
 else:
     raise AssertionError('repeated edit')
 """
-    from pypoe.wiki.api import WikiRefusal
+    from pypoe.wiki.api import WikiRefusalError
 
     set_attr(api, "_reader", "Test")
     api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(
@@ -382,7 +382,7 @@ else:
     api_request.side_effect = [
         {"parse": {}},
         {"query": {"userinfo": {"name": "Test"}, "tokens": {"csrftoken": "local-only"}}},
-        WikiRefusal("editconflict", "Changed"),
+        WikiRefusalError("editconflict", "Changed"),
     ]
     result = await runner.run_publication(request, publisher)
     assert result.returncode == 0, result.stderr

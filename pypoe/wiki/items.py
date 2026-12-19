@@ -13,8 +13,8 @@ from typing_extensions import override
 from pypoe.export.context import wiki_reader
 from pypoe.export.draft import ItemHelp
 from pypoe.export.render import ExporterResult
-from pypoe.game.constants.poe1 import GEM_STYLES as POE1_GEM_STYLES
-from pypoe.game.constants.poe2 import GEM_STYLES as POE2_GEM_STYLES
+from pypoe.game.constants.poe1 import GemStyles as Poe1GemStyles
+from pypoe.game.constants.poe2 import GemStyles as Poe2GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
 from pypoe.game.formats.identity import GameId, Language
 from pypoe.game.formats.it import ITFile
@@ -262,7 +262,7 @@ class ItemBuilder(TableSelection, WikiParser):
     _parsed_args: BuilderOptions | None
     page_issues: list[str] | None = None
     _item_help: ItemHelp = ItemHelp()
-    _source_numbers: dict[str, int] = {}
+    _source_numbers: dict[str, int] | None = None
     table_name: ClassVar[str] = "BaseItemTypes.dat64"
 
     def index_for(self, table_name: str, column: str) -> IndexMap:
@@ -281,7 +281,7 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _in_skip_list(self, item: object) -> bool:
         del item
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _in_skip_list")
 
     def _items_named(self, reader: RelationalReader, name: str) -> list[DatRecord]:
         table = reader[self.table_name]
@@ -334,9 +334,10 @@ class ItemBuilder(TableSelection, WikiParser):
         self._source_numbers = {}
 
     def _cleared(self, fields: Mapping[str, object]) -> frozenset[str]:
+        source_numbers = self._source_numbers or {}
         return frozenset(
             key
-            for key, value in self._source_numbers.items()
+            for key, value in source_numbers.items()
             if value == 0 and key in OMITTED_ZERO and key not in fields
         )
 
@@ -351,7 +352,11 @@ class ItemBuilder(TableSelection, WikiParser):
         if value < 0 and key != "movement_speed":
             self.page_issues.append(f"Invalid client value for {key}: {value}")
             return False
-        if self._source_numbers.setdefault(key, value) != value:
+        source_numbers = self._source_numbers
+        if source_numbers is None:
+            source_numbers = {}
+            self._source_numbers = source_numbers
+        if source_numbers.setdefault(key, value) != value:
             self.page_issues.append(f"Conflicting client values for {key}")
         return True
 
@@ -365,7 +370,7 @@ class ItemBuilder(TableSelection, WikiParser):
         self, kind: str, fields: Fields, item: Row, reader: RelationalReader
     ) -> str | None:
         del kind, fields, item, reader
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _disambiguate")
 
     def _item_rule(self, item: Row, language: str) -> ItemRule:
         del language
@@ -563,7 +568,7 @@ class ItemBuilder(TableSelection, WikiParser):
 
     def _flavour_text(self, text: str) -> str:
         del text
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _flavour_text")
 
     def _client_text(self, key: object) -> str:
         if not isinstance(key, str):
@@ -629,7 +634,7 @@ class ItemBuilder(TableSelection, WikiParser):
             raise ValueError(f"Multiple SkillGems rows for {game_id(item)}")
 
         variants: list[Fields] = []
-        style = POE2_GEM_STYLES.DEFAULT if self.game == POE2.game else POE1_GEM_STYLES.DEFAULT
+        style = Poe2GemStyles.DEFAULT if self.game == POE2.game else Poe1GemStyles.DEFAULT
         for gem, effect in item_fields.gem_effects(gems, style, strict=self._strict_items):
             variant = fields.copy()
             if gem["IsVaalVariant"]:
@@ -648,11 +653,11 @@ class ItemBuilder(TableSelection, WikiParser):
         self, fields: Fields, item: Row, gem: DatRecord, effect: DatRecord | Mapping[str, object], /
     ) -> bool:
         del fields, item, gem, effect
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _gem_effect")
 
     def _visible(self, items: Sequence[Row], options: BuilderOptions) -> Sequence[Row]:
         del items, options
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _visible")
 
     def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:
         del definition

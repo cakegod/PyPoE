@@ -23,7 +23,7 @@ def tasks(text: str) -> Iterator[tuple[int, str]]:
 def page_title(page: dict[str, object]) -> str:
     value = page.get("title")
     if not isinstance(value, str):
-        raise ValueError("Invalid wiki listing page title")
+        raise TypeError("Invalid wiki listing page title")
     return value
 
 

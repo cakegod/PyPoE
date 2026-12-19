@@ -11,6 +11,7 @@ from pypoe.game.formats.translations import TranslationFileCache
 from pypoe.wiki.columns import Column, ColumnMap, lua_column, merge_rows, project
 from pypoe.wiki.description_tags import strip_keywords
 from pypoe.wiki.game_id import game_id
+from pypoe.wiki.model import POE2
 from pypoe.wiki.parser_base import WikiParser
 
 OT_NAMES = ("Character", "Monster")
@@ -159,9 +160,11 @@ class LuaTables(WikiParser):
         result: ExporterResult,
     ) -> None:
         del pack, entries, data, result
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must implement _members")
 
     def _extra_packs(self, result: ExporterResult) -> None:
+        if self.schema.game != POE2.game:
+            raise NotImplementedError(f"Game {self.schema.game} must implement _extra_packs")
         del result
 
     def packs(self, parsed_args: BuilderOptions) -> ExporterResult:

@@ -10,8 +10,9 @@ from pypoe.export.catalog import BuilderCommand, BuilderParser
 from pypoe.export.context import DataContext
 from pypoe.export.draft import Draft
 from pypoe.export.options import BuilderOptions
-from pypoe.game.constants.poe2 import GEM_STYLES
+from pypoe.game.constants.poe2 import GemStyles
 from pypoe.game.formats.dat import DatRecord, IndexMap, IndexResult, RelationalReader
+from pypoe.game.storage.common import ParserError
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.item_fields import gem_effects
 from pypoe.wiki.parser_base import WikiParser
@@ -37,6 +38,16 @@ from pypoe.wiki.poe2.gems.infobox import (
 from pypoe.wiki.poe2.gems.source import gem_name_matches, select_gem
 from pypoe.wiki.poe2.skill_stats import Row
 from pypoe.wiki.poe2.skills import SectionEvidence
+
+_PROJECTION_FAILURES = (
+    OSError,
+    ValueError,
+    TypeError,
+    KeyError,
+    IndexError,
+    RuntimeError,
+    ParserError,
+)
 
 
 class _GemSource(Protocol):
@@ -112,7 +123,7 @@ def source_variants(gems: Iterable[Row]) -> dict[str, tuple[Row, Row]]:
         ValueError: If the input is invalid.
     """
     variants: dict[str, tuple[Row, Row]] = {}
-    for gem, variant in gem_effects(cast("Iterable[DatRecord]", gems), GEM_STYLES.DEFAULT):
+    for gem, variant in gem_effects(cast("Iterable[DatRecord]", gems), GemStyles.DEFAULT):
         key = game_id(variant)
         if key in variants:
             raise ValueError(f"Ambiguous source variant {key}")
@@ -291,7 +302,7 @@ def project_gems(
 
         try:
             records.extend(project_one(base, name, cls, gems, metadata))
-        except Exception as exc:
+        except _PROJECTION_FAILURES as exc:
             records.append(
                 {
                     "name": name,

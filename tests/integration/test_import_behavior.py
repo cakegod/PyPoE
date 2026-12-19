@@ -1,11 +1,11 @@
 import os
-import subprocess
 import sys
 import textwrap
 from pathlib import Path
 
 import pytest
 
+from tests._process import run_process
 from tests.conftest import write_text
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,7 +27,7 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(
         write_text(config, "this is not valid INI\n", encoding="utf-8")
         existing = [config.read_bytes()]
 
-    result = subprocess.run(
+    result = run_process(
         [
             sys.executable,
             "-c",
@@ -62,7 +62,7 @@ def test_library_and_config_import_do_not_touch_config_or_warning_policy(
 
 
 def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
-    result = subprocess.run(
+    result = run_process(
         [
             sys.executable,
             "-c",
@@ -87,7 +87,7 @@ def test_game_and_gem_libraries_do_not_load_cli_or_publisher() -> None:
 
 
 def test_legacy_package_alias_maps_to_pypoe() -> None:
-    result = subprocess.run(
+    result = run_process(
         [
             sys.executable,
             "-c",
@@ -110,7 +110,7 @@ def test_legacy_package_alias_maps_to_pypoe() -> None:
 
 
 def test_legacy_package_module_entrypoint() -> None:
-    result = subprocess.run(
+    result = run_process(
         [sys.executable, "-m", "PyPoE", "--version"],
         cwd=ROOT,
         capture_output=True,

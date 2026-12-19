@@ -70,9 +70,9 @@ def _record(fixture: dict[str, object]) -> DatRecord:
     row = DatRecord(parent, 0)
     values = {
         **row_data,
-        "Domain": getattr(constants.MOD_DOMAIN, cast("str", row_data["Domain"])),
+        "Domain": getattr(constants.ModDomain, cast("str", row_data["Domain"])),
         "GenerationType": getattr(
-            constants.MOD_GENERATION_TYPE, cast("str", row_data["GenerationType"])
+            constants.ModGenerationType, cast("str", row_data["GenerationType"])
         ),
     }
     row.extend(cast("DatCell", values[name]) for name in columns_data)

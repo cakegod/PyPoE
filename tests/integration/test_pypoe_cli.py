@@ -4,7 +4,6 @@ import json
 import os
 import shlex
 import struct
-import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -16,6 +15,7 @@ from pypoe import __version__
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from pypoe.game.source.builds import DEFAULT_BUILD
 from pypoe.support.paths import DEFAULT_CACHE_POE2
+from tests._process import DEVNULL, ProcessResult, run_process
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, attr, decode_objects
@@ -28,7 +28,7 @@ _EXPECTED_ITEM_PAGES = 2
 
 
 @pytest.fixture
-def module_cli(tmp_path: Path) -> Callable[..., subprocess.CompletedProcess[str]]:
+def module_cli(tmp_path: Path) -> Callable[..., ProcessResult]:
     home = tmp_path / "home"
     home.mkdir()
     env = dict(
@@ -46,14 +46,14 @@ def module_cli(tmp_path: Path) -> Callable[..., subprocess.CompletedProcess[str]
         if key not in {"PYPOE2_DATA_DIR", "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"}
     }
 
-    def run(*args: object) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
+    def run(*args: object) -> ProcessResult:
+        return run_process(
             [sys.executable, "-m", "pypoe", *map(str, args)],
             env=env,
             cwd=tmp_path,
             capture_output=True,
             encoding="utf-8",
-            stdin=subprocess.DEVNULL,
+            stdin=DEVNULL,
             timeout=15,
             check=False,
         )
@@ -62,7 +62,7 @@ def module_cli(tmp_path: Path) -> Callable[..., subprocess.CompletedProcess[str]
 
 
 def test_module_version_is_read_only(
-    module_cli: Callable[..., subprocess.CompletedProcess[str]], tmp_path: Path
+    module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
     result = module_cli("--version")
     assert result.returncode == 0, result.stderr
@@ -83,7 +83,7 @@ def test_module_version_is_read_only(
     ],
 )
 def test_module_propagates_error_status_and_stderr(
-    module_cli: Callable[..., subprocess.CompletedProcess[str]],
+    module_cli: Callable[..., ProcessResult],
     arguments: tuple[str, ...],
     code: int,
     reason: str,
@@ -177,7 +177,7 @@ def test_help_ignores_corrupt_profile_but_settings_reports_it(
 
 
 def test_module_settings_persist_between_processes(
-    module_cli: Callable[..., subprocess.CompletedProcess[str]], tmp_path: Path
+    module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
     path = tmp_path / "profiles" / "local.conf"
     result = module_cli("--config", path, "config", "show")
@@ -494,7 +494,7 @@ def test_quick_table_prints_json_without_progress(
 
 
 def test_module_without_args_shows_task_help_when_not_a_tty(
-    module_cli: Callable[..., subprocess.CompletedProcess[str]], tmp_path: Path
+    module_cli: Callable[..., ProcessResult], tmp_path: Path
 ) -> None:
     result = module_cli()
     assert result.returncode == 0, result.stderr

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import UserDict
 from io import BytesIO
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, ClassVar, cast
@@ -305,7 +306,7 @@ def test_map_export(
 def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(
     parser: _TestMapsParser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    class Row(dict[str, object]):
+    class Row(UserDict[str, object]):
         rowid: int = 42
 
     class Spec:

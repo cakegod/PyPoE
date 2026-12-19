@@ -1,3 +1,4 @@
+from collections import UserDict
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from types import SimpleNamespace
@@ -136,7 +137,7 @@ def test_grouped_sections_require_complete_lines_and_evidence_for_silent_owners(
 def test_release_and_audit_share_the_rendered_variant_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Base(dict[str, object]):
+    class Base(UserDict[str, object]):
         rowid: int = 12
 
     cls = "Active Skill Gem"

@@ -9,6 +9,7 @@ from typing_extensions import override
 
 from pypoe.game.constants import poe1 as constants
 from pypoe.game.formats.translations import StatInput, StatRange
+from pypoe.game.storage.common import ParserError
 from pypoe.support.diagnostics import Msg, console
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.poe1 import parser
@@ -34,6 +35,9 @@ if TYPE_CHECKING:
     from pypoe.game.formats.dat import DatRecord
     from pypoe.game.formats.translations import TranslationResult
     from pypoe.wiki.model import Record
+
+
+_SKILL_FAILURES = (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError, ParserError)
 
 
 class _Translations(Protocol):
@@ -354,5 +358,5 @@ class SkillParser(SkillBuilder, parser.BaseParser):
 
         try:
             self._skill(gra_eff=skill, infobox=data, parsed_args=parsed_args, max_level=max_level)
-        except Exception as exc:
+        except _SKILL_FAILURES as exc:
             record.issues.append(f"Incomplete skill {record.key}: {exc}")

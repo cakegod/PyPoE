@@ -1,6 +1,7 @@
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TypeAlias, cast
 
 import pytest
 
@@ -8,8 +9,7 @@ from pypoe.cli.arguments import new_directory, write_output
 from pypoe.support.atomic import atomic_output
 from tests.conftest import write_bytes, write_text
 
-if TYPE_CHECKING:
-    from contextlib import AbstractContextManager
+_ImageWorkspace: TypeAlias = Callable[[Path | None, Path | None], AbstractContextManager[str]]
 
 
 def _private_attribute(obj: object, name: str) -> object:
@@ -83,7 +83,7 @@ def test_staged_artwork_keeps_a_racing_directory(tmp_path: Path) -> None:
     from pypoe.cli.commands import export as export_commands
 
     image_workspace = cast(
-        "Callable[[Path | None, Path | None], AbstractContextManager[str]]",
+        "_ImageWorkspace",
         _private_attribute(export_commands, "_image_workspace"),
     )
     images = tmp_path / "art"

@@ -1,6 +1,7 @@
 """Run a CLI command with resource limits and a consistent exit status."""
 
 import argparse
+import struct
 import sys
 import traceback
 import warnings
@@ -9,6 +10,7 @@ from contextlib import contextmanager
 from typing import cast
 
 from pypoe.cli.arguments import UsageError
+from pypoe.game.storage.common import ParserError
 from pypoe.support import diagnostics
 from pypoe.support.diagnostics import Msg, console
 from pypoe.support.exit_codes import ExitCode
@@ -106,6 +108,9 @@ def run(
         MemoryError,
         ImportError,
         argparse.ArgumentTypeError,
+        LookupError,
+        ParserError,
+        struct.error,
     ) as exc:
         if debug:
             traceback.print_exc()

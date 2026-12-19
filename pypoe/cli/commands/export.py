@@ -521,53 +521,76 @@ def _selection(args: ExportArgs) -> str:
     raise UsageError("Give a name or choose a selection such as --id, --rows or --all")
 
 
-def _command(args: ExportArgs) -> BuilderCommand:
-    kind, game = args.kind, args.game
+def _validate_command_names(args: ExportArgs) -> None:
+    kind = args.kind
     if (kind == "unique" or (kind == "map" and args.map_kind == "item")) and (
         bool(args.name) == args.all
     ):
         raise UsageError(f"Give one or more {kind} names, or use --all")
+
+
+def _module_command(args: ExportArgs) -> BuilderCommand | None:
+    if args.kind != "module":
+        return None
+    if args.module not in MODULES[args.game]:
+        raise UsageError(
+            f"Lua module {args.module!r} is only available with --game {3 - args.game}."
+        )
+    return module_command(args.game, args.module)
+
+
+def _map_command(args: ExportArgs) -> BuilderCommand | None:
+    if args.kind != "map":
+        return None
+    if args.map_kind != "item":
+        if args.format:
+            raise UsageError("--format only applies to map items")
+        if args.name or args.all:
+            raise UsageError("Map names and --all are only accepted when exporting map items")
+    if args.map_kind == "series" and (
+        args.map_series is not None or args.map_series_id is not None
+    ):
+        msg = (
+            "--kind series exports the complete catalogue. "
+            "Use --series or --series-id with map items or --kind atlas."
+        )
+        raise UsageError(msg)
+    return map_command(args.map_kind)
+
+
+def _validate_mod_filters(args: ExportArgs) -> None:
+    if args.kind != "mod":
+        return
+    limits = poe1_constants if args.game == 1 else poe2_constants
+    for field, value, allowed in (
+        ("domain", args.domain, limits.ModDomain),
+        ("generation_type", args.generation_type, limits.ModGenerationType),
+        ("game_mode", args.game_mode, poe1_constants.GameModes if args.game == 1 else None),
+    ):
+        if not value:
+            continue
+        if allowed is None:
+            raise UsageError(f"{_flag(field)} is not available for PoE {args.game}")
+        enum_type: type[Enum] = allowed
+        if value not in enum_type.__members__:
+            raise UsageError(
+                f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(enum_type.__members__)}"
+            )
+
+
+def _command(args: ExportArgs) -> BuilderCommand:
+    _validate_command_names(args)
+    kind, game = args.kind, args.game
     if kind == "unique":
         return RESOURCES[kind].command(game, "all")
     if game == _POE2 and kind == "skill" and args.gem:
         raise UsageError("For PoE 2 gems, use 'pypoe gem export NAME' instead")
-    if kind == "module":
-        if args.module not in MODULES[game]:
-            raise UsageError(
-                f"Lua module {args.module!r} is only available with --game {3 - game}."
-            )
-        return module_command(game, args.module)
-    if kind == "map":
-        if args.map_kind != "item":
-            if args.format:
-                raise UsageError("--format only applies to map items")
-            if args.name or args.all:
-                raise UsageError("Map names and --all are only accepted when exporting map items")
-        if args.map_kind == "series" and (
-            args.map_series is not None or args.map_series_id is not None
-        ):
-            msg = (
-                "--kind series exports the complete catalogue. "
-                "Use --series or --series-id with map items or --kind atlas."
-            )
-            raise UsageError(msg)
-        return map_command(args.map_kind)
+    if module := _module_command(args):
+        return module
+    if map_export := _map_command(args):
+        return map_export
     action = _selection(args)
-    if kind == "mod":
-        limits = poe1_constants if game == 1 else poe2_constants
-        for field, value, allowed in (
-            ("domain", args.domain, limits.ModDomain),
-            ("generation_type", args.generation_type, limits.ModGenerationType),
-            ("game_mode", args.game_mode, poe1_constants.GameModes if game == 1 else None),
-        ):
-            if value:
-                if allowed is None:
-                    raise UsageError(f"{_flag(field)} is not available for PoE {game}")
-                enum_type: type[Enum] = allowed
-                if value not in enum_type.__members__:
-                    raise UsageError(
-                        f"Invalid {_flag(field)}: {value!r}. Choose from {', '.join(enum_type.__members__)}"
-                    )
+    _validate_mod_filters(args)
     return RESOURCES[kind].command(game, action, alternate=getattr(args, "alternate", False))
 
 
@@ -619,39 +642,56 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
                     console(f"Saved artwork in {directory}")
 
 
-def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
-    image_format = cast("str | None", getattr(args, "image_format", None))
+def _convert_images(image_format: str | None, image_dir: Path | None) -> str | None:
     if image_format and not image_dir:
         raise UsageError("--image-format requires --images-dir DIR")
     if image_format and not re.fullmatch(r"[A-Za-z0-9]+", image_format):
         raise UsageError("Use an image format such as png, dds or md5sum")
+    if not image_format or image_format == "dds":
+        return None
+    return "md5sum" if image_format == "md5sum" else "." + image_format
+
+
+def _data_directory(args: ExportArgs) -> str | None:
     data_dir = getattr(args, "data_dir", None)
     if args.kind != "unique":
         root = resolve_data_root(poe2=args.game == _POE2, data_dir=data_dir, patch=args.patch)
-        data_dir = str(root)
+        return str(root)
+    return data_dir
+
+
+def _row_bounds(args: ExportArgs) -> tuple[int, int | None]:
     rows = cast("list[int] | None", getattr(args, "rows", None))
     start = rows[0] if rows else 0
     end = rows[1] if rows and len(rows) > 1 else None
-    convert_images = None
-    if image_format and image_format != "dds":
-        convert_images = "md5sum" if image_format == "md5sum" else "." + image_format
+    return start, end
+
+
+def _find_hint(args: ExportArgs) -> str:
+    raw_hint = getattr(args, "find_hint", None)
+    return raw_hint if isinstance(raw_hint, str) else "Check the name in your unique snapshot."
+
+
+def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
+    image_format = cast("str | None", getattr(args, "image_format", None))
+    convert_images = _convert_images(image_format, image_dir)
+    data_dir = _data_directory(args)
+    start, end = _row_bounds(args)
     format_name = getattr(args, "format", None)
+    gem = getattr(args, "gem", None)
+    names = gem or getattr(args, "name", None)
     item_scope = (
         "items"
         if args.kind == "item" and (args.game == _POE2 or getattr(args, "exclude_gems", False))
         else None
     )
-    gem = getattr(args, "gem", None)
-    names = gem or getattr(args, "name", None)
-    raw_hint = getattr(args, "find_hint", None)
-    find_hint = raw_hint if isinstance(raw_hint, str) else "Check the name in your unique snapshot."
     return BuilderOptions(
         game=args.game,
         patch=getattr(args, "patch", None),
         language=getattr(args, "language", None),
         data_dir=data_dir,
         unique_file=getattr(args, "unique_file", None),
-        find_hint=find_hint,
+        find_hint=_find_hint(args),
         debug=getattr(args, "debug", False),
         name=tuple(names or ()),
         id=tuple(getattr(args, "id", None) or ()),
@@ -698,44 +738,75 @@ def _split_files(pages: ExporterResult, *, lua: bool) -> dict[str, tuple[str, st
     return files
 
 
+def _protect_unique_output(args: ExportArgs, target: Path | None) -> None:
+    if args.kind != "unique":
+        return
+    from pypoe.wiki.poe2.uniques import DATA_FILE
+
+    snapshots = {DATA_FILE.resolve()}
+    if args.unique_file is not None:
+        snapshots.add(args.unique_file.expanduser().resolve())
+    _protect_snapshots(target, snapshots)
+
+
+def _select_export_pages(
+    args: ExportArgs,
+    command: BuilderCommand,
+    workspace: str,
+    options: BuilderOptions,
+    *,
+    split: bool,
+) -> ExporterResult:
+    from pypoe.export.jobs import select_pages
+
+    source = command.open(workspace, options)
+    summarize = (
+        split
+        and args.game == _POE2
+        and args.kind in {"item", "mod", "passive"}
+        and args.all
+        and not args.debug
+    )
+    with quiet_mode() if summarize else nullcontext():
+        pages = select_pages(command, source, options, args.kind)
+        if args.kind == "passive" and args.game == _POE2 and args.all and not args.alternate:
+            # The release topic covers both tables. Reuse its data and translation caches.
+            alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
+            extra = alternate.build(
+                alternate.open(workspace, options, source.data_context), options
+            )
+            pages.extend(extra)
+            pages.skipped.extend(extra.skipped)
+            pages.failures.extend(extra.failures)
+    return pages
+
+
+def _write_export_directory(output_dir: Path, files: dict[str, tuple[str, str]], held: int) -> None:
+    with new_directory(output_dir) as folder:
+        for name, text in files.values():
+            with (folder / name).open("x", encoding="utf-8") as stream:
+                written = stream.write(text)
+                if written != len(text):
+                    raise OSError(f"Short write for {name}")
+    console(f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {output_dir}")
+    if held:
+        console(f"Check the {held:,} files marked 'review' for incomplete data.")
+
+
 def _pages(args: ExportArgs) -> int:
-    from pypoe.export.jobs import check_pages, page_text, select_pages
+    from pypoe.export.jobs import check_pages, page_text
 
     output_dir = args.output_dir
     split = output_dir is not None
     target = output_dir if split else file_or_stdout(args.output)
     command = _command(args)
-    if args.kind == "unique":
-        from pypoe.wiki.poe2.uniques import DATA_FILE
-
-        snapshots = {DATA_FILE.resolve()}
-        if args.unique_file is not None:
-            snapshots.add(args.unique_file.expanduser().resolve())
-        _protect_snapshots(target, snapshots)
+    _protect_unique_output(args, target)
     image_dir = getattr(args, "images", None)
     options = _options(args, image_dir)
     lua_records = options.format == "module"
     destination = Destination(target)
     with _image_workspace(image_dir, target) as workspace, destination.after_validation():
-        source = command.open(workspace, options)
-        summarize = (
-            split
-            and args.game == _POE2
-            and args.kind in {"item", "mod", "passive"}
-            and args.all
-            and not args.debug
-        )
-        with quiet_mode() if summarize else nullcontext():
-            pages = select_pages(command, source, options, args.kind)
-            if args.kind == "passive" and args.game == _POE2 and args.all and not args.alternate:
-                # The release topic covers both tables. Reuse its data and translation caches.
-                alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
-                extra = alternate.build(
-                    alternate.open(workspace, options, source.data_context), options
-                )
-                pages.extend(extra)
-                pages.skipped.extend(extra.skipped)
-                pages.failures.extend(extra.failures)
+        pages = _select_export_pages(args, command, workspace, options, split=split)
         held = check_pages(pages, options)
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
             raise ValueError("This export produces multiple Lua modules. Use --output-dir DIR.")
@@ -743,15 +814,5 @@ def _pages(args: ExportArgs) -> int:
     if output_dir is None:
         write_output(page_text(pages), target, overwrite=False)
     else:
-        with new_directory(output_dir) as folder:
-            for name, text in files.values():
-                with (folder / name).open("x", encoding="utf-8") as stream:
-                    written = stream.write(text)
-                    if written != len(text):
-                        raise OSError(f"Short write for {name}")
-        console(
-            f"Saved {len(files):,} {'file' if len(files) == 1 else 'files'} in {args.output_dir}"
-        )
-        if held:
-            console(f"Check the {held:,} files marked 'review' for incomplete data.")
+        _write_export_directory(output_dir, files, held)
     return int(bool(pages.failures))

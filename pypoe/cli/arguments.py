@@ -35,7 +35,7 @@ from pypoe.support.atomic import atomic_output, new_directory, require_new
 from pypoe.support.diagnostics import console
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
     from typing import TypeVar
 
     _N = TypeVar("_N")
@@ -72,6 +72,14 @@ class CommandOptions(TypedDict, total=False):
     description: str | None
     epilog: str | None
     help: str | None
+    configure: Callable[[CommandParser], None] | None
+
+
+class ParserOptions(TypedDict, total=False):
+    usage: str | None
+    description: str | None
+    epilog: str | None
+    color: bool
     configure: Callable[[CommandParser], None] | None
 
 
@@ -319,6 +327,42 @@ def write_output(text: str | Iterable[str], path: Path | None, *, overwrite: boo
 class HelpFormatter(argparse.HelpFormatter):
     """Keep usage short, with full flag details in the sections below it."""
 
+    def _usage_label(self, action: argparse.Action) -> str:
+        if not action.option_strings:
+            metavar = action.metavar
+            return metavar if isinstance(metavar, str) else action.dest
+        option = action.option_strings[0]
+        if action.nargs != 0:
+            option += " " + self._format_args(action, action.dest)
+        return option
+
+    def _usage_parts(
+        self,
+        action_items: tuple[argparse.Action, ...],
+        group_items: tuple[_ExclusiveGroup, ...],
+    ) -> str:
+        parts = [self._prog]
+        if any(a.option_strings and a.help != argparse.SUPPRESS for a in action_items):
+            parts.append("[OPTIONS]")
+        required: dict[argparse.Action, _ExclusiveGroup] = {
+            action: group
+            for group in group_items
+            if group.required
+            for action in _group_actions(group)
+        }
+        for action in action_items:
+            if group := required.get(action):
+                group_actions = _group_actions(group)
+                if action is group_actions[0]:
+                    parts.append("(" + " | ".join(map(self._usage_label, group_actions)) + ")")
+            elif _subactions(action) is not None:
+                parts.append("COMMAND ...")
+            elif not action.option_strings:
+                parts.append(self._format_args(action, action.dest))
+            elif action.required:
+                parts.append(self._usage_label(action))
+        return " ".join(parts)
+
     @override
     def add_usage(
         self,
@@ -330,37 +374,7 @@ class HelpFormatter(argparse.HelpFormatter):
         action_items = tuple(actions)
         group_items = tuple(cast("_ExclusiveGroup", group) for group in groups)
         if usage is None:
-            parts = [self._prog]
-            if any(a.option_strings and a.help != argparse.SUPPRESS for a in action_items):
-                parts.append("[OPTIONS]")
-
-            def label(action: argparse.Action) -> str:
-                if not action.option_strings:
-                    metavar = action.metavar
-                    return metavar if isinstance(metavar, str) else action.dest
-                option = action.option_strings[0]
-                if action.nargs != 0:
-                    option += " " + self._format_args(action, action.dest)
-                return option
-
-            required: dict[argparse.Action, _ExclusiveGroup] = {
-                action: group
-                for group in group_items
-                if group.required
-                for action in _group_actions(group)
-            }
-            for action in action_items:
-                if group := required.get(action):
-                    group_actions = _group_actions(group)
-                    if action is group_actions[0]:
-                        parts.append("(" + " | ".join(map(label, group_actions)) + ")")
-                elif _subactions(action) is not None:
-                    parts.append("COMMAND ...")
-                elif not action.option_strings:
-                    parts.append(self._format_args(action, action.dest))
-                elif action.required:
-                    parts.append(label(action))
-            usage = " ".join(parts)
+            usage = self._usage_parts(action_items, group_items)
         del prefix
         base_add_usage = cast("Callable[..., None]", super().add_usage)
         base_add_usage(usage, action_items, group_items, prefix="Usage: ")
@@ -425,12 +439,13 @@ class CommandParser(argparse.ArgumentParser):
         self,
         *,
         prog: str | None = None,
-        usage: str | None = None,
-        description: str | None = None,
-        epilog: str | None = None,
-        color: bool = True,
-        configure: Callable[[CommandParser], None] | None = None,
+        **options: Unpack[ParserOptions],
     ) -> None:
+        usage = options.get("usage")
+        description = options.get("description")
+        epilog = options.get("epilog")
+        configure = options.get("configure")
+        color = options.get("color", True)
         super().__init__(
             prog=prog,
             usage=usage,
@@ -485,65 +500,115 @@ class CommandParser(argparse.ArgumentParser):
             help=general("Limit memory in MiB (Linux only)"),
         )
 
-    @override
-    def error(self, message: str) -> NoReturn:
-        hint = f"Try: {self.prog} --help"
-        if message.startswith(("the following arguments are required: ", "one of the arguments ")):
-            if message.startswith("the following"):
-                message = "missing " + message.split(": ", 1)[1]
-            # Do not suggest a write command as a shortcut for a missing plan.
-            if self.epilog and self.prog != "pypoe wiki publish":
-                example = next(
-                    (
-                        line.strip()
-                        for line in self.epilog.splitlines()
-                        if line.startswith("  pypoe ")
-                    ),
-                    None,
-                )
-                if example:
-                    hint = f"Example: {example}"
-        elif message.startswith("unrecognized arguments: ") and not message.partition(": ")[
+    def _default_error_hint(self) -> str:
+        return f"Try: {self.prog} --help"
+
+    def _required_argument_error(self, message: str) -> tuple[str, str | None] | None:
+        if not message.startswith(
+            ("the following arguments are required: ", "one of the arguments ")
+        ):
+            return None
+        hint: str | None = None
+        if message.startswith("the following"):
+            message = "missing " + message.split(": ", 1)[1]
+        # Do not suggest a write command as a shortcut for a missing plan.
+        if self.epilog and self.prog != "pypoe wiki publish":
+            example = next(
+                (line.strip() for line in self.epilog.splitlines() if line.startswith("  pypoe ")),
+                None,
+            )
+            if example:
+                hint = f"Example: {example}"
+        return message, hint
+
+    def _unrecognized_operand_error(self, message: str) -> tuple[str, str | None] | None:
+        if not message.startswith("unrecognized arguments: ") or message.partition(": ")[
             2
         ].startswith("-"):
-            if self.prog.endswith(" find") or self.prog in {
-                "pypoe start",
-                "pypoe gem inspect",
-                "pypoe gem export",
-                "pypoe gem package",
-            }:
-                hint = f"Quote a name or search phrase as one argument. Try: {self.prog} --help"
-        elif "ignored explicit argument" in message:
-            message = message.partition(": ignored explicit argument")[0] + ": no value expected"
-        elif match := re.search(r"argument COMMAND: invalid choice: '([^']+)'", message):
-            value = match[1]
-            message = f"invalid choice: {value!r}"
-            if near := get_close_matches(value, self.children, n=1):
-                hint = f"Did you mean '{self.prog} {near[0]}'?"
-        elif match := re.search(r"argument [^:]+: invalid choice: '([^']+)'", message):
-            value = match[1]
-            for action in self._actions:
-                label = (
-                    action.option_strings[-1]
-                    if action.option_strings
-                    else action.metavar or action.dest
-                )
-                if action.choices and message.startswith(f"argument {label}:"):
-                    choices = cast("Iterable[object]", action.choices)
-                    if near := get_close_matches(value, [str(c) for c in choices], n=1):
-                        message = f"invalid {label}: {value!r}"
-                        hint = f"Did you mean '{near[0]}'?"
-                    break
-        elif match := re.search(r"unrecognized arguments: (--[\w-]+)", message):
-            if self.prog == "pypoe map export" and match[1] == "--all-series":
-                hint = "For the full series catalogue, use: pypoe map export --kind series"
-            elif match[1] == "--game" and self.prog in {"pypoe item find", "pypoe gem find"}:
-                hint = "This search supports PoE 2 only. Omit --game for PoE 2."
-            else:
-                # The shared '--' prefix makes unrelated short names look similar.
-                flags = (flag[2:] for flag in self._option_string_actions if flag.startswith("--"))
-                if near := get_close_matches(match[1][2:], flags, n=1, cutoff=0.75):
-                    hint = f"Did you mean '--{near[0]}'?"
+            return None
+        if self.prog.endswith(" find") or self.prog in {
+            "pypoe start",
+            "pypoe gem inspect",
+            "pypoe gem export",
+            "pypoe gem package",
+        }:
+            return (
+                message,
+                f"Quote a name or search phrase as one argument. Try: {self.prog} --help",
+            )
+        return message, None
+
+    @staticmethod
+    def _ignored_argument_error(message: str) -> tuple[str, str | None] | None:
+        if "ignored explicit argument" not in message:
+            return None
+        normalized = message.partition(": ignored explicit argument")[0] + ": no value expected"
+        return normalized, None
+
+    def _command_choice_error(self, message: str) -> tuple[str, str | None] | None:
+        match = re.search(r"argument COMMAND: invalid choice: '([^']+)'", message)
+        if match is None:
+            return None
+        value = match[1]
+        hint: str | None = None
+        if near := get_close_matches(value, self.children, n=1):
+            hint = f"Did you mean '{self.prog} {near[0]}'?"
+        return f"invalid choice: {value!r}", hint
+
+    def _argument_choice_error(self, message: str) -> tuple[str, str | None] | None:
+        match = re.search(r"argument [^:]+: invalid choice: '([^']+)'", message)
+        if match is None:
+            return None
+        value = match[1]
+        hint: str | None = None
+        normalized = message
+        for action in self._actions:
+            label = (
+                action.option_strings[-1]
+                if action.option_strings
+                else action.metavar or action.dest
+            )
+            if action.choices and message.startswith(f"argument {label}:"):
+                choices = cast("Iterable[object]", action.choices)
+                if near := get_close_matches(value, [str(c) for c in choices], n=1):
+                    normalized = f"invalid {label}: {value!r}"
+                    hint = f"Did you mean '{near[0]}'?"
+                break
+        return normalized, hint
+
+    def _unrecognized_option_error(self, message: str) -> tuple[str, str | None] | None:
+        match = re.search(r"unrecognized arguments: (--[\w-]+)", message)
+        if match is None:
+            return None
+        hint: str | None = None
+        if self.prog == "pypoe map export" and match[1] == "--all-series":
+            hint = "For the full series catalogue, use: pypoe map export --kind series"
+        elif match[1] == "--game" and self.prog in {"pypoe item find", "pypoe gem find"}:
+            hint = "This search supports PoE 2 only. Omit --game for PoE 2."
+        else:
+            # The shared '--' prefix makes unrelated short names look similar.
+            flags = (flag[2:] for flag in self._option_string_actions if flag.startswith("--"))
+            if near := get_close_matches(match[1][2:], flags, n=1, cutoff=0.75):
+                hint = f"Did you mean '--{near[0]}'?"
+        return message, hint
+
+    @override
+    def error(self, message: str) -> NoReturn:
+        hint = self._default_error_hint()
+        for handler in (
+            self._required_argument_error,
+            self._unrecognized_operand_error,
+            self._ignored_argument_error,
+            self._command_choice_error,
+            self._argument_choice_error,
+            self._unrecognized_option_error,
+        ):
+            handled = handler(message)
+            if handled is not None:
+                message, override = handled
+                if override is not None:
+                    hint = override
+                break
         self.exit(2, f"{self.prog}: {message}\n{hint}\n")
 
     def _load(self) -> None:
@@ -552,6 +617,28 @@ class CommandParser(argparse.ArgumentParser):
         if self._configure:
             self._configure(self)
             self._configure = None
+
+    def _check_short_token(self, word: str) -> None:
+        for char in word[1:]:
+            flag = "-" + char
+            short = self._option_string_actions.get(flag)
+            if short is None:
+                self.error(f"unrecognized arguments: {flag}")
+            if short.nargs != 0:
+                break
+
+    def _check_long_token(self, word: str, tokens: Iterator[str]) -> bool:
+        flag, equals, _ = word.partition("=")
+        action = self._option_string_actions.get(flag)
+        if action is None:
+            self.error(f"unrecognized arguments: {flag}")
+        if flag in {"--help", "--version", "--completion"}:
+            return True
+        if self._commands and not equals and action.nargs is None:
+            skipped = next(tokens, None)  # --config FILE or --mem MIB
+            if skipped is None:
+                return True
+        return False
 
     def _check_flags(self, args: Iterable[str]) -> None:
         # Without this check argparse can consume an unknown flag's value as
@@ -565,26 +652,10 @@ class CommandParser(argparse.ArgumentParser):
                 if self._commands and not word.startswith("-"):
                     break
                 if word.startswith("-") and not _NEGATIVE_NUMBER.match(word):
-                    # In -qoFILE, q is a switch and FILE is a value. An unknown
-                    # switch in -qwVALUE must not expose the rest of the token.
-                    for char in word[1:]:
-                        flag = "-" + char
-                        short = self._option_string_actions.get(flag)
-                        if short is None:
-                            self.error(f"unrecognized arguments: {flag}")
-                        if short.nargs != 0:
-                            break
+                    self._check_short_token(word)
                 continue
-            flag, equals, _ = word.partition("=")
-            action = self._option_string_actions.get(flag)
-            if action is None:
-                self.error(f"unrecognized arguments: {flag}")
-            if flag in {"--help", "--version", "--completion"}:
+            if self._check_long_token(word, tokens):
                 break
-            if self._commands and not equals and action.nargs is None:
-                skipped = next(tokens, None)  # --config FILE or --mem MIB
-                if skipped is None:
-                    break
 
     @override
     def _get_values(

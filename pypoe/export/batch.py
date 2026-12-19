@@ -21,7 +21,7 @@ try:
 except ImportError:  # Windows
     resource = None
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypedDict, Unpack, cast
 
 from pypoe.export import context as export_context
 from pypoe.export.context import get_language
@@ -216,6 +216,140 @@ def _peak_mb(value: float, platform: str = sys.platform) -> float:
     return value / (1048576.0 if platform == "darwin" else 1024.0)
 
 
+class BatchRunOptions(TypedDict, total=False):
+    game: int
+    data_dir: str | None
+    patch: PatchVersion | None
+    title_snapshot: Path | None
+    directory: Path | None
+    fail_fast: bool
+    debug: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _RunConfig:
+    game: int = 2
+    data_dir: str | None = None
+    patch: PatchVersion | None = None
+    title_snapshot: Path | None = None
+    directory: Path | None = None
+    fail_fast: bool = False
+    debug: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _RunSetup:
+    config: _RunConfig
+    site: Site
+    titles: AbstractSet[str] | None
+    base_path: str
+    data: export_context.DataContext
+    debug: bool
+    trace: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class _FinalizeContext:
+    game: int
+    directory: Path | None
+    titles_supplied: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _BuildEnvironment:
+    titles: AbstractSet[str] | None
+    files: PageFiles | None
+    sampler: MemorySampler | None
+    site: Site
+    fail_fast: bool
+    debug: bool
+    trace: str | None
+    quiet: bool
+    base_path: str
+
+
+def _run_config(options: BatchRunOptions) -> _RunConfig:
+    return _RunConfig(
+        game=options.get("game", 2),
+        data_dir=options.get("data_dir"),
+        patch=options.get("patch"),
+        title_snapshot=options.get("title_snapshot"),
+        directory=options.get("directory"),
+        fail_fast=options.get("fail_fast", False),
+        debug=options.get("debug", False),
+    )
+
+
+def _peak_memory_mb() -> float:
+    if resource is None:
+        return 0.0
+    return _peak_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+
+
+def _open_stack(
+    setup: _RunSetup, stack: ExitStack
+) -> tuple[PageFiles | None, MemorySampler | None]:
+    directory = setup.config.directory
+    files = PageFiles(directory, stack) if directory is not None else None
+    sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
+    if sampler:
+        _schedule_exit(stack, sampler.stop)
+    if setup.trace:
+        import tracemalloc
+
+        if not tracemalloc.is_tracing():
+            tracemalloc.start()
+            _schedule_exit(stack, tracemalloc.stop)
+    return files, sampler
+
+
+def _write_trace(trace: str | None, job_name: str) -> None:
+    if not trace:
+        return
+    import tracemalloc
+
+    current, peak = tracemalloc.get_traced_memory()
+    _stderr(f"TRACE {job_name} current={current / 1048576:.1f} peak={peak / 1048576:.1f} MB")
+    for stat in tracemalloc.take_snapshot().statistics("lineno")[:10]:
+        _stderr(f"TRACE {stat}")
+
+
+def _coverage_report(
+    results: list[BuilderReport], game: int, jobs: Sequence[BatchJob]
+) -> tuple[dict[str, object], bool]:
+    failed = any(row.counts.failures for row in results)
+    exclusions = (
+        ["skill gems"] if game == _POE2 and any(job.name == "items" for job in jobs) else []
+    )
+    report: dict[str, object] = {
+        "execution_complete": not failed,
+        "coverage_complete": not exclusions
+        and not any(r.not_run or r.counts.gaps for r in results),
+        "excluded": exclusions,
+        "jobs": [asdict(r) for r in results],
+    }
+    return report, failed
+
+
+def _write_stream_report(
+    files: PageFiles,
+    report: dict[str, object],
+    directory: Path | None,
+    *,
+    failed: bool,
+) -> None:
+    # Finalize only after the manifest and stream have closed successfully.
+    with atomic_output(files.directory / "report.json") as path:
+        report_text = json.dumps(report, indent=2) + "\n"
+        if path.write_text(report_text, encoding="utf-8") != len(report_text):
+            raise OSError("Short write for report.json")
+    status = "INCOMPLETE" if failed else "WROTE"
+    digest = files.digest
+    _stdout(
+        f"{status} {digest.pages} pages STREAM_BYTES {digest.byte_count} SHA256 {digest.sha256} in {directory}"
+    )
+
+
 class Batch:
     jobs: Sequence[BatchJob]
 
@@ -317,18 +451,13 @@ class Batch:
         job: BatchJob,
         data: export_context.DataContext,
         counts: PageCounts,
-        titles: AbstractSet[str] | None,
-        files: PageFiles | None,
-        sampler: MemorySampler | None,
-        site: Site,
-        *,
-        fail_fast: bool,
+        env: _BuildEnvironment,
     ) -> str | None:
         source, args = job.open(
             data, item_scope="items" if data.game == _POE2 and job.name == "items" else None
         )
-        if sampler:
-            _stderr(f"INIT {job.name} {sampler.current:.1f} MB")
+        if env.sampler:
+            _stderr(f"INIT {job.name} {env.sampler.current:.1f} MB")
         try:
             windows = job.windows(source)
         except FileNotFoundError:
@@ -339,141 +468,138 @@ class Batch:
             counts.add(
                 self._render_result(
                     job.command.build(source, replace(args, start=start, end=end)),
-                    titles,
-                    files,
-                    site,
+                    env.titles,
+                    env.files,
+                    env.site,
                 )
             )
-            if counts.failures and fail_fast:
+            if counts.failures and env.fail_fast:
                 break
         return None
 
-    def run(
+    def _run_job(
         self,
-        *,
-        game: int = 2,
-        data_dir: str | None = None,
-        patch: PatchVersion | None = None,
-        title_snapshot: Path | None = None,
-        directory: Path | None = None,
-        fail_fast: bool = False,
-        debug: bool = False,
-    ) -> int:
-        site = SITES[game]
-        titles = self._existing_titles(title_snapshot, site)
-        base_path = str(resolve_data_root(poe2=game == _POE2, data_dir=data_dir, patch=patch))
-        console(f"PoE {game} data: {base_path}")
-        data = export_context.DataContext(base_path, get_language(), patch, game=game)
+        data: export_context.DataContext,
+        env: _BuildEnvironment,
+        job: BatchJob,
+        index: int,
+    ) -> BuilderReport:
+        if not env.quiet:
+            _stderr(f"[{index}/{len(self.jobs)}] Building {job.name}…")
+        if env.debug:
+            _stderr(f"START {job.name}")
+        if env.sampler:
+            env.sampler.reset()
+        start = time.perf_counter()
+        counts = PageCounts()
+        if job.optional_file and not job.optional_file.is_file():
+            reason = f"missing data file {job.optional_file}"
+            return BuilderReport(job.name, counts, time.perf_counter() - start, reason)
+        reason = None
+        try:
+            reason = self._build(job, data, counts, env)
+        except _BUILD_FAILURES as exc:
+            counts.failures += 1
+            if env.debug:
+                console(traceback.format_exc(), msg=Msg.error)
+            console(
+                f"Builder {job.name} failed: {type(exc).__name__}: {exc} (data root: {env.base_path})",
+                msg=Msg.error,
+            )
+        elapsed = time.perf_counter() - start
+        report = BuilderReport(job.name, counts, elapsed, reason)
+        if env.debug:
+            _stderr(f"TIME {job.name} {elapsed:.1f}s")
+        if env.sampler:
+            _stderr(f"PEAK {job.name} {env.sampler.peak:.1f} MB")
+        _write_trace(env.trace, job.name)
+        return report
+
+    def _run_jobs(
+        self,
+        data: export_context.DataContext,
+        env: _BuildEnvironment,
+        results: list[BuilderReport],
+    ) -> None:
+        for index, job in enumerate(self.jobs, 1):
+            report = self._run_job(data, env, job, index)
+            results.append(report)
+            if report.counts.failures and env.fail_fast:
+                break
+
+    def _make_setup(self, options: BatchRunOptions) -> _RunSetup | None:
+        config = _run_config(options)
+        site = SITES[config.game]
+        titles = self._existing_titles(config.title_snapshot, site)
+        base_path = str(
+            resolve_data_root(
+                poe2=config.game == _POE2, data_dir=config.data_dir, patch=config.patch
+            )
+        )
+        console(f"PoE {config.game} data: {base_path}")
+        data = export_context.DataContext(base_path, get_language(), config.patch, game=config.game)
+        directory = config.directory
         if directory is not None and directory.exists() and any(directory.iterdir()):
             console(f"Output directory is not empty: {directory}", msg=Msg.error)
-            return 1
-
-        results: list[BuilderReport] = []
-        debug = debug or bool(os.environ.get("PYPOE_ALL_DEBUG"))
+            return None
+        debug = config.debug or bool(os.environ.get("PYPOE_ALL_DEBUG"))
         trace = os.environ.get("PYPOE_ALL_TRACEMALLOC")
-        started = time.perf_counter()
-        with diagnostics.quiet_mode() as quiet, ExitStack() as stack:
-            files = PageFiles(directory, stack) if directory is not None else None
-            sampler = MemorySampler() if os.environ.get("PYPOE_ALL_MEMORY") else None
-            if sampler:
-                _schedule_exit(stack, sampler.stop)
-            if trace:
-                import tracemalloc
+        return _RunSetup(config, site, titles, base_path, data, debug, trace)
 
-                if not tracemalloc.is_tracing():
-                    tracemalloc.start()
-                    _schedule_exit(stack, tracemalloc.stop)
-
-            for index, job in enumerate(self.jobs, 1):
-                if not quiet:
-                    _stderr(f"[{index}/{len(self.jobs)}] Building {job.name}…")
-                if debug:
-                    _stderr(f"START {job.name}")
-                if sampler:
-                    sampler.reset()
-                start = time.perf_counter()
-                counts = PageCounts()
-                if job.optional_file and not job.optional_file.is_file():
-                    reason = f"missing data file {job.optional_file}"
-                    results.append(
-                        BuilderReport(job.name, counts, time.perf_counter() - start, reason)
-                    )
-                    continue
-
-                reason = None
-                try:
-                    reason = self._build(
-                        job, data, counts, titles, files, sampler, site, fail_fast=fail_fast
-                    )
-                except _BUILD_FAILURES as exc:
-                    counts.failures += 1
-                    if debug:
-                        console(traceback.format_exc(), msg=Msg.error)
-                    console(
-                        f"Builder {job.name} failed: {type(exc).__name__}: {exc} (data root: {base_path})",
-                        msg=Msg.error,
-                    )
-
-                elapsed = time.perf_counter() - start
-                results.append(BuilderReport(job.name, counts, elapsed, reason))
-                if debug:
-                    _stderr(f"TIME {job.name} {elapsed:.1f}s")
-                if sampler:
-                    _stderr(f"PEAK {job.name} {sampler.peak:.1f} MB")
-                if trace:
-                    import tracemalloc
-
-                    current, peak = tracemalloc.get_traced_memory()
-                    _stderr(
-                        f"TRACE {job.name} current={current / 1048576:.1f} peak={peak / 1048576:.1f} MB"
-                    )
-                    for stat in tracemalloc.take_snapshot().statistics("lineno")[:10]:
-                        _stderr(f"TRACE {stat}")
-                if counts.failures and fail_fast:
-                    break
-
-        # Rows refer back to their tables. Release those cycles once the shared
-        # context is no longer needed, before another export can start.
-        del data
-        if gc.collect() < 0:
-            raise RuntimeError("Garbage collection returned a negative count")
+    def _finalize_run(
+        self,
+        context: _FinalizeContext,
+        files: PageFiles | None,
+        results: list[BuilderReport],
+        started: float,
+    ) -> int:
         total_time = time.perf_counter() - started
-        if resource is not None:
-            peak = _peak_mb(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-        else:
-            peak = 0.0
-        failed = any(row.counts.failures for row in results)
+        peak = _peak_memory_mb()
         results.extend(
             BuilderReport(job.name, PageCounts(), 0, "stopped after failure")
             for job in self.jobs[len(results) :]
         )
-        self._print_summary(results, total_time, peak, game, titles_supplied=titles is not None)
-        exclusions = (
-            ["skill gems"]
-            if game == _POE2 and any(job.name == "items" for job in self.jobs)
-            else []
+        self._print_summary(
+            results, total_time, peak, context.game, titles_supplied=context.titles_supplied
         )
-        report = {
-            "execution_complete": not failed,
-            "coverage_complete": not exclusions
-            and not any(r.not_run or r.counts.gaps for r in results),
-            "excluded": exclusions,
-            "jobs": [asdict(r) for r in results],
-        }
+        report, failed = _coverage_report(results, context.game, self.jobs)
         if not report["coverage_complete"]:
             _stdout("Coverage incomplete. Check skipped, held, local-only and excluded records.")
         if files:
-            # Finalize only after the manifest and stream have closed successfully.
-            with atomic_output(files.directory / "report.json") as path:
-                report_text = json.dumps(report, indent=2) + "\n"
-                if path.write_text(report_text, encoding="utf-8") != len(report_text):
-                    raise OSError("Short write for report.json")
-            status = "INCOMPLETE" if failed else "WROTE"
-            digest = files.digest
-            _stdout(
-                f"{status} {digest.pages} pages STREAM_BYTES {digest.byte_count} SHA256 {digest.sha256} in {directory}"
-            )
+            _write_stream_report(files, report, context.directory, failed=failed)
         return int(failed)
+
+    def run(self, **options: Unpack[BatchRunOptions]) -> int:
+        setup = self._make_setup(options)
+        if setup is None:
+            return 1
+        started = time.perf_counter()
+        results: list[BuilderReport] = []
+        with diagnostics.quiet_mode() as quiet, ExitStack() as stack:
+            files, sampler = _open_stack(setup, stack)
+            env = _BuildEnvironment(
+                titles=setup.titles,
+                files=files,
+                sampler=sampler,
+                site=setup.site,
+                fail_fast=setup.config.fail_fast,
+                debug=setup.debug,
+                trace=setup.trace,
+                quiet=quiet,
+                base_path=setup.base_path,
+            )
+            self._run_jobs(setup.data, env, results)
+        # Rows refer back to their tables. Release those cycles once the shared
+        # context is no longer needed, before another export can start.
+        context = _FinalizeContext(
+            game=setup.config.game,
+            directory=setup.config.directory,
+            titles_supplied=setup.titles is not None,
+        )
+        del setup
+        if gc.collect() < 0:
+            raise RuntimeError("Garbage collection returned a negative count")
+        return self._finalize_run(context, files, results, started)
 
     @staticmethod
     def _print_summary(

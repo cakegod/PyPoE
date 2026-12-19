@@ -9,6 +9,7 @@ import pytest
 from typing_extensions import override
 
 from pypoe.export.options import BuilderOptions
+from pypoe.game.constants.poe1 import LifeforceTypes
 from pypoe.wiki.poe1.lua import Lua, LuaFormatter
 
 _TWO_NPCS = 2
@@ -137,6 +138,30 @@ def test_delve_radius_has_one_stat_for_two_amounts(monkeypatch: pytest.MonkeyPat
         pytest.fail(str(parser.delve(BuilderOptions())))
 
 
+def test_fossil_restrictions_follow_the_crafting_tag_link(monkeypatch: pytest.MonkeyPatch) -> None:
+    fossil = Row(
+        BaseItemTypesKey=Row(Id="Fossil"),
+        ForbiddenDelveCraftingTagsKeys=[Row(TagsKey=Row(Id="fire"))],
+        AllowedDelveCraftingTagsKeys=[Row(TagsKey=Row(Id="cold"))],
+        NegativeWeight_TagsKeys=[],
+        NegativeWeight_Values=[],
+        Weight_TagsKeys=[Row(Id="attack")],
+        Weight_Values=[100],
+    )
+    tables = {
+        "DelveLevelScaling.dat64": [],
+        "DelveResourcePerLevel.dat64": [],
+        "DelveUpgrades.dat64": [],
+        "DelveCraftingModifiers.dat64": [fossil],
+    }
+    parser = object.__new__(Lua)
+    monkeypatch.setattr(parser, "rr", tables, raising=False)
+    modules = {draft.out_file: draft.text for draft in parser.delve(BuilderOptions())}
+    assert 'forbidden_tags = {"fire"}' in modules["fossils.lua"]
+    assert 'allowed_tags = {"cold"}' in modules["fossils.lua"]
+    assert 'tag = "attack"' in modules["fossil_weights.lua"]
+
+
 def test_harvest_extra_page_is_nested_under_module_target(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -151,19 +176,32 @@ def test_harvest_extra_page_is_nested_under_module_target(
         {
             "BaseItemTypes.dat64": indexable,
             "Words.dat64": indexable,
-            "HarvestCraftOptions.dat64": [],
+            "HarvestCraftOptions.dat64": [
+                Row(
+                    Id="harvest",
+                    Text="Effect",
+                    Lifeforce=zip(
+                        [LifeforceTypes.WILD, LifeforceTypes.SACRED], [50, 1], strict=True
+                    ),
+                )
+            ],
         },
         raising=False,
     )
 
     (result,) = parser.harvest(BuilderOptions())
 
+    assert "cost_wild = 50," in result.text
+    assert "cost_sacred = 1," in result.text
     assert result.titles == ("Module:Harvest/harvest_crafting_options",)
     assert result.related == ("Template:Harvest/cargo/harvest_crafting_options/store_data_1",)
 
 
-def test_monster_pack_rejects_unpaired_area_weights(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    ("weights", "expected"), [([], []), ([1, 2, 3], []), ([0], [0, 0]), ([100, 50], [100, 50])]
+)
+def test_monster_pack_area_weights(
+    monkeypatch: pytest.MonkeyPatch, weights: list[int], expected: list[int]
 ) -> None:
     pack = PackRow(
         Id="pack",
@@ -172,8 +210,8 @@ def test_monster_pack_rejects_unpaired_area_weights(
         Unknown0=0,
         BossMonsterCount=0,
         BossMonsterSpawnChance=0,
-        WorldAreasKeys=[Row(Id="Area")],
-        Data0=[],
+        WorldAreasKeys=[Row(Id="A", Name="First"), Row(Id="B", Name="Last")],
+        Data0=weights,
         BossMonster_MonsterVarietiesKeys=[],
     )
     parser = object.__new__(Lua)
@@ -193,8 +231,17 @@ def test_monster_pack_rejects_unpaired_area_weights(
         return {}
 
     monkeypatch.setattr(parser, "_index_for", index_for)
-    with pytest.raises(ValueError, match="zip"):
-        pytest.fail(str(parser.packs(BuilderOptions())))
+    if not expected:
+        with pytest.raises(ValueError, match="zip"):
+            pytest.fail(str(parser.packs(BuilderOptions())))
+        return
+    before = weights.copy()
+    text = parser.packs(BuilderOptions())[0].text
+    first, last = text.split('area_id = "B"')
+    assert 'area_id = "A"' in first
+    assert f"weight = {expected[0]}," in first
+    assert f"weight = {expected[1]}," in last
+    assert weights == before
 
 
 def test_monster_pack_module_keeps_custom_titles_and_lua_newlines(

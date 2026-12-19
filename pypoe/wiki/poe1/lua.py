@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import posixpath
 from collections import Counter, UserString, defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Protocol, TypeGuard, runtime_checkable
 
 from typing_extensions import override
 
-from pypoe.game.formats.dat import IndexResult
+from pypoe.game.constants.poe1 import LifeforceTypes
 from pypoe.wiki.columns import (
     Column,
     ColumnMap,
@@ -29,26 +29,20 @@ from pypoe.wiki.poe1 import parser
 from pypoe.wiki.poe1.parser import (
     as_row,
     row_field,
+    row_id,
     row_records,
     row_text,
     row_values,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from pypoe.export.options import BuilderOptions
     from pypoe.export.render import ExporterResult
-    from pypoe.game.formats.dat import DatRecord
     from pypoe.game.formats.identity import GameId
 
 LuaFormatter = parser.BaseParser.schema.lua
-
-
-@runtime_checkable
-class _HasRowId(Protocol):
-    @property
-    def rowid(self) -> object: ...
 
 
 @runtime_checkable
@@ -57,22 +51,22 @@ class _Named(Protocol):
     def name(self) -> object: ...
 
 
-@runtime_checkable
-class _HasNameLower(Protocol):
-    @property
-    def name_lower(self) -> object: ...
-
-
 def _is_sequence(value: object) -> TypeGuard[Sequence[object]]:
     return isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray))
 
 
-def _items(value: object) -> list[object]:
-    return list(value) if _is_sequence(value) else []
+def _items(value: object) -> Sequence[object]:
+    if _is_sequence(value):
+        return value
+    raise TypeError(f"Expected a sequence, got {type(value).__name__}")
 
 
 def _ids(rows: Iterable[object]) -> list[GameId]:
     return [game_id(row) for row in rows]
+
+
+def _delve_tags(rows: Iterable[object]) -> list[GameId]:
+    return [game_id(row_field(row, "TagsKey")) for row in rows]
 
 
 def _value_at(row: object, key: str, index: int) -> object:
@@ -82,7 +76,6 @@ def _value_at(row: object, key: str, index: int) -> object:
     raise TypeError(f"Expected a sequence in {key!r}, got {type(values).__name__}")
 
 
-_PAIR_SIZE = 2
 _DYNAMITE_VALUE_COUNT = 2
 
 
@@ -152,14 +145,6 @@ def _name_lower(value: object) -> object:
     raise TypeError(f"Expected a named value, got {type(value).__name__}")
 
 
-def _rowid(value: object) -> object:
-    if isinstance(value, _HasRowId):
-        return value.rowid
-    if isinstance(value, IndexResult) and len(value) == 1:
-        return value.only().rowid
-    raise TypeError(f"Expected a row with a rowid, got {type(value).__name__}")
-
-
 def _first_id(value: object) -> object:
     items = _items(value)
     if not items:
@@ -209,32 +194,11 @@ def _texts(value: object) -> object:
 
 
 def _rowids(value: object) -> object:
-    return [_rowid(item) for item in _items(value)]
+    return [row_id(item) for item in _items(value)]
 
 
 def _item_classes(value: object) -> object:
     return [game_id(row_field(item, "ItemClass")) for item in _items(value)]
-
-
-def _pairs(value: object) -> list[tuple[object, object]]:
-    return [
-        (item[0], item[1])
-        for item in _items(value)
-        if _is_sequence(item) and len(item) >= _PAIR_SIZE
-    ]
-
-
-def _row_nth(values: IndexResult, index: int) -> DatRecord:
-    for i, item in enumerate(values):
-        if i == index:
-            return item
-    raise IndexError(index)
-
-
-def _name_lower_value(value: object) -> object:
-    if isinstance(value, _HasNameLower):
-        return value.name_lower
-    raise TypeError(f"Expected a value with name_lower, got {type(value).__name__}")
 
 
 def _leader_lines(text: str) -> str:
@@ -369,7 +333,7 @@ class Lua(LuaTables, parser.BaseParser):
         for row in self.rr["BlightTowers.dat64"]:
             tower = project(row, self._BLIGHT_TOWERS)
             costs = self._index_for("BlightTowersPerLevel.dat64", "BlightTowersKey")
-            tower["cost"] = row_field(_row_nth(costs[row], 0), "Cost")
+            tower["cost"] = row_field(costs[row][0], "Cost")
             towers.append(tower)
         data: dict[str, object] = {
             "blight_crafting_recipes": recipes,
@@ -396,8 +360,8 @@ class Lua(LuaTables, parser.BaseParser):
         Column("AddedModsKeys", "added_modifier_ids", _ids),
         Column("ForcedAddModsKeys", "forced_modifier_ids", _ids),
         Column("SellPrice_ModsKeys", "sell_price_modifier_ids", _ids),
-        Column("ForbiddenDelveCraftingTagsKeys", "forbidden_tags", _ids),
-        Column("AllowedDelveCraftingTagsKeys", "allowed_tags", _ids),
+        Column("ForbiddenDelveCraftingTagsKeys", "forbidden_tags", _delve_tags),
+        Column("AllowedDelveCraftingTagsKeys", "allowed_tags", _delve_tags),
         Column("CorruptedEssenceChance", "corrupted_essence_chance"),
         Column("CanMirrorItem", "can_mirror"),
         Column("CanImproveQuality", "can_quality"),
@@ -457,7 +421,7 @@ class Lua(LuaTables, parser.BaseParser):
     _HARVEST_CRAFT_OPTIONS: ClassVar[ColumnMap] = (
         Column("Id", "id"),
         Column("Text", "effect_html"),
-        Column("Tier", "tier", _rowid),
+        Column("Tier", "tier", row_id),
         Column("Description", "effect"),
         *copied("IsEnchant", "IsProportionalToStackSize"),
         # 0 for all modes, 1 for normal, 2 for Ruthless.
@@ -469,10 +433,16 @@ class Lua(LuaTables, parser.BaseParser):
         options: list[dict[str, object]] = []
         for row in self.rr["HarvestCraftOptions.dat64"]:
             option = project(row, self._HARVEST_CRAFT_OPTIONS)
-            option["ordinal"] = _rowid(row)
+            option["ordinal"] = row_id(row)
             option["effect_html"] = self._format_description_tags(row_text(row, "Text"), tags)
-            for kind, cost in _pairs(row_field(row, "Lifeforce")):
-                option[f"cost_{_name_lower_value(kind)}"] = cost
+            # A zipped DAT column is a one-shot iterator, not a list.
+            costs = row["Lifeforce"]
+            if not isinstance(costs, Iterator):
+                raise TypeError("Expected a zipped Lifeforce column")
+            for kind, cost in costs:
+                if not isinstance(kind, LifeforceTypes):
+                    raise TypeError(f"Unknown Lifeforce type {kind!r}")
+                option[f"cost_{kind.name_lower}"] = cost
             options.append(option)
 
         data: dict[str, object] = {"harvest_crafting_options": options}
@@ -561,7 +531,7 @@ class Lua(LuaTables, parser.BaseParser):
                 soul: dict[str, object] = {}
                 if i > 1:
                     soul_rows = self._index_for("PantheonSouls.dat64", "PanelLayout")[row]
-                    soul = project(_row_nth(soul_rows, i - 2), self._PANTHEON_SOULS)
+                    soul = project(soul_rows[i - 2], self._PANTHEON_SOULS)
                 soul.update(
                     id=god,
                     ordinal=i,
@@ -584,7 +554,7 @@ class Lua(LuaTables, parser.BaseParser):
 
     _SYNTHESIS_AREAS: ClassVar[ColumnMap] = (
         *copied("Id", "MinLevel", "MaxLevel", "Weight", "Name"),
-        Column("SynthesisAreaSizeKey", "size", _rowid),
+        Column("SynthesisAreaSizeKey", "size", row_id),
     )
 
     _SYNTHESIS_GLOBAL_MODS: ClassVar[ColumnMap] = (
@@ -668,10 +638,10 @@ class Lua(LuaTables, parser.BaseParser):
         costs_out: list[dict[str, object]] = []
         for row in self.rr["CraftingBenchOptions.dat64"]:
             fields = project(row, self._CRAFTING_BENCH_OPTIONS)
-            fields["id"] = _rowid(row)
+            fields["id"] = row_id(row)
             options.append(fields)
             costs_out.extend(
-                {"option_id": _rowid(row), "name": row_text(item, "Name"), "amount": amount}
+                {"option_id": row_id(row), "name": row_text(item, "Name"), "amount": amount}
                 for item, amount in zip(
                     row_values(row, "Cost_BaseItemTypes"),
                     row_values(row, "Cost_Values"),
@@ -703,15 +673,18 @@ class Lua(LuaTables, parser.BaseParser):
         result: ExporterResult,
     ) -> None:
         del result
+        areas = row_values(pack, "WorldAreasKeys")
+        weights = row_values(pack, "Data0")
+        # A pack can use one shared weight or a separate weight per area.
+        if len(areas) > 1 and len(weights) == 1:
+            weights = [weights[0]] * len(areas)
         data["areas"] = [
             {
                 "area_id": game_id(area),
                 "name": row_text(area, "Name"),
                 "weight": weight,
             }
-            for area, weight in zip(
-                row_values(pack, "WorldAreasKeys"), row_values(pack, "Data0"), strict=True
-            )
+            for area, weight in zip(areas, weights, strict=True)
         ]
         data["monsters"] = [
             _monster(row_field(entry, "MonsterVarietiesKey"))
@@ -849,7 +822,7 @@ class Lua(LuaTables, parser.BaseParser):
 
         for row in self.rr["MercenarySkills.dat64"]:
             skill = project(row, self._MERCENARY_SKILLS)
-            skill["id"] = _rowid(row)
+            skill["id"] = row_id(row)
             skills.append(skill)
             icon("skill", row, skill, "HouseIcon")
 

@@ -430,7 +430,7 @@ class SkillParserShared(SkillSectionMixin, SkillQualityMixin):
     def _skill_write_levels(
         self, ctx: SkillContext, levels: Sequence[tuple[SkillLevel, StatBlock]]
     ) -> None:
-        for row, block in levels[:20]:
+        for row, block in levels[: ctx.max_level]:
             level = row.number
             prefix = f"level{level}"
             ctx.infobox[prefix] = True  # Legacy presence flag; the suffix is the level.

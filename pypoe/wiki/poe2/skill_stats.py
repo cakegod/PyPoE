@@ -359,8 +359,9 @@ def section_values(
             continue
         start, end = values[0], values[-1]
         if not start and not end:
-            # A stat can be exclusive to middle levels. Don't lose its text.
-            start = end = next(value for value in values if value)
+            # A stat can be exclusive to middle levels. Keep its progression endpoints.
+            start = next(value for value in values if value)
+            end = next(value for value in reversed(values) if value)
         result[stat] = start if start == end else StatProgression(start, end)
     return [stat for stat in tags if stat in result], result
 

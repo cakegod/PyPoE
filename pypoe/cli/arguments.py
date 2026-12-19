@@ -442,7 +442,7 @@ class CommandParser(argparse.ArgumentParser):
         prog: str | None = None,
         **options: Unpack[ParserOptions],
     ) -> None:
-        validate_options("CommandParser", options, ParserOptions)
+        validate_options("CommandParser.__init__", options, ParserOptions)
         usage = options.get("usage")
         description = options.get("description")
         epilog = options.get("epilog")

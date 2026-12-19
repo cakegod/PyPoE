@@ -237,7 +237,7 @@ class ReleaseWriter:
         credentials: Callable[[], tuple[str, str]],
         **options: Unpack[_WriterOptions],
     ) -> None:
-        validate_options("ReleaseWriter", options, _WriterOptions)
+        validate_options("ReleaseWriter.__init__", options, _WriterOptions)
         approval = options.get("approval")
         batch_size = options.get("batch_size", 25)
         limit = options.get("limit")

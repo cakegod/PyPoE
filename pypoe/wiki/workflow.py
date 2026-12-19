@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, TypedDict, TypeGuard, Unpack, cast
 from pypoe.export.catalog import ARTWORK_TOPICS, SCOPES
 from pypoe.game.source.builds import PatchVersion
 from pypoe.support.diagnostics import console
+from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.job_api import JobAPI
 from pypoe.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
@@ -653,9 +654,6 @@ class _PublishOptions(TypedDict, total=False):
     debug: bool
 
 
-_PUBLISH_ALLOWED = frozenset({"limit", "batch_size", "run_id", "debug"})
-
-
 @dataclass(frozen=True, slots=True)
 class _ApprovalReport:
     game: int
@@ -717,8 +715,7 @@ def publish(
     credentials: Credentials,
     **options: Unpack[_PublishOptions],
 ) -> int:
-    if extra := sorted(options.keys() - _PUBLISH_ALLOWED):
-        raise TypeError(f"publish() got an unexpected keyword argument {extra[0]!r}")
+    validate_options("publish", options, _PublishOptions)
     limit = options.get("limit")
     approval = read_approval(path, digest)
     if limit is not None and (limit < 1 or (approval.selection.uploads and limit < approval.limit)):

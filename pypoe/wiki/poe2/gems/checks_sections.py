@@ -12,6 +12,7 @@ from pypoe.wiki.poe2.gems.checks_rows import (
     row_raw_list,
     row_record_like,
     row_text,
+    value_rows,
 )
 from pypoe.wiki.poe2.gems.comparison import SECTION_TEXT
 from pypoe.wiki.poe2.parser import process_keywords
@@ -123,20 +124,6 @@ def _control_only(owner: Row, rows: Sequence[Row], *, primary: bool) -> bool:
     return True
 
 
-def _level_rows(value: object) -> Sequence[Row]:
-    if isinstance(value, DatRecord) or is_mapping(value):
-        return [value]
-    if isinstance(value, IndexResult):
-        return list(cast("list[Row]", value))
-    if isinstance(value, list):
-        return [
-            item
-            for item in cast("list[object]", value)
-            if isinstance(item, DatRecord) or is_mapping(item)
-        ]
-    return []
-
-
 def section_findings(
     arguments: Mapping[str, str],
     owners: Mapping[str, Row],
@@ -191,7 +178,7 @@ def section_findings(
                     continue
                 if not translated and _control_only(
                     owner,
-                    _level_rows(levels.get(cast("IndexKey", owner))),
+                    value_rows(levels.get(cast("IndexKey", owner))),
                     primary=owner == primary,
                 ):
                     continue

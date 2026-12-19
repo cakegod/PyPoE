@@ -104,11 +104,14 @@ def row_numbers(row: Row, key: str) -> list[int | float | None]:
 
 
 def row_records(row: Row, key: str) -> list[Row]:
-    value = row_get(row, key)
+    return value_rows(row_get(row, key))
+
+
+def value_rows(value: object) -> list[Row]:
     if isinstance(value, DatRecord) or is_mapping(value):
         return [value]
     if isinstance(value, IndexResult):
-        return list(cast("list[Row]", value))
+        return list(value)
     if isinstance(value, list):
         return [
             item

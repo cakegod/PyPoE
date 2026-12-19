@@ -82,7 +82,7 @@ def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, *, by_name: b
             names = reader.specification.columns_data
             data = [dict(zip(names, row, strict=True)) for row in batch]
         else:
-            data = batch
+            data = [list(row) for row in batch]
         if start:
             _write(write, ",")
         # Strip the outer brackets so batches form a single array.
@@ -118,10 +118,11 @@ def preview_table(table: LoadedTable, *, limit: int) -> str:
     reserve = len(f',"preview_total":{reader.table_rows}')
     sampled = 0
     for row in reader:
-        remaining -= len(encode(row).encode()) + bool(rows)
+        values = list(row)
+        remaining -= len(encode(values).encode()) + bool(rows)
         if remaining < 0:
             break
-        rows.append(row)
+        rows.append(values)
         if remaining >= reserve:
             sampled = len(rows)
     if remaining < 0:

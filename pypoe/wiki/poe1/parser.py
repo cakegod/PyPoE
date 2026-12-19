@@ -150,7 +150,7 @@ def index_rows(index: object, key: object) -> list[RowValue]:
     # Iterating an index materializes every lazy result.
     if not isinstance(index, _IndexLike):
         raise TypeError(f"Expected a DAT index, got {type(index).__name__}")
-    return value_rows(index.get(key))
+    return value_rows(index.get(key)) if index else []
 
 
 def row_text(row: object, key: str) -> str:

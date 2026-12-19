@@ -1,7 +1,8 @@
 """Exercise offline commands with real table layouts and tiny client records."""
 
 import json
-from collections.abc import Callable, Mapping
+import sys
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -49,7 +50,9 @@ def tables(
     tmp_path: Path,
     dat_tables: Callable[[object], _TableReader],
     monkeypatch: pytest.MonkeyPatch,
-) -> _TableReader:
+) -> Iterator[_TableReader]:
+    original_context = export_context.DataContext
+    original_digest = manifest.pinned_index_sha256
     client = export_context.DataContext(str(tmp_path), Language("English"), BUILD)
     client.quantifiers = {}
     tables_reader = dat_tables(client.specification)
@@ -67,7 +70,12 @@ def tables(
 
     monkeypatch.setattr(export_context, "DataContext", context)
     monkeypatch.setattr(manifest, "pinned_index_sha256", _digest)
-    return tables_reader
+    yield tables_reader
+    for module in tuple(sys.modules.values()):
+        if getattr(module, "DataContext", None) is context:
+            vars(module)["DataContext"] = original_context
+        if getattr(module, "pinned_index_sha256", None) is _digest:
+            vars(module)["pinned_index_sha256"] = original_digest
 
 
 @pytest.fixture

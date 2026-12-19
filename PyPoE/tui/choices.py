@@ -11,7 +11,6 @@ from textual.widgets.option_list import Option
 from typing_extensions import override
 
 from PyPoE.support.arguments import single_value
-from PyPoE.wiki import contract
 from PyPoE.support.settings import PREFERENCE_KEYS
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.apptypes import app_of
@@ -21,6 +20,7 @@ from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.icons import ALIASES, ICONS
 from PyPoE.tui.readout import plain_text
+from PyPoE.wiki import contract
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult

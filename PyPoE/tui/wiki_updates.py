@@ -12,7 +12,6 @@ from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.wiki import contract
 from PyPoE.export.catalog import ARTWORK_TOPICS, RESOURCES, SCOPES, SERIES_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.apptypes import TuiApp, app_node, app_of
@@ -32,6 +31,7 @@ from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, count_text, review_noun
 from PyPoE.tui.runner import stop_progress
 from PyPoE.tui.wiki_library import History, WikiCopies, available_copy, copy_label
+from PyPoE.wiki import contract
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult

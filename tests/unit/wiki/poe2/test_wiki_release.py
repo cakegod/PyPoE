@@ -15,17 +15,17 @@ import pytest
 from PIL import Image
 from typing_extensions import Unpack
 
-from PyPoE.wiki.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
 from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki import inventory as release_inventory
 from PyPoE.export.draft import Draft, ItemKey
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki import api as update_api
 from PyPoE.wiki import artwork as wiki_assets
+from PyPoE.wiki import inventory as release_inventory
 from PyPoE.wiki import snapshot as wiki_snapshot
 from PyPoE.wiki import workflow
 from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from PyPoE.wiki.contract import ReleasePreview, ReleasePublication, release_preview, release_publish
 from PyPoE.wiki.images import Artwork
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.poe2.catalog import (

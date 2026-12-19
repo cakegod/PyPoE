@@ -8,13 +8,13 @@ from mwparserfromhell import parse
 from mwparserfromhell.nodes import Template
 from PIL import Image
 
-from PyPoE.wiki.render import render
 from PyPoE.wiki.poe1 import lua as poe1_lua
 from PyPoE.wiki.poe1 import parser as poe1
 from PyPoE.wiki.poe1.maps import MapsParser
 from PyPoE.wiki.poe2 import items as poe2_item
 from PyPoE.wiki.poe2 import lua as poe2_lua
 from PyPoE.wiki.poe2 import parser as poe2
+from PyPoE.wiki.render import render
 from PyPoE.wiki.wikitext import format_template
 from tests.conftest import write_text
 

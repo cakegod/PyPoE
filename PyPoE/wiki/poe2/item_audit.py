@@ -17,8 +17,8 @@ from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeGuard, runtime_checkable
 
-from PyPoE.game.storage.common import ParserError
 from PyPoE.game.formats.dat import DatRecord, IndexResult
+from PyPoE.game.storage.common import ParserError
 from PyPoE.game.storage.filesystem import MissingBundleError
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.poe2.article import comparison_fields

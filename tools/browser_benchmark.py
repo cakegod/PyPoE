@@ -24,13 +24,13 @@ import msgspec
 from textual.pilot import Pilot
 from textual_image.widget import Image
 
-from PyPoE.wiki.poe2.gems.cache import fingerprint as gem_cache_fingerprint
 from PyPoE.support.names import search_ranks
 from PyPoE.tui import preview_cache
 from PyPoE.tui.browser import Browser
 from PyPoE.tui.session import Session
 from PyPoE.tui.shell import Shell
 from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.gems.cache import fingerprint as gem_cache_fingerprint
 
 P = ParamSpec("P")
 T = TypeVar("T")

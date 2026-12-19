@@ -11,7 +11,6 @@ from textual.content import Content
 from textual.widgets import Input, Static
 from typing_extensions import override
 
-from PyPoE.wiki.contract import ReleasePreview, release_verify
 from PyPoE.export.catalog import LUA_TOPICS, RECHECK_TOPICS, comparisons
 from PyPoE.tui.appearance import AppearanceScreen
 from PyPoE.tui.apptypes import TuiApp, app_of
@@ -32,6 +31,7 @@ from PyPoE.tui.icons import icon_slot
 from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review_detail import ReviewDetail
+from PyPoE.wiki.contract import ReleasePreview, release_verify
 from PyPoE.wiki.release.review import (
     VERIFIED_STATUSES,
     Decision,

@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, NoReturn, cast
 import pytest
 
 from PyPoE.cli.arguments import CommandParser
+from PyPoE.cli.frontend import main_cli
+from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS
 from PyPoE.wiki.contract import (
     BuildVerification,
     UniqueInvocation,
@@ -29,8 +31,6 @@ from PyPoE.wiki.contract import (
     unique_export,
     unique_find,
 )
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS
 from tests.conftest import CliResult, write_text
 
 if TYPE_CHECKING:

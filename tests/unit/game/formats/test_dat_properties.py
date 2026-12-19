@@ -1,8 +1,7 @@
 import struct
-from typing import cast
 from collections.abc import Sequence
 from contextlib import nullcontext
-from typing import Literal, TypeAlias
+from typing import Literal, TypeAlias, cast
 
 import pytest
 from hypothesis import given

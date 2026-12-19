@@ -7,10 +7,10 @@ import pytest
 
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft, ItemHelp, ItemKey
-from PyPoE.wiki.inventory import build_inventory
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.inventory import build_inventory
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.release.contracts import ItemIndex, merge
 from PyPoE.wiki.release.history import check_retired_item, removal_note

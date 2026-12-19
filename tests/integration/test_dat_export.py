@@ -11,12 +11,12 @@ from typing import NotRequired, TypedDict, assert_type
 import msgspec
 import pytest
 
-from PyPoE.wiki.contract import table_export, table_find
 from PyPoE.game import constants
 from PyPoE.game.formats import dat
 from PyPoE.game.schemas import load
-from PyPoE.support.paths import DEFAULT_CACHE_POE1
 from PyPoE.game.storage.filesystem import FileSystem
+from PyPoE.support.paths import DEFAULT_CACHE_POE1
+from PyPoE.wiki.contract import table_export, table_find
 from tests.conftest import CliResult, write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, ProcessResult

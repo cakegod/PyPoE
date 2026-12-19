@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING
 import brotli
 from typing_extensions import override
 
-from PyPoE.game.storage.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
 from PyPoE.game.storage.bundle import Index
+from PyPoE.game.storage.common import FILE_SYSTEM_TYPES, AbstractFileSystemNode, ParserError
 from PyPoE.game.storage.ggpk import GGPKFile
 
 if TYPE_CHECKING:

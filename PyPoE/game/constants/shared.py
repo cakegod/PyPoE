@@ -7,7 +7,6 @@ from typing import ClassVar, TypeVar, final
 
 from PyPoE.support.enums import NumericEnum, NumericEnumMeta
 
-
 _EnumT = TypeVar("_EnumT", bound=Enum)
 
 

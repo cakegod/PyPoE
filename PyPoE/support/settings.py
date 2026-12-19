@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, NamedTuple
 from configobj import ConfigObj, ConfigObjError, Section
 
 from PyPoE import get_app_dir
-from PyPoE.support.distributor import DISTRIBUTOR
 from PyPoE.support.atomic import atomic_output
+from PyPoE.support.distributor import DISTRIBUTOR
 
 if TYPE_CHECKING:
     from enum import IntEnum

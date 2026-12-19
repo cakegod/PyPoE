@@ -2,8 +2,8 @@ import hashlib
 import json
 import time
 from collections.abc import Callable, Mapping
-from typing import cast
 from io import BytesIO
+from typing import cast
 from unittest.mock import Mock, call
 from urllib.parse import quote_plus
 

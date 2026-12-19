@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import EnumMeta, IntEnum
+
 from typing_extensions import override
 
 

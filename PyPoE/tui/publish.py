@@ -11,7 +11,6 @@ from textual.widgets import Input, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.wiki import contract
 from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
 from PyPoE.tui.choices import Choices
@@ -22,6 +21,7 @@ from PyPoE.tui.preview import literal
 from PyPoE.tui.readout import Readout, plain_text
 from PyPoE.tui.review import ReviewScreen, SelectionReader, count_text, publish_label
 from PyPoE.tui.session import PublisherLogin
+from PyPoE.wiki import contract
 from PyPoE.wiki.release.approval import approve
 from PyPoE.wiki.release.review import Decision, Review, SavedSelection
 from PyPoE.wiki.release.shared_icons import SUFFIX, icon_filename, unique_uploads

@@ -8,11 +8,10 @@ from typing import TYPE_CHECKING, Protocol, cast, overload, runtime_checkable
 import msgspec
 import pytest
 
-from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.cli.frontend import main_cli
 from PyPoE.export import batch
 from PyPoE.export import context as export_context
-from PyPoE.export.context import DataContext, use_data_context
+from PyPoE.export.context import DataContext, get_language, use_data_context
 from PyPoE.export.jobs import release_jobs
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.translations import (
@@ -25,8 +24,8 @@ from PyPoE.game.source import manifest
 from PyPoE.support.settings import config
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.assets import article_art
+from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.wiki.item_rules import ItemRule
-from PyPoE.export.context import get_language
 from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.release.contracts import merge
@@ -414,8 +413,8 @@ def test_uncut_gem_inventory_round_trips_without_progression(
     item_data: DataContext, tmp_path: Path
 ) -> None:
     from PyPoE.wiki.inventory import build_inventory
-    from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
     from PyPoE.wiki.poe2.gem_projection import project_gems
+    from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT, GEM_TABLES
     from PyPoE.wiki.poe2.publishing.article_review import review_article
 
     base = _tables(item_data)["BaseItemTypes.dat64"][0]

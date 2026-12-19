@@ -9,6 +9,7 @@ from typing import ClassVar, Generic, TypeGuard, TypeVar
 
 from typing_extensions import override
 
+from PyPoE.game.storage.cache import AbstractFileCache
 from PyPoE.game.storage.common import (
     AbstractFile,
     ParserError,
@@ -16,7 +17,6 @@ from PyPoE.game.storage.common import (
     ReadBuffer,
     WriteBuffer,
 )
-from PyPoE.game.storage.cache import AbstractFileCache
 from PyPoE.game.storage.filesystem import FileSystem
 
 _HEADER = re.compile(

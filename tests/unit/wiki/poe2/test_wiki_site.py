@@ -17,7 +17,6 @@ from tests.conftest import CliResult
 
 from ._checks import expect_result
 
-
 _site_command = cast("Callable[[object], int]", site_command)
 
 

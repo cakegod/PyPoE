@@ -113,8 +113,8 @@ async def test_two_comparisons_and_download_reuse_one_session(
 
     import requests
 
-    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.runner import progress_listener, run_cli
+    from PyPoE.wiki.contract import release_preview
 
     def wiki(method: str, **params: object) -> dict[str, object]:
         assert method == "GET"
@@ -320,8 +320,8 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     import base64
     import hashlib
 
-    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.wiki_channel import WikiChannel
+    from PyPoE.wiki.contract import release_preview
 
     build = "1.0.0.2.8"
     data = b"reviewed pixels"

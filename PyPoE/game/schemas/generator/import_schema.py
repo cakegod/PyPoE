@@ -17,11 +17,11 @@ from urllib.parse import urlsplit
 
 import msgspec
 
-from PyPoE.support.arguments import register_argument
 from PyPoE.game import schemas
 from PyPoE.game.constants import VERSION
 from PyPoE.game.schemas.fields import Alias, Field, Game, Specification, TableSpec, VirtualField
 from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
+from PyPoE.support.arguments import register_argument
 from PyPoE.support.atomic import atomic_output
 from PyPoE.support.strict_json import loads as _loads
 

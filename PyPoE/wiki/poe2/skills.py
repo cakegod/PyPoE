@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeVar, ClassVar
+from typing import TYPE_CHECKING, ClassVar, TypeVar
 
 from typing_extensions import override
 
@@ -22,8 +22,8 @@ from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.description_tags import strip_keywords
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2 import parser as parser
 from PyPoE.wiki.gem_constants import gem_name
+from PyPoE.wiki.poe2 import parser as parser
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_properties import (
     effect_properties,
@@ -43,7 +43,6 @@ from PyPoE.wiki.poe2.skill_stats import (
     level_values,
     lookup_rows,
     number_field,
-    quality_fallback as quality_fallback,
     quality_lines,
     record_field,
     record_list_field,
@@ -52,6 +51,7 @@ from PyPoE.wiki.poe2.skill_stats import (
     text_field,
     value_list,
 )
+from PyPoE.wiki.poe2.skill_stats import quality_fallback as quality_fallback
 from PyPoE.wiki.skill_effects import SkillBuilder, SkillProjection
 from PyPoE.wiki.skill_progression import StatBlock, skill_progression
 

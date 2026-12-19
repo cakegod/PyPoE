@@ -4,9 +4,9 @@ import hashlib
 import json
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from typing import cast
 from dataclasses import replace
 from pathlib import Path
+from typing import cast
 
 from PyPoE.export.catalog import ARTWORK_TOPICS, LUA_TOPICS
 from PyPoE.game.source.builds import PatchVersion

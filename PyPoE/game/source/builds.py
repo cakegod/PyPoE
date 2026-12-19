@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 from enum import IntEnum
+
 from PyPoE.support.paths import DEFAULT_CACHE_POE1 as DEFAULT_CACHE_POE1
 from PyPoE.support.paths import DEFAULT_CACHE_POE2 as DEFAULT_CACHE_POE2
 

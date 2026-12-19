@@ -3,11 +3,11 @@
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
-from PyPoE.wiki import render
 from PyPoE.export.catalog import RESOURCES
 from PyPoE.export.draft import Draft, ItemHelp, ItemKey
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.result import ExporterResult
+from PyPoE.wiki import render
 from PyPoE.wiki.game_id import data_title
 from PyPoE.wiki.lua_modules import LuaModules
 from PyPoE.wiki.numeric import item_update

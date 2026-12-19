@@ -11,10 +11,8 @@ from typing import cast
 
 import pytest
 
-from PyPoE.wiki.contract import bulk_export, module_names, release_preview
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
-from PyPoE.wiki.inventory import Inventory, build_inventory
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.languages import LANGUAGE_SPEC, read_languages
@@ -23,6 +21,8 @@ from PyPoE.game.formats.table_paths import table_is_64bit
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.manifest import download_needed, pinned_index_sha256
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.contract import bulk_export, module_names, release_preview
+from PyPoE.wiki.inventory import Inventory, build_inventory
 from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.poe2.catalog import CATALOG, DATA_ROOT, PAGE_BYTES, CatalogRelease, read_manifest
 from PyPoE.wiki.release.compare import compare_wiki

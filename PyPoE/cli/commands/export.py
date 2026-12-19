@@ -425,10 +425,10 @@ def _lua(lua: argparse.ArgumentParser) -> None:
 
 def _catalog(args: ExportArgs) -> int:
     from PyPoE.cli.data_paths import gem_source
-    from PyPoE.wiki.poe2.catalog_builder import build_catalog
     from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
     from PyPoE.game.source.manifest import pinned_index_sha256
+    from PyPoE.wiki.poe2.catalog_builder import build_catalog
 
     if args.output_dir is None:
         msg = "Choose --output-dir DIR for the catalog."

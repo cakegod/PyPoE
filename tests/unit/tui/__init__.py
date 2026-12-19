@@ -1,11 +1,11 @@
 """Terminal interface tests."""
 
 from .helpers import (
+    MockObject,
     action_label,
     approved_request,
     compositor,
     highlighted,
-    MockObject,
     highlighted_id,
     option_id,
     pick_setting,

@@ -212,8 +212,8 @@ def simulate(
 
 
 def live_screen(app: Shell, folder: Path) -> ReviewScreen:
-    from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.review import ReviewScreen
+    from PyPoE.wiki.contract import release_preview
     from PyPoE.wiki.release.review import Review
 
     preview = release_preview(

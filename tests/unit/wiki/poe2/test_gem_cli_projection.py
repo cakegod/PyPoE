@@ -14,9 +14,7 @@ import mwparserfromhell
 import pytest
 from PIL import Image
 
-from PyPoE.wiki.poe2.gems import cache as gem_cache
 from PyPoE.cli.commands import gem_audit, gem_package
-from PyPoE.wiki.contract import bulk_export, gem_export
 from PyPoE.export.context import DataContext
 from PyPoE.game.constants.poe2 import GEM_STYLES
 from PyPoE.game.formats.dat import DatRecord, Table
@@ -26,8 +24,10 @@ from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki import artwork as _artwork
 from PyPoE.wiki.assets import article_art
+from PyPoE.wiki.contract import bulk_export, gem_export
 from PyPoE.wiki.poe2 import items
 from PyPoE.wiki.poe2.article import article_fields
+from PyPoE.wiki.poe2.gems import cache as gem_cache
 from PyPoE.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
 from tests.conftest import CliResult
 

@@ -25,10 +25,10 @@ from typing import ClassVar, NamedTuple, NewType
 from typing_extensions import override
 
 from PyPoE import DATA_DIR
-from PyPoE.game.storage.common import AbstractFileReadOnly, ParserError, ParserWarning, ReadBuffer
-from PyPoE.game.storage.cache import AbstractFileCache
 from PyPoE.game.formats.dat import RelationalReader, Table
 from PyPoE.game.formats.identity import TranslationId
+from PyPoE.game.storage.cache import AbstractFileCache
+from PyPoE.game.storage.common import AbstractFileReadOnly, ParserError, ParserWarning, ReadBuffer
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.decorators import doc
 

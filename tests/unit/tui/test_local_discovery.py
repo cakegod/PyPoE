@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from PyPoE.wiki import contract
 from PyPoE.tui.runner import LIMIT
+from PyPoE.wiki import contract
 
 if TYPE_CHECKING:
     from pathlib import Path

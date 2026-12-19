@@ -2,19 +2,17 @@
 
 import json
 from collections.abc import Callable, Mapping
-import msgspec
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Protocol, cast
 
+import msgspec
 import pytest
 
-from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
-from PyPoE.export.context import DataContext
-from PyPoE.wiki.inventory import build_inventory
 from PyPoE.export.catalog import BuilderCommand
+from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations
@@ -24,6 +22,8 @@ from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.wiki.api import Snapshot
+from PyPoE.wiki.contract import bulk_export, release_preview
+from PyPoE.wiki.inventory import build_inventory
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from PyPoE.wiki.poe2.mods import ModParser
 from PyPoE.wiki.release.contracts import merge

@@ -27,6 +27,7 @@ from PyPoE.support.settings import config
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
     from PyPoE.game.formats.idl import IDLRecord
     from PyPoE.game.schemas.fields import Specification
 

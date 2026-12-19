@@ -51,9 +51,9 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
     from textual_image.widget import AutoImage, SixelImage, TGPImage
 
-    from PyPoE.wiki.contract import ReleasePreview, ReleasePublication
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.save import SaveNew
+    from PyPoE.wiki.contract import ReleasePreview, ReleasePublication
     from PyPoE.wiki.release.review import Decision, Review, SavedSelection
 
 HOME = {

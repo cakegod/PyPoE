@@ -203,7 +203,7 @@ def _check_tui_and_parquet(runner: _Runner) -> None:
 
 
 def _check_site_and_schema(runner: _Runner) -> None:
-    assert runner("site", "export") is not None
+    _ = runner("site", "export")
     site = runner.work / "poe2wiki-site"
     manifest = msgspec.json.Decoder(_Manifest).decode(
         (site / "site.json").read_text(encoding="utf-8")
@@ -233,6 +233,7 @@ def _check_exports(runner: _Runner, home: Path) -> None:
     assert not draft.stderr, draft.stderr
     assert draft.stdout.startswith("{{Item\n"), draft.stdout
     assert "|name = Widowhail" in " ".join(draft.stdout.split()), draft.stdout
+    assert "jewel_limit" not in draft.stdout, draft.stdout
     guided = runner("start", stdin="\n\n\n")
     assert not guided.stdout, guided.stdout
     assert "Selected Widowhail" in guided.stderr, guided.stderr
@@ -241,12 +242,14 @@ def _check_exports(runner: _Runner, home: Path) -> None:
 
 
 def main() -> None:
+    if not __debug__:
+        raise RuntimeError("The wheel smoke tests require Python assertions. Remove -O.")
     wrapper = _check_distribution()
     with TemporaryDirectory() as workdir:
         work = Path(workdir)
         home = work / "home"
         home.mkdir()
-        assert (work / "schema.json").write_text('{"tables": []}', encoding="utf-8") is not None
+        _ = (work / "schema.json").write_text('{"tables": []}', encoding="utf-8")
         env = dict(os.environ, HOME=str(home), APPDATA=str(home), USERPROFILE=str(home))
         cleared = {"PYTHONPATH", "PYPOE2_DATA_DIR", "PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"}
         env = {key: value for key, value in env.items() if key not in cleared}

@@ -102,7 +102,9 @@ ignore = [
 # Tests use assertions and controlled subprocesses.
 "tests/**/*.py" = ["assert", "subprocess-without-shell-equals-true", "start-process-with-partial-path"]
 # Tool scripts are standalone entry points with controlled subprocesses and console output.
-"tools/**/*.py" = ["assert", "subprocess-without-shell-equals-true", "start-process-with-partial-path", "suspicious-url-open-usage", "print"]
+"tools/**/*.py" = ["subprocess-without-shell-equals-true", "start-process-with-partial-path", "suspicious-url-open-usage", "print"]
+# The installed-wheel smoke test is a test suite run outside pytest.
+"tools/ci/smoke_install.py" = ["assert"]
 # Generated DAT schema tables are produced by the schema generator.
 "pypoe/game/schemas/poe1.py" = ["ALL"]
 "pypoe/game/schemas/poe2.py" = ["ALL"]

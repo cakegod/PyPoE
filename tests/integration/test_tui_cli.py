@@ -6,19 +6,45 @@ import select
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from shutil import copytree
 from types import SimpleNamespace
+from typing import Protocol, cast
 from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.cli.commands import terminal
+from PyPoE.tui.session import Session
 from tests.conftest import write_text
 
 from ._typing import ExporterCli
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+class _Call(Protocol):
+    kwargs: dict[str, object]
+
+
+class _RunCall(Protocol):
+    def __call__(self) -> None: ...
+    def assert_called_once_with(self) -> None: ...
+
+
+class _ShellInstance(Protocol):
+    return_code: int | None
+    run: _RunCall
+
+
+class _ShellStub(Protocol):
+    return_value: _ShellInstance
+    call_args: _Call
+    side_effect: BaseException | None
+
+    def assert_called_once_with(self, *args: object, **kwargs: object) -> None: ...
+    def assert_not_called(self) -> None: ...
 
 
 @pytest.mark.parametrize(
@@ -98,12 +124,13 @@ def test_any_redirected_terminal_stream_disables_the_browser(
                 return selected != pipe
 
             streams.setattr(sys, name, SimpleNamespace(isatty=isatty))
-        ready = terminal._interactive()
+        interactive = cast("Callable[[], bool]", object.__getattribute__(terminal, "_interactive"))
+        ready = interactive()
     assert not ready
 
 
 @pytest.fixture
-def apps(monkeypatch: pytest.MonkeyPatch) -> Mock:
+def apps(monkeypatch: pytest.MonkeyPatch) -> _ShellStub:
     def find_tui(name: str) -> object:
         del name
         return object()
@@ -115,11 +142,11 @@ def apps(monkeypatch: pytest.MonkeyPatch) -> Mock:
     monkeypatch.setattr(terminal, "_interactive", interactive)
     shell = Mock()
     monkeypatch.setitem(sys.modules, "PyPoE.tui.shell", SimpleNamespace(Shell=shell))
-    return shell
+    return cast("_ShellStub", shell)
 
 
 def test_default_opens_home_and_propagates_textual_failure(
-    exporter_cli: ExporterCli, apps: Mock
+    exporter_cli: ExporterCli, apps: _ShellStub
 ) -> None:
     apps.return_value.return_code = 7
     result = exporter_cli("--offline", "tui", "--config", ".")
@@ -141,7 +168,7 @@ def test_default_opens_home_and_propagates_textual_failure(
 )
 def test_table_launch_uses_explicit_directory_and_resolves_language(
     exporter_cli: ExporterCli,
-    apps: Mock,
+    apps: _ShellStub,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     flags: list[str],
@@ -162,14 +189,14 @@ def test_table_launch_uses_explicit_directory_and_resolves_language(
     assert not result.stderr
     kwargs = apps.call_args.kwargs
     assert kwargs["initial"] == "table"
-    source = kwargs["session"].source
+    source = cast("Session", kwargs["session"]).source
     assert (source.game, source.root, source.language) == (game, root, language)
     apps.return_value.run.assert_called_once_with()
 
 
 def test_a_missing_root_never_opens_a_different_source(
     exporter_cli: ExporterCli,
-    apps: Mock,
+    apps: _ShellStub,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -182,7 +209,7 @@ def test_a_missing_root_never_opens_a_different_source(
 
 
 def test_an_unrelated_import_error_is_not_a_missing_extra(
-    exporter_cli: ExporterCli, apps: Mock
+    exporter_cli: ExporterCli, apps: _ShellStub
 ) -> None:
     apps.side_effect = ModuleNotFoundError("other dependency", name="other")
     result = exporter_cli("tui")

@@ -1,9 +1,13 @@
-from argparse import Namespace
 from collections import UserDict
 from pathlib import Path
+from typing import cast
 
 import pytest
+from typing_extensions import override
 
+from PyPoE.export.options import BuilderOptions
+from PyPoE.game.formats.dat import DatRecord
+from PyPoE.wiki.lua_tables import indexed_rows
 from PyPoE.wiki.poe2 import lua
 
 from ._checks import expect_result
@@ -12,14 +16,14 @@ REVISION = 27
 
 
 def test_keyword_modules_keep_lua_offsets_and_nested_links(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Keyword(UserDict):
-        rowid = 0
+    class Keyword(UserDict[str, object]):
+        rowid: int = 0
 
     builder = object.__new__(lua.Lua)
     rows = [Keyword(Id="Armour", Term="Armour", Definition="A\nB")]
     monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": rows}, raising=False)
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"Armour": {"links": [("Hard", "Armour")]}})
-    keywords, lookup = builder.keywords(Namespace())
+    keywords, lookup = builder.keywords(BuilderOptions())
 
     assert keywords.title == "Module:Keyword/keywords"
     assert keywords.out_file == "lua_module_keywords.lua"
@@ -35,23 +39,25 @@ def test_duplicate_ids_and_display_labels_cannot_replace_lookup_targets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     with pytest.raises(ValueError, match=r"duplicate lookup ID.*Armour"):
-        expect_result(lua._indexed_rows([{"Id": "Armour"}] * 2, ()))
+        expect_result(indexed_rows(cast("list[DatRecord]", [{"Id": "Armour"}] * 2), ()))
 
-    class Tag(UserDict):
-        rowid = 0
+    class Tag(UserDict[str, object]):
+        rowid: int = 0
 
     builder = object.__new__(lua.Lua)
     rows = [Tag(Id="a", Name="[Cold]"), Tag(Id="b", Name="Cold")]
     monkeypatch.setattr(builder, "rr", {"GemTags.dat64": rows}, raising=False)
     with pytest.raises(ValueError, match=r"duplicate gem tag label.*Cold"):
-        expect_result(builder.gemtags(Namespace()))
+        expect_result(builder.gemtags(BuilderOptions()))
 
 
 def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Pack(UserDict):
-        __hash__ = object.__hash__
+    class Pack(UserDict[str, object]):
+        @override
+        def __hash__(self) -> int:
+            return id(self)
 
     wolf = {"Id": "Wolf", "Name": "Hungry Wolf"}
     pack = Pack(
@@ -73,8 +79,12 @@ def test_packs_keep_all_areas_and_do_not_infer_counts_from_unrelated_columns(
         {"MonsterVarietiesKey": None, "Id": "missing", "Weight": 37},
         {"MonsterVarietiesKey": wolf, "Weight": 0},
     ]
-    monkeypatch.setattr(builder, "_index_for", lambda *_: {pack: entries})
-    pages = builder.packs(Namespace())
+
+    def index_for(*_args: object) -> dict[object, object]:
+        return {pack: entries}
+
+    monkeypatch.setattr(builder, "_index_for", index_for)
+    pages = builder.packs(BuilderOptions())
     text = " ".join(pages[0].text.split())
     assert "min_count = 2, max_count = 4, boss_count = 1, boss_chance = 33" in text
     assert "area_id = 'A', name = 'One', }, { area_id = 'B', name = 'Two'" in text
@@ -96,12 +106,12 @@ def test_renamed_keyword_requires_the_client_id_and_term(monkeypatch: pytest.Mon
     row = {"Id": "Hit", "Term": "Hit Damage", "Definition": ""}
     monkeypatch.setattr(builder, "rr", {"KeywordPopups.dat64": [row]}, raising=False)
     monkeypatch.setattr(lua, "_KEYWORD_LINK_MAP", {"HitDamage": {"default": "Hit"}})
-    result = builder.keywords(Namespace())
+    result = builder.keywords(BuilderOptions())
     assert not result.skipped
     assert "default = 'Hit'" in result[0].text
     assert "HitDamage" not in result[1].text
     row["Term"] = "Different"
-    assert builder.keywords(Namespace()).skipped
+    assert builder.keywords(BuilderOptions()).skipped
 
 
 def test_tag_patch_only_adds_missing_keys_and_preserves_wiki_labels() -> None:
@@ -140,7 +150,7 @@ def test_module_preview_only_proposes_a_reviewable_additive_tag_edit(tmp_path: P
         edits = compare_wiki(SnapshotWiki([page]), log, [source], {"modules"}, create=True)
         assert edits["modules"][0].base == page
         assert not log.history.exists()
-    row = json.loads((log.directory / "plan.jsonl").read_bytes())
+    row = cast("dict[str, object]", json.loads((log.directory / "plan.jsonl").read_bytes()))
     assert row["revision"] == REVISION
     assert row["before"] == page.text
     assert row["after"] == render({"old": {}, "fire_implicit_skill": {}})

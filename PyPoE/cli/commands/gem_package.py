@@ -8,7 +8,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Protocol, cast
 
-from PyPoE.wiki.poe2.gems import cache as gem_cache
 from PyPoE.cli.arguments import (
     add_destination,
     add_flag,
@@ -34,8 +33,9 @@ from PyPoE.support.diagnostics import console, review
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
 from PyPoE.wiki.poe2.card_art import asset_stem, card_images
-from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.gem_projection import build_gem_drafts
+from PyPoE.wiki.poe2.gems import cache as gem_cache
+from PyPoE.wiki.poe2.gems.infobox import GEM_FORMAT
 from PyPoE.wiki.poe2.gems.source import gem_variants
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
@@ -165,7 +165,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
             english_file_link=False,
         )
         command = BuilderCommand(ItemsParser, ItemsParser.export)
-        source = command.open(".", options, context)
+        source = cast("ItemsParser", cast("object", command.open(".", options, context)))
         reviews: list[str] = []
         base, selected = build_gem_drafts(
             command,

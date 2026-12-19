@@ -7,7 +7,7 @@ import json
 from collections import Counter
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock
 
 import pytest
@@ -31,7 +31,15 @@ from PyPoE.wiki.poe2.gem_projection import GemBuild
 from PyPoE.wiki.release.approval import read_approval
 from PyPoE.wiki.release.review import Review
 
-from . import action_label, highlighted, rendered_color, screen_of, toggle_setting
+from . import (
+    action_label,
+    compositor,
+    highlighted,
+    rendered_color,
+    screen_of,
+    toggle_setting,
+    wait_workers,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -89,7 +97,7 @@ def infobox(index: int) -> str:
         "{{Item|metadata_id=Metadata/Gem"
         + str(index)
         + "|class_id=Active Skill Gem|skill_id=ArrowPlayer|gem_effect_id=Arrow|gem_format=1\n"
-        "|cast_time=1\n}}"
+        + "|cast_time=1\n}}"
     )
 
 
@@ -254,7 +262,7 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
 
     def project(context: DataContext, **_kwargs: object) -> GemBuild:
         assert context.language == "French"
-        return GemBuild(records, texts, Counter(r["status"] for r in records), 0)
+        return GemBuild(records, texts, Counter(str(r.get("status", "")) for r in records), 0)
 
     monkeypatch.setattr(release_inventory, "project_gems", project)
 
@@ -281,7 +289,7 @@ async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
         assert str(output) in readout.data
         assert ("Save incomplete" in readout.data) == fail
         assert readout.outcome == ("error" if fail else "success")
-        lines = readout._compositor.render_strips()
+        lines = compositor(readout).render_strips()
         assert sum("Enter View report" in line.text for line in lines) == 1
         assert "Enter View report" in lines[-1].text
         drafts = sorted(output.glob("*.wiki"))
@@ -548,10 +556,8 @@ async def test_review_selection_requires_separate_live_confirmation(
             assert [e.status for e in review_screen.entries] == ["Unverified", "Unverified"]
             assert not screen.can_publish
             return
-        counts = review_screen.review.report["counts"]
-        assert isinstance(counts, dict)
-        mods = counts["mods"]
-        assert isinstance(mods, dict)
+        counts = cast("dict[str, object]", review_screen.review.report["counts"])
+        mods = cast("dict[str, object]", counts["mods"])
         assert mods["saved"] == 2
         await pilot.press("escape")
         assert app.screen is screen
@@ -962,7 +968,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
 
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press(*"history", "enter", "down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         assert isinstance(app.screen, ReviewScreen)
         original = screen_of(app.screen, ReviewScreen)
@@ -1115,7 +1121,7 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
         panel = form.status.region
         assert panel.y < 16
         assert panel.height == 3
-        lines = app.screen._compositor.render_strips()
+        lines = compositor(app.screen).render_strips()
         visible = "\n".join(line.text for line in lines)
         assert "Esc Stop" in lines[panel.y].text
         assert visible.count("Esc Stop") == 1
@@ -1191,7 +1197,7 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
         await pilot.press("enter", "enter")
         assert not checks
         await pilot.press("enter", "down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert app.screen is setup
         assert "Login failed" in str(setup.status.content)
         assert not app.session.reader
@@ -1199,7 +1205,7 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
         assert not setup.password.value
         setup.password.value = "generated-test-password"
         await pilot.press("enter", "down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         assert app.screen is form
         assert "Signed in" in str(form.message.content)
@@ -1266,7 +1272,7 @@ async def test_reader_login_keyring_controls(
     app, _ = editor
     app.session.offline = False
     stored: dict[str, tuple[str, str]] = {}
-    checks = []
+    checks: list[str] = []
 
     def current_reader() -> ReaderLogin | None:
         return app.session.reader
@@ -1308,18 +1314,18 @@ async def test_reader_login_keyring_controls(
         await pilot.press("tab", "tab", "down")
         assert str(setup.row_actions.content) == "Enter Toggle"
         await pilot.press("enter", "up", "enter", "down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert not stored
         assert not app.session.reader
         setup.password.value = "generated-test-password"
         await pilot.press("tab", "enter", "down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
         await pilot.press("enter", "down", "down", "enter")
         assert current_reader() is None
         assert stored
         await pilot.press("enter", "enter", "down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert current_reader() is not None
         assert checks == ["Reader@Preview"] * 2
         await pilot.press("enter", "up", "enter")
@@ -1327,15 +1333,15 @@ async def test_reader_login_keyring_controls(
         assert stored
         assert current_reader() is not None
         await pilot.press("enter", "end", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.press("up", "enter")
         assert isinstance(app.screen, ReaderSetup)
         assert stored
         assert current_reader() is not None
         await pilot.press("enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.press("down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert current_reader() is None
         assert not stored
 
@@ -1602,7 +1608,7 @@ async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor:
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"wiki", "enter")
         wiki = screen_of(app.screen, WikiUpdates)
-        visible = "\n".join(line.text for line in wiki._compositor.render_strips())
+        visible = "\n".join(line.text for line in compositor(wiki).render_strips())
         for label in ("Compare pages", "Review history", "Offline copies"):
             assert label in visible
         await pilot.press("escape", "up", "enter")
@@ -1658,7 +1664,7 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
         assert form.formats[0] == "lua"
         assert highlighted(form.actions).id == "run"
         assert not calls
-        visible = "\n".join(line.text for line in form._compositor.render_strips())
+        visible = "\n".join(line.text for line in compositor(form).render_strips())
         assert all(label in visible for label in ("French", "Lua", "new drafts", "Save drafts"))
 
 
@@ -1789,7 +1795,9 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
         assert release.wait(5)
         return [("Test", "Test Series")]
 
-    def series_options_stub(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
+    def series_options_stub(
+        _cls: type[MapsParser], *_args: object, **_kwargs: object
+    ) -> list[tuple[str, str]]:
         return series_options()
 
     monkeypatch.setattr(MapsParser, "series_options", classmethod(series_options_stub))
@@ -1808,7 +1816,7 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
             form.action_start()
             assert not app.write_task
             release.set()
-            await app.workers.wait_for_complete()
+            await wait_workers(app)
             await pilot.pause()
             assert isinstance(app.screen, ActionMenu)
             assert not form.busy
@@ -1835,7 +1843,9 @@ async def test_map_series_lookup_can_be_cancelled(
         assert release.wait(5)
         return [("Test", "Test Series")]
 
-    def series_options_stub(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
+    def series_options_stub(
+        _cls: type[MapsParser], *_args: object, **_kwargs: object
+    ) -> list[tuple[str, str]]:
         return series_options()
 
     monkeypatch.setattr(MapsParser, "series_options", classmethod(series_options_stub))
@@ -1861,5 +1871,5 @@ async def test_map_series_lookup_can_be_cancelled(
             assert "Esc Back" in str(form.keys.content)
         finally:
             release.set()
-            await app.workers.wait_for_complete()
+            await wait_workers(app)
             await pilot.pause()

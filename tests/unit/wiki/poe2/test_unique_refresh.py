@@ -1,20 +1,34 @@
 """A patch should cost one index request plus the distinct changed item pages."""
 
+from __future__ import annotations
+
 import json
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import msgspec
 
 import pytest
 
+from PyPoE.export.options import BuilderOptions
+from PyPoE.game.formats.dat import DatRecord
 from tests.conftest import CliResult
 from tools.release import fetch_unique_snapshot as snapshot
+from tools.release import probe_unique_data as probe
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from PyPoE.wiki.poe2.uniques import UniquesParser
+
+
+def _record(**fields: object) -> DatRecord:
+    return cast("DatRecord", cast("object", fields))
+
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SEED = FIXTURES / "poe2db_uniques.json"
@@ -347,16 +361,24 @@ def test_bad_aliases_fail_before_fetch_or_export(
 def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from argparse import Namespace
-
     from PyPoE.wiki.poe2.uniques import UniquesParser
-    from tools.release.probe_unique_data import _compare, _stash_names
 
-    layout = [{"WordsKey": key} for key in (0, 0, None, 1)]
-    words = [{"Text": "Old Bow", "Text2": "Widowhail"}, {"Text": "Stash only", "Text2": ""}]
-    names, renames = _stash_names(layout, words)
+    stash_names = cast(
+        "Callable[[Sequence[DatRecord], Sequence[DatRecord]], tuple[Counter[str], set[tuple[str, str]]]]",
+        vars(probe)["_stash_names"],
+    )
+    compare = cast(
+        "Callable[[UniquesParser, Counter[str], set[tuple[str, str]]], None]",
+        vars(probe)["_compare"],
+    )
+    layout = [_record(WordsKey=key) for key in (0, 0, None, 1)]
+    words = [
+        _record(Text="Old Bow", Text2="Widowhail"),
+        _record(Text="Stash only", Text2=""),
+    ]
+    names, renames = stash_names(layout, words)
     assert names == {"Widowhail": 2, "Stash only": 1}
-    _compare(UniquesParser(None, Namespace(unique_file=SEED)), names, renames)
+    compare(UniquesParser(None, BuilderOptions(unique_file=SEED)), names, renames)
     report = capsys.readouterr().out
     assert "Exact matches: 1" in report
     assert "Stash only (1): Stash only" in report
@@ -364,7 +386,7 @@ def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
     assert "Multiple slots: Widowhail (2)" in report
     assert "Review name: Old Bow -> Widowhail" in report
     with pytest.raises(ValueError, match="WordsKey"):
-        expect_result(_stash_names([{"WordsKey": -1}], words))
+        expect_result(stash_names([_record(WordsKey=-1)], words))
 
 
 @pytest.mark.parametrize(
@@ -434,7 +456,7 @@ def test_reviewed_same_url_rename_keeps_drop_evidence_not_flavour(
     original["drop_info"] = prior
     _write_text(out, json.dumps(seed))
     pages[snapshot.LIST_URL] = _index(_card().replace("/us/Test_Unique", "/us/Widowhail"))
-    pages[original["source_url"]] = PAGE.replace("「Test Boss」Dropped by", detail)
+    pages[cast("str", original["source_url"])] = PAGE.replace("「Test Boss」Dropped by", detail)
     _refresh(out, "--alias", "Widowhail", "Test Unique")
 
     result = _json(out.read_bytes())
@@ -604,29 +626,37 @@ def test_raw_rebuild_never_overwrites_a_reviewed_candidate(
 def test_base_audit_checks_the_pair_not_two_independent_names(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from argparse import Namespace
-
     from PyPoE.wiki.poe2.uniques import UniquesParser
-    from tools.release.probe_unique_data import _check_bases
 
-    snapshot_data = UniquesParser(None, Namespace(unique_file=SEED))
-    classes = [{"Id": "Bow"}, {"Id": "Staff"}]
-    bases = [{"Name": "Crude Bow", "ItemClass": 0}, {"Name": "Reflecting Staff", "ItemClass": 1}]
-    assert _check_bases(snapshot_data, bases, classes)
-    bases[0]["ItemClass"] = 1
-    assert not _check_bases(snapshot_data, bases, classes)
+    check_bases = cast(
+        "Callable[[UniquesParser, Sequence[DatRecord], Sequence[DatRecord]], bool]",
+        vars(probe)["_check_bases"],
+    )
+    snapshot_data = UniquesParser(None, BuilderOptions(unique_file=SEED))
+    classes = [_record(Id="Bow"), _record(Id="Staff")]
+    bases = [
+        _record(Name="Crude Bow", ItemClass=0),
+        _record(Name="Reflecting Staff", ItemClass=1),
+    ]
+    assert check_bases(snapshot_data, bases, classes)
+    cast("dict[str, object]", cast("object", bases[0]))["ItemClass"] = 1
+    assert not check_bases(snapshot_data, bases, classes)
     assert "Review base: Widowhail -> Crude Bow (Bow)" in capsys.readouterr().out
-    bases[0]["ItemClass"] = -1
+    cast("dict[str, object]", cast("object", bases[0]))["ItemClass"] = -1
     with pytest.raises(ValueError, match="ItemClass"):
-        expect_result(_check_bases(snapshot_data, bases, classes))
+        expect_result(check_bases(snapshot_data, bases, classes))
 
 
 def test_bundled_snapshot_is_a_valid_next_patch_input() -> None:
     from PyPoE.wiki.poe2.uniques import UniquesParser
 
-    data, previous = snapshot._merge_base(snapshot.SNAPSHOT)
+    merge_base = cast(
+        "Callable[[Path], tuple[dict[str, object], dict[str, dict[str, object]]]]",
+        vars(snapshot)["_merge_base"],
+    )
+    data, previous = merge_base(snapshot.SNAPSHOT)
     bundled = UniquesParser(None)
     assert len(previous) == len(bundled.names) == data["count"]
-    assert all(any(row["explicit_mods"]) for row in previous.values())
+    assert all(any(cast("list[object]", row["explicit_mods"])) for row in previous.values())
     assert bundled.aliases == data.get("aliases", {})
     assert set(bundled.search(None)) == bundled.names

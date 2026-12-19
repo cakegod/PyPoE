@@ -22,7 +22,7 @@ from PyPoE.wiki.poe1.passives import PassiveSkillParser
 from PyPoE.wiki.poe2 import parser as poe2
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
     from PyPoE.game.constants.shared import WORDLISTS
@@ -255,10 +255,13 @@ def test_mastery_id_filter_runs_before_loading_related_tables() -> None:
 def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatch) -> None:
     class Group(Mapping[str, object]):
         _values: dict[str, object]
-        __hash__: Callable[[object], int] = object.__hash__
 
         def __init__(self, **values: object) -> None:
             self._values = values
+
+        @override
+        def __hash__(self) -> int:
+            return object.__hash__(self)
 
         @override
         def __getitem__(self, key: str) -> object:
@@ -321,7 +324,11 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless() -> None:
         "BuffsHardmode": [buff],
     }
     fields: dict[str, object] = {}
-    parser._write_stats(_row(passive), fields)
+    write_stats = cast(
+        "Callable[[Row, dict[str, object]], None]",
+        object.__getattribute__(parser, "_write_stats"),
+    )
+    write_stats(_row(passive), fields)
     assert fields["stat1_value"] == 0
     assert fields["stat2_id"] == fields["ruthless_stat1_id"] == "y"
     assert fields["stat2_value"] == fields["ruthless_stat1_value"] == 1

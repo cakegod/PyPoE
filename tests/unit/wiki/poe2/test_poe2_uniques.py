@@ -2,13 +2,14 @@
 
 import json
 import os
-from argparse import Namespace
+import urllib.request
 from io import BytesIO
 from pathlib import Path
-from typing import ClassVar, Protocol
+from typing import ClassVar, Protocol, cast
 
 import pytest
 
+from PyPoE.export.options import BuilderOptions
 from PyPoE.wiki.poe2.uniques import UniquesParser
 from tools.release import fetch_unique_snapshot as snapshot
 from tools.release.fetch_unique_snapshot import fetch, parse_item, parse_list
@@ -26,8 +27,12 @@ THREE = 3
 REQUIRED_INTELLIGENCE = 14
 
 
-def _args(path: str | Path = FIXTURE, names: list[str] | None = None) -> Namespace:
-    return Namespace(format="template", unique_file=str(path), name=names or [])
+def _args(path: str | Path = FIXTURE, names: list[str] | None = None) -> BuilderOptions:
+    return BuilderOptions(format="template", unique_file=Path(path), name=tuple(names or []))
+
+
+def _load_json(data: str | bytes) -> dict[str, object]:
+    return cast("dict[str, object]", json.loads(data))
 
 
 def test_unique_pages_use_base_mods_flavour_and_drop_info() -> None:
@@ -57,8 +62,9 @@ def test_unique_name_filter() -> None:
 
 
 def test_unique_selection_keeps_snapshot_order_and_collapses_aliases(tmp_path: Path) -> None:
-    source = json.loads(FIXTURE.read_bytes())
-    first, second = [row["name"] for row in source["uniques"]]
+    source = _load_json(FIXTURE.read_bytes())
+    uniques = cast("list[dict[str, object]]", source["uniques"])
+    first, second = [str(row["name"]) for row in uniques]
     source["aliases"] = {"Old name": first}
     path = tmp_path / "snapshot.json"
     _write_text(path, json.dumps(source))
@@ -97,22 +103,22 @@ def test_poe2db_html_parser_reads_page_and_list() -> None:
         rows[0],
         "2026-12-10T00:00:00+00:00",
     )
-    assert data["name"] == "Test Unique"
-    assert data["class_id"] == "Wand"
-    assert data["base_item"] == "Test Base"
-    assert data["required_intelligence"] == REQUIRED_INTELLIGENCE
-    assert data["implicit_mods"] == ["Grants Skill: Test Skill"]
-    assert data["explicit_mods"] == ["+(10\u201420) to maximum Mana"]
-    assert data["flavour_text"] == "First line\nSecond line"
-    assert data["drop_info"] == "Dropped by Test Boss"
-    assert data["fetched_at"] == "2026-12-10T00:00:00+00:00"
+    assert data.get("name") == "Test Unique"
+    assert data.get("class_id") == "Wand"
+    assert data.get("base_item") == "Test Base"
+    assert data.get("required_intelligence") == REQUIRED_INTELLIGENCE
+    assert data.get("implicit_mods") == ["Grants Skill: Test Skill"]
+    assert data.get("explicit_mods") == ["+(10\u201420) to maximum Mana"]
+    assert data.get("flavour_text") == "First line\nSecond line"
+    assert data.get("drop_info") == "Dropped by Test Boss"
+    assert data.get("fetched_at") == "2026-12-10T00:00:00+00:00"
 
 
 def test_named_refresh_merges_fresh_pages_without_recrawling(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     out = tmp_path / "candidate.json"
-    old = json.loads(FIXTURE.read_text())
+    old = _load_json(FIXTURE.read_text())
     monkeypatch.setattr(snapshot, "SNAPSHOT", FIXTURE)
     cache = tmp_path / "cache"
     (cache / "pages").mkdir(parents=True)
@@ -135,24 +141,27 @@ def test_named_refresh_merges_fresh_pages_without_recrawling(
         full_url: str
 
     def fetch_page(request: _UrlRequest, timeout: int) -> Response:
+        del timeout
         requests.append(request.full_url)
         return Response(pages[request.full_url].encode())
 
-    monkeypatch.setattr(snapshot.urllib.request, "urlopen", fetch_page)
+    monkeypatch.setattr(urllib.request, "urlopen", fetch_page)
     options = ["--out", str(out), "--cache", str(cache), "--delay", "0"]
     snapshot.main([*options, "--name", "Test Unique", "--name", "Test Unique"])
-    first = json.loads(out.read_text())
-    assert first["uniques"][:2] == old["uniques"]
+    first = _load_json(out.read_text())
+    first_uniques = cast("list[dict[str, object]]", first["uniques"])
+    old_uniques = cast("list[dict[str, object]]", old["uniques"])
+    assert first_uniques[:2] == old_uniques
     snapshot.main([*options, "--name", "Widowhail"])
-    merged = json.loads(out.read_text())
+    merged = _load_json(out.read_text())
     assert merged["count"] == THREE
     assert merged["fetched_at"] == old["fetched_at"]
-    updated, untouched, added = merged["uniques"]
+    updated, untouched, added = cast("list[dict[str, object]]", merged["uniques"])
     assert updated["name"] == "Widowhail"
     assert updated["base_item"] == "Test Base"
-    assert updated["flavour_text"] == old["uniques"][0]["flavour_text"]
-    assert untouched == old["uniques"][1]
-    assert added == first["uniques"][2]
+    assert updated["flavour_text"] == old_uniques[0]["flavour_text"]
+    assert untouched == old_uniques[1]
+    assert added == first_uniques[2]
     assert added["source_url"] == "https://poe2db.tw/us/Test_Unique"
     assert not added["flavour_text"]
     assert requests == [
@@ -174,7 +183,11 @@ def test_named_refresh_never_replaces_output_on_failure(
     page = (HTML_FIXTURES / "page.html").read_text()
     options = ["--out", str(out), "--name", "Test Unique"]
     pages = {snapshot.LIST_URL: links, "https://poe2db.tw/us/Test_Unique": page}
-    monkeypatch.setattr(snapshot, "fetch", lambda url, *_: (pages[url], "2026-12-13T00:00:00Z"))
+
+    def fake_fetch(url: str, *_args: object) -> tuple[str, str]:
+        return pages[url], "2026-12-13T00:00:00Z"
+
+    monkeypatch.setattr(snapshot, "fetch", fake_fetch)
     with pytest.raises(SystemExit, match="found 0"):
         snapshot.main([*options, "--name", "Absent"])
     with pytest.raises(SystemExit):
@@ -200,8 +213,9 @@ def test_named_refresh_never_replaces_output_on_failure(
         snapshot.main(options)
     assert out.read_text() == '{"schema_version": 2, "uniques": []}'
 
-    invalid = json.loads(original)
-    invalid["uniques"][0]["flavour_text"] = []
+    invalid = _load_json(original)
+    invalid_uniques = cast("list[dict[str, object]]", invalid["uniques"])
+    invalid_uniques[0]["flavour_text"] = []
     _write_text(out, json.dumps(invalid))
     with pytest.raises(SystemExit, match="version 1"):
         snapshot.main(options)

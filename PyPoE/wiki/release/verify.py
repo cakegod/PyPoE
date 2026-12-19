@@ -13,6 +13,7 @@ from PyPoE.wiki.poe2.site import Rendered
 from PyPoE.wiki.release.contracts import family_for
 from PyPoE.wiki.release.diagnostics import is_object_dict, object_list, object_row
 from PyPoE.wiki.release.log import Change
+from PyPoE.wiki.request_api import send_request
 
 
 def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -29,7 +30,7 @@ def _has_script_error(categories: list[object]) -> bool:
 
 
 def _parse(api: WikiAPI, expected: str, **params: str | int) -> dict[str, object]:
-    result = api._request("POST", action="parse", disableeditsection=1, **params)
+    result = send_request(api, "POST", action="parse", disableeditsection=1, **params)
     raw_parsed = result.get("parse")
     if not is_object_dict(raw_parsed):
         msg = f"{expected} did not render cleanly."
@@ -114,7 +115,8 @@ def _records(
     api: WikiAPI, field: str, pages: dict[int, tuple[str, str]]
 ) -> dict[str, tuple[str, str]]:
     table = field.split(".", maxsplit=1)[0]
-    result = api._request(
+    result = send_request(
+        api,
         "GET",
         action="cargoquery",
         tables=table,

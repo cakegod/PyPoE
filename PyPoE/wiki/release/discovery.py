@@ -9,6 +9,7 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import WikiAPI
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
 from PyPoE.wiki.release.diagnostics import object_list
+from PyPoE.wiki.request_api import send_request
 
 
 def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
@@ -29,7 +30,8 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
     offset = 0
     while True:
         report_progress("Checking Cargo identities", offset, unit="rows")
-        data = api._request(
+        data = send_request(
+            api,
             "GET",
             action="cargoquery",
             tables="items",

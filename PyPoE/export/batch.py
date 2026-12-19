@@ -51,7 +51,7 @@ _PAIR_LENGTH = 2
 
 def _write_stream(stream: TextIO, line: str) -> None:
     payload = line + "\n"
-    written = stream.write(payload)
+    written = cast("int | None", stream.write(payload))
     if written is not None and written != len(payload):
         msg = "Short write to output stream"
         raise OSError(msg)

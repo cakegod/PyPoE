@@ -1,6 +1,8 @@
 """Tests for the release page hash tool."""
 
+from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -9,6 +11,14 @@ from PyPoE.export.draft import Draft
 from PyPoE.export.page_stream import write_page_list
 from tools.release import page_hash
 from tools.release.page_hash import PageHash, encode_pages, hash_pages
+
+
+def _render_result(handler: batch.Batch, drafts: list[Draft], value: object) -> object:
+    method = cast(
+        "Callable[[list[Draft], object], object]",
+        object.__getattribute__(handler, "_render_result"),
+    )
+    return method(drafts, value)
 
 
 def test_encode_pages_uses_little_endian_byte_lengths() -> None:
@@ -42,13 +52,14 @@ def test_hash_pages_returns_the_known_stream_hash() -> None:
 def test_main_restores_the_renderer_and_starts_with_no_pages(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    original = batch.Batch._render_result
+    original = cast("object", vars(batch.Batch)["_render_result"])
 
     def fake_export_main(argv: list[str]) -> int:
         del argv
         handler = object.__new__(batch.Batch)
         assert (
-            handler._render_result(
+            _render_result(
+                handler,
                 [Draft("items", "Title", "body")],
                 None,
             )
@@ -64,7 +75,7 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(
     output = capsys.readouterr().out
     exports = 2
     assert output.count("PAGES 1") == exports
-    assert batch.Batch._render_result is original
+    assert cast("object", vars(batch.Batch)["_render_result"]) is original
 
 
 def test_write_page_list_sorts_titles(tmp_path: Path) -> None:
@@ -103,7 +114,8 @@ def test_main_writes_a_sorted_page_list(
         handler = object.__new__(batch.Batch)
         for title in ("Zebra", "Alpha"):
             assert (
-                handler._render_result(
+                _render_result(
+                    handler,
                     [Draft("items", title, "body")],
                     None,
                 )
@@ -120,7 +132,7 @@ def test_main_writes_a_sorted_page_list(
 
 
 def test_main_restores_the_renderer_after_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    original = batch.Batch._render_result
+    original = cast("object", vars(batch.Batch)["_render_result"])
 
     def fake_export_main(argv: list[str]) -> int:
         del argv
@@ -131,4 +143,4 @@ def test_main_restores_the_renderer_after_a_failure(monkeypatch: pytest.MonkeyPa
     with pytest.raises(RuntimeError, match="stop"):
         pytest.fail(str(page_hash.main([])))
 
-    assert batch.Batch._render_result is original
+    assert cast("object", vars(batch.Batch)["_render_result"]) is original

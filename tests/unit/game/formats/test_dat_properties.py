@@ -1,4 +1,5 @@
 import struct
+from typing import cast
 from collections.abc import Sequence
 from contextlib import nullcontext
 from typing import Literal, TypeAlias
@@ -118,7 +119,7 @@ def test_unterminated_string_fails_and_releases_raw_bytes() -> None:
         pytest.raises(ValueError, match="Unterminated"),
     ):
         assert reader.read(raw) is not None
-    assert reader._file_raw == b""
+    assert cast("object", vars(reader)["_file_raw"]) == b""
 
 
 def test_invalid_cast_names_the_table_and_column() -> None:

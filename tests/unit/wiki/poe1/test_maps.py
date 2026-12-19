@@ -91,7 +91,7 @@ def test_map_tablet_images_decode_dds_for_non_png_conversion(
         raising=False,
     )
     plates = parser.plates()
-    row: dict[str, object] = dict.fromkeys(plates.values())
+    row: dict[str, object] = {plate: None for plate in plates.values()}
     row[plates["Base"]] = "base.dds"
     images = parser.tablet_images(row)
     base_image = _image(images, "Base")
@@ -128,7 +128,7 @@ def test_map_tablet_images_decode_once_for_png_conversion(
         raising=False,
     )
     plates = parser.plates()
-    row: dict[str, object] = dict.fromkeys(plates.values())
+    row: dict[str, object] = {plate: None for plate in plates.values()}
     row[plates["Base"]] = "base.dds"
     images = parser.tablet_images(row)
     assert calls == [data]

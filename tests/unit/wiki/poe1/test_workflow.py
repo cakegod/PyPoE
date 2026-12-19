@@ -8,7 +8,7 @@ import shlex
 from dataclasses import replace
 from hashlib import sha1
 from io import BytesIO
-from typing import TYPE_CHECKING, Protocol, TypedDict
+from typing import TYPE_CHECKING, Protocol, TypedDict, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -50,6 +50,17 @@ class _Unset:
 
 
 _UNSET = _Unset()
+
+
+class _ReviewEntry(Protocol):
+    title: str
+    status: str
+
+    def detail(self) -> str: ...
+
+
+class _ReviewOption(Protocol):
+    id: str
 
 
 class _TestTables(Protocol):
@@ -614,7 +625,9 @@ def test_failed_preflight_or_verification_stops_the_next_batch(wiki: Wiki, failu
         assert wiki.saved == [A.title]
     if failure == "cargo":
         history = Review.read(wiki.directory / "publish", mode=None)
-        assert history.report["counts"]["mods"]["pending"] == 1
+        counts = cast("dict[str, object]", history.report["counts"])
+        mods = cast("dict[str, object]", counts["mods"])
+        assert mods["pending"] == 1
         assert not history.references
         # Even without the separate to-do list, a saved revision can be pending.
         write_bytes(history.directory / "todos.jsonl", b"")
@@ -692,7 +705,9 @@ def test_replay_preserves_map_series_named_lua_groups_and_excludes_editor_module
     original = wiki.drafts
     wiki.drafts = [Draft("modules", "Module:Other/data", "return {}", game=1)]
     other = wiki.compare(topics=("module",), modules=("monster",), run_id="other")
-    assert not other.report["counts"]["modules"].get("unmatched")
+    other_counts = cast("dict[str, object]", other.report["counts"])
+    other_modules = cast("dict[str, object]", other_counts["modules"])
+    assert not other_modules.get("unmatched")
     wiki.drafts = original
     module = wiki.saved[-1]
     wiki.pages[module] = replace(wiki.pages[module], text="return require('manual')", revision=100)
@@ -736,7 +751,8 @@ def test_new_catalogue_scope_replays_without_implying_other_records_were_removed
     wiki.drafts = [replace(A, text=A.text.replace("required_level=3", "required_level=4"))]
     partial = wiki.compare(topics=("named",), run_id="filtered")
     assert partial.report["scope"] == "named"
-    assert partial.report["counts"]["mods"] == {"update": 1}
+    partial_counts = cast("dict[str, object]", partial.report["counts"])
+    assert partial_counts["mods"] == {"update": 1}
     assert [row.title for row in partial.changes] == [A.title]
     assert wiki.publish(approve(partial, partial.changes), "update") == 0
     assert wiki.saved == [A.title, B.title, A.title]
@@ -945,6 +961,7 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
     from PyPoE.tui.runner import Result
     from PyPoE.tui.session import ReaderLogin, Session, Source
     from PyPoE.tui.shell import Shell
+    from tests.unit.tui.helpers import wait_workers
 
     wiki.drafts = [
         Draft(topic, title, "return {1}", game=1),
@@ -978,7 +995,7 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
 
     async with app.run_test(size=(110, 30)) as pilot:
         await pilot.press(*"history", "enter", "down", "enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         screen = app.screen
         assert isinstance(screen, ReviewScreen)
@@ -1024,6 +1041,7 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     from PyPoE.tui.session import ReaderLogin, Session, Source
     from PyPoE.tui.shell import Shell
     from PyPoE.tui.wiki_library import History
+    from tests.unit.tui.helpers import wait_workers
 
     review = wiki.compare()
     approval = approve(review, [d for d in review.changes if d.title == A.title])
@@ -1066,14 +1084,17 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         key = next(k for k, (p, _) in history.files.items() if p.name == "publish")
         history.actions.restore(key)
         await pilot.press("enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         screen = app.screen
         assert isinstance(screen, ReviewScreen)
         assert not screen.selectable
-        assert [e.status for e in screen.entries if e.title == A.title] == ["pending"]
+        entries = cast("list[_ReviewEntry]", object.__getattribute__(screen, "entries"))
+        assert [e.status for e in entries if e.title == A.title] == ["pending"]
         assert not api.request_calls
-        actions = [o.id for o in screen.batch_actions.options]
+        batch_actions = cast("object", object.__getattribute__(screen, "batch_actions"))
+        options = cast("list[_ReviewOption]", object.__getattribute__(batch_actions, "options"))
+        actions = [o.id for o in options]
         if offline:
             assert "verify" not in actions
             return
@@ -1091,8 +1112,9 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         verified = app.screen
         assert verified is not screen
         assert isinstance(verified, ReviewScreen), screen.status.content
-        assert verified.review.completed, [e.detail() for e in verified.entries]
-        assert [(e.title, e.status) for e in verified.entries] == [(A.title, "verified")]
+        verified_entries = cast("list[_ReviewEntry]", object.__getattribute__(verified, "entries"))
+        assert verified.review.completed, [e.detail() for e in verified_entries]
+        assert [(e.title, e.status) for e in verified_entries] == [(A.title, "verified")]
         assert not verified.can_verify
         assert not verified.selectable
         assert "Verified 1 write" in str(verified.status.content)

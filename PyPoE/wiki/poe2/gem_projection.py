@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from typing import Protocol, TypeGuard, cast
 
 from PyPoE import __version__
-from PyPoE.export.catalog import BuilderCommand
+from PyPoE.export.catalog import BuilderCommand, BuilderParser
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.options import BuilderOptions
@@ -55,7 +55,7 @@ def _is_gem_source(value: object) -> TypeGuard[_GemSource]:
     return hasattr(value, "rr") and hasattr(value, "data_context")
 
 
-def _require_gem_source(source: WikiParser) -> _GemSource:
+def _require_gem_source(source: BuilderParser) -> _GemSource:
     if _is_gem_source(source):
         return source
     msg = "Gem builder did not return a compatible source"

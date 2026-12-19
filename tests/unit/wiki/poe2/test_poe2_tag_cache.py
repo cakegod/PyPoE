@@ -1,16 +1,23 @@
 """Focused tests for the PoE 2 wiki performance changes."""
 
+from __future__ import annotations
+
 from collections import UserDict
+from collections.abc import Callable
+from typing import TYPE_CHECKING, cast
 
 from PyPoE.wiki.poe2 import parser
 
 from ._checks import expect_result
 
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import RelationalReader
+
 
 class _Table:
     def __init__(self) -> None:
-        self.index = {}
-        self.built = []
+        self.index: dict[str, dict[str, object]] = {}
+        self.built: list[str] = []
 
     def ensure_index(self, column: str) -> None:
         if column not in self.index:
@@ -18,8 +25,13 @@ class _Table:
             self.index[column] = {}
 
 
-class _Reader(UserDict):
+class _Reader(UserDict[str, object]):
     pass
+
+
+def _tag_handler_for(reader: _Reader) -> object:
+    handler = cast("Callable[[RelationalReader], object]", vars(parser)["_tag_handler_for"])
+    return handler(cast("RelationalReader", cast("object", reader)))
 
 
 def test_tag_handler_reuses_reader_indexes() -> None:
@@ -29,8 +41,8 @@ def test_tag_handler_reuses_reader_indexes() -> None:
     reader["BaseItemTypes.dat64"] = base_items
     reader["Words.dat64"] = words
 
-    first = parser._tag_handler_for(reader)
-    second = parser._tag_handler_for(reader)
+    first = _tag_handler_for(reader)
+    second = _tag_handler_for(reader)
 
     assert first is second
     assert base_items.built == ["Name"]
@@ -46,7 +58,7 @@ def test_tag_handler_keeps_existing_indexes() -> None:
     reader["BaseItemTypes.dat64"] = base_items
     reader["Words.dat64"] = words
 
-    expect_result(parser._tag_handler_for(reader))
+    expect_result(_tag_handler_for(reader))
 
     assert base_items.built == []
     assert words.built == []

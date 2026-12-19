@@ -41,6 +41,7 @@ class Component(Protocol):
     def __call__(
         self,
         parser: ItemBuilder,
+        /,
         fields: Fields,
         item: Row,
         linked: Row | None = None,
@@ -77,6 +78,10 @@ def _row_value(row: object, key: str) -> object:
 def _row_text(row: object, key: str) -> str:
     value = _row_value(row, key)
     return value if isinstance(value, str) else ""
+
+
+def _opaque(value: object) -> object:
+    return value
 
 
 def _row_record(value: object) -> DatRecord | Mapping[str, object] | None:
@@ -162,9 +167,10 @@ def _component(
                     )
             return missing != "skip"
 
+        raw_matches = _opaque(matches)
         matched: object
         if single:
-            found = _row_record(matches)
+            found = _row_record(raw_matches)
             if found is None:
                 if len(matches) != 1:
                     raw_id = _row_value(item, "Id")
@@ -174,11 +180,11 @@ def _component(
                 found = matches[0]
             matched = found
         else:
-            matched = matches
+            matched = raw_matches
         if columns:
             accept = parser.accept_item_value if parser.page_issues is not None else None
             target: DatRecord | IndexResult | Mapping[str, object]
-            if isinstance(matched, (DatRecord, IndexResult, Mapping)):
+            if isinstance(matched, (DatRecord, IndexResult)) or _is_mapping(matched):
                 target = matched
             else:
                 rows = _row_records(matched)

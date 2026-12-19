@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock
 
 import pytest
@@ -10,6 +10,8 @@ import pytest
 from PyPoE.tui.session import ReaderLogin, Session, Source
 from PyPoE.wiki.api import WikiAPI, WikiRefusal
 from PyPoE.wiki.sites import POE1, POE2
+
+from . import MockObject, typed_mock
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -19,18 +21,18 @@ if TYPE_CHECKING:
     from PyPoE.support.progress import Progress
 
 
-def _api(reader: ReaderLogin) -> Mock:
+def _api(reader: ReaderLogin) -> MockObject:
     api = reader.api
     assert isinstance(api, Mock)
-    return api
+    return typed_mock(api)
 
 
 @pytest.fixture
 def reader(monkeypatch: pytest.MonkeyPatch) -> ReaderLogin:
-    api = Mock(reader_name="Alice", title_limit=500, list_limit=5000, site=POE2)
+    api = typed_mock(Mock(reader_name="Alice", title_limit=500, list_limit=5000, site=POE2))
     api.login_reader.return_value = frozenset({"edit", "apihighlimits"})
 
-    def make_api(game: int) -> Mock:
+    def make_api(game: int) -> MockObject:
         del game
         return api
 
@@ -162,7 +164,11 @@ async def test_two_comparisons_and_download_reuse_one_session(
         return Mock(status_code=200, headers={}, json=lambda: payload)
 
     monkeypatch.setattr(requests.Session, "request", respond)
-    monkeypatch.setattr("PyPoE.wiki.api._wait", lambda _delay: None)
+
+    def no_wait(_delay: object) -> None:
+        return None
+
+    monkeypatch.setattr("PyPoE.wiki.api._wait", no_wait)
     reader = ReaderLogin.connect("Alice@Wiki", "fake-test-password")
     cache = tmp_path / "cache.sqlite"
     output = tmp_path / "download"
@@ -195,7 +201,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
         reader=reader,
     )
     assert result.returncode == 0, result
-    report = json.loads((output / "report.json").read_text())
+    report = cast("dict[str, object]", json.loads((output / "report.json").read_text()))
     assert report["pages"] == 1
     assert report["read_batch_limit"] == 500
     assert logins == ["Alice@Wiki"]
@@ -261,7 +267,7 @@ async def test_stop_interrupts_backoff_without_poisoning_shared_session(
     from PyPoE.wiki.api import WikiAPI
 
     api = WikiAPI()
-    api._reader = "Alice"
+    object.__setattr__(api, "_reader", "Alice")
     reader = ReaderLogin("Alice@Wiki", "fake", 50, api=api)
     blocked = Event()
 
@@ -270,7 +276,7 @@ async def test_stop_interrupts_backoff_without_poisoning_shared_session(
         blocked.set()
         return Mock(status_code=429, headers={})
 
-    request = Mock(side_effect=rate_limited)
+    request = typed_mock(Mock(side_effect=rate_limited))
     monkeypatch.setattr(api.session, "request", request)
 
     job = asyncio.create_task(
@@ -290,13 +296,17 @@ async def test_stop_interrupts_backoff_without_poisoning_shared_session(
         )
     )
     assert await asyncio.to_thread(blocked.wait, 6)
-    stop_progress(job)
+    stop_progress(cast("asyncio.Task[None]", job))
     with pytest.raises(asyncio.CancelledError):
         assert (await asyncio.wait_for(job, 5)).returncode >= 0
     request.assert_called_once()
     api.next_query = 0
     request.side_effect = None
-    request.return_value = Mock(status_code=200, headers={}, json=lambda: {"query": {}})
+
+    def empty_query() -> dict[str, object]:
+        return {"query": {}}
+
+    request.return_value = Mock(status_code=200, headers={}, json=empty_query)
     answer = await asyncio.wait_for(
         asyncio.to_thread(reader.request, "GET", {"action": "query"}, publishing=False), 3
     )
@@ -328,7 +338,7 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
         assert WikiChannel.reviewed(reader, job).account
     reader.rights |= {"upload"}
     channel = WikiChannel.reviewed(reader, job)
-    assert not channel._approved
+    assert not cast("bool", object.__getattribute__(channel, "_approved"))
     packet = {
         "filename": file["name"],
         "build": build,
@@ -338,8 +348,10 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     with pytest.raises(ValueError, match=r"not approved|confirmed review"):
         assert channel.exchange("upload", packet)
     api = _api(reader)
-    api._reader = "Alice"
-    api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(api)
+    object.__setattr__(api, "_reader", "Alice")
+    api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(
+        cast("WikiAPI", cast("object", api))
+    )
     api._request.return_value = {
         "query": {"userinfo": {"name": "Alice"}, "tokens": {"csrftoken": "private"}}
     }
@@ -353,10 +365,8 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
         },
     )
     assert isinstance(response, dict)
-    query = response["query"]
-    assert isinstance(query, dict)
-    tokens = query["tokens"]
-    assert isinstance(tokens, dict)
+    query = cast("dict[str, object]", response["query"])
+    tokens = cast("dict[str, object]", query["tokens"])
     assert tokens["csrftoken"] == "job"
     for wrong in (
         {"filename": "Other.png"},
@@ -390,8 +400,10 @@ def test_switching_games_isolates_active_accounts_and_copies(
     assert session.reader is session.wiki_copy is None
     with pytest.raises(ValueError, match="selected wiki"):
         session.reader = reader
-    api = Mock(reader_name="One", site=POE1)
-    session.reader = one = ReaderLogin("One@Read", "secret", 50, api=api, game=1)
+    api = typed_mock(Mock(reader_name="One", site=POE1))
+    session.reader = one = ReaderLogin(
+        "One@Read", "secret", 50, api=cast("WikiAPI", cast("object", api)), game=1
+    )
     session.wiki_copy = tmp_path / "one"
     session.source = Source(game=2)
     assert session.reader is reader
@@ -414,9 +426,9 @@ def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
 ) -> None:
     from PyPoE.tui.wiki_channel import WikiChannel
 
-    api = Mock(reader_name="Two", site=POE2)
+    api = typed_mock(Mock(reader_name="Two", site=POE2))
 
-    def make_api(game: int) -> Mock:
+    def make_api(game: int) -> MockObject:
         del game
         return api
 
@@ -425,4 +437,8 @@ def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
         assert ReaderLogin.connect("Test@Read", "test-only", 1).user
     api.login_reader.assert_not_called()
     with pytest.raises(ValueError, match="different wiki"):
-        assert WikiChannel(ReaderLogin("Test@Read", "test-only", 50, api=api, game=1)).account
+        assert WikiChannel(
+            ReaderLogin(
+                "Test@Read", "test-only", 50, api=cast("WikiAPI", cast("object", api)), game=1
+            )
+        ).account

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Generic, TypeVar, final
+from typing import Generic, TypeVar, cast, final
 
 T = TypeVar("T")
 
@@ -128,8 +128,8 @@ class Spy(_Assertions, Generic[T]):
             self._effect_index += 1
             if isinstance(item, BaseException):
                 raise item
-            return item
-        if effect is not None:
+            return cast("T", item)
+        if effect is not None and not isinstance(effect, Sequence):
             return effect(*args, **kwargs)
         if self._wraps is not None:
             return self._wraps(*args, **kwargs)
@@ -173,7 +173,7 @@ class MaybeStrSpy(_Assertions):
         effect = self._side_effect
         if isinstance(effect, BaseException):
             raise effect
-        if effect is not None:
+        if callable(effect):
             return effect(*args, **kwargs)
         return self._return_value
 

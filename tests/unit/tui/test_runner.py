@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict, Unpack
+from typing import TYPE_CHECKING, TypedDict, Unpack, cast
 from unittest.mock import Mock
 
 import pytest
@@ -18,7 +18,7 @@ from PyPoE.wiki.job_api import CHANNEL
 from PyPoE.wiki.sites import POE2
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Coroutine, Mapping
 
 
 class _SpawnKwargs(TypedDict, total=False):
@@ -171,7 +171,11 @@ async def test_progress_survives_fragmentation_and_full_diagnostics() -> None:
     events: list[Progress] = []
     token = runner.progress_listener.set(events.append)
     try:
-        job = asyncio.create_task(runner._diagnostics(stream, 8, "test"))
+        diagnostics = cast(
+            "Callable[[asyncio.StreamReader, int, str], Coroutine[object, object, bytes]]",
+            object.__getattribute__(runner, "_diagnostics"),
+        )
+        job = asyncio.create_task(diagnostics(stream, 8, "test"))
         for char in b'warning!!\x1etest:{"phase":"Checking","done":4,"total":5}\r\n':
             stream.feed_data(bytes([char]))
             await asyncio.sleep(0)
@@ -243,8 +247,8 @@ time.sleep(30)
     async with asyncio.timeout(5):
         while not ready.exists():
             await asyncio.sleep(0.01)
-    runner.stop_progress(job)
-    runner.stop_progress(job)
+    runner.stop_progress(cast("asyncio.Task[None]", job))
+    runner.stop_progress(cast("asyncio.Task[None]", job))
     with pytest.raises(asyncio.CancelledError):
         assert (await asyncio.wait_for(job, timeout=5)).returncode >= 0
     assert children[0].returncode is not None
@@ -257,7 +261,7 @@ async def test_session_reader_is_only_given_to_live_reader_child(
     reader = ReaderLogin(
         "Test@Reader", "test-generated-secret", 500, api=Mock(reader_name="Test", site=POE2)
     )
-    seen = []
+    seen: list[bool] = []
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         assert reader.password not in args
@@ -289,20 +293,21 @@ async def test_confirmed_publication_uses_displayed_bot_only(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
 
+    from PyPoE.wiki.api import WikiAPI
     from PyPoE.wiki.contract import release_preview
     from PyPoE.tui.session import PublisherLogin, ReaderLogin
 
-    from . import approved_request
+    from . import approved_request, typed_mock
 
     monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
     monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
-    api = Mock(reader_name="Test", site=POE2)
+    api = typed_mock(Mock(reader_name="Test", site=POE2))
     reader = ReaderLogin(
         "Test@Editor",
         "generated-test-password",
         500,
         frozenset({"edit"}),
-        api=api,
+        api=cast("WikiAPI", cast("object", api)),
     )
     with pytest.raises(ValueError, match="cannot create"):
         assert not PublisherLogin.resolve(reader, create=True).reader.closed
@@ -365,7 +370,9 @@ else:
     from PyPoE.wiki.api import WikiAPI, WikiRefusal
 
     api._reader = "Test"
-    api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(api)
+    api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(
+        cast("WikiAPI", cast("object", api))
+    )
     api._request.side_effect = [
         {"parse": {}},
         {"query": {"userinfo": {"name": "Test"}, "tokens": {"csrftoken": "local-only"}}},

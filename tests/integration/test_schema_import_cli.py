@@ -6,13 +6,16 @@ import struct
 import subprocess
 import sys
 from argparse import Namespace
+from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
+from typing import cast
 
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, RelationalReader
 from PyPoE.game.schemas import load, load_for_poe2_patch
+from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.schemas.generator.import_schema import generate
 from tests.conftest import write_bytes, write_text
 
@@ -268,12 +271,14 @@ def test_bundled_schemas_share_only_matching_ordered_layouts(
     monkeypatch.setitem(sys.modules, shared.__name__, shared)
     for name, source_text in modules.items():
         write_text(tmp_path / name, source_text, encoding="utf-8")
-    vars(shared).update(runpy.run_path(str(tmp_path / "shared.py")))
-    candidate = runpy.run_path(str(tmp_path / "poe2.py"))
-    assert list(candidate["specification"]) == ["Both.dat", "Local.dat"]
+    vars(shared).update(cast("dict[str, object]", runpy.run_path(str(tmp_path / "shared.py"))))
+    candidate = cast("dict[str, object]", runpy.run_path(str(tmp_path / "poe2.py")))
+    specification = cast("Specification", candidate["specification"])
+    assert list(specification) == ["Both.dat", "Local.dat"]
+    for_patch = cast("Callable[[object], Specification]", candidate["for_patch"])
     for patch in (None, (1, 0, 0, 1), (1, 0, 0, 2, 6), (1, 0, 0, 4, 3)):
         expected = load_for_poe2_patch(patch)
-        actual = candidate["for_patch"](patch)
+        actual = for_patch(patch)
         assert list(actual) == list(expected)
         assert actual.as_dict() == expected.as_dict()
 
@@ -340,12 +345,16 @@ def test_foreign_key_must_exist_in_the_selected_game_before_output(
 
 
 def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias() -> None:
-    from PyPoE.game.schemas.fields import Field, Specification, TableSpec
-    from PyPoE.game.schemas.generator.import_schema import _virtual_fields
+    from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec
+    from PyPoE.game.schemas.generator import import_schema
 
+    virtual_fields = cast(
+        "Callable[[str, set[str], Specification], dict[str, Alias]]",
+        object.__getattribute__(import_schema, "_virtual_fields"),
+    )
     old = Specification(1, {"Sample.dat": TableSpec([Field("int", name="ItemsKey")])})
-    assert not _virtual_fields("Sample", {"Items", "Item"}, old)
-    assert _virtual_fields("Sample", {"Items"}, old)["ItemsKey"].target == "Items"
+    assert not virtual_fields("Sample", {"Items", "Item"}, old)
+    assert virtual_fields("Sample", {"Items"}, old)["ItemsKey"].target == "Items"
 
 
 @pytest.mark.parametrize("mask", [True, 1.0, "2", 0, 4])

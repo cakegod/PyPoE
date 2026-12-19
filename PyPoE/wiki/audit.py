@@ -5,18 +5,17 @@ import json
 import re
 import sys
 from collections import Counter
-from collections.abc import Iterable, Iterator
 from contextlib import closing, nullcontext
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Protocol, TextIO
+from typing import Protocol, TextIO, cast
 from urllib.parse import quote
 
 from PyPoE.game.source.manifest import sha256
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI, sign_in_reader
-from PyPoE.wiki.audit_text import discover, page_title, tasks
+from PyPoE.wiki.audit_text import page_title, tasks
 from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe1 import GEM_CLASSES as POE1_GEMS
 from PyPoE.wiki.poe2.article import ArticleTemplate
@@ -42,7 +41,7 @@ _NAMES = {name.casefold(): name for name in MAIN_TEMPLATES}
 
 
 def _emit(stream: TextIO, text: str) -> None:
-    written = stream.write(text)
+    written = cast("int | None", stream.write(text))
     if written is not None and written != len(text):
         msg = "Incomplete output write"
         raise OSError(msg)

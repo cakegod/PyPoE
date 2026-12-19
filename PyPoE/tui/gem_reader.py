@@ -17,11 +17,11 @@ from typing import TYPE_CHECKING, NamedTuple, TypeGuard, cast, final
 import msgspec
 
 from PyPoE import DIR, __version__
-from PyPoE.wiki.poe2.gems.cache import fingerprint
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.tui import preview_cache
 from PyPoE.tui.calls import gather_tasks, wait_process
 from PyPoE.tui.runner import LIMIT, RUNTIME_PATHS, Result
+from PyPoE.wiki.poe2.gems.cache import fingerprint
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 

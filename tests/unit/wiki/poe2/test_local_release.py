@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Protocol
+from typing import Protocol, cast
 
 import pytest
 
@@ -53,7 +53,7 @@ def tables(
     client.quantifiers = {}
     tables_reader = dat_tables(client.specification)
     tables_reader.read_options = {}
-    client.rr = tables_reader
+    object.__setattr__(client, "rr", tables_reader)
 
     def context(
         root: str, language: str, patch: PatchVersion, *, game: int = 2
@@ -152,7 +152,7 @@ def test_module_export_matches_offline_preview(
         )
         report = Review.read(directory)
         assert report.report["modules"] == ["gemtags"]
-        assert report.report["counts"]["modules"] == {state: 1}
+        assert cast("dict[str, object]", report.report["counts"])["modules"] == {state: 1}
         assert not report.changes
         if before != text:
             [saved] = (directory / "modules").glob("*.lua")

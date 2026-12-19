@@ -1,10 +1,47 @@
 """Only matching names require resolving item classes and exclusion rules."""
 
+from collections.abc import Callable, Mapping, Sequence
+from typing import TYPE_CHECKING, cast
+
 import pytest
 
 from PyPoE.export.options import BuilderOptions
+from PyPoE.wiki.items import ItemBuilder
 from PyPoE.wiki.poe2.item_constants import EXCLUSIONS
 from PyPoE.wiki.poe2.items import ItemsParser
+from PyPoE.wiki.selection import Row
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import RelationalReader
+
+
+def _row(fields: Mapping[str, object]) -> Row:
+    return cast("Row", cast("object", fields))
+
+
+def _items_named(parser: ItemsParser, reader: object, name: str) -> list[Row]:
+    method = cast(
+        "Callable[[ItemsParser, RelationalReader, str], list[Row]]",
+        vars(ItemBuilder)["_items_named"],
+    )
+    return method(parser, cast("RelationalReader", reader), name)
+
+
+def _visible(parser: ItemsParser, items: Sequence[object], options: BuilderOptions) -> list[Row]:
+    method = cast(
+        "Callable[[ItemsParser, Sequence[Row], BuilderOptions], Sequence[Row]]",
+        vars(ItemsParser)["_visible"],
+    )
+    rows = [_row(cast("dict[str, object]", item)) for item in items]
+    return list(method(parser, rows, options))
+
+
+def _in_skip_list(parser: ItemsParser, item: object) -> bool:
+    method = cast(
+        "Callable[[ItemsParser, object], bool]",
+        vars(ItemsParser)["_in_skip_list"],
+    )
+    return method(parser, item)
 
 
 def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_items() -> None:
@@ -15,6 +52,10 @@ def test_base_items_exclude_all_gem_classes_without_excluding_similarly_named_it
 
 
 class NameTable:
+    names: dict[str, object]
+    index: dict[str, dict[str, object]]
+    builds: int
+
     def __init__(self, names: dict[str, object]) -> None:
         self.names = names
         self.index = {}
@@ -36,13 +77,15 @@ def test_name_lookup_reuses_each_readers_index_and_skips_unrelated_rows(
     english = NameTable({"Alpha": [first, hidden], "Unrelated": [{}]})
     french = NameTable({"Alpha": [second]})
 
-    monkeypatch.setattr(parser, "rr", {"BaseItemTypes.dat64": english}, raising=False)
-    assert parser._items_named(parser.rr, "Alpha") == [first]
-    assert parser._items_named(parser.rr, "Missing") == []
+    reader = {"BaseItemTypes.dat64": english}
+    monkeypatch.setattr(parser, "rr", reader, raising=False)
+    assert _items_named(parser, reader, "Alpha") == [_row(first)]
+    assert _items_named(parser, reader, "Missing") == []
     assert english.builds == 1
 
-    monkeypatch.setattr(parser, "rr", {"BaseItemTypes.dat64": french})
-    assert parser._items_named(parser.rr, "Alpha") == [second]
+    reader = {"BaseItemTypes.dat64": french}
+    monkeypatch.setattr(parser, "rr", reader, raising=False)
+    assert _items_named(parser, reader, "Alpha") == [_row(second)]
     assert french.builds == 1
 
 
@@ -53,7 +96,9 @@ def test_gem_visibility_belongs_to_the_current_export() -> None:
     hidden = dict(gem, Name="[DNT] Reserved")
     for gems in (False, True, False):
         options = BuilderOptions(game=2, item_scope="gems" if gems else "items")
-        assert list(builder._visible([gem, item, hidden], options)) == [gem if gems else item]
+        assert _visible(builder, [gem, item, hidden], options) == [
+            _row(gem) if gems else _row(item)
+        ]
 
 
 def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
@@ -85,5 +130,13 @@ def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
     prize = equipment("Armours/BodyArmours/PreviousPrize", "Trophy", "demigods")
     parser = object.__new__(ItemsParser)
     items = [morning, mail, currency, unrelated, retired, prize]
-    assert list(parser._visible(items, BuilderOptions(game=2))) == [mail, currency, unrelated]
-    assert [item for item in items if not parser._in_skip_list(item)] == [mail, currency, unrelated]
+    assert _visible(parser, items, BuilderOptions(game=2)) == [
+        _row(mail),
+        _row(currency),
+        _row(unrelated),
+    ]
+    assert [item for item in items if not _in_skip_list(parser, item)] == [
+        mail,
+        currency,
+        unrelated,
+    ]

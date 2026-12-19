@@ -2,12 +2,97 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeVar, cast
+
+from typing_extensions import override
 
 from PyPoE.tui.calls import write_text
 
 _ScreenResult = TypeVar("_ScreenResult")
 _ScreenType = TypeVar("_ScreenType")
+
+
+class _WorkerManager(Protocol):
+    def wait_for_complete(self) -> "Awaitable[None]": ...
+
+
+class _TrueColor(Protocol):
+    @property
+    def hex(self) -> str: ...
+    def __iter__(self) -> "Iterator[int]": ...
+
+
+class _Color(Protocol):
+    def get_truecolor(self) -> _TrueColor: ...
+
+
+class _Style(Protocol):
+    color: _Color | None
+    bgcolor: _Color | None
+    bold: bool | None
+
+
+class _Segment(Protocol):
+    text: str
+    style: _Style | None
+
+
+class _Strip(Protocol):
+    text: str
+
+    def __iter__(self) -> "Iterator[_Segment]": ...
+    def crop(self, start: int, end: int | None = None) -> list[_Segment]: ...
+
+
+class _Compositor(Protocol):
+    def render_strips(self) -> list[_Strip]: ...
+
+
+class MockCall(Protocol):
+    side_effect: object
+    return_value: object
+    call_count: int
+    call_args: "MockCall"
+
+    def __getattr__(self, name: str) -> "MockCall": ...
+    def __call__(self, *args: object, **kwargs: object) -> object: ...
+    def assert_not_called(self) -> None: ...
+    def assert_called(self) -> None: ...
+    def assert_called_once(self) -> None: ...
+    def assert_called_with(self, *args: object, **kwargs: object) -> None: ...
+    def assert_called_once_with(self, *args: object, **kwargs: object) -> None: ...
+    def assert_any_call(self, *args: object, **kwargs: object) -> None: ...
+    def assert_has_calls(self, *args: object, **kwargs: object) -> None: ...
+
+
+class MockObject(Protocol):
+    def __getattr__(self, name: str) -> MockCall: ...
+    def assert_not_called(self) -> None: ...
+    def assert_called(self) -> None: ...
+    def assert_called_once(self) -> None: ...
+    def assert_called_with(self, *args: object, **kwargs: object) -> None: ...
+    def assert_called_once_with(self, *args: object, **kwargs: object) -> None: ...
+    def assert_any_call(self, *args: object, **kwargs: object) -> None: ...
+    def assert_has_calls(self, *args: object, **kwargs: object) -> None: ...
+
+    @override
+    def __setattr__(self, name: str, value: object) -> None: ...
+
+
+def typed_mock(value: object) -> MockObject:
+    """Expose a unittest Mock through a statically typed protocol."""
+    return cast("MockObject", value)
+
+
+async def wait_workers(app: object) -> None:
+    """Wait for all Textual workers without exposing unknown member types."""
+    workers = cast("_WorkerManager", getattr(app, "workers"))
+    await workers.wait_for_complete()
+
+
+def compositor(screen: object) -> _Compositor:
+    """Read rendered strips from a Textual screen."""
+    return cast("_Compositor", getattr(screen, "_compositor"))
 
 
 def screen_of(screen: object, kind: type[_ScreenType]) -> _ScreenType:
@@ -17,6 +102,7 @@ def screen_of(screen: object, kind: type[_ScreenType]) -> _ScreenType:
 
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Iterator
     from pathlib import Path
 
     from textual.pilot import Pilot
@@ -55,7 +141,7 @@ def action_label(actions: Matches, key: str | None = None) -> str:
 
 
 def rendered_color(screen: Screen[_ScreenResult], line_text: str, segment_text: str) -> str:
-    line = next(line for line in screen._compositor.render_strips() if line_text in line.text)
+    line = next(line for line in compositor(screen).render_strips() if line_text in line.text)
     segment = next(item for item in line if segment_text in item.text)
     assert segment.style is not None
     assert segment.style.color is not None

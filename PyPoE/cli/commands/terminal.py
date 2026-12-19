@@ -2,7 +2,6 @@
 
 import sys
 from importlib.util import find_spec
-from pathlib import Path
 
 from PyPoE.support.arguments import TerminalArgs
 

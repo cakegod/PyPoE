@@ -1,5 +1,7 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -72,8 +74,12 @@ def test_staged_drafts_leave_no_partial_folder_and_keep_a_racing_destination(
 
 
 def test_staged_artwork_keeps_a_racing_directory(tmp_path: Path) -> None:
-    from PyPoE.cli.commands.export import _image_workspace
+    from PyPoE.cli.commands import export as export_commands
 
+    image_workspace = cast(
+        "Callable[[Path | None, Path | None], AbstractContextManager[str]]",
+        object.__getattribute__(export_commands, "_image_workspace"),
+    )
     images = tmp_path / "art"
 
     def competing_save(workspace: str | Path) -> None:
@@ -85,7 +91,7 @@ def test_staged_artwork_keeps_a_racing_directory(tmp_path: Path) -> None:
 
     with (
         pytest.raises(ValueError, match="Choose a new --images-dir"),
-        _image_workspace(images, None) as workspace,
+        image_workspace(images, None) as workspace,
     ):
         competing_save(workspace)
     assert (images / "icon.png").read_bytes() == b"editor"

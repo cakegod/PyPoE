@@ -1,6 +1,10 @@
 """The description tag handler is set up once per reader."""
 
+from __future__ import annotations
+
+from collections.abc import Callable
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -16,18 +20,23 @@ def test_tag_handler_is_built_once_per_reader(monkeypatch: pytest.MonkeyPatch) -
             self.tag_handlers: dict[str, object] = {}
 
     monkeypatch.setattr(parser, "TagHandler", _FakeTagHandler)
-    rr = SimpleNamespace()
+    if TYPE_CHECKING:
+        from PyPoE.game.formats.dat import RelationalReader
 
-    first = parser._tag_handler_for(rr)
-    second = parser._tag_handler_for(rr)
+    rr = cast("RelationalReader", cast("object", SimpleNamespace()))
+    tag_handler_for = cast("Callable[[RelationalReader], object]", vars(parser)["_tag_handler_for"])
+
+    first = tag_handler_for(rr)
+    second = tag_handler_for(rr)
 
     assert first is second
     assert calls == [rr]
 
 
 def test_keyword_targets_prefer_exact_and_longest_spelling(monkeypatch: pytest.MonkeyPatch) -> None:
+    keyword_links = cast("dict[str, object]", vars(parser)["_KEYWORD_LINK_MAP"])
     monkeypatch.setitem(
-        parser._KEYWORD_LINK_MAP,
+        keyword_links,
         "Armour",
         {"default": "Armour", "links": [("Arm", "Limb"), ("Armour", "Gear")]},
     )

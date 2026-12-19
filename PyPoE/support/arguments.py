@@ -77,7 +77,6 @@ class ParserTarget(Protocol):
         self,
         title: str | None = None,
         description: str | None = None,
-        **kwargs: object,
     ) -> ParserTarget: ...
 
     def add_mutually_exclusive_group(self, *, required: bool = False) -> ParserTarget: ...

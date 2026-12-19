@@ -6,11 +6,27 @@ import re
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
 from types import CodeType
+from typing import Protocol, TypeGuard, cast
+
+from typing_extensions import override
 
 from PyPoE.game import constants
 from PyPoE.game.schemas.fields import Specification
 
 __all__ = ["load", "load_for_poe2_patch"]
+
+
+class _Versioned(Protocol):
+    value: object
+
+
+def _is_version(value: object) -> TypeGuard[tuple[int, ...]]:
+    if not isinstance(value, tuple):
+        return False
+    items = cast("tuple[object, ...]", value)
+    return len(items) >= 2 and all(
+        isinstance(part, int) and not isinstance(part, bool) and part >= 0 for part in items
+    )
 
 
 def load_for_poe2_patch(patch: object = None) -> Specification:
@@ -27,16 +43,12 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
     """
     from .poe2 import for_patch, specification
 
-    value = getattr(patch, "value", patch)
+    value: object = cast("_Versioned", patch).value if hasattr(patch, "value") else patch
     if value is None:
         return for_patch(None)
     if isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", value):
-        version = tuple(int(part) for part in value.split("."))
-    elif (
-        isinstance(value, tuple)
-        and len(value) >= 2
-        and all(type(part) is int and part >= 0 for part in value)
-    ):
+        version: tuple[int, ...] = tuple(int(part) for part in value.split("."))
+    elif _is_version(value):
         version = value
     else:
         msg = f"Invalid patch version {patch!r}; expected dotted numbers"
@@ -51,6 +63,7 @@ def load_for_poe2_patch(patch: object = None) -> Specification:
 
 
 class _LocalSchemaLoader(SourceFileLoader):
+    @override
     def get_code(self, fullname: str) -> CodeType:
         del fullname
         # Regenerating a candidate can leave both its size and .pyc timestamp unchanged.

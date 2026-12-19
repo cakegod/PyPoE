@@ -3,16 +3,19 @@ import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
+import msgspec
 import pytest
 
 from PyPoE.export import batch
-from PyPoE.export.catalog import BuilderCommand
+from PyPoE.export.catalog import BuilderCommand, BuilderParserFactory
 from PyPoE.export.context import DataContext
 from PyPoE.export.draft import Draft
 from PyPoE.export.jobs import BatchJob
 from PyPoE.export.options import BuilderOptions
 from PyPoE.export.render import ExporterResult
+from PyPoE.support import diagnostics
 from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.uniques import UniquesParser
 from tests.conftest import CliResult
@@ -20,6 +23,23 @@ from tests.conftest import CliResult
 from ._io import write_text as _write_text
 
 TWO = 2
+
+
+def _command(parser_class: object, action: object) -> BuilderCommand:
+    return BuilderCommand(
+        cast("BuilderParserFactory", parser_class),
+        cast("Callable[..., ExporterResult]", action),
+    )
+
+
+def _private(obj: object, name: str) -> object:
+    return cast("object", object.__getattribute__(obj, name))
+
+
+def _load_json(data: str | bytes) -> dict[str, object]:
+    parsed = msgspec.json.decode(data, type=object)
+    assert isinstance(parsed, dict)
+    return cast("dict[str, object]", cast("dict[object, object]", parsed))
 
 
 @pytest.fixture
@@ -48,7 +68,7 @@ def test_runs_builder_with_empty_table_and_reports_zero_pages(
             del args
             pytest.fail("empty table should not need a chunk")
 
-    assert run_batch(BatchJob("empty", BuilderCommand(Empty, Empty.by_rowid), 2, "Table.dat")) == 0
+    assert run_batch(BatchJob("empty", _command(Empty, Empty.by_rowid), 2, "Table.dat")) == 0
     out = capsys.readouterr().out
     assert "empty" in out
     assert "Not run: empty" not in out
@@ -76,9 +96,7 @@ def test_required_table_lookup_error_fails_batch(
             pytest.fail("failed table lookup should not need a chunk")
 
     assert (
-        run_batch(
-            BatchJob("required", BuilderCommand(Unreadable, Unreadable.by_rowid), 2, "Table.dat")
-        )
+        run_batch(BatchJob("required", _command(Unreadable, Unreadable.by_rowid), 2, "Table.dat"))
         == 1
     )
     assert f"Builder required failed: {type(error).__name__}: {error}" in capsys.readouterr().err
@@ -92,9 +110,7 @@ def test_absent_optional_snapshot_is_reported_as_not_run(
 ) -> None:
     monkeypatch.setenv("PYPOE_ALL_DEBUG", "1")
     path = tmp_path / "missing.json"
-    builder = BatchJob(
-        "uniques", BuilderCommand(UniquesParser, UniquesParser.all), optional_file=path
-    )
+    builder = BatchJob("uniques", _command(UniquesParser, UniquesParser.all), optional_file=path)
     assert run_batch(builder) == 0
     out, err = capsys.readouterr()
     assert f"Not run: uniques (missing data file {path})" in out
@@ -136,8 +152,8 @@ def test_render_failure_returns_nonzero_and_obeys_fail_fast(
 
     assert (
         run_batch(
-            BatchJob("broken", BuilderCommand(Broken, Broken.by_rowid), 2, "Table.dat"),
-            BatchJob("next", BuilderCommand(Next, Next.run)),
+            BatchJob("broken", _command(Broken, Broken.by_rowid), 2, "Table.dat"),
+            BatchJob("next", _command(Next, Next.run)),
             fail_fast=fail_fast,
         )
         == 1
@@ -167,7 +183,7 @@ def test_missing_optional_table_is_not_a_failure(
             pytest.fail("missing optional table should not need a chunk")
 
     job = BatchJob(
-        "optional", BuilderCommand(Absent, Absent.by_rowid), 2, "Table.dat", optional_table=True
+        "optional", _command(Absent, Absent.by_rowid), 2, "Table.dat", optional_table=True
     )
     assert run_batch(job) == 0
     assert "Not run: optional (optional table Table.dat missing)" in capsys.readouterr().out
@@ -176,6 +192,8 @@ def test_missing_optional_table_is_not_a_failure(
 def test_batch_hashes_the_exact_stream_written_to_disk(
     run_batch: Callable[..., int], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    del run_batch
+
     class Source:
         def __init__(self, **kwargs: object) -> None:
             del kwargs
@@ -185,7 +203,7 @@ def test_batch_hashes_the_exact_stream_written_to_disk(
             del args
             yield Draft("items", "é", "ü", alternatives=("Skill:Test",))
 
-    job = BatchJob("unicode", BuilderCommand(Source, Source.build))
+    job = BatchJob("unicode", _command(Source, Source.build))
     output = tmp_path / "output"
     with batch.capture_pages() as digest:
         assert batch.Batch([job]).run(directory=output, fail_fast=True) == 0
@@ -208,10 +226,11 @@ def test_batch_hashes_the_exact_stream_written_to_disk(
 def test_nonempty_output_directory_preserves_console_state(
     run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(batch.diagnostics, "quiet", False)
+    del run_batch
+    monkeypatch.setattr(diagnostics, "quiet", False)
     (tmp_path / "existing").touch()
     assert batch.Batch([]).run(directory=tmp_path, fail_fast=True) == 1
-    assert not batch.diagnostics.quiet
+    assert not diagnostics.quiet
 
 
 def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
@@ -228,8 +247,13 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
             del args
             yield Draft("items", names[0], "draft", alternatives=tuple(names[1:]))
 
-    job = BatchJob("sample", BuilderCommand(Source, Source.build))
-    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
+    job = BatchJob("sample", _command(Source, Source.build))
+
+    def jobs(game: int) -> tuple[BatchJob, ...]:
+        del game
+        return (job,)
+
+    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", jobs)
     snapshot = tmp_path / "titles.json"
     # Namespaces ignore case, but the second word of an article title does not.
     _write_text(
@@ -258,6 +282,8 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
 def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
     run_batch: Callable[..., int], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, broken: bool
 ) -> None:
+    del run_batch
+
     class Source:
         def __init__(self, **kwargs: object) -> None:
             del kwargs
@@ -278,26 +304,28 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
             raise OSError("disk full")
 
         monkeypatch.setattr(batch.PageFiles, "write", fail)
-    job = BatchJob("items", BuilderCommand(Source, Source.build))
+    job = BatchJob("items", _command(Source, Source.build))
     output = tmp_path / "drafts"
     assert batch.Batch([job]).run(directory=output, fail_fast=True) == int(broken)
-    report = json.loads((output / "report.json").read_text())
+    report = _load_json((output / "report.json").read_text())
     assert report["execution_complete"] is not broken
     assert not report["coverage_complete"]
     if not broken:
-        row = json.loads((output / "pages.jsonl").read_text())
+        row = _load_json((output / "pages.jsonl").read_text())
         assert row["title"] is None
         assert row["draft_name"] == "Ring (A)"
         assert row["review"] == "Missing tags"
-        assert (output / row["file"]).read_text() == "Data"
+        assert (output / str(row["file"])).read_text() == "Data"
         assert (output / "pages.stream").read_bytes() == batch.encode_page("", b"Data")
-        counts = report["jobs"][0]["counts"]
+        jobs = cast("list[dict[str, object]]", report["jobs"])
+        counts = cast("dict[str, object]", jobs[0]["counts"])
         assert counts["held"] == counts["local_drafts"] == counts["skipped"] == 1
 
 
 def test_peak_memory_units_follow_platform() -> None:
-    assert batch._peak_mb(1024, platform="linux") == pytest.approx(1.0)
-    assert batch._peak_mb(1048576, platform="darwin") == pytest.approx(1.0)
+    peak_mb = cast("Callable[..., float]", _private(batch, "_peak_mb"))
+    assert peak_mb(1024, platform="linux") == pytest.approx(1.0)
+    assert peak_mb(1048576, platform="darwin") == pytest.approx(1.0)
 
 
 def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path: Path) -> None:
@@ -305,10 +333,15 @@ def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path: Path) -> Non
 
     snapshot = tmp_path / "titles.json"
     _write_text(snapshot, json.dumps(["Mastery:fire", "File:foo"]))
-    keys = batch.Batch([])._existing_titles(snapshot, POE1)
+    instance = batch.Batch([])
+    existing_titles = cast(
+        "Callable[[Path, object], set[str] | None]", _private(instance, "_existing_titles")
+    )
+    keys = existing_titles(snapshot, POE1)
     assert keys is not None
-    assert batch.Batch._title_key("Mastery:Fire", POE1) in keys
-    assert batch.Batch._title_key("File:Foo", POE1) in keys
+    title_key = cast("Callable[[str, object], str]", _private(batch.Batch, "_title_key"))
+    assert title_key("Mastery:Fire", POE1) in keys
+    assert title_key("File:Foo", POE1) in keys
 
 
 def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
@@ -327,8 +360,13 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
             del args
             return [Draft("skills", "Skill:Example", "Skill data", game=1)]
 
-    job = BatchJob("items", BuilderCommand(Source, Source.build))
-    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", lambda game: (job,))
+    job = BatchJob("items", _command(Source, Source.build))
+
+    def jobs(game: int) -> tuple[BatchJob, ...]:
+        del game
+        return (job,)
+
+    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", jobs)
     folder = tmp_path / "drafts"
     result = exporter_cli(
         "batch", "export", "--game", "1", "--data-dir", tmp_path, "--output-dir", folder
@@ -336,7 +374,9 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
     assert result.returncode == 0, result.stderr
     assert "PoE 1 builder summary" in result.stdout
     assert "Not run" not in result.stdout
-    report = json.loads((folder / "report.json").read_text())
+    report = _load_json((folder / "report.json").read_text())
     assert report["coverage_complete"]
     assert not report["excluded"]
-    assert report["jobs"][0]["counts"]["blocked"] == 0
+    job_rows = cast("list[dict[str, object]]", report["jobs"])
+    counts = cast("dict[str, object]", job_rows[0]["counts"])
+    assert counts["blocked"] == 0

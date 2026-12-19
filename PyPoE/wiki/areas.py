@@ -23,14 +23,12 @@ class AreaBuilder(TableSelection, WikiParser):
     table_name: ClassVar[str] = "WorldAreas.datc64"
     _COPY_KEYS: ClassVar[ColumnMap]
 
-    @staticmethod
-    def _available(area: Row, key: str, pages: ExporterResult) -> bool:
-        del area, key, pages
+    def _available(self, area: Row, key: str, pages: ExporterResult) -> bool:
+        del self, area, key, pages
         raise NotImplementedError
 
-    @staticmethod
-    def _annotate(area: Row, record: Record) -> None:
-        del area, record
+    def _annotate(self, area: Row, record: Record) -> None:
+        del self, area, record
         raise NotImplementedError
 
     @override

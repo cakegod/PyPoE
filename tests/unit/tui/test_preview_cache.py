@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 from contextlib import closing
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, NoReturn, cast
 
 from PyPoE.tui import gem_reader, preview_cache
 from PyPoE.tui.calls import write_text
@@ -13,6 +13,7 @@ from PyPoE.tui.runner import Result
 from PyPoE.tui.session import Source
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
     from pathlib import Path
 
     import pytest
@@ -23,7 +24,8 @@ def test_cache_expiry_and_corruption(tmp_path: Path, monkeypatch: pytest.MonkeyP
     preview_cache.put("key", b"png")
     assert preview_cache.get("key") == b"png"
     assert preview_cache.get("key", days=0) is None
-    with closing(sqlite3.connect(preview_cache._path())) as db, db:
+    cache_path = cast("Callable[[], Path]", object.__getattribute__(preview_cache, "_path"))
+    with closing(sqlite3.connect(cache_path())) as db, db:
         assert db.execute("UPDATE previews SET value=X'00'")
     assert preview_cache.get("key") is None
 
@@ -196,7 +198,11 @@ async def test_bundled_preview_key_tracks_package_and_rejects_links(
     async def key() -> str | None:
         reader = gem_reader.GemReader()
         try:
-            return await reader._key(source, request)
+            key = cast(
+                "Callable[[Source, gem_reader.Request], Awaitable[str | None]]",
+                object.__getattribute__(reader, "_key"),
+            )
+            return await key(source, request)
         finally:
             await reader.close()
 
@@ -272,7 +278,11 @@ async def test_cache_rejects_bad_payload_and_separates_language(
 
     reader = gem_reader.GemReader()
     monkeypatch.setattr(reader, "_read", read)
-    key = await reader._key(source, gem_reader.Request.for_name("gem", "Ice"))
+    get_key = cast(
+        "Callable[[Source, gem_reader.Request], Awaitable[str | None]]",
+        object.__getattribute__(reader, "_key"),
+    )
+    key = await get_key(source, gem_reader.Request.for_name("gem", "Ice"))
     assert key is not None
     preview_cache.put(key, b'[42, "", ""]')
     assert (await reader.read(source, "Ice"))[0].returncode == 0

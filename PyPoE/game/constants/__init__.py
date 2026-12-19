@@ -20,5 +20,3 @@ class VERSION(NumericEnum):
     GENERATED = 8
     POE2 = 16
     DEFAULT = GENERATED
-
-

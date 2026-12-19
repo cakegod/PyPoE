@@ -24,7 +24,6 @@ import msgspec
 from textual.pilot import Pilot
 from textual_image.widget import Image
 
-from PyPoE.cli.arguments import register_argument
 from PyPoE.wiki.poe2.gems.cache import fingerprint as gem_cache_fingerprint
 from PyPoE.support.names import search_ranks
 from PyPoE.tui import preview_cache
@@ -156,7 +155,7 @@ def rss(pid: int) -> int:
 async def _wait_browser(app: Shell) -> Browser:
     while True:
         screen = app.screen
-        if isinstance(screen, Browser) and screen.is_mounted:
+        if type(screen) is Browser and screen.is_mounted:
             return screen
         await asyncio.sleep(0.001)
 
@@ -339,8 +338,8 @@ async def _main() -> None:
         )
         is not None
     )
-    register_argument(parser, "--published", action="store_true")
-    register_argument(parser, "--profile", type=Path)
+    assert parser.add_argument("--published", action="store_true") is not None
+    assert parser.add_argument("--profile", type=Path) is not None
     assert parser.add_argument("--runs", type=int, default=1) is not None
     assert parser.add_argument("--warm", type=int, default=2) is not None
     assert parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS) is not None

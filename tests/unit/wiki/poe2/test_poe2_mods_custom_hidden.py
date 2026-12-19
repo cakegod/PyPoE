@@ -1,12 +1,12 @@
 """Regression test for the mod page that used a custom-hidden marker."""
 
 import json
-from argparse import Namespace
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+import msgspec
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
+from typing import Protocol, cast
 
 import pytest
 
@@ -14,10 +14,11 @@ from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.export import context as export_context
 from PyPoE.export.context import DataContext
 from PyPoE.wiki.inventory import build_inventory
-from PyPoE.export.jobs import BuilderCommand
+from PyPoE.export.catalog import BuilderCommand
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats import translations
-from PyPoE.game.formats.dat import DatRecord
+from PyPoE.game.formats.dat import DatCell, DatRecord, DatRecordParent, Table
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.game.source import manifest
@@ -37,14 +38,33 @@ FIXTURE = Path(__file__).parent / "fixtures" / "mods_custom_hidden.json"
 TWO = 2
 
 
+class _ModTables(Protocol):
+    read_options: dict[str, object]
+
+    def add(self, name: str, *rows: Mapping[str, object]) -> Table: ...
+    def update(self, mapping: Mapping[str, Table]) -> None: ...
+
+
+def _load_json(data: str | bytes) -> dict[str, object]:
+    parsed = msgspec.json.decode(data, type=object)
+    assert isinstance(parsed, dict)
+    return cast("dict[str, object]", cast("dict[object, object]", parsed))
+
+
 def _record(fixture: dict[str, object]) -> DatRecord:
     columns_data = cast("list[str]", fixture["columns"])
     row_data = cast("dict[str, object]", fixture["row"])
     columns = {name: index for index, name in enumerate(columns_data)}
-    parent = SimpleNamespace(
-        file_name="Mods.datc64",
-        table_columns=columns,
-        specification=TableSpec(),
+    parent = cast(
+        "DatRecordParent",
+        cast(
+            "object",
+            SimpleNamespace(
+                file_name="Mods.datc64",
+                table_columns=columns,
+                specification=TableSpec(),
+            ),
+        ),
     )
     row = DatRecord(parent, 0)
     values = {
@@ -54,12 +74,12 @@ def _record(fixture: dict[str, object]) -> DatRecord:
             constants.MOD_GENERATION_TYPE, cast("str", row_data["GenerationType"])
         ),
     }
-    row.extend(values[name] for name in columns_data)
+    row.extend(cast("DatCell", values[name]) for name in columns_data)
     return row
 
 
 def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path: Path) -> None:
-    fixture = json.loads(FIXTURE.read_text())
+    fixture = _load_json(FIXTURE.read_text())
     # A previous PoE 1 export must not hide the bundled PoE 2 description.
     expect_result(translations.get_custom_translation_file(sequel=1))
     descriptions = tmp_path / "Data" / "StatDescriptions"
@@ -68,7 +88,7 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path: Path) -> None
 
     context = export_context.DataContext(str(tmp_path), Language("English"))
     command = BuilderCommand(ModParser, ModParser.export)
-    args = Namespace(format="template")
+    args = BuilderOptions(format="template")
     source = command.open(str(tmp_path), args, context)
     result = command.build(source, args, [_record(fixture)])
 
@@ -84,10 +104,10 @@ def test_mod_with_custom_hidden_stat_renders_hidden_text(tmp_path: Path) -> None
 
 @pytest.fixture
 def modifier_client(
-    tmp_path: Path, dat_tables: Callable[..., object]
+    tmp_path: Path, dat_tables: Callable[..., _ModTables]
 ) -> Callable[..., DataContext]:
     source = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.2.8")
-    source.quantifiers = {}
+    object.__setattr__(source, "quantifiers", {})
     folder = tmp_path / "Data" / "StatDescriptions"
     folder.mkdir(parents=True)
     for name, body in {
@@ -98,13 +118,15 @@ def modifier_client(
         _write_text(folder / f"{name}_descriptions.csd", body, encoding="utf-16")
 
     def build(*rows: dict[str, object]) -> DataContext:
-        records = []
+        records: list[DatRecord] = []
         for n, changes in enumerate(rows):
-            fixture = json.loads(FIXTURE.read_text())
-            fixture["row"].update(Id=f"Mod{n}", Stat1={"Id": "local_power"})
-            fixture["columns"].extend(key for key in changes if key not in fixture["columns"])
-            fixture["row"].update(changes)
-            fixture["row"]["StatsKey1"] = fixture["row"]["Stat1"]
+            fixture = _load_json(FIXTURE.read_text())
+            fixture_row = cast("dict[str, object]", fixture["row"])
+            fixture_columns = cast("list[str]", fixture["columns"])
+            fixture_row.update(Id=f"Mod{n}", Stat1={"Id": "local_power"})
+            fixture_columns.extend(key for key in changes if key not in fixture_columns)
+            fixture_row.update(changes)
+            fixture_row["StatsKey1"] = fixture_row["Stat1"]
             records.append(_record(fixture))
         reader = dat_tables(source.specification)
         table = reader.add("Mods.dat")
@@ -112,7 +134,7 @@ def modifier_client(
         table.table_rows = len(records)
         reader.read_options = {}
         reader.update({"Mods.dat": table, "Mods.datc64": table})
-        source.rr = reader
+        object.__setattr__(source, "rr", reader)
         return source
 
     return build
@@ -128,7 +150,9 @@ def test_granted_skills_follow_the_linked_modifier(
     context = modifier_client({"Stat1": None, "Stat1Min": 0, "Stat1Max": 0})
     mod = context.rr["Mods.dat"].table_data[0]
     skill = {"GemEffects": [{"GrantedEffect": {"Id": "ParryPlayer"}}]}
-    context.rr.add(f"{table}.dat64", {"Mod": mod, key: skill})
+    reader = cast("_ModTables", cast("object", context.rr))
+    added = reader.add(f"{table}.dat64", {"Mod": mod, key: skill})
+    assert added.table_rows == 1
     [page] = build_inventory(context, {"mods"}, tmp_path, "digest").pages["mods"]
     assert not page.hold
     fields = ArticleTemplate.read(page.text, "Mod").fields
@@ -265,7 +289,11 @@ def test_placeholder_is_not_an_editor_name_and_unused_mods_have_no_target(
 def test_mod_bounds_and_buff_capacity(
     modifier_client: Callable[..., DataContext], tmp_path: Path
 ) -> None:
-    buff = {"BuffDefinition": {"Id": "Aura"}, "AuraRadius": 40, "StatsKey": []}
+    buff: dict[str, object] = {
+        "BuffDefinition": {"Id": "Aura"},
+        "AuraRadius": 40,
+        "StatsKey": [],
+    }
     context = modifier_client(
         {"MaxLevel": 68, "BuffTemplate2": [buff]},
         {"MaxLevel": 100, "BuffTemplate": buff, "BuffTemplate2": [buff]},
@@ -371,13 +399,16 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
 
     def context(root: object, language: str, build: PatchVersion, *, game: int = 2) -> DataContext:
         del game
-        assert Path(root) == tmp_path
+        assert Path(cast("str | Path", root)) == tmp_path
         assert language == "English"
         assert build.value == patch
         return source
 
+    def fake_pin(*_args: object) -> str:
+        return "b" * 64
+
     monkeypatch.setattr(export_context, "DataContext", context)
-    monkeypatch.setattr(manifest, "pinned_index_sha256", lambda *_: "b" * 64)
+    monkeypatch.setattr(manifest, "pinned_index_sha256", fake_pin)
     job = bulk_export(
         "mod",
         game=2,
@@ -410,7 +441,7 @@ def test_offline_modifier_cli_keeps_tier_notes_and_reports_incomplete_rows(
         "update": 1,
         "current": 1,
     }
-    change = json.loads((preview.directory / "plan.jsonl").read_bytes())
+    change = _load_json((preview.directory / "plan.jsonl").read_bytes())
     assert change["title"] == "Modifier:Mod0"
     assert change["after"] == expected
     problems = (preview.directory / "todos.jsonl").read_text()

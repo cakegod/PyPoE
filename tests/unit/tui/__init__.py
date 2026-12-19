@@ -3,7 +3,9 @@
 from .helpers import (
     action_label,
     approved_request,
+    compositor,
     highlighted,
+    MockObject,
     highlighted_id,
     option_id,
     pick_setting,
@@ -11,12 +13,16 @@ from .helpers import (
     review_metadata,
     screen_of,
     toggle_setting,
+    typed_mock,
+    wait_workers,
 )
 
 __all__ = [
     "action_label",
     "approved_request",
+    "compositor",
     "highlighted",
+    "MockObject",
     "highlighted_id",
     "option_id",
     "pick_setting",
@@ -24,4 +30,6 @@ __all__ = [
     "review_metadata",
     "screen_of",
     "toggle_setting",
+    "typed_mock",
+    "wait_workers",
 ]

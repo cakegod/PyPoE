@@ -1,7 +1,7 @@
 import hashlib
 import json
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import cast
 from io import BytesIO
 from unittest.mock import Mock, call
@@ -686,7 +686,11 @@ def test_image_index_rejects_incomplete_results(
 def test_write_interval_uses_actual_limits_not_high_read_rights(
     user: dict[str, object], interval: float
 ) -> None:
-    assert update_api._write_interval(user, "edit") == interval
+    write_interval = cast(
+        "Callable[[dict[str, object], str], float]",
+        vars(update_api)["_write_interval"],
+    )
+    assert write_interval(user, "edit") == interval
 
 
 def test_write_pacing_is_shared_across_actions_and_backs_off_on_refusal(

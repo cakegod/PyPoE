@@ -12,9 +12,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 from time import perf_counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
-from PyPoE.cli.arguments import register_argument
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.dat import DatFile
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit
 from PyPoE.game.schemas import load_for_poe2_patch
@@ -135,14 +135,19 @@ def _parse_options(argv: Sequence[str] | None) -> tuple[argparse.ArgumentParser,
         )
         is not None
     )
-    register_argument(
-        parser, "--snapshot", dest="unique_file", type=Path, help="Compare a candidate snapshot"
+    assert (
+        parser.add_argument(
+            "--snapshot", dest="unique_file", type=Path, help="Compare a candidate snapshot"
+        )
+        is not None
     )
-    register_argument(
-        parser,
-        "--check-bases",
-        action="store_true",
-        help="Also validate base/class pairs against local BaseItemTypes and ItemClasses.",
+    assert (
+        parser.add_argument(
+            "--check-bases",
+            action="store_true",
+            help="Also validate base/class pairs against local BaseItemTypes and ItemClasses.",
+        )
+        is not None
     )
     options = parser.parse_args(argv, namespace=_Options())
     if options.check_bases and options.unique_file is None:
@@ -170,7 +175,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"Build: {patch.value if patch else 'unversioned'}")
     print(f"UniqueStashLayout: {names.total()} named slots, {len(names)} distinct display names")
     if args.unique_file:
-        snapshot = UniquesParser(None, args)
+        snapshot = UniquesParser(None, cast(BuilderOptions, cast(object, args)))
         _compare(snapshot, names, renames)
         if args.check_bases and not _check_bases(
             snapshot, read("BaseItemTypes.dat"), read("ItemClasses.dat")

@@ -3109,6 +3109,7 @@ def test_approval_rejects_ambiguous_types_even_with_matching_file_hash(
 def test_approval_preserves_canonical_json_and_rejects_changed_report_types(
     wiki: Wiki, tmp_path: Path
 ) -> None:
+    del wiki
     plan, (approval,) = reviewed_articles(tmp_path)
     raw = approval.path.read_bytes()
     assert (

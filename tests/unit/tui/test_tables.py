@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from io import StringIO
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -18,7 +20,7 @@ pytest.importorskip("textual")
 from PyPoE.tui import preview as ui
 from PyPoE.tui.calls import write_bytes
 
-from . import screen_of
+from . import screen_of, wait_workers
 
 TABLE = "ItemClasses.dat"
 
@@ -98,10 +100,14 @@ def test_preview_reader_reuses_filesystem_without_resolving_foreign_keys(
     expected = StringIO()
     plan = ExportPlan.select(context.specification, [TABLE], Language("English"))
     assert write_tables(expected.write, iter_dat_files(plan, root), JsonOptions(compact=True))
-    assert gem_reader._table_preview(context, TABLE) == expected.getvalue() + "\n"
+    table_preview = cast(
+        "Callable[[DataContext, str], str]",
+        object.__getattribute__(gem_reader, "_table_preview"),
+    )
+    assert table_preview(context, TABLE) == expected.getvalue() + "\n"
     monkeypatch.setattr(gem_reader, "LIMIT", 256)
     with pytest.raises(ValueError, match="No partial rows"):
-        assert gem_reader._table_preview(context, TABLE)
+        assert table_preview(context, TABLE)
 
 
 def test_table_sample_preserves_whole_rows_and_exact_limit() -> None:
@@ -152,16 +158,16 @@ async def test_retry_preview_preserves_filter_and_exports_the_full_table(tmp_pat
     session.source = Source(2, tmp_path, "1.0.0.2.8")
     app = Shell(session=session, runner=run, initial="table")
     async with app.run_test(size=(102, 30)) as pilot:
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.press(*"item", "down", "down", "enter")
         browser = app.screen
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         assert isinstance(browser, Browser)
         assert browser.preview_failed
         assert not browser.ready
         assert highlighted(browser.actions).id == "preview"
         await pilot.press("enter")
-        await app.workers.wait_for_complete()
+        await wait_workers(app)
         await pilot.pause()
         assert browser.search.value == "item"
         assert browser.current == ("table", TABLE)

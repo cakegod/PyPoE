@@ -2,14 +2,13 @@
 
 import os
 import re
-from collections.abc import Mapping
 from functools import cached_property
-from typing import ClassVar, Protocol, cast
+from typing import ClassVar, cast
 
 from typing_extensions import override
 
 from PyPoE.export import context as export_context
-from PyPoE.export.context import DataContext
+from PyPoE.export.context import DataContext, get_language
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants import poe2 as constants
 from PyPoE.game.formats.dat import IndexMap, RelationalReader, Table
@@ -19,7 +18,7 @@ from PyPoE.game.text import parse_description_tags
 from PyPoE.support.diagnostics import console
 from PyPoE.wiki.description_tags import KEYWORD, DescriptionTags, strip_keywords
 from PyPoE.wiki.model import POE2, GameAdapter
-from PyPoE.wiki.parser_base import WikiParser, get_language
+from PyPoE.wiki.parser_base import ParserConstants, WikiParser
 from PyPoE.wiki.poe2.keyword_links import KEYWORD_LINKS as _KEYWORD_LINK_MAP
 from PyPoE.wiki.poe2.keyword_links import KeywordLink
 
@@ -49,23 +48,13 @@ def _get_poe2_data_path(
     )
 
 
-class _PassiveSkillSizes(Protocol):
-    KEYSTONE: object
-    NOTABLE: object
-
-
-class _ParserConstants(Protocol):
-    MOD_TRANSLATION_MAP: Mapping[str, str]
-    PASSIVE_SKILL_SIZES: _PassiveSkillSizes
-
-
-def _as_constants(module: object) -> _ParserConstants:
-    return cast("_ParserConstants", module)
+def _as_constants(module: object) -> ParserConstants:
+    return cast("ParserConstants", module)
 
 
 class BaseParser(WikiParser):
     schema: ClassVar[GameAdapter] = POE2
-    _constants: ClassVar[_ParserConstants] = _as_constants(constants)
+    _constants: ClassVar[ParserConstants] = _as_constants(constants)
 
     @override
     def _source(self, _options: BuilderOptions | None) -> DataContext:

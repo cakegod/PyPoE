@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -14,9 +14,18 @@ from PyPoE.tui.calls import write_text
 from PyPoE.tui.runner import Result
 from PyPoE.tui.session import Session
 
-from .helpers import highlighted, highlighted_id, option_id, screen_of
+from .helpers import (
+    compositor,
+    highlighted,
+    highlighted_id,
+    option_id,
+    screen_of,
+    wait_workers,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from textual.pilot import Pilot
     from textual.widgets import OptionList
 
@@ -123,7 +132,7 @@ def ui(session: Session) -> UI:
 
 async def settle(app: Shell, pilot: Pilot[None]) -> None:
     await pilot.pause()
-    await app.workers.wait_for_complete()
+    await wait_workers(app)
     await pilot.pause()
 
 
@@ -594,18 +603,24 @@ async def test_all_streams_groups_preserving_selection_and_deferred_enter(ui: UI
 
 
 async def test_large_list_keeps_logical_navigation_and_lazy_labels(ui: UI) -> None:
-    from PyPoE.tui.browser import Browser, _label
+    from PyPoE.tui import browser as browser_module
+    from PyPoE.tui.browser import Browser
 
     app, _ = ui
     app.session.names[app.session.source, "item"] = [f"Item {i}" for i in range(3000)]
     app.initial = "item"
 
-    _label.cache_clear()
+    label_cache = cast("object", object.__getattribute__(browser_module, "_label"))
+    cache_clear = cast("Callable[[], None]", object.__getattribute__(label_cache, "cache_clear"))
+    cache_clear()
     async with app.run_test(size=(106, 31)) as pilot:
         await pilot.pause()
         view = screen_of(app.screen, Browser)
         assert view.matches.option_count == 3000
-        assert _label.cache_info().misses < 100
+        cache_info = cast(
+            "Callable[[], object]", object.__getattribute__(label_cache, "cache_info")
+        )
+        assert cast("int", object.__getattribute__(cache_info(), "misses")) < 100
         await pilot.press("down", "end")
         assert view.current == ("item", "Item 2999")
         await pilot.press("home")
@@ -1292,7 +1307,7 @@ async def test_browser_panes_stay_fixed_and_actions_keep_the_preview(
             )
 
         def visible() -> str:
-            return "\n".join(line.text for line in view._compositor.render_strips())
+            return "\n".join(line.text for line in compositor(view).render_strips())
 
         initial = borders()
         await pilot.press(*"ice")

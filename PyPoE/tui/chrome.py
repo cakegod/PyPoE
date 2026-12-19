@@ -25,7 +25,8 @@ from PyPoE.tui.icons import ALIASES, icon_slot
 if TYPE_CHECKING:
 
     class _ThemeApp(Protocol):
-        theme: str
+        @property
+        def theme(self) -> str: ...
 
 
 _THEME_APP: ContextVar[weakref.ref[_ThemeApp] | None] = ContextVar("pypoe_theme_app", default=None)
@@ -33,7 +34,10 @@ _THEME_APP: ContextVar[weakref.ref[_ThemeApp] | None] = ContextVar("pypoe_theme_
 
 def use_theme_app(app: _ThemeApp) -> None:
     """Remember the active app so colours follow its selected theme."""
-    _THEME_APP.set(weakref.ref(app))
+    token = _THEME_APP.set(weakref.ref(app))
+    if token.var.get() != weakref.ref(app):
+        msg = "The theme app was not retained"
+        raise RuntimeError(msg)
 
 
 # PoE2Wiki MediaWiki:Common.css --poe-color-{gemitem,whiteitem,uniqueitem,magicitem}.

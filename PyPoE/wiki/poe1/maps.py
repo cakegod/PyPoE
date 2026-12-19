@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from PyPoE.wiki.items import ItemBuilder
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
     from PIL.Image import Image as PILImage
 

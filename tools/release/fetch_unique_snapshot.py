@@ -35,7 +35,6 @@ from typing import (
 )
 from urllib.parse import unquote
 
-from PyPoE.cli.arguments import register_argument
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -1244,35 +1243,43 @@ def _build_parser() -> argparse.ArgumentParser:
         )
         is not None
     )
-    register_argument(
-        selection,
-        "--name",
-        action="append",
-        help="Refresh one exact name, bypassing the HTML cache. Repeat for more names.",
+    assert (
+        selection.add_argument(
+            "--name",
+            action="append",
+            help="Refresh one exact name, bypassing the HTML cache. Repeat for more names.",
+        )
+        is not None
     )
-    register_argument(
-        selection,
-        "--refresh",
-        action="store_true",
-        help="Reconcile all index cards and fetch only new or changed details.",
+    assert (
+        selection.add_argument(
+            "--refresh",
+            action="store_true",
+            help="Reconcile all index cards and fetch only new or changed details.",
+        )
+        is not None
     )
-    register_argument(
-        parser,
-        "--alias",
-        action="append",
-        nargs=2,
-        metavar=("OLD", "CURRENT"),
-        default=[],
-        help="With --refresh, record a reviewed rename or alternate spelling. Repeatable.",
+    assert (
+        parser.add_argument(
+            "--alias",
+            action="append",
+            nargs=2,
+            metavar=("OLD", "CURRENT"),
+            default=[],
+            help="With --refresh, record a reviewed rename or alternate spelling. Repeatable.",
+        )
+        is not None
     )
-    register_argument(
-        parser,
-        "--unlisted",
-        action="append",
-        nargs=2,
-        metavar=("NAME", "SLUG"),
-        default=[],
-        help="With --refresh, check an exact unlisted PoE2DB name and /us/ slug. Repeatable.",
+    assert (
+        parser.add_argument(
+            "--unlisted",
+            action="append",
+            nargs=2,
+            metavar=("NAME", "SLUG"),
+            default=[],
+            help="With --refresh, check an exact unlisted PoE2DB name and /us/ slug. Repeatable.",
+        )
+        is not None
     )
     return parser
 

@@ -15,7 +15,12 @@ def test_standalone_client_is_found_with_default_schema(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "Content.ggpk").touch()
-    monkeypatch.setattr(installation, "_registry", lambda key, name, **kwargs: tmp_path)
+
+    def registry(key: str, name: str, **kwargs: object) -> Path:
+        del key, name, kwargs
+        return tmp_path
+
+    monkeypatch.setattr(installation, "_registry", registry)
     assert installation.poe1_installation() == tmp_path
     assert installation.poe1_installation(DISTRIBUTOR.GARENA) == tmp_path
 
@@ -48,7 +53,7 @@ def test_malformed_steam_configuration_is_ignored(tmp_path: Path) -> None:
     folders = tmp_path / "steamapps/libraryfolders.vdf"
     folders.parent.mkdir()
     assert folders.write_bytes(b"\xff") is not None
-    assert list(installation._steam_libraries(tmp_path)) == [tmp_path]
+    assert list(installation.steam_libraries(tmp_path)) == [tmp_path]
 
 
 def test_texture_fallback_requires_the_same_game_and_exact_bundle_index(

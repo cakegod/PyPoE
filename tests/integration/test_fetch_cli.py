@@ -7,10 +7,10 @@ import shlex
 import struct
 import sys
 import urllib.request
-from collections.abc import Generator, Iterator, Sequence
+from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Protocol, Self, TypeAlias
+from typing import Protocol, Self, TypeAlias, cast
 from unittest.mock import Mock
 
 import pytest
@@ -34,7 +34,9 @@ from PyPoE.game.source import fetch
 from PyPoE.game.source import manifest as cache_manifest
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.game.source.manifest import cache_is_valid
+from PyPoE.game.storage import bundle
 from PyPoE.game.storage.bundle import Index, fnv1a_64
+from PyPoE.support.atomic import atomic_output
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.settings import default_path
 from PyPoE.tui.runner import run_cli
@@ -323,11 +325,16 @@ def test_full_request_reuses_partial_download_then_clears_the_marker(
 def test_single_table_fetch_does_not_sort_the_entire_index(
     fetch_fixture: FetchFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.game.storage.bundle import _FileLookup
-
     run, _, calls, _ = fetch_fixture
-    build = Mock(wraps=_FileLookup.build)
-    monkeypatch.setattr(_FileLookup, "build", build)
+    lookup = cast("type[object]", object.__getattribute__(bundle, "_FileLookup"))
+    descriptor = cast("classmethod[object, ..., object]", object.__getattribute__(lookup, "build"))
+    original_build = cast("Callable[[object, object], object]", descriptor.__func__)
+
+    def build_target(hashes: object) -> object:
+        return original_build(lookup, hashes)
+
+    build = Mock(wraps=build_target)
+    monkeypatch.setattr(lookup, "build", build)
     assert run("--table", "ItemClasses") == 0
     assert calls == ["_.index.bin", BUNDLE]
     calls.clear()
@@ -1225,7 +1232,10 @@ def test_interrupted_download_resumes_only_verified_files(
     interrupt: bool,
 ) -> None:
     run, root, calls, _ = nested_cache
-    download = fetch._download_to
+    download = cast(
+        "Callable[[str, Path], None]",
+        object.__getattribute__(fetch, "_download_to"),
+    )
 
     def stop_after_first(url: str, destination: Path) -> None:
         if url.endswith("/" + BUNDLE):
@@ -1302,7 +1312,7 @@ def test_fetch_uses_one_atomic_layer_for_each_cache_file(
         return io.BytesIO(downloads[url.rsplit("/", 1)[-1]])
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
-    original = fetch.atomic_output
+    original = atomic_output
     targets: list[Path] = []
 
     @contextmanager
@@ -1482,5 +1492,9 @@ def test_preview_only_verifies_local_game_files(
 
     monkeypatch.setattr(fetch, "_download_to", fail_download)
     with pytest.raises(ValueError, match="could not be verified"):
-        pytest.fail(str(workflow._cached_patch(DEFAULT_BUILD)))
+        cached_patch = cast(
+            "Callable[[PatchVersion], Path]",
+            object.__getattribute__(workflow, "_cached_patch"),
+        )
+        pytest.fail(str(cached_patch(DEFAULT_BUILD)))
     assert not list(tmp_path.iterdir())

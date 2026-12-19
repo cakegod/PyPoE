@@ -11,7 +11,7 @@ from typing import ClassVar, Protocol
 
 from PIL.Image import Image
 
-from PyPoE.export.context import DataContext, active_data, get_language
+from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.constants.shared import MOD_STAT_COLUMNS
 from PyPoE.game.formats.dat import (
@@ -21,7 +21,7 @@ from PyPoE.game.formats.dat import (
     RelationalReader,
     RelationColumns,
 )
-from PyPoE.game.formats.identity import Language, TranslationId
+from PyPoE.game.formats.identity import TranslationId
 from PyPoE.game.formats.translations import (
     CUSTOM_HIDDEN,
     MissingIdentifierWarning,
@@ -33,7 +33,6 @@ from PyPoE.game.formats.translations import (
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
 from PyPoE.support.diagnostics import console
-from PyPoE.support.settings import config
 from PyPoE.wiki.description_tags import DescriptionTags
 from PyPoE.wiki.game_id import game_id
 from PyPoE.wiki.images import decode_dds
@@ -49,7 +48,7 @@ class _PassiveSkillSizes(Protocol):
     NOTABLE: object
 
 
-class _ParserConstants(Protocol):
+class ParserConstants(Protocol):
     MOD_TRANSLATION_MAP: Mapping[str, str]
     PASSIVE_SKILL_SIZES: _PassiveSkillSizes
 
@@ -75,9 +74,7 @@ def mod_slots(
                 yield i, key, stat, (mod[low], mod[high])
 
 
-def _mod_translation_file(
-    mod: DatRecord | Mapping[str, object], constants: _ParserConstants
-) -> str:
+def _mod_translation_file(mod: DatRecord | Mapping[str, object], constants: ParserConstants) -> str:
     domain = getattr(mod["Domain"], "name", None)
     if domain == "DEEPWATER_CHART" and getattr(mod["GenerationType"], "name", None) == (
         "DEEPWATER_VOYAGE_PLANNER"
@@ -94,7 +91,7 @@ class WikiParser:
     schema: ClassVar[GameAdapter]
     _img_path: Path
     base_path: Path
-    _constants: ClassVar[_ParserConstants]
+    _constants: ClassVar[ParserConstants]
     _parsed_args: BuilderOptions | None = None
     lang: str
     tc: TranslationFileCache

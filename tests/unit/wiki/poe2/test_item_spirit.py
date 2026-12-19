@@ -1,13 +1,18 @@
 """Focused test for zero spirit values on items."""
 
 from collections import OrderedDict, UserDict
-from typing import ClassVar, final
+from collections.abc import Callable
+from typing import TYPE_CHECKING, ClassVar, cast, final
 
 import pytest
 
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.wiki.poe2.items import ItemsParser
+
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import DatRecordParent
+    from PyPoE.wiki.selection import Row
 
 
 @final
@@ -50,12 +55,17 @@ def _base_item(cls_id: str = "Sceptre", rowid: int = 1) -> _Record:
 
 
 def test_zero_spirit_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
-    record = DatRecord(_SpiritParent(), 1)
+    parent = cast("object", _SpiritParent())
+    record = DatRecord(cast("DatRecordParent", parent), 1)
     record.append(0)
     spirit = _Table({"BaseItemType": {1: [record]}})
     parser = object.__new__(ItemsParser)
     monkeypatch.setattr(parser, "rr", {"ItemSpirit.dat64": spirit}, raising=False)
 
     infobox: OrderedDict[str, object] = OrderedDict()
-    assert ItemsParser._type_spirit(parser, infobox, _base_item()) is True
+    handler = cast(
+        "Callable[[ItemsParser, OrderedDict[str, object], Row], bool]",
+        vars(ItemsParser)["_type_spirit"],
+    )
+    assert handler(parser, infobox, cast("Row", cast("object", _base_item()))) is True
     assert infobox["spirit"] == 0

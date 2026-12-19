@@ -2,6 +2,8 @@
 
 from enum import IntEnum
 
+from typing_extensions import override
+
 __all__ = ["SpecificationError", "SpecificationWarning"]
 
 # Exceptions & Warnings
@@ -74,6 +76,7 @@ class SpecificationError(ValueError):
         self.code = self.ERRORS(code)
         self.msg = msg
 
+    @override
     def __str__(self) -> str:
         return f"{self.code!r}: {self.msg}"
 

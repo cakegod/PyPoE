@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 if TYPE_CHECKING:
     import os
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
 
     from PyPoE.export.context import DataContext
     from PyPoE.export.options import BuilderOptions
     from PyPoE.export.result import ExporterResult
+    from PyPoE.game.formats.dat import RelationalReader
 
 BOTH = (1, 2)
 TEXT = ("wikitext",)
@@ -20,18 +21,28 @@ LUA = ("lua",)
 PAGES = TEXT + LUA
 
 
-class ParserTable(Protocol):
-    table_rows: int
-
-
 class BuilderParser(Protocol):
-    data_context: DataContext | None
-    rr: Mapping[str, ParserTable]
+    @property
+    def data_context(self) -> DataContext | None: ...
+    @property
+    def rr(self) -> RelationalReader: ...
+
+
+class BuilderParserFactory(Protocol):
+    __name__: str
+
+    def __call__(
+        self,
+        base_path: str | os.PathLike[str],
+        parsed_args: BuilderOptions | None = None,
+        *,
+        context: DataContext | None = None,
+    ) -> BuilderParser: ...
 
 
 @dataclass(frozen=True, slots=True)
 class BuilderCommand:
-    parser_class: Callable[..., BuilderParser]
+    parser_class: BuilderParserFactory
     action: Callable[..., ExporterResult]
 
     def open(
@@ -92,7 +103,7 @@ class Resource:
 
 def _command(game: int, module: str, name: str, action: str) -> BuilderCommand:
     module_obj = import_module(f"PyPoE.wiki.poe{game}.{module}")
-    cls = cast("Callable[..., BuilderParser]", getattr(module_obj, name))
+    cls = cast("BuilderParserFactory", getattr(module_obj, name))
     return BuilderCommand(cls, cast("Callable[..., ExporterResult]", getattr(cls, action)))
 
 

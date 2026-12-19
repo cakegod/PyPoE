@@ -10,7 +10,6 @@ from threading import Lock
 from typing import TYPE_CHECKING, Literal, final
 
 from PyPoE.export.resources import RESOURCES
-from PyPoE.wiki import contract
 from PyPoE.game.source.builds import (
     DEFAULT_BUILDS,
     DEFAULT_CACHE_POE1,
@@ -28,7 +27,9 @@ from PyPoE.support.settings import (
     Settings,
     validate,
 )
+from PyPoE.wiki import contract
 from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
+from PyPoE.wiki.request_api import send_request
 from PyPoE.wiki.sites import SITES, Site
 
 if TYPE_CHECKING:
@@ -235,7 +236,7 @@ class ReaderLogin:
                     msg = "Wiki session ended. Sign in again in Settings → Wiki account."
                     raise ValueError(msg)
                 try:
-                    return api._request(method, **params)
+                    return send_request(api, method, **params)
                 except WikiRefusal as exc:
                     if exc.code not in _EXPIRED:
                         raise
@@ -247,7 +248,7 @@ class ReaderLogin:
                     raise ValueError(msg)
                 self._renew(api)
                 try:
-                    return api._request(method, **params)
+                    return send_request(api, method, **params)
                 except WikiRefusal as exc:
                     if exc.code in _EXPIRED:
                         self.closed = True
@@ -300,6 +301,9 @@ class PublisherLogin:
 
 @final
 class Session:
+    theme: str
+    icons: str
+
     def __init__(self, path: Path | None = None, *, offline: bool = False) -> None:
         self.path = path
         self.offline = offline

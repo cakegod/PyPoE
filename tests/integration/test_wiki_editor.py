@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol, cast
 
 import pytest
 
@@ -23,6 +24,25 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.slow
 _EXPECTED_CATALOG_CHANGES = 2131
+
+
+class _Entry(Protocol):
+    topic: str
+    status: str
+    title: str
+
+
+class _ReviewData(Protocol):
+    completed: bool
+    directory: Path
+    problems: Sequence[_Entry]
+    changes: Sequence[_Entry]
+
+
+class _ReviewScreen(Protocol):
+    review: _ReviewData
+    entries: Sequence[_Entry]
+    exit_code: int
 
 
 @pytest.fixture
@@ -109,26 +129,29 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
         await finish(app, pilot)
         screen = app.screen
         assert isinstance(screen, ReviewScreen)
-        assert screen.review.completed
-        assert screen.exit_code == 0
-        directory = screen.review.directory
-        assert screen.review.problems[0].status == "review"
+        typed_screen = cast("_ReviewScreen", cast("object", screen))
+        review_data = typed_screen.review
+        entries = typed_screen.entries
+        assert review_data.completed
+        assert typed_screen.exit_code == 0
+        directory = review_data.directory
+        assert review_data.problems[0].status == "review"
         if tables:
-            assert len(screen.review.changes) == _EXPECTED_CATALOG_CHANGES
+            assert len(review_data.changes) == _EXPECTED_CATALOG_CHANGES
             assert not screen.selectable
-            assert screen.review.changes[-1].title == "Module:PyPoE/catalog"
-            assert Counter((row.topic, row.status) for row in screen.entries) == {
+            assert review_data.changes[-1].title == "Module:PyPoE/catalog"
+            assert Counter((row.topic, row.status) for row in entries) == {
                 ("data", "Create"): 2131,
             }
-            assert Counter((row.topic, row.status) for row in screen.review.problems) == {
+            assert Counter((row.topic, row.status) for row in review_data.problems) == {
                 ("data", "review"): 18,
                 ("site", "review"): 3,
             }
             assert (drafts / "tables.json").read_bytes() == (directory / "tables.json").read_bytes()
             assert (drafts / "catalog.lua").read_bytes() == (directory / "catalog.lua").read_bytes()
         else:
-            assert not screen.review.changes
-            assert Counter(row.status for row in screen.entries) == {
+            assert not review_data.changes
+            assert Counter(row.status for row in entries) == {
                 "missing": 13,
                 "review": 40,
             }
@@ -138,10 +161,11 @@ async def test_pinned_editor_retains_drafts_diffs_and_reports(
         await pilot.press("tab", "end", "enter")
         reports = app.screen
         assert isinstance(reports, Reports)
+        paths = cast("list[Path]", object.__getattribute__(reports, "paths"))
         if tables:
-            assert directory / "tables.json" in reports.paths
+            assert directory / "tables.json" in paths
         else:
-            [pack] = [p for p in reports.paths if "packs_data" in p.name]
+            [pack] = [p for p in paths if "packs_data" in p.name]
             assert pack.read_bytes() == (drafts / "lua_module_monster_packs.lua").read_bytes()
             assert pack.stat().st_size > LIMIT
             assert "ExpeditionSubArea_Kalguur_Act3" in pack.read_text(encoding="utf-8")

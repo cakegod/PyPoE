@@ -1,8 +1,10 @@
 """Check the real client tables against the schema selected for this build."""
 
+from typing import cast
+
 import pytest
 
-from PyPoE.game.formats.dat import Table
+from PyPoE.game.formats.dat import IndexKey, Table
 from PyPoE.game.formats.table_paths import find_table, table_key
 from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.storage.filesystem import FileSystem
@@ -19,7 +21,7 @@ def schema_table(request: pytest.FixtureRequest, read_table: ReadTable) -> Table
     Returns:
         The table selected by the parametrized request.
     """
-    param = request.param
+    param = cast("object", request.param)
     assert isinstance(param, str)
     return read_table(param)
 
@@ -91,9 +93,11 @@ def test_uniqueness(schema_table: Table, unique_field: str) -> None:
     expected = 0
     for row in schema_table:
         value = row[unique_field]
-        for key in value if isinstance(value, list) else (value,):
-            if key is None:
+        values: list[object] = cast("list[object]", value) if isinstance(value, list) else [value]
+        for key_value in values:
+            if key_value is None:
                 continue
+            key = cast("IndexKey", key_value)
             expected += 1
             matches = index.get(key, ())
             if len(matches) != 1 or matches[0] is not row:

@@ -22,7 +22,8 @@ from pypoe.tui.readout import Readout, plain_text
 from pypoe.tui.review import ReviewScreen, SelectionReader
 from pypoe.tui.runner import stop_progress
 from pypoe.wiki.release import new_run_name
-from pypoe.wiki.release.review import Decision, Review, SavedSelection, valid_counts
+from pypoe.wiki.release.report import valid_counts
+from pypoe.wiki.release.review import Decision, Review, SavedSelection
 from pypoe.wiki.sites import POE2, Site
 
 

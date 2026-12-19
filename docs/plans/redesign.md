@@ -1,5 +1,9 @@
 # PyPoE maintenance and parity checks
 
+**Historical measurements.** The numbers below come from earlier commits and
+local game caches that are not retained in this checkout. They record past
+runs and cannot be reproduced from the bundled data here.
+
 ## Before the migration
 
 Measured at `9f2b69fd` on Linux with Python 3.12.14 and English local caches.

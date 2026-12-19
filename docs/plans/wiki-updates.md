@@ -8,6 +8,10 @@ real topic. A full client archive is not required.
 
 **Data quality:** see the [pinned client audit](wiki-data-audit.md). The workflow checks below do not certify complete or correct live content.
 
+**Historical data note.** The local game caches and wiki snapshots behind the
+build and snapshot counts in this plan are not retained in this checkout. Those
+counts are historical observations and cannot be reproduced here.
+
 ## What works today
 
 - [x] **Both games:** select local data in the TUI and use the [CLI exporters](../guides/export.md#search-and-save) for supported items, modifiers, passives, other pages and Lua modules. Support varies by game.
@@ -40,12 +44,12 @@ one game does not establish support for the other.
 
 The adversarial recheck added regressions for [mismatched gem projections](../../tests/unit/wiki/poe2/test_wiki_release.py)
 and [conflicting local build pins](../../tests/integration/test_fetch_cli.py).
-The six article checks passed again on PoE 2 `1.0.0.2.8`. All 13 Lua drafts
+The six article checks passed again in that historical run on PoE 2 `1.0.0.2.8`. All 13 Lua drafts
 matched the CLI and loaded in Lua 5.1. The module preview flags 31 pack entries
 without a monster, eight inconsistent additional monster counts and three
 keyword links without a client ID. These need editor review.
 
-The same build produced 1,096 readable tables (544,001 rows) and 1,836 Lua
+That historical build produced 1,096 readable tables (544,001 rows) and 1,836 Lua
 data pages. A complete offline replay proposed zero changes. The CLI
 returned 1 and kept its reports for 11 unknown tables. Another 18 readable
 tables have missing or duplicate keys. Check `unindexed` in `tables.json`
@@ -62,7 +66,8 @@ use a simulated wiki for all six topics. The [keyboard tests](../../tests/unit/t
 cover selection, cancellation, offline restrictions and simulated submission.
 
 Remaining work as of 2026-12-14, using the English 1.0.0.3.3 client and a
-read-only snapshot of Item transclusions, potential targets and gem readers:
+read-only snapshot of Item transclusions, potential targets and gem readers
+(neither artifact is retained in this checkout; these counts are historical):
 
 - [ ] Resolve the six client tooltip holds. Check Summon Companion and
   Crossbow Shot for ammunition and companion effects, Elemental Siphon and

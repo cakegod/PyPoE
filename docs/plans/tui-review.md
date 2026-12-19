@@ -7,6 +7,11 @@ seen and the open items.
 Started 2026-12-15 from `e35ef4fe` on `fix/survey`. The earlier usability record
 is [terminal-usability.md](terminal-usability.md).
 
+**Historical evidence note.** Local client caches, snapshots, terminal captures
+and synthetic archives used for the counts below are not retained in this
+checkout. The evidence is a historical record from this review; the tests and
+commands remain current.
+
 ## How to repeat the checks
 
 1. Build and install the wheel with the optional TUI dependency, then run

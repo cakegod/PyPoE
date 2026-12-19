@@ -1,5 +1,9 @@
 # PoE2Wiki recovery, 16 December 2026 UTC
 
+**Historical live-wiki note.** The `1.0.0.4.3` client cache, wiki revisions and
+snapshots referenced below are not retained in this checkout. Counts from this
+live pass are historical observations and cannot be reproduced here.
+
 The English client build was 1.0.0.4.3. Recheck the build and current wiki revisions before using these observations. The only approved live changes in this pass were the 26 Liquid Emotion descriptions and the tag additions. No rune article, modifier, other module or asset was changed. No purge was requested from MediaWiki.
 
 ## Saved and verified

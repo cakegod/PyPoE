@@ -1,5 +1,10 @@
 # PoE 2 gem tooltip parity
 
+**Historical measurements.** The local `1.0.0.2.8` client cache,
+`.cache/parity/` files and reference tooltip snapshots referenced below are not
+retained in this checkout. The counts and comparison tables are historical
+records and cannot be reproduced here. The commands remain current.
+
 ## Game-first verification
 
 Use a same-build in-game capture for what is visible, client tables and CSD

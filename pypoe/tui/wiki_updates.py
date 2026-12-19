@@ -6,7 +6,7 @@ import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, final
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast, final
 
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
@@ -34,12 +34,14 @@ from pypoe.tui.wiki_library import History, WikiCopies, available_copy, copy_lab
 from pypoe.wiki import contract
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from textual.app import ComposeResult
     from textual.binding import BindingType
     from textual.screen import Screen
 
     from pypoe.tui.apptypes import CallbackFlag
-    from pypoe.tui.session import Session, Source
+    from pypoe.tui.session import ReaderLogin, Session, Source
     from pypoe.wiki.release.review import Decision, Review, SavedSelection
 
 TOPICS = {key: entry.label for key, entry in (RESOURCES | SCOPES).items()}
@@ -157,6 +159,39 @@ def wiki_destinations(session: Session, query: str) -> list[tuple[str, str, str]
     return [*workflows(offline=session.offline), *topic_tasks(session.source.game, query)]
 
 
+def _open_wiki_copies(app: TuiApp, menu: WikiUpdates | None) -> None:
+    def selected(choice: object) -> None:
+        if not isinstance(choice, (Path, str)):
+            return
+        message = (
+            f"{app.session.source.site.live} selected."
+            if choice == "live"
+            else "Offline copy selected."
+        )
+        if menu:
+            menu.status.show(message, "success")
+        else:
+            app.update_home(message)
+
+    require_scheduled(app.push_screen(WikiCopies(), selected), "screen change")
+
+
+def _open_wiki_task(app: TuiApp, key: str, menu: WikiUpdates | None) -> None:
+    source = app.session.source
+    task = task_screen(source, key)
+    if menu:
+        require_scheduled(app.push_screen(task), "screen change")
+        return
+    group = key.partition(":")[0]
+    section = "draft" if group != "compare" else "compare"
+    initial = "draft:module" if group == "module" else key
+
+    def opened(_: object) -> None:
+        require_scheduled(app.push_screen(WikiUpdates(section, initial=initial)), "screen change")
+
+    require_scheduled(app.push_screen(task, opened), "screen change")
+
+
 def open_wiki(app: TuiApp, key: str, menu: WikiUpdates | None = None) -> None:
     """Open one wiki destination. A direct task returns to its parent on Back."""
     if key == "wiki":
@@ -168,41 +203,13 @@ def open_wiki(app: TuiApp, key: str, menu: WikiUpdates | None = None) -> None:
     elif key == "history":
         require_scheduled(app.push_screen(History()), "screen change")
     elif key == "copies":
-
-        def selected(choice: object) -> None:
-            if not isinstance(choice, (Path, str)):
-                return
-            message = (
-                f"{app.session.source.site.live} selected."
-                if choice == "live"
-                else "Offline copy selected."
-            )
-            if menu:
-                menu.status.show(message, "success")
-            else:
-                app.update_home(message)
-
-        require_scheduled(app.push_screen(WikiCopies(), selected), "screen change")
+        _open_wiki_copies(app, menu)
     elif key in {"compare", "export"}:
         require_scheduled(
             app.push_screen(WikiUpdates("draft" if key == "export" else key)), "screen change"
         )
     elif key.startswith(("compare:", "draft:", "module:")):
-        source = app.session.source
-        task = task_screen(source, key)
-        if menu:
-            require_scheduled(app.push_screen(task), "screen change")
-        else:
-            group = key.partition(":")[0]
-            section = "draft" if group != "compare" else "compare"
-            initial = "draft:module" if group == "module" else key
-
-            def opened(_: object) -> None:
-                require_scheduled(
-                    app.push_screen(WikiUpdates(section, initial=initial)), "screen change"
-                )
-
-            require_scheduled(app.push_screen(task, opened), "screen change")
+        _open_wiki_task(app, key, menu)
 
 
 @final
@@ -334,8 +341,184 @@ class Recheck:
         raise ValueError("Saved review changed. Go back and save your marks again.")
 
 
+class _WikiTaskModeMixin:
+    """Cohesive screen behavior extracted from WikiTask."""
+
+    def new_folder(self) -> Path:
+        owner = cast("WikiTask", cast("object", self))
+        version = "snapshot" if owner.bundled else owner.source.build or "drafts"
+        base = (
+            owner.custom_folder or Path(f"{owner.module or owner.topic_label} {version}").absolute()
+        )
+        folder = base
+        index = 1
+        while folder.exists() or folder.is_symlink():
+            index += 1
+            folder = base.with_name(f"{base.name} ({index})")
+        return folder
+
+    def on_resize(self) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        owner.update_header()
+
+    def scope_label(self) -> str:
+        owner = cast("WikiTask", cast("object", self))
+        if owner.reviewed:
+            noun = review_noun([owner.reviewed.rows[0].topic])
+            return count_text(len(owner.reviewed.rows), f"selected {noun}")
+        if owner.topic in SERIES_TOPICS:
+            return f"Map series · {owner.series_id or 'Latest'}"
+        return module_label(owner.module) if owner.module else "Whole topic"
+
+    def action_source_details(self) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        if owner.busy:
+            return
+        source = "Included PoE2DB snapshot" if owner.bundled else owner.source.label
+        lines = [source, f"Task language: {owner.language}"]
+        if not owner.export:
+            lines.append(
+                owner.source.site.live
+                if owner.live
+                else str(owner.snapshot or "Choose an offline copy")
+            )
+        if not owner.export or owner.topic in SERIES_TOPICS:
+            lines.append(owner.scope_label())
+        lines.extend(["New folder" if owner.export else "Reports folder", str(owner.output)])
+        require_scheduled(
+            app_of(owner).push_screen(Readout("Task details", "\n".join(lines), kind="info")),
+            "screen change",
+        )
+
+    def update_header(self) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        context = "Included snapshot" if owner.bundled else owner.source.build_label
+        owner.header.context.update(context)
+        # Preserve the title gutter and source; the options heading already
+        # names the operation when a long title won't fit next to the build.
+        title = owner.title_text
+        if len(title) + len(context) + 4 + (8 if owner.has_class("wide") else 0) > owner.size.width:
+            title = owner.module or owner.topic_label.capitalize()
+        owner.header.query_one(".view", Static).update(
+            navigation_label(topic_kind(owner.topic), title + " ")
+        )
+
+    def matching_note(self) -> str:
+        owner = cast("WikiTask", cast("object", self))
+        note = "Exhaustive checks every item article, including unrelated items."
+        if owner.topic in SCOPES:
+            note = SCOPES[owner.topic].note
+        elif owner.topic == "data":
+            note = "Checks the catalog and matches data modules by content hash."
+        elif owner.topic not in {"item", "gem"}:
+            note = "Matches wiki pages by title."
+        elif not owner.live:
+            note = "Checks item articles in the saved copy."
+        elif owner.reviewed:
+            note = "Rechecks use the full item index to detect renamed or duplicate articles."
+        elif owner.matching_mode == "smart":
+            note = "Smart skips unrelated item articles using the wiki index."
+        return note
+
+    def has_copy(self) -> bool:
+        owner = cast("WikiTask", cast("object", self))
+        return available_copy(owner.snapshot, root=app_of(owner).session.copies_root)
+
+    def has_data(self) -> bool:
+        owner = cast("WikiTask", cast("object", self))
+        if owner.bundled:
+            return True
+        if not owner.source.build and (not owner.export or owner.source.game == _POE2):
+            return False
+        if owner.required_build and owner.required_build != owner.source.build:
+            return False
+        try:
+            folder = owner.source.directory()
+        except (ValueError, RuntimeError, OSError):
+            return False
+        return folder.is_dir()
+
+    def data_selected(self, _unused: None) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        app_of(owner).managed(None)
+        source = app_of(owner).session.source
+        if source.game != owner.source.game:
+            require_scheduled(owner.dismiss(), "screen dismissal")
+            return
+        if source != owner.source:
+            owner.series_id = None
+        owner.source = source
+        if owner.export and not owner.custom_folder:
+            owner.output = owner.new_folder()
+        owner.refresh_mode()
+
+    def update_keys(self) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        option = owner.actions.highlighted_option
+        hint = owner.enter_hints.get(option.id) if option and option.id and not owner.busy else None
+        owner.row_actions.update(f"Enter {hint}" if hint else "")
+
+    def on_option_list_option_highlighted(self) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        owner.update_keys()
+
+    def set_series(self, key: object) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        if isinstance(key, str) and key:
+            owner.series_id = None if key == "latest" else key
+            owner.refresh_mode("series")
+        elif owner.is_active:
+            owner.actions = owner.actions.focus()
+
+    def set_module(self, name: object) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        if isinstance(name, str) and name:
+            owner.module = None if name == "all" else name
+            owner.refresh_mode("module")
+
+    def set_dump(self, path: Path | None) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        if path:
+            owner.seed_dump = path
+            owner.refresh_mode("seed")
+
+    def set_copy(self, choice: object) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        if owner.reviewed or not isinstance(choice, (Path, str)):
+            return
+        if choice == "live" and not app_of(owner).session.offline:
+            owner.snapshot = None
+            owner.live = True
+        elif isinstance(choice, Path):
+            owner.snapshot = choice
+            owner.live = False
+        else:
+            return
+        owner.refresh_mode()
+
+    def set_folder(self, path: Path | None) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        if path:
+            owner.output = path
+            owner.custom_folder = path
+            owner.refresh_mode()
+
+    def action_back(self) -> None:
+        owner = cast("WikiTask", cast("object", self))
+        if owner.busy:
+            task = app_of(owner).write_task
+            if task:
+                owner.keys.update("Stopping…")
+                stop_progress(task)
+            elif owner.series_worker is not None:
+                owner.keys.update("Cancelling…")
+                owner.series_worker.cancel()
+            return
+        require_scheduled(owner.dismiss(), "screen dismissal")
+
+
 @final
-class WikiTask(AppearanceScreen[str | None]):
+class WikiTask(_WikiTaskModeMixin, AppearanceScreen[str | None]):
     AUTO_FOCUS = "#actions"
     snapshot: Path | None
     live: bool
@@ -367,24 +550,18 @@ class WikiTask(AppearanceScreen[str | None]):
         "Drafts write new local files only."
     )
 
-    def __init__(
-        self,
-        source: Source,
-        topic: str,
-        *,
-        export: bool,
-        direct: bool = False,
-        module: str | None = None,
-        selection: Recheck | None = None,
-        create: bool = True,
-        build: str | None = None,
-    ) -> None:
+    def __init__(self, source: Source, topic: str, *, export: bool, **options: object) -> None:
+        values = dict(options)
+        unknown = set(values) - {"direct", "module", "selection", "create", "build"}
+        if unknown:
+            key = next(iter(unknown))
+            raise TypeError(f"WikiTask() got an unexpected keyword argument {key!r}")
         super().__init__()
         self.source = source
         self.topic = topic
         self.export = export
-        self.direct = direct
-        self.module = module
+        self.direct = cast("bool", values.get("direct", False))
+        self.module = cast("str | None", values.get("module"))
         self.series_id: str | None = None
         self.alternate = False
         if export:
@@ -396,7 +573,7 @@ class WikiTask(AppearanceScreen[str | None]):
                 "Where two formats are available, press Enter on Format to switch.\n\n"
                 "Check files marked for review before using them on the wiki."
             )
-        self.topic_label = module_label(module) if module else TOPICS[topic]
+        self.topic_label = module_label(self.module) if self.module else TOPICS[topic]
         self.bundled = export and topic == "unique"
         self.formats: tuple[str, ...] = contract.bulk_formats(topic, source.game) if export else ()
         self.use_profile = (
@@ -406,12 +583,12 @@ class WikiTask(AppearanceScreen[str | None]):
         )
         self.discovery = ("smart", "exhaustive")
         self.seed_dump: Path | None = None
-        self.create = create
+        self.create = cast("bool", values.get("create", True))
         self.check_artwork = (
             not export and comparisons(source.game).get(topic) in ARTWORK_TOPICS[source.game]
         )
-        self.reviewed = selection
-        self.required_build = build
+        self.reviewed = cast("Recheck | None", values.get("selection"))
+        self.required_build = cast("str | None", values.get("build"))
         self.busy = False
         self.series_worker = None
         self.actions = Matches(markup=False)
@@ -448,16 +625,6 @@ class WikiTask(AppearanceScreen[str | None]):
         self.keys = KeyBar(id="keys")
         yield self.keys
 
-    def new_folder(self) -> Path:
-        version = "snapshot" if self.bundled else self.source.build or "drafts"
-        base = self.custom_folder or Path(f"{self.module or self.topic_label} {version}").absolute()
-        folder = base
-        index = 1
-        while folder.exists() or folder.is_symlink():
-            index += 1
-            folder = base.with_name(f"{base.name} ({index})")
-        return folder
-
     @override
     def on_mount(self) -> None:
         self.refresh_mode()
@@ -478,53 +645,11 @@ class WikiTask(AppearanceScreen[str | None]):
             current = self.actions.highlighted_option
             self.refresh_mode(current.id if current and current.id else "run")
 
-    def on_resize(self) -> None:
-        self.update_header()
-
     @property
     def language(self) -> str:
         if not self.export or self.topic in {"data", "unique"}:
             return "English"
         return self.source.language
-
-    def scope_label(self) -> str:
-        if self.reviewed:
-            noun = review_noun([self.reviewed.rows[0].topic])
-            return count_text(len(self.reviewed.rows), f"selected {noun}")
-        if self.topic in SERIES_TOPICS:
-            return f"Map series · {self.series_id or 'Latest'}"
-        return module_label(self.module) if self.module else "Whole topic"
-
-    def action_source_details(self) -> None:
-        if self.busy:
-            return
-        source = "Included PoE2DB snapshot" if self.bundled else self.source.label
-        lines = [source, f"Task language: {self.language}"]
-        if not self.export:
-            lines.append(
-                self.source.site.live
-                if self.live
-                else str(self.snapshot or "Choose an offline copy")
-            )
-        if not self.export or self.topic in SERIES_TOPICS:
-            lines.append(self.scope_label())
-        lines.extend(["New folder" if self.export else "Reports folder", str(self.output)])
-        require_scheduled(
-            app_of(self).push_screen(Readout("Task details", "\n".join(lines), kind="info")),
-            "screen change",
-        )
-
-    def update_header(self) -> None:
-        context = "Included snapshot" if self.bundled else self.source.build_label
-        self.header.context.update(context)
-        # Preserve the title gutter and source; the options heading already
-        # names the operation when a long title won't fit next to the build.
-        title = self.title_text
-        if len(title) + len(context) + 4 + (8 if self.has_class("wide") else 0) > self.size.width:
-            title = self.module or self.topic_label.capitalize()
-        self.header.query_one(".view", Static).update(
-            navigation_label(topic_kind(self.topic), title + " ")
-        )
 
     @property
     def live_items(self) -> bool:
@@ -538,21 +663,73 @@ class WikiTask(AppearanceScreen[str | None]):
             else None
         )
 
-    def matching_note(self) -> str:
-        note = "Exhaustive checks every item article, including unrelated items."
-        if self.topic in SCOPES:
-            note = SCOPES[self.topic].note
-        elif self.topic == "data":
-            note = "Checks the catalog and matches data modules by content hash."
-        elif self.topic not in {"item", "gem"}:
-            note = "Matches wiki pages by title."
-        elif not self.live:
-            note = "Checks item articles in the saved copy."
-        elif self.reviewed:
-            note = "Rechecks use the full item index to detect renamed or duplicate articles."
-        elif self.matching_mode == "smart":
-            note = "Smart skips unrelated item articles using the wiki index."
-        return note
+    def _mode_export(self, field: Callable[[str, str, str, str, str], None]) -> str:
+        info = f"{self.language} · No wiki access"
+        if len(self.formats) == 1:
+            info += " · " + FORMATS[self.formats[0]]
+        else:
+            current, other = self.formats
+            field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
+        if self.topic == "passive" and self.source.game == 1:
+            tree = "Alternate" if self.alternate else "Regular"
+            field("tree", "switch", "Tree", tree, "Switch tree")
+        return info
+
+    def _mode_live(self, field: Callable[[str, str, str, str, str], None]) -> tuple[str, bool]:
+        info = "English · No wiki edits"
+        missing_copy = False
+        if self.live:
+            source = f"{self.source.site.live} · Requires approval"
+        elif self.snapshot and self.has_copy():
+            source = f"Offline copy · {copy_label(self.snapshot)}"
+            info += "\nPartial copies may show missing pages."
+        else:
+            source = "Choose an offline copy"
+            missing_copy = True
+        if self.reviewed:
+            info = f"{source} · {info}"
+        else:
+            field(
+                "copies",
+                "live" if self.live else "copies",
+                "Source",
+                source,
+                "Choose source" if missing_copy else "Change source",
+            )
+        if not missing_copy:
+            info += "\n" + self.matching_note()
+        if self.matching_mode:
+            field(
+                "discovery",
+                "switch",
+                "Article matching",
+                self.matching_mode.capitalize(),
+                "Change matching",
+            )
+        if self.live_items and self.source.game == _POE2:
+            field(
+                "seed",
+                "edit",
+                "Wiki XML dump",
+                self.seed_dump.name if self.seed_dump else "Optional",
+                "Clear dump" if self.seed_dump else "Choose dump",
+            )
+        if self.topic == "module" and not self.reviewed:
+            field(
+                "module",
+                "module",
+                "Lua group",
+                module_label(self.module) if self.module else "All groups",
+                "Choose group",
+            )
+        field(
+            "create",
+            "on" if self.create else "off",
+            "Include new pages",
+            "On" if self.create else "Off",
+            "Toggle",
+        )
+        return info, missing_copy
 
     def refresh_mode(self, focus: str = "run") -> None:
         self.update_header()
@@ -569,68 +746,9 @@ class WikiTask(AppearanceScreen[str | None]):
         ready = self.has_data()
         missing_copy = False
         if self.export:
-            info = f"{self.language} · No wiki access"
-            if len(self.formats) == 1:
-                info += " · " + FORMATS[self.formats[0]]
-            else:
-                current, other = self.formats
-                field("format", "switch", "Format", FORMATS[current], "Use " + FORMATS[other])
-            if self.topic == "passive" and self.source.game == 1:
-                tree = "Alternate" if self.alternate else "Regular"
-                field("tree", "switch", "Tree", tree, "Switch tree")
+            info = self._mode_export(field)
         else:
-            info = "English · No wiki edits"
-            if self.live:
-                source = f"{self.source.site.live} · Requires approval"
-            elif self.snapshot and self.has_copy():
-                source = f"Offline copy · {copy_label(self.snapshot)}"
-                info += "\nPartial copies may show missing pages."
-            else:
-                source = "Choose an offline copy"
-                missing_copy = True
-            if self.reviewed:
-                info = f"{source} · {info}"
-            else:
-                field(
-                    "copies",
-                    "live" if self.live else "copies",
-                    "Source",
-                    source,
-                    "Choose source" if missing_copy else "Change source",
-                )
-            if not missing_copy:
-                info += "\n" + self.matching_note()
-            if self.matching_mode:
-                field(
-                    "discovery",
-                    "switch",
-                    "Article matching",
-                    self.matching_mode.capitalize(),
-                    "Change matching",
-                )
-            if self.live_items and self.source.game == _POE2:
-                field(
-                    "seed",
-                    "edit",
-                    "Wiki XML dump",
-                    self.seed_dump.name if self.seed_dump else "Optional",
-                    "Clear dump" if self.seed_dump else "Choose dump",
-                )
-            if self.topic == "module" and not self.reviewed:
-                field(
-                    "module",
-                    "module",
-                    "Lua group",
-                    module_label(self.module) if self.module else "All groups",
-                    "Choose group",
-                )
-            field(
-                "create",
-                "on" if self.create else "off",
-                "Include new pages",
-                "On" if self.create else "Off",
-                "Toggle",
-            )
+            info, missing_copy = self._mode_live(field)
         if self.topic in SERIES_TOPICS and not self.reviewed and ready:
             field("series", "area", "Map series", self.series_id or "Latest", "Choose series")
         self.info.update(plain_text(info))
@@ -675,50 +793,13 @@ class WikiTask(AppearanceScreen[str | None]):
         self.keys.update(f"↑↓ Move  Esc Back  {GLOBAL_KEYS}")
         self.update_keys()
 
-    def has_copy(self) -> bool:
-        return available_copy(self.snapshot, root=app_of(self).session.copies_root)
-
-    def has_data(self) -> bool:
-        if self.bundled:
-            return True
-        if not self.source.build and (not self.export or self.source.game == _POE2):
-            return False
-        if self.required_build and self.required_build != self.source.build:
-            return False
-        try:
-            folder = self.source.directory()
-        except (ValueError, RuntimeError, OSError):
-            return False
-        return folder.is_dir()
-
-    def data_selected(self, _unused: None) -> None:
-        app_of(self).managed(None)
-        source = app_of(self).session.source
-        if source.game != self.source.game:
-            require_scheduled(self.dismiss(), "screen dismissal")
-            return
-        if source != self.source:
-            self.series_id = None
-        self.source = source
-        if self.export and not self.custom_folder:
-            self.output = self.new_folder()
-        self.refresh_mode()
-
-    def update_keys(self) -> None:
-        option = self.actions.highlighted_option
-        hint = self.enter_hints.get(option.id) if option and option.id and not self.busy else None
-        self.row_actions.update(f"Enter {hint}" if hint else "")
-
-    def on_option_list_option_highlighted(self) -> None:
-        self.update_keys()
-
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if self.busy or not self.actions.accepts(event):
             return
-        key = event.option.id
-        if key == "run":
-            self.action_start()
-        elif key == "data":
+        self._handle_option(event.option.id or "")
+
+    def _handle_picker_option(self, key: str) -> None:
+        if key == "data":
             from pypoe.tui.manage import Manage
 
             require_scheduled(
@@ -732,8 +813,6 @@ class WikiTask(AppearanceScreen[str | None]):
                 ),
                 "screen change",
             )
-        elif key == "details":
-            self.action_source_details()
         elif key == "folder":
             require_scheduled(
                 app_of(self).push_screen(
@@ -764,7 +843,9 @@ class WikiTask(AppearanceScreen[str | None]):
                 ),
                 "screen change",
             )
-        elif key == "tree":
+
+    def _handle_toggle_option(self, key: str) -> None:
+        if key == "tree":
             self.alternate = not self.alternate
             self.refresh_mode("tree")
         elif key == "format":
@@ -791,6 +872,16 @@ class WikiTask(AppearanceScreen[str | None]):
         elif key == "create":
             self.create = not self.create
             self.refresh_mode("create")
+
+    def _handle_option(self, key: str) -> None:
+        if key == "run":
+            self.action_start()
+        elif key == "details":
+            self.action_source_details()
+        elif key in {"data", "copies", "folder", "series", "module"}:
+            self._handle_picker_option(key)
+        elif key in {"tree", "format", "discovery", "seed", "create"}:
+            self._handle_toggle_option(key)
 
     async def _series_rows(self) -> list[tuple[str, str, str]]:
         from pypoe.wiki.poe1.maps import MapsParser
@@ -848,54 +939,6 @@ class WikiTask(AppearanceScreen[str | None]):
                 self.keys.update(f"↑↓ Move  Esc Back  {GLOBAL_KEYS}")
                 self.update_keys()
                 self.actions = self.actions.focus()
-
-    def set_series(self, key: object) -> None:
-        if isinstance(key, str) and key:
-            self.series_id = None if key == "latest" else key
-            self.refresh_mode("series")
-        elif self.is_active:
-            self.actions = self.actions.focus()
-
-    def set_module(self, name: object) -> None:
-        if isinstance(name, str) and name:
-            self.module = None if name == "all" else name
-            self.refresh_mode("module")
-
-    def set_dump(self, path: Path | None) -> None:
-        if path:
-            self.seed_dump = path
-            self.refresh_mode("seed")
-
-    def set_copy(self, choice: object) -> None:
-        if self.reviewed or not isinstance(choice, (Path, str)):
-            return
-        if choice == "live" and not app_of(self).session.offline:
-            self.snapshot = None
-            self.live = True
-        elif isinstance(choice, Path):
-            self.snapshot = choice
-            self.live = False
-        else:
-            return
-        self.refresh_mode()
-
-    def set_folder(self, path: Path | None) -> None:
-        if path:
-            self.output = path
-            self.custom_folder = path
-            self.refresh_mode()
-
-    def action_back(self) -> None:
-        if self.busy:
-            task = app_of(self).write_task
-            if task:
-                self.keys.update("Stopping…")
-                stop_progress(task)
-            elif self.series_worker is not None:
-                self.keys.update("Cancelling…")
-                self.series_worker.cancel()
-            return
-        require_scheduled(self.dismiss(), "screen dismissal")
 
     def request(
         self, reviewed: tuple[Path, str] | None = None
@@ -977,6 +1020,53 @@ class WikiTask(AppearanceScreen[str | None]):
             reviewed_sha256=reviewed[1] if reviewed else None,
         )
 
+    def _live_message(self, reader: ReaderLogin | None) -> str:
+        message = (
+            f"{self.scope_label()} · {self.topic_label} · {self.source.build_label}\n"
+            f"Account · {reader.user if reader else 'Anonymous'}\n\n"
+            f"Read pages from www.{self.source.site.domain} and save a local report. No wiki edits."
+        )
+        if self.check_artwork:
+            message += f"\nCheck artwork hashes and reuse saved images · {app_of(self).session.artwork_bundle_label}. No uploads."
+        if self.live_items:
+            message += " Checks the item index for renamed or duplicate articles."
+        elif self.topic == "data":
+            message += "\nBuilding the catalog and checking existing data modules can take several minutes."
+        if self.reviewed:
+            message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)
+        return message
+
+    def _confirm_live_start(self) -> None:
+        reader = app_of(self).session.reader
+        message = self._live_message(reader)
+
+        def answer(approved: CallbackFlag | None) -> None:
+            if not self.is_active:
+                return
+            if not approved:
+                if self.direct:
+                    require_scheduled(self.dismiss(), "screen dismissal")
+                return
+            if (
+                app_of(self).session.offline
+                or app_of(self).session.reader is not reader
+                or app_of(self).session.source != self.source
+            ):
+                self.status.display = True
+                self.status.show(
+                    "Account or game data changed. Start the comparison again.", "error"
+                )
+                return
+            self.start_request()
+
+        require_scheduled(
+            app_of(self).push_screen(
+                Confirm("Compare online?", plain_text(message), f"Compare {self.topic_label}"),
+                answer,
+            ),
+            "screen change",
+        )
+
     def action_start(self) -> None:
         if self.busy or app_of(self).write_task:
             return
@@ -984,48 +1074,7 @@ class WikiTask(AppearanceScreen[str | None]):
             self.refresh_mode("copies")
             return
         if self.live:
-            reader = app_of(self).session.reader
-            message = (
-                f"{self.scope_label()} · {self.topic_label} · {self.source.build_label}\n"
-                f"Account · {reader.user if reader else 'Anonymous'}\n\n"
-                f"Read pages from www.{self.source.site.domain} and save a local report. No wiki edits."
-            )
-
-            if self.check_artwork:
-                message += f"\nCheck artwork hashes and reuse saved images · {app_of(self).session.artwork_bundle_label}. No uploads."
-            if self.live_items:
-                message += " Checks the item index for renamed or duplicate articles."
-            elif self.topic == "data":
-                message += "\nBuilding the catalog and checking existing data modules can take several minutes."
-            if self.reviewed:
-                message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)
-
-            def answer(approved: CallbackFlag | None) -> None:
-                if not self.is_active:
-                    return
-                if not approved:
-                    if self.direct:
-                        require_scheduled(self.dismiss(), "screen dismissal")
-                    return
-                if (
-                    app_of(self).session.offline
-                    or app_of(self).session.reader is not reader
-                    or app_of(self).session.source != self.source
-                ):
-                    self.status.display = True
-                    self.status.show(
-                        "Account or game data changed. Start the comparison again.", "error"
-                    )
-                    return
-                self.start_request()
-
-            require_scheduled(
-                app_of(self).push_screen(
-                    Confirm("Compare online?", plain_text(message), f"Compare {self.topic_label}"),
-                    answer,
-                ),
-                "screen change",
-            )
+            self._confirm_live_start()
             return
         self.start_request()
 

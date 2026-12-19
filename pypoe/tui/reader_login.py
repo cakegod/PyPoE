@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, cast, final
 
 from textual import events, work
 from textual.screen import ModalScreen
@@ -30,8 +30,115 @@ if TYPE_CHECKING:
     from pypoe.wiki.sites import Site
 
 
+class _ReaderAccountMixin:
+    """Cohesive screen behavior extracted from ReaderSetup."""
+
+    def action_help(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if not owner.busy:
+            app_of(owner).action_context_help()
+
+    async def restore_finished(self, pending: CallbackFlag) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if not pending and owner.is_active:
+            owner.busy = False
+            owner.actions.display = True
+            await owner.load_account()
+
+    async def load_account(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if not app_of(owner).session.reader:
+            try:
+                with owner.status.activity("Checking OS keyring"):
+                    pair = await asyncio.to_thread(owner.keyring.load)
+                    owner.saved_user = pair[0] if pair else ""
+            except ValueError:
+                # Session sign-in also works without a native keyring.
+                pass
+        owner.show_account()
+        if owner.error:
+            owner.status.show(owner.error, "error")
+
+    def on_descendant_focus(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        owner.update_keys()
+
+    def on_option_list_option_highlighted(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        owner.update_keys()
+
+    def restore_keys(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        owner.keys.update(owner.SHORTCUTS if owner.password.display else owner.ACCOUNT_KEYS)
+        owner.update_keys()
+
+    def remember_label(self) -> NavigationLabel:
+        owner = cast("ReaderSetup", cast("object", self))
+        return navigation_label(
+            "on" if owner.remember else "off",
+            "Remember login in OS keyring",
+            "  On" if owner.remember else "  Off",
+        )
+
+    def toggle_remember(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        owner.remember = not owner.remember
+        owner.actions = owner.actions.replace_option_prompt("remember", owner.remember_label())
+
+    def on_key(self, event: events.Key) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if owner.busy or not owner.user.display:
+            return
+        if event.key == "down" and (owner.user.has_focus or owner.password.has_focus):
+            focus_widget(owner.password if owner.user.has_focus else owner.actions)
+        elif event.key == "up" and owner.password.has_focus:
+            owner.user = owner.user.focus()
+        elif event.key == "up" and owner.actions.has_focus and owner.actions.highlighted == 0:
+            owner.password = owner.password.focus()
+        else:
+            return
+        stop_event(event)
+
+    def guard_quit(self) -> bool:
+        owner = cast("ReaderSetup", cast("object", self))
+        return owner.writing
+
+    def action_create_password(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if not owner.busy and not app_of(owner).session.offline:
+            app_of(owner).confirm_browser(owner.site.origin + "/wiki/Special:BotPasswords")
+
+    def action_anonymous(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if not owner.busy:
+            app_of(owner).session.reader = None
+            owner.password.value = ""
+            require_scheduled(owner.dismiss(result=True), "screen dismissal")
+
+    def action_back(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if owner.writing:
+            return
+        if (
+            owner.user.display
+            and not owner.busy
+            and (app_of(owner).session.reader or owner.saved_user)
+        ):
+            owner.password.value = ""
+            owner.show_account()
+            return
+        cancel_workers(owner, "verify")
+        owner.password.value = ""
+        require_scheduled(owner.dismiss(result=False), "screen dismissal")
+
+    def action_reuse(self) -> None:
+        owner = cast("ReaderSetup", cast("object", self))
+        if not owner.busy and not app_of(owner).session.offline:
+            owner.confirm_login(owner.saved_user)
+
+
 @final
-class ReaderSetup(ModalScreen[bool]):
+class ReaderSetup(_ReaderAccountMixin, ModalScreen[bool]):
     site: Site
     keyring: BotLogin
     user: Input
@@ -76,10 +183,6 @@ class ReaderSetup(ModalScreen[bool]):
         self.status = StatusLine(markup=False)
         self.user = Input()
 
-    def action_help(self) -> None:
-        if not self.busy:
-            app_of(self).action_context_help()
-
     @override
     def compose(self) -> ComposeResult:
         self.site = app_of(self).session.source.site
@@ -117,25 +220,6 @@ class ReaderSetup(ModalScreen[bool]):
             self.watch(app_node(self), "restoring_reader", self.restore_finished, init=False)
             return
         await self.load_account()
-
-    async def restore_finished(self, pending: CallbackFlag) -> None:
-        if not pending and self.is_active:
-            self.busy = False
-            self.actions.display = True
-            await self.load_account()
-
-    async def load_account(self) -> None:
-        if not app_of(self).session.reader:
-            try:
-                with self.status.activity("Checking OS keyring"):
-                    pair = await asyncio.to_thread(self.keyring.load)
-                    self.saved_user = pair[0] if pair else ""
-            except ValueError:
-                # Session sign-in also works without a native keyring.
-                pass
-        self.show_account()
-        if self.error:
-            self.status.show(self.error, "error")
 
     def show_account(self) -> None:
         self.user.display = self.password.display = False
@@ -196,12 +280,6 @@ class ReaderSetup(ModalScreen[bool]):
         self.keys.update(self.SHORTCUTS)
         self.update_keys()
 
-    def on_descendant_focus(self) -> None:
-        self.update_keys()
-
-    def on_option_list_option_highlighted(self) -> None:
-        self.update_keys()
-
     def update_keys(self) -> None:
         if self.busy:
             self.row_actions.update("")
@@ -220,58 +298,35 @@ class ReaderSetup(ModalScreen[bool]):
             hint = "Enter Choose"
         self.row_actions.update(hint)
 
-    def restore_keys(self) -> None:
-        self.keys.update(self.SHORTCUTS if self.password.display else self.ACCOUNT_KEYS)
-        self.update_keys()
-
-    def remember_label(self) -> NavigationLabel:
-        return navigation_label(
-            "on" if self.remember else "off",
-            "Remember login in OS keyring",
-            "  On" if self.remember else "  Off",
-        )
-
-    def toggle_remember(self) -> None:
-        self.remember = not self.remember
-        self.actions = self.actions.replace_option_prompt("remember", self.remember_label())
-
-    def on_key(self, event: events.Key) -> None:
-        if self.busy or not self.user.display:
-            return
-        if event.key == "down" and (self.user.has_focus or self.password.has_focus):
-            focus_widget(self.password if self.user.has_focus else self.actions)
-        elif event.key == "up" and self.password.has_focus:
-            self.user = self.user.focus()
-        elif event.key == "up" and self.actions.has_focus and self.actions.highlighted == 0:
-            self.password = self.password.focus()
-        else:
-            return
-        stop_event(event)
-
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
         if self.busy or not self.actions.accepts(event):
             return
-        if event.option_id == "session":
+        self._handle_action(event.option_id or "")
+
+    def _handle_env_login(self, role: str) -> None:
+        user = os.getenv(f"{self.site.env}_{role}_USER")
+        password = os.getenv(f"{self.site.env}_{role}_PASSWORD")
+        if user and password:
+            self.confirm_login(user, password)
+        else:
+            self.status.show("Environment login no longer available.", "error")
+
+    def _handle_action(self, option_id: str) -> None:
+        if option_id == "session":
             self.submit(focus_password=False, save=self.remember)
-        elif event.option_id in {"BOT", "READ"}:
-            role = event.option_id
-            user = os.getenv(f"{self.site.env}_{role}_USER")
-            password = os.getenv(f"{self.site.env}_{role}_PASSWORD")
-            if user and password:
-                self.confirm_login(user, password)
-            else:
-                self.status.show("Environment login no longer available.", "error")
-        elif event.option_id == "remember":
+        elif option_id in {"BOT", "READ"}:
+            self._handle_env_login(option_id)
+        elif option_id == "remember":
             self.toggle_remember()
-        elif event.option_id == "switch":
+        elif option_id == "switch":
             self.show_form()
-        elif event.option_id == "reuse":
+        elif option_id == "reuse":
             self.action_reuse()
-        elif event.option_id == "create":
+        elif option_id == "create":
             self.action_create_password()
-        elif event.option_id == "anonymous":
+        elif option_id == "anonymous":
             self.action_anonymous()
-        elif event.option_id == "manage":
+        elif option_id == "manage":
             require_scheduled(self.check_saved(), "saved login check")
         else:
             self.action_back()
@@ -312,37 +367,9 @@ class ReaderSetup(ModalScreen[bool]):
             "screen change",
         )
 
-    def guard_quit(self) -> bool:
-        return self.writing
-
-    def action_create_password(self) -> None:
-        if not self.busy and not app_of(self).session.offline:
-            app_of(self).confirm_browser(self.site.origin + "/wiki/Special:BotPasswords")
-
-    def action_anonymous(self) -> None:
-        if not self.busy:
-            app_of(self).session.reader = None
-            self.password.value = ""
-            require_scheduled(self.dismiss(result=True), "screen dismissal")
-
-    def action_back(self) -> None:
-        if self.writing:
-            return
-        if self.user.display and not self.busy and (app_of(self).session.reader or self.saved_user):
-            self.password.value = ""
-            self.show_account()
-            return
-        cancel_workers(self, "verify")
-        self.password.value = ""
-        require_scheduled(self.dismiss(result=False), "screen dismissal")
-
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
         self.submit(focus_password=event.input is self.user, save=self.remember)
-
-    def action_reuse(self) -> None:
-        if not self.busy and not app_of(self).session.offline:
-            self.confirm_login(self.saved_user)
 
     async def forget(self, expected: tuple[str, str]) -> None:
         self.row_actions.update("")

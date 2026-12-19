@@ -50,6 +50,67 @@ _VALUES = {
 _SOURCE = re.compile(
     r"^(Topic|Game ID|Game id|Wiki revision|Confirmed revision|Revision|Class id|Page ID|Article|File|Inventory icon|Saved artwork check|Skill icon|Passive icon)(  +| · )(.+)$"
 )
+_VALUE_ROW = re.compile(r"^  (Confirmed|Wiki|Proposed|Client)  +(.+)$")
+
+
+def _diff_marker(line: str) -> Text | None:
+    if line.startswith(("--- ", "+++ ", "@@ ")):
+        return Text(line, style=semantic_color("secondary"))
+    return None
+
+
+def _change_line(line: str) -> Text | None:
+    if line.startswith(("+", "-")):
+        return Text(line, style=semantic_color("success" if line[0] == "+" else "error"))
+    return None
+
+
+def _section_line(line: str) -> tuple[Text, bool] | None:
+    heading = _SECTIONS.get(line)
+    if heading is None:
+        return None
+    styled = Text(
+        icon_slot(heading) + " " + line,
+        style=f"bold {semantic_color('active')}",
+    )
+    return styled, heading == "edit"
+
+
+def _value_line(line: str, next_line: str) -> Text | None:
+    if match := _VALUE_ROW.match(line):
+        icon, tint = _VALUES[match[1]]
+        style = semantic_color("secondary") if match[2].startswith("(") else ""
+        return Text.assemble(
+            (f"   {icon_slot(icon)} {match[1]:<11}", f"bold {semantic_color(tint)}"),
+            (match[2], style),
+        )
+    if next_line.startswith(("  Confirmed ", "  Wiki ")):
+        return Text(
+            icon_slot("compare") + " " + line,
+            style=f"bold {semantic_color('changed')}",
+        )
+    return None
+
+
+def _metadata_line(line: str, index: int, kind: str) -> Text | None:
+    if match := _SOURCE.fullmatch(line):
+        label, _, value = match.groups()
+        label = {"Game id": "Game ID", "Class id": "Class ID"}.get(label, label)
+        return Text.assemble(
+            (f"   {label:<20}", semantic_color("secondary")),
+            (value, ""),
+        )
+    if index == 0:
+        return Text(
+            icon_slot(kind) + " " + line,
+            style=f"bold {semantic_color(kind)}",
+        )
+    if line.startswith("File:"):
+        return Text(
+            icon_slot("artwork") + " " + line,
+            style=f"bold {semantic_color('active')}",
+        )
+    return None
 
 
 def review_text(text: str, kind: str, *, first: bool = True) -> Text:
@@ -64,48 +125,33 @@ def review_text(text: str, kind: str, *, first: bool = True) -> Text:
     # Each page starts outside a diff. Diff markers on the page re-enter it;
     # later pages must keep headings, icons and value styling.
     in_diff = False
-    for i, line in enumerate(lines):
-        if i:
+    for index, line in enumerate(lines):
+        if index:
             result = result.append("\n")
         if not line:
             continue
-        if line.startswith(("--- ", "+++ ", "@@ ")):
+        if marker := _diff_marker(line):
             in_diff = True
-            result = result.append(line, semantic_color("secondary"))
-        elif line.startswith(("+", "-")):
-            result = result.append(line, semantic_color("success" if line[0] == "+" else "error"))
-        elif in_diff:
-            result = result.append(line)
-        elif heading := _SECTIONS.get(line):
-            result = result.append(
-                icon_slot(heading) + " " + line, f"bold {semantic_color('active')}"
-            )
-            in_diff = heading == "edit"
-        elif match := re.match(r"^  (Confirmed|Wiki|Proposed|Client)  +(.+)$", line):
-            icon, tint = _VALUES[match[1]]
-            result = result.append(
-                f"   {icon_slot(icon)} {match[1]:<11}", f"bold {semantic_color(tint)}"
-            )
-            result = result.append(
-                match[2], semantic_color("secondary") if match[2].startswith("(") else ""
-            )
-        elif i + 1 < len(lines) and lines[i + 1].startswith(("  Confirmed ", "  Wiki ")):
-            result = result.append(
-                icon_slot("compare") + " " + line, f"bold {semantic_color('changed')}"
-            )
-        elif match := _SOURCE.fullmatch(line):
-            label, _, value = match.groups()
-            label = {"Game id": "Game ID", "Class id": "Class ID"}.get(label, label)
-            result = result.append(f"   {label:<20}", semantic_color("secondary"))
-            result = result.append(value)
-        elif i == 0:
-            result = result.append(icon_slot(kind) + " " + line, f"bold {semantic_color(kind)}")
-        elif line.startswith("File:"):
-            result = result.append(
-                icon_slot("artwork") + " " + line, f"bold {semantic_color('active')}"
-            )
-        else:
-            result = result.append(line)
+            result = result.append_text(marker)
+            continue
+        if change := _change_line(line):
+            result = result.append_text(change)
+            continue
+        if in_diff:
+            result = result.append_text(Text(line))
+            continue
+        section = _section_line(line)
+        if section is not None:
+            styled, enters_diff = section
+            in_diff = enters_diff
+            result = result.append_text(styled)
+            continue
+        next_line = lines[index + 1] if index + 1 < len(lines) else ""
+        if value := _value_line(line, next_line):
+            result = result.append_text(value)
+            continue
+        metadata = _metadata_line(line, index, kind)
+        result = result.append_text(metadata if metadata is not None else Text(line))
     return result
 
 

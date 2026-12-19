@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, cast
 
 from rich.text import Text
 from textual.containers import Horizontal
@@ -37,6 +37,9 @@ if TYPE_CHECKING:
     from textual.widget import Widget
 
 
+_READOUT_OPTIONS = frozenset(("report", "outcome", "diff", "kind", "pictures"))
+
+
 class Readout(ModalScreen[None]):
     """Read one bounded page at a time, keeping file offsets safe for UTF-8."""
 
@@ -63,25 +66,20 @@ class Readout(ModalScreen[None]):
     panel: Document
     keys: KeyBar
 
-    def __init__(
-        self,
-        title: str,
-        data: str | Path,
-        *,
-        report: Path | None = None,
-        outcome: str = "",
-        diff: bool = False,
-        kind: str = "file",
-        pictures: list[tuple[Path, dict[str, object]]] | None = None,
-    ) -> None:
+    def __init__(self, title: str, data: str | Path, **options: object) -> None:
+        values = dict(options)
+        unknown = set(values) - _READOUT_OPTIONS
+        if unknown:
+            key = next(iter(unknown))
+            raise TypeError(f"Readout() got an unexpected keyword argument {key!r}")
         super().__init__()
         self.heading = title
-        self.kind = kind
-        self.pictures = pictures
+        self.kind = cast("str", values.get("kind", "file"))
+        self.pictures = cast("list[tuple[Path, dict[str, object]]] | None", values.get("pictures"))
         self.data = data
-        self.report = report
-        self.outcome = outcome
-        self.diff = diff
+        self.report = cast("Path | None", values.get("report"))
+        self.outcome = cast("str", values.get("outcome", ""))
+        self.diff = cast("bool", values.get("diff", False))
         self.offsets = [0]
         self.index = 0
         self.heading_bar = HeaderLine(plain_text(self.heading), self.outcome or self.kind)

@@ -6,9 +6,9 @@ import asyncio
 import hashlib
 import json
 from collections import Counter
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, final
 from unittest.mock import Mock
 
 import pytest
@@ -48,7 +48,10 @@ if TYPE_CHECKING:
     from textual.pilot import Pilot
 
     from pypoe.export.context import DataContext
+    from pypoe.support.progress import Progress
+    from pypoe.tui.review import ReviewScreen
     from pypoe.tui.shell import Shell
+    from pypoe.tui.wiki_library import WikiCopies
     from pypoe.wiki.poe2.gems.comparison import Record
     from pypoe.wiki.release.review import Decision
 
@@ -149,14 +152,7 @@ async def open_preview(app: Shell, pilot: Pilot[None]) -> WikiTask:
     return screen_of(app.screen, WikiTask)
 
 
-@pytest.mark.parametrize("size", [(102, 30), (144, 40)])
-async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
-    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
-) -> None:
-    app, calls = editor
-    from pypoe.tui.readout import Readout
-    from pypoe.tui.review import ReviewScreen
-
+def _install_gem_preview_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     def digest(*_args: object) -> str:
         return "b" * 64
 
@@ -194,6 +190,73 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         return build
 
     monkeypatch.setattr(release_inventory, "project_gems", project_fixed)
+    return pages
+
+
+def _install_bulk_gem_projection(monkeypatch: pytest.MonkeyPatch, *, fail: bool) -> None:
+    from pypoe.cli.commands import gem_package
+
+    def digest(*_args: object) -> str:
+        return "b" * 64
+
+    monkeypatch.setattr(gem_package, "pinned_index_sha256", digest)
+    first, second = gem(0), gem(1)
+    first.update(name="Spark", status="review", findings=[{"check": "no_description"}])
+    second.update(name="Spark")
+    if fail:
+        second.update(status="error", findings=[{"check": "projection_failed"}])
+    records = [first, second]
+    texts = {(r["id"], r["variant"]): infobox(i) for i, r in enumerate(records)}
+
+    def project(context: DataContext, **_kwargs: object) -> GemBuild:
+        assert context.language == "French"
+        return GemBuild(records, texts, Counter(str(r.get("status", "")) for r in records), 0)
+
+    monkeypatch.setattr(release_inventory, "project_gems", project)
+
+
+async def _drive_gem_review_navigation(
+    app: Shell, pilot: Pilot[None], screen: ReviewScreen, report: Review
+) -> None:
+    from pypoe.tui.readout import Readout
+
+    await pilot.press("enter")
+    readout = screen_of(app.screen, Readout)
+    assert isinstance(readout.data, str)
+    assert "Unknown variant [bold] [link=bad]" in readout.data
+    await pilot.press("escape", "right")
+    assert screen.start == _EXPECTED_START
+    await pilot.press("slash", *"renamed", "enter", "enter")
+    await pilot.pause()
+    readout = screen_of(app.screen, Readout)
+    assert isinstance(readout.data, str)
+    assert "-|cast_time=2\n+|cast_time=1\n" in readout.data
+    assert "-Long introduction" not in readout.data
+    assert "Cast time: 2 → 1" in readout.data
+    await pilot.press("right")
+    assert readout.index == 1
+    await pilot.press("escape", "tab", "end", "enter")
+    assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
+        p.name for p in screen_of(app.screen, Reports).paths
+    }
+    await pilot.press("down", "down", "enter", "right")
+    assert screen_of(app.screen, Readout).index == 1
+    await pilot.press("escape", "escape")
+    assert app.screen is screen
+    assert screen.search.value == "renamed"
+    matching = [change for change in report.changes if "renamed" in change.title.lower()]
+    assert matching
+    assert screen.entries == matching
+
+
+@pytest.mark.parametrize("size", [(102, 30), (144, 40)])
+async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
+    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
+) -> None:
+    app, calls = editor
+    from pypoe.tui.review import ReviewScreen
+
+    pages = _install_gem_preview_build(monkeypatch, tmp_path)
 
     async with app.run_test(size=size) as pilot:
         form = await open_preview(app, pilot)
@@ -224,33 +287,7 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         }
         assert report.problems[0].status == "error"
         assert (report.directory / "plan.jsonl").stat().st_size > LIMIT
-        await pilot.press("enter")
-        readout = screen_of(app.screen, Readout)
-        assert isinstance(readout.data, str)
-        assert "Unknown variant [bold] [link=bad]" in readout.data
-        await pilot.press("escape", "right")
-        assert screen.start == _EXPECTED_START
-        await pilot.press("slash", *"renamed", "enter", "enter")
-        await pilot.pause()
-        readout = screen_of(app.screen, Readout)
-        assert isinstance(readout.data, str)
-        assert "-|cast_time=2\n+|cast_time=1\n" in readout.data
-        assert "-Long introduction" not in readout.data
-        assert "Cast time: 2 → 1" in readout.data
-        await pilot.press("right")
-        assert readout.index == 1
-        await pilot.press("escape", "tab", "end", "enter")
-        assert {"report.json", "coverage.jsonl", "gems.json", "todos.jsonl", "plan.jsonl"} <= {
-            p.name for p in screen_of(app.screen, Reports).paths
-        }
-        await pilot.press("down", "down", "enter", "right")
-        assert screen_of(app.screen, Readout).index == 1
-        await pilot.press("escape", "escape")
-        assert app.screen is screen
-        assert screen.search.value == "renamed"
-        matching = [change for change in report.changes if "renamed" in change.title.lower()]
-        assert matching
-        assert screen.entries == matching
+        await _drive_gem_review_navigation(app, pilot, screen, report)
         assert not (tmp_path / "profile.ini").exists()
 
 
@@ -258,30 +295,12 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
 async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
 ) -> None:
-    from pypoe.cli.commands import gem_package
     from pypoe.tui.readout import Readout
 
     app, calls = editor
     app.session.offline = False
     output = tmp_path / "new drafts"
-
-    def digest(*_args: object) -> str:
-        return "b" * 64
-
-    monkeypatch.setattr(gem_package, "pinned_index_sha256", digest)
-    first, second = gem(0), gem(1)
-    first.update(name="Spark", status="review", findings=[{"check": "no_description"}])
-    second.update(name="Spark")
-    if fail:
-        second.update(status="error", findings=[{"check": "projection_failed"}])
-    records = [first, second]
-    texts = {(r["id"], r["variant"]): infobox(i) for i, r in enumerate(records)}
-
-    def project(context: DataContext, **_kwargs: object) -> GemBuild:
-        assert context.language == "French"
-        return GemBuild(records, texts, Counter(str(r.get("status", "")) for r in records), 0)
-
-    monkeypatch.setattr(release_inventory, "project_gems", project)
+    _install_bulk_gem_projection(monkeypatch, fail=fail)
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
@@ -403,18 +422,64 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path: Path) -> None:
     assert report.changes[0].detail().endswith("-old\n+new\n")
 
 
-@pytest.mark.parametrize(("live", "swapped"), [(True, False), (False, False), (True, True)])
-async def test_review_selection_requires_separate_live_confirmation(
+@final
+class _PublishSimulator:
+    def __init__(
+        self,
+        calls: list[tuple[str, ...]],
+        job: contract.ReleasePreview,
+        report: dict[str, object],
+        *,
+        swapped: bool,
+    ) -> None:
+        self.calls = calls
+        self.job = job
+        self.report = report
+        self.swapped = swapped
+
+    async def __call__(self, argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
+        assert durable
+        self.calls.append(argv)
+        name = argv[argv.index("--run-id") + 1]
+        folder = self.job.directory.parent / name
+        folder.mkdir()
+        reference = read_approval(Path(argv[2]), argv[argv.index("--sha256") + 1]).reference
+        if self.swapped:
+            reference["sha256"] = "0" * 64
+        write_text(
+            folder / "report.json",
+            json.dumps(
+                self.report
+                | {
+                    "run_id": name,
+                    "mode": "publish",
+                    "counts": {"mods": {"saved": 2}},
+                    "reviewed": reference,
+                }
+            ),
+        )
+        write_text(
+            folder / "coverage.jsonl",
+            "".join(
+                json.dumps({"title": f"Modifier:Test{i}", "topic": "mods", "status": "saved"})
+                + "\n"
+                for i in (1, 2)
+            ),
+        )
+        for file in ("todos.jsonl", "plan.jsonl"):
+            write_text(folder / file, "")
+        return Result(0, b"", b"")
+
+
+def _prepare_selection_job(
     editor: EDITOR,
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     *,
     live: bool,
     swapped: bool,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from pypoe.tui.publish import PublishBatch, SavedReview
-    from pypoe.tui.review import ReviewScreen
-
+) -> tuple[Shell, list[tuple[str, ...]], contract.ReleasePreview, dict[str, object]]:
     app, calls = editor
     monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
     monkeypatch.delenv("PYPOE_BOT_PASSWORD", raising=False)
@@ -430,7 +495,7 @@ async def test_review_selection_requires_separate_live_confirmation(
     job.directory.mkdir(parents=True)
     from . import review_metadata
 
-    report = {
+    report: dict[str, object] = {
         **review_metadata(tmp_path),
         "run_id": job.directory.name,
         "mode": "preview",
@@ -461,152 +526,192 @@ async def test_review_selection_requires_separate_live_confirmation(
             for i in (1, 2)
         ),
     )
+    app.runner = _PublishSimulator(calls, job, report, swapped=swapped)
+    return app, calls, job, report
 
-    async def simulated(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        await asyncio.sleep(0)
-        assert durable
-        calls.append(argv)
-        name = argv[argv.index("--run-id") + 1]
-        folder = job.directory.parent / name
-        folder.mkdir()
-        reference = read_approval(Path(argv[2]), argv[argv.index("--sha256") + 1]).reference
-        if swapped:
-            reference["sha256"] = "0" * 64
-        write_text(
-            folder / "report.json",
-            json.dumps(
-                report
-                | {
-                    "run_id": name,
-                    "mode": "publish",
-                    "counts": {"mods": {"saved": 2}},
-                    "reviewed": reference,
-                }
-            ),
-        )
-        write_text(
-            folder / "coverage.jsonl",
-            "".join(
-                json.dumps({"title": f"Modifier:Test{i}", "topic": "mods", "status": "saved"})
-                + "\n"
-                for i in (1, 2)
-            ),
-        )
-        for file in ("todos.jsonl", "plan.jsonl"):
-            write_text(folder / file, "")
-        return Result(0, b"", b"")
 
-    app.runner = simulated
+async def _open_selection_screen(app: Shell, job: contract.ReleasePreview) -> ReviewScreen:
+    from pypoe.tui.review import ReviewScreen
 
+    screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
+    await app.push_screen(screen)
+    return screen
+
+
+async def _choose_review_selection(
+    app: Shell, pilot: Pilot[None], screen: ReviewScreen, *, live: bool
+) -> None:
+    await pilot.press("tab", "enter", "shift+tab")
+    assert len(screen.chosen) == _EXPECTED_SELECTED
+    await pilot.press(*"test2")
+    assert action_label(screen.batch_actions, "show") == "Show 1 hidden mark"
+    await pilot.press("escape")
+    await pilot.press("space", "tab")
+    if live:
+        await pilot.press("down", "enter")
+    else:
+        await pilot.press("enter")
+    if app.write_task:
+        await app.write_task
+    await pilot.pause()
+
+
+async def _verify_offline_saved_review(
+    app: Shell, pilot: Pilot[None], calls: list[tuple[str, ...]]
+) -> None:
+    from pypoe.tui.publish import SavedReview
+
+    dialog = screen_of(app.screen, SavedReview)
+    assert dialog.selection.count == 1
+    assert json.loads(dialog.selection.path.read_bytes())["title"] == "Modifier:Test2"
+    await pilot.press("f8", "f9")
+    assert not calls
+    assert app.screen is dialog
+
+
+async def _check_publish_dialogs(
+    app: Shell,
+    pilot: Pilot[None],
+    screen: ReviewScreen,
+    calls: list[tuple[str, ...]],
+    job: contract.ReleasePreview,
+) -> None:
+    from pypoe.tui.publish import PublishBatch
+
+    assert app.screen is screen
+    assert screen.results.has_focus
+    await pilot.press("space", "down", "down")
+    assert screen.batch_actions.has_focus
+    assert [action.id for action in screen.batch_actions.options] == [
+        "publish",
+        "save",
+        "toggle",
+        "files",
+    ]
+    assert screen.batch_actions.content_region.height == screen.batch_actions.option_count
+    await pilot.press("up", "tab", "enter")
+    publish = screen_of(app.screen, PublishBatch)
+    assert not calls
+    assert "Wiki account" in str(publish.status.content)
+    await pilot.press("escape")
+    app.session.reader = ReaderLogin("Test@Reader", "test", 500)
+    await pilot.press("enter")
+    publish = screen_of(app.screen, PublishBatch)
+    assert not calls
+    assert "cannot edit" in str(publish.status.content)
+    await pilot.press("escape")
+    app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
+    await pilot.press("enter")
+    dialog = screen_of(app.screen, PublishBatch)
+    assert not calls
+    assert dialog.status.has_class("warning")
+    assert len(dialog.changes) == _EXPECTED_DIALOG_CHANGES
+    assert "Test@Bot" in str(dialog.status.content)
+    await pilot.press("up", "pagedown")
+    assert highlighted(dialog.actions).id == "cancel"
+    await pilot.press("enter")
+    assert not calls
+    assert app.screen is screen
+    assert len(list(job.directory.glob("reviewed*.jsonl"))) == 1
+
+
+async def _finish_live_publish(
+    app: Shell,
+    pilot: Pilot[None],
+    screen: ReviewScreen,
+    calls: list[tuple[str, ...]],
+    *,
+    swapped: bool,
+) -> None:
+    from pypoe.tui.review import ReviewScreen
+
+    await pilot.press("enter", "down", "enter")
+    if app.write_task:
+        await app.write_task
+    await pilot.pause()
+    [argv] = calls
+    assert argv[:2] == ("wiki", "publish")
+    assert "--no-input" in argv
+    assert argv[argv.index("--limit") + 1] == "2"
+    saved = Path(argv[2])
+    assert argv[argv.index("--sha256") + 1] == _file_sha256(saved)
+    review_screen = screen_of(app.screen, ReviewScreen)
+    assert not review_screen.selectable
+    if swapped:
+        assert not review_screen.can_verify
+        assert [e.status for e in review_screen.entries] == ["Unverified", "Unverified"]
+        assert not screen.can_publish
+        return
+    counts = cast("dict[str, object]", review_screen.review.report["counts"])
+    mods = cast("dict[str, object]", counts["mods"])
+    assert mods["saved"] == _EXPECTED_SAVED_MODS
+    await pilot.press("escape")
+    assert app.screen is screen
+    assert not screen.chosen
+    assert not screen.entries
+    assert highlighted(screen.batch_actions).id == "back"
+
+
+@pytest.mark.parametrize(("live", "swapped"), [(True, False), (False, False), (True, True)])
+async def test_review_selection_requires_separate_live_confirmation(
+    editor: EDITOR,
+    tmp_path: Path,
+    *,
+    live: bool,
+    swapped: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app, calls, job, _report = _prepare_selection_job(
+        editor, tmp_path, monkeypatch, live=live, swapped=swapped
+    )
     async with app.run_test(size=(120, 36)) as pilot:
-        screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
-        await app.push_screen(screen)
-        await pilot.press("tab", "enter", "shift+tab")
-        assert len(screen.chosen) == _EXPECTED_SELECTED
-        await pilot.press(*"test2")
-        assert action_label(screen.batch_actions, "show") == "Show 1 hidden mark"
-        await pilot.press("escape")
-        await pilot.press("space", "tab")
-        if live:
-            await pilot.press("down", "enter")
-        else:
-            await pilot.press("enter")
-        if app.write_task:
-            await app.write_task
-        await pilot.pause()
+        screen = await _open_selection_screen(app, job)
+        await _choose_review_selection(app, pilot, screen, live=live)
         if not live:
-            dialog = screen_of(app.screen, SavedReview)
-            assert dialog.selection.count == 1
-            assert json.loads(dialog.selection.path.read_bytes())["title"] == "Modifier:Test2"
-            await pilot.press("f8", "f9")
-            assert not calls
-            assert app.screen is dialog
+            await _verify_offline_saved_review(app, pilot, calls)
             return
-        assert app.screen is screen
-        assert screen.results.has_focus
-        await pilot.press("space", "down", "down")
-        assert screen.batch_actions.has_focus
-        assert [action.id for action in screen.batch_actions.options] == [
-            "publish",
-            "save",
-            "toggle",
-            "files",
-        ]
-        assert screen.batch_actions.content_region.height == screen.batch_actions.option_count
-        await pilot.press("up", "tab", "enter")
-        publish = screen_of(app.screen, PublishBatch)
-        assert not calls
-        assert "Wiki account" in str(publish.status.content)
-        await pilot.press("escape")
-        app.session.reader = ReaderLogin("Test@Reader", "test", 500)
-        await pilot.press("enter")
-        publish = screen_of(app.screen, PublishBatch)
-        assert not calls
-        assert "cannot edit" in str(publish.status.content)
-        await pilot.press("escape")
-        app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
-        await pilot.press("enter")
-        dialog = screen_of(app.screen, PublishBatch)
-        assert not calls
-        assert dialog.status.has_class("warning")
-        assert len(dialog.changes) == _EXPECTED_DIALOG_CHANGES
-        assert "Test@Bot" in str(dialog.status.content)
-        await pilot.press("up", "pagedown")
-        assert highlighted(dialog.actions).id == "cancel"
-        await pilot.press("enter")
-        assert not calls
-        assert app.screen is screen
-        assert len(list(job.directory.glob("reviewed*.jsonl"))) == 1
-        await pilot.press("enter", "down", "enter")
-        if app.write_task:
-            await app.write_task
-        await pilot.pause()
-        [argv] = calls
-        assert argv[:2] == ("wiki", "publish")
-        assert "--no-input" in argv
-        assert argv[argv.index("--limit") + 1] == "2"
-        saved = Path(argv[2])
-        assert argv[argv.index("--sha256") + 1] == _file_sha256(saved)
-        review_screen = screen_of(app.screen, ReviewScreen)
-        assert not review_screen.selectable
-        if swapped:
-            assert not review_screen.can_verify
-            assert [e.status for e in review_screen.entries] == ["Unverified", "Unverified"]
-            assert not screen.can_publish
-            return
-        counts = cast("dict[str, object]", review_screen.review.report["counts"])
-        mods = cast("dict[str, object]", counts["mods"])
-        assert mods["saved"] == _EXPECTED_SAVED_MODS
-        await pilot.press("escape")
-        assert app.screen is screen
-        assert not screen.chosen
-        assert not screen.entries
-        assert highlighted(screen.batch_actions).id == "back"
+        await _check_publish_dialogs(app, pilot, screen, calls, job)
+        await _finish_live_publish(app, pilot, screen, calls, swapped=swapped)
 
 
-@pytest.mark.parametrize(
-    ("game", "search", "label", "action", "operand"),
-    [
-        (2, "export gemtags", "Save Lua module · Gem tags", ("module", "export"), "gemtags"),
-        (2, "export game tables", "Save game tables", ("table", "catalog"), None),
-        (1, "export base items", "Save base items", ("item", "export"), None),
-        (1, "export gems", "Save gems", ("item", "export"), None),
-        (1, "export modifiers", "Save modifiers", ("mod", "export"), None),
-        (1, "export passive skills", "Save passive skills", ("passive", "export"), None),
-    ],
+@dataclass(frozen=True, slots=True)
+class _LocalActionCase:
+    game: int
+    search: str
+    label: str
+    action: tuple[str, str]
+    operand: str | None
+
+
+_LOCAL_ACTION_CASES = (
+    _LocalActionCase(
+        2, "export gemtags", "Save Lua module · Gem tags", ("module", "export"), "gemtags"
+    ),
+    _LocalActionCase(2, "export game tables", "Save game tables", ("table", "catalog"), None),
+    _LocalActionCase(1, "export base items", "Save base items", ("item", "export"), None),
+    _LocalActionCase(1, "export gems", "Save gems", ("item", "export"), None),
+    _LocalActionCase(1, "export modifiers", "Save modifiers", ("mod", "export"), None),
+    _LocalActionCase(
+        1, "export passive skills", "Save passive skills", ("passive", "export"), None
+    ),
 )
+
+
+@pytest.mark.parametrize("case", _LOCAL_ACTION_CASES)
 async def test_local_wiki_actions_are_scoped_to_the_selected_game(
     editor: EDITOR,
     tmp_path: Path,
-    game: int,
-    search: str,
-    label: str,
-    *,
-    action: str,
-    operand: str,
+    case: _LocalActionCase,
 ) -> None:
     from pypoe.tui.readout import Readout
 
+    game, search, label, action, operand = (
+        case.game,
+        case.search,
+        case.label,
+        case.action,
+        case.operand,
+    )
     app, calls = editor
     app.session.source = Source(
         game, tmp_path, "1.0.0.2.8" if game == _POE2_GAME else None, "French"
@@ -946,14 +1051,7 @@ async def test_browsing_history_does_not_redirect_future_reports(
         assert not calls
 
 
-async def test_history_restores_exact_selection_and_requires_new_comparison(
-    editor: EDITOR, tmp_path: Path
-) -> None:
-    from pypoe.tui.publish import SavedReview
-    from pypoe.tui.review import ReviewScreen
-
-    app, calls = editor
-    app.session.offline = False
+def _prepare_history_job(app: Shell, tmp_path: Path) -> tuple[contract.ReleasePreview, Path, str]:
     job = contract.release_preview(
         "mod", patch="1.0.0.2.8", data_dir=tmp_path, state_dir=app.session.reports, live=True
     )
@@ -991,6 +1089,54 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
     )
     saved = job.directory / "reviewed.jsonl"
     write_text(saved, line)
+    return job, saved, line
+
+
+@final
+class _HistoryRecheck:
+    def __init__(
+        self,
+        calls: list[tuple[str, ...]],
+        job: contract.ReleasePreview,
+        saved: Path,
+        line: str,
+    ) -> None:
+        self.calls = calls
+        self.job = job
+        self.saved = saved
+        self.line = line
+
+    async def __call__(self, argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
+        assert durable
+        assert argv[1] == "compare"
+        assert "--live" in argv
+        assert Path(argv[argv.index("--marks") + 1]) == self.saved
+        assert (
+            argv[argv.index("--marks-sha256") + 1]
+            == hashlib.sha256(self.saved.read_bytes()).hexdigest()
+        )
+        self.calls.append(argv)
+        folder = self.job.directory.parent / argv[argv.index("--run-id") + 1]
+        folder.mkdir()
+        write_text(
+            folder / "report.json",
+            json.dumps(json.loads(self.job.report.read_text()) | {"run_id": folder.name}),
+        )
+        write_text(folder / "plan.jsonl", self.line)
+        (folder / "todos.jsonl").touch()
+        return Result(0, b"", b"")
+
+
+async def test_history_restores_exact_selection_and_requires_new_comparison(
+    editor: EDITOR, tmp_path: Path
+) -> None:
+    from pypoe.tui.publish import SavedReview
+    from pypoe.tui.review import ReviewScreen
+
+    app, calls = editor
+    app.session.offline = False
+    job, saved, line = _prepare_history_job(app, tmp_path)
 
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press(*"history", "enter", "down", "enter")
@@ -1019,28 +1165,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         assert original.results.has_focus
         await pilot.press("tab", "home")
         previous = set(job.directory.glob("reviewed*.jsonl"))
-
-        async def recheck(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-            await asyncio.sleep(0)
-            assert durable
-            assert argv[1] == "compare"
-            assert "--live" in argv
-            from hashlib import sha256
-
-            assert Path(argv[argv.index("--marks") + 1]) == saved
-            assert argv[argv.index("--marks-sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
-            calls.append(argv)
-            folder = job.directory.parent / argv[argv.index("--run-id") + 1]
-            folder.mkdir()
-            write_text(
-                folder / "report.json",
-                json.dumps(json.loads(job.report.read_text()) | {"run_id": folder.name}),
-            )
-            write_text(folder / "plan.jsonl", line)
-            (folder / "todos.jsonl").touch()
-            return Result(0, b"", b"")
-
-        app.runner = recheck
+        app.runner = _HistoryRecheck(calls, job, saved, line)
         await pilot.press("enter")
         assert not calls
         await pilot.press("down", "enter")
@@ -1093,69 +1218,99 @@ async def test_live_discovery_and_reader_settings_do_not_leak_offline(
         assert not calls
 
 
+@final
+class _BlockingRunner:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, ...]] = []
+        self.stopped: list[tuple[str, ...]] = []
+        self.reports: list[Callable[[Progress], None] | None] = []
+
+    async def __call__(self, argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        del durable
+        from pypoe.tui.runner import progress_listener
+
+        self.calls.append(argv)
+        self.reports.append(progress_listener.get())
+        try:
+            assert await asyncio.Event().wait()
+        finally:
+            self.stopped.append(argv)
+        return Result(0, b"", b"")
+
+
+async def _start_stoppable_operation(
+    app: Shell, pilot: Pilot[None], operation: str, path: Path
+) -> WikiTask | WikiCopies:
+    from pypoe.tui.wiki_library import WikiCopies
+
+    form: WikiTask | WikiCopies
+    if operation in {"download", "import"}:
+        await pilot.press(*"copies", "enter")
+        copies = screen_of(app.screen, WikiCopies)
+        copies.start(path if operation == "import" else None)
+        form = copies
+    else:
+        if operation == "draft":
+            await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
+            form = screen_of(app.screen, WikiTask)
+        else:
+            form = await open_preview(app, pilot)
+            if operation == "offline":
+                form.set_copy(path)
+        await pilot.press("end", "enter")
+        if operation == "live":
+            await pilot.press("down", "enter")
+    await pilot.pause()
+    return form
+
+
+def _assert_running_panel(app: Shell, form: WikiTask | WikiCopies, operation: str) -> None:
+    assert app.write_task
+    assert form.actions.disabled
+    assert "Esc Stop" in str(form.keys.content)
+    assert not str(form.row_actions.content)
+    panel = form.status.region
+    assert panel.y < _MAX_PANEL_TOP
+    assert panel.height == _EXPECTED_PANEL_HEIGHT
+    lines = compositor(app.screen).render_strips()
+    visible = "\n".join(line.text for line in lines)
+    assert "Esc Stop" in lines[panel.y].text
+    assert visible.count("Esc Stop") == 1
+    if operation in {"live", "offline", "draft"}:
+        assert visible.count("No wiki") == 1
+        assert "No wiki" not in str(form.keys.content)
+    if operation == "draft":
+        assert not any(option.id == "run" for option in form.actions.options)
+
+
+def _assert_stopped_panel(app: Shell, form: WikiTask | WikiCopies) -> None:
+    assert app.screen is form
+    assert not app.write_task
+    assert not form.actions.disabled
+    assert "stopped" in str(form.status.content)
+    assert not form.status.has_class("working")
+    assert form.status.has_class("warning")
+    assert form.actions.display
+    assert not form.status.has_class("activity")
+
+
 @pytest.mark.parametrize("operation", ["live", "offline", "draft", "download", "import"])
 async def test_escape_stops_wiki_progress_and_restores_controls(
     editor: EDITOR, tmp_path: Path, operation: str
 ) -> None:
-    app, calls = editor
+    app, _ = editor
     app.session.offline = operation == "offline"
     from pypoe.support.progress import Progress
-    from pypoe.tui.runner import progress_listener
-    from pypoe.tui.wiki_library import WikiCopies
 
-    stopped: list[tuple[str, ...]] = []
-    reports: list[Callable[[Progress], None] | None] = []
-
-    async def slow(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-        del durable
-        calls.append(argv)
-        reports.append(progress_listener.get())
-        try:
-            assert await asyncio.Event().wait()
-        finally:
-            stopped.append(argv)
-        return Result(0, b"", b"")
-
-    app.runner = slow
-
+    runner = _BlockingRunner()
+    app.runner = runner
+    path = tmp_path / "pages.jsonl"
+    path.touch()
     async with app.run_test(size=(102, 30)) as pilot:
-        path = tmp_path / "pages.jsonl"
-        path.touch()
-        form: WikiTask | WikiCopies
-        if operation in {"download", "import"}:
-            await pilot.press(*"copies", "enter")
-            copies = screen_of(app.screen, WikiCopies)
-            copies.start(path if operation == "import" else None)
-            form = copies
-        else:
-            if operation == "draft":
-                await pilot.press(*"wiki", "enter", *"draft", "enter", "enter")
-                form = screen_of(app.screen, WikiTask)
-            else:
-                form = await open_preview(app, pilot)
-                if operation == "offline":
-                    form.set_copy(path)
-            await pilot.press("end", "enter")
-            if operation == "live":
-                await pilot.press("down", "enter")
-        await pilot.pause()
-        assert app.write_task
-        assert form.actions.disabled
-        assert "Esc Stop" in str(form.keys.content)
-        assert not str(form.row_actions.content)
+        form = await _start_stoppable_operation(app, pilot, operation, path)
+        _assert_running_panel(app, form, operation)
         panel = form.status.region
-        assert panel.y < _MAX_PANEL_TOP
-        assert panel.height == _EXPECTED_PANEL_HEIGHT
-        lines = compositor(app.screen).render_strips()
-        visible = "\n".join(line.text for line in lines)
-        assert "Esc Stop" in lines[panel.y].text
-        assert visible.count("Esc Stop") == 1
-        if operation in {"live", "offline", "draft"}:
-            assert visible.count("No wiki") == 1
-            assert "No wiki" not in str(form.keys.content)
-        if operation == "draft":
-            assert not any(option.id == "run" for option in form.actions.options)
-        listener = reports[0]
+        listener = runner.reports[0]
         assert listener is not None
         listener(Progress("Processing", 120, unit="pages", detail="long path " * 24))
         await pilot.pause()
@@ -1163,20 +1318,36 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
         assert "120 pages" in str(form.status.content)
         await pilot.press("escape")
         await pilot.pause()
-        assert app.screen is form
-        assert not app.write_task
-        assert not form.actions.disabled
-        assert "stopped" in str(form.status.content)
-        assert not form.status.has_class("working")
-        assert form.status.has_class("warning")
-        assert form.actions.display
-        assert not form.status.has_class("activity")
-        assert len(stopped) == 1
-        assert stopped == calls
+        _assert_stopped_panel(app, form)
+        assert len(runner.stopped) == 1
+        assert runner.stopped == runner.calls
         if operation == "live":
             await pilot.press("end", "enter", "down", "enter", "escape")
             assert not app.write_task
-            assert len(stopped) == _EXPECTED_STOPPED
+            assert len(runner.stopped) == _EXPECTED_STOPPED
+
+
+def _failing_once_connect(checks: list[str]) -> Callable[[str, str, int], ReaderLogin]:
+    def check(user: str, password: str, game: int) -> ReaderLogin:
+        assert game == _POE2_GAME
+        checks.append(user)
+        if len(checks) == 1:
+            raise ValueError("Invalid password")
+        return ReaderLogin(user, password, 500)
+
+    return check
+
+
+def _install_reader_login(
+    monkeypatch: pytest.MonkeyPatch,
+    app: Shell,
+    urls: list[str],
+    checks: list[str],
+) -> None:
+    monkeypatch.delenv("PYPOE_READ_USER", raising=False)
+    monkeypatch.delenv("PYPOE_READ_PASSWORD", raising=False)
+    monkeypatch.setattr(app, "open_url", urls.append)
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(_failing_once_connect(checks)))
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 34)])
@@ -1190,18 +1361,7 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
     app.session.offline = False
     urls: list[str] = []
     checks: list[str] = []
-    monkeypatch.delenv("PYPOE_READ_USER", raising=False)
-    monkeypatch.delenv("PYPOE_READ_PASSWORD", raising=False)
-    monkeypatch.setattr(app, "open_url", urls.append)
-
-    def check(user: str, password: str, game: int) -> ReaderLogin:
-        assert game == _POE2_GAME
-        checks.append(user)
-        if len(checks) == 1:
-            raise ValueError("Invalid password")
-        return ReaderLogin(user, password, 500)
-
-    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
+    _install_reader_login(monkeypatch, app, urls, checks)
 
     async with app.run_test(size=size) as pilot:
         await pilot.press(*"settings", "enter", "down", "down", "down", "down")
@@ -1289,6 +1449,40 @@ async def test_failed_reader_session_reports_settings_without_opening_login(edit
         assert form.status.has_class("error")
 
 
+@final
+class _KeyringBackend:
+    def __init__(self) -> None:
+        self.stored: dict[str, tuple[str, str]] = {}
+        self.checks: list[str] = []
+
+    def connect(self, user: str, password: str, game: int) -> ReaderLogin:
+        assert game == _POE2_GAME
+        if password != "generated-test-password":  # ruff: ignore[hardcoded-password-string]
+            raise ValueError
+        self.checks.append(user)
+        return ReaderLogin(user, password, 500)
+
+
+def _install_keyring(monkeypatch: pytest.MonkeyPatch, keyring: _KeyringBackend) -> None:
+    from pypoe.support.bot_login import BotLogin
+
+    def save(role: object, *pair: str) -> None:
+        keyring.stored[str(role)] = (pair[0], pair[1])
+
+    def load(role: object) -> tuple[str, str] | None:
+        return keyring.stored.get(str(role))
+
+    def forget(role: str, *, expected: bool) -> bool:
+        assert keyring.stored[role] == expected
+        del keyring.stored[role]
+        return True
+
+    monkeypatch.setattr(BotLogin, "save", save)
+    monkeypatch.setattr(BotLogin, "load", load)
+    monkeypatch.setattr(BotLogin, "forget", forget)
+    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(keyring.connect))
+
+
 async def test_reader_login_keyring_controls(
     editor: EDITOR, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1297,36 +1491,12 @@ async def test_reader_login_keyring_controls(
 
     app, _ = editor
     app.session.offline = False
-    stored: dict[str, tuple[str, str]] = {}
-    checks: list[str] = []
+    keyring = _KeyringBackend()
 
     def current_reader() -> ReaderLogin | None:
         return app.session.reader
 
-    def save(role: BotLogin, *pair: str) -> None:
-        stored[str(role)] = (pair[0], pair[1])
-
-    def load(role: BotLogin) -> tuple[str, str] | None:
-        return stored.get(str(role))
-
-    monkeypatch.setattr(BotLogin, "save", save)
-    monkeypatch.setattr(BotLogin, "load", load)
-
-    def forget(role: str, *, expected: bool) -> bool:
-        assert stored[role] == expected
-        del stored[role]
-        return True
-
-    monkeypatch.setattr(BotLogin, "forget", forget)
-
-    def check(user: str, password: str, game: int) -> ReaderLogin:
-        assert game == _POE2_GAME
-        if password != "generated-test-password":  # ruff: ignore[hardcoded-password-string]
-            raise ValueError
-        checks.append(user)
-        return ReaderLogin(user, password, 500)
-
-    monkeypatch.setattr(ReaderLogin, "connect", staticmethod(check))
+    _install_keyring(monkeypatch, keyring)
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"settings", "enter", "down", "down", "down", "down")
@@ -1341,51 +1511,42 @@ async def test_reader_login_keyring_controls(
         assert str(setup.row_actions.content) == "Enter Toggle"
         await pilot.press("enter", "up", "enter", "down", "enter")
         await wait_workers(app)
-        assert not stored
+        assert not keyring.stored
         assert not app.session.reader
         setup.password.value = "generated-test-password"
         await pilot.press("tab", "enter", "down", "enter")
         await wait_workers(app)
-        assert stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
+        assert keyring.stored[BotLogin.READER] == ("Reader@Preview", "generated-test-password")
         await pilot.press("enter", "down", "down", "enter")
         assert current_reader() is None
-        assert stored
+        assert keyring.stored
         await pilot.press("enter", "enter", "down", "enter")
         await wait_workers(app)
         assert current_reader() is not None
-        assert checks == ["Reader@Preview"] * 2
+        assert keyring.checks == ["Reader@Preview"] * 2
         await pilot.press("enter", "up", "enter")
         assert app.screen is form
-        assert stored
+        assert keyring.stored
         assert current_reader() is not None
         await pilot.press("enter", "end", "enter")
         await wait_workers(app)
         await pilot.press("up", "enter")
         assert isinstance(app.screen, ReaderSetup)
-        assert stored
+        assert keyring.stored
         assert current_reader() is not None
         await pilot.press("enter")
         await wait_workers(app)
         await pilot.press("down", "enter")
         await wait_workers(app)
         assert current_reader() is None
-        assert not stored
+        assert not keyring.stored
 
 
-@pytest.mark.parametrize("size", [(102, 30), (128, 36)])
-async def test_two_zones_in_seven_keys_and_partial_success(
-    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
-) -> None:
-    from pypoe.tui.review import ReviewScreen
-    from pypoe.tui.wiki_updates import WikiTask
+_TWO_ZONE_TITLES = ("Area:MapSwarm", "Area:MapMezzanine")
 
-    app, calls = editor
-    for name in ("PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
-        monkeypatch.delenv(name, raising=False)
-    app.session.offline = False
-    app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
-    titles = ("Area:MapSwarm", "Area:MapMezzanine")
-    plan = "".join(
+
+def _two_zone_plan(titles: tuple[str, str]) -> str:
+    return "".join(
         json.dumps(
             {
                 "topic": "areas",
@@ -1401,22 +1562,39 @@ async def test_two_zones_in_seven_keys_and_partial_success(
         for i, title in enumerate(titles, 1)
     )
 
-    async def simulate(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+
+@final
+class _TwoZoneRunner:
+    def __init__(
+        self,
+        app: Shell,
+        calls: list[tuple[str, ...]],
+        tmp_path: Path,
+        titles: tuple[str, str],
+        plan: str,
+    ) -> None:
+        self.app = app
+        self.calls = calls
+        self.tmp_path = tmp_path
+        self.titles = titles
+        self.plan = plan
+
+    async def __call__(self, argv: tuple[str, ...], *, durable: bool = False) -> Result:
         await asyncio.sleep(0)
         assert durable
-        calls.append(argv)
-        build = app.session.source.build
+        self.calls.append(argv)
+        build = self.app.session.source.build
         assert build is not None
-        folder = app.session.reports / build / argv[argv.index("--run-id") + 1]
+        folder = self.app.session.reports / build / argv[argv.index("--run-id") + 1]
         folder.mkdir(parents=True)
         publishing = argv[1] == "publish"
         from . import review_metadata
 
-        report = {
-            **review_metadata(tmp_path),
+        report: dict[str, object] = {
+            **review_metadata(self.tmp_path),
             "mode": "publish" if publishing else "preview",
             "run_id": folder.name,
-            "build": app.session.source.build,
+            "build": self.app.session.source.build,
             "completed": True,
             "topics": ["areas"],
             "counts": {
@@ -1428,12 +1606,12 @@ async def test_two_zones_in_seven_keys_and_partial_success(
                 Path(argv[2]), argv[argv.index("--sha256") + 1]
             ).reference
         write_text(folder / "report.json", json.dumps(report))
-        write_text(folder / "plan.jsonl", plan)
+        write_text(folder / "plan.jsonl", self.plan)
         write_text(
             folder / "todos.jsonl",
             json.dumps(
                 {
-                    "title": titles[1] if publishing else "Unrelated",
+                    "title": self.titles[1] if publishing else "Unrelated",
                     "topic": "areas",
                     "status": "error" if publishing else "review",
                 }
@@ -1442,74 +1620,118 @@ async def test_two_zones_in_seven_keys_and_partial_success(
         if publishing:
             write_text(
                 folder / "coverage.jsonl",
-                json.dumps({"title": titles[0], "topic": "areas", "status": "saved"})
+                json.dumps({"title": self.titles[0], "topic": "areas", "status": "saved"})
                 + "\n"
                 + (folder / "todos.jsonl").read_text(),
             )
         return Result(int(publishing), b"", b"")
 
-    app.runner = simulate
 
+@final
+class _InterruptedRunner:
+    def __init__(self, calls: list[tuple[str, ...]]) -> None:
+        self.calls = calls
+
+    async def __call__(self, argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
+        assert durable
+        assert argv[1] == "publish"
+        self.calls.append(argv)
+        raise ConnectionError("Disconnected")
+
+
+def _prepare_two_zone_case(
+    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Shell, list[tuple[str, ...]], tuple[str, str]]:
+    app, calls = editor
+    for name in ("PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
+    app.session.offline = False
+    app.session.reader = ReaderLogin("Test@Bot", "test", 500, frozenset({"edit"}))
+    plan = _two_zone_plan(_TWO_ZONE_TITLES)
+    app.runner = _TwoZoneRunner(app, calls, tmp_path, _TWO_ZONE_TITLES, plan)
+    return app, calls, _TWO_ZONE_TITLES
+
+
+async def _run_partial_publish_flow(
+    app: Shell, pilot: Pilot[None], calls: list[tuple[str, ...]], titles: tuple[str, str]
+) -> ReviewScreen:
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.wiki_updates import WikiTask
+
+    await pilot.press(*"wiki", "enter", *"areas", "enter")
+    form = screen_of(app.screen, WikiTask)
+    assert not form.direct
+    assert not calls
+    await pilot.press("up", "enter")
+    assert not calls
+    await pilot.press("escape", "down", "enter", "down", "enter")
+    if app.write_task:
+        await app.write_task
+    await pilot.pause()
+    screen = screen_of(app.screen, ReviewScreen)
+    assert len(screen.entries) == _EXPECTED_ENTRIES
+    await pilot.press("m", "a", "p")
+    assert screen.search.has_focus
+    assert "Space" not in str(screen.keys.content)
+    assert "Space" not in str(screen.row_actions.content)
+    await pilot.press("escape", "down", "tab", "end", "enter", "escape")
+    assert screen.results.highlighted == 1
+    assert screen.results.has_focus
+    await pilot.press("up")
+    await pilot.press("space", "down", "space", "down", "enter", "down", "enter")
+    if app.write_task:
+        await app.write_task
+    await pilot.pause()
+    assert len(calls) == _EXPECTED_CALLS
+    review_screen = screen_of(app.screen, ReviewScreen)
+    assert review_screen.publication
+    assert [(d.title, d.status) for d in review_screen.entries] == [
+        (titles[1], "Failed"),
+        (titles[0], "Published"),
+    ]
+    await pilot.press("escape")
+    assert app.screen is screen
+    assert screen.results.has_focus
+    assert [d.title for d in screen.chosen] == [titles[1]]
+    assert screen.entries == list(screen.chosen)
+    await pilot.press("enter")
+    assert len(calls) == _EXPECTED_CALLS
+    return screen
+
+
+async def _run_interrupted_publish_flow(
+    app: Shell,
+    pilot: Pilot[None],
+    screen: ReviewScreen,
+    calls: list[tuple[str, ...]],
+    titles: tuple[str, str],
+) -> None:
+    from pypoe.tui.review import ReviewScreen
+
+    app.runner = _InterruptedRunner(calls)
+    await pilot.press("escape", "tab", "enter", "down", "enter")
+    if app.write_task:
+        await app.write_task
+    await pilot.pause()
+    assert len(calls) == _EXPECTED_CALLS_THREE
+    review_screen = screen_of(app.screen, ReviewScreen)
+    assert review_screen.publication
+    assert [(d.title, d.status) for d in review_screen.entries] == [(titles[1], "Unverified")]
+    await pilot.press("escape")
+    assert app.screen is screen
+    assert not screen.can_publish
+    assert highlighted(screen.batch_actions).id == "resume"
+
+
+@pytest.mark.parametrize("size", [(102, 30), (128, 36)])
+async def test_two_zones_in_seven_keys_and_partial_success(
+    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
+) -> None:
+    app, calls, titles = _prepare_two_zone_case(editor, tmp_path, monkeypatch)
     async with app.run_test(size=size) as pilot:
-        await pilot.press(*"wiki", "enter", *"areas", "enter")
-        form = screen_of(app.screen, WikiTask)
-        assert not form.direct
-        assert not calls
-        await pilot.press("up", "enter")
-        assert not calls
-        await pilot.press("escape", "down", "enter", "down", "enter")
-        if app.write_task:
-            await app.write_task
-        await pilot.pause()
-        screen = screen_of(app.screen, ReviewScreen)
-        assert len(screen.entries) == _EXPECTED_ENTRIES
-        await pilot.press("m", "a", "p")
-        assert screen.search.has_focus
-        assert "Space" not in str(screen.keys.content)
-        assert "Space" not in str(screen.row_actions.content)
-        await pilot.press("escape", "down", "tab", "end", "enter", "escape")
-        assert screen.results.highlighted == 1
-        assert screen.results.has_focus
-        await pilot.press("up")
-        await pilot.press("space", "down", "space", "down", "enter", "down", "enter")
-        if app.write_task:
-            await app.write_task
-        await pilot.pause()
-        assert len(calls) == _EXPECTED_CALLS
-        review_screen = screen_of(app.screen, ReviewScreen)
-        assert review_screen.publication
-        assert [(d.title, d.status) for d in review_screen.entries] == [
-            (titles[1], "Failed"),
-            (titles[0], "Published"),
-        ]
-        await pilot.press("escape")
-        assert app.screen is screen
-        assert screen.results.has_focus
-        assert [d.title for d in screen.chosen] == [titles[1]]
-        assert screen.entries == list(screen.chosen)
-        await pilot.press("enter")
-        assert len(calls) == _EXPECTED_CALLS
-
-        async def interrupted(argv: tuple[str, ...], *, durable: bool = False) -> Result:
-            await asyncio.sleep(0)
-            assert durable
-            assert argv[1] == "publish"
-            calls.append(argv)
-            raise ConnectionError("Disconnected")
-
-        app.runner = interrupted
-        await pilot.press("escape", "tab", "enter", "down", "enter")
-        if app.write_task:
-            await app.write_task
-        await pilot.pause()
-        assert len(calls) == _EXPECTED_CALLS_THREE
-        review_screen = screen_of(app.screen, ReviewScreen)
-        assert review_screen.publication
-        assert [(d.title, d.status) for d in review_screen.entries] == [(titles[1], "Unverified")]
-        await pilot.press("escape")
-        assert app.screen is screen
-        assert not screen.can_publish
-        assert highlighted(screen.batch_actions).id == "resume"
+        screen = await _run_partial_publish_flow(app, pilot, calls, titles)
+        await _run_interrupted_publish_flow(app, pilot, screen, calls, titles)
 
 
 def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as_success(

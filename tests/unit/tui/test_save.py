@@ -67,77 +67,101 @@ def _compete_at_publication(
 async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
     kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    if kind == "unique":
+        await _unique_child_scenario(tmp_path, monkeypatch)
+    else:
+        await _table_child_scenario(tmp_path, monkeypatch)
+    assert not _partial_files(tmp_path)
+
+
+async def _unique_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     snapshot = tmp_path / "bundled.json"
-    root = tmp_path / "game"
-    alias = tmp_path / "selected"
-    name = ""
-    row: dict[str, object] = {}
+    name = "Fábio's Bow"
+    row: dict[str, object] = {
+        "name": name,
+        "base_item": "Bow",
+        "class_id": "Bow",
+        "flavour_text": "x" * 70000,
+    }
 
     def refresh() -> None:
-        return None
+        write_text(
+            snapshot,
+            json.dumps({"uniques": [row], "aliases": {"Old bow": name}}),
+            encoding="utf-8",
+        )
 
-    if kind == "unique":
-        name = "Fábio's Bow"
-        row = {"name": name, "base_item": "Bow", "class_id": "Bow", "flavour_text": "x" * 70000}
-
-        def refresh() -> None:
-            write_text(
-                snapshot,
-                json.dumps({"uniques": [row], "aliases": {"Old bow": name}}),
-                encoding="utf-8",
-            )
-
-        refresh()
-        _compete_at_publication(monkeypatch, tmp_path, snapshot)
-        source = Source()
-        suffix = ".wiki"
-    else:
-        assert copytree(_MINIMAL_DATA, root)
-        alias.symlink_to(root, target_is_directory=True)
-        source = Source(1, root, None, "French", alias)
-        name = "ItemClasses.dat"
-        _compete_at_publication(monkeypatch, tmp_path)
-        suffix = ".json"
+    refresh()
+    _compete_at_publication(monkeypatch, tmp_path, snapshot)
+    source = Source()
+    suffix = ".wiki"
 
     async def save(target: Path) -> tuple[str, str]:
         await asyncio.sleep(0)
-        return await save_result(run_cli, target, source.export(kind, name, target))
+        return await save_result(run_cli, target, source.export("unique", name, target))
 
     occupied = tmp_path / ("occupied" + suffix)
     error, _ = await save(occupied)
     assert "already exists" in error
     assert occupied.read_bytes() == b"manual edits"
     target = tmp_path / "drafts" / ("Fábio's export" + suffix)
-    if kind == "unique":
-        row["flavour_text"] = "new text" + str(row["flavour_text"])
-        refresh()
-        assert not (await save(target))[0]
-        assert b"new text" in target.read_bytes()
-        assert target.stat().st_size > LIMIT
-    else:
-        shadow = alias / "Data" / "French" / "ItemClasses.dat" / "nested.json"
-        assert "shadow game data" in (await save(shadow.resolve()))[0]
-        dat = root / "Data" / "ItemClasses.datc64"
-        original = dat.read_bytes()
-        localized = dat.parent / "French" / dat.name
-        localized.parent.mkdir()
-        write_bytes(
-            localized,
-            original.replace("ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le")),
-        )
-        assert not (await save(target))[0]
-        assert b"TestFlask" in target.read_bytes()
-        assert dat.read_bytes() == original
-        payload = cast("list[object]", json.loads(target.read_bytes()))
-        first = cast("dict[str, object]", payload[0])
-        data = first["data"]
-        assert isinstance(data, list)
-        assert len(cast("list[object]", data)) == _EXPECTED_ROWS
-        alias.unlink()
-        alias.symlink_to(tmp_path, target_is_directory=True)
-        with pytest.raises(ValueError, match="folder changed"):
-            assert source.export(kind, name, target)
-    assert not _partial_files(tmp_path)
+    row["flavour_text"] = "new text" + str(row["flavour_text"])
+    refresh()
+    assert not (await save(target))[0]
+    assert b"new text" in target.read_bytes()
+    assert target.stat().st_size > LIMIT
+
+
+def _localize_table(root: Path) -> bytes:
+    dat = root / "Data" / "ItemClasses.datc64"
+    original = dat.read_bytes()
+    localized = dat.parent / "French" / dat.name
+    localized.parent.mkdir()
+    write_bytes(
+        localized,
+        original.replace("ManaFlask".encode("utf-16-le"), "TestFlask".encode("utf-16-le")),
+    )
+    return original
+
+
+def _assert_localized_table(root: Path, target: Path, original: bytes) -> None:
+    dat = root / "Data" / "ItemClasses.datc64"
+    payload = cast("list[object]", json.loads(target.read_bytes()))
+    first = cast("dict[str, object]", payload[0])
+    data = first["data"]
+    assert isinstance(data, list)
+    assert len(cast("list[object]", data)) == _EXPECTED_ROWS
+    assert dat.read_bytes() == original
+
+
+async def _table_child_scenario(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path / "game"
+    alias = tmp_path / "selected"
+    assert copytree(_MINIMAL_DATA, root)
+    alias.symlink_to(root, target_is_directory=True)
+    source = Source(1, root, None, "French", alias)
+    name = "ItemClasses.dat"
+    _compete_at_publication(monkeypatch, tmp_path)
+
+    async def save(target: Path) -> tuple[str, str]:
+        await asyncio.sleep(0)
+        return await save_result(run_cli, target, source.export("table", name, target))
+
+    occupied = tmp_path / "occupied.json"
+    error, _ = await save(occupied)
+    assert "already exists" in error
+    assert occupied.read_bytes() == b"manual edits"
+    target = tmp_path / "drafts" / "Fábio's export.json"
+    shadow = alias / "Data" / "French" / "ItemClasses.dat" / "nested.json"
+    assert "shadow game data" in (await save(shadow.resolve()))[0]
+    original = _localize_table(root)
+    assert not (await save(target))[0]
+    assert b"TestFlask" in target.read_bytes()
+    _assert_localized_table(root, target, original)
+    alias.unlink()
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    with pytest.raises(ValueError, match="folder changed"):
+        assert source.export("table", name, target)
 
 
 async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> None:

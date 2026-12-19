@@ -7,12 +7,12 @@ import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn, TypedDict, cast
+from typing import TYPE_CHECKING, NoReturn, TypedDict, Unpack, cast
 
 import pytest
 
 from pypoe.tui.calls import write_bytes, write_text
-from pypoe.wiki.release.review import Decision, PublicationStatus, Review
+from pypoe.wiki.release.review import Decision, PublicationStatus, Review, SavedSelection
 from pypoe.wiki.sites import POE1, POE2
 
 from . import (
@@ -27,7 +27,7 @@ from . import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Sequence
+    from collections.abc import Awaitable, Callable
 
     from textual.pilot import Pilot
     from textual.widget import Widget
@@ -125,20 +125,12 @@ def shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ShellT:
     return Shell(session=session, runner=unexpected)
 
 
-@pytest.mark.parametrize("confirmed", [True, False])
-async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warning(
-    shell: ShellT, tmp_path: Path, *, confirmed: bool
-) -> None:
+def _prepare_artwork_review(folder: Path, name: str, state: str, *, confirmed: bool) -> None:
     from PIL import Image
 
-    from pypoe.tui.readout import Readout
-    from pypoe.tui.review import ReviewScreen
     from pypoe.wiki.artwork import write_plan
 
-    folder = comparison(tmp_path, topics=["items"], count=1)
-    name = "Resin inventory icon.png"
-    state = "pixel_mismatch" if confirmed else "different"
-    image = {
+    image: dict[str, object] = {
         "name": name,
         "status": state,
         "owners": ["Resin"],
@@ -196,6 +188,19 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
             )
         ),
     )
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warning(
+    shell: ShellT, tmp_path: Path, *, confirmed: bool
+) -> None:
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
+
+    folder = comparison(tmp_path, topics=["items"], count=1)
+    name = "Resin inventory icon.png"
+    state = "pixel_mismatch" if confirmed else "different"
+    _prepare_artwork_review(folder, name, state, confirmed=confirmed)
     review = Review.read(folder)
     assert review.completed
     screen = ReviewScreen(review, 0, history=True)
@@ -990,12 +995,42 @@ async def test_long_document_follows_end_on_resize_but_resets_for_next_page(shel
         assert screen.panel.scroll_y == 0
 
 
+async def _retry_replaced_saved_file(
+    shell: ShellT,
+    pilot: Pilot[None],
+    screen: ReviewScreen,
+    review: Review,
+) -> None:
+    from pypoe.tui.publish import SavedReview
+    from pypoe.tui.wiki_updates import Recheck
+
+    saved = screen.saved
+    assert saved
+    folder = saved.path.parent
+    write_text(saved.path, (folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
+    await pilot.press("down", "enter")
+    await wait_workers(shell)
+    await pilot.pause()
+    assert isinstance(shell.screen, SavedReview)
+    assert shell.screen.status.has_class("error")
+    assert screen.chosen == {review.changes[1]}
+    assert screen.saved is None
+    with pytest.raises(ValueError, match="changed"):
+        assert Recheck(review, tuple(screen.chosen), saved).prepare()[1]
+    await pilot.press("escape", "tab", "enter")
+    if shell.write_task:
+        await shell.write_task
+    await pilot.pause()
+    saved_now = cast("SavedSelection", cast("object", screen.saved))
+    assert saved_now != saved
+    assert json.loads(saved_now.path.read_bytes())["title"] == "Mod 001"
+
+
 async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) -> None:
     from pypoe.tui.controls import Confirm
     from pypoe.tui.publish import SavedReview
     from pypoe.tui.readout import Readout
     from pypoe.tui.review import ReviewScreen
-    from pypoe.tui.wiki_updates import Recheck
 
     folder = comparison(shell.session.reports)
     review = Review.read(folder)
@@ -1029,23 +1064,7 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         await pilot.pause()
         assert isinstance(shell.screen, SavedReview)
         assert list(folder.glob("reviewed*")) == [saved.path]
-        write_text(saved.path, (folder / "plan.jsonl").read_text().splitlines()[0] + "\n")
-        await pilot.press("down", "enter")
-        await wait_workers(shell)
-        await pilot.pause()
-        assert isinstance(shell.screen, SavedReview)
-        assert shell.screen.status.has_class("error")
-        assert screen.chosen == {review.changes[1]}
-        assert screen.saved is None
-        with pytest.raises(ValueError, match="changed"):
-            assert Recheck(review, tuple(screen.chosen), saved).prepare()[1]
-        await pilot.press("escape", "tab", "enter")
-        if shell.write_task:
-            await shell.write_task
-        await pilot.pause()
-        assert screen.saved
-        assert screen.saved != saved
-        assert json.loads(screen.saved.path.read_bytes())["title"] == "Mod 001"
+        await _retry_replaced_saved_file(shell, pilot, screen, review)
         await pilot.press("escape", "escape")
         assert not isinstance(shell.screen, (ReviewScreen, Confirm))
 
@@ -1656,20 +1675,29 @@ async def test_partial_publication_refreshes_shared_icon_group(
         assert "1 PNG to upload" in screen.artwork_label(second)
 
 
+class _ReviewViewOptions(TypedDict, total=False):
+    status: str | None
+    outcome: str
+    exit_code: int
+    error: str | None
+    errors: tuple[str, ...] | list[str]
+    with_problems: bool
+
+
 async def review_view(
     shell: ShellT,
     tmp_path: Path,
     check: Callable[[Pilot[None], ReviewScreen], Awaitable[None]],
-    *,
-    status: str | None,
-    outcome: str = "Saved revision 102.",
-    exit_code: int = 0,
-    error: str | None = None,
-    errors: Sequence[str] = (),
-    with_problems: bool = False,
+    **options: Unpack[_ReviewViewOptions],
 ) -> None:
     from pypoe.tui.review import ReviewScreen
 
+    status = options.get("status")
+    outcome = options.get("outcome", "Saved revision 102.")
+    exit_code = options.get("exit_code", 0)
+    error = options.get("error")
+    errors = options.get("errors", ())
+    with_problems = options.get("with_problems", False)
     rows = (
         [Decision("Bow", status, tmp_path / "plan.jsonl", 0, "items", b"", outcome=outcome)]
         if status is not None
@@ -1746,7 +1774,7 @@ async def test_empty_stderr_without_outcome_issue_has_no_warning(
 
 
 @pytest.mark.parametrize(
-    ("status", "exit_code", "error", "errors", "with_problems", "expected"),
+    "case",
     [
         ("Failed", 1, "CLI failed.", (), False, "CLI failed."),
         ("Failed", 1, "", ("Read report failed.",), False, "Read report failed."),
@@ -1762,15 +1790,11 @@ async def test_empty_stderr_without_outcome_issue_has_no_warning(
 async def test_warning_priority(
     shell: ShellT,
     tmp_path: Path,
-    status: str | None,
-    exit_code: int,
-    error: str | None,
-    *,
-    errors: list[str],
-    with_problems: bool,
-    expected: str | None,
+    case: tuple[str | None, int, str, tuple[str, ...], bool, str | None],
 ) -> None:
     from textual.widgets import Static
+
+    status, exit_code, error, errors, with_problems, expected = case
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
         await asyncio.sleep(0)
@@ -1790,6 +1814,26 @@ async def test_warning_priority(
         errors=errors,
         with_problems=with_problems,
     )
+
+
+def _write_shared_icon_plan(folder: Path) -> None:
+    rows: list[dict[str, object]] = []
+    for i, name in enumerate(("Strawberry", "Potato")):
+        text = "{{Item|name=" + name + "}}"
+        rows.append(
+            {
+                "topic": "items",
+                "title": name,
+                "before": text if i else "",
+                "after": text,
+                "page_id": i,
+                "revision": i,
+                "uploads": [
+                    {"name": name + " inventory icon.png", "sha256": "a" * 64, "sha1": "b" * 40}
+                ],
+            }
+        )
+    write_text(folder / "plan.jsonl", "".join(json.dumps(row) + "\n" for row in rows))
 
 
 async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(
@@ -1819,23 +1863,7 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         topics=["items"],
         counts={"items": {"create": 1, "artwork": 1}},
     )
-    rows: list[dict[str, object]] = []
-    for i, name in enumerate(("Strawberry", "Potato")):
-        text = "{{Item|name=" + name + "}}"
-        rows.append(
-            {
-                "topic": "items",
-                "title": name,
-                "before": text if i else "",
-                "after": text,
-                "page_id": i,
-                "revision": i,
-                "uploads": [
-                    {"name": name + " inventory icon.png", "sha256": "a" * 64, "sha1": "b" * 40}
-                ],
-            }
-        )
-    write_text(folder / "plan.jsonl", "".join(json.dumps(row) + "\n" for row in rows))
+    _write_shared_icon_plan(folder)
     review = Review.read(folder)
     screen = ReviewScreen(review, 0, preview=job)
 

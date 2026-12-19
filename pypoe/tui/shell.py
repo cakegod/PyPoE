@@ -6,7 +6,7 @@ import asyncio
 import os
 import sys
 from contextlib import suppress
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, cast, final
 
 from textual import events, work
 from textual.reactive import reactive
@@ -161,8 +161,167 @@ def _terminal_cell_size() -> tuple[int, int]:
     return (width or 10, height or 20)
 
 
+class _ShellHomeMixin:
+    """Cohesive screen behavior extracted from Shell."""
+
+    def prepare_graphics(self) -> None:
+        """Probe before Textual takes over stdin; never display text as pixel art."""
+        owner = cast("Shell", cast("object", self))
+        if owner.session.offline:
+            return
+        try:
+            from textual_image import renderable, widget
+        except (ImportError, OSError):
+            return
+        if renderable.Image in {renderable.SixelImage, renderable.TGPImage}:
+            cell_width, cell_height = _terminal_cell_size()
+            owner.cell_pixels = max(1, cell_width)
+            owner.cell_height = max(1, cell_height)
+            if renderable.Image is renderable.SixelImage:
+                owner.sixel_height = owner.cell_height
+            owner.image_widget = widget.Image
+
+    def update_home(self, notice: str = "") -> None:
+        owner = cast("Shell", cast("object", self))
+        source = owner.session.source
+        owner.filter_home()
+        owner.context.update(source.summary)
+        warning = owner.session.warning
+        if not warning or warning.startswith("No game data found."):
+            warning = "Choose Game data for setup" if not source.root else ""
+        owner.notice.display = bool(notice)
+        owner.notice.show(notice, "success")
+        owner.warning.display = bool(warning)
+        owner.warning.show(plain_text(warning), "warning")
+
+    def filter_home(self) -> None:
+        owner = cast("Shell", cast("object", self))
+        owner.home.populate()
+        owner.home_keys()
+
+    def on_descendant_focus(self, event: events.DescendantFocus) -> None:
+        owner = cast("Shell", cast("object", self))
+        if event.widget in {owner.home, owner.search}:
+            owner.home_keys()
+
+    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        owner = cast("Shell", cast("object", self))
+        if event.option_list is owner.home:
+            owner.home_keys()
+
+    def home_keys(self) -> None:
+        owner = cast("Shell", cast("object", self))
+        if owner.search.value:
+            move = "↓ Results" if owner.search.has_focus else "↑↓ Move"
+            option = owner.home.highlighted_option
+            verb = task_verb(option.id or "") if option else "Open"
+            owner.row_actions.update(f"Enter {verb}")
+            owner.keys.update(f"{move}  Esc Clear  {GLOBAL_KEYS}")
+        elif owner.search.has_focus:
+            owner.row_actions.update("")
+            owner.keys.update(f"Enter Open  ↓ List  Esc Back  {GLOBAL_KEYS}")
+        else:
+            owner.row_actions.update("Enter Open")
+            owner.keys.update(f"↑↓ Move  {GLOBAL_KEYS}")
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        owner = cast("Shell", cast("object", self))
+        if event.input is owner.search and event.value == owner.search.value:
+            owner.filter_home()
+
+    def on_key(self, event: events.Key) -> None:
+        owner = cast("Shell", cast("object", self))
+        if owner.screen is not owner.home.screen:
+            return
+        if owner.search.has_focus and event.key in {"up", "down"}:
+            owner.home = owner.home.focus()
+            stop_event(event)
+        elif (owner.search.has_focus or owner.search.value) and event.key == "escape":
+            owner.search.value = ""
+            owner.home = owner.home.focus()
+            stop_event(event)
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        owner = cast("Shell", cast("object", self))
+        if event.input is owner.search and owner.screen is owner.home.screen:
+            if event.value != owner.search.value:
+                return
+            if owner.home.highlighted_option:
+                owner.open_home(owner.home.highlighted_option.id)
+
+    def open_home(self, key: str | None) -> None:
+        owner = cast("Shell", cast("object", self))
+        if key == "all":
+            term = owner.search.value.strip()
+            if term.casefold() in {"all", "resources", ALL_RESOURCES.casefold(), "search all"}:
+                term = ""
+            owner.session.positions[owner.session.source, "all"] = (term, 0)
+        if key in HOME:
+            owner.home.section = key
+        elif key and key.startswith(("draft:", "module:")):
+            owner.home.section = "export"
+        elif key and key.startswith("setting:"):
+            owner.home.section = "settings"
+        else:
+            owner.home.section = "browse" if key in RESOURCES or key == "all" else "wiki"
+        owner.home = owner.home.focus()
+        owner.search.value = ""
+        owner.navigate(key)
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        owner = cast("Shell", cast("object", self))
+        if owner.home.accepts(event):
+            owner.open_home(event.option.id)
+
+    def action_context_help(self) -> None:
+        owner = cast("Shell", cast("object", self))
+        if owner.write_task or isinstance(owner.screen, Readout):
+            return
+        text = getattr(owner.screen, "save_error", "") or getattr(owner.screen, "help_text", None)
+        if not text:
+            text = (
+                "Type a name to search local resources, or a task such as “compare gems” to go straight to it. "
+                "Open a result to see its actions beside the preview.\n\n"
+                "Choose Game data to use a local folder or download a build. "
+                "Bundled unique items and table names work without setup.\n\n"
+                "Export saves local drafts. Wiki compares pages and opens reviews. Publishing needs separate approval. "
+                "Settings includes the CLI reference."
+            )
+        require_scheduled(
+            owner.push_screen(Readout("Help", shortcut_help(owner.screen, text), kind="help")),
+            "screen change",
+        )
+
+    def action_open_settings(self) -> None:
+        owner = cast("Shell", cast("object", self))
+        current = owner.screen
+        if owner.write_task or owner.settings_open or isinstance(current, ModalScreen):
+            return
+        if current is owner.home.screen:
+            owner.home = owner.home.focus()
+            owner.search.value = ""
+            owner.home.section = "settings"
+        menu = Manage(settings=True)
+        require_scheduled(owner.push_screen(menu, lambda _: owner.managed(menu)), "screen change")
+
+    def managed(self, menu: Manage | None = None) -> None:
+        owner = cast("Shell", cast("object", self))
+        if owner.session.reader:
+            owner.login_status.display = False
+        owner.header.refresh_icon()
+        if owner.gems and not owner.session.names:
+            owner.gems.invalidate()
+        owner.update_home("Preferences saved." if menu and menu.saved else "")
+        owner.notice = owner.notice.refresh()
+        owner.warning = owner.warning.refresh()
+        owner.login_status = owner.login_status.refresh()
+        pending, owner.pending_resource = owner.pending_resource, None
+        if pending and owner.session.source.root and owner.session.source.game == _POE2:
+            owner.navigate(pending)
+
+
 @final
-class Shell(TerminalApp):
+class Shell(_ShellHomeMixin, TerminalApp):
     header: HeaderLine
     context: SourceLabel
     login_status: StatusLine
@@ -222,22 +381,6 @@ class Shell(TerminalApp):
         self.row_actions = RowActions()
         self.search = Input()
         self.warning = StatusLine(markup=False)
-
-    def prepare_graphics(self) -> None:
-        """Probe before Textual takes over stdin; never display text as pixel art."""
-        if self.session.offline:
-            return
-        try:
-            from textual_image import renderable, widget
-        except (ImportError, OSError):
-            return
-        if renderable.Image in {renderable.SixelImage, renderable.TGPImage}:
-            cell_width, cell_height = _terminal_cell_size()
-            self.cell_pixels = max(1, cell_width)
-            self.cell_height = max(1, cell_height)
-            if renderable.Image is renderable.SixelImage:
-                self.sixel_height = self.cell_height
-            self.image_widget = widget.Image
 
     @override
     def compose(self) -> ComposeResult:
@@ -313,120 +456,9 @@ class Shell(TerminalApp):
         finally:
             self.restoring_reader = False
 
-    def update_home(self, notice: str = "") -> None:
-        source = self.session.source
-        self.filter_home()
-        self.context.update(source.summary)
-        warning = self.session.warning
-        if not warning or warning.startswith("No game data found."):
-            warning = "Choose Game data for setup" if not source.root else ""
-        self.notice.display = bool(notice)
-        self.notice.show(notice, "success")
-        self.warning.display = bool(warning)
-        self.warning.show(plain_text(warning), "warning")
-
-    def filter_home(self) -> None:
-        self.home.populate()
-        self.home_keys()
-
-    def on_descendant_focus(self, event: events.DescendantFocus) -> None:
-        if event.widget in {self.home, self.search}:
-            self.home_keys()
-
-    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
-        if event.option_list is self.home:
-            self.home_keys()
-
-    def home_keys(self) -> None:
-        if self.search.value:
-            move = "↓ Results" if self.search.has_focus else "↑↓ Move"
-            option = self.home.highlighted_option
-            verb = task_verb(option.id or "") if option else "Open"
-            self.row_actions.update(f"Enter {verb}")
-            self.keys.update(f"{move}  Esc Clear  {GLOBAL_KEYS}")
-        elif self.search.has_focus:
-            self.row_actions.update("")
-            self.keys.update(f"Enter Open  ↓ List  Esc Back  {GLOBAL_KEYS}")
-        else:
-            self.row_actions.update("Enter Open")
-            self.keys.update(f"↑↓ Move  {GLOBAL_KEYS}")
-
-    def on_input_changed(self, event: Input.Changed) -> None:
-        if event.input is self.search and event.value == self.search.value:
-            self.filter_home()
-
-    def on_key(self, event: events.Key) -> None:
-        if self.screen is not self.home.screen:
-            return
-        if self.search.has_focus and event.key in {"up", "down"}:
-            self.home = self.home.focus()
-            stop_event(event)
-        elif (self.search.has_focus or self.search.value) and event.key == "escape":
-            self.search.value = ""
-            self.home = self.home.focus()
-            stop_event(event)
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        if event.input is self.search and self.screen is self.home.screen:
-            if event.value != self.search.value:
-                return
-            if self.home.highlighted_option:
-                self.open_home(self.home.highlighted_option.id)
-
-    def open_home(self, key: str | None) -> None:
-        if key == "all":
-            term = self.search.value.strip()
-            if term.casefold() in {"all", "resources", ALL_RESOURCES.casefold(), "search all"}:
-                term = ""
-            self.session.positions[self.session.source, "all"] = (term, 0)
-        if key in HOME:
-            self.home.section = key
-        elif key and key.startswith(("draft:", "module:")):
-            self.home.section = "export"
-        elif key and key.startswith("setting:"):
-            self.home.section = "settings"
-        else:
-            self.home.section = "browse" if key in RESOURCES or key == "all" else "wiki"
-        self.home = self.home.focus()
-        self.search.value = ""
-        self.navigate(key)
-
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if self.home.accepts(event):
-            self.open_home(event.option.id)
-
-    def action_context_help(self) -> None:
-        if self.write_task or isinstance(self.screen, Readout):
-            return
-        text = getattr(self.screen, "save_error", "") or getattr(self.screen, "help_text", None)
-        if not text:
-            text = (
-                "Type a name to search local resources, or a task such as “compare gems” to go straight to it. "
-                "Open a result to see its actions beside the preview.\n\n"
-                "Choose Game data to use a local folder or download a build. "
-                "Bundled unique items and table names work without setup.\n\n"
-                "Export saves local drafts. Wiki compares pages and opens reviews. Publishing needs separate approval. "
-                "Settings includes the CLI reference."
-            )
-        require_scheduled(
-            self.push_screen(Readout("Help", shortcut_help(self.screen, text), kind="help")),
-            "screen change",
-        )
-
     @property
     def settings_open(self) -> bool:
         return any(isinstance(screen, Manage) and screen.settings for screen in self.screen_stack)
-
-    def action_open_settings(self) -> None:
-        current = self.screen
-        if self.write_task or self.settings_open or isinstance(current, ModalScreen):
-            return
-        if current is self.home.screen:
-            self.home = self.home.focus()
-            self.search.value = ""
-            self.home.section = "settings"
-        menu = Manage(settings=True)
-        require_scheduled(self.push_screen(menu, lambda _: self.managed(menu)), "screen change")
 
     def navigate(self, key: object) -> None:
         if not isinstance(key, str) or not key or self.screen is not self.home.screen:
@@ -473,20 +505,6 @@ class Shell(TerminalApp):
             require_scheduled(self.push_screen(Browser(key)), "screen change")
         else:
             open_wiki(app_of(self), key)
-
-    def managed(self, menu: Manage | None = None) -> None:
-        if self.session.reader:
-            self.login_status.display = False
-        self.header.refresh_icon()
-        if self.gems and not self.session.names:
-            self.gems.invalidate()
-        self.update_home("Preferences saved." if menu and menu.saved else "")
-        self.notice = self.notice.refresh()
-        self.warning = self.warning.refresh()
-        self.login_status = self.login_status.refresh()
-        pending, self.pending_resource = self.pending_resource, None
-        if pending and self.session.source.root and self.session.source.game == _POE2:
-            self.navigate(pending)
 
     def recheck(
         self, review: Review, topic: str, rows: tuple[Decision, ...], saved: SavedSelection | None

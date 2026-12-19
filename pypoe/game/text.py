@@ -68,89 +68,64 @@ class _Frame:
     brace_depth: int = 0
 
 
-def parse_description_tags(text: str) -> Tag:
-    """Parse description text, preserving literals and rejecting malformed markup.
+class _TagParser:
+    """State machine for the description markup grammar."""
 
-    Returns:
-        The computed value.
-    """
-    root = Tag()
-    if not text:
-        return root
+    text: str
+    root: Tag
+    frames: list[_Frame]
+    pos: int
 
-    def fail(message: str) -> NoReturn:
-        raise ValueError(f"{message} in description text: {text!r}")
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.root = Tag()
+        self.frames = [_Frame(self.root, root=True)]
+        self.pos = 0
 
-    frames = [_Frame(root, root=True)]
-    pos = 0
-    while pos < len(text):
-        match = _TOKEN.match(text, pos)
-        if match is None:
-            fail("Could not parse description text")
-        part = match[0]
-        pos = match.end()
-        frame = frames[-1]
+    def fail(self, message: str) -> NoReturn:
+        raise ValueError(f"{message} in description text: {self.text!r}")
+
+    @property
+    def frame(self) -> _Frame:
+        return self.frames[-1]
+
+    def parse(self) -> Tag:
+        while self.pos < len(self.text):
+            match = _TOKEN.match(self.text, self.pos)
+            if match is None:
+                self.fail("Could not parse description text")
+            part = match[0]
+            self.pos = match.end()
+            self._consume(part)
+        if any(frame.mode != "body" for frame in self.frames):
+            self.fail("Unclosed description tag")
+        if any(frame.brace_depth for frame in self.frames):
+            self.fail("Unbalanced opening brace")
+        return self.root
+
+    def _consume(self, part: str) -> None:
         if part == "<<":
-            fail("Unclosed literal double-angle tag")
+            self.fail("Unclosed literal double-angle tag")
         if part == ">>":
-            fail("Unmatched closing double angle")
+            self.fail("Unmatched closing double angle")
         if part.startswith("<<"):
-            token = part
-        elif part == "<":
-            if frame.mode == "id":
-                fail("Malformed nested description tag")
-            tag = Tag(parent=frame.tag)
-            frame.tag.children.append(tag)
-            frames.append(_Frame(tag=tag, mode="id"))
-            continue
-        elif part == ">":
-            if frame.mode == "body":
-                frame.tag.append_to_children(">")
-                continue
-            if frame.mode == "id" and frame.tag.id is None:
-                fail("Empty description tag")
-            frame.mode = "body"
-            frame.body_pending = True
-            continue
-        elif part == ":":
-            if frame.mode == "body":
-                frame.tag.append_to_children(":")
-            elif frame.mode == "id":
-                if frame.tag.id is None:
-                    fail("Description tag is missing a name")
-                frame.mode = "parameter"
-            continue
-        elif part == "{":
-            if frame.mode != "body":
-                fail("Unexpected opening brace in description tag")
-            if frame.root:
-                frame.tag.append_to_children("{")
-            elif frame.body_pending:
-                frame.body_pending = False
-            else:
-                frame.tag.append_to_children("{")
-                frame.brace_depth += 1
-            continue
-        elif part == "}":
-            if frame.mode != "body":
-                fail("Unexpected closing brace in description tag")
-            if frame.root:
-                frame.tag.append_to_children("}")
-            elif frame.body_pending:
-                closed = frames.pop()
-                if closed.root:
-                    fail("Unexpected root frame close")
-            elif frame.brace_depth:
-                frame.tag.append_to_children("}")
-                frame.brace_depth -= 1
-            else:
-                closed = frames.pop()
-                if closed.root:
-                    fail("Unexpected root frame close")
-            continue
-        else:
-            token = part
+            self._append_token(part)
+            return
+        handlers = {
+            "<": self._open_tag,
+            ">": self._close_angle,
+            ":": self._colon,
+            "{": self._open_brace,
+            "}": self._close_brace,
+        }
+        handler = handlers.get(part)
+        if handler is not None:
+            handler()
+            return
+        self._append_token(part)
 
+    def _append_token(self, token: str) -> None:
+        frame = self.frame
         if frame.mode == "body":
             frame.body_pending = False
             frame.tag.append_to_children(token)
@@ -158,12 +133,75 @@ def parse_description_tags(text: str) -> Tag:
             if frame.tag.id is None:
                 frame.tag.id = token
             else:
-                fail("Malformed description tag name")
+                self.fail("Malformed description tag name")
         else:
             frame.tag.parameter = token
 
-    if any(frame.mode != "body" for frame in frames):
-        fail("Unclosed description tag")
-    if any(frame.brace_depth for frame in frames):
-        fail("Unbalanced opening brace")
-    return root
+    def _open_tag(self) -> None:
+        frame = self.frame
+        if frame.mode == "id":
+            self.fail("Malformed nested description tag")
+        tag = Tag(parent=frame.tag)
+        frame.tag.children.append(tag)
+        self.frames.append(_Frame(tag=tag, mode="id"))
+
+    def _close_angle(self) -> None:
+        frame = self.frame
+        if frame.mode == "body":
+            frame.tag.append_to_children(">")
+            return
+        if frame.mode == "id" and frame.tag.id is None:
+            self.fail("Empty description tag")
+        frame.mode = "body"
+        frame.body_pending = True
+
+    def _colon(self) -> None:
+        frame = self.frame
+        if frame.mode == "body":
+            frame.tag.append_to_children(":")
+        elif frame.mode == "id":
+            if frame.tag.id is None:
+                self.fail("Description tag is missing a name")
+            frame.mode = "parameter"
+
+    def _open_brace(self) -> None:
+        frame = self.frame
+        if frame.mode != "body":
+            self.fail("Unexpected opening brace in description tag")
+        if frame.root:
+            frame.tag.append_to_children("{")
+        elif frame.body_pending:
+            frame.body_pending = False
+        else:
+            frame.tag.append_to_children("{")
+            frame.brace_depth += 1
+
+    def _close_brace(self) -> None:
+        frame = self.frame
+        if frame.mode != "body":
+            self.fail("Unexpected closing brace in description tag")
+        if frame.root:
+            frame.tag.append_to_children("}")
+        elif frame.body_pending:
+            self._close_frame()
+        elif frame.brace_depth:
+            frame.tag.append_to_children("}")
+            frame.brace_depth -= 1
+        else:
+            self._close_frame()
+
+    def _close_frame(self) -> None:
+        closed = self.frames.pop()
+        if closed.root:
+            self.fail("Unexpected root frame close")
+
+
+def parse_description_tags(text: str) -> Tag:
+    """Parse description text, preserving literals and rejecting malformed markup.
+
+    Returns:
+        The computed value.
+    """
+    if not text:
+        return Tag()
+    return _TagParser(text).parse()

@@ -126,24 +126,6 @@ async def test_two_comparisons_and_download_reuse_one_session(
     from pypoe.tui.runner import progress_listener, run_cli
     from pypoe.wiki.contract import release_preview
 
-    def wiki(method: str, **params: object) -> dict[str, object]:
-        assert method == "GET"
-        assert params["action"] == "query"
-        if "list" in params:
-            assert params["qplimit"] == _EXPECTED_QUERY_LIMIT
-            return {"query": {"querypage": {"results": []}}}
-        page: dict[str, object] = {"pageid": 42, "title": "Example", "ns": 0, "lastrevid": 7}
-        if "pageids" in params:
-            assert params["pageids"] == "42"
-            slot = {"contentmodel": "wikitext", "content": "<!-- TODO: check -->\n" + "星" * 80000}
-            page["revisions"] = [{"revid": 7, "slots": {"main": slot}}]
-        else:
-            assert params["gaplimit"] == _EXPECTED_QUERY_LIMIT
-        return {
-            "curtimestamp": "2026-01-01T00:00:00Z",
-            "query": {"pages": [page] if not params.get("gapnamespace") else []},
-        }
-
     logins: list[object] = []
     reads: list[RequestsSession] = []
 
@@ -170,7 +152,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
             assert params["assertuser"] == "Alice"
             assert session.cookies.get("wiki") == "simulated-login"
             reads.append(session)
-            payload = wiki(method, **params)
+            payload = _wiki_response(method, **params)
         return Mock(status_code=200, headers={}, json=lambda: payload)
 
     monkeypatch.setattr(requests.Session, "request", respond)
@@ -222,6 +204,25 @@ async def test_two_comparisons_and_download_reuse_one_session(
     assert events
     assert not any("Signing in" in event.phase for event in events)
     progress_listener.reset(token)
+
+
+def _wiki_response(method: str, **params: object) -> dict[str, object]:
+    assert method == "GET"
+    assert params["action"] == "query"
+    if "list" in params:
+        assert params["qplimit"] == _EXPECTED_QUERY_LIMIT
+        return {"query": {"querypage": {"results": []}}}
+    page: dict[str, object] = {"pageid": 42, "title": "Example", "ns": 0, "lastrevid": 7}
+    if "pageids" in params:
+        assert params["pageids"] == "42"
+        slot = {"contentmodel": "wikitext", "content": "<!-- TODO: check -->\n" + "星" * 80000}
+        page["revisions"] = [{"revid": 7, "slots": {"main": slot}}]
+    else:
+        assert params["gaplimit"] == _EXPECTED_QUERY_LIMIT
+    return {
+        "curtimestamp": "2026-01-01T00:00:00Z",
+        "query": {"pages": [page] if not params.get("gapnamespace") else []},
+    }
 
 
 @pytest.mark.parametrize(

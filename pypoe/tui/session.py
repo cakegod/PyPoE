@@ -495,6 +495,59 @@ class Session:
         )
         self.source_warning = ""
 
+    def _load_preferences(
+        self, config: Settings, language: str | None
+    ) -> tuple[str | None, str | None]:
+        pending_language: str | None = None
+        self.setting_warnings = {}
+        self.repair_settings = set()
+        self.theme = self._load_preference(config, "theme")
+        self.icons = self._load_preference(config, "icons")
+        self.artwork_download = self._load_preference(config, "artwork_bundles") == "download"
+        raw_recent = config.option.get("recent", "")
+        recent_tokens = raw_recent.split() if isinstance(raw_recent, str) else []
+        self.recent = (
+            self.recent or [key for key in recent_tokens if key in RESOURCES or key == "all"][:3]
+        )
+        if language is None:
+            raw_language = config.option.get("language", SETTINGS["language"].default)
+            try:
+                language = validate("language", raw_language)
+            except ValueError:
+                pending_language = (
+                    raw_language.strip()
+                    if isinstance(raw_language, str) and raw_language.strip()
+                    else SETTINGS["language"].default
+                )
+                language = SETTINGS["language"].default
+        else:
+            if "language" in self.setting_warnings:
+                del self.setting_warnings["language"]
+            self.repair_settings.discard("language")
+        return language, pending_language
+
+    @staticmethod
+    def _configured_game(config: Settings) -> int:
+        try:
+            return int(validate("game", config.option.get("game", "2")))
+        except ValueError:
+            return 2
+
+    def _apply_folder_location(
+        self, config: Settings, game: int, folder: str, pending_language: str | None
+    ) -> None:
+        from pypoe.table_export.plan import table_language
+
+        warning = self.source_warning
+        self.select(folder)
+        self.source_warning = warning
+        if pending_language is not None:
+            actual = self._resolve_language(config, game, pending_language)
+        else:
+            actual = table_language(self.source.directory(), game, self.source.language)
+        self.source = replace(self.source, language=actual)
+        self._saved = self.preferences()
+
     def discover(
         self, game: int | None = None, *, folder: str | None = None, language: str | None = None
     ) -> None:
@@ -510,51 +563,13 @@ class Session:
             if folder is None:
                 return
         if not switching:
-            self.setting_warnings = {}
-            self.repair_settings = set()
-            self.theme = self._load_preference(config, "theme")
-            self.icons = self._load_preference(config, "icons")
-            self.artwork_download = self._load_preference(config, "artwork_bundles") == "download"
-            raw_recent = config.option.get("recent", "")
-            recent_tokens = raw_recent.split() if isinstance(raw_recent, str) else []
-            self.recent = (
-                self.recent
-                or [key for key in recent_tokens if key in RESOURCES or key == "all"][:3]
-            )
-            if language is None:
-                raw_language = config.option.get("language", SETTINGS["language"].default)
-                try:
-                    language = validate("language", raw_language)
-                except ValueError:
-                    pending_language = (
-                        raw_language.strip()
-                        if isinstance(raw_language, str) and raw_language.strip()
-                        else SETTINGS["language"].default
-                    )
-                    language = SETTINGS["language"].default
-            else:
-                if "language" in self.setting_warnings:
-                    del self.setting_warnings["language"]
-                self.repair_settings.discard("language")
+            language, pending_language = self._load_preferences(config, language)
         if game is None:
-            try:
-                game = int(validate("game", config.option.get("game", "2")))
-            except ValueError:
-                game = 2
+            game = self._configured_game(config)
         self.source = Source(game, language=language or self.source.language)
         if folder is not None:
             # Command-line locations must never silently fall back to a saved source.
-            from pypoe.table_export.plan import table_language
-
-            warning = self.source_warning
-            self.select(folder)
-            self.source_warning = warning
-            if pending_language is not None:
-                actual = self._resolve_language(config, game, pending_language)
-            else:
-                actual = table_language(self.source.directory(), game, self.source.language)
-            self.source = replace(self.source, language=actual)
-            self._saved = self.preferences()
+            self._apply_folder_location(config, game, folder, pending_language)
             return
         try:
             self._apply_configured_folder(config, game, pending_language)

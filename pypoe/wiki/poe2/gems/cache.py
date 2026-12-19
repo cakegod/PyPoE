@@ -20,132 +20,6 @@ _ALIAS_COLLISION_LIMIT = 2
 # Include every production module and resource that can change rendered output,
 # and update these lists when imports change. Tests cover representative
 # dependency changes and unrelated-file stability.
-_GEM_DEPENDENCIES = (
-    "cli/arguments.py",
-    "cli/commands/gem_audit.py",
-    "cli/commands/gem_package.py",
-    "cli/commands/gem_review.py",
-    "cli/data_paths.py",
-    "cli/destinations.py",
-    "export/__init__.py",
-    "export/catalog.py",
-    "export/context.py",
-    "export/draft.py",
-    "export/jobs.py",
-    "export/options.py",
-    "export/render.py",
-    "export/result.py",
-    "game/__init__.py",
-    "game/constants/__init__.py",
-    "game/constants/poe1.py",
-    "game/constants/poe2.py",
-    "game/constants/shared.py",
-    "game/formats/dat.py",
-    "game/formats/identity.py",
-    "game/formats/idl.py",
-    "game/formats/it.py",
-    "game/formats/languages.py",
-    "game/formats/mat_table.py",
-    "game/formats/ot.py",
-    "game/formats/passive_graph.py",
-    "game/formats/stat_filters.py",
-    "game/formats/table_paths.py",
-    "game/formats/translation_quantifiers.py",
-    "game/formats/translations.py",
-    "game/installation.py",
-    "game/schemas/__init__.py",
-    "game/schemas/errors.py",
-    "game/schemas/fields.py",
-    "game/simulation/poe2_formulas.py",
-    "game/source/builds.py",
-    "game/source/cdn_filesystem.py",
-    "game/source/discovery.py",
-    "game/source/fetch.py",
-    "game/source/manifest.py",
-    "game/storage/__init__.py",
-    "game/storage/bundle.py",
-    "game/storage/cache.py",
-    "game/storage/common/__init__.py",
-    "game/storage/filesystem.py",
-    "game/storage/ggpk.py",
-    "game/storage/keyvalues.py",
-    "game/text.py",
-    "resources/poe1/custom_descriptions.txt",
-    "resources/poe2/custom_descriptions.txt",
-    "resources/poe2/poe2db_uniques.json",
-    "support/__init__.py",
-    "support/arguments.py",
-    "support/atomic.py",
-    "support/decorators.py",
-    "support/diagnostics.py",
-    "support/distributor.py",
-    "support/enums.py",
-    "support/exit_codes.py",
-    "support/fingerprint.py",
-    "support/mixins.py",
-    "support/murmur2.py",
-    "support/names.py",
-    "support/options.py",
-    "support/paths.py",
-    "support/progress.py",
-    "support/settings.py",
-    "support/strict_json.py",
-    "table_export/json.py",
-    "table_export/plan.py",
-    "tui/__init__.py",
-    "tui/calls.py",
-    "tui/gem_reader.py",
-    "tui/preview_cache.py",
-    "tui/runner.py",
-    "wiki/__init__.py",
-    "wiki/columns.py",
-    "wiki/description_tags.py",
-    "wiki/game_id.py",
-    "wiki/gem_constants.py",
-    "wiki/gem_format.py",
-    "wiki/images.py",
-    "wiki/inventory.py",
-    "wiki/item_fields.py",
-    "wiki/item_infobox.py",
-    "wiki/item_rules.py",
-    "wiki/items.py",
-    "wiki/lua_modules.py",
-    "wiki/lua_tokens.py",
-    "wiki/model.py",
-    "wiki/numeric.py",
-    "wiki/parser_base.py",
-    "wiki/poe2/__init__.py",
-    "wiki/poe2/article.py",
-    "wiki/poe2/card_art.py",
-    "wiki/poe2/catalog.py",
-    "wiki/poe2/catalog_builder.py",
-    "wiki/poe2/gem_projection.py",
-    "wiki/poe2/gems/__init__.py",
-    "wiki/poe2/gems/cache.py",
-    "wiki/poe2/gems/checks.py",
-    "wiki/poe2/gems/comparison.py",
-    "wiki/poe2/gems/infobox.py",
-    "wiki/poe2/gems/source.py",
-    "wiki/poe2/item_audit.py",
-    "wiki/poe2/item_constants.py",
-    "wiki/poe2/item_infobox.py",
-    "wiki/poe2/items.py",
-    "wiki/poe2/keyword_links.py",
-    "wiki/poe2/minion_commands.py",
-    "wiki/poe2/parser.py",
-    "wiki/poe2/publishing/article_review.py",
-    "wiki/poe2/skill_properties.py",
-    "wiki/poe2/skill_stats.py",
-    "wiki/poe2/skills.py",
-    "wiki/poe2/uniques.py",
-    "wiki/render.py",
-    "wiki/selection.py",
-    "wiki/skill_effects.py",
-    "wiki/skill_fields.py",
-    "wiki/skill_progression.py",
-    "wiki/wikitext.py",
-)
-
 _BUNDLED_DEPENDENCIES = (
     "export/catalog.py",
     "export/context.py",
@@ -169,6 +43,8 @@ _BUNDLED_DEPENDENCIES = (
     "game/schemas/__init__.py",
     "game/schemas/errors.py",
     "game/schemas/fields.py",
+    "game/schemas/poe2.py",
+    "game/schemas/shared.py",
     "game/source/builds.py",
     "game/source/fetch.py",
     "game/source/manifest.py",
@@ -216,6 +92,102 @@ _BUNDLED_DEPENDENCIES = (
     "wiki/wikitext.py",
 )
 
+_GEM_ONLY_DEPENDENCIES = frozenset(
+    {
+        "cli/arguments.py",
+        "cli/commands/gem_audit.py",
+        "cli/commands/gem_package.py",
+        "cli/commands/gem_review.py",
+        "cli/data_paths.py",
+        "cli/destinations.py",
+        "export/__init__.py",
+        "export/jobs.py",
+        "game/formats/languages.py",
+        "game/formats/mat_table.py",
+        "game/formats/passive_graph.py",
+        "game/formats/stat_filters.py",
+        "game/installation.py",
+        "game/simulation/poe2_formulas.py",
+        "game/source/cdn_filesystem.py",
+        "game/source/discovery.py",
+        "game/text.py",
+        "support/arguments.py",
+        "support/invalid.py",
+        "table_export/json.py",
+        "tui/__init__.py",
+        "tui/calls.py",
+        "tui/preview_cache.py",
+        "tui/runner.py",
+        "wiki/description_tags.py",
+        "wiki/images.py",
+        "wiki/inventory.py",
+        "wiki/item_fields.py",
+        "wiki/item_rules.py",
+        "wiki/items.py",
+        "wiki/parser_base.py",
+        "wiki/poe2/__init__.py",
+        "wiki/poe2/article.py",
+        "wiki/poe2/card_art.py",
+        "wiki/poe2/catalog.py",
+        "wiki/poe2/catalog_builder.py",
+        "wiki/poe2/gem_projection.py",
+        "wiki/poe2/gems/__init__.py",
+        "wiki/poe2/gems/cache.py",
+        "wiki/poe2/gems/checks.py",
+        "wiki/poe2/gems/checks_progression.py",
+        "wiki/poe2/gems/checks_rows.py",
+        "wiki/poe2/gems/checks_sections.py",
+        "wiki/poe2/gems/checks_stats.py",
+        "wiki/poe2/gems/checks_variant.py",
+        "wiki/poe2/gems/comparison.py",
+        "wiki/poe2/gems/infobox.py",
+        "wiki/poe2/gems/source.py",
+        "wiki/poe2/item_audit.py",
+        "wiki/poe2/item_constants.py",
+        "wiki/poe2/item_currency.py",
+        "wiki/poe2/item_essence.py",
+        "wiki/poe2/item_infobox.py",
+        "wiki/poe2/item_parser_base.py",
+        "wiki/poe2/item_rows.py",
+        "wiki/poe2/item_skills.py",
+        "wiki/poe2/item_soulcore.py",
+        "wiki/poe2/items.py",
+        "wiki/poe2/keyword_links.py",
+        "wiki/poe2/minion_commands.py",
+        "wiki/poe2/parser.py",
+        "wiki/poe2/publishing/article_review.py",
+        "wiki/poe2/skill_model.py",
+        "wiki/poe2/skill_properties.py",
+        "wiki/poe2/skill_quality.py",
+        "wiki/poe2/skill_render_base.py",
+        "wiki/poe2/skill_sections.py",
+        "wiki/poe2/skill_stats.py",
+        "wiki/poe2/skills.py",
+        "wiki/selection.py",
+        "wiki/skill_effects.py",
+        "wiki/skill_progression.py",
+    }
+)
+_GEM_DEPENDENCIES = tuple(sorted((*_BUNDLED_DEPENDENCIES, *_GEM_ONLY_DEPENDENCIES)))
+
+
+def gem_dependencies() -> tuple[str, ...]:
+    """Return production inputs that invalidate gem export stamps.
+
+    Returns:
+        Relative paths of production inputs.
+    """
+    return _GEM_DEPENDENCIES
+
+
+def bundled_dependencies() -> tuple[str, ...]:
+    """Return production inputs that invalidate bundled preview stamps.
+
+    Returns:
+        Relative paths of production inputs.
+    """
+    return _BUNDLED_DEPENDENCIES
+
 
 def exporter_stamp(root: Path) -> bytes:
     """Hash the production inputs for gem exports and local previews.
@@ -223,7 +195,7 @@ def exporter_stamp(root: Path) -> bytes:
     Returns:
         The SHA-256 digest of the dependency files.
     """
-    return fingerprint_paths(root, _GEM_DEPENDENCIES)
+    return fingerprint_paths(root, gem_dependencies())
 
 
 def package_stamp(root: Path) -> bytes:
@@ -232,7 +204,7 @@ def package_stamp(root: Path) -> bytes:
     Returns:
         The SHA-256 digest of the dependency files.
     """
-    return fingerprint_paths(root, _BUNDLED_DEPENDENCIES)
+    return fingerprint_paths(root, bundled_dependencies())
 
 
 def _manifest_fingerprint(root: Path, build: str, language: str) -> str | None:

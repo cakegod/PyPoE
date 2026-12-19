@@ -1,14 +1,14 @@
 """Serial writes from a freshly regenerated approval, with bounded verification."""
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import TypedDict, Unpack
 
 from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError, recheck_pages
 from pypoe.wiki.job_api import JobAPI
-from pypoe.wiki.release._errors import invalid_value
 from pypoe.wiki.release.approval import Approval
+from pypoe.wiki.release.journal import JournalEntry
 from pypoe.wiki.release.log import Change, ReleaseLog
 from pypoe.wiki.release.selection import Selection
 from pypoe.wiki.release.shared_icons import Upload
@@ -24,37 +24,22 @@ _PROTECTED = frozenset(
 _MAX_BATCH_SIZE = 50
 
 
-def _entry_text(row: Mapping[str, object], key: str) -> str:
-    value = row.get(key)
-    if not isinstance(value, str):
-        msg = f"Invalid journal entry {key!r}"
-        invalid_value(msg)
-    return value
-
-
-def _entry_int(row: Mapping[str, object], key: str) -> int:
-    value = row.get(key)
-    if type(value) is not int:
-        raise ValueError(f"Invalid journal entry {key!r}")
-    return value
-
-
-def _matches_saved(page: Snapshot, row: Mapping[str, object], saved: int | None) -> bool:
-    if page.missing or page.model != _entry_text(row, "model"):
+def _matches_saved(page: Snapshot, entry: JournalEntry, saved: int | None) -> bool:
+    if page.missing or page.model != entry.model:
         return False
     if saved and saved != page.revision:
         return False
-    return content_digest(page.text) == _entry_text(row, "after")
+    return content_digest(page.text) == entry.after
 
 
-def _matches_retry(page: Snapshot, row: Mapping[str, object], revision: int) -> bool:
-    return page.revision == revision and content_digest(page.text) == _entry_text(row, "before")
+def _matches_retry(page: Snapshot, entry: JournalEntry, revision: int) -> bool:
+    return page.revision == revision and content_digest(page.text) == entry.before
 
 
 def verify_batch(
     api: WikiAPI,
     log: ReleaseLog,
-    entries: Sequence[dict[str, object]],
+    entries: Sequence[JournalEntry],
     *,
     changes: dict[str, Change] | None = None,
     retry: bool = False,
@@ -67,31 +52,20 @@ def verify_batch(
     Raises:
         ValueError: Raised for invalid or unsupported input."""
     errors: set[str] = set()
-    bases = [
-        Snapshot(
-            _entry_text(row, "title"),
-            _entry_int(row, "page_id"),
-            _entry_int(row, "revision"),
-            "",
-            "",
-        )
-        for row in entries
-    ]
+    bases = [Snapshot(entry.title, entry.page_id, entry.revision, "", "") for entry in entries]
     pages = recheck_pages(
         api,
         bases,
-        script_errors=errors
-        if any(_entry_text(row, "model") == "wikitext" for row in entries)
-        else None,
+        script_errors=errors if any(entry.model == "wikitext" for entry in entries) else None,
     )
     matched: dict[str, Snapshot] = {}
     articles: list[tuple[str, Snapshot]] = []
     failed: list[str] = []
-    for row in entries:
-        title = _entry_text(row, "title")
+    for entry in entries:
+        title = entry.title
         page = pages.get(title)
-        page_id = _entry_int(row, "page_id")
-        revision = _entry_int(row, "revision")
+        page_id = entry.page_id
+        revision = entry.revision
         same = (
             page
             and not page.redirect
@@ -99,23 +73,22 @@ def verify_batch(
             and (not page_id or page_id == page.page_id)
             and log.site.normalize(title)[1] == page.namespace
         )
-        saved_value = row.get("saved") or row.get("submitted")
-        saved = saved_value if type(saved_value) is int else None
-        if page is not None and same and _matches_saved(page, row, saved):
+        saved = entry.saved_or_submitted
+        if page is not None and same and _matches_saved(page, entry, saved):
             matched[title] = page
             if page.model == "wikitext" and title not in errors:
-                articles.append((_entry_text(row, "topic"), page))
+                articles.append((entry.topic, page))
         elif (
             page is not None
             and same
             and retry
             and not saved
-            and _matches_retry(page, row, revision)
+            and _matches_retry(page, entry, revision)
         ):
             continue
         else:
             log.note(
-                _entry_text(row, "topic"),
+                entry.topic,
                 "error",
                 title,
                 "Could not verify the saved revision",
@@ -152,14 +125,14 @@ def verify_batch(
 
 def _collect_attempts(
     selection: Selection, log: ReleaseLog
-) -> tuple[dict[str, dict[str, object]], list[dict[str, object]]]:
+) -> tuple[dict[str, JournalEntry], list[JournalEntry]]:
     files = selection.uploads
-    attempted: dict[str, dict[str, object]] = {}
-    entries: list[dict[str, object]] = []
+    attempted: dict[str, JournalEntry] = {}
+    entries: list[JournalEntry] = []
     for title, entry in log.attempts.items():
-        if _entry_text(entry, "topic") == "artwork":
+        if entry.topic == "artwork":
             name = title.removeprefix("File:")
-            if name not in files or files[name].sha256 != _entry_text(entry, "after"):
+            if name not in files or files[name].sha256 != entry.after:
                 msg = f"Unexpected upload in the journal: {title}"
                 raise ValueError(msg)
             attempted[name] = entry
@@ -169,15 +142,13 @@ def _collect_attempts(
             msg = f"Unexpected edit in the journal: {title}"
             raise ValueError(msg)
         if (
-            edit.after != _entry_text(entry, "after")
-            or edit.revision != _entry_int(entry, "revision")
-            or edit.topic != _entry_text(entry, "topic")
+            edit.after != entry.after
+            or edit.revision != entry.revision
+            or edit.topic != entry.topic
         ):
             msg = f"Unexpected edit in the journal: {title}"
             raise ValueError(msg)
-        if edit.model != _entry_text(entry, "model") or (
-            edit.page_id and edit.page_id != _entry_int(entry, "page_id")
-        ):
+        if edit.model != entry.model or (edit.page_id and edit.page_id != entry.page_id):
             msg = f"Unexpected edit in the journal: {title}"
             raise ValueError(msg)
         entries.append(entry)
@@ -188,7 +159,7 @@ def _verify_uploads(
     api: WikiAPI,
     log: ReleaseLog,
     files: dict[str, Upload],
-    attempted: dict[str, dict[str, object]],
+    attempted: dict[str, JournalEntry],
     *,
     retry: bool,
 ) -> set[str]:
@@ -201,7 +172,7 @@ def _verify_uploads(
             log.upload(files[name], verified=True)
             done.add("File:" + name)
             continue
-        if retry and name in states and states[name] is None and entry.get("status") == "attempted":
+        if retry and name in states and states[name] is None and entry.status == "attempted":
             continue
         msg = f"Could not verify File:{name}. Check the file on the wiki."
         raise ValueError(msg)
@@ -256,7 +227,7 @@ class ReleaseWriter:
         if (
             log.site != approval.selection.site
             or api.site != log.site
-            or approval.report["build"] != log.build
+            or approval.report.details.build != log.build
             or log.metadata["mode"] != "publish"
         ):
             raise ValueError(msg)
@@ -365,7 +336,7 @@ class ReleaseWriter:
                     ) from exc
                 saved[change.title] = change
                 if revision:
-                    self.log.record({**self.log.attempts[change.title], "submitted": revision})
+                    self.log.record(self.log.attempts[change.title].with_values(submitted=revision))
         finally:
             if saved:
                 report_progress("Rechecking saved revisions")

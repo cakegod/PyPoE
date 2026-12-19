@@ -308,7 +308,10 @@ def activate(writer: ReleaseWriter, changes: list[Change]) -> None:
     staged = changes[:-1] if manifest else changes
     writer.apply(staged)
     if manifest:
-        if all(writer.log.last.get(c.title, {}).get("status") == "verified" for c in staged):
+        if all(
+            (entry := writer.log.last.get(c.title)) is not None and entry.status == "verified"
+            for c in staged
+        ):
             writer.apply([changes[-1]])
         else:
             writer.log.note(

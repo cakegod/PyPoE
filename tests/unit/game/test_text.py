@@ -1,11 +1,11 @@
-"""Tests for PyPoE.game.text"""
+"""Tests for pypoe.game.text"""
 
 from functools import partial
 from typing import ClassVar
 
 import pytest
 
-from PyPoE.game import text
+from pypoe.game import text
 
 
 def sample_parser(*, tag: str, parameter: str | None = None, hstr: str = "") -> str:

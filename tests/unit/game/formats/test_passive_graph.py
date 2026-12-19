@@ -1,13 +1,13 @@
-"""Tests for PyPoE.game.formats.passive_graph"""
+"""Tests for pypoe.game.formats.passive_graph"""
 
 import struct
 from typing import cast
 
 import pytest
 
-from PyPoE.game.formats import passive_graph as psg
-from PyPoE.game.formats.dat import RelationalReader, Table
-from PyPoE.game.storage.filesystem import FileSystem
+from pypoe.game.formats import passive_graph as psg
+from pypoe.game.formats.dat import RelationalReader, Table
+from pypoe.game.storage.filesystem import FileSystem
 
 
 def test_psg(file_system: FileSystem, rr: RelationalReader) -> None:

@@ -4,18 +4,18 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.export.catalog import comparisons
-from PyPoE.export.draft import Draft
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.release import Comparison
-from PyPoE.wiki.release.approval import approve, read_approval
-from PyPoE.wiki.release.compare import compare_wiki
-from PyPoE.wiki.release.log import Change, ReleaseLog
-from PyPoE.wiki.release.review import Review
-from PyPoE.wiki.release.selection import Selection
-from PyPoE.wiki.release.shared_icons import Upload
-from PyPoE.wiki.sites import POE1, POE2
-from PyPoE.wiki.snapshot import SnapshotWiki
+from pypoe.export.catalog import comparisons
+from pypoe.export.draft import Draft
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.release import Comparison
+from pypoe.wiki.release.approval import approve, read_approval
+from pypoe.wiki.release.compare import compare_wiki
+from pypoe.wiki.release.log import Change, ReleaseLog
+from pypoe.wiki.release.review import Review
+from pypoe.wiki.release.selection import Selection
+from pypoe.wiki.release.shared_icons import Upload
+from pypoe.wiki.sites import POE1, POE2
+from pypoe.wiki.snapshot import SnapshotWiki
 
 
 def test_poe1_default_comparison_only_includes_local_game_data() -> None:

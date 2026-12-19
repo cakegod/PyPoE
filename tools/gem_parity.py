@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING, NotRequired, TypeAlias, TypedDict
 
 import msgspec
 
-from PyPoE.tui.infobox import gem_properties, text_value
-from PyPoE.wiki.poe2.gems.infobox import HEADERS
+from pypoe.tui.infobox import gem_properties, text_value
+from pypoe.wiki.poe2.gems.infobox import HEADERS
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence

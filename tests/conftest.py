@@ -10,18 +10,18 @@ from typing import BinaryIO, NamedTuple, NoReturn
 import pytest
 import requests
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game.constants import DISTRIBUTOR, VERSION
-from PyPoE.game.formats import dat
-from PyPoE.game.formats.table_paths import find_table, table_is_64bit
-from PyPoE.game.installation import poe1_installation
-from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.source import discovery
-from PyPoE.game.source.manifest import poe2_build
-from PyPoE.game.storage.bundle import Index
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.support.settings import Settings, config
+from pypoe.cli.frontend import main_cli
+from pypoe.game.constants import DISTRIBUTOR, VERSION
+from pypoe.game.formats import dat
+from pypoe.game.formats.table_paths import find_table, table_is_64bit
+from pypoe.game.installation import poe1_installation
+from pypoe.game.schemas import load, load_for_poe2_patch
+from pypoe.game.schemas.fields import Specification
+from pypoe.game.source import discovery
+from pypoe.game.source.manifest import poe2_build
+from pypoe.game.storage.bundle import Index
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.support.settings import Settings, config
 
 __all__ = []
 _argparse_versions = {

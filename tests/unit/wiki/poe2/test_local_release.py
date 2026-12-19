@@ -9,14 +9,14 @@ from typing import Protocol, cast
 
 import pytest
 
-from PyPoE.export import context as export_context
-from PyPoE.game.formats.dat import Table
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.source import manifest
-from PyPoE.game.source.builds import PatchVersion
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.contract import bulk_export, release_preview
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from pypoe.export import context as export_context
+from pypoe.game.formats.dat import Table
+from pypoe.game.formats.identity import Language
+from pypoe.game.source import manifest
+from pypoe.game.source.builds import PatchVersion
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.contract import bulk_export, release_preview
+from pypoe.wiki.poe2.article import ArticleTemplate
 from tests.conftest import CliResult
 
 from ._access import set_attribute
@@ -121,7 +121,7 @@ def test_module_export_matches_offline_preview(
     exporter_cli: Callable[..., CliResult],
     tmp_path: Path,
 ) -> None:
-    from PyPoE.wiki.release.review import Review
+    from pypoe.wiki.release.review import Review
 
     tables["GemTags.dat64"] = tables.add("GemTags.datc64", {"Id": "ice", "Name": "Cold"})
     target = tmp_path / "modules"
@@ -177,7 +177,7 @@ def test_passive_export_and_preview_cover_regular_and_alternate_trees(
     exporter_cli: Callable[..., CliResult],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PyPoE.wiki.poe2.passives import PassiveSkillParser
+    from pypoe.wiki.poe2.passives import PassiveSkillParser
 
     monkeypatch.setattr(
         PassiveSkillParser, "_skill_trees", {"Atlas": {1: SimpleNamespace(connections=[])}}
@@ -317,7 +317,7 @@ def test_exact_area_error_names_the_failed_operand_and_writes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     failure: str,
 ) -> None:
-    from PyPoE.wiki import render
+    from pypoe.wiki import render
 
     common: dict[str, object] = {"Act": 2, "MaxLevel": 100, "Connections": [], "AreaLevel": 20}
     expect_result(
@@ -397,9 +397,9 @@ def test_large_snapshot_prepares_only_exact_item_text_and_preserves_errors(
 ) -> None:
     from contextlib import ExitStack
 
-    from PyPoE.wiki.poe2.article import comparison_fields, prepared_items
-    from PyPoE.wiki.release.prepare import start_snapshot
-    from PyPoE.wiki.sites import POE2
+    from pypoe.wiki.poe2.article import comparison_fields, prepared_items
+    from pypoe.wiki.release.prepare import start_snapshot
+    from pypoe.wiki.sites import POE2
 
     monkeypatch.setattr("os.cpu_count", lambda: 2)
     path = tmp_path / "pages.jsonl"

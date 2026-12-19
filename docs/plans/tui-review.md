@@ -38,7 +38,7 @@ is [terminal-usability.md](terminal-usability.md).
 
 | Command | Launch path | First screen |
 | --- | --- | --- |
-| `pypoe tui` (`--offline`, `--config FILE`) | `PyPoE/cli/commands/terminal.py:launch` → `Shell` | Home (five destinations, one search box) |
+| `pypoe tui` (`--offline`, `--config FILE`) | `pypoe/cli/commands/terminal.py:launch` → `Shell` | Home (five destinations, one search box) |
 | `pypoe tui table --data-dir DIR [--game {1,2}] [--language NAME]` | same launch, `Session` built from the explicit folder, `Shell(initial="table")` | `Browser("table")` over the supplied folder, with Home behind it |
 
 `pypoe tui` discovers a game folder from `PYPOE2_DATA_DIR`, saved settings, the

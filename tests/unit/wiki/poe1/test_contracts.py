@@ -10,12 +10,12 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-from PyPoE.export.draft import Draft, ItemKey
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.poe2.article import ArticleTemplate
-from PyPoE.wiki.release.contracts import family_for, merge
-from PyPoE.wiki.release.state import Baseline
-from PyPoE.wiki.sites import POE1, POE2
+from pypoe.export.draft import Draft, ItemKey
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.poe2.article import ArticleTemplate
+from pypoe.wiki.release.contracts import family_for, merge
+from pypoe.wiki.release.state import Baseline
+from pypoe.wiki.sites import POE1, POE2
 
 _SKILL_NAMESPACE = 10000
 

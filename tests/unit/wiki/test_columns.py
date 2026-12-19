@@ -5,7 +5,7 @@ from collections import UserDict
 import pytest
 from typing_extensions import override
 
-from PyPoE.wiki.columns import Column, lua_column, merge_rows, project
+from pypoe.wiki.columns import Column, lua_column, merge_rows, project
 
 
 def _fraction(n: int) -> float:

@@ -1,6 +1,6 @@
 # Fast local indexing and previews
 
-Scope: the Textual browser (`PyPoE/tui/browser.py`), including All, base items,
+Scope: the Textual browser (`pypoe/tui/browser.py`), including All, base items,
 gems, uniques and tables. Optimize time to **usable results** and **painted local
 draft**, not just throughput. Keep published images, network requests and save,
 verification and export commands independent of the preview cache.

@@ -7,10 +7,10 @@ import sqlite3
 from contextlib import closing
 from typing import TYPE_CHECKING, NoReturn, cast
 
-from PyPoE.tui import gem_reader, preview_cache
-from PyPoE.tui.calls import write_text
-from PyPoE.tui.runner import Result
-from PyPoE.tui.session import Source
+from pypoe.tui import gem_reader, preview_cache
+from pypoe.tui.calls import write_text
+from pypoe.tui.runner import Result
+from pypoe.tui.session import Source
 
 from .helpers import attr
 

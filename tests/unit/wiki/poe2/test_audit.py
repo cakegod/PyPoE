@@ -8,12 +8,12 @@ from typing import NoReturn, cast
 import msgspec
 import pytest
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki import audit
-from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.audit_text import tasks
-from PyPoE.wiki.sites import POE2, Site
-from PyPoE.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
+from pypoe.cli.frontend import main_cli
+from pypoe.wiki import audit
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.audit_text import tasks
+from pypoe.wiki.sites import POE2, Site
+from pypoe.wiki.snapshot import SnapshotWiki, import_wiki, read_snapshot
 from tests.conftest import CliResult
 
 from ._checks import expect_result
@@ -324,7 +324,7 @@ def test_item_discovery_rechecks_revisions_and_only_downloads_changes(
 def test_dump_seed_validates_live_revisions_and_never_feeds_publish(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.wiki.poe2.publishing.wiki_dump import seed_dump
+    from pypoe.wiki.poe2.publishing.wiki_dump import seed_dump
 
     dump = tmp_path / "dump.xml.gz"
     cache = tmp_path / "wiki.sqlite3"

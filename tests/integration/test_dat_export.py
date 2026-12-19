@@ -11,12 +11,12 @@ from typing import NotRequired, TypedDict, assert_type
 import msgspec
 import pytest
 
-from PyPoE.game import constants
-from PyPoE.game.formats import dat
-from PyPoE.game.schemas import load
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.support.paths import DEFAULT_CACHE_POE1
-from PyPoE.wiki.contract import table_export, table_find
+from pypoe.game import constants
+from pypoe.game.formats import dat
+from pypoe.game.schemas import load
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.support.paths import DEFAULT_CACHE_POE1
+from pypoe.wiki.contract import table_export, table_find
 from tests.conftest import CliResult, write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, ProcessResult
@@ -404,7 +404,7 @@ def test_nonfinite_json_names_the_cell_before_writing(
     monkeypatch: pytest.MonkeyPatch,
     case: tuple[str, str, float],
 ) -> None:
-    from PyPoE.table_export import json as writer
+    from pypoe.table_export import json as writer
 
     table, column, bad = case
 
@@ -480,7 +480,7 @@ def test_explicit_table_invocation_is_profile_free_and_byte_stable(
         del args
         pytest.fail("An explicit table source and language must not require a default profile")
 
-    monkeypatch.setattr("PyPoE.support.settings.config.load", unexpected)
+    monkeypatch.setattr("pypoe.support.settings.config.load", unexpected)
     found = exporter_cli(*table_find("ItemClasses", game=1).argv)
     assert found.returncode == 0
     assert TABLE in found.stdout.splitlines()
@@ -596,7 +596,7 @@ def test_table_export_refuses_source_aliases_before_staging(
         del args, kwargs
         pytest.fail("Source collision reached the file writer")
 
-    monkeypatch.setattr("PyPoE.cli.commands.tables.atomic_output", unexpected)
+    monkeypatch.setattr("pypoe.cli.commands.tables.atomic_output", unexpected)
     result = exporter_cli(
         *table_export(TABLE, game=1, data_dir=poe1_cache, language="English", output=target).argv
     )

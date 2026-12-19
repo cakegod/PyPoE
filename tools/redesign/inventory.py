@@ -50,7 +50,7 @@ def _sources(ref: str | None) -> Iterator[_SourceRow]:
 
 def sources(ref: str | None) -> Iterator[_SourceRow]:
     for module, text, package in _sources(ref):
-        if module == "PyPoE.game.schemas.poe2":
+        if module == "pypoe.game.schemas.poe2":
             _, marker, patches = text.partition("# Hand-written PoE 2 patch layouts")
             if not marker:  # Older revisions kept the patches in their own file.
                 continue

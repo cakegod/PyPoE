@@ -1,4 +1,4 @@
-"""Tests for PyPoE.game.formats.common.keyvalues"""
+"""Tests for pypoe.game.formats.common.keyvalues"""
 
 from collections import OrderedDict
 from collections.abc import Iterable
@@ -8,11 +8,11 @@ from typing import ClassVar
 
 import pytest
 
-from PyPoE.game.formats.it import ITFile
-from PyPoE.game.formats.ot import OTFile
-from PyPoE.game.storage import keyvalues
-from PyPoE.game.storage.common import ParserError
-from PyPoE.game.storage.filesystem import FileSystem
+from pypoe.game.formats.it import ITFile
+from pypoe.game.formats.ot import OTFile
+from pypoe.game.storage import keyvalues
+from pypoe.game.storage.common import ParserError
+from pypoe.game.storage.filesystem import FileSystem
 
 data_dir = Path(__file__).resolve().parents[1] / "fixtures"
 

@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, NoReturn, cast
 
 import pytest
 
-from PyPoE.cli.arguments import CommandParser
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS
-from PyPoE.wiki.contract import (
+from pypoe.cli.arguments import CommandParser
+from pypoe.cli.frontend import main_cli
+from pypoe.export.catalog import MODULES, RESOURCES, SELECTORS
+from pypoe.wiki.contract import (
     BuildVerification,
     UniqueInvocation,
     build_verify,
@@ -34,7 +34,7 @@ from PyPoE.wiki.contract import (
 from tests.conftest import CliResult, write_text
 
 if TYPE_CHECKING:
-    from PyPoE.game.source.builds import PatchVersion
+    from pypoe.game.source.builds import PatchVersion
 
 _SOURCE = "--data-dir --patch"
 _OUTPUT = "-o/--output --output-dir"
@@ -95,9 +95,9 @@ _POE2_GAME = 2
 
 
 def _parser() -> CommandParser:
-    from PyPoE.cli.commands import command_tree
-    from PyPoE.cli.commands.terminal import launch
-    from PyPoE.cli.guide import start
+    from pypoe.cli.commands import command_tree
+    from pypoe.cli.commands.terminal import launch
+    from pypoe.cli.guide import start
 
     def guide(args: argparse.Namespace) -> int:
         return start(args, main_cli)
@@ -688,8 +688,8 @@ def test_existing_destinations_fail_before_export_work(
 ) -> None:
     from argparse import Namespace
 
-    from PyPoE.cli.commands import gem_audit, gem_package, gem_review, tables
-    from PyPoE.table_export.plan import DatExportError
+    from pypoe.cli.commands import gem_audit, gem_package, gem_review, tables
+    from pypoe.table_export.plan import DatExportError
 
     parser = _parser
 
@@ -763,8 +763,8 @@ def test_existing_destinations_fail_before_export_work(
 
 
 def test_destination_policies_keep_semantic_errors_ahead_of_conflicts(tmp_path: Path) -> None:
-    from PyPoE.cli.destinations import Destination
-    from PyPoE.table_export.plan import DatExportError
+    from pypoe.cli.destinations import Destination
+    from pypoe.table_export.plan import DatExportError
 
     existing = tmp_path / "report.json"
     write_text(existing, "old", encoding="utf-8")
@@ -1090,9 +1090,9 @@ def test_poe1_preview_and_publish_share_the_site_directory(
 def test_preview_dispatch_preserves_the_validated_comparison(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from PyPoE.game.source.builds import PatchVersion
-    from PyPoE.wiki import workflow
-    from PyPoE.wiki.release import Comparison
+    from pypoe.game.source.builds import PatchVersion
+    from pypoe.wiki import workflow
+    from pypoe.wiki.release import Comparison
 
     received: list[object] = []
     monkeypatch.setattr(workflow, "compare", received.append)

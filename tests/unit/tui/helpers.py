@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Protocol, TypeVar, cast
 
 from typing_extensions import override
 
-from PyPoE.tui.calls import write_text
+from pypoe.tui.calls import write_text
 
 _ScreenResult = TypeVar("_ScreenResult")
 _ScreenType = TypeVar("_ScreenType")
@@ -135,9 +135,9 @@ if TYPE_CHECKING:
     from textual.screen import Screen
     from textual.widgets.option_list import Option
 
-    from PyPoE.tui.controls import Matches
-    from PyPoE.tui.shell import Shell
-    from PyPoE.wiki.contract import ReleasePreview, ReleasePublication
+    from pypoe.tui.controls import Matches
+    from pypoe.tui.shell import Shell
+    from pypoe.wiki.contract import ReleasePreview, ReleasePublication
 
     ShellT = Shell
 
@@ -158,7 +158,7 @@ def option_id(option: Option) -> str:
 
 
 def action_label(actions: Matches, key: str | None = None) -> str:
-    from PyPoE.tui.chrome import CommandLabel
+    from pypoe.tui.chrome import CommandLabel
 
     option = actions.get_option(key) if key else highlighted(actions)
     prompt = option.prompt
@@ -175,8 +175,8 @@ def rendered_color(screen: Screen[_ScreenResult], line_text: str, segment_text: 
 
 
 async def pick_setting(app: Shell, pilot: Pilot[None], key: str, value: str) -> None:
-    from PyPoE.tui.choices import ActionMenu
-    from PyPoE.tui.manage import Manage
+    from pypoe.tui.choices import ActionMenu
+    from pypoe.tui.manage import Manage
 
     menu = screen_of(app.screen, Manage)
     assert menu.settings
@@ -193,8 +193,8 @@ async def pick_setting(app: Shell, pilot: Pilot[None], key: str, value: str) -> 
 
 
 async def toggle_setting(app: Shell, pilot: Pilot[None], key: str, presses: int = 1) -> None:
-    from PyPoE.tui.choices import ActionMenu
-    from PyPoE.tui.manage import Manage
+    from pypoe.tui.choices import ActionMenu
+    from pypoe.tui.manage import Manage
 
     await pilot.press("f2")
     await pilot.pause()
@@ -216,7 +216,7 @@ async def toggle_setting(app: Shell, pilot: Pilot[None], key: str, presses: int 
 
 
 def review_metadata(root: Path) -> dict[str, object]:
-    from PyPoE.wiki.sites import POE2
+    from pypoe.wiki.sites import POE2
 
     return {
         "site": POE2.api,
@@ -231,9 +231,9 @@ def review_metadata(root: Path) -> dict[str, object]:
 def approved_request(preview: ReleasePreview, **overrides: object) -> ReleasePublication:
     import json
 
-    from PyPoE.wiki.contract import release_publish
-    from PyPoE.wiki.release.approval import approve
-    from PyPoE.wiki.release.review import Review
+    from pypoe.wiki.contract import release_publish
+    from pypoe.wiki.release.approval import approve
+    from pypoe.wiki.release.review import Review
 
     folder = preview.directory
     folder.mkdir(parents=True)

@@ -7,18 +7,18 @@ from typing import TYPE_CHECKING
 import msgspec
 import pytest
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.wiki import audit
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.sites import DEFAULT_WIKI_CACHE, POE1, POE2
-from PyPoE.wiki.snapshot import SnapshotWiki
+from pypoe.cli.frontend import main_cli
+from pypoe.wiki import audit
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.sites import DEFAULT_WIKI_CACHE, POE1, POE2
+from pypoe.wiki.snapshot import SnapshotWiki
 from tests.conftest import write_bytes
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from pathlib import Path
 
-    from PyPoE.wiki.sites import Site
+    from pypoe.wiki.sites import Site
 
 
 class _SessionDouble:

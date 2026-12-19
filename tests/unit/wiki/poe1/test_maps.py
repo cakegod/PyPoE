@@ -9,13 +9,13 @@ from typing import TYPE_CHECKING, ClassVar, cast
 import pytest
 from PIL import Image
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.wiki.poe1.maps import MapsParser
+from pypoe.export.options import BuilderOptions
+from pypoe.wiki.poe1.maps import MapsParser
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from PyPoE.export.render import ExporterResult
+    from pypoe.export.render import ExporterResult
 
 _LEGACY_TIER = 16
 _NECROPOLIS_TIER = 12

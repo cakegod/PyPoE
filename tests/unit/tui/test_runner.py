@@ -11,12 +11,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.support.progress import Progress
-from PyPoE.tui import runner
-from PyPoE.tui.calls import write_bytes, write_text
-from PyPoE.tui.session import ReaderLogin
-from PyPoE.wiki.job_api import CHANNEL
-from PyPoE.wiki.sites import POE2
+from pypoe.support.progress import Progress
+from pypoe.tui import runner
+from pypoe.tui.calls import write_bytes, write_text
+from pypoe.tui.session import ReaderLogin
+from pypoe.wiki.job_api import CHANNEL
+from pypoe.wiki.sites import POE2
 
 from .helpers import attr, set_attr
 
@@ -39,7 +39,7 @@ class _SpawnKwargs(TypedDict, total=False):
 async def test_runner_uses_this_package_even_in_another_checkout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    spoof = tmp_path / "PyPoE"
+    spoof = tmp_path / "pypoe"
     spoof.mkdir()
     write_text(spoof / "__main__.py", "raise SystemExit(51)")
     monkeypatch.chdir(tmp_path)
@@ -64,7 +64,7 @@ sys.exit(2)
 
     async def child(*args: str, **kwargs: Unpack[_SpawnKwargs]) -> asyncio.subprocess.Process:
         assert args[0] == sys.executable
-        assert args[-5:] == ("-m", "PyPoE", "find-test", "--", operand)
+        assert args[-5:] == ("-m", "pypoe", "find-test", "--", operand)
         cwd = kwargs.get("cwd")
         assert cwd is not None
         assert _as_path(cwd) == _CHECKOUT
@@ -298,9 +298,9 @@ async def test_confirmed_publication_uses_displayed_bot_only(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
 
-    from PyPoE.tui.session import PublisherLogin, ReaderLogin
-    from PyPoE.wiki.api import WikiAPI
-    from PyPoE.wiki.contract import release_preview
+    from pypoe.tui.session import PublisherLogin, ReaderLogin
+    from pypoe.wiki.api import WikiAPI
+    from pypoe.wiki.contract import release_preview
 
     from . import approved_request, typed_mock
 
@@ -343,8 +343,8 @@ async def test_confirmed_publication_uses_displayed_bot_only(
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", child)
     program = """
-from PyPoE.wiki.job_api import JobAPI
-from PyPoE.wiki.api import Snapshot, WikiRefusal
+from pypoe.wiki.job_api import JobAPI
+from pypoe.wiki.api import Snapshot, WikiRefusal
 api = JobAPI.inherited()
 assert api.reader_name == "Test"
 assert not api.csrf
@@ -372,7 +372,7 @@ except ValueError as exc:
 else:
     raise AssertionError('repeated edit')
 """
-    from PyPoE.wiki.api import WikiRefusal
+    from pypoe.wiki.api import WikiRefusal
 
     set_attr(api, "_reader", "Test")
     api.enable_edits.side_effect = lambda: WikiAPI.enable_edits(

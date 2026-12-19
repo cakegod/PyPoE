@@ -3,16 +3,16 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.cli import frontend
-from PyPoE.cli.arguments import CommandParser
-from PyPoE.cli.commands import export as export_commands
-from PyPoE.export.catalog import BuilderCommand
-from PyPoE.wiki.items import ItemBuilder
+from pypoe.cli import frontend
+from pypoe.cli.arguments import CommandParser
+from pypoe.cli.commands import export as export_commands
+from pypoe.export.catalog import BuilderCommand
+from pypoe.wiki.items import ItemBuilder
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PyPoE.cli.commands.export import ExportArgs
+    from pypoe.cli.commands.export import ExportArgs
 
 _EXIT_OK = 0
 _EXIT_USAGE = 2

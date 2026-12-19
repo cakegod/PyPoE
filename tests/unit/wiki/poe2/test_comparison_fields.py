@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from PyPoE.wiki.poe2 import article
+from pypoe.wiki.poe2 import article
 
 from ._checks import expect_result
 

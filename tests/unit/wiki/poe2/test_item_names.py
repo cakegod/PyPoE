@@ -5,14 +5,14 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.wiki.items import ItemBuilder
-from PyPoE.wiki.poe2.item_constants import EXCLUSIONS
-from PyPoE.wiki.poe2.items import ItemsParser
-from PyPoE.wiki.selection import Row
+from pypoe.export.options import BuilderOptions
+from pypoe.wiki.items import ItemBuilder
+from pypoe.wiki.poe2.item_constants import EXCLUSIONS
+from pypoe.wiki.poe2.items import ItemsParser
+from pypoe.wiki.selection import Row
 
 if TYPE_CHECKING:
-    from PyPoE.game.formats.dat import RelationalReader
+    from pypoe.game.formats.dat import RelationalReader
 
 
 def _row(fields: Mapping[str, object]) -> Row:
@@ -102,7 +102,7 @@ def test_gem_visibility_belongs_to_the_current_export() -> None:
 
 
 def test_base_families_use_client_ids_and_tags_in_every_language() -> None:
-    from PyPoE.game.constants.poe2 import MOD_DOMAIN
+    from pypoe.game.constants.poe2 import MOD_DOMAIN
 
     def equipment(key: str, name: str, *tags: str) -> dict[str, object]:
         return {

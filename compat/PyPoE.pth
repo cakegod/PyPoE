@@ -1,0 +1,1 @@
+import pypoe_legacy; pypoe_legacy.install()

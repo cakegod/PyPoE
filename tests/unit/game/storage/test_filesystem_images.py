@@ -1,11 +1,11 @@
-"""Tests for PyPoE.game.storage.filesystem image helpers."""
+"""Tests for pypoe.game.storage.filesystem image helpers."""
 
 from pathlib import Path
 
 import brotli
 import pytest
 
-from PyPoE.game.storage.filesystem import FileSystem
+from pypoe.game.storage.filesystem import FileSystem
 
 DDS_UNCOMPRESSED = "Art/Textures/Characters/Adventurer/adventurerPalid_colour.dds"
 DDS_COMPRESSED = "Art/2DArt/BuffIcons/AssassinsMark.dds"

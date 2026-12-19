@@ -7,14 +7,14 @@ import pytest
 from mwparserfromhell import parse
 from PIL import Image
 
-from PyPoE.wiki.poe1 import lua as poe1_lua
-from PyPoE.wiki.poe1 import parser as poe1
-from PyPoE.wiki.poe1.maps import MapsParser
-from PyPoE.wiki.poe2 import items as poe2_item
-from PyPoE.wiki.poe2 import lua as poe2_lua
-from PyPoE.wiki.poe2 import parser as poe2
-from PyPoE.wiki.render import render
-from PyPoE.wiki.wikitext import format_template
+from pypoe.wiki.poe1 import lua as poe1_lua
+from pypoe.wiki.poe1 import parser as poe1
+from pypoe.wiki.poe1.maps import MapsParser
+from pypoe.wiki.poe2 import items as poe2_item
+from pypoe.wiki.poe2 import lua as poe2_lua
+from pypoe.wiki.poe2 import parser as poe2
+from pypoe.wiki.render import render
+from pypoe.wiki.wikitext import format_template
 from tests.conftest import write_text
 
 if TYPE_CHECKING:

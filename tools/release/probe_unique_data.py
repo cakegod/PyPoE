@@ -14,18 +14,18 @@ from pathlib import Path
 from time import perf_counter
 from typing import TYPE_CHECKING, cast
 
-from PyPoE.game.formats.dat import DatFile
-from PyPoE.game.formats.table_paths import find_table, table_is_64bit
-from PyPoE.game.schemas import load_for_poe2_patch
-from PyPoE.game.source.manifest import poe2_build
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.wiki.poe2.uniques import UniquesParser
+from pypoe.game.formats.dat import DatFile
+from pypoe.game.formats.table_paths import find_table, table_is_64bit
+from pypoe.game.schemas import load_for_poe2_patch
+from pypoe.game.source.manifest import poe2_build
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.wiki.poe2.uniques import UniquesParser
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from PyPoE.export.options import BuilderOptions
-    from PyPoE.game.formats.dat import DatRecord
+    from pypoe.export.options import BuilderOptions
+    from pypoe.game.formats.dat import DatRecord
 
 
 class _Options(argparse.Namespace):

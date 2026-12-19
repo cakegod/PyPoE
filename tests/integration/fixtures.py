@@ -1,7 +1,7 @@
 import struct
 from pathlib import Path
 
-from PyPoE.game.storage.bundle import ENCODE_TYPES, Index
+from pypoe.game.storage.bundle import ENCODE_TYPES, Index
 from tests.conftest import write_bytes
 
 _MAX_BUNDLE_SIZE = 512

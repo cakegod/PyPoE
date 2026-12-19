@@ -11,22 +11,22 @@ import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyPoE.cli.data_paths import parse_patch
-from PyPoE.export.context import DataContext
-from PyPoE.export.jobs import release_jobs
-from PyPoE.export.options import BuilderOptions
-from PyPoE.export.page_stream import PageDigest, encode_page, write_page_list
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.source.discovery import resolve_data_root
-from PyPoE.game.source.fetch import FetchGame, latest_build
-from PyPoE.support.settings import config
+from pypoe.cli.data_paths import parse_patch
+from pypoe.export.context import DataContext
+from pypoe.export.jobs import release_jobs
+from pypoe.export.options import BuilderOptions
+from pypoe.export.page_stream import PageDigest, encode_page, write_page_list
+from pypoe.game.formats.identity import Language
+from pypoe.game.source.discovery import resolve_data_root
+from pypoe.game.source.fetch import FetchGame, latest_build
+from pypoe.support.settings import config
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from PyPoE.export.catalog import BuilderCommand
-    from PyPoE.export.draft import Draft
-    from PyPoE.game.source.builds import PatchVersion
+    from pypoe.export.catalog import BuilderCommand
+    from pypoe.export.draft import Draft
+    from pypoe.game.source.builds import PatchVersion
 
 
 class _Options(argparse.Namespace):

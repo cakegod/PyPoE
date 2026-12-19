@@ -15,12 +15,12 @@ import pytest
 from PIL import Image
 from typing_extensions import override
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki import artwork as assets
-from PyPoE.wiki.api import Snapshot, WikiAPI
-from PyPoE.wiki.release.shared_icons import Upload
-from PyPoE.wiki.sites import POE1, POE2
+from pypoe.cli.frontend import main_cli
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.wiki import artwork as assets
+from pypoe.wiki.api import Snapshot, WikiAPI
+from pypoe.wiki.release.shared_icons import Upload
+from pypoe.wiki.sites import POE1, POE2
 from tests.conftest import write_bytes, write_text
 
 ALPHA_OUTLINE_THRESHOLD = 2
@@ -123,11 +123,11 @@ def publish_files(
     """Build a real file approval before exercising the post-regeneration checks."""
     from tempfile import TemporaryDirectory
 
-    from PyPoE.wiki.release.approval import approve
-    from PyPoE.wiki.release.artwork import ReleaseArtwork
-    from PyPoE.wiki.release.log import Change, ReleaseLog
-    from PyPoE.wiki.release.review import Review
-    from PyPoE.wiki.release.writer import ReleaseWriter
+    from pypoe.wiki.release.approval import approve
+    from pypoe.wiki.release.artwork import ReleaseArtwork
+    from pypoe.wiki.release.log import Change, ReleaseLog
+    from pypoe.wiki.release.review import Review
+    from pypoe.wiki.release.writer import ReleaseWriter
 
     plan, digest = assets.load_plan(folder)
     api.site = POE2
@@ -384,8 +384,8 @@ def test_artwork_rejects_malformed_gem_export_manifests(tmp_path: Path) -> None:
 
 
 def test_artwork_does_not_bypass_batch_export_review_metadata(tmp_path: Path) -> None:
-    from PyPoE.export.batch import PageFiles
-    from PyPoE.export.draft import Draft
+    from pypoe.export.batch import PageFiles
+    from pypoe.export.draft import Draft
 
     folder = tmp_path / "batch"
     with ExitStack() as stack:
@@ -585,7 +585,7 @@ def test_reject_untrusted_or_changed_images() -> None:
 def test_bulk_pixels_use_the_index_and_defer_uncached_originals(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.wiki.release.artwork_cache import PreviewPixels
+    from pypoe.wiki.release.artwork_cache import PreviewPixels
 
     log = Mock(directory=tmp_path / "build" / "test")
     checks = PreviewPixels(log, bulk=True)
@@ -627,8 +627,8 @@ def test_image_rate_limit_pauses_further_transfers(
 ) -> None:
     from contextlib import nullcontext
 
-    from PyPoE.wiki import api as module
-    from PyPoE.wiki.release.artwork_cache import PreviewPixels
+    from pypoe.wiki import api as module
+    from pypoe.wiki.release.artwork_cache import PreviewPixels
 
     checks = PreviewPixels(Mock(directory=tmp_path / "build" / "test"), bulk=False)
     api = WikiAPI()
@@ -765,9 +765,9 @@ def test_high_limit_upload_batches_check_each_hash_and_stop_on_failure(
 def test_poe1_mapped_art_uses_its_own_client_cdn_and_review(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.game.source.builds import DEFAULT_BUILD_POE1
-    from PyPoE.game.source.fetch import FetchGame
-    from PyPoE.wiki.release.review import Review
+    from pypoe.game.source.builds import DEFAULT_BUILD_POE1
+    from pypoe.game.source.fetch import FetchGame
+    from pypoe.wiki.release.review import Review
 
     context = Mock()
     fs = _FsMock()

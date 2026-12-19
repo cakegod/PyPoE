@@ -4,13 +4,13 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, Mock
 
-from PyPoE.wiki.poe2.minion_commands import command_target, is_command
-from PyPoE.wiki.poe2.skill_properties import effect_properties
+from pypoe.wiki.poe2.minion_commands import command_target, is_command
+from pypoe.wiki.poe2.skill_properties import effect_properties
 
 from ._access import get_attribute
 
 if TYPE_CHECKING:
-    from PyPoE.game.formats.dat import DatRecord, IndexMap
+    from pypoe.game.formats.dat import DatRecord, IndexMap
 
 
 def record(**fields: object) -> DatRecord:
@@ -106,7 +106,7 @@ def test_variable_cooldown_charges_use_both_level_endpoints() -> None:
 
 
 def test_ball_lightning_secondary_crit_uses_parent_offset() -> None:
-    from PyPoE.wiki.poe2.skill_properties import section_critical_chance
+    from pypoe.wiki.poe2.skill_properties import section_critical_chance
 
     strings = cast(
         "IndexMap",

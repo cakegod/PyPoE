@@ -16,23 +16,23 @@ from unittest.mock import Mock
 import pytest
 from typing_extensions import override
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game import schemas
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
-from PyPoE.game.formats.table_paths import TableFile, poe2_tables
-from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.source import fetch
-from PyPoE.game.source import manifest as cache_manifest
-from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
-from PyPoE.game.source.manifest import cache_is_valid
-from PyPoE.game.storage import bundle
-from PyPoE.game.storage.bundle import Index, fnv1a_64
-from PyPoE.game.storage.filesystem import FileSystem
-from PyPoE.support.atomic import atomic_output
-from PyPoE.support.settings import default_path
-from PyPoE.tui.runner import run_cli
-from PyPoE.wiki import workflow
-from PyPoE.wiki.contract import (
+from pypoe.cli.frontend import main_cli
+from pypoe.game import schemas
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
+from pypoe.game.formats.table_paths import TableFile, poe2_tables
+from pypoe.game.schemas.fields import Specification
+from pypoe.game.source import fetch
+from pypoe.game.source import manifest as cache_manifest
+from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
+from pypoe.game.source.manifest import cache_is_valid
+from pypoe.game.storage import bundle
+from pypoe.game.storage.bundle import Index, fnv1a_64
+from pypoe.game.storage.filesystem import FileSystem
+from pypoe.support.atomic import atomic_output
+from pypoe.support.settings import default_path
+from pypoe.tui.runner import run_cli
+from pypoe.wiki import workflow
+from pypoe.wiki.contract import (
     build_verify,
     bulk_export,
     gem_export,
@@ -103,7 +103,7 @@ def test_table_discovery_reconciles_new_tables_and_missing_schema_entries(
         TableFile("new.dat", "Data/Balance/new.datc64", known=False),
         TableFile("Old.dat", None, known=True),
     ]
-    monkeypatch.setattr("PyPoE.game.schemas.load_for_poe2_patch", load_tables)
+    monkeypatch.setattr("pypoe.game.schemas.load_for_poe2_patch", load_tables)
     assert fetch.all_poe2_tables(index) == ["Data/Balance/new.datc64", "Data/Known.datc64"]
 
 
@@ -167,8 +167,8 @@ def test_guide_download_summary_never_prefixes_a_draft(
         written = sys.stdout.write("{{Item|Crude Bow}}\n")
         assert written is None or written == len("{{Item|Crude Bow}}\n")
 
-    monkeypatch.setattr("PyPoE.cli.commands.data.available_names", available)
-    monkeypatch.setattr("PyPoE.cli.commands.export._pages", show_pages)
+    monkeypatch.setattr("pypoe.cli.commands.data.available_names", available)
+    monkeypatch.setattr("pypoe.cli.commands.export._pages", show_pages)
     monkeypatch.setattr("sys.stdin", io.StringIO("2\nyes\n" + answer))
     result = exporter_cli("start", "--patch", "0.0.0")
     assert result.returncode == 0, result.stderr
@@ -829,14 +829,14 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
             assert description in baseline.stdout
         with monkeypatch.context() as guard:
             for symbol in (
-                "PyPoE.support.settings.config.load",
-                "PyPoE.support.settings.config.get",
-                "PyPoE.cli.commands.export.TemporaryDirectory",
-                "PyPoE.cli.commands.gem_package.TemporaryDirectory",
-                "PyPoE.cli.commands.gem_package.CdnFileSystem",
-                "PyPoE.wiki.poe2.gems.cache.fingerprint",
-                "PyPoE.wiki.poe2.gems.cache.read",
-                "PyPoE.wiki.poe2.gems.cache.store",
+                "pypoe.support.settings.config.load",
+                "pypoe.support.settings.config.get",
+                "pypoe.cli.commands.export.TemporaryDirectory",
+                "pypoe.cli.commands.gem_package.TemporaryDirectory",
+                "pypoe.cli.commands.gem_package.CdnFileSystem",
+                "pypoe.wiki.poe2.gems.cache.fingerprint",
+                "pypoe.wiki.poe2.gems.cache.read",
+                "pypoe.wiki.poe2.gems.cache.store",
             ):
                 guard.setattr(symbol, unexpected)
             assert exporter_cli(*named.argv) == baseline
@@ -1156,7 +1156,7 @@ def test_release_catalog_from_a_real_cache_and_saved_wiki(
     calls.clear()
     import gzip
 
-    from PyPoE.wiki.sites import POE2
+    from pypoe.wiki.sites import POE2
 
     saved = tmp_path / "pages.jsonl.gz"
     write_bytes(

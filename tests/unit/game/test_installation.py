@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.game import installation
-from PyPoE.game.constants import DISTRIBUTOR
-from PyPoE.game.source import steam as steam_source
-from PyPoE.game.storage.bundle import Index
+from pypoe.game import installation
+from pypoe.game.constants import DISTRIBUTOR
+from pypoe.game.source import steam as steam_source
+from pypoe.game.storage.bundle import Index
 
 
 def test_standalone_client_is_found_with_default_schema(

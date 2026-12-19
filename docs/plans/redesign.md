@@ -69,8 +69,8 @@ as catalog generation. Run without a table filter to repair the full cache.
 The pinned English build used 214 verified files here.
 
 ```sh
-python -m PyPoE build download --game 2 --patch 1.0.0.4.3 --cache-dir "$(dirname "$P2")"
-python -m PyPoE build verify --game 2 --patch 1.0.0.4.3 --cache-dir "$(dirname "$P2")"
+python -m pypoe build download --game 2 --patch 1.0.0.4.3 --cache-dir "$(dirname "$P2")"
+python -m pypoe build verify --game 2 --patch 1.0.0.4.3 --cache-dir "$(dirname "$P2")"
 ```
 
 ### Size
@@ -80,7 +80,7 @@ hand-written lines, down 4,274 lines (8.2%). Both generated base schemas are
 unchanged. To repeat the measurement on a clean checkout, run
 
 ```sh
-git ls-files 'PyPoE/*.py' ':!PyPoE/game/schemas/poe1.py' ':!PyPoE/game/schemas/poe2.py' | xargs wc -l
+git ls-files 'pypoe/*.py' ':!pypoe/game/schemas/poe1.py' ':!pypoe/game/schemas/poe2.py' | xargs wc -l
 ```
 
 Both game export digests matched the baseline. All 25 PoE 1 jobs retained
@@ -90,7 +90,7 @@ ready tables and 1,019,943 rows including the two inline layouts.
 
 ## Shared exports
 
-Phase 5 introduced `PyPoE/export`. The catalog lists resources and optional
+Phase 5 introduced `pypoe/export`. The catalog lists resources and optional
 comparison scopes. A job loads its selected builder on demand. One
 `DataContext` owns the build, schema, tables and translation caches during
 an operation. A nested builder restores the caller's language and translation
@@ -153,7 +153,7 @@ imports. Comparison includes the report and a new, empty history.
 
 | Workload | Original ms | Phase 9 ms | Original MiB | Phase 9 MiB |
 |---|---:|---:|---:|---:|
-| Cold `python -m PyPoE --help` | 94.94 | 102.23 | 19.23 | 19.20 |
+| Cold `python -m pypoe --help` | 94.94 | 102.23 | 19.23 | 19.20 |
 | 500 warm Widowhail reader requests | 32.67 | 16.71 | 46.38 | 45.60 |
 | Decode ItemClasses and read 105 names, 200 times | 124.14 | 122.33 | 35.84 | 34.38 |
 | Load both custom description files 12 times | 61.04 | 61.84 | 36.39 | 34.82 |
@@ -190,7 +190,7 @@ update, generate both games from the same upstream JSON into a fresh directory:
 ```sh
 python - <<'PY'
 from pathlib import Path
-from PyPoE.game.schemas.generator.import_schema import bundled_modules
+from pypoe.game.schemas.generator.import_schema import bundled_modules
 
 out = Path('candidate')
 out.mkdir()
@@ -200,7 +200,7 @@ PY
 ruff check --fix candidate && ruff format candidate
 ```
 
-Review and install the three files together in `PyPoE/game/schemas`. The shared
+Review and install the three files together in `pypoe/game/schemas`. The shared
 factory creates independent objects for each game. A group is `(type, name,
 ..., optional_metadata)` in disk order. Only consecutive columns with identical
 metadata can be grouped. `bundled_modules()` regenerates the installed schemas offline. With a JSON
@@ -359,10 +359,10 @@ done
 
 ## Cross-game wiki exports
 
-`PyPoE/wiki/model.py` defines `POE1` and `POE2`. Each client's `BaseParser`
+`pypoe/wiki/model.py` defines `POE1` and `POE2`. Each client's `BaseParser`
 binds one adapter to the shared `WikiParser` session. Use the adapter for
 native column names and the client modules for joins, visibility rules and
-translations. Put selection and export loops in `PyPoE/wiki`, not in a second
+translations. Put selection and export loops in `pypoe/wiki`, not in a second
 client implementation.
 
 - Template builders produce `Record` objects. `key` identifies the source;

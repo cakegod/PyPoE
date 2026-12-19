@@ -5,11 +5,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.export.context import DataContext
-from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.assets import article_art as resolve_art
-from PyPoE.wiki.images import Artwork, file_name
-from PyPoE.wiki.poe2 import assets
+from pypoe.export.context import DataContext
+from pypoe.game.formats.identity import Language
+from pypoe.wiki.assets import article_art as resolve_art
+from pypoe.wiki.images import Artwork, file_name
+from pypoe.wiki.poe2 import assets
 
 from ._access import set_attribute
 from ._checks import expect_result

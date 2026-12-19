@@ -8,11 +8,11 @@ import brotli
 import pytest
 from PIL import Image
 
-from PyPoE.export.context import DataContext
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.images import GemShadeConstants, crop_icon, decode_dds, shade_gem
-from PyPoE.wiki.poe1.parser import BaseParser
+from pypoe.export.context import DataContext
+from pypoe.export.options import BuilderOptions
+from pypoe.game.formats.identity import Language
+from pypoe.wiki.images import GemShadeConstants, crop_icon, decode_dds, shade_gem
+from pypoe.wiki.poe1.parser import BaseParser
 from tests.conftest import write_bytes
 
 if TYPE_CHECKING:

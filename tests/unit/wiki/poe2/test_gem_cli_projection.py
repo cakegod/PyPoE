@@ -14,21 +14,21 @@ import mwparserfromhell
 import pytest
 from PIL import Image
 
-from PyPoE.cli.commands import gem_audit, gem_package
-from PyPoE.export.context import DataContext
-from PyPoE.game.constants.poe2 import GEM_STYLES
-from PyPoE.game.formats.dat import DatRecord, Table
-from PyPoE.game.formats.identity import Language
-from PyPoE.game.schemas import load_for_poe2_patch
-from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
-from PyPoE.game.storage.bundle import Index
-from PyPoE.wiki import artwork as _artwork
-from PyPoE.wiki.assets import article_art
-from PyPoE.wiki.contract import bulk_export, gem_export
-from PyPoE.wiki.poe2 import items
-from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.gems import cache as gem_cache
-from PyPoE.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
+from pypoe.cli.commands import gem_audit, gem_package
+from pypoe.export.context import DataContext
+from pypoe.game.constants.poe2 import GEM_STYLES
+from pypoe.game.formats.dat import DatRecord, Table
+from pypoe.game.formats.identity import Language
+from pypoe.game.schemas import load_for_poe2_patch
+from pypoe.game.source.builds import DEFAULT_BUILD, PatchVersion
+from pypoe.game.storage.bundle import Index
+from pypoe.wiki import artwork as _artwork
+from pypoe.wiki.assets import article_art
+from pypoe.wiki.contract import bulk_export, gem_export
+from pypoe.wiki.poe2 import items
+from pypoe.wiki.poe2.article import article_fields
+from pypoe.wiki.poe2.gems import cache as gem_cache
+from pypoe.wiki.poe2.gems.infobox import compact_gem, gem_table_rows
 from tests.conftest import CliResult
 
 from ._access import get_attribute, set_attribute
@@ -873,7 +873,7 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
     def read_source(*_args: object) -> dict[str, object]:
         return source
 
-    monkeypatch.setattr("PyPoE.wiki.poe2.gems.source.read_gem_source", read_source)
+    monkeypatch.setattr("pypoe.wiki.poe2.gems.source.read_gem_source", read_source)
     result, output = ascii_pipe_cli(
         "gem",
         "inspect",

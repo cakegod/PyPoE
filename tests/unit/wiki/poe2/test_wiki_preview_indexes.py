@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.wiki.api import WikiAPI
-from PyPoE.wiki.preview_cache import PreviewCache
-from PyPoE.wiki.snapshot import import_wiki
+from pypoe.wiki.api import WikiAPI
+from pypoe.wiki.preview_cache import PreviewCache
+from pypoe.wiki.snapshot import import_wiki
 
 from ._access import set_attribute
 

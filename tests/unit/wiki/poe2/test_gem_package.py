@@ -5,9 +5,9 @@ from typing import cast
 
 import pytest
 
-from PyPoE.game.formats.dat import DatCell, DatRecord, DatRecordParent, RelationalReader
-from PyPoE.wiki.poe2.gems.source import gem_names, select_gem
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from pypoe.game.formats.dat import DatCell, DatRecord, DatRecordParent, RelationalReader
+from pypoe.wiki.poe2.gems.source import gem_names, select_gem
+from pypoe.wiki.poe2.item_infobox import format_item_infobox
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
@@ -79,8 +79,8 @@ def test_selects_distinct_gem_ids_and_named_variants() -> None:
 
 
 def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.MonkeyPatch) -> None:
-    from PyPoE.game.schemas.fields import Field, TableSpec
-    from PyPoE.wiki.poe2.items import ItemsParser
+    from pypoe.game.schemas.fields import Field, TableSpec
+    from pypoe.wiki.poe2.items import ItemsParser
 
     type_parent = cast(
         "DatRecordParent",
@@ -142,7 +142,7 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.M
 
 
 def test_uncut_gem_rejects_unknown_class_with_clear_error() -> None:
-    from PyPoE.wiki.poe2.items import ItemsParser
+    from pypoe.wiki.poe2.items import ItemsParser
 
     source = object.__new__(ItemsParser)
     item: dict[str, object] = {"Id": "Metadata/Gem", "ItemClass": {"Id": "Other"}}
@@ -178,8 +178,8 @@ def test_item_layout_is_shared_across_base_items_uniques_and_gems() -> None:
 
 
 def test_only_uncut_gems_can_have_no_skill_row() -> None:
-    from PyPoE.game.schemas.fields import Field, TableSpec
-    from PyPoE.wiki.poe2.gems.source import gem_source
+    from pypoe.game.schemas.fields import Field, TableSpec
+    from pypoe.wiki.poe2.gems.source import gem_source
 
     base = cast(
         "DatRecordParent",
@@ -219,7 +219,7 @@ def test_only_uncut_gems_can_have_no_skill_row() -> None:
 
 
 def test_unbound_monster_has_a_readable_name_and_both_lookup_forms() -> None:
-    from PyPoE.wiki.poe2.gems.infobox import gem_name
+    from pypoe.wiki.poe2.gems.infobox import gem_name
 
     base = Record(7, Id="Metadata/Gem", Name="Spectre: {0}", ItemClass={"Id": "Active Skill Gem"})
     gem = {

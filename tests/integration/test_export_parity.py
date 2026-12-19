@@ -7,7 +7,7 @@ from pathlib import Path
 import msgspec
 import pytest
 
-from PyPoE.export.page_stream import PageDigest, encode_page
+from pypoe.export.page_stream import PageDigest, encode_page
 
 from ._typing import ExporterCli
 

@@ -12,15 +12,15 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
-from PyPoE.game.formats.mat_table import read_mat_table
-from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.fields import Field, Specification, TableSpec
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
+from pypoe.game.formats.mat_table import read_mat_table
+from pypoe.game.schemas import load, load_for_poe2_patch
+from pypoe.game.schemas.fields import Field, Specification, TableSpec
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from PyPoE.game.formats.dat import DatCell
+    from pypoe.game.formats.dat import DatCell
 
 _RUNS = 7
 _MATERIAL_PAIRS = 355_758

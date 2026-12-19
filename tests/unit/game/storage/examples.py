@@ -6,7 +6,7 @@ from hashlib import sha256
 from struct import pack
 from typing import TypeAlias
 
-from PyPoE.game.storage.bundle import ENCODE_TYPES
+from pypoe.game.storage.bundle import ENCODE_TYPES
 
 Tree: TypeAlias = bytes | Mapping[str, "Tree"]
 IndexEntry: TypeAlias = tuple[int, int, int]

@@ -5,10 +5,10 @@ from io import StringIO
 
 import pytest
 
-from PyPoE.game.formats.dat import DatRecord, Table
-from PyPoE.game.schemas.fields import Alias, Field, Specification, TableSpec
-from PyPoE.table_export.json import BATCH_ROWS, JsonOptions, write_tables
-from PyPoE.table_export.plan import LoadedTable, TableRequest
+from pypoe.game.formats.dat import DatRecord, Table
+from pypoe.game.schemas.fields import Alias, Field, Specification, TableSpec
+from pypoe.table_export.json import BATCH_ROWS, JsonOptions, write_tables
+from pypoe.table_export.plan import LoadedTable, TableRequest
 
 
 def _table_case(size: int, *, by_name: bool) -> tuple[LoadedTable, dict[str, object]]:

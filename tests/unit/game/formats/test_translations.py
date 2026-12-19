@@ -1,4 +1,4 @@
-"""Tests for PyPoE.game.formats.translations."""
+"""Tests for pypoe.game.formats.translations."""
 
 from collections import OrderedDict, UserDict
 from collections.abc import Callable, Sequence
@@ -8,12 +8,12 @@ from typing import ClassVar, Literal, TypeAlias, TypedDict, cast
 
 import pytest
 
-from PyPoE.game.formats import translation_quantifiers, translations
-from PyPoE.game.formats.dat import RelationalReader
-from PyPoE.game.formats.identity import TranslationId
-from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.storage.common import ParserError
-from PyPoE.game.storage.filesystem import FileSystem
+from pypoe.game.formats import translation_quantifiers, translations
+from pypoe.game.formats.dat import RelationalReader
+from pypoe.game.formats.identity import TranslationId
+from pypoe.game.schemas.fields import Specification
+from pypoe.game.storage.common import ParserError
+from pypoe.game.storage.filesystem import FileSystem
 
 cur_dir = Path(__file__).resolve().parent
 data_dir = cur_dir / "fixtures"

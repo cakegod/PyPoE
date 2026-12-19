@@ -6,22 +6,22 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.cli.commands import gem_audit
-from PyPoE.export.options import BuilderOptions
-from PyPoE.export.result import ExporterResult
-from PyPoE.game.formats.dat import DatRecord
-from PyPoE.wiki.model import POE2, Record
-from PyPoE.wiki.poe2 import gem_projection as projection
-from PyPoE.wiki.poe2.article import article_fields
-from PyPoE.wiki.poe2.gems import checks
-from PyPoE.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
-from PyPoE.wiki.poe2.gems.comparison import projection_fields
-from PyPoE.wiki.poe2.item_infobox import format_item_infobox
+from pypoe.cli.commands import gem_audit
+from pypoe.export.options import BuilderOptions
+from pypoe.export.result import ExporterResult
+from pypoe.game.formats.dat import DatRecord
+from pypoe.wiki.model import POE2, Record
+from pypoe.wiki.poe2 import gem_projection as projection
+from pypoe.wiki.poe2.article import article_fields
+from pypoe.wiki.poe2.gems import checks
+from pypoe.wiki.poe2.gems.checks import check_progression, check_stats, missing_fields
+from pypoe.wiki.poe2.gems.comparison import projection_fields
+from pypoe.wiki.poe2.item_infobox import format_item_infobox
 
 from ._access import get_attribute
 
 if TYPE_CHECKING:
-    from PyPoE.export.context import DataContext
+    from pypoe.export.context import DataContext
 
 
 class _Builder:
@@ -217,7 +217,7 @@ def test_release_and_audit_share_the_rendered_variant_identity(
             "\n\n".join(build.text[base_id, key] for key in ("A", "B")),
         )
     ]
-    from PyPoE.wiki.inventory import Inventory
+    from pypoe.wiki.inventory import Inventory
 
     inventory = Inventory()
     inventory.add_gems(build, {base_id + "#B"})
@@ -400,7 +400,7 @@ def test_audit_can_pipe_json_and_still_signal_errors(
     import json
     from collections import Counter
 
-    from PyPoE.cli.frontend import main_cli
+    from pypoe.cli.frontend import main_cli
 
     def fake_pin(*_args: object) -> str:
         return "a" * 64
@@ -470,7 +470,7 @@ def test_fixed_projection_keeps_real_requirement_keys_and_checks_their_values() 
 
 
 def test_single_level_item_can_use_an_empty_static_row_but_never_borrow_scaling_stats() -> None:
-    from PyPoE.wiki.poe2.skill_stats import single_gem_level
+    from pypoe.wiki.poe2.skill_stats import single_gem_level
 
     static = row(
         FloatStats=[],

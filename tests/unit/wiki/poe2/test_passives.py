@@ -5,9 +5,9 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.wiki import selection
-from PyPoE.wiki.poe2.passives import PassiveSkillParser
-from PyPoE.wiki.selection import PassiveNodeId, add_tree_links, normalize
+from pypoe.wiki import selection
+from pypoe.wiki.poe2.passives import PassiveSkillParser
+from pypoe.wiki.selection import PassiveNodeId, add_tree_links, normalize
 
 from ._access import get_attribute, set_attribute
 from ._checks import expect_result
@@ -15,10 +15,10 @@ from ._checks import expect_result
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from PyPoE.game.formats.dat import IndexMap
-    from PyPoE.game.formats.identity import GameId
-    from PyPoE.game.formats.passive_graph import GraphGroupNode
-    from PyPoE.game.storage.filesystem import FileSystem
+    from pypoe.game.formats.dat import IndexMap
+    from pypoe.game.formats.identity import GameId
+    from pypoe.game.formats.passive_graph import GraphGroupNode
+    from pypoe.game.storage.filesystem import FileSystem
 
 
 MAX_PASSIVE_ID = 65535

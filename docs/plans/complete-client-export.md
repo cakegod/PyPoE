@@ -69,21 +69,21 @@ rules used to discover files. Never mix patches to fill gaps.
 
 Checked means a building block exists, not that it satisfies the end-to-end guarantee.
 
-- [x] [Source discovery](../../PyPoE/game/source/discovery.py) and [TUI source management](../../PyPoE/tui/manage.py): switch games, folders and builds, choose a language, verify or confirm a download.
-- [x] [Storage readers](../../PyPoE/game/storage/): loose files, GGPK records, bundle indexes, packed names, file spans, chunk decompression and DDS resolution.
-- [x] [Downloader](../../PyPoE/game/source/fetch.py): fetch selected or default table dependencies and supporting assets, validate bundles and reuse verified downloads after interruption.
-- [x] [Cache manifest](../../PyPoE/game/source/manifest.py): build metadata, SHA-256 and size for downloaded files, index pinning helpers and partial-cache tracking. This is **not** an export manifest.
-- [x] [Table export](../../PyPoE/table_export/): schema-based selection, named paths, multiple tables, JSON and optional Parquet. `--all` walks the specification, not every physical variant.
-- [x] [Format readers](../../PyPoE/game/formats/): DAT, item/object templates, translations, passive graphs and other specialized readers. Some are used only internally.
-- [x] [TUI browser](../../PyPoE/tui/browser.py): table previews for both games, PoE 2 item/gem drafts and snapshot uniques. [CLI reference](../../PyPoE/tui/reference.py) describes additional CLI-only exports.
-- [x] [Atomic file output](../../PyPoE/support/atomic.py) with optional no-overwrite publication, plus [bundle property tests](../../tests/unit/game/storage/test_bundle_properties.py) and [cached table tests](../../tests/integration/test_cached_tables.py).
+- [x] [Source discovery](../../pypoe/game/source/discovery.py) and [TUI source management](../../pypoe/tui/manage.py): switch games, folders and builds, choose a language, verify or confirm a download.
+- [x] [Storage readers](../../pypoe/game/storage/): loose files, GGPK records, bundle indexes, packed names, file spans, chunk decompression and DDS resolution.
+- [x] [Downloader](../../pypoe/game/source/fetch.py): fetch selected or default table dependencies and supporting assets, validate bundles and reuse verified downloads after interruption.
+- [x] [Cache manifest](../../pypoe/game/source/manifest.py): build metadata, SHA-256 and size for downloaded files, index pinning helpers and partial-cache tracking. This is **not** an export manifest.
+- [x] [Table export](../../pypoe/table_export/): schema-based selection, named paths, multiple tables, JSON and optional Parquet. `--all` walks the specification, not every physical variant.
+- [x] [Format readers](../../pypoe/game/formats/): DAT, item/object templates, translations, passive graphs and other specialized readers. Some are used only internally.
+- [x] [TUI browser](../../pypoe/tui/browser.py): table previews for both games, PoE 2 item/gem drafts and snapshot uniques. [CLI reference](../../pypoe/tui/reference.py) describes additional CLI-only exports.
+- [x] [Atomic file output](../../pypoe/support/atomic.py) with optional no-overwrite publication, plus [bundle property tests](../../tests/unit/game/storage/test_bundle_properties.py) and [cached table tests](../../tests/integration/test_cached_tables.py).
 
 ### Why stitching these together is insufficient
 
-1. [Index lookup](../../PyPoE/game/storage/bundle.py) returns the **last** matching file hash. Directory records are keyed by hash. [FileSystem](../../PyPoE/game/storage/filesystem.py) prefers one source per path and its merged tree can hide other entries. These are lookup tools, not lossless enumerators.
+1. [Index lookup](../../pypoe/game/storage/bundle.py) returns the **last** matching file hash. Directory records are keyed by hash. [FileSystem](../../pypoe/game/storage/filesystem.py) prefers one source per path and its merged tree can hide other entries. These are lookup tools, not lossless enumerators.
 2. Default build verification checks the bundles selected by `fetch`, not the complete index. PoE 2 default table selection also filters by known schema. A present bundle is not necessarily a readable or correct bundle.
-3. [Table planning](../../PyPoE/table_export/plan.py) keys outputs by schema name and can skip absent tables. Language fallback can resolve a different file than the one requested. Neither behavior is suitable for raw inventory.
-4. [TUI previews](../../PyPoE/tui/runner.py) capture bounded output. Table saving requires a complete nonempty preview within the 64 KiB limits. A multi-million-file job needs a separate execution and reporting path, not a larger preview buffer.
+3. [Table planning](../../pypoe/table_export/plan.py) keys outputs by schema name and can skip absent tables. Language fallback can resolve a different file than the one requested. Neither behavior is suitable for raw inventory.
+4. [TUI previews](../../pypoe/tui/runner.py) capture bounded output. Table saving requires a complete nonempty preview within the 64 KiB limits. A multi-million-file job needs a separate execution and reporting path, not a larger preview buffer.
 
 ### Offline baseline, not a completeness certificate
 
@@ -119,7 +119,7 @@ cases. A matching name is not proof that the columns decode correctly.
 
 ### Representation constraints confirmed on both indexes
 
-The [bundle reader](../../PyPoE/game/storage/bundle.py) unpacks the path hash
+The [bundle reader](../../pypoe/game/storage/bundle.py) unpacks the path hash
 as an unsigned 64-bit integer (`<Q`). Counting the raw hash column in the same
 samples gave the following results. These are counts of rows, not collisions.
 
@@ -171,12 +171,12 @@ Proposed module boundaries, not existing import paths:
 
 | Location | Responsibility |
 | --- | --- |
-| `PyPoE/game/storage/`, `game/source/` | Lossless iterators, archive readers, cache verification and acquisition. |
-| `PyPoE/export/{inventory,registry,selection,plan}.py` | Inventory, game-aware capabilities, validated filters and immutable requests. |
-| `PyPoE/export/{jobs,progress,manifest,raw}.py` | Worker queue, event stream, recovery, original bytes and independent verification. |
-| `PyPoE/export/{metadata,translations,graphs}.py`, `export/formats/` | Optional decoders and writers, including `csv.py`, `jsonl.py` and `sqlite.py`. Adapt `PyPoE/table_export/` rather than duplicating JSON and Parquet. |
-| `PyPoE/tui/{filesystem,resource_browser,export_options,export_wizard,export_manager}.py` | Lazy views, validated forms and job controls. No independent extraction logic. |
-| `PyPoE/cli/commands/` | Scriptable access to the same requests, status events and exit codes. |
+| `pypoe/game/storage/`, `game/source/` | Lossless iterators, archive readers, cache verification and acquisition. |
+| `pypoe/export/{inventory,registry,selection,plan}.py` | Inventory, game-aware capabilities, validated filters and immutable requests. |
+| `pypoe/export/{jobs,progress,manifest,raw}.py` | Worker queue, event stream, recovery, original bytes and independent verification. |
+| `pypoe/export/{metadata,translations,graphs}.py`, `export/formats/` | Optional decoders and writers, including `csv.py`, `jsonl.py` and `sqlite.py`. Adapt `pypoe/table_export/` rather than duplicating JSON and Parquet. |
+| `pypoe/tui/{filesystem,resource_browser,export_options,export_wizard,export_manager}.py` | Lazy views, validated forms and job controls. No independent extraction logic. |
+| `pypoe/cli/commands/` | Scriptable access to the same requests, status events and exit codes. |
 
 Keep the CLI usable without Textual. Optional writers and converters should
 advertise dependencies during analysis, not fail halfway through a raw export.
@@ -402,7 +402,7 @@ mismatched-build cases remain explicitly incomplete. No unrelated downloads.
 #### Table diagnostics and unknown schemas
 
 - [ ] Provide raw binary export, bounded hex view, size, digest, validated header fields, schema diagnostics and a report of undecoded files and fields.
-- [ ] Allow explicit trusted custom schemas, recording source and digest. The current [local schema loader](../../PyPoE/game/schemas/__init__.py) executes Python: never auto-load code found in client data. Keep experimental column inference opt-in, marked unverified and separate from authoritative layouts.
+- [ ] Allow explicit trusted custom schemas, recording source and digest. The current [local schema loader](../../pypoe/game/schemas/__init__.py) executes Python: never auto-load code found in client data. Keep experimental column inference opt-in, marked unverified and separate from authoritative layouts.
 - [ ] Test an indexed known table without a local bundle, an unknown local file, an incompatible schema, a layout absent from the build and two localized files with the same logical name. Give each a distinct status and next action.
 
 #### Output format backlog
@@ -435,7 +435,7 @@ coercing them. Each requested output gets its own outcome and digest.
 
 #### Game-aware resource browser and specialized exporters
 
-Use the [CLI selectors](../../PyPoE/cli/commands/export.py) and [CLI reference](../../PyPoE/tui/reference.py)
+Use the [CLI selectors](../../pypoe/cli/commands/export.py) and [CLI reference](../../pypoe/tui/reference.py)
 as starting points, not proof of working TUI forms. Register supported games,
 build requirements, source type, filter combinations, output formats and side
 effects for each resource. Validate requests rather than executing arbitrary
@@ -524,7 +524,7 @@ source type, caching conditions, concurrency and tool version with each run.
 | Recovery | Resume verified outputs without needless extraction; record bytes read to revalidate separately from bytes rewritten. |
 | Storage | Benchmark HDD and SSD separately. Record throughput, I/O patterns, file handles, CPU, peak memory, temporary space and final allocation. |
 
-- [ ] Add streaming reader APIs and bounded chunk eviction. The current [bundle reader](../../PyPoE/game/storage/bundle.py) caches decoded chunks and joins multi-chunk spans. Process chunks incrementally, group by bundle and offset for sequential I/O, and release each finished bundle.
+- [ ] Add streaming reader APIs and bounded chunk eviction. The current [bundle reader](../../pypoe/game/storage/bundle.py) caches decoded chunks and joins multi-chunk spans. Process chunks incrementally, group by bundle and offset for sequential I/O, and release each finished bundle.
 - [ ] Batch inventory writes, bound queues between readers, decoders and writers, and cap open files. Expose configurable CPU, memory, concurrency and I/O limits. Exercise slow writers and millions of tiny files without unbounded pending tasks.
 - [ ] Run portable fixtures on Linux, Windows and macOS. Cover loose, standalone GGPK, Steam, bundle-only, downloaded cache, partial, mixed and read-only sources. Record unsupported combinations and reasons, not silent test skips.
 - [ ] Exercise case-sensitive and insensitive filesystems, Unicode normalization, long names, Windows-reserved names, network mounts, no hard links, insufficient inodes, low space and unavailable atomic publication. Verify safe fallback or explicit refusal.

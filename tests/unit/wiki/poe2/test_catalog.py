@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from PyPoE.game.schemas.fields import Field, TableSpec
-from PyPoE.wiki.poe2.catalog import (
+from pypoe.game.schemas.fields import Field, TableSpec
+from pypoe.wiki.poe2.catalog import (
     Catalog,
     CatalogRelease,
     TableIssue,
@@ -16,14 +16,14 @@ from PyPoE.wiki.poe2.catalog import (
     read_manifest,
     referenced_shards,
 )
-from PyPoE.wiki.wikitext import content_digest
+from pypoe.wiki.wikitext import content_digest
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
 
 if TYPE_CHECKING:
-    from PyPoE.game.formats.dat import Table
+    from pypoe.game.formats.dat import Table
 
 
 SIX = 6
@@ -92,7 +92,7 @@ def test_lua_query_uses_real_shards_and_preserves_null_zero_and_false(
     expect_result(catalog.add("Anonymous", table([Field(name="Cost", type="int")], [[0], [7]])))
     assert len(catalog.shards) > SIX
     _write_text(tmp_path / "catalog.lua", catalog.manifest(), encoding="utf-8")
-    module = Path(__file__).resolve().parents[4] / "PyPoE/wiki/poe2/site/PyPoE.lua"
+    module = Path(__file__).resolve().parents[4] / "pypoe/wiki/poe2/site/PyPoE.lua"
     fixture = Path(__file__).with_name("fixtures") / "catalog.lua"
     expect_result(
         subprocess.run([lua, str(fixture), str(module), str(tmp_path)], check=True, timeout=10)
@@ -198,7 +198,7 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path
 
 
 def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path: Path) -> None:
-    from PyPoE.game.schemas import load_for_poe2_patch
+    from pypoe.game.schemas import load_for_poe2_patch
 
     build = "1.0.0.4.3"
     catalog = Catalog(

@@ -2,7 +2,7 @@ import struct
 
 import pytest
 
-from PyPoE.game.formats.languages import read_languages
+from pypoe.game.formats.languages import read_languages
 
 
 def _record(index: int, *strings: str) -> bytes:

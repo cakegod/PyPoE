@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, TypedDict
 
 import msgspec
 
-from PyPoE.tui.infobox import gem_properties, text_value
+from pypoe.tui.infobox import gem_properties, text_value
 from tools.gem_parity import unpack
 
 if TYPE_CHECKING:

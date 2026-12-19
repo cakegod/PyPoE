@@ -16,9 +16,9 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import override
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.export.batch import PageDigest, capture_pages, encode_page
-from PyPoE.export.page_stream import write_page_list
+from pypoe.cli.frontend import main_cli
+from pypoe.export.batch import PageDigest, capture_pages, encode_page
+from pypoe.export.page_stream import write_page_list
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence

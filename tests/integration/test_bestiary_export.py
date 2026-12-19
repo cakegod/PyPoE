@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PyPoE.wiki.poe1.lua import LuaFormatter
+from pypoe.wiki.poe1.lua import LuaFormatter
 
 from ._typing import ExporterCli, PoeTables
 

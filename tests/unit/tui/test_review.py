@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING, NoReturn, TypedDict, cast
 
 import pytest
 
-from PyPoE.tui.calls import write_bytes, write_text
-from PyPoE.wiki.release.review import Decision, PublicationStatus, Review
-from PyPoE.wiki.sites import POE1, POE2
+from pypoe.tui.calls import write_bytes, write_text
+from pypoe.wiki.release.review import Decision, PublicationStatus, Review
+from pypoe.wiki.sites import POE1, POE2
 
 from . import (
     action_label,
@@ -33,12 +33,12 @@ if TYPE_CHECKING:
     from textual.widget import Widget
     from textual_image.widget import AutoImage, SixelImage, TGPImage
 
-    from PyPoE.tui.apptypes import TuiApp
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.runner import Result
-    from PyPoE.tui.session import Session
-    from PyPoE.wiki.contract import ReleasePreview
-    from PyPoE.wiki.sites import Site
+    from pypoe.tui.apptypes import TuiApp
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.runner import Result
+    from pypoe.tui.session import Session
+    from pypoe.wiki.contract import ReleasePreview
+    from pypoe.wiki.sites import Site
 
     from .helpers import ShellT
 
@@ -111,8 +111,8 @@ def comparison(
 @pytest.fixture
 def shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ShellT:
     pytest.importorskip("textual")
-    from PyPoE.tui.session import Session, Source
-    from PyPoE.tui.shell import Shell
+    from pypoe.tui.session import Session, Source
+    from pypoe.tui.shell import Shell
 
     async def unexpected(*args: object, **kwargs: object) -> Result:
         await asyncio.sleep(0)
@@ -131,9 +131,9 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
 ) -> None:
     from PIL import Image
 
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.artwork import write_plan
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.artwork import write_plan
 
     folder = comparison(tmp_path, topics=["items"], count=1)
     name = "Resin inventory icon.png"
@@ -219,7 +219,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
         assert isinstance(shell.screen, Readout)
         assert "Client · " + name in visible()
         assert ("Wiki · " + name in visible()) == confirmed
-        from PyPoE.tui.chrome import semantic_color
+        from pypoe.tui.chrome import semantic_color
 
         assert rendered_color(shell.screen, "Client · ", "Client") == semantic_color("active")
         assert rendered_color(shell.screen, "How to resolve", "How to resolve") == semantic_color(
@@ -229,7 +229,7 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
             assert rendered_color(shell.screen, "Wiki · ", "Wiki") == semantic_color("run")
         await pilot.press("escape")
         assert action_label(screen.batch_actions, "images") == "Artwork (1)"
-        from PyPoE.tui.icons import icon
+        from pypoe.tui.icons import icon
 
         assert icon("images").strip()
         assert icon("verify").strip()
@@ -246,10 +246,10 @@ async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warnin
 async def test_conflict_details_share_theme_icons_and_keep_wiki_markup_literal(
     shell: ShellT, tmp_path: Path, icons: str
 ) -> None:
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
 
     shell.session.icons = icons
     folder = comparison(tmp_path, count=0)
@@ -289,7 +289,7 @@ async def test_conflict_details_share_theme_icons_and_keep_wiki_markup_literal(
 
 
 async def test_compare_options_are_on_the_task_form(shell: ShellT) -> None:
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.wiki_updates import WikiTask
 
     session = shell.session
     session.wiki_copy = wiki_copy(session)
@@ -345,8 +345,8 @@ def test_bad_history_filters_cannot_expand_a_recheck(tmp_path: Path, bad: _BadFi
 
 
 async def test_damaged_history_is_not_a_clean_comparison(shell: ShellT) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.wiki_library import History
 
     root = shell.session.reports
     assert comparison(root, "bad", count=0, counts={"mods": {"current": True}}).is_dir()
@@ -399,7 +399,7 @@ async def test_damaged_history_is_not_a_clean_comparison(shell: ShellT) -> None:
 def test_publication_summary_names_saved_with_errors(
     statuses: list[str], expected: str, level: str
 ) -> None:
-    from PyPoE.tui.review import publication_summary
+    from pypoe.tui.review import publication_summary
 
     results = [
         Decision(f"Page {i}", status, Path("plan.jsonl"), 0, "items", b"")
@@ -409,8 +409,8 @@ def test_publication_summary_names_saved_with_errors(
 
 
 def test_every_publication_status_has_an_explicit_glyph() -> None:
-    from PyPoE.tui import review as review_module
-    from PyPoE.tui.review import row_glyph
+    from pypoe.tui import review as review_module
+    from pypoe.tui.review import row_glyph
 
     row_glyphs = cast("dict[object, str]", attr(review_module, "_ROW_GLYPHS"))
 
@@ -439,9 +439,9 @@ def test_every_publication_status_has_an_explicit_glyph() -> None:
 async def test_outcome_row_renders_status_glyph_and_color(
     shell: ShellT, tmp_path: Path, icons: str, status: PublicationStatus
 ) -> None:
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import ICONS, icon_slot
-    from PyPoE.tui.review import row_glyph
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import ICONS, icon_slot
+    from pypoe.tui.review import row_glyph
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
         if icons == "minimal":
@@ -465,8 +465,8 @@ async def test_outcome_row_renders_status_glyph_and_color(
 
 
 async def test_icon_change_refreshes_outcome_row_glyph(shell: ShellT, tmp_path: Path) -> None:
-    from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.review import row_glyph
+    from pypoe.tui.icons import icon_slot
+    from pypoe.tui.review import row_glyph
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
         def status_line() -> str:
@@ -493,9 +493,9 @@ async def test_icon_change_refreshes_outcome_row_glyph(shell: ShellT, tmp_path: 
 async def test_theme_change_refreshes_outcome_row_and_action_colors(
     shell: ShellT, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.review import row_glyph
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon_slot
+    from pypoe.tui.review import row_glyph
 
     status = PublicationStatus.FAILED
 
@@ -551,7 +551,7 @@ def test_bad_plan_does_not_hide_earlier_diffs(tmp_path: Path) -> None:
 
 
 async def test_history_orders_instants_and_numbers_and_preserves_selection(shell: ShellT) -> None:
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.wiki_library import History
 
     root = shell.session.reports
     older = comparison(root, "zzz", finished="2026-12-15T13:59:59+02:00")
@@ -590,7 +590,7 @@ async def test_history_orders_instants_and_numbers_and_preserves_selection(shell
 async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: Path) -> None:
     from textual.widgets import Input
 
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.wiki_library import History
 
     root = shell.session.reports
     assert comparison(root, "original").is_dir()
@@ -628,7 +628,7 @@ async def test_history_rejects_symlinked_reports_root(shell: ShellT, tmp_path: P
 
 
 async def test_history_rejects_symlinked_reports_parent(shell: ShellT, tmp_path: Path) -> None:
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.wiki_library import History
 
     root = shell.session.reports
     assert comparison(root, "original").is_dir()
@@ -649,7 +649,7 @@ async def test_history_rejects_symlinked_reports_parent(shell: ShellT, tmp_path:
 
 
 async def test_history_rejects_file_as_reports_root(shell: ShellT, tmp_path: Path) -> None:
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.wiki_library import History
 
     assert comparison(shell.session.reports, "original").is_dir()
     path = tmp_path / "not a folder"
@@ -667,9 +667,9 @@ async def test_history_rejects_file_as_reports_root(shell: ShellT, tmp_path: Pat
 
 
 async def test_theme_change_refreshes_history_cached_labels(shell: ShellT) -> None:
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon_slot
+    from pypoe.tui.wiki_library import History
 
     assert comparison(shell.session.reports, "theme", topics=["custom"]).is_dir()
     history = History()
@@ -715,8 +715,8 @@ def test_foreign_plan_cannot_be_marked_even_when_report_matches(tmp_path: Path) 
 
 
 async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.wiki_library import History
 
     session = shell.session
     session.source = replace(session.source, game=1)
@@ -742,10 +742,10 @@ async def test_history_only_opens_reviews_from_the_selected_site(shell: ShellT) 
 async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
     shell: ShellT, site: Site
 ) -> None:
-    from PyPoE.tui.publish import PublishBatch
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.session import ReaderLogin
-    from PyPoE.wiki import contract
+    from pypoe.tui.publish import PublishBatch
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.session import ReaderLogin
+    from pypoe.wiki import contract
 
     session = shell.session
     session.source = replace(session.source, game=site.game)
@@ -789,7 +789,7 @@ async def test_publish_scope_and_titles_stay_visible_and_resize_disarms(
 
 
 async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell: ShellT) -> None:
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.review import ReviewScreen
 
     review = Review.read(comparison(shell.session.reports, count=225, warnings=2, snapshot="copy"))
     screen = ReviewScreen(review, 0, history=True)
@@ -828,8 +828,8 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
 async def test_hidden_marks_must_be_revealed_before_batch_actions(
     shell: ShellT, route: str
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki import contract
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki import contract
 
     session = shell.session
     session.offline = route == "save"
@@ -872,7 +872,7 @@ async def test_hidden_marks_must_be_revealed_before_batch_actions(
 async def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(
     shell: ShellT,
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.review import ReviewScreen
 
     folder = comparison(
         shell.session.reports,
@@ -910,8 +910,8 @@ async def test_review_offers_each_scope_once_and_filters_missing_as_a_warning(
 async def test_completed_comparison_explains_blocked_fields_without_allowing_marks(
     shell: ShellT, size: tuple[int, int]
 ) -> None:
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
 
     folder = comparison(
         shell.session.reports,
@@ -973,7 +973,7 @@ async def test_completed_comparison_explains_blocked_fields_without_allowing_mar
 
 
 async def test_long_document_follows_end_on_resize_but_resets_for_next_page(shell: ShellT) -> None:
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.readout import Readout
 
     async with shell.run_test(size=(156, 42)) as pilot:
         screen = Readout("Article diff", "+long line of text\n" * 800)
@@ -991,11 +991,11 @@ async def test_long_document_follows_end_on_resize_but_resets_for_next_page(shel
 
 
 async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) -> None:
-    from PyPoE.tui.controls import Confirm
-    from PyPoE.tui.publish import SavedReview
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.wiki_updates import Recheck
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.publish import SavedReview
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.wiki_updates import Recheck
 
     folder = comparison(shell.session.reports)
     review = Review.read(folder)
@@ -1055,8 +1055,8 @@ async def test_slow_diff_cannot_open_after_navigation(
 ) -> None:
     from threading import Event
 
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.review import Decision
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.release.review import Decision
 
     started, release = Event(), Event()
 
@@ -1090,7 +1090,7 @@ async def test_slow_diff_cannot_open_after_navigation(
 def test_wiki_cache_follows_selected_game_and_preserves_explicit_override(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.tui.session import Session, Source
+    from pypoe.tui.session import Session, Source
 
     monkeypatch.chdir(tmp_path)
     session = Session(offline=True)
@@ -1117,9 +1117,9 @@ def wiki_copy(session: Session, name: str = "saved") -> Path:
 async def test_compare_recovers_from_a_copy_that_changed_after_selection(
     shell: ShellT, damage: str
 ) -> None:
-    from PyPoE.tui.controls import Confirm
-    from PyPoE.tui.wiki_library import WikiCopies
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_updates import WikiTask
 
     session = shell.session
     session.offline = False
@@ -1172,7 +1172,7 @@ async def test_compare_recovers_from_a_copy_that_changed_after_selection(
 
 
 async def test_copies_reports_symlinked_copies_root(shell: ShellT, tmp_path: Path) -> None:
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_library import WikiCopies
 
     target = tmp_path / "target copies"
     target.mkdir()
@@ -1193,7 +1193,7 @@ async def test_copies_reports_symlinked_copies_root(shell: ShellT, tmp_path: Pat
 
 
 async def test_chooser_does_not_select_stale_row(shell: ShellT) -> None:
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_library import WikiCopies
 
     original = wiki_copy(shell.session)
     copies = WikiCopies()
@@ -1215,9 +1215,9 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
 ) -> None:
     from textual.widgets import Input
 
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.runner import Result
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.runner import Result
+    from pypoe.tui.wiki_library import WikiCopies
 
     path = tmp_path / "import with spaces.jsonl"
     path.touch()
@@ -1278,10 +1278,10 @@ async def test_slow_review_read_cannot_open_over_the_next_screen(
 ) -> None:
     from threading import Event
 
-    from PyPoE.tui.publish import SavedReview
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.publish import SavedReview
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.wiki_library import History
 
     folder = comparison(shell.session.reports)
     review = Review.read(folder)
@@ -1337,7 +1337,7 @@ async def test_slow_review_read_cannot_open_over_the_next_screen(
 
 
 async def test_replacement_copy_only_applies_to_the_current_comparison(shell: ShellT) -> None:
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.wiki_updates import WikiTask
 
     session = shell.session
     session.wiki_copy = original = wiki_copy(session)
@@ -1359,8 +1359,8 @@ async def test_replacement_copy_only_applies_to_the_current_comparison(shell: Sh
 async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(
     shell: ShellT,
 ) -> None:
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
 
     folder = comparison(shell.session.reports, count=102, warnings=1, discovery="quick")
     screen = ReviewScreen(Review.read(folder), 0, history=True)
@@ -1391,7 +1391,7 @@ async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(
 
 
 async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(shell: ShellT) -> None:
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.review import ReviewScreen
 
     folder = comparison(shell.session.reports)
     plan = folder / "plan.jsonl"
@@ -1423,7 +1423,7 @@ async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(she
 async def test_marking_keeps_review_borders_and_selected_title_stationary(
     shell: ShellT, size: tuple[int, int], *, offline: bool
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.review import ReviewScreen
 
     shell.session.offline = offline
     folder = comparison(shell.session.reports, count=100, warnings=2)
@@ -1448,8 +1448,8 @@ async def test_marking_keeps_review_borders_and_selected_title_stationary(
 async def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(
     shell: ShellT, icons: str
 ) -> None:
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
 
     shell.session.icons = icons
     review = Review.read(comparison(shell.session.reports))
@@ -1485,9 +1485,9 @@ async def test_checkbox_click_marks_only_clicked_article_and_title_opens_diff(
 async def test_comparison_source_picker_preserves_other_choices_and_session_default(
     shell: ShellT, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.controls import Confirm
-    from PyPoE.tui.wiki_library import WikiCopies
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_updates import WikiTask
 
     session = shell.session
     session.offline = False
@@ -1532,10 +1532,10 @@ async def test_comparison_source_picker_preserves_other_choices_and_session_defa
 async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels_both(
     shell: ShellT,
 ) -> None:
-    from PyPoE.tui.publish import PublishBatch
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.session import ReaderLogin
-    from PyPoE.wiki import contract
+    from pypoe.tui.publish import PublishBatch
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.session import ReaderLogin
+    from pypoe.wiki import contract
 
     session = shell.session
     session.offline = False
@@ -1584,8 +1584,8 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
 
 
 def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path: Path) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.shared_icons import Upload
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.release.shared_icons import Upload
 
     digest = "a" * 64
 
@@ -1610,7 +1610,7 @@ def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path: Path
         0,
         marked={first, second},
     )
-    from PyPoE.wiki.release.shared_icons import shared_icons
+    from pypoe.wiki.release.shared_icons import shared_icons
 
     assert shared_icons(screen.chosen) == {digest: ("A inventory icon.png", "B inventory icon.png")}
     assert shared_icons(screen.remaining) == {
@@ -1621,8 +1621,8 @@ def test_marked_icon_groups_only_include_selected_inventory_icons(tmp_path: Path
 async def test_partial_publication_refreshes_shared_icon_group(
     shell: ShellT, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.shared_icons import Upload
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.release.shared_icons import Upload
 
     digest = "a" * 64
 
@@ -1668,7 +1668,7 @@ async def review_view(
     errors: Sequence[str] = (),
     with_problems: bool = False,
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.review import ReviewScreen
 
     rows = (
         [Decision("Bow", status, tmp_path / "plan.jsonl", 0, "items", b"", outcome=outcome)]
@@ -1695,8 +1695,8 @@ async def test_outcome_detail_keeps_error_glyph_and_color(
 ) -> None:
     from textual.color import Color
 
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.readout import Readout
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
         del screen
@@ -1795,10 +1795,10 @@ async def test_warning_priority(
 async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel(
     shell: ShellT,
 ) -> None:
-    from PyPoE.tui.publish import PublishBatch, SharedIconPicker
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.session import ReaderLogin
-    from PyPoE.wiki import contract
+    from pypoe.tui.publish import PublishBatch, SharedIconPicker
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.session import ReaderLogin
+    from pypoe.wiki import contract
 
     session = shell.session
     session.offline = False
@@ -1850,7 +1850,7 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
         picker = shell.screen
         assert isinstance(picker, SharedIconPicker)
         assert "2 marked" in str(picker.status.content)
-        from PyPoE.tui.readout import Readout
+        from pypoe.tui.readout import Readout
 
         await pilot.press("f1")
         await pilot.pause()
@@ -1886,7 +1886,7 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
 ) -> None:
     from PIL import Image
 
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.readout import Readout
 
     widget = cast("object", pytest.importorskip("textual_image.widget"))
     from textual_image._terminal import CellSize
@@ -1934,9 +1934,9 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
 async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
     shell: ShellT, tmp_path: Path, *, live: bool
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.runner import Result
-    from PyPoE.wiki.contract import release_preview
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.runner import Result
+    from pypoe.wiki.contract import release_preview
 
     shell.session.offline = not live
     copy = tmp_path / "pages.jsonl"
@@ -2002,9 +2002,9 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
 def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechecks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.tui.comparison_cache import ComparisonCache
-    from PyPoE.tui.session import ReaderLogin
-    from PyPoE.wiki.contract import release_preview
+    from pypoe.tui.comparison_cache import ComparisonCache
+    from pypoe.tui.session import ReaderLogin
+    from pypoe.wiki.contract import release_preview
 
     cache = ComparisonCache()
     request = release_preview(
@@ -2018,7 +2018,7 @@ def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechec
         cache.key(replace(request, argv=(*request.argv, "--marks", "marks.json")), reader) is None
     )
     clock = [100]
-    monkeypatch.setattr("PyPoE.tui.comparison_cache.monotonic", lambda: clock[0])
+    monkeypatch.setattr("pypoe.tui.comparison_cache.monotonic", lambda: clock[0])
     review = Review.read(comparison(tmp_path, request.directory.name))
     cache.remember(key, request, review, 0)
     clock[0] += 299
@@ -2030,8 +2030,8 @@ def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechec
 
 
 def test_paged_review_text_keeps_section_formatting() -> None:
-    from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.review_detail import review_text
+    from pypoe.tui.icons import icon_slot
+    from pypoe.tui.review_detail import review_text
 
     text = review_text("How to resolve\nCheck the page.", "warning", first=False)
     assert icon_slot("help") in text.plain
@@ -2039,7 +2039,7 @@ def test_paged_review_text_keeps_section_formatting() -> None:
 
 
 def test_warning_summary_and_search_include_field_differences() -> None:
-    from PyPoE.wiki.release.diagnostics import warning_search, warning_summary
+    from pypoe.wiki.release.diagnostics import warning_search, warning_summary
 
     record = {
         "status": "review",
@@ -2052,7 +2052,7 @@ def test_warning_summary_and_search_include_field_differences() -> None:
 
 
 async def test_review_search_matches_field_differences(shell: ShellT, tmp_path: Path) -> None:
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.review import ReviewScreen
 
     folder = comparison(tmp_path, warnings=1)
     write_text(
@@ -2083,8 +2083,8 @@ async def test_review_search_matches_field_differences(shell: ShellT, tmp_path: 
 
 
 async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_path: Path) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.artwork import write_plan
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.artwork import write_plan
 
     folder = tmp_path / BUILD / "art"
     art = folder / "artwork"
@@ -2142,8 +2142,8 @@ async def test_standalone_artwork_warning_has_status_summary(shell: ShellT, tmp_
 
 
 def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> None:
-    from PyPoE.tui import comparison_cache as comparison_module
-    from PyPoE.wiki.contract import ReleasePreview
+    from pypoe.tui import comparison_cache as comparison_module
+    from pypoe.wiki.contract import ReleasePreview
 
     inputs = cast(
         "Callable[[ReleasePreview], object]",

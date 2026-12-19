@@ -12,10 +12,10 @@ from typing import cast
 
 import pytest
 
-from PyPoE import __version__
-from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.support.paths import DEFAULT_CACHE_POE2
+from pypoe import __version__
+from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, attr, decode_objects
@@ -48,7 +48,7 @@ def module_cli(tmp_path: Path) -> Callable[..., subprocess.CompletedProcess[str]
 
     def run(*args: object) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [sys.executable, "-m", "PyPoE", *map(str, args)],
+            [sys.executable, "-m", "pypoe", *map(str, args)],
             env=env,
             cwd=tmp_path,
             capture_output=True,
@@ -981,9 +981,9 @@ def test_offline_check_suggests_repairs_for_the_selected_build_and_tables(
 def test_image_workspace_is_never_an_input_source(
     exporter_cli: ExporterCli, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.export.catalog import BuilderCommand
-    from PyPoE.export.options import BuilderOptions
-    from PyPoE.wiki.poe2 import parser as poe2_parser
+    from pypoe.export.catalog import BuilderCommand
+    from pypoe.export.options import BuilderOptions
+    from pypoe.wiki.poe2 import parser as poe2_parser
 
     get_poe2_data_path = cast(
         "Callable[[str | os.PathLike[str] | None, BuilderOptions | None], str]",

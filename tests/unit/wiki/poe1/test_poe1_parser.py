@@ -9,25 +9,25 @@ from typing import TYPE_CHECKING, Protocol, cast
 import pytest
 from typing_extensions import override
 
-from PyPoE.export.options import BuilderOptions
-from PyPoE.game.formats.translations import TranslationResult
-from PyPoE.game.schemas import load
-from PyPoE.game.text import parse_description_tags
-from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe1 import incursion, inter_wiki, parser
-from PyPoE.wiki.poe1.incursion import IncursionRoomParser
-from PyPoE.wiki.poe1.mods import ModParser
-from PyPoE.wiki.poe1.skills import SkillParser
-from PyPoE.wiki.wikitext import find_template
+from pypoe.export.options import BuilderOptions
+from pypoe.game.formats.translations import TranslationResult
+from pypoe.game.schemas import load
+from pypoe.game.text import parse_description_tags
+from pypoe.wiki.game_id import game_id
+from pypoe.wiki.poe1 import incursion, inter_wiki, parser
+from pypoe.wiki.poe1.incursion import IncursionRoomParser
+from pypoe.wiki.poe1.mods import ModParser
+from pypoe.wiki.poe1.skills import SkillParser
+from pypoe.wiki.wikitext import find_template
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
     from pathlib import Path
 
-    from PyPoE.game.formats.dat import DatRecord, Table
-    from PyPoE.game.formats.translations import StatInput
-    from PyPoE.game.schemas.fields import Specification
-    from PyPoE.wiki.selection import Row
+    from pypoe.game.formats.dat import DatRecord, Table
+    from pypoe.game.formats.translations import StatInput
+    from pypoe.game.schemas.fields import Specification
+    from pypoe.wiki.selection import Row
 
 
 class _TestTables(Protocol):

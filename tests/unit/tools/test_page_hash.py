@@ -6,9 +6,9 @@ from typing import cast
 
 import pytest
 
-from PyPoE.export import batch
-from PyPoE.export.draft import Draft
-from PyPoE.export.page_stream import write_page_list
+from pypoe.export import batch
+from pypoe.export.draft import Draft
+from pypoe.export.page_stream import write_page_list
 from tools.release import page_hash
 from tools.release.page_hash import PageHash, encode_pages, hash_pages
 

@@ -7,9 +7,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from PyPoE.tui.session import ReaderLogin, Session, Source
-from PyPoE.wiki.api import WikiAPI, WikiRefusal
-from PyPoE.wiki.sites import POE1, POE2
+from pypoe.tui.session import ReaderLogin, Session, Source
+from pypoe.wiki.api import WikiAPI, WikiRefusal
+from pypoe.wiki.sites import POE1, POE2
 
 from . import MockObject, attr, set_attr, typed_mock
 
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from requests import Session as RequestsSession
 
-    from PyPoE.support.progress import Progress
+    from pypoe.support.progress import Progress
 
 
 _EXPECTED_LOGIN_ATTEMPTS = 2
@@ -46,7 +46,7 @@ def reader(monkeypatch: pytest.MonkeyPatch) -> ReaderLogin:
         del game
         return api
 
-    monkeypatch.setattr("PyPoE.tui.session.WikiAPI", make_api)
+    monkeypatch.setattr("pypoe.tui.session.WikiAPI", make_api)
     return ReaderLogin.connect("Alice@Wiki", "fake-test-password")
 
 
@@ -123,8 +123,8 @@ async def test_two_comparisons_and_download_reuse_one_session(
 
     import requests
 
-    from PyPoE.tui.runner import progress_listener, run_cli
-    from PyPoE.wiki.contract import release_preview
+    from pypoe.tui.runner import progress_listener, run_cli
+    from pypoe.wiki.contract import release_preview
 
     def wiki(method: str, **params: object) -> dict[str, object]:
         assert method == "GET"
@@ -178,7 +178,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
     def no_wait(_delay: object) -> None:
         return None
 
-    monkeypatch.setattr("PyPoE.wiki.api._wait", no_wait)
+    monkeypatch.setattr("pypoe.wiki.api._wait", no_wait)
     reader = ReaderLogin.connect("Alice@Wiki", "fake-test-password")
     cache = tmp_path / "cache.sqlite"
     output = tmp_path / "download"
@@ -247,7 +247,7 @@ async def test_two_comparisons_and_download_reuse_one_session(
 def test_read_only_channel_cannot_arm_or_change_the_session(
     reader: ReaderLogin, method: str, values: dict[str, object]
 ) -> None:
-    from PyPoE.tui.wiki_channel import WikiChannel
+    from pypoe.tui.wiki_channel import WikiChannel
 
     with pytest.raises(ValueError, match="not approved"):
         assert WikiChannel(reader).exchange(method, values)
@@ -257,7 +257,7 @@ def test_read_only_channel_cannot_arm_or_change_the_session(
 def test_reader_can_render_an_exact_saved_revision_without_an_edit_token(
     reader: ReaderLogin,
 ) -> None:
-    from PyPoE.tui.wiki_channel import WikiChannel
+    from pypoe.tui.wiki_channel import WikiChannel
 
     channel = WikiChannel(reader)
     values = {"action": "parse", "oldid": 7, "disableeditsection": 1, "prop": "text|revid"}
@@ -273,8 +273,8 @@ async def test_stop_interrupts_backoff_without_poisoning_shared_session(
     import asyncio
     from threading import Event
 
-    from PyPoE.tui.runner import run_cli, stop_progress
-    from PyPoE.wiki.api import WikiAPI
+    from pypoe.tui.runner import run_cli, stop_progress
+    from pypoe.wiki.api import WikiAPI
 
     api = WikiAPI()
     set_attr(api, "_reader", "Alice")
@@ -330,8 +330,8 @@ def test_channel_pins_exact_reviewed_png_and_never_arms_a_noop_edit(
     import base64
     import hashlib
 
-    from PyPoE.tui.wiki_channel import WikiChannel
-    from PyPoE.wiki.contract import release_preview
+    from pypoe.tui.wiki_channel import WikiChannel
+    from pypoe.wiki.contract import release_preview
 
     build = "1.0.0.2.8"
     data = b"reviewed pixels"
@@ -434,7 +434,7 @@ def test_switching_games_isolates_active_accounts_and_copies(
 def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PyPoE.tui.wiki_channel import WikiChannel
+    from pypoe.tui.wiki_channel import WikiChannel
 
     api = typed_mock(Mock(reader_name="Two", site=POE2))
 
@@ -442,7 +442,7 @@ def test_mismatched_http_session_cannot_receive_a_login_or_open_a_job(
         del game
         return api
 
-    monkeypatch.setattr("PyPoE.tui.session.WikiAPI", make_api)
+    monkeypatch.setattr("pypoe.tui.session.WikiAPI", make_api)
     with pytest.raises(ValueError, match="another wiki"):
         assert ReaderLogin.connect("Test@Read", "test-only", 1).user
     api.login_reader.assert_not_called()

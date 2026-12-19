@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from PyPoE.game.formats.dat import CastResult, Table
-from PyPoE.wiki.poe2.article import ArticleTemplate
+from pypoe.game.formats.dat import CastResult, Table
+from pypoe.wiki.poe2.article import ArticleTemplate
 from tests.conftest import write_bytes, write_text
 
 from ._typing import ExporterCli, PoeTables, TableValue
@@ -190,9 +190,9 @@ def test_mod_row_export_only_reads_selected_ids(
 
 
 def test_mod_batch_keeps_id_indexes_for_the_other_builders(tablet_patch: Path) -> None:
-    from PyPoE.export.context import DataContext
-    from PyPoE.export.jobs import release_jobs
-    from PyPoE.game.formats.identity import Language
+    from pypoe.export.context import DataContext
+    from pypoe.export.jobs import release_jobs
+    from pypoe.game.formats.identity import Language
 
     context = DataContext(str(tablet_patch), Language("English"), tablet_patch.name)
     job = next(job for job in release_jobs() if job.name == "mods")

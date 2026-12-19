@@ -7,15 +7,15 @@ import msgspec
 import pytest
 from typing_extensions import Unpack
 
-from PyPoE.export.draft import Draft
-from PyPoE.wiki.api import Snapshot, WikiAPI, WikiRefusal
-from PyPoE.wiki.release.compare import compare_wiki
-from PyPoE.wiki.release.log import Change, ReleaseLog
-from PyPoE.wiki.release.review import Review
-from PyPoE.wiki.release.shared_icons import Upload
-from PyPoE.wiki.release.state import Baseline
-from PyPoE.wiki.release.writer import ReleaseWriter
-from PyPoE.wiki.sites import POE2, Site
+from pypoe.export.draft import Draft
+from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusal
+from pypoe.wiki.release.compare import compare_wiki
+from pypoe.wiki.release.log import Change, ReleaseLog
+from pypoe.wiki.release.review import Review
+from pypoe.wiki.release.shared_icons import Upload
+from pypoe.wiki.release.state import Baseline
+from pypoe.wiki.release.writer import ReleaseWriter
+from pypoe.wiki.sites import POE2, Site
 
 from ._checks import expect_result
 from ._spy import Spy
@@ -72,7 +72,7 @@ def rendered(monkeypatch: pytest.MonkeyPatch) -> None:
     def no_verify(_api: object, _pages: object) -> dict[str, object]:
         return {}
 
-    monkeypatch.setattr("PyPoE.wiki.release.writer.verify_articles", no_verify)
+    monkeypatch.setattr("pypoe.wiki.release.writer.verify_articles", no_verify)
 
 
 def approved_writer(
@@ -83,7 +83,7 @@ def approved_writer(
     changes: Sequence[Change] = EDITS,
     **options: Unpack[WriterOptions],
 ) -> ReleaseWriter:
-    from PyPoE.wiki.release.approval import approve
+    from pypoe.wiki.release.approval import approve
 
     api.site = log.site
     api.title_limit = 500

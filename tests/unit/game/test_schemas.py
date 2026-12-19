@@ -4,10 +4,10 @@ from typing import cast
 
 import pytest
 
-from PyPoE.game.constants import VERSION
-from PyPoE.game.formats.dat import RelationalReader, Table
-from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.fields import (
+from pypoe.game.constants import VERSION
+from pypoe.game.formats.dat import RelationalReader, Table
+from pypoe.game.schemas import load, load_for_poe2_patch
+from pypoe.game.schemas.fields import (
     Alias,
     ColumnLayout,
     Field,
@@ -16,8 +16,8 @@ from PyPoE.game.schemas.fields import (
     VirtualField,
     Zip,
 )
-from PyPoE.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
-from PyPoE.game.schemas.poe2 import for_patch
+from pypoe.game.schemas.generator.virtual_fields import VIRTUAL_FIELDS
+from pypoe.game.schemas.poe2 import for_patch
 
 
 @pytest.mark.parametrize("version", [VERSION.GENERATED, VERSION.POE2])

@@ -267,10 +267,10 @@ async def test_tui_selects_series_by_id_for_drafts_and_comparisons(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     pytest.importorskip("textual")
-    from PyPoE.tui.choices import ActionMenu
-    from PyPoE.tui.session import Session, Source
-    from PyPoE.tui.shell import Shell
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.choices import ActionMenu
+    from pypoe.tui.session import Session, Source
+    from pypoe.tui.shell import Shell
+    from pypoe.tui.wiki_updates import WikiTask
 
     root, _ = poe1_tables
     monkeypatch.chdir(tmp_path)
@@ -323,8 +323,8 @@ def _check_map_review(
     map_patch: str,
     expected: tuple[str, str, str, str],
 ) -> None:
-    from PyPoE.wiki.release.review import Review
-    from PyPoE.wiki.sites import POE1
+    from pypoe.wiki.release.review import Review
+    from pypoe.wiki.sites import POE1
 
     title, current, series, atlas = expected
     result = exporter_cli(
@@ -378,7 +378,7 @@ def _check_map_review(
 def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
     map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
-    from PyPoE.wiki.api import Snapshot
+    from pypoe.wiki.api import Snapshot
 
     root, _ = poe1_tables
     pin_loose_tables(root)
@@ -419,9 +419,9 @@ def test_map_comparison_preserves_prose_and_saves_exact_series_lua(
 def test_wiki_inventory_uses_the_same_series_destinations_and_lua(
     map_patch: str, poe1_tables: PoeTables, exporter_cli: ExporterCli, tmp_path: Path
 ) -> None:
-    from PyPoE.export.context import DataContext
-    from PyPoE.game.formats.identity import Language
-    from PyPoE.wiki.inventory import build_inventory
+    from pypoe.export.context import DataContext
+    from pypoe.game.formats.identity import Language
+    from pypoe.wiki.inventory import build_inventory
 
     root, _ = poe1_tables
     context = DataContext(str(root), Language("English"), map_patch, game=1)

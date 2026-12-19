@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from PyPoE.tui.runner import run_cli
-from PyPoE.tui.session import Source
+from pypoe.tui.runner import run_cli
+from pypoe.tui.session import Source
 from tests.conftest import write_text
 
 from ._typing import PoeTables

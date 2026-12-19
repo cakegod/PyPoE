@@ -15,22 +15,22 @@ import pytest
 
 pytest.importorskip("textual")
 
-from PyPoE.cli.frontend import main_cli
-from PyPoE.game.source import manifest
-from PyPoE.tui.calls import write_text
-from PyPoE.tui.choices import ActionMenu
-from PyPoE.tui.controls import Confirm
-from PyPoE.tui.review import Reports
-from PyPoE.tui.runner import LIMIT, Result
-from PyPoE.tui.session import ReaderLogin, Session, Source
-from PyPoE.tui.wiki_updates import WikiTask, WikiUpdates
-from PyPoE.wiki import api as update_api
-from PyPoE.wiki import contract
-from PyPoE.wiki import inventory as release_inventory
-from PyPoE.wiki.api import Snapshot
-from PyPoE.wiki.poe2.gem_projection import GemBuild
-from PyPoE.wiki.release.approval import read_approval
-from PyPoE.wiki.release.review import Review
+from pypoe.cli.frontend import main_cli
+from pypoe.game.source import manifest
+from pypoe.tui.calls import write_text
+from pypoe.tui.choices import ActionMenu
+from pypoe.tui.controls import Confirm
+from pypoe.tui.review import Reports
+from pypoe.tui.runner import LIMIT, Result
+from pypoe.tui.session import ReaderLogin, Session, Source
+from pypoe.tui.wiki_updates import WikiTask, WikiUpdates
+from pypoe.wiki import api as update_api
+from pypoe.wiki import contract
+from pypoe.wiki import inventory as release_inventory
+from pypoe.wiki.api import Snapshot
+from pypoe.wiki.poe2.gem_projection import GemBuild
+from pypoe.wiki.release.approval import read_approval
+from pypoe.wiki.release.review import Review
 
 from . import (
     action_label,
@@ -47,10 +47,10 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
-    from PyPoE.export.context import DataContext
-    from PyPoE.tui.shell import Shell
-    from PyPoE.wiki.poe2.gems.comparison import Record
-    from PyPoE.wiki.release.review import Decision
+    from pypoe.export.context import DataContext
+    from pypoe.tui.shell import Shell
+    from pypoe.wiki.poe2.gems.comparison import Record
+    from pypoe.wiki.release.review import Decision
 
     EDITOR = tuple[Shell, list[tuple[str, ...]]]
 
@@ -75,8 +75,8 @@ _EXPECTED_CALLS_THREE = 3
 @pytest.fixture
 def editor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> EDITOR:
     pytest.importorskip("textual")
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.shell import Shell
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.shell import Shell
 
     def no_login(_user: str) -> None:
         return None
@@ -122,9 +122,9 @@ def infobox(index: int) -> str:
 async def test_settings_theme_change_refreshes_wiki_task_source_row(
     editor: EDITOR,
 ) -> None:
-    from PyPoE.tui.chrome import semantic_color
-    from PyPoE.tui.icons import icon_slot
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.chrome import semantic_color
+    from pypoe.tui.icons import icon_slot
+    from pypoe.tui.wiki_updates import WikiTask
 
     app, _ = editor
 
@@ -142,7 +142,7 @@ async def test_settings_theme_change_refreshes_wiki_task_source_row(
 
 
 async def open_preview(app: Shell, pilot: Pilot[None]) -> WikiTask:
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.wiki_updates import WikiTask
 
     await app.push_screen(WikiTask(app.session.source, "gem", export=False))
     await pilot.pause()
@@ -154,8 +154,8 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
 ) -> None:
     app, calls = editor
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.review import ReviewScreen
 
     def digest(*_args: object) -> str:
         return "b" * 64
@@ -258,8 +258,8 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
 async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
 ) -> None:
-    from PyPoE.cli.commands import gem_package
-    from PyPoE.tui.readout import Readout
+    from pypoe.cli.commands import gem_package
+    from pypoe.tui.readout import Readout
 
     app, calls = editor
     app.session.offline = False
@@ -327,7 +327,7 @@ async def test_topic_actions_keep_the_build_when_switching_format(
     from textual.widgets import OptionList
 
     app, calls = editor
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.readout import Readout
 
     async def export(argv: tuple[str, ...], *, durable: bool = False) -> Result:
         await asyncio.sleep(0)
@@ -412,8 +412,8 @@ async def test_review_selection_requires_separate_live_confirmation(
     swapped: bool,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from PyPoE.tui.publish import PublishBatch, SavedReview
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.publish import PublishBatch, SavedReview
+    from pypoe.tui.review import ReviewScreen
 
     app, calls = editor
     monkeypatch.delenv("PYPOE_BOT_USER", raising=False)
@@ -605,7 +605,7 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
     action: str,
     operand: str,
 ) -> None:
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.readout import Readout
 
     app, calls = editor
     app.session.source = Source(
@@ -658,9 +658,9 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
 async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
     editor: EDITOR, tmp_path: Path
 ) -> None:
-    from PyPoE.export.catalog import comparisons
-    from PyPoE.tui.wiki_updates import WikiTask
-    from PyPoE.wiki.sites import POE1
+    from pypoe.export.catalog import comparisons
+    from pypoe.tui.wiki_updates import WikiTask
+    from pypoe.wiki.sites import POE1
 
     app, calls = editor
     app.session.source = Source(1, tmp_path, "3.30.0.9.2")
@@ -767,8 +767,8 @@ async def test_live_read_requires_explicit_choice_and_shows_early_failure(editor
 
 
 async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -> None:
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.readout import Readout
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.readout import Readout
 
     app, calls = editor
     app.session.source = Source(2, tmp_path)
@@ -812,8 +812,8 @@ async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -
 async def test_import_poe1_copy_preserves_masteries_and_uses_its_own_folder(
     editor: EDITOR, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.wiki_library import WikiCopies, metadata
-    from PyPoE.wiki.sites import POE1
+    from pypoe.tui.wiki_library import WikiCopies, metadata
+    from pypoe.wiki.sites import POE1
 
     app, calls = editor
     previous = app.session.source
@@ -845,7 +845,7 @@ async def test_import_copy_and_compare_without_pasting_internal_paths(
 ) -> None:
     from textual.widgets import Input
 
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_library import WikiCopies
 
     app, calls = editor
     pages = tmp_path / "old pages.jsonl"
@@ -902,7 +902,7 @@ async def test_download_requires_explicit_confirmation_without_a_game(
 
     app.runner = simulate
 
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_library import WikiCopies
 
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.press(*"copies", "enter", "enter", "escape", "enter")
@@ -931,8 +931,8 @@ async def test_browsing_history_does_not_redirect_future_reports(
     other = tmp_path / "another folder"
     other.mkdir()
 
-    from PyPoE.tui.choices import LocalPath
-    from PyPoE.tui.wiki_library import History
+    from pypoe.tui.choices import LocalPath
+    from pypoe.tui.wiki_library import History
 
     async with app.run_test(size=(102, 30)) as pilot:
         await pilot.press(*"history", "enter", "end", "enter")
@@ -949,8 +949,8 @@ async def test_browsing_history_does_not_redirect_future_reports(
 async def test_history_restores_exact_selection_and_requires_new_comparison(
     editor: EDITOR, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.publish import SavedReview
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.publish import SavedReview
+    from pypoe.tui.review import ReviewScreen
 
     app, calls = editor
     app.session.offline = False
@@ -1099,9 +1099,9 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
 ) -> None:
     app, calls = editor
     app.session.offline = operation == "offline"
-    from PyPoE.support.progress import Progress
-    from PyPoE.tui.runner import progress_listener
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.support.progress import Progress
+    from pypoe.tui.runner import progress_listener
+    from pypoe.tui.wiki_library import WikiCopies
 
     stopped: list[tuple[str, ...]] = []
     reports: list[Callable[[Progress], None] | None] = []
@@ -1183,8 +1183,8 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
 async def test_reader_login_validates_before_comparison_and_supports_sign_out(
     editor: EDITOR, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
 ) -> None:
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.reader_login import ReaderSetup
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.reader_login import ReaderSetup
 
     app, calls = editor
     app.session.offline = False
@@ -1292,8 +1292,8 @@ async def test_failed_reader_session_reports_settings_without_opening_login(edit
 async def test_reader_login_keyring_controls(
     editor: EDITOR, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from PyPoE.support.bot_login import BotLogin
-    from PyPoE.tui.reader_login import ReaderSetup
+    from pypoe.support.bot_login import BotLogin
+    from pypoe.tui.reader_login import ReaderSetup
 
     app, _ = editor
     app.session.offline = False
@@ -1376,8 +1376,8 @@ async def test_reader_login_keyring_controls(
 async def test_two_zones_in_seven_keys_and_partial_success(
     editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: tuple[int, int]
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.wiki_updates import WikiTask
 
     app, calls = editor
     for name in ("PYPOE_BOT_USER", "PYPOE_BOT_PASSWORD"):
@@ -1515,7 +1515,7 @@ async def test_two_zones_in_seven_keys_and_partial_success(
 def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as_success(
     tmp_path: Path,
 ) -> None:
-    from PyPoE.wiki.release.review import Decision
+    from pypoe.wiki.release.review import Decision
 
     def row(title: str) -> Decision:
         return Decision(title, "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
@@ -1540,7 +1540,7 @@ def test_uncertain_publication_uses_exact_selection_and_never_treats_the_plan_as
 def test_missing_pending_note_preserves_status_and_other_publication_results(
     tmp_path: Path,
 ) -> None:
-    from PyPoE.wiki.release.review import Decision, PublicationStatus
+    from pypoe.wiki.release.review import Decision, PublicationStatus
 
     first = Decision("Area:Town", "Update", tmp_path / "plan.jsonl", 0, "areas", b"")
     other = replace(first, title="Area:Forest")
@@ -1559,8 +1559,8 @@ def test_missing_pending_note_preserves_status_and_other_publication_results(
 async def test_saved_with_errors_publication_shows_summary_and_stays_uncertain(
     editor: EDITOR, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.review import ReviewScreen
-    from PyPoE.wiki.release.review import Decision
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.wiki.release.review import Decision
 
     app, _ = editor
     row = Decision("Bow", "Update", tmp_path / "plan.jsonl", 0, "items", b"")
@@ -1580,7 +1580,7 @@ async def test_saved_with_errors_publication_shows_summary_and_stays_uncertain(
 
 
 async def test_up_to_date_is_a_success_not_an_empty_list(editor: EDITOR, tmp_path: Path) -> None:
-    from PyPoE.tui.review import ReviewScreen
+    from pypoe.tui.review import ReviewScreen
 
     app, _ = editor
     report = Review(
@@ -1602,9 +1602,9 @@ async def test_up_to_date_is_a_success_not_an_empty_list(editor: EDITOR, tmp_pat
 async def test_export_bundled_snapshot_offline_without_a_build(
     editor: EDITOR, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.readout import Readout
-    from PyPoE.tui.runner import run_cli
-    from PyPoE.wiki.poe2.uniques import UniquesParser
+    from pypoe.tui.readout import Readout
+    from pypoe.tui.runner import run_cli
+    from pypoe.wiki.poe2.uniques import UniquesParser
 
     app, _ = editor
     app.runner = run_cli
@@ -1629,7 +1629,7 @@ async def test_export_bundled_snapshot_offline_without_a_build(
 
 
 async def test_wiki_exports_are_grouped_and_return_to_the_selected_topic(editor: EDITOR) -> None:
-    from PyPoE.tui.wiki_updates import TOPICS, WikiTask
+    from pypoe.tui.wiki_updates import TOPICS, WikiTask
 
     app, calls = editor
 
@@ -1660,9 +1660,9 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
 ) -> None:
     from textual.widgets import Input
 
-    from PyPoE.tui.choices import LocalPath
-    from PyPoE.tui.manage import Manage
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.choices import LocalPath
+    from pypoe.tui.manage import Manage
+    from pypoe.tui.wiki_updates import WikiTask
 
     app, calls = editor
     source = app.session.source
@@ -1699,7 +1699,7 @@ async def test_export_setup_keeps_options_and_never_uses_an_offline_copy(
 async def test_missing_copy_can_be_chosen_without_reentering_the_comparison(
     editor: EDITOR, tmp_path: Path
 ) -> None:
-    from PyPoE.tui.wiki_library import WikiCopies
+    from pypoe.tui.wiki_library import WikiCopies
 
     app, calls = editor
     folder = tmp_path / "wiki-copies" / "saved"
@@ -1722,7 +1722,7 @@ async def test_missing_copy_can_be_chosen_without_reentering_the_comparison(
 
 
 async def test_matching_choices_reflect_the_actual_comparison(editor: EDITOR) -> None:
-    from PyPoE.tui.wiki_updates import Recheck, WikiTask
+    from pypoe.tui.wiki_updates import Recheck, WikiTask
 
     app, calls = editor
     app.session.offline = False
@@ -1755,7 +1755,7 @@ async def test_import_from_source_returns_to_ready_comparison_only(
 ) -> None:
     from textual.widgets import Input
 
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.wiki_updates import WikiTask
 
     app, calls = editor
     pages = tmp_path / "my audit.jsonl"
@@ -1785,14 +1785,14 @@ async def test_import_from_source_returns_to_ready_comparison_only(
 
 
 def test_wiki_help_points_export_to_home() -> None:
-    from PyPoE.tui.wiki_updates import WikiUpdates
+    from pypoe.tui.wiki_updates import WikiUpdates
 
     assert "Export saves local drafts" not in WikiUpdates.help_text
     assert "Export on Home" in WikiUpdates.help_text
 
 
 async def test_poe1_export_uses_resolved_language(editor: EDITOR, tmp_path: Path) -> None:
-    from PyPoE.tui.wiki_updates import WikiTask
+    from pypoe.tui.wiki_updates import WikiTask
 
     app, _ = editor
     app.session.source = Source(1, _resolve(tmp_path), "3.25.0", "French")
@@ -1810,9 +1810,9 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
 ) -> None:
     import threading
 
-    from PyPoE.tui.choices import ActionMenu
-    from PyPoE.tui.wiki_updates import WikiTask
-    from PyPoE.wiki.poe1.maps import MapsParser
+    from pypoe.tui.choices import ActionMenu
+    from pypoe.tui.wiki_updates import WikiTask
+    from pypoe.wiki.poe1.maps import MapsParser
 
     app, _ = editor
     app.session.source = Source(1, _resolve(tmp_path), "3.25.0", "English")
@@ -1858,8 +1858,8 @@ async def test_map_series_lookup_can_be_cancelled(
 ) -> None:
     import threading
 
-    from PyPoE.tui.wiki_updates import WikiTask
-    from PyPoE.wiki.poe1.maps import MapsParser
+    from pypoe.tui.wiki_updates import WikiTask
+    from pypoe.wiki.poe1.maps import MapsParser
 
     app, _ = editor
     app.session.source = Source(1, _resolve(tmp_path), "3.25.0", "English")

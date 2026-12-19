@@ -4,9 +4,9 @@ from typing import NoReturn, Self
 
 import pytest
 
-from PyPoE.game.source import builds, discovery, fetch
-from PyPoE.game.storage.bundle import Index
-from PyPoE.support.settings import Settings
+from pypoe.game.source import builds, discovery, fetch
+from pypoe.game.storage.bundle import Index
+from pypoe.support.settings import Settings
 from tests.conftest import write_text
 
 

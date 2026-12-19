@@ -7,7 +7,7 @@ import json
 import pytest
 
 pytest.importorskip("textual")
-from PyPoE.tui import gem_card as card
+from pypoe.tui import gem_card as card
 
 _EXPECTED_BONUS_CLASSES = 2
 _EXPECTED_WIDTH = 660

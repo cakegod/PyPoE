@@ -8,16 +8,16 @@ from typing import cast
 import msgspec
 import pytest
 
-from PyPoE.export import batch
-from PyPoE.export.catalog import BuilderCommand, BuilderParserFactory
-from PyPoE.export.context import DataContext
-from PyPoE.export.draft import Draft
-from PyPoE.export.jobs import BatchJob
-from PyPoE.export.options import BuilderOptions
-from PyPoE.export.render import ExporterResult
-from PyPoE.support import diagnostics
-from PyPoE.wiki.model import POE2, Record
-from PyPoE.wiki.poe2.uniques import UniquesParser
+from pypoe.export import batch
+from pypoe.export.catalog import BuilderCommand, BuilderParserFactory
+from pypoe.export.context import DataContext
+from pypoe.export.draft import Draft
+from pypoe.export.jobs import BatchJob
+from pypoe.export.options import BuilderOptions
+from pypoe.export.render import ExporterResult
+from pypoe.support import diagnostics
+from pypoe.wiki.model import POE2, Record
+from pypoe.wiki.poe2.uniques import UniquesParser
 from tests.conftest import CliResult
 
 from ._access import get_attribute
@@ -254,7 +254,7 @@ def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
         del game
         return (job,)
 
-    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", jobs)
+    monkeypatch.setattr("pypoe.export.jobs.release_jobs", jobs)
     snapshot = tmp_path / "titles.json"
     # Namespaces ignore case, but the second word of an article title does not.
     _write_text(
@@ -330,7 +330,7 @@ def test_peak_memory_units_follow_platform() -> None:
 
 
 def test_poe1_title_snapshot_uses_poe1_namespace_and_case(tmp_path: Path) -> None:
-    from PyPoE.wiki.sites import POE1
+    from pypoe.wiki.sites import POE1
 
     snapshot = tmp_path / "titles.json"
     _write_text(snapshot, json.dumps(["Mastery:fire", "File:foo"]))
@@ -367,7 +367,7 @@ def test_poe1_batch_uses_its_own_namespace_and_includes_gems(
         del game
         return (job,)
 
-    monkeypatch.setattr("PyPoE.export.jobs.release_jobs", jobs)
+    monkeypatch.setattr("pypoe.export.jobs.release_jobs", jobs)
     folder = tmp_path / "drafts"
     result = exporter_cli(
         "batch", "export", "--game", "1", "--data-dir", tmp_path, "--output-dir", folder

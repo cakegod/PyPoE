@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, cast
 import msgspec
 import pytest
 
-from PyPoE.export.options import BuilderOptions
+from pypoe.export.options import BuilderOptions
 from tools.release import fetch_unique_snapshot as snapshot
 from tools.release import probe_unique_data as probe
 
@@ -21,8 +21,8 @@ if TYPE_CHECKING:
     from collections import Counter
     from collections.abc import Callable, Sequence
 
-    from PyPoE.game.formats.dat import DatRecord
-    from PyPoE.wiki.poe2.uniques import UniquesParser
+    from pypoe.game.formats.dat import DatRecord
+    from pypoe.wiki.poe2.uniques import UniquesParser
     from tests.conftest import CliResult
 
 
@@ -361,7 +361,7 @@ def test_bad_aliases_fail_before_fetch_or_export(
 def test_stash_audit_resolves_display_names_without_treating_variants_as_drops(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from PyPoE.wiki.poe2.uniques import UniquesParser
+    from pypoe.wiki.poe2.uniques import UniquesParser
 
     stash_names = cast(
         "Callable[[Sequence[DatRecord], Sequence[DatRecord]], tuple[Counter[str], set[tuple[str, str]]]]",
@@ -626,7 +626,7 @@ def test_raw_rebuild_never_overwrites_a_reviewed_candidate(
 def test_base_audit_checks_the_pair_not_two_independent_names(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from PyPoE.wiki.poe2.uniques import UniquesParser
+    from pypoe.wiki.poe2.uniques import UniquesParser
 
     check_bases = cast(
         "Callable[[UniquesParser, Sequence[DatRecord], Sequence[DatRecord]], bool]",
@@ -648,7 +648,7 @@ def test_base_audit_checks_the_pair_not_two_independent_names(
 
 
 def test_bundled_snapshot_is_a_valid_next_patch_input() -> None:
-    from PyPoE.wiki.poe2.uniques import UniquesParser
+    from pypoe.wiki.poe2.uniques import UniquesParser
 
     merge_base = cast(
         "Callable[[Path], tuple[dict[str, object], dict[str, dict[str, object]]]]",

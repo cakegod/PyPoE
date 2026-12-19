@@ -6,12 +6,12 @@ from typing import Protocol
 
 import pytest
 
-from PyPoE.export.context import DataContext
-from PyPoE.game.formats.dat import Table
-from PyPoE.game.schemas import load_for_poe2_patch
-from PyPoE.game.schemas.fields import Specification
-from PyPoE.game.source.builds import DEFAULT_BUILD
-from PyPoE.wiki.skill_fields import POE2_FIELDS
+from pypoe.export.context import DataContext
+from pypoe.game.formats.dat import Table
+from pypoe.game.schemas import load_for_poe2_patch
+from pypoe.game.schemas.fields import Specification
+from pypoe.game.source.builds import DEFAULT_BUILD
+from pypoe.wiki.skill_fields import POE2_FIELDS
 from tests.conftest import CliResult
 
 from ._checks import expect_result

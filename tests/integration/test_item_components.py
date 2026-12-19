@@ -6,9 +6,9 @@ import pytest
 from mwparserfromhell import parse
 from mwparserfromhell.nodes import Template
 
-from PyPoE.export.context import DataContext
-from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.inventory import build_inventory
+from pypoe.export.context import DataContext
+from pypoe.game.formats.identity import Language
+from pypoe.wiki.inventory import build_inventory
 from tests.conftest import write_text
 
 from ._typing import ExporterCli, PoeTables

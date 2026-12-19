@@ -2,7 +2,7 @@ from collections import OrderedDict
 
 import pytest
 
-from PyPoE.support import mixins
+from pypoe.support import mixins
 
 
 class Repr(mixins.ReprMixin):

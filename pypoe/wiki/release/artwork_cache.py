@@ -9,8 +9,8 @@ from pypoe import __version__
 from pypoe.wiki import artwork
 from pypoe.wiki.api import WikiAPI, WikiRefusalError
 from pypoe.wiki.artwork import AssetPlan
-from pypoe.wiki.release.diagnostics import load_row, object_row
 from pypoe.wiki.release.log import ReleaseLog
+from pypoe.wiki.release.report import ComparisonReport, ReportDetails
 
 INVALID_PREVIEW = (KeyError, TypeError, ValueError, OSError, RecursionError)
 
@@ -20,18 +20,18 @@ def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
     return value if isinstance(value, str) else default
 
 
-def _report_matches(report: Mapping[str, object], run: Path, log: ReleaseLog) -> bool:
-    if report.get("mode") != "preview" or report.get("completed") is not True:
+def _report_matches(details: ReportDetails, run: Path, log: ReleaseLog) -> bool:
+    if details.mode != "preview" or not details.completed:
         return False
-    if "snapshot" in report or report.get("game") != log.site.game:
+    if details.has_snapshot or details.game != log.site.game:
         return False
-    if report.get("site") != log.site.api or report.get("run_id") != run.name:
+    if details.site != log.site.api or details.run_id != run.name:
         return False
-    if report.get("build") != log.build:
+    if details.build != log.build:
         return False
-    if report.get("bundle_index_sha256") != log.metadata.get("bundle_index_sha256"):
+    if details.bundle_index_sha256 != log.metadata.get("bundle_index_sha256"):
         return False
-    return report.get("pypoe_version") == __version__
+    return details.pypoe_version == __version__
 
 
 def _report_evidence(path: Path, log: ReleaseLog) -> tuple[str, Path, str] | None:
@@ -39,14 +39,14 @@ def _report_evidence(path: Path, log: ReleaseLog) -> tuple[str, Path, str] | Non
     if run == log.directory or run.is_symlink() or path.is_symlink():
         return None
     try:
-        report = load_row(path.read_bytes())
+        details = ComparisonReport.read(path).details
     except INVALID_PREVIEW:
         return None
-    if not _report_matches(report, run, log):
+    if not _report_matches(details, run, log):
         return None
-    finished = report.get("finished")
-    raw_artwork = object_row(report.get("artwork"))
-    plan_sha256 = raw_artwork.get("plan_sha256")
+    finished = details.finished
+    raw_artwork = details.artwork
+    plan_sha256 = None if raw_artwork is None else raw_artwork.get("plan_sha256")
     if not isinstance(plan_sha256, str) or not isinstance(finished, str):
         return None
     return finished, run / "artwork", plan_sha256

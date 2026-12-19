@@ -87,53 +87,43 @@ Checked means a building block exists, not that it satisfies the end-to-end guar
 
 ### Offline baseline, not a completeness certificate
 
-**Historical sample note.** These measurements came from two local cache
-indexes during review. Neither index is retained in this checkout, so the
-counts and byte totals below cannot be reproduced here.
+**Historical sample note.** These observations came from two local cache
+indexes during review. Neither index is retained in this checkout, so row
+counts, byte totals, table coverage counts and representation counts from that
+run were removed because they cannot be reproduced here.
 
-Measured against those two local cache indexes. Count index **rows**,
-then test whether each row's referenced bundle path exists on disk. Sum the
-uncompressed row lengths for logical bytes. No download, payload validation or
-full decode was performed. Neither sample had duplicate file hashes; test those
-with synthetic inputs anyway.
-
-| Build | Index rows | Bundle files present / indexed | Rows with a local bundle | Logical bytes, all rows |
-| --- | ---: | ---: | ---: | ---: |
-| PoE 1 `3.30.0.9.2` | 3,013,659 | 32 / 48,473 | 168,307 | 169,699,898,734 |
-| PoE 2 `1.0.0.2.8` | 4,929,426 | 211 / 28,083 | 806,981 | 169,271,572,257 |
+For each local index, count index **rows**, then test whether each row's
+referenced bundle path exists on disk. Sum the uncompressed row lengths for
+logical bytes. No download, payload validation or full decode was performed.
+Neither historical sample had duplicate file hashes; test duplicates with
+synthetic inputs anyway.
 
 The logical totals are **not download sizes**. Original containers, filesystem
 allocation, manifests, staging and optional conversions need additional space.
-These caches are useful negative tests: neither should pass “Everything” offline.
+These caches were useful negative tests: neither should pass “Everything”
+offline.
 
 ### Table coverage in the same samples
 
 Compare case-insensitive logical names from PoE 1's top-level `Data` directory
 and PoE 2's default `Data/Balance` and `Data` lookup with the selected built-in
-layouts. These counts do not include every localized or duplicate physical path.
-
-| Game | Built-in layouts | Default tables discovered | Matching names | Unmatched | Name coverage |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| PoE 1 | 999 | 983 | 968 | 15 | 98.47% |
-| PoE 2 | 1,398 | 1,107 | 1,096 | 11 | 99.01% |
-
-For example, `AbyssMonsterModReplacement` (PoE 1), `AtlasPoem` and `EventCoins`
-(PoE 2) lacked matching layouts in these samples. Keep them as raw-export test
-cases. A matching name is not proof that the columns decode correctly.
+layouts. These checks did not include every localized or duplicate physical
+path. Some table names existed in the client without matching built-in layouts,
+including `AbyssMonsterModReplacement` (PoE 1), `AtlasPoem` and `EventCoins`
+(PoE 2). Keep them as raw-export test cases. A matching name is not proof that
+the columns decode correctly.
 
 ### Representation constraints confirmed on both indexes
 
 The [bundle reader](../../pypoe/game/storage/bundle.py) unpacks the path hash
-as an unsigned 64-bit integer (`<Q`). Counting the raw hash column in the same
-samples gave the following results. These are counts of rows, not collisions.
+as an unsigned 64-bit integer (`<Q`). In the historical samples, raw hash
+values exceeded SQLite's signed `INTEGER` maximum (`2^63−1`) and JavaScript's
+safe integer maximum (`2^53−1`). Treat these as representation constraints,
+not collision counts.
 
-| Game | Above SQLite signed `INTEGER` maximum (`2^63−1`) | Above JavaScript safe integer maximum (`2^53−1`) |
-| --- | ---: | ---: |
-| PoE 1 | 1,507,582 | 3,012,285 |
-| PoE 2 | 2,466,791 | 4,927,060 |
-
-All 243 local bundle headers declared the same decompressed size as their index
-entries. That checks a header field, not the contents or origin of the payload.
+Local bundle headers in the historical sample declared the same decompressed
+size as their index entries. That checks a header field, not the contents or
+origin of the payload.
 
 ## Delivery backlog
 

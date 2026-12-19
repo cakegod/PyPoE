@@ -214,12 +214,18 @@ async def test_bundled_preview_key_tracks_package_and_rejects_links(
 
     initial = await key()
     assert initial is not None
-    (source_dir / "unrelated.py").touch()
+    unrelated = source_dir / "wiki/unrelated.py"
+    unrelated.parent.mkdir(parents=True)
+    write_text(unrelated, "unrelated", encoding="utf-8")
+    assert await key() == initial
+    dependency = source_dir / "wiki/poe2/uniques.py"
+    dependency.parent.mkdir(parents=True)
+    write_text(dependency, "first", encoding="utf-8")
     changed = await key()
     assert changed is not None
     assert changed != initial
     critical = source_dir / "resources/poe2/poe2db_uniques.json"
-    critical.parent.mkdir(parents=True)
+    critical.parent.mkdir(parents=True, exist_ok=True)
     write_text(critical, "first", encoding="utf-8")
     updated = await key()
     assert updated is not None

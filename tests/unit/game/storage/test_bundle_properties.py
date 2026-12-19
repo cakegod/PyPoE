@@ -21,6 +21,13 @@ from PyPoE.game.storage.bundle import (
 from .examples import make_bundle, make_raw_index
 
 IndexEntry = tuple[int, int, int]
+_DUPLICATE_OFFSET = 2
+_KNOWN_FILE_OFFSET = 7
+_SECOND_FILE_OFFSET = 3
+_LARGE_KEY_OFFSET = 9
+_ABSENT_KEY = 131077
+_LAST_ENTRY_INDEX = 24
+_VERIFIED_SIZE = 273
 
 
 def _identity_decompress(raw: bytes, size: int) -> bytes:
@@ -186,24 +193,29 @@ def test_extract_decodes_overlapping_chunks_once(monkeypatch: pytest.MonkeyPatch
 def test_sparse_index_uses_last_duplicate_and_supports_large_lookups() -> None:
     index = _UncompressedIndex(sparse_lookup=True)
     key = 2**64 - 1
-    index.read(make_bundle([make_raw_index([(key, 1, 3), (key, 2, 4)])]))
+    index.read(make_bundle([make_raw_index([(key, 1, 3), (key, _DUPLICATE_OFFSET, 4)])]))
     assert cast("object", vars(index)["_file_lookup"]) is None
-    assert index.files[key].file_offset == 2
+    assert index.files[key].file_offset == _DUPLICATE_OFFSET
     for missing in range(129):
         assert missing not in index.files
     assert cast("object", vars(index)["_file_lookup"]) is not None
-    assert index.files[key].file_offset == 2
+    assert index.files[key].file_offset == _DUPLICATE_OFFSET
 
 
 def test_hash_bucket_checks_the_whole_key_and_preserves_input_order() -> None:
-    entries = [(5, 1, 2), (65541, 3, 4), (5, 7, 8), (2**63 + 5, 9, 10)]
+    entries = [
+        (5, 1, 2),
+        (65541, _SECOND_FILE_OFFSET, 4),
+        (5, _KNOWN_FILE_OFFSET, 8),
+        (2**63 + 5, _LARGE_KEY_OFFSET, 10),
+    ]
     index = _UncompressedIndex()
     index.read(make_bundle([make_raw_index(entries)]))
     assert list(index.files) == [key for key, _, _ in entries]
-    assert index.files[5].file_offset == 7
-    assert index.files[65541].file_offset == 3
-    assert index.files[2**63 + 5].file_offset == 9
-    assert 131077 not in index.files
+    assert index.files[5].file_offset == _KNOWN_FILE_OFFSET
+    assert index.files[65541].file_offset == _SECOND_FILE_OFFSET
+    assert index.files[2**63 + 5].file_offset == _LARGE_KEY_OFFSET
+    assert _ABSENT_KEY not in index.files
 
 
 def test_local_index_defers_paths_and_handles_split_records(
@@ -225,7 +237,7 @@ def test_local_index_defers_paths_and_handles_split_records(
     monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", decode)
     index = Index(sparse_lookup=True)
     index.read_local(str(path))
-    assert index.files[24].file_offset == 24
+    assert index.files[_LAST_ENTRY_INDEX].file_offset == _LAST_ENTRY_INDEX
     assert 0 < len(decoded) < len(chunks)
     assert index.get_dir_record("").files == [f"File{i}" for i in range(90)]
     size = len(decoded)
@@ -244,12 +256,12 @@ def test_directory_name_does_not_expand_or_retain_its_whole_file_list(
     paths = b"".join(struct.pack("<I", 1) + f"Data/File{i}\0".encode() for i in range(90))
     monkeypatch.setattr("PyPoE.game.storage.bundle.ooz.decompress", _identity_decompress)
     index = _UncompressedIndex()
-    index.read(make_bundle([make_raw_index([(5, 7, 9)], paths)]))
+    index.read(make_bundle([make_raw_index([(5, _KNOWN_FILE_OFFSET, 9)], paths)]))
     directory = index.get_dir_record("")
     assert directory.path == "Data"
     assert directory.loaded_paths is None
     assert directory.files == [f"File{i}" for i in range(90)]
-    assert index.files[5].file_offset == 7
+    assert index.files[5].file_offset == _KNOWN_FILE_OFFSET
 
 
 def test_local_bundle_retains_only_requested_chunks(
@@ -277,7 +289,7 @@ def test_bundle_verification_decodes_every_chunk_without_caching(
     assert path.write_bytes(make_bundle([b"a" * 256, b"b" * 17])) is not None
     bundle = Bundle()
     monkeypatch.setattr(bundle, "_unpack", _identity_unpack)
-    assert bundle.verify_file(str(path)) == 273
+    assert bundle.verify_file(str(path)) == _VERIFIED_SIZE
     assert not bundle.data
     monkeypatch.setattr(bundle, "_unpack", _truncating_unpack)
     with pytest.raises(ValueError, match="Expected 273 decoded bytes"):

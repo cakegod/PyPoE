@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 from contextlib import ExitStack, closing
@@ -18,6 +19,7 @@ from PyPoE.support.atomic import atomic_output
 from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.poe2.publishing.article_review import article_diff
 from PyPoE.wiki.release import PROBLEMS, new_run_name, run_name
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.diagnostics import load_row
 from PyPoE.wiki.release.selection import PlanRow
 from PyPoE.wiki.release.shared_icons import Upload
@@ -26,6 +28,11 @@ from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
 
 _SCRIPT_ERROR_ADVICE = "Check the rendered page and Cargo indexing before continuing."
+
+
+def _emit(line: str) -> None:
+    written = sys.stdout.write(line + "\n")
+    del written
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,8 +281,7 @@ class ReleaseLog(ExitStack):
         """Flush the attempt to disk before a network write, including PNGs.
 
         Raises:
-            RuntimeError: Raised for invalid or unsupported input.
-            ValueError: Raised for invalid or unsupported input."""
+            RuntimeError: Raised for invalid or unsupported input."""
         if self.journal is None:
             msg = "Cannot publish from a preview"
             raise RuntimeError(msg)
@@ -283,7 +289,7 @@ class ReleaseLog(ExitStack):
         title = row.get("title")
         if not isinstance(title, str):
             msg = "Invalid journal entry"
-            raise ValueError(msg)
+            invalid_value(msg)
         self.plan.flush()
         _append(self.journal, row)
         self.journal.flush()
@@ -317,7 +323,7 @@ class ReleaseLog(ExitStack):
         topic = entry.get("topic")
         if not isinstance(topic, str):
             msg = "Invalid journal entry"
-            raise ValueError(msg)
+            invalid_value(msg)
         outcome = issue[0] if issue else "verified"
         row: dict[str, object] = {
             **entry,
@@ -424,8 +430,8 @@ class ReleaseLog(ExitStack):
         totals: Counter[str] = Counter()
         for topic, counts in self.counts.items():
             totals.update(counts)
-            print(f"{topic} · " + " · ".join(f"{n:,} {key}" for key, n in counts.items()))
-        print(f"PoE {self.site.game} {self.build} · {totals['saved']:,} saved · {self.directory}")
+            _emit(f"{topic} · " + " · ".join(f"{n:,} {key}" for key, n in counts.items()))
+        _emit(f"PoE {self.site.game} {self.build} · {totals['saved']:,} saved · {self.directory}")
         failed = (
             not completed
             or totals["error"] > 0
@@ -435,9 +441,9 @@ class ReleaseLog(ExitStack):
         )
         if not self.publish and not failed:
             if "snapshot" in self.metadata:
-                print("Snapshot preview only. Publishing requires fresh wiki revisions.")
+                _emit("Snapshot preview only. Publishing requires fresh wiki revisions.")
             else:
-                print(
+                _emit(
                     f'Preview only. Review the proposed changes with pypoe wiki review "{self.directory}"'
                 )
         return int(failed)

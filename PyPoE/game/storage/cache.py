@@ -26,6 +26,7 @@ class AbstractFileCache(ReprMixin, Generic[FileType, LookupType_co]):
         self,
         path_or_file_system: str | FileSystem | None = None,
         files: Iterable[str] | None = None,
+        *,
         files_shortcut: bool = True,
         instance_options: Mapping[str, object] | None = None,
         read_options: Mapping[str, object] | None = None,

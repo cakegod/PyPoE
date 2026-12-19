@@ -117,7 +117,7 @@ class ReaderSetup(ModalScreen[bool]):
             return
         await self.load_account()
 
-    async def restore_finished(self, pending: bool) -> None:
+    async def restore_finished(self, pending: object) -> None:
         if not pending and self.is_active:
             self.busy = False
             self.actions.display = True
@@ -283,31 +283,33 @@ class ReaderSetup(ModalScreen[bool]):
             if not pair:
                 self.status.show("No login saved in the OS keyring.")
                 return
-
-            def answer(confirmed: bool | None) -> None:
-                if confirmed and self.is_active and not self.busy:
-                    self.writing = self.busy = True
-                    require_scheduled(
-                        self.run_worker(self.forget(pair), description="Forget saved reader login"),
-                        "background worker",
-                    )
-
-            require_scheduled(
-                app_of(self).push_screen(
-                    Confirm(
-                        "Delete saved login?",
-                        plain_text(f"Remove {pair[0]} from the OS keyring and sign out?"),
-                        "Delete saved login and sign out",
-                        kind="delete",
-                    ),
-                    answer,
-                ),
-                "screen change",
-            )
+            self._confirm_forget(pair)
         except ValueError as exc:
             self.status.show(str(exc), "error")
         finally:
             self.busy = False
+
+    def _confirm_forget(self, pair: tuple[str, str]) -> None:
+        def answer(confirmed: object) -> None:
+            if confirmed and self.is_active and not self.busy:
+                self.writing = self.busy = True
+                require_scheduled(
+                    self.run_worker(self.forget(pair), description="Forget saved reader login"),
+                    "background worker",
+                )
+
+        require_scheduled(
+            app_of(self).push_screen(
+                Confirm(
+                    "Delete saved login?",
+                    plain_text(f"Remove {pair[0]} from the OS keyring and sign out?"),
+                    "Delete saved login and sign out",
+                    kind="delete",
+                ),
+                answer,
+            ),
+            "screen change",
+        )
 
     def guard_quit(self) -> bool:
         return self.writing
@@ -320,7 +322,7 @@ class ReaderSetup(ModalScreen[bool]):
         if not self.busy:
             app_of(self).session.reader = None
             self.password.value = ""
-            require_scheduled(self.dismiss(True), "screen dismissal")
+            require_scheduled(self.dismiss(result=True), "screen dismissal")
 
     def action_back(self) -> None:
         if self.writing:
@@ -331,7 +333,7 @@ class ReaderSetup(ModalScreen[bool]):
             return
         cancel_workers(self, "verify")
         self.password.value = ""
-        require_scheduled(self.dismiss(False), "screen dismissal")
+        require_scheduled(self.dismiss(result=False), "screen dismissal")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
@@ -355,7 +357,7 @@ class ReaderSetup(ModalScreen[bool]):
         else:
             app_of(self).session.reader = None
             self.password.value = ""
-            require_scheduled(self.dismiss(True), "screen dismissal")
+            require_scheduled(self.dismiss(result=True), "screen dismissal")
         finally:
             self.writing = self.busy = False
             self.restore_keys()
@@ -376,7 +378,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.confirm_login(user, password, save=save)
 
     def confirm_login(self, user: str, password: str | None = None, *, save: bool = False) -> None:
-        def answer(approved: bool | None) -> None:
+        def answer(approved: object) -> None:
             if approved and self.is_active and not app_of(self).session.offline and not self.busy:
                 self.busy = True
                 require_scheduled(self.verify(user, password, save=save), "login verification")
@@ -419,39 +421,19 @@ class ReaderSetup(ModalScreen[bool]):
 
     @work(group="verify", exclusive=True, description="Verify wiki reader")
     async def verify(self, user: str, password: str | None, *, save: bool) -> None:
-        verified = None
+        verified: ReaderLogin | None = None
         editing = self.password.display
         self.actions.display = self.user.display = self.password.display = False
         self.password.value = ""
         self.row_actions.update("")
         self.keys.update("Esc Cancel")
         try:
-            if password is None:
-                with self.status.activity("Reading OS keyring", keys=self.keys):
-                    login = await asyncio.to_thread(self.keyring.load)
-                if not login or login[0] != user:
-                    self.status.show("Saved login unavailable. Use another account.", "error")
-                    return
-                password = login[1]
-            try:
-                with self.status.activity(
-                    f"Signing in to {self.site.label}", plain_text(user), keys=self.keys
-                ):
-                    verified = await self.connect(user, password, self.site.game)
-            except (ValueError, KeyError, OSError):
-                self.status.show(
-                    "Login failed. Check Account@Bot, the generated password and your connection.",
-                    "error",
-                )
+            verified = await self._verify_password(user, password, save=save)
+            if verified is None:
                 return
-            if save:
-                self.writing = True
-                self.keys.update("Saving login…")
-                with self.status.activity("Saving login in OS keyring", plain_text(user)):
-                    await asyncio.to_thread(self.keyring.save, user, password)
             app_of(self).session.reader = verified
             verified = None
-            require_scheduled(self.dismiss(True), "screen dismissal")
+            require_scheduled(self.dismiss(result=True), "screen dismissal")
         except ValueError as exc:
             self.status.show(str(exc), "error")
         finally:
@@ -463,3 +445,40 @@ class ReaderSetup(ModalScreen[bool]):
                 self.user.display = self.password.display = editing
                 focus_widget(self.password if editing else self.actions)
                 self.restore_keys()
+
+    async def _verify_password(
+        self, user: str, password: str | None, *, save: bool
+    ) -> ReaderLogin | None:
+        if password is None:
+            with self.status.activity("Reading OS keyring", keys=self.keys):
+                login = await asyncio.to_thread(self.keyring.load)
+            if not login or login[0] != user:
+                self.status.show("Saved login unavailable. Use another account.", "error")
+                return None
+            password = login[1]
+        verified = await self._connect_login(user, password)
+        if verified is None:
+            return None
+        if save:
+            self.writing = True
+            self.keys.update("Saving login…")
+            try:
+                with self.status.activity("Saving login in OS keyring", plain_text(user)):
+                    await asyncio.to_thread(self.keyring.save, user, password)
+            except ValueError:
+                verified.close()
+                raise
+        return verified
+
+    async def _connect_login(self, user: str, password: str) -> ReaderLogin | None:
+        try:
+            with self.status.activity(
+                f"Signing in to {self.site.label}", plain_text(user), keys=self.keys
+            ):
+                return await self.connect(user, password, self.site.game)
+        except (ValueError, KeyError, OSError):
+            self.status.show(
+                "Login failed. Check Account@Bot, the generated password and your connection.",
+                "error",
+            )
+            return None

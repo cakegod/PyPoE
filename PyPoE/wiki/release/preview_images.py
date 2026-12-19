@@ -6,6 +6,7 @@ from pathlib import Path
 from PyPoE.support.file_version import file_version
 from PyPoE.wiki import artwork
 from PyPoE.wiki.images import file_name as artwork_file_name
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.indexes import digest, read, store
 
 
@@ -38,7 +39,7 @@ class PreviewImages:
         raw_name = row.get("name")
         if not isinstance(raw_name, str):
             msg = "Unsafe preview image"
-            raise ValueError(msg)
+            invalid_value(msg)
         name = artwork_file_name(raw_name)
         path = folder / "images" / name
         if name != raw_name or any(p.is_symlink() for p in (folder, path.parent, path)):

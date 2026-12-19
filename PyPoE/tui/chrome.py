@@ -8,13 +8,10 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Protocol, final
 
 from rich.cells import cell_len
-from textual.app import ComposeResult
 from textual.containers import Horizontal
 from textual.content import Content
-from textual.css.styles import RulesMap
 from textual.geometry import Spacing
 from textual.strip import Strip
-from textual.style import Style
 from textual.theme import Theme
 from textual.visual import Padding, RenderOptions
 from textual.widgets import Static
@@ -23,6 +20,9 @@ from typing_extensions import override
 from PyPoE.tui.icons import ALIASES, icon_slot
 
 if TYPE_CHECKING:
+    from textual.app import ComposeResult
+    from textual.css.styles import RulesMap
+    from textual.style import Style
 
     class _ThemeApp(Protocol):
         @property
@@ -33,7 +33,11 @@ _THEME_APP: ContextVar[weakref.ref[_ThemeApp] | None] = ContextVar("pypoe_theme_
 
 
 def use_theme_app(app: _ThemeApp) -> None:
-    """Remember the active app so colours follow its selected theme."""
+    """Remember the active app so colours follow its selected theme.
+
+    Raises:
+        RuntimeError: Raised when the app reference is not retained.
+    """
     token = _THEME_APP.set(weakref.ref(app))
     if token.var.get() != weakref.ref(app):
         msg = "The theme app was not retained"
@@ -134,6 +138,26 @@ def destination_kind(key: str) -> str:
     return topic_kind(name) if name and group in {"compare", "draft"} else group
 
 
+def _theme_palette(theme: Theme) -> dict[str, str]:
+    return {
+        "run": theme.primary or "#e5c07b",
+        **dict.fromkeys(
+            ("pending", "off", "secondary", "back"),
+            theme.secondary or "#acb8ca",
+        ),
+        **dict.fromkeys(
+            ("focus", "on", "active", "open", "retry", "toggle"),
+            theme.accent or "#67d8ef",
+        ),
+        "success": theme.success or "#7bd88f",
+        **dict.fromkeys(
+            ("warning", "live", "issues", "missing"),
+            theme.warning or "#f2c866",
+        ),
+        **dict.fromkeys(("error", "delete"), theme.error or "#ff8585"),
+    }
+
+
 def semantic_color(key: str) -> str:
     """Reserve success and failure for outcomes, not proposed actions.
 
@@ -144,22 +168,11 @@ def semantic_color(key: str) -> str:
     app = ref() if ref is not None else None
     theme = CONTRAST_THEME if app is not None and app.theme == CONTRAST_THEME.name else POE_THEME
     key = ALIASES.get(key, key)
-    if key == "run":
-        return theme.primary or "#e5c07b"
     if key == "external":
         return "#c9abff"
-    if key in RESOURCE_COLORS:
-        return RESOURCE_COLORS[key]
-    if key in {"pending", "off", "secondary", "back"}:
-        return theme.secondary or "#acb8ca"
-    if key in {"focus", "on", "active", "open", "retry", "toggle"}:
-        return theme.accent or "#67d8ef"
-    if key == "success":
-        return theme.success or "#7bd88f"
-    if key in {"warning", "live", "issues", "missing"}:
-        return theme.warning or "#f2c866"
-    if key in {"error", "delete"}:
-        return theme.error or "#ff8585"
+    color = RESOURCE_COLORS.get(key) or _theme_palette(theme).get(key)
+    if color is not None:
+        return color
     return "#b3daff" if theme is CONTRAST_THEME else "#89bcff"
 
 

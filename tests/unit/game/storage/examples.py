@@ -10,14 +10,19 @@ from PyPoE.game.storage.bundle import ENCODE_TYPES
 
 Tree: TypeAlias = bytes | Mapping[str, "Tree"]
 IndexEntry: TypeAlias = tuple[int, int, int]
+_WIDE_VERSION = 4
 
 
 def make_archive(tree: Mapping[str, Tree], version: int = 2) -> bytes:
-    """Build a small archive, preserving the on-disk order of directory entries."""
-    width = 4 if version == 4 else 2
+    """Build a small archive, preserving the on-disk order of directory entries.
+
+    Returns:
+        The encoded archive bytes.
+    """
+    width = 4 if version == _WIDE_VERSION else 2
 
     def encode(name: str, value: Tree, offset: int) -> bytes:
-        text = (name + "\0").encode("utf-32-le" if width == 4 else "utf-16-le")
+        text = (name + "\0").encode("utf-32-le" if width == _WIDE_VERSION else "utf-16-le")
         units = len(text) // width
         if isinstance(value, bytes):
             size = 44 + len(text) + len(value)

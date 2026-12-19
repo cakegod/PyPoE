@@ -404,6 +404,7 @@ def test_nonfinite_json_names_the_cell_before_writing(
     monkeypatch: pytest.MonkeyPatch,
     table: str,
     column: str,
+    *,
     bad: float,
 ) -> None:
     from PyPoE.table_export import json as writer

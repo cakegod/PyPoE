@@ -669,7 +669,8 @@ class TQNumberFormat(TranslationQuantifier):
 
     def __init__(
         self,
-        id: str,
+        identifier: str,
+        *,
         multiplier: float = 1,
         divisor: float = 1,
         addend: float = 0,
@@ -684,7 +685,7 @@ class TQNumberFormat(TranslationQuantifier):
         self.dp = dp
         self.fixed = fixed
         super().__init__(
-            id=id,
+            id=identifier,
             format=self._format_number,
             handler=self.handle,
         )
@@ -719,9 +720,10 @@ class TQRelationalData(TranslationQuantifier):
 
     def __init__(
         self,
-        id: str,
+        identifier: str,
         relational_reader: RelationalReader,
         table: str,
+        *,
         index_column: str | None = None,
         value_column: str = "Name",
         predicate: tuple[str, object] | None = None,
@@ -741,7 +743,7 @@ class TQRelationalData(TranslationQuantifier):
         self.format_value = format_value or str
         self.index_start = index_start
         super().__init__(
-            id=id,
+            id=identifier,
             handler=self.handle,
             arg_size=arg_size,
         )
@@ -1105,6 +1107,11 @@ class TranslationFile(AbstractFileReadOnly[None]):
             and self.translations_hash == other.translations_hash
         )
 
+    @override
+    def __hash__(self) -> int:
+        msg = "unhashable type"
+        raise TypeError(msg)
+
     def _suppress(self, stat: TranslationId) -> None:
         self.suppressed.add(stat)
         for old in self.lookup(stat) or ():
@@ -1261,10 +1268,10 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
         self,
         path_or_file_system: str | FileSystem | None = None,
         files: Iterable[str] | None = None,
+        *,
         files_shortcut: bool = True,
         instance_options: Mapping[str, object] | None = None,
         read_options: Mapping[str, object] | None = None,
-        *,
         merge_with_custom_file: object = None,
         sequel: int = 1,
         share_includes: bool = False,
@@ -1293,7 +1300,13 @@ class TranslationFileCache(AbstractFileCache[TranslationFile, TranslationFile]):
             raise TypeError(msg)
         self._custom_file = custom
         # Preloading uses the options set above.
-        super().__init__(path_or_file_system, files, files_shortcut, instance_options, read_options)
+        super().__init__(
+            path_or_file_system,
+            files,
+            files_shortcut=files_shortcut,
+            instance_options=instance_options,
+            read_options=read_options,
+        )
 
     @override
     def __getitem__(self, item: str) -> TranslationFile:

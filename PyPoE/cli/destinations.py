@@ -32,5 +32,10 @@ class Destination:
 
     @contextmanager
     def after_validation(self) -> Generator[None]:
-        yield
-        self.check()
+        completed = False
+        try:
+            yield
+            completed = True
+        finally:
+            if completed:
+                self.check()

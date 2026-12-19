@@ -16,6 +16,9 @@ from PyPoE.game.schemas.fields import Specification
 __all__ = ["load", "load_for_poe2_patch"]
 
 
+_MIN_VERSION_PARTS = 2
+
+
 class _Versioned(Protocol):
     value: object
 
@@ -24,7 +27,7 @@ def _is_version(value: object) -> TypeGuard[tuple[int, ...]]:
     if not isinstance(value, tuple):
         return False
     items = cast("tuple[object, ...]", value)
-    return len(items) >= 2 and all(
+    return len(items) >= _MIN_VERSION_PARTS and all(
         isinstance(part, int) and not isinstance(part, bool) and part >= 0 for part in items
     )
 
@@ -73,6 +76,7 @@ class _LocalSchemaLoader(SourceFileLoader):
 def load(
     path: str | os.PathLike[str] | None = None,
     version: constants.VERSION = constants.VERSION.DEFAULT,
+    *,
     reload: bool = False,
     validate: bool | None = None,
 ) -> Specification:
@@ -86,6 +90,7 @@ def load(
 
     Raises:
         ImportError: Raised when the operation cannot complete.
+        TypeError: Raised when the schema module does not define a Specification.
         ValueError: Raised when the operation cannot complete.
     """
     if validate is None:
@@ -111,7 +116,7 @@ def load(
     specification: object = getattr(module, "specification", None)
     if not isinstance(specification, Specification):
         msg = f"Schema module {module.__name__!r} did not define a Specification"
-        raise ValueError(msg)
+        raise TypeError(msg)
     if validate:
         specification.validate()
     return specification

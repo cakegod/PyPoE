@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Callable, Iterable
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PyPoE.export.catalog import LUA_TOPICS
-from PyPoE.export.draft import Draft
 from PyPoE.support.progress import report_progress
-from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.audit_text import discover, tasks
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import UnavailableItem, article_diff
@@ -22,9 +20,18 @@ from PyPoE.wiki.release.contracts import DATA_NAMESPACES, ItemIndex, Match, fami
 from PyPoE.wiki.release.dependencies import dependency_issues
 from PyPoE.wiki.release.history import check_retired_item
 from PyPoE.wiki.release.log import Change, ReleaseLog
-from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.shared_icons import link_icon
 from PyPoE.wiki.release.tooltips import TOOLTIPS, TooltipReview
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
+    from PyPoE.export.draft import Draft
+    from PyPoE.wiki.api import Snapshot, WikiAPI
+    from PyPoE.wiki.release.selection import Selection
+
+_POE2_GAME = 2
+_MODULE_NAMESPACE = 828
 
 
 def _discover(api: WikiAPI, topics: set[str]) -> Iterable[str]:
@@ -76,11 +83,11 @@ def _reference(page: Snapshot, source: Draft, log: ReleaseLog) -> None:
         log.note(source.topic, "reference_match", page.title, revision=page.revision)
 
 
-def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Change | None:
+def _module(page: Snapshot, source: Draft, log: ReleaseLog, *, create: bool) -> Change | None:
     if (
         log.site.normalize(page.title) != log.site.normalize(source.title)
         or page.redirect
-        or page.namespace != 828
+        or page.namespace != _MODULE_NAMESPACE
         or (not page.missing and page.model != "Scribunto")
     ):
         log.note(
@@ -92,7 +99,7 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
         )
         return None
     text = source.text
-    additive = log.site.game == 2 and page.title == TAGS_TITLE and not page.missing
+    additive = log.site.game == _POE2_GAME and page.title == TAGS_TITLE and not page.missing
     if additive:
         try:
             text = merge_tags(page.text, text)
@@ -105,11 +112,12 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
         log.note(source.topic, "current", page.title, revision=page.revision)
         return None
     previous = log.baseline.records.get(source.identity)
-    if (
-        (page.missing and create)
-        or additive
-        or (previous and previous.page_id == page.page_id and previous.revision == page.revision)
-    ):
+    previous_matches = (
+        previous is not None
+        and previous.page_id == page.page_id
+        and previous.revision == page.revision
+    )
+    if (page.missing and create) or additive or previous_matches:
         return Change(source.topic, replace(page, model="Scribunto"), text, source)
     folder = log.directory / "modules"
     folder.mkdir(exist_ok=True)
@@ -129,6 +137,7 @@ def _module(page: Snapshot, source: Draft, log: ReleaseLog, create: bool) -> Cha
         diff=article_diff(page.text, text),
         revision=page.revision,
     )
+    return None
 
 
 def _review_inputs(match: Match) -> dict[str, object]:
@@ -205,12 +214,13 @@ def _compare(
         _reference(page, source, log)
         return None
     if topic in LUA_TOPICS:
-        change = _module(page, source, log, create)
+        change = _module(page, source, log, create=create)
         if selection and change:
+            if not expected:
+                return None
             if (
-                not expected
-                or ((log.publish or expected.identity) and expected.identity != source.identity[1])
-                or (expected.uploads and not source.files)
+                ((log.publish or expected.identity) and expected.identity != source.identity[1])
+                or bool(expected.uploads and not source.files)
                 or not expected.matches(change.base, change.text)
             ):
                 return None
@@ -222,7 +232,9 @@ def _compare(
     # Previously confirmed articles can still contain editor text that needs
     # a comparison, even if an unrelated field was saved on this revision.
     check_text = (
-        source.game == 2 and topic == "items" and any(key in source.text for key in TOOLTIPS)
+        source.game == _POE2_GAME
+        and topic == "items"
+        and any(key in source.text for key in TOOLTIPS)
     )
     if (
         not fields
@@ -256,14 +268,14 @@ def _compare(
         ):
             proposed = link_icon(proposed, icon)
     except ValueError as exc:
-        if (
-            isinstance(exc, UnavailableItem)
-            and not selection
+        unavailable = (
+            not selection
             and not fields
             and not log.publish
-            and source.game == 2
+            and source.game == _POE2_GAME
             and topic == "items"
-        ):
+        )
+        if isinstance(exc, UnavailableItem) and unavailable:
             try:
                 history = check_retired_item(source, page, log.build)
             except (ValueError, RecursionError):

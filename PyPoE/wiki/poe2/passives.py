@@ -278,7 +278,7 @@ class PassiveSkillParser(BasePassiveSkillParser):
             raise KeyError(key)
         return parser.process_keywords(_text(message, "Text").format(amount))
 
-    def _descriptions(self, stats: Sequence[str], atlas: bool) -> str:
+    def _descriptions(self, stats: Sequence[str], *, atlas: bool) -> str:
         kind = "atlas" if atlas else "passive_skill"
         base = f"{kind}_stat_descriptions.csd"
         # Variant files include the base but override some of its descriptions.
@@ -300,7 +300,9 @@ class PassiveSkillParser(BasePassiveSkillParser):
             f"Grants Skill: [[{skill_name}]]" if skill is not None else "",
             self._grant_text("Passive", _int(passive, "SkillPointsGranted")),
             self._grant_text("Specialisation", _int(passive, "WeaponPointsGranted")),
-            self._stat_text(stats, values, self._descriptions(stats, "is_atlas_passive" in fields)),
+            self._stat_text(
+                stats, values, self._descriptions(stats, atlas="is_atlas_passive" in fields)
+            ),
             self._buffs(passive, fields, len(stats) + 1),
         )
         return "<br>".join(filter(None, parts))

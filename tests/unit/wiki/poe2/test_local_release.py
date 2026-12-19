@@ -19,6 +19,7 @@ from PyPoE.wiki.contract import bulk_export, release_preview
 from PyPoE.wiki.poe2.article import ArticleTemplate
 from tests.conftest import CliResult
 
+from ._access import set_attribute
 from ._checks import expect_result
 from ._io import write_text as _write_text
 
@@ -53,7 +54,7 @@ def tables(
     client.quantifiers = {}
     tables_reader = dat_tables(client.specification)
     tables_reader.read_options = {}
-    object.__setattr__(client, "rr", tables_reader)
+    set_attribute(client, "rr", tables_reader)
 
     def context(
         root: str, language: str, patch: PatchVersion, *, game: int = 2

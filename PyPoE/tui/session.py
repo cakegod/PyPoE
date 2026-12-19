@@ -27,6 +27,7 @@ from PyPoE.support.settings import (
     Settings,
     validate,
 )
+from PyPoE.tui.errors import raise_error
 from PyPoE.wiki import contract
 from PyPoE.wiki.api import WikiAPI, WikiRefusal, read_stop
 from PyPoE.wiki.request_api import send_request
@@ -164,7 +165,7 @@ class ReaderLogin:
         try:
             if api.site != SITES[game]:
                 msg = "This connection belongs to another wiki."
-                raise ValueError(msg)
+                raise_error(ValueError(msg))
             rights = api.login_reader(user, password)
             return cls(user, password, api.title_limit, rights, api, game)
         except BaseException:
@@ -189,6 +190,9 @@ class ReaderLogin:
     @contextmanager
     def asset_session(self) -> Generator[WikiAPI, None, None]:
         """Hold the verified connection for a batch, including multipart uploads.
+
+        Yields:
+            The verified Wiki API connection.
 
         Raises:
             ValueError: Raised for invalid or unsupported input.
@@ -264,7 +268,7 @@ class ReaderLogin:
             rights = api.login_reader(self.user, self.password)
             if self.closed or name != api.reader_name or rights != self.rights:
                 msg = "Account or permissions changed."
-                raise ValueError(msg)
+                raise_error(ValueError(msg))
         except (KeyError, ValueError, OSError):
             self.closed = True
             msg = "Wiki session expired. Sign in again in Settings → Wiki account."
@@ -494,11 +498,7 @@ class Session:
     def discover(
         self, game: int | None = None, *, folder: str | None = None, language: str | None = None
     ) -> None:
-        """Keep the CLI's priorities. Never silently replace an explicit broken path.
-
-        Raises:
-            FileNotFoundError: Raised for invalid or unsupported input.
-        """
+        """Keep the CLI's priorities. Never silently replace an explicit broken path."""
         switching = game is not None and folder is None
         pending_language: str | None = None
         config = Settings()
@@ -557,53 +557,7 @@ class Session:
             self._saved = self.preferences()
             return
         try:
-            folder_key = "poe2_data_dir" if game == _POE2 else "ggpk_path"
-            configured = config.option.get(folder_key, "")
-            if isinstance(configured, str) and configured.strip():
-                folder = configured
-                raw_build = config.option.get(f"build{game}", "")
-                build = str(raw_build) if isinstance(raw_build, str) and raw_build.strip() else None
-            else:
-                folder = None
-                build = None
-            if (game != _POE2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
-                self.select(str(folder), build)
-                if pending_language is not None:
-                    self.source = replace(
-                        self.source,
-                        language=self._resolve_language(config, game, pending_language),
-                    )
-                return
-            try:
-                root = resolve_data_root(poe2=game == _POE2, settings=config)
-            except FileNotFoundError:
-                if game == _POE2 and os.getenv("PYPOE2_DATA_DIR"):
-                    raise
-                roots = cached_roots(poe2=game == _POE2)
-                root = next(
-                    (
-                        p
-                        for p in roots
-                        if (p / "Bundles2/_.index.bin").is_file() or (p / "Data/Balance").is_dir()
-                    ),
-                    None,
-                )
-                if not root:
-                    self.source_warning = (
-                        "No game data found. Open Game data to add a folder or download a build."
-                    )
-                    if pending_language is not None:
-                        self.source = replace(
-                            self.source,
-                            language=self._load_preference(config, "language"),
-                        )
-                    return
-            self.select(str(root))
-            if pending_language is not None:
-                self.source = replace(
-                    self.source,
-                    language=self._resolve_language(config, game, pending_language),
-                )
+            self._apply_configured_folder(config, game, pending_language)
         except (ValueError, RuntimeError, OSError) as exc:
             self.source_warning = str(exc)
             if pending_language is not None:
@@ -614,6 +568,57 @@ class Session:
         finally:
             if not switching:
                 self._saved = self.preferences()
+
+    def _apply_configured_folder(
+        self, config: Settings, game: int, pending_language: str | None
+    ) -> None:
+        folder_key = "poe2_data_dir" if game == _POE2 else "ggpk_path"
+        configured = config.option.get(folder_key, "")
+        if isinstance(configured, str) and configured.strip():
+            folder = configured
+            raw_build = config.option.get(f"build{game}", "")
+            build = str(raw_build) if isinstance(raw_build, str) and raw_build.strip() else None
+        else:
+            folder = None
+            build = None
+        if (game != _POE2 or not os.getenv("PYPOE2_DATA_DIR")) and folder:
+            self.select(str(folder), build)
+            if pending_language is not None:
+                self.source = replace(
+                    self.source,
+                    language=self._resolve_language(config, game, pending_language),
+                )
+            return
+        try:
+            root = resolve_data_root(poe2=game == _POE2, settings=config)
+        except FileNotFoundError:
+            if game == _POE2 and os.getenv("PYPOE2_DATA_DIR"):
+                raise
+            roots = cached_roots(poe2=game == _POE2)
+            root = next(
+                (
+                    p
+                    for p in roots
+                    if (p / "Bundles2/_.index.bin").is_file() or (p / "Data/Balance").is_dir()
+                ),
+                None,
+            )
+            if not root:
+                self.source_warning = (
+                    "No game data found. Open Game data to add a folder or download a build."
+                )
+                if pending_language is not None:
+                    self.source = replace(
+                        self.source,
+                        language=self._load_preference(config, "language"),
+                    )
+                return
+        self.select(str(root))
+        if pending_language is not None:
+            self.source = replace(
+                self.source,
+                language=self._resolve_language(config, game, pending_language),
+            )
 
     @property
     def artwork_bundle_label(self) -> str:

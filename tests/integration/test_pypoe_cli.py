@@ -18,10 +18,13 @@ from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.support.paths import DEFAULT_CACHE_POE2
 from tests.conftest import write_bytes, write_text
 
-from ._typing import ExporterCli, PoeTables, decode_objects
+from ._typing import ExporterCli, PoeTables, attr, decode_objects
 
 _USAGE_ERROR = 2
 REPO = Path(__file__).resolve().parents[2]
+
+
+_EXPECTED_ITEM_PAGES = 2
 
 
 @pytest.fixture
@@ -381,6 +384,7 @@ def test_incomplete_selection_cannot_replace_a_complete_draft(
     tmp_path: Path,
     complete: tuple[str, ...],
     incomplete: tuple[str, ...],
+    *,
     missing: tuple[str, ...],
 ) -> None:
     root, table = poe2_tables
@@ -436,7 +440,7 @@ def test_class_name_matches_every_id_once_in_item_order(
     ids = exporter_cli(*fragment_export, "--class-id", "MapFragment", "--class-id", "AtlasCurrency")
     assert selected.returncode == ids.returncode == 0, (selected.stderr, ids.stderr)
     assert selected.stdout == ids.stdout
-    assert selected.stdout.count("{{Item") == 2
+    assert selected.stdout.count("{{Item") == _EXPECTED_ITEM_PAGES
     assert "Urn Relic" not in selected.stdout
     assert selected.stdout.index("Sacred Bloom") < selected.stdout.index("Head of the King")
 
@@ -840,6 +844,7 @@ def test_output_paths_checked_before_loading_or_fetching_data(
     monkeypatch: pytest.MonkeyPatch,
     args: tuple[str, ...],
     target: str,
+    *,
     code: int,
     reason: str,
 ) -> None:
@@ -972,9 +977,9 @@ def test_image_workspace_is_never_an_input_source(
     from PyPoE.export.options import BuilderOptions
     from PyPoE.wiki.poe2 import parser as poe2_parser
 
-    _get_poe2_data_path = cast(
+    get_poe2_data_path = cast(
         "Callable[[str | os.PathLike[str] | None, BuilderOptions | None], str]",
-        object.__getattribute__(poe2_parser, "_get_poe2_data_path"),
+        attr(poe2_parser, "_get_poe2_data_path"),
     )
 
     selected = tmp_path / DEFAULT_CACHE_POE2 / DEFAULT_BUILD.value
@@ -987,7 +992,7 @@ def test_image_workspace_is_never_an_input_source(
         # override a build selected independently of the destination.
         del self
         (Path(workspace) / "Data" / "Balance").mkdir(parents=True)
-        captured.append(Path(_get_poe2_data_path(workspace, args)))
+        captured.append(Path(get_poe2_data_path(workspace, args)))
         msg = "probe complete"
         raise ValueError(msg)
 

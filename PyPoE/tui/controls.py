@@ -96,7 +96,7 @@ class Document(VerticalScroll):
         x_axis: bool = True,
         y_axis: bool = True,
     ) -> None:
-        self.anchor(False)
+        self.anchor(anchor=False)
         super().scroll_home(
             animate=animate,
             speed=speed,
@@ -283,7 +283,7 @@ class MarkableMatches(Matches):
     """Only a click on the visible mark should act like Space."""
 
     @staticmethod
-    def checkbox(marked: bool | None, *, shared: bool = False) -> Content:
+    def checkbox(*, marked: bool | None, shared: bool = False) -> Content:
         """Use a stable, clickable target in every icon mode. None reserves an empty column.
 
         Returns:
@@ -423,18 +423,21 @@ class TerminalApp(App[None]):
         else:
             self._editing = None
 
+    def _apply_resize(self, event: events.Resize) -> None:
+        small = not usable(event.size, self.minimum_size)
+        for screen in self.screen_stack:
+            for widget in screen.query(KeyBar):
+                bar = widget.set_class(small, "too-small")
+                refresh_widget(bar)
+            if small:
+                for choices in screen.query(Confirmation):
+                    if choices.option_count:
+                        choices.highlighted = 0
+
     @override
     async def on_event(self, event: events.Event) -> None:
         if isinstance(event, events.Resize):
-            small = not usable(event.size, self.minimum_size)
-            for screen in self.screen_stack:
-                for widget in screen.query(KeyBar):
-                    bar = widget.set_class(small, "too-small")
-                    refresh_widget(bar)
-                if small:
-                    for choices in screen.query(Confirmation):
-                        if choices.option_count:
-                            choices.highlighted = 0
+            self._apply_resize(event)
         elif (
             isinstance(event, (events.InputEvent, events.Paste))
             and not usable(self.size, self.minimum_size)
@@ -576,7 +579,7 @@ class Confirm(ModalScreen[bool]):
 class DiscardMarks(Confirm):
     @classmethod
     def leave(cls, review: Screen[None], message: str) -> None:
-        def finish(discard: bool | None) -> None:
+        def finish(discard: object) -> None:
             if discard:
                 require_scheduled(review.dismiss(), "screen dismissal")
 

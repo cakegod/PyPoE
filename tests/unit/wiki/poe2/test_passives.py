@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
@@ -10,9 +9,12 @@ from PyPoE.wiki import selection
 from PyPoE.wiki.poe2.passives import PassiveSkillParser
 from PyPoE.wiki.selection import PassiveNodeId, add_tree_links, normalize
 
+from ._access import get_attribute, set_attribute
 from ._checks import expect_result
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
     from PyPoE.game.formats.dat import IndexMap
     from PyPoE.game.formats.identity import GameId
     from PyPoE.game.formats.passive_graph import GraphGroupNode
@@ -23,7 +25,7 @@ MAX_PASSIVE_ID = 65535
 
 
 def _private(obj: object, name: str) -> object:
-    return cast("object", object.__getattribute__(obj, name))
+    return get_attribute(obj, name)
 
 
 def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
@@ -31,7 +33,7 @@ def test_buff_follows_linked_zero_slots_without_renumbering_normal_stats(
 ) -> None:
     parser = object.__new__(PassiveSkillParser)
     parser.page_issues = []
-    object.__setattr__(parser, "specification", SimpleNamespace(poe2_patch=None))
+    set_attribute(parser, "specification", SimpleNamespace(poe2_patch=None))
 
     def fake_stats(stats: Sequence[str], values: Sequence[object], **_kwargs: object) -> list[str]:
         return [stat for stat, value in zip(stats, values, strict=True) if value]
@@ -79,7 +81,7 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source = object.__new__(PassiveSkillParser)
-    object.__setattr__(
+    set_attribute(
         source,
         "_skill_trees",
         {
@@ -87,8 +89,8 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
             "Atlas": {2: SimpleNamespace(connections=[4])},
         },
     )
-    object.__setattr__(source, "_hidden_nodes", {"Hidden"})
-    object.__setattr__(source, "_graph_replacements", set())
+    set_attribute(source, "_hidden_nodes", {"Hidden"})
+    set_attribute(source, "_graph_replacements", set[object]())
     by_id: dict[int, dict[str, object]] = {
         3: {"Id": "Visible"},
         4: {"Id": "Hidden"},
@@ -173,7 +175,7 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
 
 def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     source = object.__new__(PassiveSkillParser)
-    object.__setattr__(source, "_skill_trees", {"Default": {12: SimpleNamespace(connections=[])}})
+    set_attribute(source, "_skill_trees", {"Default": {12: SimpleNamespace(connections=[])}})
     base, absent = (
         {"Id": key, "Name": key, "PassiveSkillGraphId": number, "VariantType": {"Id": key}}
         for key, number in (("base", 12), ("orphan", 13))

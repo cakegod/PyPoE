@@ -38,6 +38,7 @@ from PyPoE.wiki.poe2.items import (
 )
 
 _METADATA = re.compile(r"Metadata/[\w/-]+")
+_CURRENCY_JOIN_CLASSES = frozenset((*CURRENCY_CLASSES, "StackableCurrency", "SoulCore"))
 _MISSING_JOIN = re.compile(r"No matching (\w+(?:\.dat64)?) record")
 _ATTRIBUTE_CLASSES = frozenset(
     (
@@ -339,17 +340,7 @@ def _match_rows(matches: object) -> list[object]:
     return []
 
 
-def _currency_join_optional(context: _AuditContext, row: object) -> bool:
-    if _optional_currency(context, row):
-        return True
-    kind = _row_kind(row)
-    metadata = _row_id(row)
-    if kind == "Omen":
-        return metadata in OPTIONAL_OMEN_CURRENCY
-    if kind != "SoulCore":
-        return False
-    if metadata in OPTIONAL_SOULCORE_CURRENCY:
-        return True
+def _soulcore_optional(context: _AuditContext, row: object, metadata: str) -> bool:
     table = _table(context.rr, "SoulCores.dat64")
     if table is None:
         return False
@@ -369,6 +360,18 @@ def _currency_join_optional(context: _AuditContext, row: object) -> bool:
         except (TypeError, AttributeError, KeyError, ValueError):
             return False
     return any(_ancient_limit(soulcore) for soulcore in rows)
+
+
+def _currency_join_optional(context: _AuditContext, row: object) -> bool:
+    if _optional_currency(context, row):
+        return True
+    kind = _row_kind(row)
+    metadata = _row_id(row)
+    if kind == "Omen":
+        return metadata in OPTIONAL_OMEN_CURRENCY
+    if kind != "SoulCore":
+        return False
+    return metadata in OPTIONAL_SOULCORE_CURRENCY or _soulcore_optional(context, row, metadata)
 
 
 def _issue_code(reason: str) -> tuple[str, str]:
@@ -625,7 +628,7 @@ def audit_base_items(
         ):
             add("missing_join", metadata, title, "No matching QuestItems.dat64 record")
         if (
-            (kind in CURRENCY_CLASSES or kind in {"StackableCurrency", "SoulCore"})
+            kind in _CURRENCY_JOIN_CLASSES
             and not _currency_join_optional(context, row)
             and (currency_index is None or rowid is None or not _has(currency_index, rowid))
         ):

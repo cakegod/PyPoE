@@ -30,8 +30,8 @@ from PyPoE.wiki.poe2.article import article_fields
 from PyPoE.wiki.poe2.items import ItemsParser
 from PyPoE.wiki.release.contracts import merge
 from PyPoE.wiki.release.tooltips import TooltipReview
-from PyPoE.wiki.selection import Row
 
+from ._access import get_attribute, set_attribute
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from PyPoE.export.draft import Draft
+    from PyPoE.wiki.selection import Row
     from tests.conftest import CliResult
 
 
@@ -146,7 +147,7 @@ def _rows(values: Iterable[object]) -> Sequence[Row]:
 
 
 def _private(obj: object, name: str) -> object:
-    return cast("object", object.__getattribute__(obj, name))
+    return get_attribute(obj, name)
 
 
 def _load_json(data: str | bytes) -> dict[str, object]:
@@ -179,7 +180,7 @@ def item_context(
     def make(*items: ItemRow, patch: str | None = None) -> DataContext:
         context = export_context.DataContext(str(tmp_path), Language("English"), patch)
         tables = dat_tables(context.specification)
-        object.__setattr__(context, "rr", tables)
+        set_attribute(context, "rr", tables)
         tables["BaseItemTypes.dat64"] = Table(items)
         expect_result(tables.add("ItemInherentSkills.dat64"))
         base = tmp_path / "Metadata/Items/Test/Base.it"
@@ -235,7 +236,7 @@ def test_ascendancy_export_only_needs_its_own_table(
 ) -> None:
     context = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.1")
     context.quantifiers = {}
-    object.__setattr__(
+    set_attribute(
         context,
         "rr",
         {
@@ -312,10 +313,10 @@ def test_localized_item_icon_matches_exported_filename(
     item = _tables(item_data)[source.table_name][0]
     art = {"DDSFile": "icon.dds", "Composition": None}
     item.update(Name="Sceptre:Étoilé", ItemVisualIdentity=art)
-    object.__setattr__(
+    set_attribute(
         source, "english_reader", {source.table_name: Table([ItemRow(item, Name="Staff")])}
     )
-    object.__setattr__(source, "_rules", {str(item["Id"]): ItemRule(page="Star:Staff")})
+    set_attribute(source, "_rules", {str(item["Id"]): ItemRule(page="Star:Staff")})
     _write_bytes(tmp_path / "icon.dds", b"fixture")
     args = replace(args, store_images=True, convert_images="md5sum")
 
@@ -337,10 +338,10 @@ def test_english_art_never_renames_localized_items(
     source.lang = Language("French")
     item = _tables(item_data)[source.table_name][0]
     item["Name"] = "Bâton"
-    object.__setattr__(
+    set_attribute(
         source, "english_reader", {source.table_name: Table([ItemRow(item, Name="Staff")])}
     )
-    object.__setattr__(
+    set_attribute(
         source,
         "_rules",
         {str(item["Id"]): ItemRule(name=override.get("name"), icon=override.get("icon"))},

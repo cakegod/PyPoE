@@ -115,18 +115,24 @@ class KeyBar(Static):
         if self.is_mounted:
             self.sync_height()
 
+    def _too_small_text(self, width: int) -> Content | None:
+        if not self.has_class("too-small"):
+            return None
+        minimum = app_of(self).minimum_size
+        target = f"{minimum.width}x{minimum.height}"
+        if width < _MIN_RESIZE_WIDTH:
+            return Content(f"Resize\n{target}")
+        text = f"Resize to {target}"
+        if width >= _WIDE_RESIZE_WIDTH:
+            text += f" or larger · Now {app_of(self).size.width}x{app_of(self).size.height} · Esc Back  Ctrl+Q Quit"
+        return Content(text)
+
     @override
     def render(self) -> Content:
         width = self.content_size.width or self.screen.size.width - 4
-        if self.has_class("too-small"):
-            minimum = app_of(self).minimum_size
-            target = f"{minimum.width}x{minimum.height}"
-            if width < _MIN_RESIZE_WIDTH:
-                return Content(f"Resize\n{target}")
-            text = f"Resize to {target}"
-            if width >= _WIDE_RESIZE_WIDTH:
-                text += f" or larger · Now {app_of(self).size.width}x{app_of(self).size.height} · Esc Back  Ctrl+Q Quit"
-            return Content(text)
+        small = self._too_small_text(width)
+        if small is not None:
+            return small
         groups = self.groups()
         if len(groups) == 1 and len(groups[0].split()) > _MAX_GROUP_WORDS:
             return Content(groups[0])
@@ -250,6 +256,23 @@ def shortcut_help(screen: Screen[object], description: str = "") -> str:
     return "\n\n".join(sections)
 
 
+def _byte_size(n: float) -> str:
+    if n < _KIB:
+        return f"{n:.0f} B"
+    if n < 1024**2:
+        return f"{n / 1024:.1f} KiB"
+    return f"{n / 1024**2:.1f} MiB"
+
+
+def _byte_parts(event: Progress, idle: int) -> list[str]:
+    parts = [_byte_size(event.done) + (f"/{_byte_size(event.total)}" if event.total else "")]
+    if event.rate and idle < _IDLE_SECONDS:
+        parts.append(f"{_byte_size(event.rate)}/s")
+        if event.total > event.done:
+            parts.append(f"ETA {int((event.total - event.done) / event.rate)}s")
+    return parts
+
+
 def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
     """Use determinate progress only for counts with a known denominator.
 
@@ -260,19 +283,7 @@ def activity_text(event: Progress, elapsed: int, idle: int, width: int) -> str:
     timer = f"{elapsed // 60:02}:{elapsed % 60:02}"
     parts: list[str] = []
     if event.unit == "bytes":
-
-        def size(n: float) -> str:
-            if n < _KIB:
-                return f"{n:.0f} B"
-            if n < 1024**2:
-                return f"{n / 1024:.1f} KiB"
-            return f"{n / 1024**2:.1f} MiB"
-
-        parts.append(size(event.done) + (f"/{size(event.total)}" if event.total else ""))
-        if event.rate and idle < _IDLE_SECONDS:
-            parts.append(f"{size(event.rate)}/s")
-            if event.total > event.done:
-                parts.append(f"ETA {int((event.total - event.done) / event.rate)}s")
+        parts.extend(_byte_parts(event, idle))
     elif event.unit:
         count = f"{event.done:,}" + (f"/{event.total:,}" if event.total else "")
         parts.append(f"{count} {event.unit}")

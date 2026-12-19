@@ -11,7 +11,7 @@ from PyPoE.game.schemas import load, load_for_poe2_patch
 @pytest.mark.slow
 @pytest.mark.parametrize("build", ["poe1", None, "1.0.0.1", "1.0.0.4.3"])
 @pytest.mark.parametrize("x64", [False, True])
-def test_every_physical_column_in_all_reader_modes(build: str | None, x64: bool) -> None:
+def test_every_physical_column_in_all_reader_modes(build: str | None, *, x64: bool) -> None:
     schema = load() if build == "poe1" else load_for_poe2_patch(build)
     word = "Q" if x64 else "I"
     foreign = "Q8x" if x64 else "I4x"

@@ -50,11 +50,15 @@ from ._typing import (
     ProcessResult,
     TableValue,
     TableWriter,
+    attr,
     decode_object,
     decode_objects,
     object_dict,
     object_list,
 )
+
+_USAGE_ERROR = 2
+_DOWNLOAD_TIMEOUT = 120
 
 
 class FetchRun(Protocol):
@@ -326,8 +330,8 @@ def test_single_table_fetch_does_not_sort_the_entire_index(
     fetch_fixture: FetchFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run, _, calls, _ = fetch_fixture
-    lookup = cast("type[object]", object.__getattribute__(bundle, "_FileLookup"))
-    descriptor = cast("classmethod[object, ..., object]", object.__getattribute__(lookup, "build"))
+    lookup = cast("type[object]", attr(bundle, "_FileLookup"))
+    descriptor = cast("classmethod[object, ..., object]", attr(lookup, "build"))
     original_build = cast("Callable[[object, object], object]", descriptor.__func__)
 
     def build_target(hashes: object) -> object:
@@ -439,7 +443,7 @@ def test_invalid_patch_is_rejected_before_fetching(
     _, _, calls, _ = fetch_fixture
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(["build", "download", "--patch", "../invalid", "--table", TABLE])))
-    assert exc.value.code == 2
+    assert exc.value.code == _USAGE_ERROR
     assert calls == []
     assert "Invalid patch version" in capsys.readouterr().err
 
@@ -579,7 +583,7 @@ def test_blank_table_scope_rejected_before_fetch(
     monkeypatch.setattr(fetch, "fetch", stop)
     result = exporter_cli("build", action, "--table", " ")
     stop.assert_not_called()
-    assert result.returncode == 2
+    assert result.returncode == _USAGE_ERROR
     assert "--table" in result.stderr
     assert not result.stdout
 
@@ -783,6 +787,7 @@ async def test_explicit_drafts_match_the_profile_without_cache_or_workspace(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     language: str,
+    *,
     item: str,
     gem: str,
     description: str,
@@ -1234,7 +1239,7 @@ def test_interrupted_download_resumes_only_verified_files(
     run, root, calls, _ = nested_cache
     download = cast(
         "Callable[[str, Path], None]",
-        object.__getattribute__(fetch, "_download_to"),
+        attr(fetch, "_download_to"),
     )
 
     def stop_after_first(url: str, destination: Path) -> None:
@@ -1308,7 +1313,7 @@ def test_fetch_uses_one_atomic_layer_for_each_cache_file(
     downloads = {"_.index.bin": index, BUNDLE: _bundle(RAW_DAT)}
 
     def urlopen(url: str, timeout: int) -> io.BytesIO:
-        assert timeout == 120
+        assert timeout == _DOWNLOAD_TIMEOUT
         return io.BytesIO(downloads[url.rsplit("/", 1)[-1]])
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
@@ -1491,10 +1496,10 @@ def test_preview_only_verifies_local_game_files(
         pytest.fail("unexpected download")
 
     monkeypatch.setattr(fetch, "_download_to", fail_download)
+    cached_patch = cast(
+        "Callable[[PatchVersion], Path]",
+        attr(workflow, "_cached_patch"),
+    )
     with pytest.raises(ValueError, match="could not be verified"):
-        cached_patch = cast(
-            "Callable[[PatchVersion], Path]",
-            object.__getattribute__(workflow, "_cached_patch"),
-        )
         pytest.fail(str(cached_patch(DEFAULT_BUILD)))
     assert not list(tmp_path.iterdir())

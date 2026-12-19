@@ -3,11 +3,10 @@
 import gzip
 import hashlib
 import json
-from collections.abc import Callable, Iterable, Mapping
 from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -15,9 +14,13 @@ from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import comparison_fields, prepared_items
 from PyPoE.wiki.sites import POE2
 
+from ._access import get_attribute
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
 from ._io import write_text as _write_text
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping
 
 
 def snapshot(tmp_path: Path) -> tuple[Path, Snapshot]:
@@ -188,7 +191,7 @@ def test_saved_file_resolves_only_the_actual_artwork_targets(
     log = cast("ReleaseLog", cast("object", None))
     evidence = cast(
         "Callable[[ReleaseLog, SnapshotWiki, dict[str, Change]], Iterable[tuple[str, Path, Mapping[str, object], set[str]]]]",
-        getattr(snapshot_artwork, "_evidence"),
+        get_attribute(snapshot_artwork, "_evidence"),
     )
 
     def saved_plans(_log: object) -> list[tuple[str, Path, dict[str, object]]]:
@@ -220,7 +223,7 @@ def test_snapshot_index_key_tracks_snapshot_and_parser_dependencies(
     monkeypatch.setattr(indexes, "file_version", version)
     report: dict[str, object] = {"snapshot_sha256": "a" * 64}
     snapshot_key = cast(
-        "Callable[[object, dict[str, object]], str]", getattr(indexes, "_snapshot_key")
+        "Callable[[object, dict[str, object]], str]", get_attribute(indexes, "_snapshot_key")
     )
     first = snapshot_key(POE2, report)
     assert {"indexes.py", "history.py", "snapshot.py", "api.py", "sites.py", "article.py"} <= set(

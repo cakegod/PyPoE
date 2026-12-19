@@ -17,6 +17,8 @@ from PyPoE.tui.preview import save_result
 from PyPoE.tui.runner import LIMIT, Result, run_cli
 from PyPoE.tui.session import Source
 
+_EXPECTED_ROWS = 105
+
 
 class _SpawnKwargs(TypedDict, total=False):
     cwd: Path
@@ -90,7 +92,7 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         source = Source()
         suffix = ".wiki"
     else:
-        assert copytree(Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data", root)
+        assert copytree(_MINIMAL_DATA, root)
         alias.symlink_to(root, target_is_directory=True)
         source = Source(1, root, None, "French", alias)
         name = "ItemClasses.dat"
@@ -130,12 +132,12 @@ async def test_real_child_keeps_manual_edits_and_retries_with_fresh_source(
         first = cast("dict[str, object]", payload[0])
         data = first["data"]
         assert isinstance(data, list)
-        assert len(cast("list[object]", data)) == 105
+        assert len(cast("list[object]", data)) == _EXPECTED_ROWS
         alias.unlink()
         alias.symlink_to(tmp_path, target_is_directory=True)
         with pytest.raises(ValueError, match="folder changed"):
             assert source.export(kind, name, target)
-    assert not list(tmp_path.rglob("*.part"))
+    assert not _partial_files(tmp_path)
 
 
 async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> None:
@@ -151,3 +153,10 @@ async def test_interrupted_or_unverified_save_is_an_error(tmp_path: Path) -> Non
 
     assert "interrupted" in (await save_result(run, target, ("save",)))[0]
     assert "verified" in (await save_result(run, target, ()))[0]
+
+
+_MINIMAL_DATA = Path(__file__).resolve().parents[2] / "fixtures" / "minimal_data"
+
+
+def _partial_files(root: Path) -> list[Path]:
+    return list(root.rglob("*.part"))

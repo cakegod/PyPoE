@@ -285,7 +285,7 @@ def _compare(
     else:
         api = _connect(log, login_reader=opts.login_reader)
 
-    def login():
+    def login() -> tuple[str, str]:
         if not credentials:
             msg = "Publisher credentials required."
             raise ValueError(msg)

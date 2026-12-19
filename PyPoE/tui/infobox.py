@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import re
 from functools import lru_cache
 from typing import TYPE_CHECKING, cast
 
 from mwparserfromhell import parse
-from mwparserfromhell.nodes import Template
 from textual.content import Content
 
 from PyPoE.tui.chrome import RESOURCE_COLORS
@@ -24,6 +24,8 @@ from PyPoE.wiki.poe2.gems.infobox import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from typing import Protocol
+
+    from mwparserfromhell.nodes import Template
 
     class _TemplateFilter(Protocol):
         def filter_templates(self, *, recursive: bool = ...) -> list[Template]: ...
@@ -66,6 +68,9 @@ def gem_properties(
 ) -> Iterator[tuple[str, str]]:
     """Use Skill.lua's display floor, not the first stored progression row.
 
+    Yields:
+        Pairs of property labels and rendered values.
+
     Raises:
         ValueError: Raised for invalid or unsupported input.
     """
@@ -98,9 +103,12 @@ def gem_properties(
 
     def numeric(key: str, default: int = 0, fmt: str = "g") -> str:
         a, b = value(first, key), value(last, key)
-        if not a or not b or float(a) == float(b) == default:
+        if not a or not b:
             return ""
-        return _span(format(float(a), fmt), format(float(b), fmt))
+        a_value, b_value = float(a), float(b)
+        if math.isclose(a_value, b_value) and math.isclose(b_value, default):
+            return ""
+        return _span(format(a_value, fmt), format(b_value, fmt))
 
     costs: list[str] = []
     for kind, a, b in zip(

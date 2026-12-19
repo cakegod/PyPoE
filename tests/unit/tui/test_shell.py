@@ -15,6 +15,7 @@ from PyPoE.tui.runner import Result
 from PyPoE.tui.session import Session
 
 from .helpers import (
+    attr,
     compositor,
     highlighted,
     highlighted_id,
@@ -34,6 +35,15 @@ if TYPE_CHECKING:
     from PyPoE.tui.shell import Shell
 
     UI = tuple[Shell, list[tuple[tuple[str, ...], bool]]]
+
+
+_EXPECTED_FILTERED = 12
+_SEARCH_HEIGHT = 3
+_MIN_MATCHES_HEIGHT = 5
+_LARGE_OPTION_COUNT = 3000
+_MAX_CACHE_MISSES = 100
+_EXPECTED_OPTIONS = 3
+_EXPECTED_ATTEMPTS = 2
 
 
 @pytest.fixture
@@ -102,6 +112,7 @@ def ui(session: Session) -> UI:
     calls: list[tuple[tuple[str, ...], bool]] = []
 
     async def runner(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         calls.append((argv, durable))
         if argv[1] == "find":
             return Result(0, b"Ice Nova\nIce Wall\nFireball\n", b"")
@@ -213,7 +224,7 @@ async def test_home_global_search_and_language_switch(ui: UI) -> None:
         await p.press("enter", "end", "enter")
         await settle(app, p)
         browser = screen_of(app.screen, Browser)
-        assert len(browser.filtered) == 12
+        assert len(browser.filtered) == _EXPECTED_FILTERED
         await p.press("escape", *"settings", "enter", "enter", *"German", "enter", "escape")
         assert app.session.source.language == "French"
         await p.press(*"settings", "enter", "enter", *"German", "enter", "end", "enter")
@@ -336,7 +347,7 @@ async def test_first_run_and_source_change_return_to_search(ui: UI, tmp_path: Pa
         )
         await settle(app, p)
         browser = screen_of(app.screen, Browser)
-        assert browser.search.value == ""
+        assert not browser.search.value
         assert browser.source.build == "1.2.3"
         assert "1.2.3" in calls[-1][0]
         await p.press("enter", *"technical", "enter")
@@ -382,7 +393,7 @@ async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
         assert app.search.value == "ice"
         await p.press("escape")
         assert app.home.has_focus
-        assert app.search.value == ""
+        assert len(app.search.value) == 0
         await p.press(*"nova", "enter")
         await settle(app, p)
         browser = screen_of(app.screen, Browser)
@@ -392,8 +403,8 @@ async def test_bottom_search_from_home_and_browser(ui: UI) -> None:
         assert browser.search.region.bottom <= browser.keys.region.y
         await p.resize_terminal(102, 30)
         await p.pause()
-        assert browser.search.region.height == 3
-        assert browser.matches.region.height >= 5
+        assert browser.search.region.height == _SEARCH_HEIGHT
+        assert browser.matches.region.height >= _MIN_MATCHES_HEIGHT
 
 
 async def test_gem_names_keep_their_color_in_selected_rows_and_preview(ui: UI) -> None:
@@ -449,6 +460,7 @@ async def test_published_card_and_local_export_are_distinct(
     urls: list[str] = []
 
     async def capture(title: str) -> bytes:
+        await asyncio.sleep(0)
         titles.append(title)
         return data.getvalue()
 
@@ -502,7 +514,7 @@ async def test_published_card_and_local_export_are_distinct(
 
 @pytest.mark.parametrize("offline", [False, True])
 async def test_unavailable_wiki_does_not_replace_local_preview(
-    ui: UI, monkeypatch: pytest.MonkeyPatch, offline: bool
+    ui: UI, monkeypatch: pytest.MonkeyPatch, *, offline: bool
 ) -> None:
     from textual.widgets import Static
 
@@ -510,6 +522,7 @@ async def test_unavailable_wiki_does_not_replace_local_preview(
     from PyPoE.tui.browser import Browser
 
     async def capture(title: str) -> bytes:
+        await asyncio.sleep(0)
         del title
         assert not offline
         raise ValueError("missing card")
@@ -610,17 +623,15 @@ async def test_large_list_keeps_logical_navigation_and_lazy_labels(ui: UI) -> No
     app.session.names[app.session.source, "item"] = [f"Item {i}" for i in range(3000)]
     app.initial = "item"
 
-    label_cache = cast("object", object.__getattribute__(browser_module, "_label"))
-    cache_clear = cast("Callable[[], None]", object.__getattribute__(label_cache, "cache_clear"))
+    label_cache = attr(browser_module, "_label")
+    cache_clear = cast("Callable[[], None]", attr(label_cache, "cache_clear"))
     cache_clear()
     async with app.run_test(size=(106, 31)) as pilot:
         await pilot.pause()
         view = screen_of(app.screen, Browser)
-        assert view.matches.option_count == 3000
-        cache_info = cast(
-            "Callable[[], object]", object.__getattribute__(label_cache, "cache_info")
-        )
-        assert cast("int", object.__getattribute__(cache_info(), "misses")) < 100
+        assert view.matches.option_count == _LARGE_OPTION_COUNT
+        cache_info = cast("Callable[[], object]", attr(label_cache, "cache_info"))
+        assert cast("int", attr(cache_info(), "misses")) < _MAX_CACHE_MISSES
         await pilot.press("down", "end")
         assert view.current == ("item", "Item 2999")
         await pilot.press("home")
@@ -672,6 +683,7 @@ async def test_cards_autoload_without_a_setting_and_manual_loading_requires_cons
     attempts: list[str] = []
 
     async def capture(title: str) -> bytes:
+        await asyncio.sleep(0)
         attempts.append(title)
         raise ValueError("missing card")
 
@@ -702,7 +714,7 @@ async def test_cards_autoload_without_a_setting_and_manual_loading_requires_cons
 
 @pytest.mark.parametrize("leave", [True, False])
 async def test_delayed_preview_autoloads_card(
-    ui: UI, monkeypatch: pytest.MonkeyPatch, leave: bool
+    ui: UI, monkeypatch: pytest.MonkeyPatch, *, leave: bool
 ) -> None:
     import io
 
@@ -717,6 +729,7 @@ async def test_delayed_preview_autoloads_card(
     captured: list[str] = []
 
     async def capture(title: str) -> bytes:
+        await asyncio.sleep(0)
         captured.append(title)
         return data.getvalue()
 
@@ -961,7 +974,7 @@ async def test_identical_names_keep_separate_click_targets(ui: UI) -> None:
 
     async with app.run_test(size=(120, 36)) as pilot:
         view = screen_of(app.screen, Browser)
-        assert view.matches.option_count == 3
+        assert view.matches.option_count == _EXPECTED_OPTIONS
         for index in range(3):
             assert await pilot.click("#matches", offset=(8, index + 1))
             await settle(app, pilot)
@@ -982,6 +995,7 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
     attempts = 0
 
     async def flaky(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         del durable
         nonlocal attempts
         if argv[1] == "find":
@@ -1001,7 +1015,7 @@ async def test_failed_index_can_retry_and_open_a_draft_without_losing_the_query(
         await pilot.press("enter")
         await settle(app, pilot)
         assert app.screen is view
-        assert attempts == 2
+        assert attempts == _EXPECTED_ATTEMPTS
         assert view.ready
         assert not view.failures
         assert view.search.value == "ice"

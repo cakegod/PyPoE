@@ -31,6 +31,7 @@ PROBLEMS = frozenset(
     }
 )
 DISCOVERY = ("smart", "quick", "exhaustive")
+_POE2_GAME = 2
 
 
 def run_name(name: str) -> str:
@@ -137,7 +138,7 @@ class Comparison:
             msg = "--discovery requires a live gem or item comparison without todos."
             raise ValueError(msg)
         if self.seed_dump and (
-            self.game != 2
+            self.game != _POE2_GAME
             or not live
             or self.discovery == "quick"
             or not (live_items or "todos" in topics)

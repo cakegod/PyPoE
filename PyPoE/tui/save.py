@@ -1,10 +1,12 @@
 """Review a new local file destination separately from committing the write."""
 
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, NamedTuple, final
+from typing import ClassVar, NamedTuple, final
 
 from textual.app import ComposeResult
+from textual.binding import BindingType
 from textual.screen import ModalScreen
 from textual.widgets import Input, Static
 from typing_extensions import override
@@ -15,9 +17,6 @@ from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Confirmation, Document, SingleInput
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
 
-if TYPE_CHECKING:
-    from textual.binding import BindingType
-
 
 def _destination(value: str) -> Path:
     value = single_value(value)
@@ -27,9 +26,10 @@ def _destination(value: str) -> Path:
         or not value.isprintable()
         or portable.startswith("//")
         or "://" in portable
-        or portable.rsplit("/", 1)[-1] in {"", ".", ".."}
-        or Path(value) == Path("-")
     ):
+        msg = "Choose a local file name, not a directory, URL or stdout."
+        raise ValueError(msg)
+    if portable.rsplit("/", 1)[-1] in {"", ".", ".."} or Path(value) == Path("-"):
         msg = "Choose a local file name, not a directory, URL or stdout."
         raise ValueError(msg)
     path = Path(value).expanduser()
@@ -71,6 +71,26 @@ class SaveSpec(NamedTuple):
     name: str = ""
 
 
+def _toggle_error(status: StatusLine, *, enabled: bool) -> StatusLine:
+    return status.set_class(enabled, "error")
+
+
+def _checked_destination(value: str, suffix: str) -> Path:
+    target = _destination(value)
+    if suffix and target.suffix.lower() != suffix:
+        msg = f"Choose a new {suffix} file."
+        raise ValueError(msg)
+    return target
+
+
+def _checked_same_target(value: str, target: Path) -> Path:
+    current = _destination(value)
+    if current != target:
+        msg = "The destination changed. Review it again."
+        raise ValueError(msg)
+    return current
+
+
 @final
 class SaveNew(ModalScreen[None]):
     """The input, review and result live above an unchanged preview."""
@@ -88,11 +108,9 @@ class SaveNew(ModalScreen[None]):
         suffix = self.spec.required_suffix or ".wiki"
         suggestion = ""
         if self.spec.name:
-            try:
-                suggestion = str(suggested_file(self.spec.name, suffix))
-            except OSError:
+            with suppress(OSError):
                 # A path elsewhere may still work in an inaccessible launch folder.
-                pass
+                suggestion = str(suggested_file(self.spec.name, suffix))
         self.destination = SingleInput(
             value=suggestion,
             placeholder=f"Path to a new {suffix} file",
@@ -139,7 +157,7 @@ class SaveNew(ModalScreen[None]):
     def _edit(self, error: str = "") -> None:
         self._phase = "edit"
         self._target = None
-        self.status = self.status.set_class(bool(error), "error")
+        self.status = _toggle_error(self.status, enabled=bool(error))
         self.status.update("Choose a different path" if error else "Choose a new local file")
         self.text.update(error or self.spec.subject)
         self.messages.scroll_home(animate=False)
@@ -163,17 +181,13 @@ class SaveNew(ModalScreen[None]):
         if self._phase != "edit" or event.value != self.destination.value:
             return
         try:
-            self._target = _destination(event.value)
-            suffix = self.spec.required_suffix
-            if suffix and self._target.suffix.lower() != suffix:
-                msg = f"Choose a new {suffix} file."
-                raise ValueError(msg)
+            self._target = _checked_destination(event.value, self.spec.required_suffix)
         except (ValueError, OSError, RuntimeError) as exc:
             self._edit(str(exc))
             return
         self._phase = "review"
         self.destination.display = False
-        self.status = self.status.set_class(False, "error")
+        self.status = _toggle_error(self.status, enabled=False)
         self.status.update("Review · New file only")
         self.text.update(
             f"{self._target.name}\nCreate: {self._target}\n{self.spec.subject}\n\n{self.spec.effect} Changes since preview will be included.\nCreates missing folders. No wiki requests or downloads."
@@ -196,10 +210,7 @@ class SaveNew(ModalScreen[None]):
         if self._phase != "review" or self._target is None:
             return
         try:
-            if _destination(self.destination.value) != self._target:
-                msg = "The destination changed. Review it again."
-                raise ValueError(msg)
-            self._start(self._target)
+            self._start(_checked_same_target(self.destination.value, self._target))
         except (ValueError, OSError, RuntimeError) as exc:
             self._edit(str(exc))
             return

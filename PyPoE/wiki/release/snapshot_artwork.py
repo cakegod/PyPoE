@@ -31,6 +31,9 @@ def _text_list(value: object) -> list[str] | None:
     return [item for item in items if isinstance(item, str)]
 
 
+_FILE_NAMESPACE = 6
+
+
 def _evidence(
     log: ReleaseLog, wiki: SnapshotWiki, articles: dict[str, Change]
 ) -> Iterator[tuple[str, Path, Mapping[str, object], set[str]]]:
@@ -50,12 +53,12 @@ def _evidence(
                 raw_sha1 = row.get("sha1")
                 raw_sha256 = row.get("sha256")
                 raw_sources = object_list(row.get("sources"))
+                if name != raw_name or not isinstance(remote, str):
+                    continue
+                if latest.setdefault(name, remote) != remote or name in seen:
+                    continue
                 if (
-                    name != raw_name
-                    or not isinstance(remote, str)
-                    or latest.setdefault(name, remote) != remote
-                    or name in seen
-                    or type(revision) is not int
+                    type(revision) is not int
                     or revision <= 0
                     or raw_sources is None
                     or len(raw_sources) != 1
@@ -63,18 +66,15 @@ def _evidence(
                 ):
                     continue
                 page = wiki.pages.get("File:" + name)
-                if (
-                    not page
-                    or page.redirect
-                    or page.missing
-                    or page.namespace != 6
-                    or getattr(page, "revision", None) != revision
-                    or not re.fullmatch(r"[a-f0-9]{40}", remote)
-                    or not isinstance(raw_sha1, str)
-                    or not re.fullmatch(r"[a-f0-9]{40}", raw_sha1)
-                    or not isinstance(raw_sha256, str)
-                    or not re.fullmatch(r"[a-f0-9]{64}", raw_sha256)
+                if not page or page.redirect or page.missing or page.namespace != _FILE_NAMESPACE:
+                    continue
+                if getattr(page, "revision", None) != revision or not re.fullmatch(
+                    r"[a-f0-9]{40}", remote
                 ):
+                    continue
+                if not isinstance(raw_sha1, str) or not re.fullmatch(r"[a-f0-9]{40}", raw_sha1):
+                    continue
+                if not isinstance(raw_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", raw_sha256):
                     continue
                 state = row.get("status")
                 if state == "present" and raw_sha1 != remote:
@@ -110,7 +110,14 @@ def check_saved_artwork(
     *,
     client: _ArtworkClient | None = None,
 ) -> list[Change]:
-    """Record read-only image reviews separately from the article edit plan."""
+    """Record read-only image reviews separately from the article edit plan.
+
+    Returns:
+        The updated changes.
+
+    Raises:
+        ValueError: Raised for invalid or unsupported input.
+    """
     articles = {c.title: c for c in candidates if not c.base.missing}
     stats: dict[str, object] = {"source": "saved", "checked": 0, "articles": len(articles)}
     log.metadata["artwork"] = stats

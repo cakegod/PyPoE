@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 import msgspec
 import pytest
@@ -11,7 +10,12 @@ from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER
 from PyPoE.table_export import parquet as writer
 from tests.conftest import write_bytes, write_text
 
-from ._typing import ExporterCli
+from ._typing import attr
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from ._typing import ExporterCli
 
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "minimal_data"
 TABLE = "ItemClasses.dat"
@@ -239,7 +243,7 @@ def test_parquet_releases_finished_rows_before_loading_next_table(
     write_bytes(tmp_path / "Data/Stats.datc64", bytes(4) + DAT_FILE_MAGIC_NUMBER)
     readers: WeakSet[Table] = WeakSet()
     retained: list[tuple[str, int]] = []
-    read = cast("Callable[[Table, bytes], None]", object.__getattribute__(Table, "_load"))
+    read = cast("Callable[[Table, bytes], None]", attr(Table, "_load"))
 
     def track(reader: Table, raw: bytes) -> None:
         retained.append((reader.file_name, sum(len(t.table_data) for t in readers)))

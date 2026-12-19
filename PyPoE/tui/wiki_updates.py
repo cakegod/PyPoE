@@ -307,7 +307,7 @@ class WikiUpdates(Choices):
         self.render_choices(rows, "Choose a topic" if section and section != "modules" else "")
 
     @override
-    def resumed(self, appearance_changed: bool) -> None:
+    def resumed(self, *, appearance_changed: bool) -> None:
         self.refresh_choices()
 
     @override
@@ -469,7 +469,7 @@ class WikiTask(AppearanceScreen[str | None]):
             self.action_start()
 
     @override
-    def resumed(self, appearance_changed: bool) -> None:
+    def resumed(self, *, appearance_changed: bool) -> None:
         source = app_of(self).session.source
         if self.busy or source.game != self.source.game:
             return
@@ -791,6 +791,30 @@ class WikiTask(AppearanceScreen[str | None]):
             self.create = not self.create
             self.refresh_mode("create")
 
+    async def _series_rows(self) -> list[tuple[str, str, str]]:
+        from PyPoE.wiki.poe1.maps import MapsParser
+
+        with self.status.activity("Reading map series"):
+            options = await asyncio.to_thread(
+                MapsParser.series_options,
+                str(self.source.directory()),
+                atlas=self.topic == "atlas",
+            )
+        rows = [("latest", "Latest series", "")]
+        rows.extend((key, f"{name} · {key}", "") for key, name in reversed(options))
+        return rows
+
+    def _open_series_menu(self, rows: list[tuple[str, str, str]]) -> bool:
+        self.status.display = False
+        require_scheduled(
+            app_of(self).push_screen(
+                ActionMenu("Map series", rows, kind="area", initial=self.series_id or "latest"),
+                self.set_series,
+            ),
+            "screen change",
+        )
+        return True
+
     async def choose_series(self) -> None:
         """Names can repeat, so keep the game ID visible and send only that ID.
 
@@ -799,39 +823,20 @@ class WikiTask(AppearanceScreen[str | None]):
         """
         if self.busy or app_of(self).write_task:
             return
-        from PyPoE.wiki.poe1.maps import MapsParser
-
         self.busy = self.actions.disabled = True
         self.row_actions.update("")
         self.keys.update("Esc Cancel")
         self.status.display = True
         opened = False
         try:
-            with self.status.activity("Reading map series"):
-                options = await asyncio.to_thread(
-                    MapsParser.series_options,
-                    str(self.source.directory()),
-                    atlas=self.topic == "atlas",
-                )
-            rows = [("latest", "Latest series", "")]
-            rows.extend((key, f"{name} · {key}", "") for key, name in reversed(options))
+            rows = await self._series_rows()
             if self.is_active:
-                self.status.display = False
-                require_scheduled(
-                    app_of(self).push_screen(
-                        ActionMenu(
-                            "Map series", rows, kind="area", initial=self.series_id or "latest"
-                        ),
-                        self.set_series,
-                    ),
-                    "screen change",
-                )
-                opened = True
+                opened = self._open_series_menu(rows)
         except asyncio.CancelledError:
             if self.is_active:
                 self.status.show("Map series lookup cancelled.", "warning")
             raise
-        except Exception as exc:
+        except (ValueError, RuntimeError, OSError) as exc:
             if self.is_active:
                 self.status.show(plain_text(f"Unable to read map series. {exc}"), "error")
         finally:
@@ -1002,7 +1007,7 @@ class WikiTask(AppearanceScreen[str | None]):
             if self.reviewed:
                 message += "\n\n" + "\n".join(row.title for row in self.reviewed.rows)
 
-            def answer(approved: bool | None) -> None:
+            def answer(approved: object) -> None:
                 if not self.is_active:
                     return
                 if not approved:

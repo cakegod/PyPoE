@@ -6,7 +6,7 @@ import asyncio
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, ClassVar, TypeGuard, final
+from typing import TYPE_CHECKING, ClassVar, NamedTuple, TypeGuard, final
 
 import msgspec
 from textual.containers import VerticalScroll
@@ -20,6 +20,7 @@ from PyPoE.tui.calls import focus_widget, require_scheduled
 from PyPoE.tui.choices import LocalPath
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.controls import Matches, SingleInput, command_option
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.readout import plain_text
 from PyPoE.tui.review import ReviewScreen
@@ -40,6 +41,14 @@ if TYPE_CHECKING:
 
 
 _MAX_LISTED_ARTICLES = 5
+
+
+class _ArtworkCheck(NamedTuple):
+    root: Path
+    build: str
+    titles: list[str]
+    drafts: list[Path]
+    mappings: list[Path]
 
 
 def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
@@ -176,7 +185,7 @@ class Artwork(AppearanceScreen[None]):
         yield self.keys
 
     @override
-    def resumed(self, appearance_changed: bool) -> None:
+    def resumed(self, *, appearance_changed: bool) -> None:
         if not app_of(self).session.offline:
             self.refresh_actions()
         if (
@@ -281,7 +290,7 @@ class Artwork(AppearanceScreen[None]):
         try:
             if self.output.rejected is not None:
                 msg = "Enter one folder or plan.json file."
-                raise ValueError(msg)
+                raise_error(ValueError(msg))
             folder = local_path(single_value(self.output.value), "preview folder or plan.json file")
         except ValueError as exc:
             self.status.show(plain_text(str(exc)), "error")
@@ -312,6 +321,49 @@ class Artwork(AppearanceScreen[None]):
                 self.controls = self.controls.focus()
                 self.update_keys()
 
+    def _check_input(self) -> _ArtworkCheck:
+        session = app_of(self).session
+        source = session.source
+        build = source.build
+        if session.offline:
+            raise_error(
+                ValueError(
+                    "Offline · Enable online access to check artwork."
+                    if self.proposed
+                    else "Offline · Open a saved artwork folder instead."
+                )
+            )
+        if source.site != self.site or not build or not source.root:
+            msg = f"Select a local PoE {self.site.game} build in Game data first."
+            raise_error(ValueError(msg))
+        if self.build and build != self.build:
+            msg = f"Select the matching PoE {self.site.game} build {self.build} first."
+            raise_error(ValueError(msg))
+        if any(field.rejected is not None for field in self.query(SingleInput)):
+            msg = "Enter one line per field."
+            raise_error(ValueError(msg))
+        titles: list[str] = []
+        drafts: list[Path] = []
+        maps: list[Path] = []
+        if not self.proposed:
+            titles = list(
+                dict.fromkeys(t.strip() for t in self.titles.value.split("|") if t.strip())
+            )
+            drafts = (
+                [local_path(single_value(self.files.value), "draft path")]
+                if self.files.value.strip()
+                else []
+            )
+            maps = (
+                [local_path(single_value(self.mappings.value), "mapping file")]
+                if self.mappings.value.strip()
+                else []
+            )
+            if not (titles or drafts or maps):
+                msg = "Enter a wiki title, draft path or mapping file."
+                raise_error(ValueError(msg))
+        return _ArtworkCheck(source.directory(), build, titles, drafts, maps)
+
     def action_check(self) -> None:
         if (
             self.busy
@@ -320,45 +372,8 @@ class Artwork(AppearanceScreen[None]):
             or not usable(app_of(self).size)
         ):
             return
-        session = app_of(self).session
-        source = session.source
         try:
-            if session.offline:
-                raise ValueError(
-                    "Offline · Enable online access to check artwork."
-                    if self.proposed
-                    else "Offline · Open a saved artwork folder instead."
-                )
-            if source.site != self.site or not source.build or not source.root:
-                msg = f"Select a local PoE {self.site.game} build in Game data first."
-                raise ValueError(msg)
-            if self.build and source.build != self.build:
-                msg = f"Select the matching PoE {self.site.game} build {self.build} first."
-                raise ValueError(msg)
-            if any(field.rejected is not None for field in self.query(SingleInput)):
-                msg = "Enter one line per field."
-                raise ValueError(msg)
-            titles: list[str] = []
-            drafts: list[Path] = []
-            maps: list[Path] = []
-            if not self.proposed:
-                titles = list(
-                    dict.fromkeys(t.strip() for t in self.titles.value.split("|") if t.strip())
-                )
-                drafts = (
-                    [local_path(single_value(self.files.value), "draft path")]
-                    if self.files.value.strip()
-                    else []
-                )
-                maps = (
-                    [local_path(single_value(self.mappings.value), "mapping file")]
-                    if self.mappings.value.strip()
-                    else []
-                )
-                if not (titles or drafts or maps):
-                    msg = "Enter a wiki title, draft path or mapping file."
-                    raise ValueError(msg)
-            root = source.directory()
+            check = self._check_input()
         except (OSError, ValueError, RuntimeError) as exc:
             self.check_failed(str(exc))
             return
@@ -369,9 +384,7 @@ class Artwork(AppearanceScreen[None]):
         self.keys.update("Esc Stop")
         previous = self.focused
         self.form.disabled = self.controls.disabled = True
-        app_of(self).write_task = asyncio.create_task(
-            self.run_check(previous, root, source.build, titles, drafts, maps)
-        )
+        app_of(self).write_task = asyncio.create_task(self.run_check(previous, check))
 
     def write_drafts(self, path: Path, build: str) -> None:
         proposals = (
@@ -386,47 +399,9 @@ class Artwork(AppearanceScreen[None]):
                     file=file,
                 )
 
-    async def run_check(
-        self,
-        previous: Widget | None,
-        root: Path,
-        build: str,
-        titles: list[str],
-        drafts: list[Path],
-        maps: list[Path],
-    ) -> None:
-        session = app_of(self).session
+    async def run_check(self, previous: Widget | None, check: _ArtworkCheck) -> None:
         try:
-            with (
-                self.status.activity("Checking artwork and preparing PNGs", keys=self.keys),
-                TemporaryDirectory() as temp,
-            ):
-                if self.proposed:
-                    path = Path(temp) / "drafts.jsonl"
-                    await asyncio.to_thread(self.write_drafts, path, build)
-                    drafts.append(path)
-                request = release_preview(
-                    "artwork",
-                    patch=build,
-                    data_dir=root,
-                    state_dir=session.reports,
-                    game=self.site.game,
-                    live=True,
-                    login_reader=session.reader is not None,
-                    allow_download=session.artwork_download,
-                    titles=tuple(titles),
-                    drafts=tuple(drafts),
-                    mappings=tuple(maps),
-                )
-                screen = await ReviewScreen.compare(app_of(self), request)
-            self.status.show(
-                plain_text(f"Saved in Review history · {request.directory}"), "success"
-            )
-            if self.is_active:
-                if self.proposed:
-                    require_scheduled(app_of(self).switch_screen(screen), "screen switch")
-                else:
-                    require_scheduled(app_of(self).push_screen(screen), "screen change")
+            await self._run_check(check)
         except asyncio.CancelledError:
             self.check_failed("Artwork check stopped.")
         except (OSError, ValueError, KeyError, RuntimeError, TypeError) as exc:
@@ -441,6 +416,38 @@ class Artwork(AppearanceScreen[None]):
             self.busy = False
             self.update_keys()
             app_of(self).write_task = None
+
+    async def _run_check(self, check: _ArtworkCheck) -> None:
+        session = app_of(self).session
+        drafts = list(check.drafts)
+        with (
+            self.status.activity("Checking artwork and preparing PNGs", keys=self.keys),
+            TemporaryDirectory() as temp,
+        ):
+            if self.proposed:
+                path = Path(temp) / "drafts.jsonl"
+                await asyncio.to_thread(self.write_drafts, path, check.build)
+                drafts.append(path)
+            request = release_preview(
+                "artwork",
+                patch=check.build,
+                data_dir=check.root,
+                state_dir=session.reports,
+                game=self.site.game,
+                live=True,
+                login_reader=session.reader is not None,
+                allow_download=session.artwork_download,
+                titles=tuple(check.titles),
+                drafts=tuple(drafts),
+                mappings=tuple(check.mappings),
+            )
+            screen = await ReviewScreen.compare(app_of(self), request)
+        self.status.show(plain_text(f"Saved in Review history · {request.directory}"), "success")
+        if self.is_active:
+            if self.proposed:
+                require_scheduled(app_of(self).switch_screen(screen), "screen switch")
+            else:
+                require_scheduled(app_of(self).push_screen(screen), "screen change")
 
     def action_back(self) -> None:
         if not self.busy:

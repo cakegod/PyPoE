@@ -76,7 +76,7 @@ def require_editable_article(article: str) -> None:
         raise ValueError(msg)
     if HISTORICAL.search(article):
         msg = "Article is marked as historical or unreleased"
-        raise UnavailableItem(msg)
+        raise UnavailableItemError(msg)
 
 
 def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
@@ -104,8 +104,12 @@ def require_guided_item(fields: Mapping[str, str], article: str = "") -> None:
     require_current(fields)
 
 
-class UnavailableItem(ValueError):
+class UnavailableItemError(ValueError):
     """The infobox explicitly rules out current-item edits."""
+
+
+# Compatibility for callers that still catch the historical class name.
+UnavailableItem = UnavailableItemError
 
 
 def require_current(fields: Mapping[str, str]) -> None:
@@ -115,7 +119,7 @@ def require_current(fields: Mapping[str, str]) -> None:
         or fields.get("is_in_game", "true").casefold() not in {"true", "yes", "1"}
     ):
         msg = "Item is marked as historical or unavailable"
-        raise UnavailableItem(msg)
+        raise UnavailableItemError(msg)
 
 
 def _check_guided_fields(

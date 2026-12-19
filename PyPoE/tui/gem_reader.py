@@ -20,6 +20,7 @@ from PyPoE import DIR, __version__
 from PyPoE.game.formats.dat import DatRecord
 from PyPoE.tui import preview_cache
 from PyPoE.tui.calls import gather_tasks, wait_process
+from PyPoE.tui.errors import raise_error
 from PyPoE.tui.runner import LIMIT, RUNTIME_PATHS, Result
 from PyPoE.wiki.poe2.gems.cache import fingerprint
 
@@ -102,7 +103,14 @@ def _is_list(value: object) -> TypeGuard[list[object]]:
 
 
 def _package_stamp(folder: Path) -> bytes:
-    """Hash one exporter package directory and reject linked inputs."""
+    """Hash one exporter package directory and reject linked inputs.
+
+    Returns:
+        The SHA-256 digest of the package contents.
+
+    Raises:
+        OSError: Raised when an input is linked.
+    """
     with os.scandir(folder) as files:
         entries = sorted(files, key=lambda entry: entry.name)
     digest = hashlib.sha256()
@@ -126,6 +134,26 @@ def _field(row: object, key: str) -> object:
     if isinstance(row, Mapping):
         return cast("Mapping[str, object]", row).get(key)
     return None
+
+
+def _preview_reply(result: tuple[str, str | None], log: str) -> tuple[int, str, str, str | None]:
+    text, icon = result
+    if len(text.encode()) > LIMIT:
+        msg = "Preview exceeds 64 KiB."
+        raise_error(ValueError(msg))
+    return 0, text, log[:LIMIT], icon
+
+
+def _parse_request(line: str) -> Request:
+    raw_request = msgspec.json.decode(line, type=object)
+    if not _is_list(raw_request) or len(raw_request) != _REQUEST_FIELDS:
+        msg = "Invalid preview request"
+        raise_error(ValueError(msg))
+    request_parts = raw_request
+    if not all(isinstance(part, str) for part in request_parts):
+        msg = "Invalid preview request"
+        raise_error(ValueError(msg))
+    return Request(str(request_parts[0]), str(request_parts[1]), str(request_parts[2]))
 
 
 def _serve() -> None:
@@ -235,22 +263,8 @@ def _serve() -> None:
         log = io.StringIO()
         with redirect_stdout(log), redirect_stderr(log):
             try:
-                raw_request = msgspec.json.decode(line, type=object)
-                if not _is_list(raw_request) or len(raw_request) != _REQUEST_FIELDS:
-                    msg = "Invalid preview request"
-                    raise ValueError(msg)
-                request_parts = raw_request
-                if not all(isinstance(part, str) for part in request_parts):
-                    msg = "Invalid preview request"
-                    raise ValueError(msg)
-                request = Request(
-                    str(request_parts[0]), str(request_parts[1]), str(request_parts[2])
-                )
-                text, icon = read(request)
-                if len(text.encode()) > LIMIT:
-                    msg = "Preview exceeds 64 KiB."
-                    raise ValueError(msg)
-                reply = (0, text, log.getvalue()[:LIMIT], icon)
+                request = _parse_request(line)
+                reply = _preview_reply(read(request), log.getvalue())
             except Exception as exc:
                 reply = (1, "", str(exc)[:LIMIT], "")
         print(json.dumps(reply, ensure_ascii=False), file=output, flush=True)
@@ -411,21 +425,26 @@ class GemReader:
         self.recent.move_to_end(request)
         return self.recent[request]
 
+    async def _serial_locked(
+        self, source: Source, request: Request, generation: int
+    ) -> tuple[Result, str | None]:
+        async with asyncio.timeout(30):
+            if self.pending:
+                previous = await asyncio.shield(self.pending)
+                if self.pending_key == (generation, request):
+                    return previous
+            if generation != self.generation:
+                raise asyncio.CancelledError
+            self.pending_key = (generation, request)
+            self.pending = asyncio.create_task(self._read(source, request))
+            return await asyncio.shield(self.pending)
+
     async def _serial(
         self, source: Source, request: Request, generation: int
     ) -> tuple[Result, str | None]:
         async with self.lock:
             try:
-                async with asyncio.timeout(30):
-                    if self.pending:
-                        previous = await asyncio.shield(self.pending)
-                        if self.pending_key == (generation, request):
-                            return previous
-                    if generation != self.generation:
-                        raise asyncio.CancelledError
-                    self.pending_key = (generation, request)
-                    self.pending = asyncio.create_task(self._read(source, request))
-                    return await asyncio.shield(self.pending)
+                return await self._serial_locked(source, request, generation)
             except (OSError, ValueError, RuntimeError):
                 if self.pending:
                     pending = self.pending
@@ -482,21 +501,18 @@ class GemReader:
                         return self._remember(
                             request, (Result(0, text.encode(), log.encode()), icon)
                         )
-        try:
-            await coalesce(flush)
+        await coalesce(flush)
+        if generation != self.generation:
+            raise_error(asyncio.CancelledError)
+        if kind in {"unique", "table"} and not name:
+            result, aliases = await asyncio.to_thread(_bundled_names, source, kind)
             if generation != self.generation:
-                raise asyncio.CancelledError
-            if kind in {"unique", "table"} and not name:
-                result, aliases = await asyncio.to_thread(_bundled_names, source, kind)
-                if generation != self.generation:
-                    raise asyncio.CancelledError
-                if unique_names:
-                    self.aliases = aliases
-                icon = None
-            else:
-                result, icon = await self._serial(source, request, generation)
-        except asyncio.CancelledError:
-            raise
+                raise_error(asyncio.CancelledError)
+            if unique_names:
+                self.aliases = aliases
+            icon = None
+        else:
+            result, icon = await self._serial(source, request, generation)
         if generation != self.generation:
             raise asyncio.CancelledError
         if result.returncode or not result.stdout.strip() or len(result.stdout) > LIMIT:

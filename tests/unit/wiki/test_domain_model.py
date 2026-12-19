@@ -17,6 +17,14 @@ from PyPoE.game.formats.dat import IndexMap
 from PyPoE.wiki.model import POE1, POE2, Record
 
 
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
+
+
+def _set_attr(obj: object, name: str, value: object) -> None:
+    setattr(obj, name, value)
+
+
 class ClientRow(dict[str, object]):
     pass
 
@@ -26,7 +34,7 @@ def _parser_type(command: BuilderCommand) -> type[object]:
 
 
 def _schema(command: BuilderCommand) -> object:
-    return cast("object", type.__getattribute__(_parser_type(command), "schema"))
+    return _attr(_parser_type(command), "schema")
 
 
 @pytest.mark.parametrize(
@@ -69,7 +77,7 @@ def test_native_area_columns_produce_the_same_domain_fields(
         return {}
 
     monkeypatch.setattr(source, "_index_for", index_for)
-    object.__setattr__(source, "rr", {"MapPins.datc64": [], "EndgameMaps.datc64": []})
+    _set_attr(source, "rr", {"MapPins.datc64": [], "EndgameMaps.datc64": []})
     tags = [{"Id": "coast"}]
     native = (
         {"TagsKeys": tags, "SpawnWeight_TagsKeys": [], "SpawnWeight_Values": []}
@@ -109,12 +117,12 @@ def test_exact_skill_render_failure_rejects_the_whole_selection(
         game: int,
         kind: str,
         fields: dict[str, object],
-        format: Literal["template", "module"],
+        output_format: Literal["template", "module"],
     ) -> str:
         if fields["skill_id"] == "B":
             msg = "broken field"
             raise ValueError(msg)
-        return original(game, kind, fields, format)
+        return original(game, kind, fields, output_format)
 
     monkeypatch.setattr(render, "render", fail_second)
     rows = [ClientRow(Id=key) for key in ("A", "B")]

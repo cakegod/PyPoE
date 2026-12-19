@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
 
 from typing_extensions import override
 
-from PyPoE.export.render import ExporterResult
 from PyPoE.game.constants import poe1 as constants
 from PyPoE.game.formats.translations import StatInput, StatRange
 from PyPoE.support.diagnostics import Msg, console
@@ -31,6 +30,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from PyPoE.export.options import BuilderOptions
+    from PyPoE.export.render import ExporterResult
     from PyPoE.game.formats.dat import DatRecord
     from PyPoE.game.formats.translations import TranslationResult
     from PyPoE.wiki.model import Record

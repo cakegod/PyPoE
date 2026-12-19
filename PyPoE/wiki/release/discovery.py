@@ -8,6 +8,7 @@ from PyPoE.support.diagnostics import console
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import WikiAPI
 from PyPoE.wiki.poe2.gems.infobox import GEM_ITEM_CLASSES
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.diagnostics import object_list
 from PyPoE.wiki.request_api import send_request
 
@@ -57,7 +58,7 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
             raw_pid = fields.get("pid")
             if not isinstance(raw_pid, (int, str)):
                 msg = "Invalid Cargo item"
-                raise ValueError(msg)
+                invalid_value(msg)
             pid = int(raw_pid)
             kind = fields.get("kind")
             metadata = fields.get("metadata")
@@ -66,15 +67,12 @@ def unrelated_items(api: WikiAPI, sources: Iterable[Draft], topics: set[str]) ->
                 raise ValueError(msg)
             topic = "gems" if kind in GEM_ITEM_CLASSES else "items"
             rarity = fields.get("rarity")
-            if (
-                not kind
-                or (
-                    not topics
-                    and (not isinstance(metadata, str) or not metadata.startswith("Metadata/"))
-                )
-                or (isinstance(metadata, str) and metadata in identities)
-                or (topic in topics and rarity != "unique")
-            ):
+            invalid_metadata = not topics and (
+                not isinstance(metadata, str) or not metadata.startswith("Metadata/")
+            )
+            known_metadata = isinstance(metadata, str) and metadata in identities
+            relevant_topic = topic in topics and rarity != "unique"
+            if not kind or invalid_metadata or known_metadata or relevant_topic:
                 keep.add(pid)
             else:
                 skip.add(pid)

@@ -29,6 +29,7 @@ from PyPoE.wiki.poe2.mods import ModParser
 from PyPoE.wiki.release.contracts import merge
 from tests.conftest import CliResult
 
+from ._access import set_attribute
 from ._checks import expect_result
 from ._io import write_text as _write_text
 
@@ -107,7 +108,7 @@ def modifier_client(
     tmp_path: Path, dat_tables: Callable[..., _ModTables]
 ) -> Callable[..., DataContext]:
     source = export_context.DataContext(str(tmp_path), Language("English"), "1.0.0.2.8")
-    object.__setattr__(source, "quantifiers", {})
+    set_attribute(source, "quantifiers", {})
     folder = tmp_path / "Data" / "StatDescriptions"
     folder.mkdir(parents=True)
     for name, body in {
@@ -134,7 +135,7 @@ def modifier_client(
         table.table_rows = len(records)
         reader.read_options = {}
         reader.update({"Mods.dat": table, "Mods.datc64": table})
-        object.__setattr__(source, "rr", reader)
+        set_attribute(source, "rr", reader)
         return source
 
     return build

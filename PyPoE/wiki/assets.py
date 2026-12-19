@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import posixpath
 from collections.abc import Iterable, Iterator, Mapping
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from PyPoE.export.context import DataContext
 from PyPoE.game.formats.dat import DatRecord, IndexResult
 from PyPoE.wiki.images import Artwork, by_id, passive_icon
 from PyPoE.wiki.poe1.incursion import room_icon
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
+
+if TYPE_CHECKING:
+    from PyPoE.export.context import DataContext
 
 POE2_GAME = 2
 

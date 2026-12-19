@@ -20,6 +20,7 @@ from PyPoE.wiki.model import POE2, Record
 from PyPoE.wiki.poe2.uniques import UniquesParser
 from tests.conftest import CliResult
 
+from ._access import get_attribute
 from ._io import write_text as _write_text
 
 TWO = 2
@@ -33,7 +34,7 @@ def _command(parser_class: object, action: object) -> BuilderCommand:
 
 
 def _private(obj: object, name: str) -> object:
-    return cast("object", object.__getattribute__(obj, name))
+    return get_attribute(obj, name)
 
 
 def _load_json(data: str | bytes) -> dict[str, object]:

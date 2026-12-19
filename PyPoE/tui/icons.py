@@ -21,7 +21,11 @@ _STYLE_APP: ContextVar[weakref.ref[_StyleApp] | None] = ContextVar("pypoe_icon_a
 
 
 def use_icon_app(app: _StyleApp) -> None:
-    """Remember the active app so icon rendering follows its session style."""
+    """Remember the active app so icon rendering follows its session style.
+
+    Raises:
+        RuntimeError: Raised when the app reference is not retained.
+    """
     token = _STYLE_APP.set(weakref.ref(app))
     if token.var.get() != weakref.ref(app):
         msg = "The icon app was not retained"

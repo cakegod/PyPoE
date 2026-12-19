@@ -7,6 +7,8 @@ from PyPoE.wiki.api import WikiAPI
 from PyPoE.wiki.preview_cache import PreviewCache
 from PyPoE.wiki.snapshot import import_wiki
 
+from ._access import set_attribute
+
 THREE = 3
 
 
@@ -44,7 +46,7 @@ def test_preview_index_rejects_changes_or_incomplete_feed(
         del method, upload, values
         return response(now, **extra)
 
-    object.__setattr__(api, "_request", request)
+    set_attribute(api, "_request", request)
     assert cache.load(api, 6) is None
     assert not cache.reused
 
@@ -72,7 +74,7 @@ def test_preview_file_cache_is_short_lived_account_bound_and_not_used_for_publis
         calls.append(dict(values))
         return responses[len(calls) - 1]
 
-    object.__setattr__(api, "_request", request)
+    set_attribute(api, "_request", request)
     images = api.image_index(preview=True)
     assert api.image_index(preview=True) == images
     assert cache.reused == [6]
@@ -113,7 +115,7 @@ def test_quiet_namespace_preview_uses_one_feed_check_and_cached_revisions(tmp_pa
         calls.append(dict(values))
         return responses[len(calls) - 1]
 
-    object.__setattr__(api, "_request", request)
+    set_attribute(api, "_request", request)
     first = list(import_wiki(api, path, [10012], preview=True))
     assert list(import_wiki(api, path, [10012], preview=True)) == first
     assert len(calls) == THREE

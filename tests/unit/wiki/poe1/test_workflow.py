@@ -45,6 +45,10 @@ from tests.conftest import write_bytes, write_text
 BUILD = PatchVersion("3.30.0.9.2")
 
 
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
+
+
 class _Unset:
     """Distinguish an omitted compare option from an explicit None."""
 
@@ -1089,11 +1093,11 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         screen = app.screen
         assert isinstance(screen, ReviewScreen)
         assert not screen.selectable
-        entries = cast("list[_ReviewEntry]", object.__getattribute__(screen, "entries"))
+        entries = cast("list[_ReviewEntry]", _attr(screen, "entries"))
         assert [e.status for e in entries if e.title == A.title] == ["pending"]
         assert not api.request_calls
-        batch_actions = cast("object", object.__getattribute__(screen, "batch_actions"))
-        options = cast("list[_ReviewOption]", object.__getattribute__(batch_actions, "options"))
+        batch_actions = _attr(screen, "batch_actions")
+        options = cast("list[_ReviewOption]", _attr(batch_actions, "options"))
         actions = [o.id for o in options]
         if offline:
             assert "verify" not in actions
@@ -1112,7 +1116,7 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         verified = app.screen
         assert verified is not screen
         assert isinstance(verified, ReviewScreen), screen.status.content
-        verified_entries = cast("list[_ReviewEntry]", object.__getattribute__(verified, "entries"))
+        verified_entries = cast("list[_ReviewEntry]", _attr(verified, "entries"))
         assert verified.review.completed, [e.detail() for e in verified_entries]
         assert [(e.title, e.status) for e in verified_entries] == [(A.title, "verified")]
         assert not verified.can_verify

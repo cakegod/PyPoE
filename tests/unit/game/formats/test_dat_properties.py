@@ -14,6 +14,7 @@ RowPair: TypeAlias = tuple[int, int]
 IndexPolicy: TypeAlias = Literal[True, "lazy"]
 
 _TABLE = "PropertyTest.dat"
+_TARGET_VALUE = 0x12BB
 _SPEC = Specification(
     1,
     {
@@ -56,12 +57,12 @@ def test_separator_can_overlap_numeric_values_on_both_sides(*, x64: bool) -> Non
     # The float ends in 0xbb and the target starts with 0xbb. Neither the first
     # nor the last run of eight 0xbb bytes marks the real pointer origin.
     row = struct.pack("<Qf" if x64 else "<If", 8, -1 / 256)
-    payload = struct.pack("<i", 0x12BB)
+    payload = struct.pack("<i", _TARGET_VALUE)
     (record,) = reader.read(struct.pack("<I", 1) + row + DAT_FILE_MAGIC_NUMBER + payload)
 
     assert reader.table_record_length == len(row)
     assert record["Scale"] == pytest.approx(-1 / 256)
-    assert record["Target"] == 0x12BB
+    assert record["Target"] == _TARGET_VALUE
 
 
 @given(st.booleans(), st.integers(8, 1_000), st.integers(0, 3))

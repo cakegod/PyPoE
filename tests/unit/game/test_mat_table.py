@@ -6,6 +6,8 @@ import pytest
 
 from PyPoE.game.formats.mat_table import read_mat_table
 
+_SPAN_KEYS_OFFSET = 58
+
 
 def sample() -> bytes:
     pairs = struct.pack("<IIQQQQ", 2, 2, 0, 0, 1, 2**64 - 1)
@@ -36,7 +38,7 @@ def test_rejects_truncation_or_trailing_bytes() -> None:
     [
         (0, 1, "layout"),
         (24, 0, "pair keys"),
-        (58, 0, "span keys"),
+        (_SPAN_KEYS_OFFSET, 0, "span keys"),
         (66, 1, "span"),
         (70, 1, "Unreferenced"),
         (70, 3, "Invalid"),
@@ -44,7 +46,7 @@ def test_rejects_truncation_or_trailing_bytes() -> None:
 )
 def test_rejects_invalid_structure(offset: int, value: int, error: str) -> None:
     raw = bytearray(sample())
-    struct.pack_into("<Q" if offset == 58 else "<H", raw, offset, value)
+    struct.pack_into("<Q" if offset == _SPAN_KEYS_OFFSET else "<H", raw, offset, value)
     with pytest.raises(ValueError, match=error):
         assert read_mat_table(bytes(raw)) is not None
 

@@ -10,6 +10,7 @@ from PyPoE.wiki.poe2.gems.infobox import compact_gem
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 from PyPoE.wiki.poe2.publishing.article_review import editable_field, merge_gem, review_article
 
+from ._access import get_attribute
 from ._checks import expect_result
 
 BASE_REVISION = 123
@@ -67,7 +68,9 @@ def test_inspect_article_report_has_differences_but_no_edit_proposal() -> None:
 
     original = FIXTURE.read_text(encoding="utf-8")
     generated = candidate(original) | {"stat_text": "Changed"}
-    compare = cast("Callable[..., dict[str, object]]", getattr(gem_review, "_article_comparison"))
+    compare = cast(
+        "Callable[..., dict[str, object]]", get_attribute(gem_review, "_article_comparison")
+    )
     report = compare(original, "generated text", generated, FALLING_THUNDER, 123)
     assert set(report) == {
         "base_revision",

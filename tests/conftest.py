@@ -39,7 +39,11 @@ def write_text(
     errors: str | None = None,
     newline: str | None = None,
 ) -> None:
-    """Write text and verify that the complete string was written."""
+    """Write text and verify that the complete string was written.
+
+    Raises:
+        OSError: Raised when the full text was not written.
+    """
     written = path.write_text(data, encoding=encoding, errors=errors, newline=newline)
     if written != len(data):
         msg = f"Wrote {written} of {len(data)} characters to {path}"
@@ -47,7 +51,11 @@ def write_text(
 
 
 def write_bytes(path: Path, data: bytes) -> None:
-    """Write bytes and verify that the complete buffer was written."""
+    """Write bytes and verify that the complete buffer was written.
+
+    Raises:
+        OSError: Raised when the full buffer was not written.
+    """
     written = path.write_bytes(data)
     if written != len(data):
         msg = f"Wrote {written} of {len(data)} bytes to {path}"
@@ -55,7 +63,11 @@ def write_bytes(path: Path, data: bytes) -> None:
 
 
 def write_stream(stream: BinaryIO, data: bytes) -> None:
-    """Write bytes to a binary stream and verify the full write."""
+    """Write bytes to a binary stream and verify the full write.
+
+    Raises:
+        OSError: Raised when the full stream write was not completed.
+    """
     written = stream.write(data)
     if written != len(data):
         msg = f"Wrote {written} of {len(data)} bytes to stream"

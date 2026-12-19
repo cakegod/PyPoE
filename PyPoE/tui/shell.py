@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+from contextlib import suppress
 from typing import TYPE_CHECKING, ClassVar, final
 
 from textual import events, work
@@ -126,23 +127,31 @@ class Destinations(Matches):
         self.restore(selected)
 
 
-def _terminal_cell_size() -> tuple[int, int]:
-    """Read terminal cell pixels without consuming probe responses again."""
-    width = height = 0
-    try:
-        if sys.__stdout__ is not None and sys.__stdout__.isatty():
-            from array import array
-            from fcntl import ioctl
-            from termios import TIOCGWINSZ
+def _ioctl_cell_size(fd: int) -> tuple[int, int] | None:
+    from array import array
+    from fcntl import ioctl
+    from termios import TIOCGWINSZ
 
-            buffer = array("H", [0, 0, 0, 0])
-            ioctl(sys.__stdout__, TIOCGWINSZ, buffer)
-            rows, columns, screen_width, screen_height = buffer
-            if rows and columns:
-                width = int(screen_width / columns)
-                height = int(screen_height / rows)
-    except (ImportError, OSError):
-        pass
+    buffer = array("H", [0, 0, 0, 0])
+    ioctl(fd, TIOCGWINSZ, buffer)
+    rows, columns, screen_width, screen_height = buffer
+    if rows and columns:
+        return int(screen_width / columns), int(screen_height / rows)
+    return None
+
+
+def _terminal_cell_size() -> tuple[int, int]:
+    """Read terminal cell pixels without consuming probe responses again.
+
+    Returns:
+        The terminal cell width and height in pixels.
+    """
+    width = height = 0
+    with suppress(ImportError, OSError):
+        if sys.__stdout__ is not None and sys.__stdout__.isatty():
+            size = _ioctl_cell_size(sys.__stdout__.fileno())
+            if size is not None:
+                width, height = size
     if width == 0 or height == 0:
         env_width = os.environ.get("TEXTUAL_CELL_WIDTH", "")
         env_height = os.environ.get("TEXTUAL_CELL_HEIGHT", "")
@@ -166,7 +175,7 @@ class Shell(TerminalApp):
     image_widget: type[AutoImage | SixelImage | TGPImage] | None
     HORIZONTAL_BREAKPOINTS: list[tuple[int, str]] | None = [(0, "slim"), (56, "wide")]
     VERTICAL_BREAKPOINTS: list[tuple[int, str]] | None = [(0, "compact"), (19, "regular")]
-    restoring_reader = reactive(False)
+    restoring_reader = reactive(default=False)
     AUTO_FOCUS = "#home"
     BINDINGS: ClassVar[list[BindingType]] = [
         ("f1", "context_help", "Help"),
@@ -416,7 +425,7 @@ class Shell(TerminalApp):
             self.home = self.home.focus()
             self.search.value = ""
             self.home.section = "settings"
-        menu = Manage(True)
+        menu = Manage(settings=True)
         require_scheduled(self.push_screen(menu, lambda _: self.managed(menu)), "screen change")
 
     def navigate(self, key: object) -> None:
@@ -437,7 +446,7 @@ class Shell(TerminalApp):
             )
             return
         if key in {"data", "settings"} or key.startswith("setting:"):
-            settings = Manage(key != "data")
+            settings = Manage(settings=key != "data")
             require_scheduled(
                 self.push_screen(settings, lambda _: self.managed(settings)), "screen change"
             )

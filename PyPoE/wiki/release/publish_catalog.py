@@ -17,6 +17,7 @@ from PyPoE.wiki.poe2.catalog import (
     read_manifest,
     referenced_shards,
 )
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.diagnostics import is_object_dict, object_row
 from PyPoE.wiki.release.log import Change
 from PyPoE.wiki.release.writer import ReleaseWriter
@@ -27,8 +28,12 @@ from PyPoE.wiki.wikitext import content_digest
 _BATCH = 20
 
 
+_MODULE_NAMESPACE = 828
+_SHARD_LIMIT = 50
+
+
 def _module(title: str, page: Snapshot | None) -> Snapshot:
-    if page is None or page.redirect or page.title != title or page.namespace != 828:
+    if page is None or page.redirect or page.title != title or page.namespace != _MODULE_NAMESPACE:
         msg = f"{title} is not a direct module target"
         raise ValueError(msg)
     if page.missing:
@@ -83,15 +88,11 @@ def _empty_data_prefix(writer: ReleaseWriter) -> str | None:
         curtimestamp=1,
     )
     query, timestamp = result.get("query"), result.get("curtimestamp")
-    if (
-        result.get("batchcomplete") is True
-        and "continue" not in result
-        and "warnings" not in result
-        and isinstance(timestamp, str)
-        and timestamp
-        and is_object_dict(query)
-        and query.get("allpages") == []
-    ):
+    if result.get("batchcomplete") is not True or "continue" in result or "warnings" in result:
+        return None
+    if not isinstance(timestamp, str) or not timestamp:
+        return None
+    if is_object_dict(query) and query.get("allpages") == []:
         return timestamp
     return None
 
@@ -105,7 +106,7 @@ def shard_groups(catalog: Catalog | CatalogRelease) -> Iterator[list[str]]:
     size = 0
     for digest, path in catalog.shards.items():
         length = path.stat().st_size
-        if group and (len(group) >= 50 or size + length > _BATCH * PAGE_BYTES):
+        if group and (len(group) >= _SHARD_LIMIT or size + length > _BATCH * PAGE_BYTES):
             yield group
             group, size = [], 0
         group.append(DATA_ROOT + digest)
@@ -132,7 +133,8 @@ def _stage(
     activate = selected is None or CATALOG in selected
     report_progress(phase, 0, total, "modules")
     completed = 0
-    for group in shard_groups(catalog):
+    for original_group in shard_groups(catalog):
+        group = original_group
         if selected is not None and not activate:
             group = [title for title in group if title in selected]
             if not group:
@@ -184,6 +186,7 @@ def plan_catalog(
     if not catalog.tables:
         log.note("data", "error", CATALOG, "No readable tables. Keeping the current catalog.")
         return []
+    changes: list[Change] = []
     try:
         report_progress("Reading game table catalog")
         base = _module(CATALOG, writer.api.snapshots([CATALOG])[CATALOG])
@@ -195,12 +198,12 @@ def plan_catalog(
             index_digest = log.metadata.get("bundle_index_sha256")
             if not isinstance(index_digest, str):
                 msg = "Catalog release requires a pinned bundle index"
-                raise ValueError(msg)
+                invalid_value(msg)
             candidate = CatalogRelease(catalog, previous, log.build, index_digest)
             text, retained = candidate.text, candidate.retained
             if not ready:
                 msg = "A site maintainer must install the Game data reader first."
-                raise ValueError(msg)
+                invalid_value(msg)
             response = send_request(
                 writer.api,
                 "GET",
@@ -213,7 +216,7 @@ def plan_catalog(
             version = version.strip() if isinstance(version, str) else ""
             if version != str(FORMAT):
                 msg = "The live PyPoE reader does not support this catalog format"
-                raise ValueError(msg)
+                invalid_value(msg)
         else:
             candidate = catalog
             text, retained = catalog.manifest(previous), catalog.retained(previous)
@@ -233,10 +236,10 @@ def plan_catalog(
             change = Change("data", base, text)
             if log.propose(change) and log.publish:
                 changes.append(change)
-        return changes
     except ValueError as exc:
         log.note("data", "blocked", CATALOG, str(exc))
         return []
+    return changes
 
 
 def activate(writer: ReleaseWriter, changes: list[Change]) -> None:

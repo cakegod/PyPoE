@@ -263,7 +263,7 @@ def test_keyring_context_does_not_misreport_with_body_errors(
             self.failure: Exception | None = None
 
         def get_password(self, service: str, username: str | None) -> str:
-            del service, username
+            del self, service, username
             return "{}"
 
         def set_password(self, service: str, username: str | None, password: str) -> None:

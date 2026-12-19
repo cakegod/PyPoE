@@ -15,6 +15,10 @@ class SkillEntry:
     stats: list[str]
 
 
+def _has_uncommented_content(lines: list[str]) -> bool:
+    return any(line.strip() and not line.strip().startswith("//") for line in lines)
+
+
 class StatFilterFile(AbstractFileReadOnly[None]):
     """Expand $group references in client display order."""
 
@@ -40,7 +44,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
         position = 0
         for section in self._section.finditer(text):
             gap = text[position : section.start()]
-            if any(line.strip() and not line.strip().startswith("//") for line in gap.splitlines()):
+            if _has_uncommented_content(gap.splitlines()):
                 line = text.count("\n", 0, position) + 1
                 msg = f"Malformed stat filter section near line {line}"
                 raise ParserError(msg)
@@ -51,7 +55,7 @@ class StatFilterFile(AbstractFileReadOnly[None]):
             else:
                 raw_skills.append((section["skill"], section["file"], contents))
         tail = text[position:]
-        if any(line.strip() and not line.strip().startswith("//") for line in tail.splitlines()):
+        if _has_uncommented_content(tail.splitlines()):
             line = text.count("\n", 0, position) + 1
             msg = f"Malformed stat filter section near line {line}"
             raise ParserError(msg)

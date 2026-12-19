@@ -89,5 +89,9 @@ def app_of(node: Widget | Screen[object] | App[object] | App[None]) -> TuiApp:
 
 
 def app_node(node: Widget | Screen[object] | App[object] | App[None]) -> DOMNode:
-    """Return the active application node for reactive watches."""
+    """Return the active application node for reactive watches.
+
+    Returns:
+        The active application node.
+    """
     return cast("DOMNode", cast("object", node.app))

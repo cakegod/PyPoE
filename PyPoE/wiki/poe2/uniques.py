@@ -86,7 +86,7 @@ class UniquesParser:
         except ValueError as exc:
             raise ValueError(f'Unique data file "{self.path}" is not valid JSON: {exc}') from exc
         if not isinstance(data, dict):
-            raise ValueError(f'Unique data file "{self.path}" has no uniques list')
+            raise TypeError(f'Unique data file "{self.path}" has no uniques list')
         raw_uniques = data.get("uniques")
         if not _is_list(raw_uniques):
             raise ValueError(f'Unique data file "{self.path}" has no uniques list')
@@ -125,7 +125,7 @@ class UniquesParser:
             for key in ("flavour_text", "drop_info", "review_note"):
                 if not isinstance(row.get(key, ""), str):
                     msg = f"{self.path}: unique item {index} needs a string for {key}."
-                    raise ValueError(msg)
+                    raise TypeError(msg)
             for key in ("implicit_mods", "explicit_mods"):
                 if not _string_list(row.get(key, [])):
                     msg = f"{self.path}: unique item {index} needs a list of non-blank strings for {key}."

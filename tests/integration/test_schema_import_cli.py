@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import os
 import py_compile
@@ -6,20 +8,23 @@ import struct
 import subprocess
 import sys
 from argparse import Namespace
-from collections.abc import Callable
-from pathlib import Path
 from types import ModuleType
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, RelationalReader
 from PyPoE.game.schemas import load, load_for_poe2_patch
-from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.schemas.generator.import_schema import generate
 from tests.conftest import write_bytes, write_text
 
-from ._typing import ExporterCli
+from ._typing import ExporterCli, attr
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from PyPoE.game.schemas.fields import Specification
 
 _POE2_SEQUEL = 2
 _EXPECTED_AREA_VALUE = 42
@@ -350,7 +355,7 @@ def test_ambiguous_suffixes_cannot_choose_an_arbitrary_alias() -> None:
 
     virtual_fields = cast(
         "Callable[[str, set[str], Specification], dict[str, Alias]]",
-        object.__getattribute__(import_schema, "_virtual_fields"),
+        attr(import_schema, "_virtual_fields"),
     )
     old = Specification(1, {"Sample.dat": TableSpec([Field("int", name="ItemsKey")])})
     assert not virtual_fields("Sample", {"Items", "Item"}, old)

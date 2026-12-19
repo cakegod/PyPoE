@@ -38,6 +38,17 @@ def _value(text: str) -> object:
     return value
 
 
+def _read_ancestors(raw_ancestors: object) -> frozenset[str]:
+    if not isinstance(raw_ancestors, frozenset):
+        msg = "ancestors must be a frozenset of strings"
+        raise TypeError(msg)
+    ancestors = frozenset(item for item in raw_ancestors if isinstance(item, str))
+    if len(ancestors) != len(raw_ancestors):
+        msg = "ancestors must be a frozenset of strings"
+        raise TypeError(msg)
+    return ancestors
+
+
 def _is_dict(value: object) -> TypeGuard[dict[object, object]]:
     return isinstance(value, dict)
 
@@ -133,6 +144,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         parent_or_file_system: KeyValueFile | FileSystem | None = None,
         version: int | None = None,
         extends: str | None = None,
+        *,
         abstract: bool = False,
     ) -> None:
         super().__init__()
@@ -145,6 +157,23 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
         self[key] = section = Section(self, key)
         return section
 
+    def _resolve_parent(self, extends: str, ancestors: frozenset[str]) -> KeyValueFile:
+        if isinstance(self.parent, FileSystem):
+            path = extends + self.EXTENSION
+            if path.lower() in ancestors:
+                msg = f"Cyclic inheritance at {path}"
+                raise ParserError(msg)
+            parent = type(self)(self.parent)
+            parent.read(self.parent.get_file(path), ancestors=ancestors | {path.lower()})
+            return parent
+        if isinstance(self.parent, KeyValueFile):
+            parent = self.parent
+            if (name := getattr(parent, "name", extends)) != extends:
+                warnings.warn(f"Parent {name} differs from {extends}", ParserWarning, stacklevel=2)
+            return parent
+        msg = f'File extends "{extends}", but no parent was supplied.'
+        raise ParserError(msg)
+
     @override
     def _read(
         self,
@@ -154,15 +183,7 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
     ) -> None:
         del args
         raw_ancestors = kwargs.get("ancestors", frozenset[str]())
-        if not isinstance(raw_ancestors, frozenset):
-            msg = "ancestors must be a frozenset of strings"
-            raise TypeError(msg)
-        ancestors: frozenset[str] = frozenset(
-            item for item in raw_ancestors if isinstance(item, str)
-        )
-        if len(ancestors) != len(raw_ancestors):
-            msg = "ancestors must be a frozenset of strings"
-            raise TypeError(msg)
+        ancestors = _read_ancestors(raw_ancestors)
         text = buffer.read().decode("utf-16")
         if not (header := _HEADER.match(text)):
             msg = f"File is not a valid {type(self).__name__} file."
@@ -176,25 +197,9 @@ class KeyValueFile(AbstractFile, dict[str, Section]):
             for pair in _PAIR.finditer(match[2]):
                 section[pair[1]] = _value(pair[2])
 
-        if not self.extends:
-            return
-        if isinstance(self.parent, FileSystem):
-            path = self.extends + self.EXTENSION
-            if path.lower() in ancestors:
-                msg = f"Cyclic inheritance at {path}"
-                raise ParserError(msg)
-            parent = type(self)(self.parent)
-            parent.read(self.parent.get_file(path), ancestors=ancestors | {path.lower()})
-        elif isinstance(self.parent, KeyValueFile):
-            parent = self.parent
-            if (name := getattr(parent, "name", self.extends)) != self.extends:
-                warnings.warn(
-                    f"Parent {name} differs from {self.extends}", ParserWarning, stacklevel=2
-                )
-        else:
-            msg = f'File extends "{self.extends}", but no parent was supplied.'
-            raise ParserError(msg)
-        self.merge(parent)
+        extends = self.extends
+        if extends:
+            self.merge(self._resolve_parent(extends, ancestors))
 
     def merge(self, parent: KeyValueFile) -> None:
         if not isinstance(parent, type(self)):

@@ -699,9 +699,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
         parser = self
+        cls = type(parser)
         if _base_item_id(item) in MISSING_ATTRIBUTE_REQUIREMENTS:
-            return bool(type(parser)._type_attribute_optional(parser, fields, item))
-        return bool(type(parser)._type_attribute_strict(parser, fields, item))
+            return bool(cls._type_attribute_optional(parser, fields, item))
+        return bool(cls._type_attribute_strict(parser, fields, item))
 
     def _apply_flask_buffs(
         self: ItemBuilder,
@@ -794,7 +795,8 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                     self._item_help = ItemHelp(expanded=help_text + " " + text)
         action = _text(currency_row, "Action")
         if action and action.startswith("conquerors_reforge_"):
-            return bool(type(self)._type_forgemark(self, infobox, base_item_type))
+            cls = type(self)
+            return bool(cls._type_forgemark(self, infobox, base_item_type))
         if action in {"use_liquid_emotion", "use_liquid_emotion_then_fracture"}:
             try:
                 lines = self._liquid_emotion_outcomes(
@@ -920,9 +922,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
         parser = self
+        cls = type(parser)
         if _base_item_id(item) in OPTIONAL_OMEN_CURRENCY and not parser._currency_row_exists(item):
-            return bool(type(parser)._optional_currency(parser, fields, item))
-        return bool(type(parser)._type_currency(parser, fields, item))
+            return bool(cls._optional_currency(parser, fields, item))
+        return bool(cls._type_currency(parser, fields, item))
 
     _type_tiered_currency: Component = poe2_component(
         "TieredCurrency",
@@ -1069,10 +1072,13 @@ class ItemsParser(ItemBuilder, SkillParserShared):
                 return lines
         # This private Buckler effect has no client prose. Distinguish an
         # editorial description from a visible, localized tooltip.
-        if (
+        hidden_buckler = (
             self.lang == "English"
             and ids == ["companions_gain_onslaught_when_you_parry"]
             and values == [1]
+        )
+        if (
+            hidden_buckler
             and _lookup(links[0], "IsPublic") is False
             and not dictionary.describes(ids[0])
             and not dictionary.suppresses(ids[0])
@@ -1090,6 +1096,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         if not isinstance(self, ItemsParser):
             msg = "Expected ItemsParser"
             raise TypeError(msg)
+        cls = type(self)
         soulcore_row = _as_record(soulcore)
         if soulcore_row is None:
             msg = f"Expected soulcore record, got {type(soulcore).__name__}"
@@ -1101,9 +1108,9 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         ancient = bool(limit and game_id(limit) == "AncientAugment")
         if ancient:
             if self._currency_row_exists(base_item_type):
-                handled = type(self)._type_currency(self, infobox, base_item_type)
+                handled = cls._type_currency(self, infobox, base_item_type)
             else:
-                handled = type(self)._optional_currency(self, infobox, base_item_type)
+                handled = cls._optional_currency(self, infobox, base_item_type)
             direction_text = _text(directions, "Text")
             if directions is not None and direction_text:
                 self._item_help = ItemHelp(inherited=_text(infobox, "help_text"))
@@ -1111,9 +1118,9 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         elif _base_item_id(
             base_item_type
         ) in OPTIONAL_SOULCORE_CURRENCY and not self._currency_row_exists(base_item_type):
-            handled = type(self)._optional_currency(self, infobox, base_item_type)
+            handled = cls._optional_currency(self, infobox, base_item_type)
         else:
-            handled = type(self)._type_currency(self, infobox, base_item_type)
+            handled = cls._type_currency(self, infobox, base_item_type)
         # Some have extra desc that is not in game
         if _text(infobox, "description"):
             del infobox["description"]
@@ -1315,9 +1322,7 @@ class ItemsParser(ItemBuilder, SkillParserShared):
         except (FileNotFoundError, KeyError):
             return False
         link_rows = _row_values(links)
-        if len(link_rows) != 1:
-            return False
-        return bool(_lookup(link_rows[0], "TriggeredQuestFlag"))
+        return len(link_rows) == 1 and bool(_lookup(link_rows[0], "TriggeredQuestFlag"))
 
     @override
     def _disambiguate(
@@ -1391,10 +1396,10 @@ class ItemsParser(ItemBuilder, SkillParserShared):
     @override
     def _components(self, kind: str, definition: ITFile | None) -> Sequence[Component]:
         components: Sequence[Component] = self._cls_map.get(kind, ())
+        cls = type(self)
         if kind == "Omen":
             components = tuple(
-                type(self)._type_omen_currency if fn is type(self)._type_currency else fn
-                for fn in components
+                cls._type_omen_currency if fn is cls._type_currency else fn for fn in components
             )
         alternative = OPTIONAL_CURRENCY_SECTIONS.get(kind)
         if (
@@ -1405,15 +1410,14 @@ class ItemsParser(ItemBuilder, SkillParserShared):
             and not self.page_issues
         ):
             components = tuple(
-                type(self)._optional_currency if fn is type(self)._type_currency else fn
-                for fn in components
+                cls._optional_currency if fn is cls._type_currency else fn for fn in components
             )
         if getattr(self.specification, "poe2_patch", None) and kind in {
             "Sceptre",
             "Wand",
             "Staff",
         }:
-            components = (*components, type(self)._type_attribute)
+            components = (*components, cls._type_attribute)
         return components
 
     @override

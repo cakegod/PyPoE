@@ -12,11 +12,15 @@ from PyPoE.export.draft import Draft
 from PyPoE.wiki.api import Snapshot
 from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.gems.comparison import projection_fields
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.contracts import family_for
 from PyPoE.wiki.release.diagnostics import load_row
 from PyPoE.wiki.release.tooltips import TOOLTIPS
 from PyPoE.wiki.sites import POE2, Site
 from PyPoE.wiki.wikitext import content_digest
+
+_POE2_GAME = 2
+_RECORD_COLUMNS = 7
 
 
 def _fingerprint(source: Draft) -> str:
@@ -32,7 +36,11 @@ def _fields(source: Draft, text: str) -> dict[str, str]:
     if not family.template:
         return {"body": content_digest(text)}
     fields = comparison_fields(text, family.template)
-    return projection_fields(fields) if source.game == 2 and source.topic == "gems" else fields
+    return (
+        projection_fields(fields)
+        if source.game == _POE2_GAME and source.topic == "gems"
+        else fields
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,20 +61,20 @@ class Confirmed:
 def _text_value(value: object, field: str) -> str:
     if not isinstance(value, str):
         msg = f"Invalid stored {field}"
-        raise ValueError(msg)
+        invalid_value(msg)
     return value
 
 
 def _stored_fields(raw: object) -> dict[str, str]:
     if not isinstance(raw, str):
         msg = "Invalid stored fields"
-        raise ValueError(msg)
+        invalid_value(msg)
     loaded = load_row(raw)
     fields: dict[str, str] = {}
     for key, value in loaded.items():
         if not isinstance(value, str):
             msg = f"Invalid stored field {key!r}"
-            raise ValueError(msg)
+            invalid_value(msg)
         fields[key] = value
     return fields
 
@@ -83,7 +91,7 @@ class Baseline:
     def __init__(self, root: Path, build: str, publish: bool, *, site: Site = POE2) -> None:
         self.build = build
         self.publish = publish
-        path = root / ("poe2wiki.sqlite3" if site.game == 2 else "poewiki.sqlite3")
+        path = root / ("poe2wiki.sqlite3" if site.game == _POE2_GAME else "poewiki.sqlite3")
         self.db = sqlite3.connect(path if publish or path.exists() else ":memory:")
         self.db.execute("""
             CREATE TABLE IF NOT EXISTS confirmed (
@@ -115,13 +123,13 @@ class Baseline:
         )
         records: dict[tuple[str, str], Confirmed] = {}
         for raw in raw_rows:
-            if len(raw) != 7:
+            if len(raw) != _RECORD_COLUMNS:
                 msg = "Invalid confirmed record"
                 raise ValueError(msg)
             topic, game_id, stored_build, fingerprint, title, page_id, revision = raw
             if not isinstance(page_id, int) or not isinstance(revision, int):
                 msg = "Invalid confirmed record"
-                raise ValueError(msg)
+                invalid_value(msg)
             key = (
                 _text_value(topic, "topic"),
                 _text_value(game_id, "game identity"),

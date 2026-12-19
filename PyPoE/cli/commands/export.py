@@ -624,15 +624,20 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
     images.before_work()
     directory.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".pypoe-images-", dir=directory.parent) as temp:
-        yield temp
-        staged = Path(temp, "img")
-        if staged.is_dir():
-            images.check()
-            renamed = staged.rename(directory)
-            if renamed != directory:
-                msg = "Could not move staged artwork."
-                raise OSError(msg)
-            console(f"Saved artwork in {directory}")
+        completed = False
+        try:
+            yield temp
+            completed = True
+        finally:
+            if completed:
+                staged = Path(temp, "img")
+                if staged.is_dir():
+                    images.check()
+                    renamed = staged.rename(directory)
+                    if renamed != directory:
+                        msg = "Could not move staged artwork."
+                        raise OSError(msg)
+                    console(f"Saved artwork in {directory}")
 
 
 def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:

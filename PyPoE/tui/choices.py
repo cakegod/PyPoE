@@ -58,6 +58,18 @@ def ranked_choices(rows: list[tuple[str, str, str]], query: str) -> list[tuple[s
     )
 
 
+def _choice_path(value: str, label: str, *, new_folder: bool) -> Path:
+    path = contract.local_path(single_value(value), label)
+    if new_folder:
+        if path.exists() or path.is_symlink():
+            msg = "That name is taken. Enter a new folder name."
+            raise ValueError(msg)
+        if path.parent.exists() and not path.parent.is_dir():
+            msg = "The parent path is a file. Choose a folder."
+            raise ValueError(msg)
+    return path
+
+
 @final
 class LocalPath(ModalScreen[Path | None]):
     BINDINGS: ClassVar[list[BindingType]] = [("escape", "dismiss", "Cancel")]
@@ -83,15 +95,7 @@ class LocalPath(ModalScreen[Path | None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         stop_event(event)
         try:
-            value = single_value(event.value)
-            path = contract.local_path(value, self.label.lower())
-            if self.new_folder:
-                if path.exists() or path.is_symlink():
-                    msg = "That name is taken. Enter a new folder name."
-                    raise ValueError(msg)
-                if path.parent.exists() and not path.parent.is_dir():
-                    msg = "The parent path is a file. Choose a folder."
-                    raise ValueError(msg)
+            path = _choice_path(event.value, self.label.lower(), new_folder=self.new_folder)
             require_scheduled(self.dismiss(path), "screen dismissal")
         except (ValueError, OSError, RuntimeError) as exc:
             self.status.update(plain_text(str(exc)))
@@ -264,7 +268,7 @@ class Choices(AppearanceScreen[object]):
         self.refresh_choices()
 
     @override
-    def resumed(self, appearance_changed: bool) -> None:
+    def resumed(self, *, appearance_changed: bool) -> None:
         if appearance_changed:
             self.refresh_choices()
 

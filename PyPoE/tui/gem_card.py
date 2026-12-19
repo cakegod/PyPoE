@@ -57,22 +57,26 @@ def icon_path(fields: dict[str, str], report: bytes) -> str:
         return ""
     try:
         decoded = msgspec.json.decode(report, type=object)
-        if _field(decoded, "source", "item", "Id") != fields["metadata_id"]:
-            return ""
-        effects = _field(decoded, "source", "tables", "GrantedEffects.dat64")
-        active_rows = _field(decoded, "source", "tables", "ActiveSkills.dat64")
-        if not _is_list(effects) or not _is_list(active_rows):
-            return ""
-        for effect in effects:
-            if _field(effect, "ref", "Id") != fields["skill_id"]:
-                continue
-            active = _field(effect, "resolved", "ActiveSkill")
-            for row in active_rows:
-                if _field(row, "ref") == active:
-                    icon = _field(row, "fields", "Icon_DDSFile")
-                    return icon if isinstance(icon, str) else ""
+        return _icon_from_report(decoded, fields)
     except (KeyError, ValueError, TypeError, RecursionError):
         return ""
+
+
+def _icon_from_report(decoded: object, fields: dict[str, str]) -> str:
+    if _field(decoded, "source", "item", "Id") != fields["metadata_id"]:
+        return ""
+    effects = _field(decoded, "source", "tables", "GrantedEffects.dat64")
+    active_rows = _field(decoded, "source", "tables", "ActiveSkills.dat64")
+    if not _is_list(effects) or not _is_list(active_rows):
+        return ""
+    for effect in effects:
+        if _field(effect, "ref", "Id") != fields["skill_id"]:
+            continue
+        active = _field(effect, "resolved", "ActiveSkill")
+        for row in active_rows:
+            if _field(row, "ref") == active:
+                icon = _field(row, "fields", "Icon_DDSFile")
+                return icon if isinstance(icon, str) else ""
     return ""
 
 

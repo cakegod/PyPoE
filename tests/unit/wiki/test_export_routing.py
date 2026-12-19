@@ -5,7 +5,6 @@ from __future__ import annotations
 import shlex
 import sys
 import warnings
-from enum import Enum
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Protocol, cast
@@ -36,11 +35,16 @@ from PyPoE.wiki.selection import TableSelection
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable, Mapping, Sequence
+    from enum import Enum
 
     from PyPoE.cli.arguments import CommandParser
     from PyPoE.cli.commands.export import ExportArgs
     from PyPoE.game.source.fetch import FetchRequest
     from PyPoE.wiki.selection import Row
+
+
+def _attr(obj: object, name: str) -> object:
+    return cast("object", getattr(obj, name))
 
 
 class _ModConstants(Protocol):
@@ -66,13 +70,13 @@ def _export_args(args: argparse.Namespace) -> ExportArgs:
 
 
 def _root_parser() -> CommandParser:
-    return cast("Callable[[], CommandParser]", object.__getattribute__(frontend, "_parser"))()
+    return cast("Callable[[], CommandParser]", _attr(frontend, "_parser"))()
 
 
 def _command_for(args: argparse.Namespace) -> BuilderCommand:
     command = cast(
         "Callable[[ExportArgs], BuilderCommand]",
-        object.__getattribute__(export_commands, "_command"),
+        _attr(export_commands, "_command"),
     )
     return command(_export_args(args))
 
@@ -80,7 +84,7 @@ def _command_for(args: argparse.Namespace) -> BuilderCommand:
 def _options_for(args: argparse.Namespace, image_dir: Path | None) -> BuilderOptions:
     options = cast(
         "Callable[[ExportArgs, Path | None], BuilderOptions]",
-        object.__getattribute__(export_commands, "_options"),
+        _attr(export_commands, "_options"),
     )
     return options(_export_args(args), image_dir)
 

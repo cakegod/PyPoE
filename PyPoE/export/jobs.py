@@ -13,6 +13,7 @@ from PyPoE.export.catalog import (
     SCOPES,
     BuilderCommand,
     BuilderParser,
+    Resource,
     comparisons,
     map_command,
     module_command,
@@ -71,6 +72,49 @@ def select_pages(
     return pages
 
 
+def _report_records(
+    records: Sequence[tuple[str, str]], label: str, level: Msg, *, debug: bool
+) -> None:
+    if not records:
+        return
+    console(label.format(len(records)), msg=level)
+    shown = records if debug else records[:_PREVIEW_LIMIT]
+    for title, reason in shown:
+        console(single_line(f"  {title} · {reason}"), msg=level)
+    if len(records) > _PREVIEW_LIMIT and not debug:
+        console("Use --debug for the complete list.")
+
+
+def _unique_job(resource: Resource, game: int, topic: str) -> BatchJob:
+    cmd = resource.command(game, "all")
+    data_file = getattr(cmd.parser_class, "DATA_FILE", None)
+    if not isinstance(data_file, Path):
+        msg = "Unique exporter must define a Path DATA_FILE"
+        raise TypeError(msg)
+    return BatchJob(topic, cmd, optional_file=data_file, topic=topic)
+
+
+def _builder_jobs(
+    resource: Resource, key: str, game: int, topic: str, topics: set[str] | None
+) -> Iterator[BatchJob]:
+    # PoE 1 local batches keep the entire job together, as in the original digest.
+    chunk = resource.chunk[game - 1] if topics or game == _POE2 else 0
+    for alternate in (False, True) if key == "passive" else (False,):
+        cmd = resource.command(game, "by_rowid", alternate=alternate)
+        raw_table = getattr(cmd.parser_class, "table_name", None)
+        if not isinstance(raw_table, str):
+            msg = f"Builder {cmd.parser_class.__name__} must define a table_name"
+            raise TypeError(msg)
+        table = raw_table
+        name = topic
+        if game == _POE2:
+            table = table_key(table)
+            name = topic if key in {"item", "mod"} else key
+        if alternate:
+            name = "alt-passives" if game == 1 else "alternate passive"
+        yield BatchJob(name, cmd, chunk, table, topic=topic)
+
+
 def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
     """Explain incomplete drafts and reject empty exports before any output.
 
@@ -81,16 +125,12 @@ def check_pages(pages: ExporterResult, options: BuilderOptions) -> int:
         ValueError: Raised when the operation cannot complete.
     """
 
-    def report(records: Sequence[tuple[str, str]], label: str, level: Msg) -> None:
-        if records:
-            console(label.format(len(records)), msg=level)
-            for title, reason in records if options.debug else records[:_PREVIEW_LIMIT]:
-                console(single_line(f"  {title} · {reason}"), msg=level)
-            if len(records) > _PREVIEW_LIMIT and not options.debug:
-                console("Use --debug for the complete list.")
-
-    report(pages.failures, "Failed to render {:,} records.", Msg.error)
-    report(pages.skipped, "Skipped {:,} unsupported records.", Msg.default)
+    _report_records(
+        pages.failures, "Failed to render {:,} records.", Msg.error, debug=options.debug
+    )
+    _report_records(
+        pages.skipped, "Skipped {:,} unsupported records.", Msg.default, debug=options.debug
+    )
     if not pages:
         if options.item_scope == "items" and options.game == _POE2:
             msg = "No matching base item. For PoE 2 gems use 'pypoe gem export NAME'."
@@ -197,9 +237,6 @@ def release_jobs(
 
     Yields:
         The computed value.
-
-    Raises:
-        TypeError: Raised when the operation cannot complete.
     """
     if topics and len(topics) == 1 and (scope := SCOPES.get(next(iter(topics)))):
         if game in scope.games:
@@ -219,26 +256,6 @@ def release_jobs(
         elif key in MAP_KINDS:
             yield BatchJob(topic, map_command(MAP_KINDS[key]), topic=topic)
         elif key == "unique":
-            cmd = resource.command(game, "all")
-            data_file = getattr(cmd.parser_class, "DATA_FILE", None)
-            if not isinstance(data_file, Path):
-                msg = "Unique exporter must define a Path DATA_FILE"
-                raise TypeError(msg)
-            yield BatchJob(topic, cmd, optional_file=data_file, topic=topic)
+            yield _unique_job(resource, game, topic)
         elif resource.builder:
-            # PoE 1 local batches keep the entire job together, as in the original digest.
-            chunk = resource.chunk[game - 1] if topics or game == _POE2 else 0
-            for alternate in (False, True) if key == "passive" else (False,):
-                cmd = resource.command(game, "by_rowid", alternate=alternate)
-                raw_table = getattr(cmd.parser_class, "table_name", None)
-                if not isinstance(raw_table, str):
-                    msg = f"Builder {cmd.parser_class.__name__} must define a table_name"
-                    raise TypeError(msg)
-                table = raw_table
-                name = topic
-                if game == _POE2:
-                    table = table_key(table)
-                    name = topic if key in {"item", "mod"} else key
-                if alternate:
-                    name = "alt-passives" if game == 1 else "alternate passive"
-                yield BatchJob(name, cmd, chunk, table, topic=topic)
+            yield from _builder_jobs(resource, key, game, topic, topics)

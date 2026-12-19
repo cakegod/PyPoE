@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from io import BytesIO
-from pathlib import Path
 from struct import pack
+from typing import TYPE_CHECKING
 
 import brotli
 import pytest
@@ -14,6 +14,9 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.wiki.images import GemShadeConstants, crop_icon, decode_dds, shade_gem
 from PyPoE.wiki.poe1.parser import BaseParser
 from tests.conftest import write_bytes
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _dds(image: Image.Image, pixel_format: str | None = None) -> bytes:

@@ -15,6 +15,7 @@ from PyPoE.support.progress import report_progress
 from PyPoE.wiki.api import Snapshot, WikiAPI
 from PyPoE.wiki.artwork import AssetPlan, check_uploads, read_image, stage_assets
 from PyPoE.wiki.images import Artwork
+from PyPoE.wiki.release._errors import invalid_value
 from PyPoE.wiki.release.artwork_cache import PreviewPixels
 from PyPoE.wiki.release.diagnostics import (
     IMAGE_CHANGES,
@@ -24,6 +25,9 @@ from PyPoE.wiki.release.diagnostics import (
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.shared_icons import Upload, icon_filename, link_icon, unique_uploads
 from PyPoE.wiki.release.writer import ReleaseWriter
+
+_FILE_NAMESPACE = 6
+_IMAGE_LIST_LIMIT = 5000
 
 
 def _text(row: Mapping[str, object], key: str, default: str = "") -> str:
@@ -114,7 +118,7 @@ def _record_file_revisions(api: WikiAPI, folder: Path, plan: AssetPlan, digest: 
             page is None
             or page.missing
             or page.redirect
-            or page.namespace != 6
+            or page.namespace != _FILE_NAMESPACE
             or page.revision <= 0
         ):
             continue
@@ -186,7 +190,7 @@ class ReleaseArtwork:
         # High-limit readers can list thousands of files per request. Never
         # reuse this preview index for publication or across comparisons.
         image_index: dict[str, str] | None = (
-            {} if not log.publish and self.writer.api.list_limit == 5000 else None
+            {} if not log.publish and self.writer.api.list_limit == _IMAGE_LIST_LIMIT else None
         )
         pixels = PreviewPixels(log, bulk=len(articles) > 1) if self.check_existing else None
         plan, self.digest = stage_assets(
@@ -268,7 +272,8 @@ class ReleaseArtwork:
             for name, digest in image_index.items():
                 if digest not in existing:
                     existing[digest] = name
-        for change in candidates:
+        for candidate in candidates:
+            change = candidate
             if change.topic not in topics:
                 yield change
                 continue
@@ -331,7 +336,7 @@ class ReleaseArtwork:
                             try:
                                 if icon_filename(target) != target or target == name:
                                     msg = "Check the existing wiki filename"
-                                    raise ValueError(msg)
+                                    invalid_value(msg)
                                 linked = link_icon(change.text, target)
                             except ValueError as exc:
                                 notes.append(f"{name} · Identical to {target}. {exc}")

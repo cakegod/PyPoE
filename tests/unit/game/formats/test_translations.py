@@ -19,6 +19,10 @@ cur_dir = Path(__file__).resolve().parent
 data_dir = cur_dir / "fixtures"
 dbase_path = data_dir / "Metadata" / "StatDescriptions" / "descriptions_base.txt"
 dextended_path = data_dir / "Metadata" / "StatDescriptions" / "descriptions_extended.txt"
+_SAMPLE_STAT_VALUE = 10
+_BASE_QUANTIFIER_COUNT = 19
+_POE2_QUANTIFIER_COUNT = 10
+_INCLUDED_TRANSLATION_COUNT = 3
 
 
 @pytest.fixture(scope="module")
@@ -712,12 +716,12 @@ def test_virtual_stat_alias_preserves_the_original_values() -> None:
     alias = "virtual_plague_bearer_maximum_stored_poison_damage"
     tf = translations.TranslationFile()
     tf.read(f'description\n 1 {alias}\n 1\n # "Damage {{0}}"\n'.encode("utf-16"))
-    values = {key: 10}
+    values = {key: _SAMPLE_STAT_VALUE}
     result = tf.get_translation([key], values)
-    assert result.lines == ["Damage 10"]
+    assert result.lines == [f"Damage {_SAMPLE_STAT_VALUE}"]
     assert result.source_ids == [alias]
-    assert result.source_values[alias] == 10
-    assert values == {key: 10}
+    assert result.source_values[alias] == _SAMPLE_STAT_VALUE
+    assert values == {key: _SAMPLE_STAT_VALUE}
 
 
 def test_merge_offsets_each_description_once_and_keeps_cached_order() -> None:
@@ -834,8 +838,8 @@ def test_reader_quantifiers_follow_client_order_and_patch_without_loading_tables
     first = install(1)
     second = install(2, (1, 0, 0, 0))
     released = install(2, (1, 0, 0, 1))
-    assert len(first) == 19
-    assert len(second) == 10
+    assert len(first) == _BASE_QUANTIFIER_COUNT
+    assert len(second) == _POE2_QUANTIFIER_COUNT
     assert (
         list(first)[:6]
         == list(second)[:6]
@@ -1101,7 +1105,8 @@ def test_quality_only_description_preserves_shared_normal_text(
         assert cache["base.csd"].get_translation(
             ["radius"], [2], restriction="gem_quality"
         ).lines == ["Radius 2"]
-        assert len(child.translations) == 3  # Materialize the include before looking up again.
+        # Materialize the include before looking up again.
+        assert len(child.translations) == _INCLUDED_TRANSLATION_COUNT
 
 
 def test_custom_overrides_keep_the_shared_dictionary_lazy(tmp_path: Path) -> None:

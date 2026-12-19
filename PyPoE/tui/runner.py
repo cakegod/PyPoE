@@ -9,19 +9,22 @@ import os
 import secrets
 import signal
 import sys
-from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from contextvars import ContextVar
 from pathlib import Path
-from typing import NamedTuple, Protocol, cast
+from typing import TYPE_CHECKING, NamedTuple, Protocol, cast
 
 import msgspec
 
 from PyPoE.support.progress import CHANNEL, Progress
 from PyPoE.tui.calls import gather_tasks, require_scheduled
-from PyPoE.tui.session import PublisherLogin, ReaderLogin
 from PyPoE.tui.wiki_channel import WikiChannel
-from PyPoE.wiki.contract import ReleasePublication
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from PyPoE.tui.session import PublisherLogin, ReaderLogin
+    from PyPoE.wiki.contract import ReleasePublication
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 
@@ -91,7 +94,11 @@ async def _drain(stream: asyncio.StreamReader | None, limit: int = LIMIT) -> byt
 
 
 def _progress_event(payload: bytes) -> Progress | None:
-    """Decode and validate one progress record from the child channel."""
+    """Decode and validate one progress record from the child channel.
+
+    Returns:
+        The decoded progress record, or None for invalid records.
+    """
     try:
         raw = msgspec.json.decode(payload, type=object)
     except msgspec.DecodeError:

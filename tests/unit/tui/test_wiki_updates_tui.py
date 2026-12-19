@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from collections import Counter
 from dataclasses import asdict, replace
@@ -54,6 +55,23 @@ if TYPE_CHECKING:
     EDITOR = tuple[Shell, list[tuple[str, ...]]]
 
 
+_EXPECTED_START = 100
+_EXPECTED_ERRORS = 2
+_EXPECTED_SELECTED = 2
+_EXPECTED_DIALOG_CHANGES = 2
+_EXPECTED_SAVED_MODS = 2
+_POE2_GAME = 2
+_EXPECTED_MENU_OPTIONS = 14
+_MAX_STATUS_BOTTOM = 30
+_EXPECTED_COPY_OPTIONS = 2
+_MAX_PANEL_TOP = 16
+_EXPECTED_PANEL_HEIGHT = 3
+_EXPECTED_STOPPED = 2
+_EXPECTED_ENTRIES = 2
+_EXPECTED_CALLS = 2
+_EXPECTED_CALLS_THREE = 3
+
+
 @pytest.fixture
 def editor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> EDITOR:
     pytest.importorskip("textual")
@@ -68,7 +86,7 @@ def editor(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> EDITOR:
         monkeypatch.delenv(f"PYPOE_{role}_USER", raising=False)
     monkeypatch.chdir(tmp_path)
     session = Session(tmp_path / "profile.ini", offline=True)
-    session.source = Source(2, tmp_path.resolve(), "1.0.0.2.8", "French")
+    session.source = Source(2, _resolve(tmp_path), "1.0.0.2.8", "French")
     calls: list[tuple[str, ...]] = []
 
     async def runner(argv: tuple[str, ...], *, durable: bool = False) -> Result:
@@ -128,8 +146,7 @@ async def open_preview(app: Shell, pilot: Pilot[None]) -> WikiTask:
 
     await app.push_screen(WikiTask(app.session.source, "gem", export=False))
     await pilot.pause()
-    screen = screen_of(app.screen, WikiTask)
-    return screen
+    return screen_of(app.screen, WikiTask)
 
 
 @pytest.mark.parametrize("size", [(102, 30), (144, 40)])
@@ -212,7 +229,7 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
         assert isinstance(readout.data, str)
         assert "Unknown variant [bold] [link=bad]" in readout.data
         await pilot.press("escape", "right")
-        assert screen.start == 100
+        assert screen.start == _EXPECTED_START
         await pilot.press("slash", *"renamed", "enter", "enter")
         await pilot.pause()
         readout = screen_of(app.screen, Readout)
@@ -239,7 +256,7 @@ async def test_gem_preview_reads_full_cli_reports_and_keeps_late_errors(
 
 @pytest.mark.parametrize("fail", [False, True])
 async def test_bulk_export_uses_selected_language_and_keeps_good_drafts(
-    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail: bool
+    editor: EDITOR, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, fail: bool
 ) -> None:
     from PyPoE.cli.commands import gem_package
     from PyPoE.tui.readout import Readout
@@ -313,6 +330,7 @@ async def test_topic_actions_keep_the_build_when_switching_format(
     from PyPoE.tui.readout import Readout
 
     async def export(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         calls.append(argv)
         return Result(1, b"", b"Build mismatch")
@@ -377,7 +395,7 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path: Path) -> None:
     write_text(tmp_path / "plan.jsonl", '{"title":"A","page_id":1,"before":"old","after":"new"}\n')
     report = Review.read(tmp_path)
     assert not report.completed
-    assert len(report.errors) == 2
+    assert len(report.errors) == _EXPECTED_ERRORS
     assert report.problems[0].title == "Test"
     assert not report.changes[0].selectable
     with pytest.raises(ValueError, match="completed preview"):
@@ -389,6 +407,7 @@ def test_incomplete_report_keeps_earlier_decisions(tmp_path: Path) -> None:
 async def test_review_selection_requires_separate_live_confirmation(
     editor: EDITOR,
     tmp_path: Path,
+    *,
     live: bool,
     swapped: bool,
     monkeypatch: pytest.MonkeyPatch,
@@ -444,6 +463,7 @@ async def test_review_selection_requires_separate_live_confirmation(
     )
 
     async def simulated(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         calls.append(argv)
         name = argv[argv.index("--run-id") + 1]
@@ -482,7 +502,7 @@ async def test_review_selection_requires_separate_live_confirmation(
         screen = ReviewScreen(Review.read(job.directory), 0, preview=job)
         await app.push_screen(screen)
         await pilot.press("tab", "enter", "shift+tab")
-        assert len(screen.chosen) == 2
+        assert len(screen.chosen) == _EXPECTED_SELECTED
         await pilot.press(*"test2")
         assert action_label(screen.batch_actions, "show") == "Show 1 hidden mark"
         await pilot.press("escape")
@@ -529,7 +549,7 @@ async def test_review_selection_requires_separate_live_confirmation(
         dialog = screen_of(app.screen, PublishBatch)
         assert not calls
         assert dialog.status.has_class("warning")
-        assert len(dialog.changes) == 2
+        assert len(dialog.changes) == _EXPECTED_DIALOG_CHANGES
         assert "Test@Bot" in str(dialog.status.content)
         await pilot.press("up", "pagedown")
         assert highlighted(dialog.actions).id == "cancel"
@@ -545,10 +565,8 @@ async def test_review_selection_requires_separate_live_confirmation(
         assert argv[:2] == ("wiki", "publish")
         assert "--no-input" in argv
         assert argv[argv.index("--limit") + 1] == "2"
-        from hashlib import sha256
-
         saved = Path(argv[2])
-        assert argv[argv.index("--sha256") + 1] == sha256(saved.read_bytes()).hexdigest()
+        assert argv[argv.index("--sha256") + 1] == _file_sha256(saved)
         review_screen = screen_of(app.screen, ReviewScreen)
         assert not review_screen.selectable
         if swapped:
@@ -558,7 +576,7 @@ async def test_review_selection_requires_separate_live_confirmation(
             return
         counts = cast("dict[str, object]", review_screen.review.report["counts"])
         mods = cast("dict[str, object]", counts["mods"])
-        assert mods["saved"] == 2
+        assert mods["saved"] == _EXPECTED_SAVED_MODS
         await pilot.press("escape")
         assert app.screen is screen
         assert not screen.chosen
@@ -583,19 +601,23 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
     game: int,
     search: str,
     label: str,
+    *,
     action: str,
     operand: str,
 ) -> None:
     from PyPoE.tui.readout import Readout
 
     app, calls = editor
-    app.session.source = Source(game, tmp_path, "1.0.0.2.8" if game == 2 else None, "French")
+    app.session.source = Source(
+        game, tmp_path, "1.0.0.2.8" if game == _POE2_GAME else None, "French"
+    )
 
     async def export(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         calls.append(argv)
         destination = Path(argv[argv.index("--output-dir") + 1])
-        destination.mkdir()
+        _create_directory(destination)
         write_text(destination / "draft.txt", "Saved")
         return Result(0, b"", b"")
 
@@ -623,7 +645,7 @@ async def test_local_wiki_actions_are_scoped_to_the_selected_game(
         assert ("--alternate" in argv) == (action[0] == "passive")
         assert argv[:2] == action
         assert "--offline" in argv
-        assert ("--patch" in argv) == (game == 2)
+        assert ("--patch" in argv) == (game == _POE2_GAME)
         assert ("--exclude-gems" in argv) == (search == "export base items")
         assert ("--class-id" in argv) == (search == "export gems")
         if operand:
@@ -658,7 +680,9 @@ async def test_poe1_menu_and_confirmation_use_the_selected_wiki(
             if key == "module":
                 form.actions.restore("module")
                 await pilot.press("enter")
-                assert screen_of(app.screen, ActionMenu).actions.option_count == 14
+                assert (
+                    screen_of(app.screen, ActionMenu).actions.option_count == _EXPECTED_MENU_OPTIONS
+                )
                 await pilot.press(*"heist", "enter")
                 assert app.screen is form
             job = form.request()
@@ -715,6 +739,7 @@ async def test_live_read_requires_explicit_choice_and_shows_early_failure(editor
     app.session.offline = False
 
     async def fail(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         calls.append(argv)
         return Result(2, b"", b"Missing local data [items]")
@@ -768,7 +793,7 @@ async def test_wiki_search_help_and_validation(editor: EDITOR, tmp_path: Path) -
             await pilot.press("escape")
         await pilot.press("enter", "enter")
         form = screen_of(app.screen, WikiTask)
-        assert form.status.region.bottom <= 30
+        assert form.status.region.bottom <= _MAX_STATUS_BOTTOM
         assert "local build" in str(form.status.content)
         assert form.actions.highlighted_option is form.actions.get_option("data")
         assert not isinstance(form, Manage)
@@ -841,7 +866,7 @@ async def test_import_copy_and_compare_without_pasting_internal_paths(
         [argv] = calls
         assert "--offline" in argv
         assert "--live" not in argv
-        assert copies.actions.option_count == 2, copies.status.content
+        assert copies.actions.option_count == _EXPECTED_COPY_OPTIONS, copies.status.content
         assert "1 page" in str(highlighted(copies.actions).prompt)
         await pilot.press("enter")
         form = await open_preview(app, pilot)
@@ -854,7 +879,7 @@ async def test_import_copy_and_compare_without_pasting_internal_paths(
 
 @pytest.mark.parametrize("signed_in", [False, True])
 async def test_download_requires_explicit_confirmation_without_a_game(
-    editor: EDITOR, signed_in: bool
+    editor: EDITOR, *, signed_in: bool
 ) -> None:
     app, calls = editor
     app.session.source = Source()
@@ -863,10 +888,11 @@ async def test_download_requires_explicit_confirmation_without_a_game(
         app.session.reader = ReaderLogin("Helper@Read", "mock", 500)
 
     async def simulate(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         calls.append(argv)
         folder = Path(argv[argv.index("--output-dir") + 1])
-        folder.mkdir(parents=True)
+        _create_directory(folder, parents=True)
         (folder / "pages.jsonl.gz").touch()
         write_text(
             folder / "report.json",
@@ -979,7 +1005,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         assert "A\nB" in confirm.message
         await pilot.press("escape")
         assert app.screen is original
-        assert len(original.chosen) == 2
+        assert len(original.chosen) == _EXPECTED_SELECTED
         assert not calls
         assert list(job.directory.glob("reviewed*.jsonl")) == [saved]
         await pilot.press("up", "space", "tab", "down", "enter")
@@ -995,6 +1021,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         previous = set(job.directory.glob("reviewed*.jsonl"))
 
         async def recheck(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+            await asyncio.sleep(0)
             assert durable
             assert argv[1] == "compare"
             assert "--live" in argv
@@ -1025,9 +1052,7 @@ async def test_history_restores_exact_selection_and_requires_new_comparison(
         assert previous == set(job.directory.glob("reviewed*.jsonl"))
         write_text(saved, line.replace("old", "changed"))
         with pytest.raises(ValueError, match="does not match"):
-            restored, digest = Review.read(job.directory).restore(saved)
-            assert restored
-            assert digest
+            assert Review.read(job.directory).restore(saved)[1]
 
 
 async def test_live_discovery_and_reader_settings_do_not_leak_offline(
@@ -1119,8 +1144,8 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
         assert "Esc Stop" in str(form.keys.content)
         assert not str(form.row_actions.content)
         panel = form.status.region
-        assert panel.y < 16
-        assert panel.height == 3
+        assert panel.y < _MAX_PANEL_TOP
+        assert panel.height == _EXPECTED_PANEL_HEIGHT
         lines = compositor(app.screen).render_strips()
         visible = "\n".join(line.text for line in lines)
         assert "Esc Stop" in lines[panel.y].text
@@ -1151,7 +1176,7 @@ async def test_escape_stops_wiki_progress_and_restores_controls(
         if operation == "live":
             await pilot.press("end", "enter", "down", "enter", "escape")
             assert not app.write_task
-            assert len(stopped) == 2
+            assert len(stopped) == _EXPECTED_STOPPED
 
 
 @pytest.mark.parametrize("size", [(102, 30), (120, 34)])
@@ -1170,7 +1195,7 @@ async def test_reader_login_validates_before_comparison_and_supports_sign_out(
     monkeypatch.setattr(app, "open_url", urls.append)
 
     def check(user: str, password: str, game: int) -> ReaderLogin:
-        assert game == 2
+        assert game == _POE2_GAME
         checks.append(user)
         if len(checks) == 1:
             raise ValueError("Invalid password")
@@ -1229,6 +1254,7 @@ async def test_failed_reader_session_reports_settings_without_opening_login(edit
     app.session.reader = ReaderLogin("Test@Reader", "invalid-test-value", 500)
 
     async def failed(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         del durable
         calls.append(argv)
         build = app.session.source.build
@@ -1294,7 +1320,7 @@ async def test_reader_login_keyring_controls(
     monkeypatch.setattr(BotLogin, "forget", forget)
 
     def check(user: str, password: str, game: int) -> ReaderLogin:
-        assert game == 2
+        assert game == _POE2_GAME
         if password != "generated-test-password":  # ruff: ignore[hardcoded-password-string]
             raise ValueError
         checks.append(user)
@@ -1376,6 +1402,7 @@ async def test_two_zones_in_seven_keys_and_partial_success(
     )
 
     async def simulate(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         calls.append(argv)
         build = app.session.source.build
@@ -1435,7 +1462,7 @@ async def test_two_zones_in_seven_keys_and_partial_success(
             await app.write_task
         await pilot.pause()
         screen = screen_of(app.screen, ReviewScreen)
-        assert len(screen.entries) == 2
+        assert len(screen.entries) == _EXPECTED_ENTRIES
         await pilot.press("m", "a", "p")
         assert screen.search.has_focus
         assert "Space" not in str(screen.keys.content)
@@ -1448,7 +1475,7 @@ async def test_two_zones_in_seven_keys_and_partial_success(
         if app.write_task:
             await app.write_task
         await pilot.pause()
-        assert len(calls) == 2
+        assert len(calls) == _EXPECTED_CALLS
         review_screen = screen_of(app.screen, ReviewScreen)
         assert review_screen.publication
         assert [(d.title, d.status) for d in review_screen.entries] == [
@@ -1461,9 +1488,10 @@ async def test_two_zones_in_seven_keys_and_partial_success(
         assert [d.title for d in screen.chosen] == [titles[1]]
         assert screen.entries == list(screen.chosen)
         await pilot.press("enter")
-        assert len(calls) == 2
+        assert len(calls) == _EXPECTED_CALLS
 
         async def interrupted(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+            await asyncio.sleep(0)
             assert durable
             assert argv[1] == "publish"
             calls.append(argv)
@@ -1474,7 +1502,7 @@ async def test_two_zones_in_seven_keys_and_partial_success(
         if app.write_task:
             await app.write_task
         await pilot.pause()
-        assert len(calls) == 3
+        assert len(calls) == _EXPECTED_CALLS_THREE
         review_screen = screen_of(app.screen, ReviewScreen)
         assert review_screen.publication
         assert [(d.title, d.status) for d in review_screen.entries] == [(titles[1], "Unverified")]
@@ -1767,7 +1795,7 @@ async def test_poe1_export_uses_resolved_language(editor: EDITOR, tmp_path: Path
     from PyPoE.tui.wiki_updates import WikiTask
 
     app, _ = editor
-    app.session.source = Source(1, tmp_path.resolve(), "3.25.0", "French")
+    app.session.source = Source(1, _resolve(tmp_path), "3.25.0", "French")
     form = WikiTask(app.session.source, "gem", export=True)
     assert form.language == "French"
     async with app.run_test(size=(102, 30)) as pilot:
@@ -1787,7 +1815,7 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
     from PyPoE.wiki.poe1.maps import MapsParser
 
     app, _ = editor
-    app.session.source = Source(1, tmp_path.resolve(), "3.25.0", "English")
+    app.session.source = Source(1, _resolve(tmp_path), "3.25.0", "English")
     started, release = threading.Event(), threading.Event()
 
     def series_options(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
@@ -1807,8 +1835,7 @@ async def test_map_series_lookup_blocks_export_until_menu_opens(
         await pilot.pause()
         worker = form.run_worker(form.choose_series(), exclusive=True)
         try:
-            while not started.is_set():
-                await asyncio.sleep(0.01)
+            assert await asyncio.to_thread(started.wait, 5)
             assert form.busy
             assert form.actions.disabled
             assert not str(form.row_actions.content)
@@ -1835,7 +1862,7 @@ async def test_map_series_lookup_can_be_cancelled(
     from PyPoE.wiki.poe1.maps import MapsParser
 
     app, _ = editor
-    app.session.source = Source(1, tmp_path.resolve(), "3.25.0", "English")
+    app.session.source = Source(1, _resolve(tmp_path), "3.25.0", "English")
     started, release = threading.Event(), threading.Event()
 
     def series_options(*_args: object, **_kwargs: object) -> list[tuple[str, str]]:
@@ -1873,3 +1900,15 @@ async def test_map_series_lookup_can_be_cancelled(
             release.set()
             await wait_workers(app)
             await pilot.pause()
+
+
+def _file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _create_directory(path: Path, *, parents: bool = False) -> None:
+    path.mkdir(parents=parents)
+
+
+def _resolve(path: Path) -> Path:
+    return path.resolve()

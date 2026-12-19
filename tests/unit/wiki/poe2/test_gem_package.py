@@ -9,6 +9,7 @@ from PyPoE.game.formats.dat import DatCell, DatRecord, DatRecordParent, Relation
 from PyPoE.wiki.poe2.gems.source import gem_names, select_gem
 from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
+from ._access import get_attribute, set_attribute
 from ._checks import expect_result
 
 
@@ -25,7 +26,7 @@ def _ignore_index(_column: str) -> None:
 
 
 def _private(obj: object, name: str) -> object:
-    return cast("object", object.__getattribute__(obj, name))
+    return get_attribute(obj, name)
 
 
 def _reader(bases: Sequence[object], variant_index: Mapping[int, object]) -> RelationalReader:
@@ -120,7 +121,7 @@ def test_soulcore_type_columns_handle_dat_record_relations(monkeypatch: pytest.M
     source = object.__new__(ItemsParser)
     source.page_issues = []
     source.lang = "English"
-    object.__setattr__(source, "_source_numbers", {})
+    set_attribute(source, "_source_numbers", {})
 
     def index_for(table: str, _column: str) -> Mapping[object, object]:
         result: dict[object, object] = {}

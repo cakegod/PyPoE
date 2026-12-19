@@ -17,6 +17,7 @@ from PyPoE.wiki.sites import POE1, POE2
 
 from . import (
     action_label,
+    attr,
     compositor,
     highlighted,
     rendered_color,
@@ -42,6 +43,19 @@ if TYPE_CHECKING:
     from .helpers import ShellT
 
 BUILD = "1.0.0.2.8"
+
+
+_MIN_LABELS = 2
+_MIN_SCROLL_Y = 50
+_EXPECTED_CALLS = 2
+_EXPECTED_CHOSEN = 2
+_MIN_RESULTS_WIDTH = 220
+_MAX_DIFF_ROW = 60
+_EXPECTED_RENDERED_GLYPHS = 40
+_MIN_IMAGE_HEIGHT = 5
+_EXPECTED_SENT_TWO = 2
+_EXPECTED_SENT_THREE = 3
+_EXPECTED_SENT_FOUR = 4
 
 
 class _BadFilters(TypedDict, total=False):
@@ -101,6 +115,7 @@ def shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ShellT:
     from PyPoE.tui.shell import Shell
 
     async def unexpected(*args: object, **kwargs: object) -> Result:
+        await asyncio.sleep(0)
         del kwargs
         pytest.fail(f"Unexpected dispatch: {args}")
 
@@ -112,7 +127,7 @@ def shell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ShellT:
 
 @pytest.mark.parametrize("confirmed", [True, False])
 async def test_artwork_is_visible_beside_current_text_and_unrelated_quest_warning(
-    shell: ShellT, tmp_path: Path, confirmed: bool
+    shell: ShellT, tmp_path: Path, *, confirmed: bool
 ) -> None:
     from PIL import Image
 
@@ -397,7 +412,7 @@ def test_every_publication_status_has_an_explicit_glyph() -> None:
     from PyPoE.tui import review as review_module
     from PyPoE.tui.review import row_glyph
 
-    row_glyphs = cast("dict[object, str]", object.__getattribute__(review_module, "_ROW_GLYPHS"))
+    row_glyphs = cast("dict[object, str]", attr(review_module, "_ROW_GLYPHS"))
 
     expected = {
         PublicationStatus.PUBLISHED: "success",
@@ -665,7 +680,7 @@ async def test_theme_change_refreshes_history_cached_labels(shell: ShellT) -> No
         keys = set(history.labels)
         labels_before = {key: history.labels[key] for key in keys}
         assert "root" in labels_before
-        assert len(labels_before) >= 2
+        assert len(labels_before) >= _MIN_LABELS
 
         def colors() -> tuple[str, str]:
             return (
@@ -789,7 +804,7 @@ async def test_mark_only_visible_rows_restore_search_and_warning_positions(shell
         assert title() == "Mod 101"
         screen.results.scroll_to(y=60, animate=False)
         await pilot.pause()
-        assert screen.results.scroll_y > 50
+        assert screen.results.scroll_y > _MIN_SCROLL_Y
         await pilot.press("space")
         assert not screen.chosen
         assert screen.results.scroll_y <= 1
@@ -1023,9 +1038,7 @@ async def test_save_restores_article_and_rejects_replaced_file(shell: ShellT) ->
         assert screen.chosen == {review.changes[1]}
         assert screen.saved is None
         with pytest.raises(ValueError, match="changed"):
-            path, digest = Recheck(review, tuple(screen.chosen), saved).prepare()
-            assert path
-            assert digest
+            assert Recheck(review, tuple(screen.chosen), saved).prepare()[1]
         await pilot.press("escape", "tab", "enter")
         if shell.write_task:
             await shell.write_task
@@ -1213,16 +1226,14 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
     error = "Copy could not be read. " + "Long audit error. " * 12 + "Specific line 101."
 
     async def audit(argv: tuple[str, ...], *, durable: bool = False) -> Result:
+        await asyncio.sleep(0)
         assert durable
         assert argv[:3] == ("wiki", "audit", "--offline")
         assert argv[argv.index("--wiki-snapshot") + 1] == str(path)
         calls.append(argv)
         if len(calls) == 1:
             return Result(1, b"", error.encode())
-        folder = Path(argv[argv.index("--output-dir") + 1])
-        folder.mkdir(parents=True)
-        (folder / "pages.jsonl.gz").touch()
-        write_text(folder / "report.json", '{"pages":1}')
+        _create_audit_report(argv)
         return Result(0, b"", b"")
 
     shell.runner = audit
@@ -1251,7 +1262,7 @@ async def test_import_retry_keeps_path_and_full_error_in_help(
         if shell.write_task:
             await shell.write_task
         await pilot.pause()
-        assert len(calls) == 2
+        assert len(calls) == _EXPECTED_CALLS
         assert not copies.import_path
         assert not copies.copy_error
         assert copies.status.has_class("success")
@@ -1372,7 +1383,7 @@ async def test_filtered_results_stay_visible_and_paging_cannot_change_commands(
         await pilot.press("tab")
         assert "Esc Clear" in str(screen.keys.content)
         await pilot.press("up", "down", "space")
-        assert len(screen.chosen) == 2
+        assert len(screen.chosen) == _EXPECTED_CHOSEN
         await pilot.press("enter")
         await wait_workers(shell)
         await pilot.pause()
@@ -1392,8 +1403,8 @@ async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(she
         await shell.push_screen(screen)
         await pilot.pause()
         row = screen.results.render_line(0).text
-        assert screen.results.region.width > 220
-        assert row.index("Enter View diff") < 60
+        assert screen.results.region.width > _MIN_RESULTS_WIDTH
+        assert row.index("Enter View diff") < _MAX_DIFF_ROW
         assert "Space Mark" in row
         await pilot.press("down")
         row = screen.results.render_line(1).text
@@ -1402,7 +1413,7 @@ async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(she
         await pilot.resize_terminal(102, 30)
         await pilot.pause()
         rendered = "\n".join(line.text for line in compositor(screen).render_strips())
-        assert rendered.count("測") == rendered.count("試") == 40
+        assert rendered.count("測") == rendered.count("試") == _EXPECTED_RENDERED_GLYPHS
         assert "Enter View diff" in rendered
         assert "Space Mark" in rendered
 
@@ -1410,7 +1421,7 @@ async def test_review_hints_preserve_wide_titles_and_keep_short_titles_local(she
 @pytest.mark.parametrize("size", [(102, 30), (144, 40)])
 @pytest.mark.parametrize("offline", [True, False])
 async def test_marking_keeps_review_borders_and_selected_title_stationary(
-    shell: ShellT, size: tuple[int, int], offline: bool
+    shell: ShellT, size: tuple[int, int], *, offline: bool
 ) -> None:
     from PyPoE.tui.review import ReviewScreen
 
@@ -1568,7 +1579,7 @@ async def test_one_confirmation_lists_text_changes_and_missing_files_and_cancels
         assert "Mod 001" in visible
         await pilot.press("enter")
         assert shell.screen is screen
-        assert len(screen.chosen) == 2
+        assert len(screen.chosen) == _EXPECTED_CHOSEN
         assert not list(folder.glob("reviewed*"))
 
 
@@ -1709,6 +1720,7 @@ async def test_outcome_detail_shows_when_stderr_is_empty(
     from textual.widgets import Static
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
+        await asyncio.sleep(0)
         del pilot
         assert screen.query_one("#warning", Static).content == "Saved revision 102."
 
@@ -1726,6 +1738,7 @@ async def test_empty_stderr_without_outcome_issue_has_no_warning(
     shell: ShellT, tmp_path: Path
 ) -> None:
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
+        await asyncio.sleep(0)
         del pilot
         assert not list(screen.query("#warning"))
 
@@ -1752,6 +1765,7 @@ async def test_warning_priority(
     status: str | None,
     exit_code: int,
     error: str | None,
+    *,
     errors: list[str],
     with_problems: bool,
     expected: str | None,
@@ -1759,6 +1773,7 @@ async def test_warning_priority(
     from textual.widgets import Static
 
     async def check(pilot: Pilot[None], screen: ReviewScreen) -> None:
+        await asyncio.sleep(0)
         del pilot
         if expected is None:
             assert not list(screen.query("#warning"))
@@ -1867,7 +1882,7 @@ async def test_shared_name_never_adds_unmarked_article_and_keeps_marks_on_cancel
 
 @pytest.mark.parametrize("pair", [False, True])
 async def test_native_image_leaves_a_clear_row_before_review_text(
-    shell: ShellT, tmp_path: Path, pair: bool, monkeypatch: pytest.MonkeyPatch
+    shell: ShellT, tmp_path: Path, *, pair: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from PIL import Image
 
@@ -1877,7 +1892,7 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
     from textual_image._terminal import CellSize
     from textual_image.widget import _base, sixel
 
-    sixel_image = cast("type[SixelImage]", getattr(widget, "SixelImage"))
+    sixel_image = cast("type[SixelImage]", attr(widget, "SixelImage"))
 
     def cell() -> tuple[int, int]:
         return CellSize(9, 20)
@@ -1909,7 +1924,7 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
             images = list(detail.query(cast("type[Widget]", sixel_image)))
             assert len(images) == len(pictures)
             for image in images:
-                assert image.region.height >= 5
+                assert image.region.height >= _MIN_IMAGE_HEIGHT
                 assert image.region.bottom < detail.content_text.region.y
             lines = compositor(shell.screen).render_strips()
             assert note in lines[detail.content_text.region.y].text
@@ -1917,7 +1932,7 @@ async def test_native_image_leaves_a_clear_row_before_review_text(
 
 @pytest.mark.parametrize("live", [False, True])
 async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
-    shell: ShellT, tmp_path: Path, live: bool
+    shell: ShellT, tmp_path: Path, *, live: bool
 ) -> None:
     from PyPoE.tui.review import ReviewScreen
     from PyPoE.tui.runner import Result
@@ -1943,6 +1958,7 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
     sent: list[tuple[str, ...]] = []
 
     async def compare(argv: tuple[str, ...], **kwargs: object) -> Result:
+        await asyncio.sleep(0)
         del kwargs
         sent.append(argv)
         run_id = argv[argv.index("--run-id") + 1]
@@ -1968,7 +1984,7 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
         if shell.write_task:
             await shell.write_task
         await pilot.pause()
-        assert len(sent) == 2
+        assert len(sent) == _EXPECTED_SENT_TWO
         assert isinstance(shell.screen, ReviewScreen)
         assert shell.screen.review.directory != first.review.directory
         assert shell.screen.search.value == "001"
@@ -1977,10 +1993,10 @@ async def test_immediate_compare_reopens_the_same_input_and_f5_rechecks(
         else:
             write_text(copy, "new snapshot")
         changed = await ReviewScreen.compare(app, task())
-        assert len(sent) == 3
+        assert len(sent) == _EXPECTED_SENT_THREE
         write_text(changed.review.directory / "plan.jsonl", "tampered")
         assert await ReviewScreen.compare(app, task())
-        assert len(sent) == 4
+        assert len(sent) == _EXPECTED_SENT_FOUR
 
 
 def test_recent_preview_expires_is_account_scoped_and_never_reuses_marked_rechecks(
@@ -2131,7 +2147,7 @@ def test_comparison_cache_inputs_include_saved_run_artwork(tmp_path: Path) -> No
 
     inputs = cast(
         "Callable[[ReleasePreview], object]",
-        object.__getattribute__(comparison_module, "_inputs"),
+        attr(comparison_module, "_inputs"),
     )
 
     folder = tmp_path / BUILD / "run1"
@@ -2193,3 +2209,10 @@ def test_preview_rejects_missing_or_extra_current_coverage(tmp_path: Path) -> No
     )
     assert not extra.completed
     assert any("coverage" in error for error in extra.errors)
+
+
+def _create_audit_report(argv: tuple[str, ...]) -> None:
+    folder = Path(argv[argv.index("--output-dir") + 1])
+    folder.mkdir(parents=True)
+    (folder / "pages.jsonl.gz").touch()
+    write_text(folder / "report.json", '{"pages":1}')

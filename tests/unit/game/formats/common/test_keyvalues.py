@@ -51,6 +51,7 @@ class KeyValuesFileCache(keyvalues.KeyValueCache[KeyValuesFile]):
     FILE_TYPE: type[KeyValuesFile] | None = KeyValuesFile
 
 
+_FILE_VERSION = 2
 _read_file_name = "keyvalues.kv"
 _write_file_name = "keyvalues_write.kv"
 
@@ -65,7 +66,7 @@ def kf_file() -> KeyValuesFile:
 @pytest.fixture
 def kf_memory_file() -> KeyValuesFile:
     kf = KeyValuesFile()
-    kf.version = 2
+    kf.version = _FILE_VERSION
     kf.extends = None
     kf["Section1"]["key"] = 42
     kf["Section2"]["key"] = 42
@@ -84,17 +85,18 @@ class TestKeyValuesFile:
         for key, value in keyvalues.items()
     ]
 
-    def test_read_attrs(self, kf_file: KeyValuesFile) -> None:
-        assert kf_file.version == 2
+    @staticmethod
+    def test_read_attrs(kf_file: KeyValuesFile) -> None:
+        assert kf_file.version == _FILE_VERSION
         assert kf_file.extends == "keyvalues_base"
 
     @pytest.mark.parametrize(("section", "key", "value"), data)
-    def test_read_keyvalues(
-        self, kf_file: KeyValuesFile, section: str, key: str, value: object
-    ) -> None:
+    @staticmethod
+    def test_read_keyvalues(kf_file: KeyValuesFile, section: str, key: str, value: object) -> None:
         assert kf_file[section][key] == value
 
-    def test_write(self, kf_memory_file: KeyValuesFile) -> None:
+    @staticmethod
+    def test_write(kf_memory_file: KeyValuesFile) -> None:
         with TemporaryDirectory() as d:
             tmp_path = Path(d) / _write_file_name
             kf_memory_file.write(tmp_path)
@@ -109,7 +111,8 @@ class TestKeyValuesFile:
 
 
 class TestKeyValuesFileCache:
-    def test_cache_get_file(self, kf_cache: KeyValuesFileCache) -> None:
+    @staticmethod
+    def test_cache_get_file(kf_cache: KeyValuesFileCache) -> None:
         kf = kf_cache.get_file(_read_file_name)
         assert kf is kf_cache.get_file(_read_file_name)
 

@@ -308,7 +308,7 @@ class ReleaseLog(ExitStack):
         self.note(change.topic, plan.status.lower(), base.title, revision=base.revision)
         return True
 
-    def record(self, entry: JournalEntry | Mapping[str, object]) -> JournalEntry:
+    def record(self, entry: Mapping[str, object]) -> JournalEntry:
         """Flush the attempt to disk before a network write, including PNGs.
 
         Returns:
@@ -319,8 +319,7 @@ class ReleaseLog(ExitStack):
         if self.journal is None:
             msg = "Cannot publish from a preview"
             raise RuntimeError(msg)
-        source = entry if isinstance(entry, JournalEntry) else JournalEntry(entry)
-        row = source.to_row()
+        row = dict(entry)
         row["approval"] = self.approval
         row["run"] = self.directory.name
         title = row.get("title")
@@ -329,7 +328,7 @@ class ReleaseLog(ExitStack):
             invalid_value(msg)
         recorded = JournalEntry(row)
         self.plan.flush()
-        _append(self.journal, recorded.to_row())
+        _append(self.journal, row)
         self.journal.flush()
         os.fsync(self.journal.fileno())
         self.attempts[title] = self.last[title] = recorded
@@ -337,18 +336,16 @@ class ReleaseLog(ExitStack):
 
     def checkpoint(self, change: Change) -> None:
         self.record(
-            JournalEntry(
-                {
-                    "topic": change.topic,
-                    "title": change.title,
-                    "page_id": change.base.page_id,
-                    "revision": change.base.revision,
-                    "model": change.base.model,
-                    "before": content_digest(change.base.text),
-                    "after": content_digest(change.text),
-                    "saved": None,
-                }
-            )
+            {
+                "topic": change.topic,
+                "title": change.title,
+                "page_id": change.base.page_id,
+                "revision": change.base.revision,
+                "model": change.base.model,
+                "before": content_digest(change.base.text),
+                "after": content_digest(change.text),
+                "saved": None,
+            }
         )
 
     def confirm(
@@ -363,18 +360,16 @@ class ReleaseLog(ExitStack):
         entry = self.attempts[page.title]
         topic = entry.topic
         outcome = issue[0] if issue else "verified"
-        row = {
-            **entry.to_row(),
-            "page_id": page.page_id,
-            "saved": page.revision,
-            "status": outcome,
-        }
+        row = dict(entry)
+        row["page_id"] = page.page_id
+        row["saved"] = page.revision
+        row["status"] = outcome
         if script_error:
             row["script_error"] = True
         else:
             removed = row.pop("script_error", None)
             del removed
-        stored = self.record(JournalEntry(row))
+        stored = self.record(row)
         if script_error:
             self.script_error_holds[page.page_id] = stored
         else:
@@ -400,16 +395,14 @@ class ReleaseLog(ExitStack):
 
     def upload(self, file: Upload, *, verified: bool) -> None:
         self.record(
-            JournalEntry(
-                {
-                    "topic": "artwork",
-                    "title": "File:" + file.name,
-                    "after": file.sha256,
-                    "sha1": file.sha1,
-                    "status": "verified" if verified else "attempted",
-                    "saved": None,
-                }
-            )
+            {
+                "topic": "artwork",
+                "title": "File:" + file.name,
+                "after": file.sha256,
+                "sha1": file.sha1,
+                "status": "verified" if verified else "attempted",
+                "saved": None,
+            }
         )
         if verified:
             self.note("artwork", "verified", file.name, sha256=file.sha256)

@@ -540,7 +540,7 @@ class Review:
         return PublicationStatus.FAILED, detail
 
     def _publication_status(
-        self, original: Decision, problem: Decision | None
+        self, original: Decision, problem: Decision | None, details: ReportDetails
     ) -> tuple[PublicationStatus, str]:
         key = original.topic, original.title
         if problem is not None and problem.status == "pending":
@@ -575,10 +575,7 @@ class Review:
         ):
             # A recovered upload has a file checksum, never a page revision.
             status, detail = PublicationStatus.ARTWORK_VERIFIED, "Reviewed PNG"
-        elif (
-            self.report_info.details.publisher_login_failed
-            or self.report_info.details.reader_login_failed
-        ):
+        elif details.publisher_login_failed or details.reader_login_failed:
             status, detail = (
                 PublicationStatus.BLOCKED,
                 "Sign-in failed. Check Settings → Wiki account. No edits attempted.",
@@ -611,10 +608,11 @@ class Review:
         Returns:
             The computed value."""
         issues = self._issue_by_key()
+        details = self.report_info.details
         results: list[Decision] = []
         for original in selected:
             key = original.topic, original.title
-            status, detail = self._publication_status(original, issues.get(key))
+            status, detail = self._publication_status(original, issues.get(key), details)
             if original.uploads:
                 status, files = self._upload_details(original.uploads, status)
                 detail += "\n\n" + "\n".join(files)

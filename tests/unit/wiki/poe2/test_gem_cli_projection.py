@@ -3,6 +3,7 @@
 import hashlib
 import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from functools import partial
 from io import BytesIO
 from pathlib import Path
@@ -42,6 +43,43 @@ BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
 TWO = 2
+
+
+@dataclass(frozen=True, slots=True)
+class _PrismRows:
+    hot: DatRecord
+    cold: DatRecord
+    pulse: DatRecord
+    xp: DatRecord
+
+
+@dataclass(frozen=True, slots=True)
+class _PrismClientOptions:
+    hot_levels: Sequence[tuple[int, int]] = ((2, 12), (5, 60), (1, 9), (3, 16))
+    pulse_levels: Sequence[tuple[int, int]] = ((3, 4), (2, 2))
+    vaal: bool = False
+    cold_style: object = GemStyles.UNUSED_1
+    hot_style: object = GemStyles.DEFAULT
+    base_name: str = "Prism"
+
+
+def _client_options(options: Mapping[str, object]) -> _PrismClientOptions:
+    allowed = {"hot_levels", "pulse_levels", "vaal", "cold_style", "hot_style", "base_name"}
+    if unknown := sorted(options.keys() - allowed):
+        raise TypeError(f"Unexpected build option {unknown[0]!r}")
+    defaults = _PrismClientOptions()
+    return _PrismClientOptions(
+        hot_levels=cast(
+            "Sequence[tuple[int, int]]", options.get("hot_levels", defaults.hot_levels)
+        ),
+        pulse_levels=cast(
+            "Sequence[tuple[int, int]]", options.get("pulse_levels", defaults.pulse_levels)
+        ),
+        vaal=cast("bool", options.get("vaal", defaults.vaal)),
+        cold_style=options.get("cold_style", defaults.cold_style),
+        hot_style=options.get("hot_style", defaults.hot_style),
+        base_name=cast("str", options.get("base_name", defaults.base_name)),
+    )
 
 
 class _ArtifactRow(TypedDict):
@@ -151,7 +189,7 @@ def _add_prism_variants(
     cold_style: object = GemStyles.UNUSED_1,
     hot_style: object = GemStyles.DEFAULT,
     base_name: str = "Prism",
-) -> tuple[DatRecord, DatRecord, DatRecord, DatRecord]:
+) -> _PrismRows:
     stat_rows: list[dict[str, object]] = [
         {
             "Id": name,
@@ -221,19 +259,17 @@ def _add_prism_variants(
             },
         )
     )
-    return hot, cold, pulse, xp
+    return _PrismRows(hot, cold, pulse, xp)
 
 
 def _add_progression(
     rr: _MemoryTables,
-    hot: DatRecord,
-    cold: DatRecord,
-    pulse: DatRecord,
-    xp: DatRecord,
+    rows: _PrismRows,
     *,
     hot_levels: Sequence[tuple[int, int]],
     pulse_levels: Sequence[tuple[int, int]],
 ) -> None:
+    hot, cold, pulse, xp = rows.hot, rows.cold, rows.pulse, rows.xp
     # Each source deliberately has a different order. Level 5 has stats but no timing.
     expect_result(
         rr.add(
@@ -328,27 +364,21 @@ def build_prism_client(
     for command in (gem_package, gem_audit):
         monkeypatch.setattr(command, "pinned_index_sha256", _constant_digest)
 
-    def build(
-        *,
-        hot_levels: Sequence[tuple[int, int]] = ((2, 12), (5, 60), (1, 9), (3, 16)),
-        pulse_levels: Sequence[tuple[int, int]] = ((3, 4), (2, 2)),
-        vaal: bool = False,
-        cold_style: object = GemStyles.UNUSED_1,
-        hot_style: object = GemStyles.DEFAULT,
-        base_name: str = "Prism",
-    ) -> Path:
+    def build(**options: object) -> Path:
+        config = _client_options(options)
         rr = dat_tables(load_for_poe2_patch(DEFAULT_BUILD))
+        rows = _add_prism_variants(
+            rr,
+            vaal=config.vaal,
+            cold_style=config.cold_style,
+            hot_style=config.hot_style,
+            base_name=config.base_name,
+        )
         _add_progression(
             rr,
-            *_add_prism_variants(
-                rr,
-                vaal=vaal,
-                cold_style=cold_style,
-                hot_style=hot_style,
-                base_name=base_name,
-            ),
-            hot_levels=hot_levels,
-            pulse_levels=pulse_levels,
+            rows,
+            hot_levels=config.hot_levels,
+            pulse_levels=config.pulse_levels,
         )
 
         def relational_reader(*_args: object, **_kwargs: object) -> _MemoryTables:
@@ -638,6 +668,43 @@ def test_empty_effect_does_not_expand_to_every_variant(
     assert not target.exists()
 
 
+def _check_package_manifest(out: Path) -> None:
+    manifest_data = _json((out / "manifest.json").read_bytes())
+    variants = cast("list[dict[str, object]]", _seq(manifest_data["variants"]))
+    icons: dict[str, list[tuple[object, object]]] = {}
+    for row in variants:
+        images = cast("list[dict[str, object]]", _seq(row["images"]))
+        icons[_text(row["infobox"])] = [(art["effect"], art["game_path"]) for art in images]
+    assert icons == {
+        "Prism.wiki": [("HotPrismPlayer", "Art/HotPrism.dds"), ("PulsePlayer", "Art/Pulse.dds")],
+        "Cold Prism.wiki": [("ColdPrismPlayer", "Art/ColdPrism.dds")],
+    }
+    assert all(
+        (out / _text(art["file"])).is_file()
+        for row in variants
+        for art in cast("list[dict[str, object]]", _seq(row["images"]))
+    )
+
+
+def _check_package_artwork(out: Path, client: Path) -> None:
+    hot = _pages((out / "Prism.wiki").read_text(encoding="utf-8"))["PrismHot"]
+    assert hot["skill_icon"] == "Prism"
+    manifest = out / "manifest.json"
+    [(_, text)] = _drafts([out], DEFAULT_BUILD)
+    context = DataContext(str(client), Language("English"), DEFAULT_BUILD)
+    set_attribute(context, "file_system", SimpleNamespace(index=Index()))
+    [icon] = article_art(context, text)
+    assert (icon.name, icon.path) == ("Cold Prism skill icon.png", "Art/ColdPrism.dds")
+    _check_artwork_drafts(manifest, out / "Prism.wiki")
+    legacy = _json(manifest.read_bytes())
+    legacy_variants = cast("list[dict[str, object]]", _seq(legacy["variants"]))
+    for row in legacy_variants:
+        del row["status"], row["variant"]
+    _write_text(manifest, json.dumps(legacy), encoding="utf-8")
+    with pytest.raises(ValueError, match="regenerate with pypoe gem package"):
+        expect_result(list(_drafts([out], DEFAULT_BUILD)))
+
+
 def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normalized(
     exporter_cli: Callable[..., CliResult],
     build_prism_client: Callable[..., Path],
@@ -677,37 +744,8 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     assert "Unprojected primary levels: 5" in result.stderr
     assert "PrismCold" not in result.stderr
     assert not result.stdout
-    manifest_data = _json((out / "manifest.json").read_bytes())
-    variants = cast("list[dict[str, object]]", _seq(manifest_data["variants"]))
-    icons: dict[str, list[tuple[object, object]]] = {}
-    for row in variants:
-        images = cast("list[dict[str, object]]", _seq(row["images"]))
-        icons[_text(row["infobox"])] = [(art["effect"], art["game_path"]) for art in images]
-    assert icons == {
-        "Prism.wiki": [("HotPrismPlayer", "Art/HotPrism.dds"), ("PulsePlayer", "Art/Pulse.dds")],
-        "Cold Prism.wiki": [("ColdPrismPlayer", "Art/ColdPrism.dds")],
-    }
-    assert all(
-        (out / _text(art["file"])).is_file()
-        for row in variants
-        for art in cast("list[dict[str, object]]", _seq(row["images"]))
-    )
-    hot = _pages((out / "Prism.wiki").read_text(encoding="utf-8"))["PrismHot"]
-    assert hot["skill_icon"] == "Prism"
-    manifest = out / "manifest.json"
-    [(_, text)] = _drafts([out], DEFAULT_BUILD)
-    context = DataContext(str(client), Language("English"), DEFAULT_BUILD)
-    set_attribute(context, "file_system", SimpleNamespace(index=Index()))
-    [icon] = article_art(context, text)
-    assert (icon.name, icon.path) == ("Cold Prism skill icon.png", "Art/ColdPrism.dds")
-    _check_artwork_drafts(manifest, out / "Prism.wiki")
-    legacy = _json(manifest.read_bytes())
-    legacy_variants = cast("list[dict[str, object]]", _seq(legacy["variants"]))
-    for row in legacy_variants:
-        del row["status"], row["variant"]
-    _write_text(manifest, json.dumps(legacy), encoding="utf-8")
-    with pytest.raises(ValueError, match="regenerate with pypoe gem package"):
-        expect_result(list(_drafts([out], DEFAULT_BUILD)))
+    _check_package_manifest(out)
+    _check_package_artwork(out, client)
 
 
 @pytest.mark.parametrize(

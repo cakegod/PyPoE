@@ -259,6 +259,88 @@ def _heist_objective_value(builder: ItemBuilder, objective: object) -> object | 
     return value
 
 
+def _disambiguate_quest(
+    fields: Fields, item: Row, path: str, reader: RelationalReader
+) -> str | None:
+    name = parser.row_text(item, "Name")
+    if book := re.fullmatch(r"(?:SkillBooks|Act[0-9]+)/Book-(.+)", path):
+        quest = book[1]
+        # Choice quests have multiple books. Keep just the first one.
+        if re.search(r"v[1-9]$", quest):
+            return None
+        quest = quest.removesuffix("v0")
+        try:
+            quest_rows = parser.index_rows(reader["Quest.dat64"].index["Id"], quest)
+        except KeyError:
+            quest_rows = []
+        if quest_rows:
+            return f"{name} ({parser.row_text(quest_rows[0], 'Name')})"
+        console(f"Quest {quest} not found", msg=Msg.warning)
+    if descent := re.match(r"SkillBooks/Descent2_([0-9]+)", path):
+        return f"{name} (Descent {descent[1]})"
+    if bandit := re.match(r"SkillBooks/BanditRespec(.+)", path):
+        return f"{name} ({bandit[1]})"
+    if firefly := re.fullmatch(r"Act7/Firefly([1-7])", path):
+        icon = f"{name} ({firefly[1]} of 7)"
+        fields["inventory_icon"] = icon
+        return icon
+    return None
+
+
+def _essence_category_text(strings: object, key: str) -> str:
+    rows = parser.index_rows(strings, f"EssenceCategory{key}")
+    return parser.row_text(rows[0], "Text") if rows else ""
+
+
+def _essence_restriction_lines(essence: object, strings: object) -> list[str]:
+    restriction = parser.row_field(essence, "ItemLevelRestriction")
+    if restriction == 0:
+        return []
+    rows = parser.index_rows(strings, "EssenceModLevelRestriction")
+    restriction_text = parser.row_text(rows[0], "Text") if rows else ""
+    return [restriction_text.replace("{0}", str(restriction)) + "<br>"]
+
+
+def _append_essence_line(
+    stats_text: Callable[[object], str], out: list[str], text: str, mod: object
+) -> None:
+    if mod is not None:
+        out.append(f"{text}: {stats_text(mod)}")
+
+
+def _essence_category_lines(
+    stats_text: Callable[[object], str], essence: object, strings: object
+) -> list[str]:
+    out: list[str] = []
+    item_mod = parser.row_field(essence, "Display_Items_ModsKey")
+    for category, category_rows in _ESSENCE_CATEGORIES:
+        category_mod = (
+            parser.row_field(essence, f"Display_{category}_ModsKey")
+            if category is not None
+            else None
+        )
+        start = len(out)
+        for key in category_rows:
+            mod = parser.row_field(essence, f"Display_{key}_ModsKey")
+            if mod is None or _matches_any(mod, category_mod, item_mod):
+                continue
+            _append_essence_line(stats_text, out, _essence_category_text(strings, key), mod)
+        if category is not None and category_mod is not None and category_mod != item_mod:
+            text = _essence_category_text(strings, category)
+            if start != len(out):
+                text = _essence_category_text(strings, "Other").replace("{0}", text)
+            _append_essence_line(stats_text, out, text, category_mod)
+    if item_mod:
+        # Client strings have no category label for base item fallbacks.
+        _append_essence_line(
+            stats_text,
+            out,
+            _essence_category_text(strings, "Other").replace("{0}", "Items"),
+            item_mod,
+        )
+    return out
+
+
 def _matches_any(value: object, *others: object) -> bool:
     return any(value == other for other in others)
 
@@ -294,43 +376,45 @@ def _tattoo_impl(parser: ItemBuilder, fields: Fields, item: Row, linked: Row | N
     if not data:
         return True
     try:
-        tattoo_set = _record(parser_module.row_field(data, "Set"))
-        override = _record(parser_module.row_field(data, "Override"))
-
-        target = (
-            f"{tattoo_set['Qualifier']} {tattoo_set['Name']}"
-            if tattoo_set["Qualifier"]
-            else tattoo_set["Name"]
-        )
-        fields["tattoo_target"] = target
-        fields["tattoo_tribe"] = parser_module.row_field(data, "Tribe")
-        limit = override["Limit"]
-        if limit:
-            fields["tattoo_limit"] = _record(limit)["Description"]
-        if override["RequiresAdjacent"]:
-            fields["tattoo_min_adjacent"] = override["RequiresAdjacent"]
-        if override["MaxAdjacent"]:
-            fields["tattoo_max_adjacent"] = override["MaxAdjacent"]
-        stats = [game_id(s) for s in _records(override["Stats"])]
-        tr = parser.tc["stat_descriptions.csd"].get_translation(
-            stats,
-            _numbers(override["StatValues"]),
-            lang=parser.lang,
-        )
-        lines = [" ".join(line.splitlines()) for line in tr.lines]
-        if override["Effect"]:
-            skill = _record(override["Effect"])["GrantedEffect"]
-            fields["tattoo_skill_id"] = game_id(skill)
-        stat_text = "<br>".join(
-            parser_module.make_inter_wiki_links(parser_module.process_keywords(line))
-            for line in lines
-        )
-        fields["description"] = stat_text
+        _fill_tattoo_fields(parser, fields, data)
     except KeyError as exc:
         raise ValueError(
             f"Incomplete tattoo data for {game_id(item)}: missing {exc.args[0]!r}"
         ) from exc
     return True
+
+
+def _fill_tattoo_fields(parser: ItemBuilder, fields: Fields, data: object) -> None:
+    tattoo_set = _record(parser_module.row_field(data, "Set"))
+    override = _record(parser_module.row_field(data, "Override"))
+    target = (
+        f"{tattoo_set['Qualifier']} {tattoo_set['Name']}"
+        if tattoo_set["Qualifier"]
+        else tattoo_set["Name"]
+    )
+    fields["tattoo_target"] = target
+    fields["tattoo_tribe"] = parser_module.row_field(data, "Tribe")
+    limit = override["Limit"]
+    if limit:
+        fields["tattoo_limit"] = _record(limit)["Description"]
+    if override["RequiresAdjacent"]:
+        fields["tattoo_min_adjacent"] = override["RequiresAdjacent"]
+    if override["MaxAdjacent"]:
+        fields["tattoo_max_adjacent"] = override["MaxAdjacent"]
+    stats = [game_id(s) for s in _records(override["Stats"])]
+    translation = parser.tc["stat_descriptions.csd"].get_translation(
+        stats,
+        _numbers(override["StatValues"]),
+        lang=parser.lang,
+    )
+    lines = [" ".join(line.splitlines()) for line in translation.lines]
+    if override["Effect"]:
+        skill = _record(override["Effect"])["GrantedEffect"]
+        fields["tattoo_skill_id"] = game_id(skill)
+    stat_text = "<br>".join(
+        parser_module.make_inter_wiki_links(parser_module.process_keywords(line)) for line in lines
+    )
+    fields["description"] = stat_text
 
 
 def _type_level_impl(
@@ -390,6 +474,36 @@ def _type_graft_impl(
     return True
 
 
+def _set_gem_identity_fields(
+    infobox: Fields,
+    skill_gem: DatRecord,
+    gem_effect: DatRecord | Mapping[str, object],
+) -> Record:
+    ge_name = gem_effect["Name"]
+    for kind in ("Awakened", "Regular"):
+        if variant_value := skill_gem[kind + "Variant"]:
+            variant = _record(variant_value)
+            infobox[kind.lower() + "_variant_id"] = game_id(variant["BaseItemTypesKey"])
+    if ge_name:
+        # A gem effect with a given name indicates that this gem is a variant
+        # derived from the base gem. These include transfigured skill gems.
+        infobox["name"] = ge_name
+        infobox["base_item_id"] = infobox.pop("metadata_id")
+    infobox["gem_tags"] = parser.strip_keywords(
+        ", ".join(_text(gt["Tag"]) for gt in _records(gem_effect["GemTags"]) if gt["Tag"])
+    )
+    primary_ge = _record(gem_effect["GrantedEffect"])
+    infobox["skill_id"] = game_id(primary_ge)
+    for source, target in (
+        ("GrantedEffectHardmode", "ruthless_skill_id"),
+        ("GrantedEffect2", "secondary_skill_id"),
+        ("GrantedEffect2Hardmode", "ruthless_secondary_skill_id"),
+    ):
+        if skill := gem_effect[source]:
+            infobox[target] = game_id(skill)
+    return primary_ge
+
+
 class ItemsParser(ItemBuilder, parser.BaseParser):
     _IGNORE_DROP_LEVEL_CLASSES: ClassVar[tuple[str, ...]] = ("InstanceLocalItem",)
 
@@ -412,33 +526,18 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         skill_gem: DatRecord,
         gem_effect: DatRecord | Mapping[str, object],
     ) -> bool:
-        parsed_args = self.parsed_args
-        ge_name = gem_effect["Name"]
-        for kind in ("Awakened", "Regular"):
-            if variant_value := skill_gem[kind + "Variant"]:
-                variant = _record(variant_value)
-                infobox[kind.lower() + "_variant_id"] = game_id(variant["BaseItemTypesKey"])
-        if ge_name:
-            # A gem effect with a given name indicates that this gem is a variant
-            # derived from the base gem. These include transfigured skill gems.
-            infobox["name"] = ge_name
-            infobox["base_item_id"] = infobox.pop("metadata_id")
+        primary_ge = _set_gem_identity_fields(infobox, skill_gem, gem_effect)
+        requirements = self._gem_level_requirements(infobox, primary_ge)
+        cap, name = self._gem_experience_fields(infobox, base_item_type, skill_gem, gem_effect)
+        if not self._gem_weight_fields(infobox, skill_gem, requirements, cap=cap, name=name):
+            return False
+        self._gem_active_skill_icon(primary_ge, base_item_type)
+        if self.parsed_args.store_images:
+            infobox["primary_attribute"] = primary_ge["Attribute"]
+            infobox["gem_style"] = gem_effect["ItemColor"]
+        return True
 
-        infobox["gem_tags"] = parser.strip_keywords(
-            ", ".join(_text(gt["Tag"]) for gt in _records(gem_effect["GemTags"]) if gt["Tag"])
-        )
-
-        # Skill IDs
-        primary_ge = _record(gem_effect["GrantedEffect"])
-        infobox["skill_id"] = game_id(primary_ge)
-        for source, target in (
-            ("GrantedEffectHardmode", "ruthless_skill_id"),
-            ("GrantedEffect2", "secondary_skill_id"),
-            ("GrantedEffect2Hardmode", "ruthless_secondary_skill_id"),
-        ):
-            if skill := gem_effect[source]:
-                infobox[target] = game_id(skill)
-
+    def _gem_level_requirements(self, infobox: Fields, primary_ge: object) -> list[int | float]:
         levels = parser.index_rows(
             self._index_for("GrantedEffectsPerLevel.dat64", "GrantedEffect"), primary_ge
         )
@@ -451,12 +550,21 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                     msg=Msg.warning,
                 )
             infobox[f"level{level}_level_requirement"] = int(required)
+        return requirements
 
+    def _gem_experience_fields(
+        self,
+        infobox: Fields,
+        base_item_type: Row,
+        skill_gem: DatRecord,
+        gem_effect: DatRecord | Mapping[str, object],
+    ) -> tuple[int, str]:
         experience = self._index_for("ItemExperiencePerLevel.dat64", "ItemExperienceType")
         experience_type = skill_gem["ItemExperienceType"]
         if not isinstance(experience_type, (int, str)) or isinstance(experience_type, bool):
             raise TypeError(f"Invalid experience type {experience_type!r}")
         rows = _records(experience.get(experience_type, ()))
+        ge_name = gem_effect["Name"]
         name = _text(ge_name) if ge_name else parser.row_text(base_item_type, "Name")
         if not rows:
             console(
@@ -465,9 +573,19 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             )
         for level, row in enumerate(rows, 1):
             infobox[f"level{level}_experience"] = row["Experience"]
-
         # Corruption can raise the gem one level past the experience cap.
         cap = int(_number(rows[-1]["ItemCurrentLevel"])) if rows else 1
+        return cap, name
+
+    @staticmethod
+    def _gem_weight_fields(
+        infobox: Fields,
+        skill_gem: DatRecord,
+        requirements: list[int | float],
+        *,
+        cap: int,
+        name: str,
+    ) -> bool:
         if len(requirements) <= cap:
             console(
                 f'Missing level requirements for skill gem "{name}" - Item will be skipped',
@@ -486,23 +604,20 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
                     warnings.warn(str(exc), stacklevel=2)
                 else:
                     infobox[f"level{level}_{attr}_requirement"] = value
-
-        if active_value := primary_ge["ActiveSkill"]:
-
-            def fallback() -> str:
-                return parser.row_text(base_item_type, "Name")
-
-            skill_name, icon_name = self._export_skill_icon(
-                _record(active_value), parsed_args, fallback=fallback
-            )
-            del skill_name, icon_name
-
-        # Used later for shading the gem icon
-        if parsed_args.store_images:
-            infobox["primary_attribute"] = primary_ge["Attribute"]
-            infobox["gem_style"] = gem_effect["ItemColor"]
-
         return True
+
+    def _gem_active_skill_icon(self, primary_ge: object, base_item_type: Row) -> None:
+        active_value = _record(primary_ge)["ActiveSkill"]
+        if not active_value:
+            return
+
+        def fallback() -> str:
+            return parser.row_text(base_item_type, "Name")
+
+        skill_name, icon_name = self._export_skill_icon(
+            _record(active_value), self.parsed_args, fallback=fallback
+        )
+        del skill_name, icon_name
 
     _type_level: ClassVar[Component] = _type_level_impl
 
@@ -567,52 +682,16 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
         self: ItemBuilder, infobox: Fields, _base_item_type: Row, essence: object
     ) -> bool:
         infobox["is_essence"] = True
-        out: list[str] = []
         strings = self.rr["ClientStrings.dat64"].index["Id"]
+        out = _essence_restriction_lines(essence, strings)
 
-        def category_text(key: str) -> str:
-            rows = parser.index_rows(strings, f"EssenceCategory{key}")
-            return parser.row_text(rows[0], "Text") if rows else ""
+        def stats_text(mod: object) -> str:
+            return "<br>".join(self._get_stats(mod=cast("Row | Mapping[str, object]", mod)))
 
-        def add_line(text: str, mod: object) -> None:
-            if mod is not None:
-                out.append(
-                    f"{text}: {'<br>'.join(self._get_stats(mod=cast('Row | Mapping[str, object]', mod)))}"
-                )
-
-        restriction = parser.row_field(essence, "ItemLevelRestriction")
-        if restriction != 0:
-            rows = parser.index_rows(strings, "EssenceModLevelRestriction")
-            restriction_text = parser.row_text(rows[0], "Text") if rows else ""
-            out.append(restriction_text.replace("{0}", str(restriction)))
-            out[-1] += "<br>"
-
-        item_mod = parser.row_field(essence, "Display_Items_ModsKey")
-        for category, category_rows in _ESSENCE_CATEGORIES:
-            category_mod = (
-                parser.row_field(essence, f"Display_{category}_ModsKey")
-                if category is not None
-                else None
-            )
-            start = len(out)
-            for key in category_rows:
-                mod = parser.row_field(essence, f"Display_{key}_ModsKey")
-                if mod is None or _matches_any(mod, category_mod, item_mod):
-                    continue
-                add_line(category_text(key), mod)
-
-            if category is not None and category_mod is not None and category_mod != item_mod:
-                text = category_text(category)
-                if start != len(out):
-                    text = category_text("Other").replace("{0}", text)
-                add_line(text, category_mod)
-
-        if item_mod:
-            # Client strings have no category label for base item fallbacks.
-            add_line(category_text("Other").replace("{0}", "Items"), item_mod)
-
+        out.extend(_essence_category_lines(stats_text, essence, strings))
         extra = "<br>".join(out)
-        if description := infobox.get("description"):
+        description = infobox.get("description")
+        if description:
             infobox["description"] = f"{description}<br>{extra}" if extra else description
         elif extra:
             infobox["description"] = extra
@@ -929,30 +1008,8 @@ class ItemsParser(ItemBuilder, parser.BaseParser):
             return name
         if kind != "QuestItem":
             return None
-
         path = game_id(item).removeprefix("Metadata/Items/QuestItems/")
-        if book := re.fullmatch(r"(?:SkillBooks|Act[0-9]+)/Book-(.+)", path):
-            quest = book[1]
-            # Choice quests have multiple books. Keep just the first one.
-            if re.search(r"v[1-9]$", quest):
-                return None
-            quest = quest.removesuffix("v0")
-            try:
-                quest_rows = parser.index_rows(reader["Quest.dat64"].index["Id"], quest)
-            except KeyError:
-                quest_rows = []
-            if quest_rows:
-                return f"{name} ({parser.row_text(quest_rows[0], 'Name')})"
-            console(f"Quest {quest} not found", msg=Msg.warning)
-        if descent := re.match(r"SkillBooks/Descent2_([0-9]+)", path):
-            return f"{name} (Descent {descent[1]})"
-        if bandit := re.match(r"SkillBooks/BanditRespec(.+)", path):
-            return f"{name} ({bandit[1]})"
-        if firefly := re.fullmatch(r"Act7/Firefly([1-7])", path):
-            icon = f"{name} ({firefly[1]} of 7)"
-            fields["inventory_icon"] = icon
-            return icon
-        return None
+        return _disambiguate_quest(fields, item, path, reader)
 
     @override
     def _flavour_text(self, text: str) -> str:

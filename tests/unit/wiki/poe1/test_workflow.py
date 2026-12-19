@@ -5,18 +5,22 @@ from __future__ import annotations
 import asyncio
 import json
 import shlex
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from hashlib import sha1
 from io import BytesIO
-from typing import TYPE_CHECKING, Protocol, TypedDict, cast
+from typing import TYPE_CHECKING, Protocol, TypedDict, Unpack, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
     from pathlib import Path
 
+    from textual.pilot import Pilot
+
     from pypoe.game.formats.dat import Table
     from pypoe.game.schemas.fields import Specification
     from pypoe.game.storage.bundle import Index
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.shell import Shell
 
 import msgspec
 import pytest
@@ -37,7 +41,7 @@ from pypoe.wiki.inventory import Inventory
 from pypoe.wiki.poe2.article import ArticleTemplate
 from pypoe.wiki.release import Comparison
 from pypoe.wiki.release.approval import Approval, approve
-from pypoe.wiki.release.review import Review
+from pypoe.wiki.release.review import Decision, Review
 from pypoe.wiki.sites import POE1, POE2, Site
 from pypoe.wiki.snapshot import SnapshotWiki
 from tests.conftest import write_bytes, write_text
@@ -47,13 +51,6 @@ BUILD = PatchVersion("3.30.0.9.2")
 
 def _attr(obj: object, name: str) -> object:
     return cast("object", getattr(obj, name))
-
-
-class _Unset:
-    """Distinguish an omitted compare option from an explicit None."""
-
-
-_UNSET = _Unset()
 
 
 class _ReviewEntry(Protocol):
@@ -86,6 +83,25 @@ class _CompareOptions(TypedDict, total=False):
     topics: tuple[str, ...]
     modules: tuple[str, ...]
     series_id: str
+
+
+class _CompareCallOptions(TypedDict, total=False):
+    topics: tuple[str, ...]
+    modules: tuple[str, ...]
+    series_id: str | None
+    patch: PatchVersion | None
+    data_dir: str | None
+    cache: Path | None
+    run_id: str | None
+    marks: Path | None
+    marks_digest: str | None
+
+
+class _BuildCallOptions(TypedDict, total=False):
+    debug: bool
+    targets: Mapping[str, set[str]] | None
+    series_id: str | None
+    modules: tuple[str, ...]
 
 
 class _ImageIndex:
@@ -198,19 +214,18 @@ class _BuildSpy:
         topics: set[str],
         output: Path,
         digest: str,
-        *,
-        debug: bool,
-        targets: Mapping[str, set[str]] | None = None,
-        series_id: str | None = None,
-        modules: tuple[str, ...] = (),
+        **options: Unpack[_BuildCallOptions],
     ) -> Inventory:
+        targets = options.get("targets")
+        series_id = options.get("series_id")
+        modules = options.get("modules", ())
         self.kwarg_calls.append({"targets": targets, "series_id": series_id, "modules": modules})
         return self.inventory(
             context,
             topics,
             output,
             digest,
-            debug=debug,
+            debug=options.get("debug", False),
             targets=targets,
             series_id=series_id,
             modules=modules,
@@ -319,47 +334,30 @@ class Wiki:
         topics: set[str],
         output: object,
         digest: str,
-        *,
-        debug: bool,
-        targets: Mapping[str, set[str]] | None = None,
-        series_id: str | None = None,
-        modules: tuple[str, ...] = (),
+        **options: Unpack[_BuildCallOptions],
     ) -> Inventory:
-        del output, digest, debug, series_id, modules
+        del output, digest
         assert context.game == 1
         assert context.patch == BUILD
         result = Inventory()
+        targets = options.get("targets")
         for d in self.drafts:
             if d.topic in topics and (not targets or d.identity[1] in targets[d.topic]):
                 result.pages[d.topic].append(d)
         return result
 
-    def compare(
-        self,
-        *,
-        topics: tuple[str, ...] | _Unset = _UNSET,
-        modules: tuple[str, ...] | _Unset = _UNSET,
-        series_id: str | _Unset | None = _UNSET,
-        patch: PatchVersion | _Unset | None = _UNSET,
-        data_dir: str | _Unset | None = _UNSET,
-        cache: Path | _Unset | None = _UNSET,
-        run_id: str | _Unset | None = _UNSET,
-        marks: Path | _Unset | None = _UNSET,
-        marks_digest: str | _Unset | None = _UNSET,
-    ) -> Review:
+    def compare(self, **options: Unpack[_CompareCallOptions]) -> Review:
         request = replace(
             self.request,
-            topics=self.request.topics if isinstance(topics, _Unset) else topics,
-            modules=self.request.modules if isinstance(modules, _Unset) else modules,
-            series_id=self.request.series_id if isinstance(series_id, _Unset) else series_id,
-            patch=self.request.patch if isinstance(patch, _Unset) else patch,
-            data_dir=self.request.data_dir if isinstance(data_dir, _Unset) else data_dir,
-            cache=self.request.cache if isinstance(cache, _Unset) else cache,
-            run_id=self.request.run_id if isinstance(run_id, _Unset) else run_id,
-            marks=self.request.marks if isinstance(marks, _Unset) else marks,
-            marks_digest=self.request.marks_digest
-            if isinstance(marks_digest, _Unset)
-            else marks_digest,
+            topics=options.get("topics", self.request.topics),
+            modules=options.get("modules", self.request.modules),
+            series_id=options.get("series_id", self.request.series_id),
+            patch=options.get("patch", self.request.patch),
+            data_dir=options.get("data_dir", self.request.data_dir),
+            cache=options.get("cache", self.request.cache),
+            run_id=options.get("run_id", self.request.run_id),
+            marks=options.get("marks", self.request.marks),
+            marks_digest=options.get("marks_digest", self.request.marks_digest),
         )
         assert request.run_id
         assert workflow.compare(request) == 0
@@ -726,23 +724,10 @@ def test_new_catalogue_scope_replays_without_implying_other_records_were_removed
         topics: set[str],
         output: object,
         digest: str,
-        *,
-        debug: bool,
-        targets: Mapping[str, set[str]] | None = None,
-        series_id: str | None = None,
-        modules: tuple[str, ...] = (),
+        **options: Unpack[_BuildCallOptions],
     ) -> Inventory:
         assert topics == {"named"}
-        return wiki.inventory(
-            context,
-            {"mods"},
-            output,
-            digest,
-            debug=debug,
-            targets=targets,
-            series_id=series_id,
-            modules=modules,
-        )
+        return wiki.inventory(context, {"mods"}, output, digest, **options)
 
     wiki.build.inventory = named
     wiki.drafts = [replace(A, text=A.text.replace("required_level=3", "required_level=4"))]
@@ -934,43 +919,51 @@ def test_changed_module_artwork_holds_the_entire_selection(
     wiki.upload_png.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    ("key", "options", "topic", "title"),
-    [
-        ("module", {"modules": ("minimap",)}, "modules", "Module:Minimap/minimap_icons"),
-        ("atlas", {"series_id": "Necropolis"}, "atlas-nodes", "Module:Atlas/nodes_Necropolis"),
-    ],
-)
-async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
+@dataclass(frozen=True, slots=True)
+class _LuaPageCase:
+    key: str
+    options: _CompareOptions
+    topic: str
+    title: str
+
+
+@dataclass(slots=True)
+class _LuaTuiSetup:
+    wiki: Wiki
+    app: Shell
+    calls: list[Sequence[str]]
+    selected: list[Decision]
+
+
+@dataclass(slots=True)
+class _HistoryTuiSetup:
+    wiki: Wiki
+    app: Shell
+    api: _HistoryAPI
+
+
+def _configure_lua_page_tui(
     wiki: Wiki,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    key: str,
-    options: _CompareOptions,
-    topic: str,
-    title: str,
-) -> None:
-    pytest.importorskip("textual")
-    from pypoe.tui.controls import Confirm
-    from pypoe.tui.publish import PublishBatch
-    from pypoe.tui.review import ReviewScreen
+    case: _LuaPageCase,
+) -> _LuaTuiSetup:
     from pypoe.tui.runner import Result
     from pypoe.tui.session import ReaderLogin, Session, Source
     from pypoe.tui.shell import Shell
-    from tests.unit.tui.helpers import wait_workers
 
     wiki.drafts = [
-        Draft(topic, title, "return {1}", game=1),
-        Draft(topic, "Module:Other/data", "return {2}", game=1),
+        Draft(case.topic, case.title, "return {1}", game=1),
+        Draft(case.topic, "Module:Other/data", "return {2}", game=1),
     ]
-    modules = options.get("modules")
+    modules = case.options.get("modules")
     if modules is not None:
-        review = wiki.compare(topics=(key,), modules=modules)
+        review = wiki.compare(topics=(case.key,), modules=modules)
     else:
-        series_id = options.get("series_id")
+        series_id = case.options.get("series_id")
         assert series_id is not None
-        review = wiki.compare(topics=(key,), series_id=series_id)
-    selected = [d for d in review.changes if d.title == POE1.normalize(title)[0]]
+        review = wiki.compare(topics=(case.key,), series_id=series_id)
+    selected = [d for d in review.changes if d.title == POE1.normalize(case.title)[0]]
     assert review.save_selection(selected) is not None
     for role in ("READ", "BOT"):
         monkeypatch.setenv(f"PYPOE1_{role}_USER", "Edit@Bot")
@@ -988,56 +981,82 @@ async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
         return Result(main_cli(argv), b"", b"")
 
     app = Shell(session=session, runner=runner)
-
-    async with app.run_test(size=(110, 30)) as pilot:
-        await pilot.press(*"history", "enter", "down", "enter")
-        await wait_workers(app)
-        await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, ReviewScreen)
-        assert screen.can_resume
-        assert screen.chosen == set(selected)
-        await pilot.press("tab", "enter")
-        confirm = app.screen
-        assert isinstance(confirm, Confirm)
-        assert "1 selected page" in confirm.message
-        assert not calls
-        await pilot.press("down", "enter")
-        if app.write_task:
-            await app.write_task
-        await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, ReviewScreen)
-        assert screen.can_publish
-        assert len(screen.chosen) == 1
-        assert not wiki.started
-        assert wiki.build.kwarg_calls[-1].items() >= options.items()
-        await pilot.press("tab", "enter")
-        batch = app.screen
-        assert isinstance(batch, PublishBatch)
-        assert not wiki.started
-        await pilot.press("down", "enter")
-        if app.write_task:
-            await app.write_task
-        await pilot.pause()
-        assert [argv[1] for argv in calls] == ["compare", "publish"]
-        assert wiki.saved == [selected[0].title]
-        result_screen = app.screen
-        assert isinstance(result_screen, ReviewScreen)
-        assert "Published 1 page" in str(result_screen.status.content)
+    return _LuaTuiSetup(wiki, app, calls, selected)
 
 
-@pytest.mark.parametrize("offline", [False, True])
-async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
-    wiki: Wiki, tmp_path: Path, *, offline: bool
+async def _verify_lua_publish_flow(
+    setup: _LuaTuiSetup, pilot: Pilot[None], case: _LuaPageCase
+) -> None:
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.publish import PublishBatch
+    from pypoe.tui.review import ReviewScreen
+    from tests.unit.tui.helpers import wait_workers
+
+    app = setup.app
+    wiki = setup.wiki
+    await pilot.press(*"history", "enter", "down", "enter")
+    await wait_workers(app)
+    await pilot.pause()
+    screen = app.screen
+    assert isinstance(screen, ReviewScreen)
+    assert screen.can_resume
+    assert screen.chosen == set(setup.selected)
+    await pilot.press("tab", "enter")
+    confirm = app.screen
+    assert isinstance(confirm, Confirm)
+    assert "1 selected page" in confirm.message
+    assert not setup.calls
+    await pilot.press("down", "enter")
+    if app.write_task:
+        await app.write_task
+    await pilot.pause()
+    screen = app.screen
+    assert isinstance(screen, ReviewScreen)
+    assert screen.can_publish
+    assert len(screen.chosen) == 1
+    assert not wiki.started
+    assert wiki.build.kwarg_calls[-1].items() >= case.options.items()
+    await pilot.press("tab", "enter")
+    batch = app.screen
+    assert isinstance(batch, PublishBatch)
+    assert not wiki.started
+    await pilot.press("down", "enter")
+    if app.write_task:
+        await app.write_task
+    await pilot.pause()
+    assert [argv[1] for argv in setup.calls] == ["compare", "publish"]
+    assert wiki.saved == [setup.selected[0].title]
+    result_screen = app.screen
+    assert isinstance(result_screen, ReviewScreen)
+    assert "Published 1 page" in str(result_screen.status.content)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        _LuaPageCase(
+            "module", {"modules": ("minimap",)}, "modules", "Module:Minimap/minimap_icons"
+        ),
+        _LuaPageCase(
+            "atlas", {"series_id": "Necropolis"}, "atlas-nodes", "Module:Atlas/nodes_Necropolis"
+        ),
+    ],
+)
+async def test_tui_rechecks_and_publishes_only_the_marked_lua_page(
+    wiki: Wiki,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: _LuaPageCase,
 ) -> None:
     pytest.importorskip("textual")
-    from pypoe.tui.controls import Confirm
-    from pypoe.tui.review import ReviewScreen
+    setup = _configure_lua_page_tui(wiki, tmp_path, monkeypatch, case)
+    async with setup.app.run_test(size=(110, 30)) as pilot:
+        await _verify_lua_publish_flow(setup, pilot, case)
+
+
+def _configure_history_tui(wiki: Wiki, tmp_path: Path, *, offline: bool) -> _HistoryTuiSetup:
     from pypoe.tui.session import ReaderLogin, Session, Source
     from pypoe.tui.shell import Shell
-    from pypoe.tui.wiki_library import History
-    from tests.unit.tui.helpers import wait_workers
 
     review = wiki.compare()
     approval = approve(review, [d for d in review.changes if d.title == A.title])
@@ -1073,7 +1092,35 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
     session.source = Source(game=1)
     session.reader = ReaderLogin("Alice@Reader", "fake", 50, api=api, game=1)
     app = Shell(session=session)
+    return _HistoryTuiSetup(wiki, app, api)
 
+
+def _pending_history_actions(screen: object, api: _HistoryAPI) -> list[str]:
+    entries = cast("list[_ReviewEntry]", _attr(screen, "entries"))
+    assert [e.status for e in entries if e.title == A.title] == ["pending"]
+    assert not api.request_calls
+    batch_actions = _attr(screen, "batch_actions")
+    options = cast("list[_ReviewOption]", _attr(batch_actions, "options"))
+    return [o.id for o in options]
+
+
+def _assert_verified_history_screen(verified: ReviewScreen) -> None:
+    verified_entries = cast("list[_ReviewEntry]", _attr(verified, "entries"))
+    assert verified.review.completed, [e.detail() for e in verified_entries]
+    assert [(e.title, e.status) for e in verified_entries] == [(A.title, "verified")]
+    assert not verified.can_verify
+    assert not verified.selectable
+    assert "Verified 1 write" in str(verified.status.content)
+
+
+async def _exercise_history_tui(setup: _HistoryTuiSetup, *, offline: bool) -> bool:
+    from pypoe.tui.controls import Confirm
+    from pypoe.tui.review import ReviewScreen
+    from pypoe.tui.wiki_library import History
+    from tests.unit.tui.helpers import wait_workers
+
+    app = setup.app
+    api = setup.api
     async with app.run_test(size=(110, 30)) as pilot:
         history = History()
         await app.push_screen(history)
@@ -1085,15 +1132,10 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         screen = app.screen
         assert isinstance(screen, ReviewScreen)
         assert not screen.selectable
-        entries = cast("list[_ReviewEntry]", _attr(screen, "entries"))
-        assert [e.status for e in entries if e.title == A.title] == ["pending"]
-        assert not api.request_calls
-        batch_actions = _attr(screen, "batch_actions")
-        options = cast("list[_ReviewOption]", _attr(batch_actions, "options"))
-        actions = [o.id for o in options]
+        actions = _pending_history_actions(screen, api)
         if offline:
             assert "verify" not in actions
-            return
+            return False
         assert "verify" in actions
         await pilot.press("tab", "down", "enter")
         confirm = app.screen
@@ -1108,18 +1150,25 @@ async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_r
         verified = app.screen
         assert verified is not screen
         assert isinstance(verified, ReviewScreen), screen.status.content
-        verified_entries = cast("list[_ReviewEntry]", _attr(verified, "entries"))
-        assert verified.review.completed, [e.detail() for e in verified_entries]
-        assert [(e.title, e.status) for e in verified_entries] == [(A.title, "verified")]
-        assert not verified.can_verify
-        assert not verified.selectable
-        assert "Verified 1 write" in str(verified.status.content)
+        _assert_verified_history_screen(verified)
         await pilot.press("escape", "escape")
         assert app.screen is history
         assert any(p == verified.review.directory for p, _ in history.files.values())
     assert not api.edits_enabled
+    return True
+
+
+@pytest.mark.parametrize("offline", [False, True])
+async def test_history_rechecks_pending_cargo_with_no_installed_client_or_edit_rights(
+    wiki: Wiki, tmp_path: Path, *, offline: bool
+) -> None:
+    pytest.importorskip("textual")
+    setup = _configure_history_tui(wiki, tmp_path, offline=offline)
+    completed = await _exercise_history_tui(setup, offline=offline)
+    if not completed:
+        return
     wiki.enable_edits.assert_not_called()
-    assert wiki.rendered == [A.title] * (1 if offline else 2)
+    assert wiki.rendered == [A.title, A.title]
     assert wiki.saved == [A.title]
 
 

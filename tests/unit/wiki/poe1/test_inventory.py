@@ -37,52 +37,44 @@ def _context_factory(data: DataContext) -> Callable[..., DataContext]:
     return factory
 
 
-def test_gems_share_the_item_pass_but_keep_their_own_ids(
-    tmp_path: Path,
-    dat_tables: Callable[[Specification], _TestTables],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
-    data.quantifiers = {}
-    rows = dat_tables(data.specification)
-    monkeypatch.setattr(data, "rr", rows)
-    write_text(
-        tmp_path / "Base.it",
-        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n',
-        encoding="utf-16",
-    )
+def _gem_item_row(
+    name: str, key: str, classes: Table, kind: str = "Active Skill Gem"
+) -> dict[str, object]:
+    return {
+        "Id": key,
+        "Name": name,
+        "ItemClassesKey": classes.index["Id"][kind][0],
+        "Width": 1,
+        "Height": 1,
+        "InheritsFrom": "Base",
+        "DropLevel": 1,
+        "TagsKeys": [],
+        "Implicit_ModsKeys": [],
+        "TalismanEnchants": [],
+        "ItemVisualIdentity": {"DDSFile": ""},
+    }
+
+
+def _add_gem_base_items(rows: _TestTables) -> tuple[str, str]:
     ordinary = "Metadata/Items/Gems/SkillGemPrism"
     vaal = "Metadata/Items/Gems/SkillGemVaalPrism"
-
     classes = rows.add(
         "ItemClasses.dat64",
         *({"Id": name} for name in ("Active Skill Gem", "Support Skill Gem", "Other")),
     )
-
-    def item(name: str, key: str, kind: str = "Active Skill Gem") -> dict[str, object]:
-        return {
-            "Id": key,
-            "Name": name,
-            "ItemClassesKey": classes.index["Id"][kind][0],
-            "Width": 1,
-            "Height": 1,
-            "InheritsFrom": "Base",
-            "DropLevel": 1,
-            "TagsKeys": [],
-            "Implicit_ModsKeys": [],
-            "TalismanEnchants": [],
-            "ItemVisualIdentity": {"DDSFile": ""},
-        }
-
     assert (
         rows.add(
             "BaseItemTypes.dat64",
-            item("Prism", ordinary),
-            item("Vaal Prism", vaal),
-            item("Other", "Metadata/Other", "Other"),
+            _gem_item_row("Prism", ordinary, classes),
+            _gem_item_row("Vaal Prism", vaal, classes),
+            _gem_item_row("Other", "Metadata/Other", classes, "Other"),
         )
         is not None
     )
+    return ordinary, vaal
+
+
+def _add_gem_variants(rows: _TestTables, vaal: str) -> None:
     effects = rows.add(
         "GrantedEffects.dat64", *({"Id": key} for key in ("Prism", "Split", "VaalPrism"))
     )
@@ -144,6 +136,24 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
         )
         is not None
     )
+
+
+def test_gems_share_the_item_pass_but_keep_their_own_ids(
+    tmp_path: Path,
+    dat_tables: Callable[[Specification], _TestTables],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    data = DataContext(str(tmp_path), Language("English"), "3.30.0.9.2", game=1)
+    data.quantifiers = {}
+    rows = dat_tables(data.specification)
+    monkeypatch.setattr(data, "rr", rows)
+    write_text(
+        tmp_path / "Base.it",
+        'version 1\nextends "nothing"\nBase\n{\n tag = "test"\n}\n',
+        encoding="utf-16",
+    )
+    ordinary, vaal = _add_gem_base_items(rows)
+    _add_gem_variants(rows, vaal)
     inventory = build_inventory(data, {"items", "gems"}, tmp_path, "", debug=True)
     assert not inventory.failures
     assert [page.title for page in inventory.pages["items"]] == ["Other"]
@@ -167,7 +177,6 @@ def test_gems_share_the_item_pass_but_keep_their_own_ids(
     )
     assert partial.pages == selected.pages
     assert [key for _, key, _ in partial.failures] == [missing]
-
     monkeypatch.setattr("pypoe.wiki.poe1.parser.DataContext", _context_factory(data))
     for topic in ("gem", "item"):
         request = bulk_export(

@@ -315,43 +315,57 @@ _AUDITED = {
 }
 
 
-def _check_release(
-    draft: Catalog, previous: Mapping[str, Dataset], build: str, index_digest: str
-) -> None:
+def _check_release_identity(draft: Catalog, build: str, index_digest: str) -> None:
     if build != draft.build:
         raise ValueError("Catalog and release builds differ")
     if not re.fullmatch(r"[a-f0-9]{64}", index_digest):
         raise ValueError("Missing or invalid bundle index digest")
+
+
+def _check_release_accounting(draft: Catalog, previous: Mapping[str, Dataset]) -> None:
     outcomes = draft.outcomes
     if not draft.expected or draft.expected != frozenset(outcomes):
         raise ValueError("Catalog does not account for every discovered table")
-    if len({n.casefold() for n in outcomes}) != len(outcomes):
+    if len({name.casefold() for name in outcomes}) != len(outcomes):
         raise ValueError("Duplicate table names in catalog")
     covered = {name.casefold() for name in draft.retained(previous)}
     missing = sorted(name for name in draft.failures if name.casefold() not in covered)
     if missing:
         raise ValueError("Unreadable tables without a prior version: " + ", ".join(missing))
-    tables = draft.tables
-    if not tables or any(t.digest not in draft.shards for t in tables.values()):
+    if not draft.tables or any(table.digest not in draft.shards for table in draft.tables.values()):
         raise ValueError("Missing catalog table directories")
-    if audit := _AUDITED.get(build):
-        digest, layout, expected = audit
-        if index_digest != digest:
-            raise ValueError(f"Bundle index differs from the audited {build} client")
-        if draft.layout_digest != layout:
-            raise ValueError(f"Physical schema differs from the reviewed {build} layout")
-        actual = CatalogCoverage(
-            tables=len(tables),
-            absent=sum(v is TableIssue.ABSENT for v in outcomes.values()),
-            rows=sum(t.count for t in tables.values()),
-            shards=len(draft.shards),
-            unindexed_tables=len(draft.unindexed),
-            unindexed_rows=sum(
-                len(rows) for groups in draft.unindexed.values() for rows in groups.values()
-            ),
-        )
-        if actual != expected:
-            raise ValueError(f"Incomplete catalog for {build}: expected {expected}, found {actual}")
+
+
+def _check_release_audit(draft: Catalog, build: str, index_digest: str) -> None:
+    audit = _AUDITED.get(build)
+    if audit is None:
+        return
+    digest, layout, expected = audit
+    if index_digest != digest:
+        raise ValueError(f"Bundle index differs from the audited {build} client")
+    if draft.layout_digest != layout:
+        raise ValueError(f"Physical schema differs from the reviewed {build} layout")
+    tables = draft.tables
+    actual = CatalogCoverage(
+        tables=len(tables),
+        absent=sum(value is TableIssue.ABSENT for value in draft.outcomes.values()),
+        rows=sum(table.count for table in tables.values()),
+        shards=len(draft.shards),
+        unindexed_tables=len(draft.unindexed),
+        unindexed_rows=sum(
+            len(rows) for groups in draft.unindexed.values() for rows in groups.values()
+        ),
+    )
+    if actual != expected:
+        raise ValueError(f"Incomplete catalog for {build}: expected {expected}, found {actual}")
+
+
+def _check_release(
+    draft: Catalog, previous: Mapping[str, Dataset], build: str, index_digest: str
+) -> None:
+    _check_release_identity(draft, build, index_digest)
+    _check_release_accounting(draft, previous)
+    _check_release_audit(draft, build, index_digest)
 
 
 def _verified_shards(draft: Catalog, tables: Mapping[str, Dataset]) -> dict[str, Path]:

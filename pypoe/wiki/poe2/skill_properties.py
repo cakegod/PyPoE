@@ -1,7 +1,8 @@
 """Client-formatted properties for skills shown inside another gem's tooltip."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import cast
 
 from pypoe.game.formats.dat import IndexMap
 from pypoe.wiki.game_id import game_id
@@ -240,35 +241,51 @@ def _attack_properties(context: _AttackContext, strings: IndexMap) -> list[str]:
     return lines
 
 
+@dataclass(frozen=True, slots=True)
+class _EffectOptions:
+    command: bool
+    copied: bool
+    parent_skill: Row | None
+
+
+def _effect_options(options: Mapping[str, object]) -> _EffectOptions:
+    allowed = {"command", "copied", "parent_skill"}
+    if unknown := sorted(options.keys() - allowed):
+        raise TypeError(f"Unexpected keyword argument {unknown[0]!r}")
+    return _EffectOptions(
+        command=bool(options.get("command", False)),
+        copied=bool(options.get("copied", False)),
+        parent_skill=cast("Row | None", options.get("parent_skill")),
+    )
+
+
 def effect_properties(
     effect: Row,
     timing: Sequence[Row],
     rows: Sequence[Row],
     strings: IndexMap,
-    *,
-    command: bool = False,
-    copied: bool = False,
-    parent_skill: Row | None = None,
+    **options: object,
 ) -> list[str]:
     """Render client-formatted properties for one skill effect.
 
     Returns:
         The ordered tooltip lines produced for the effect.
     """
+    opts = _effect_options(options)
     if not rows:
         return []
     first, last = rows[0], rows[-1]
     times = level_axis(timing, "Level")
     low = times.get(int(_number(first, "GemLevel")))
     high = times.get(int(_number(last, "GemLevel")))
-    lines = _cost_properties(effect, low, high, strings, command=command)
-    if copied:
+    lines = _cost_properties(effect, low, high, strings, command=opts.command)
+    if opts.copied:
         lines = _copied_lines(first, last, strings) + lines
-    if command:
+    if opts.command:
         return lines
     active = _record(effect, "ActiveSkill")
     if active is not None:
-        context = _AttackContext(effect, active, rows, low, high, parent_skill)
+        context = _AttackContext(effect, active, rows, low, high, opts.parent_skill)
         lines.extend(_attack_properties(context, strings))
     return lines
 

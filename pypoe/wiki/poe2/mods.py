@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from enum import Enum
 from functools import cached_property
 from typing import ClassVar, TypeGuard
@@ -123,6 +124,23 @@ def _mod_name(name: str) -> str:
         if match := re.fullmatch(r"<rgb\(\d+,\d+,\d+\)>\{([^{}]+)\}", title):
             return parser.strip_keywords(match[1])
     return name
+
+
+def _stat_is_public(link_row: object) -> bool:
+    value = (
+        link_row.get("IsPublic")
+        if isinstance(link_row, DatRecord) or _is_mapping(link_row)
+        else None
+    )
+    return value is not False
+
+
+def _record_range(state: "_EffectState", stat: str, low: int, high: int, *, buff: bool) -> None:
+    if buff or stat in state.conflicts:
+        return
+    if state.ranges.setdefault(stat, (low, high)) != (low, high):
+        del state.ranges[stat]
+        state.conflicts.add(stat)
 
 
 def _stat_link(mod: Row, key: str, stat: object) -> object:
@@ -277,103 +295,120 @@ class ModParser(ModBuilder, parser.BaseParser):
             infobox["domain_name"] = domain.name.replace("_", " ").title()
 
         buff_stats = self._grants(mod, infobox, dict.fromkeys(self._skills(mod)))
-        # The wiki stores numeric slots independently of tooltip lines.
-        # Keep zero and buff-owned ranges in source order; never present
-        # a buff's values as a second, direct modifier effect.
-        inactive: dict[int, tuple[int, int]] = {}
-        ranges: dict[str, tuple[int, int]] = {}
-        conflicts: set[str] = set()
-        public: set[str] = set()
-        linked: list[str] = []
-        last_link = 0
-        for i, key, raw_link, raw_range in mod_slots(mod):
-            link = _stat_link(mod, key, raw_link)
-            low, high = _int_pair(raw_range)
-            if link is None:
-                if low or high:
-                    inactive[i] = (low, high)
-                continue
-            stat = game_id(link)
-            link_row = _record_value(link)
-            if link_row is None or isinstance(link_row, str):
-                raise TypeError(f"{game_id(mod)}: {key} refers to an invalid Stats row")
-            is_public = (
-                link_row.get("IsPublic")
-                if isinstance(link_row, DatRecord) or _is_mapping(link_row)
-                else None
-            )
-            if is_public is not False:
-                public.add(stat)
-            # Module:Util stops at the first missing ordinal.
-            last_link = i
-            linked.append(stat)
-            slot = len(linked)
-            infobox[f"stat{slot}_id"] = stat
-            infobox[f"stat{slot}_min"] = low
-            infobox[f"stat{slot}_max"] = high
-            if link in buff_stats or stat in conflicts:
-                continue
-            # CSD inputs are keyed by ID, not slot. Never choose one of
-            # several different ranges or combine them without evidence.
-            if ranges.setdefault(stat, (low, high)) != (low, high):
-                del ranges[stat]
-                conflicts.add(stat)
-        # ModType independently enumerates the stat IDs in order, even
-        # for a marker with no stats. Only that agreement establishes a
-        # complete standalone record. Sparse clients keep strict checks.
-        kind = _record(mod, "ModType")
-        complete = False
-        if kind is not None and "Stat" in kind.keys():  # ruff: ignore[in-dict-keys]
-            raw_declared = _record_get(kind, "Stat")
-            declared_stats = (
-                [game_id(stat) for stat in raw_declared] if _is_list(raw_declared) else []
-            )
-            if declared_stats != linked:
-                record.issues.append("Linked stats disagree with ModType")
-            else:
-                complete = True
-        if inactive:
-            if complete and min(inactive) > last_link:
-                self.inactive_ranges[game_id(mod)] = {
-                    f"Stat{i}": value for i, value in inactive.items()
-                }
-            else:
-                for i, value in inactive.items():
-                    record.issues.append(f"Stat{i} has a nonzero range but no stat ID {value}")
-        for stat in sorted(conflicts):
+        state = _EffectState(self, mod, record, infobox)
+        for slot in mod_slots(mod):
+            state.record_slot(slot, buff_stats)
+        complete = state.complete()
+        state.inactive_issues(complete=complete)
+        state.conflict_issues(complete=complete)
+        lines = self._mod_lines(
+            mod, state.ranges, frozenset(state.ranges.keys() - state.public), complete=complete
+        )
+        text = _RUNE_ICON.sub("", "<br>".join(lines))
+        unused = state.name_issues(complete=complete, text=text)
+        state.description_issues(complete=complete, text=text)
+        infobox["stat_text"] = parser.process_keywords(text)
+        if unused:
+            record.local_only = "Client marks this modifier [DNT-UNUSED]"
+
+
+@dataclass(slots=True)
+class _EffectState:
+    builder: ModParser
+    mod: Row
+    record: Record
+    infobox: dict[str, object]
+    inactive: dict[int, tuple[int, int]] = field(default_factory=dict)
+    ranges: dict[str, tuple[int, int]] = field(default_factory=dict)
+    conflicts: set[str] = field(default_factory=set)
+    public: set[str] = field(default_factory=set)
+    linked: list[str] = field(default_factory=list)
+    last_link: int = 0
+
+    def record_slot(
+        self, slot: tuple[int, str, object, tuple[object, object]], buff_stats: Collection[object]
+    ) -> None:
+        index, key, raw_link, raw_range = slot
+        link = _stat_link(self.mod, key, raw_link)
+        low, high = _int_pair(raw_range)
+        if link is None:
+            if low or high:
+                self.inactive[index] = (low, high)
+            return
+        stat = game_id(link)
+        link_row = _record_value(link)
+        if link_row is None or isinstance(link_row, str):
+            raise TypeError(f"{game_id(self.mod)}: {key} refers to an invalid Stats row")
+        if _stat_is_public(link_row):
+            self.public.add(stat)
+        # Module:Util stops at the first missing ordinal.
+        self.last_link = index
+        self.linked.append(stat)
+        slot_number = len(self.linked)
+        self.infobox[f"stat{slot_number}_id"] = stat
+        self.infobox[f"stat{slot_number}_min"] = low
+        self.infobox[f"stat{slot_number}_max"] = high
+        _record_range(self, stat, low, high, buff=link in buff_stats)
+
+    def complete(self) -> bool:
+        # ModType independently enumerates the stat IDs in order, even for a
+        # marker with no stats. Only that agreement establishes completeness.
+        kind = _record(self.mod, "ModType")
+        if kind is None or "Stat" not in kind.keys():  # ruff: ignore[in-dict-keys]
+            return False
+        raw_declared = _record_get(kind, "Stat")
+        declared_stats = [game_id(stat) for stat in raw_declared] if _is_list(raw_declared) else []
+        if declared_stats != self.linked:
+            self.record.issues.append("Linked stats disagree with ModType")
+            return False
+        return True
+
+    def inactive_issues(self, *, complete: bool) -> None:
+        if not self.inactive:
+            return
+        if complete and min(self.inactive) > self.last_link:
+            self.builder.inactive_ranges[game_id(self.mod)] = {
+                f"Stat{i}": value for i, value in self.inactive.items()
+            }
+            return
+        for i, value in self.inactive.items():
+            self.record.issues.append(f"Stat{i} has a nonzero range but no stat ID {value}")
+
+    def conflict_issues(self, *, complete: bool) -> None:
+        for stat in sorted(self.conflicts):
             # The client reuses this private marker for unrelated amounts.
             # All slots survive but it has no shared value to translate.
-            if not complete or stat != "dummy_stat_display_nothing" or stat in public:
-                record.issues.append(f"Conflicting ranges for {stat}; translation omitted")
-        lines = self._mod_lines(mod, ranges, frozenset(ranges.keys() - public), complete=complete)
-        text = _RUNE_ICON.sub("", "<br>".join(lines))
-        name = _text(mod, "Name")
+            if not complete or stat != "dummy_stat_display_nothing" or stat in self.public:
+                self.record.issues.append(f"Conflicting ranges for {stat}; translation omitted")
+
+    def name_issues(self, *, complete: bool, text: str) -> bool:
+        name = _text(self.mod, "Name")
         if complete and name == "TBD":
             # A name is optional. Leave any existing editor name alone.
-            if "name" in infobox:
-                del infobox["name"]
-            self.placeholder_names.append(game_id(mod))
+            if "name" in self.infobox:
+                del self.infobox["name"]
+            self.builder.placeholder_names.append(game_id(self.mod))
         unused = "[DNT-UNUSED]" in name or "[DNT-UNUSED]" in text
         if (not complete and name == "TBD") or (
             not unused and any(mark in name or mark in text for mark in ("[DNT", "[UNUSED"))
         ):
-            record.issues.append("Client marks the modifier as unfinished or unused")
+            self.record.issues.append("Client marks the modifier as unfinished or unused")
+        return unused
+
+    def description_issues(self, *, complete: bool, text: str) -> None:
         if "<Monster Mod>" in text:
-            record.issues.append("Client description has an unresolved monster modifier")
-        level = _int(mod, "Level")
-        max_level = _int(mod, "MaxLevel", level)
+            self.record.issues.append("Client description has an unresolved monster modifier")
+        level = _int(self.mod, "Level")
+        max_level = _int(self.mod, "MaxLevel", level)
         if level < 0 or max_level < level:
-            record.issues.append("Invalid modifier level range")
+            self.record.issues.append("Invalid modifier level range")
         if (
             not complete
             and not text.strip()
             and (
-                ranges
-                or conflicts
-                or not (infobox.get("granted_skill") or infobox.get("granted_buff_id"))
+                self.ranges
+                or self.conflicts
+                or not (self.infobox.get("granted_skill") or self.infobox.get("granted_buff_id"))
             )
         ):
-            record.issues.append("No modifier description for the client effect")
-        infobox["stat_text"] = parser.process_keywords(text)
-        if unused:
-            record.local_only = "Client marks this modifier [DNT-UNUSED]"
+            self.record.issues.append("No modifier description for the client effect")

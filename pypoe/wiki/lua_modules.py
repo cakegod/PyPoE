@@ -6,6 +6,7 @@ from typing import TypedDict, TypeGuard, Unpack
 
 from pypoe.export.draft import Draft
 from pypoe.export.render import ExporterResult
+from pypoe.support.options import validate_options
 from pypoe.wiki.lua_tokens import module_key, module_string
 
 
@@ -87,6 +88,7 @@ class LuaModules:
     def module(
         self, name: str, title: str, data: object, **options: Unpack[_ModuleOptions]
     ) -> Draft:
+        validate_options("LuaModules.module", options, _ModuleOptions)
         topic = options.get("topic", "modules")
         related = options.get("related", ())
         files = options.get("files", ())

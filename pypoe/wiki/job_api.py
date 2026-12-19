@@ -15,6 +15,7 @@ from typing import Protocol, TypeGuard
 import msgspec
 from typing_extensions import override
 
+from pypoe.support.errors import InvalidValueTypeError
 from pypoe.wiki.api import WikiAPI, WikiRefusalError
 from pypoe.wiki.sites import SITES, Site
 
@@ -40,7 +41,7 @@ def _object_dict(value: object) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, item in value.items():
         if not isinstance(key, str):
-            raise TypeError("Expected string JSON object keys")
+            raise InvalidValueTypeError("Expected string JSON object keys")
         result[key] = item
     return result
 
@@ -87,7 +88,7 @@ class JobAPI(WikiAPI):
         result = self._send("image", url=url, expected=expected)
         image = result.get("png")
         if not isinstance(image, str):
-            raise TypeError("Invalid wiki image response")
+            raise InvalidValueTypeError("Invalid wiki image response")
         return base64.b64decode(image, validate=True)
 
     @override

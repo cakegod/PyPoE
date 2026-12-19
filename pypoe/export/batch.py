@@ -31,6 +31,7 @@ from pypoe.game.storage.common import ParserError
 from pypoe.support import diagnostics
 from pypoe.support.atomic import atomic_output
 from pypoe.support.diagnostics import Msg, console
+from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.support.sites import SITES, Site
 
@@ -570,6 +571,7 @@ class Batch:
         return int(failed)
 
     def run(self, **options: Unpack[BatchRunOptions]) -> int:
+        validate_options("Batch.run", options, BatchRunOptions)
         setup = self._make_setup(options)
         if setup is None:
             return 1

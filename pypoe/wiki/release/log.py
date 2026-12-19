@@ -16,6 +16,7 @@ import msgspec
 from pypoe import __version__
 from pypoe.export.draft import Draft
 from pypoe.support.atomic import atomic_output
+from pypoe.support.options import validate_options
 from pypoe.wiki.api import Snapshot, WikiAPI
 from pypoe.wiki.poe2.publishing.article_review import article_diff
 from pypoe.wiki.release import PROBLEMS, new_run_name, run_name
@@ -71,8 +72,11 @@ def _append(stream: TextIO, row: Mapping[str, object]) -> None:
         raise OSError("Incomplete journal write")
 
 
-class _LogOptions(TypedDict, total=False):
+class _LogRequired(TypedDict):
     publish: bool
+
+
+class _LogOptions(_LogRequired, total=False):
     run_id: str | None
     site: Site
     approval: str
@@ -101,7 +105,8 @@ class ReleaseLog(ExitStack):
     journal: TextIO | None
 
     def __init__(self, root: Path, build: str, **options: Unpack[_LogOptions]) -> None:
-        publish = options.get("publish", False)
+        validate_options("ReleaseLog", options, _LogOptions)
+        publish = options["publish"]
         run_id = options.get("run_id")
         site = options.get("site", POE2)
         approval = options.get("approval", "")

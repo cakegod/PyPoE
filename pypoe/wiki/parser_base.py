@@ -35,6 +35,7 @@ from pypoe.game.formats.translations import (
 from pypoe.game.schemas.fields import Specification
 from pypoe.game.storage.filesystem import FileSystem
 from pypoe.support.diagnostics import console
+from pypoe.support.options import validate_options
 from pypoe.wiki.description_tags import DescriptionTags
 from pypoe.wiki.game_id import game_id
 from pypoe.wiki.images import decode_dds
@@ -483,6 +484,7 @@ class WikiParser:
         translation_file: str | None = None,
         **options: Unpack[_StatsOptions],
     ) -> list[str]:
+        validate_options("_get_stats", options, _StatsOptions)
         retained = options.get("retained_private")
         visibility = _StatsVisibility(
             retained if retained is not None else frozenset(), options.get("standalone", False)
@@ -515,6 +517,7 @@ class WikiParser:
         translation_file: str | None = None,
         **options: Unpack[_StatsOptions],
     ) -> list[str]:
+        validate_options("get_stats", options, _StatsOptions)
         return self._get_stats(stats, values, mod, translation_file, **options)
 
     def write_dds(

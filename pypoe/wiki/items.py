@@ -31,6 +31,7 @@ from pypoe.game.formats.it import ITFile
 from pypoe.game.storage.common import ParserError
 from pypoe.game.storage.filesystem import MissingBundleError
 from pypoe.support.diagnostics import Msg, console
+from pypoe.support.options import validate_options
 
 if TYPE_CHECKING:
     from PIL.Image import Image as PILImage
@@ -142,9 +143,12 @@ def _index_lookup(index: IndexMap, key: object) -> IndexResult | None:
     return None
 
 
-class _ComponentOptions(TypedDict, total=False):
+class _ComponentRequired(TypedDict):
     key: str
     single: bool
+
+
+class _ComponentOptions(_ComponentRequired, total=False):
     source: str | None
     extra: Callable[..., object] | None
     missing: Literal["skip", "warn", "ignore"]
@@ -229,17 +233,14 @@ def _component(table: str, *columns: Column, **options: Unpack[_ComponentOptions
 
     Returns:
         The computed value.
-
-    Raises:
-        TypeError: A component join requires a lookup key."""
-    key = options.get("key")
-    if key is None:
-        raise TypeError("A component join requires a key")
+    """
+    validate_options("_component", options, _ComponentOptions)
+    key = options["key"]
     join = _ComponentJoin(
         table + ".dat64",
         tuple(columns),
         key,
-        options.get("single", False),
+        options["single"],
         options.get("source"),
         options.get("extra"),
         options.get("missing", "skip"),
@@ -316,6 +317,7 @@ def equipment(
 
     Returns:
         The computed value."""
+    validate_options("equipment", options, _EquipmentOptions)
     return _equipment_groups(join, options)
 
 

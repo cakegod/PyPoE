@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import TypedDict, Unpack
 
+from pypoe.support.options import validate_options
 from pypoe.support.progress import report_progress
 from pypoe.wiki.api import Snapshot, WikiAPI, WikiRefusalError, recheck_pages
 from pypoe.wiki.job_api import JobAPI
@@ -236,6 +237,7 @@ class ReleaseWriter:
         credentials: Callable[[], tuple[str, str]],
         **options: Unpack[_WriterOptions],
     ) -> None:
+        validate_options("ReleaseWriter", options, _WriterOptions)
         approval = options.get("approval")
         batch_size = options.get("batch_size", 25)
         limit = options.get("limit")

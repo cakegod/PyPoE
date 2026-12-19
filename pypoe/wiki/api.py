@@ -15,6 +15,7 @@ from urllib.parse import quote_plus
 import requests
 
 from pypoe import __version__
+from pypoe.support.errors import InvalidValueTypeError
 from pypoe.support.progress import report_progress
 from pypoe.wiki.preview_cache import PreviewCache
 from pypoe.wiki.sites import POE2, SITES, Site
@@ -53,7 +54,7 @@ def _dict(value: object, error: str = "Invalid wiki response") -> dict[str, obje
     result: dict[str, object] = {}
     for key, item in value.items():
         if not isinstance(key, str):
-            raise TypeError(error)
+            raise InvalidValueTypeError(error)
         result[key] = item
     return result
 
@@ -217,7 +218,7 @@ class Snapshot:
             raise ValueError("Invalid wiki page identity")
         contentmodel = page.get("contentmodel", "wikitext")
         if not isinstance(contentmodel, str):
-            raise TypeError(f"Invalid wiki page model for {title!r}")
+            raise InvalidValueTypeError(f"Invalid wiki page model for {title!r}")
         if page.get("missing"):
             if page.get("revisions") or page.get("pageid"):
                 raise ValueError(f"Contradictory wiki response for {title!r}")
@@ -355,7 +356,7 @@ def _write_interval(user: Mapping[str, object], action: str) -> float:
 def _image_links(page: Mapping[str, object]) -> Iterator[tuple[str, str]]:
     title = page.get("title")
     if not isinstance(title, str):
-        raise TypeError("Unexpected wiki image namespace")
+        raise InvalidValueTypeError("Unexpected wiki image namespace")
     for image in _dicts(page.get("images", []), "Unexpected wiki image namespace"):
         image_title = image.get("title")
         if not isinstance(image_title, str) or not image_title.startswith("File:"):
@@ -611,7 +612,7 @@ class _SendRequest:
         error = _dict(error_value, response_error)
         code = error.get("code")
         if not isinstance(code, str):
-            raise TypeError(response_error)
+            raise InvalidValueTypeError(response_error)
         if self.writing and isinstance(self.action, str) and code == "ratelimited":
             intervals = self.api.write_intervals
             intervals[self.action] = max(1.0, intervals.get(self.action, 1.0) * 2)
@@ -1180,7 +1181,9 @@ class WikiAPI:
         tokens = _dict(token_query.get("tokens"))
         logintoken = tokens.get("logintoken")
         if not isinstance(logintoken, str):
-            raise TypeError("Bot login failed. Check the Bot Password login name and credential.")
+            raise InvalidValueTypeError(
+                "Bot login failed. Check the Bot Password login name and credential."
+            )
         raw_login = self._request(
             "POST",
             action="login",

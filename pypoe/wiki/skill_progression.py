@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, TypedDict, Unpack, cast
 
 from pypoe.game.formats.dat import DatRecord, IndexResult
 from pypoe.game.formats.translations import StatInput, StatNumber, StatRange, TranslationFile
+from pypoe.support.options import validate_options
 from pypoe.wiki.game_id import game_id
 
 if TYPE_CHECKING:
@@ -350,6 +351,7 @@ def skill_progression(
     Returns:
         The computed value.
     """
+    validate_options("skill_progression", options, _SkillProgressionOptions)
     translator = _Translator(
         tf,
         language,

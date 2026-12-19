@@ -2,6 +2,8 @@
 
 from enum import Enum
 
+from pypoe.support.errors import InvalidValueTypeError
+
 __all__ = ["GemTypes", "gem_stat_requirement"]
 
 
@@ -29,11 +31,11 @@ def gem_stat_requirement(
         The displayed requirement, or zero when hidden.
 
     Raises:
-        TypeError: The gem type is not a GemTypes value.
+        InvalidValueTypeError: The gem type is not a GemTypes value.
         ValueError: The attribute weight is unsupported.
     """
     if not isinstance(gtype, GemTypes):
-        raise TypeError(f"Invalid gtype {gtype!r}")
+        raise InvalidValueTypeError(f"Invalid gtype {gtype!r}")
     try:
         slope, intercept = _FITS[gtype][multi]
     except KeyError:

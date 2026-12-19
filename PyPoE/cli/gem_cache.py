@@ -7,11 +7,14 @@ import sqlite3
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
+from typing import cast
 
 from PyPoE import DIR, __version__
 from PyPoE.game.source.manifest import load_manifest
 from PyPoE.game.storage.bundle import Index
 from PyPoE.wiki.poe2.gems.infobox import gem_name
+
+_ALIAS_COLLISION_LIMIT = 2
 
 # Hash production exporter and preview roots only. A narrower hand-maintained
 # import list let cached previews and gem text survive dependency changes.
@@ -115,15 +118,21 @@ def read(root: Path, version: str | None, query: str) -> str | None:
         with closing(
             sqlite3.connect(path.absolute().as_uri() + "?mode=ro", uri=True, timeout=0)
         ) as db:
-            row = db.execute(
-                "SELECT text, digest FROM exports WHERE version=? AND query=?", (version, query)
-            ).fetchone()
-            if (
-                row
-                and isinstance(row[0], str)
-                and hashlib.sha256(row[0].encode()).hexdigest() == row[1]
-            ):
-                return row[0]
+            row = cast(
+                "tuple[object, object] | None",
+                db.execute(
+                    "SELECT text, digest FROM exports WHERE version=? AND query=?",
+                    (version, query),
+                ).fetchone(),
+            )
+            if row is not None:
+                text, digest = row
+                if (
+                    isinstance(text, str)
+                    and isinstance(digest, str)
+                    and hashlib.sha256(text.encode()).hexdigest() == digest
+                ):
+                    return text
     except (sqlite3.Error, OSError):
         pass
     return None
@@ -167,5 +176,9 @@ class AuditCache:
         store(
             root,
             version,
-            {key: text for key, text in self.exports.items() if self.aliases[key] < 2},
+            {
+                key: text
+                for key, text in self.exports.items()
+                if self.aliases[key] < _ALIAS_COLLISION_LIMIT
+            },
         )

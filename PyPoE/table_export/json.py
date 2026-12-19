@@ -6,12 +6,16 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from json import JSONEncoder
 from math import isfinite
+from typing import TYPE_CHECKING, cast
 
-from PyPoE.game.formats.dat import DatRecord, Table
-from PyPoE.game.schemas.fields import Field, VirtualField
 from PyPoE.table_export.plan import DatExportError, ExportPlan, LoadedTable
 
+if TYPE_CHECKING:
+    from PyPoE.game.formats.dat import DatRecord, Table
+    from PyPoE.game.schemas.fields import Field, VirtualField
+
 _BATCH_ROWS = 512
+BATCH_ROWS = _BATCH_ROWS
 Write = Callable[[str], int | None]
 
 
@@ -31,8 +35,8 @@ class JsonOptions:
     record_length: bool = False
 
 
-def _header(fields: Mapping[str, Field | VirtualField], by_name: bool) -> object:
-    columns = {
+def _header(fields: Mapping[str, Field | VirtualField], *, by_name: bool) -> object:
+    columns: dict[str, dict[str, object]] = {
         name: {"name": name, "rowid": index, **field.as_dict()}
         for index, (name, field) in enumerate(fields.items())
     }
@@ -53,7 +57,7 @@ def can_stream_directly(plan: ExportPlan) -> bool:
 
 def _finite(value: object) -> bool:
     if isinstance(value, list):
-        return all(map(_finite, value))
+        return all(map(_finite, cast("list[object]", value)))
     return not isinstance(value, float) or isfinite(value)
 
 
@@ -70,7 +74,7 @@ def _check_numbers(reader: Table, batch: list[DatRecord]) -> None:
                 raise DatExportError(msg)
 
 
-def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, by_name: bool) -> None:
+def _write_rows(write: Write, encoder: JSONEncoder, reader: Table, *, by_name: bool) -> None:
     rows = reader.table_data
     _write(write, "[")
     for start in range(0, len(rows), _BATCH_ROWS):
@@ -105,10 +109,10 @@ def preview_table(table: LoadedTable, *, limit: int) -> str:
     """
     reader = table.reader
     encode = JSONEncoder(ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode
-    rows = []
-    document = {
+    rows: list[object] = []
+    document: dict[str, object] = {
         "filename": table.request.key,
-        "header": _header(reader.specification.fields, False),
+        "header": _header(reader.specification.fields, by_name=False),
         "data": rows,
     }
     remaining = limit - len(encode([document]).encode())
@@ -151,11 +155,11 @@ def write_tables(write: Write, tables: Iterable[LoadedTable], options: JsonOptio
         spec = reader.specification
         _write(write, "[" if not count else ",")
         field("filename", table.request.key, line + "{")
-        field("header", _header(spec.fields, options.objects))
+        field("header", _header(spec.fields, by_name=options.objects))
         _write(write, f',{indent}"data"{colon}')
-        _write_rows(write, encoder, reader, options.objects)
+        _write_rows(write, encoder, reader, by_name=options.objects)
         if options.virtual_fields:
-            field("virtual_header", _header(spec.virtual_fields, options.objects))
+            field("virtual_header", _header(spec.virtual_fields, by_name=options.objects))
         if options.record_length:
             field("record_length", reader.table_record_length)
         _write(write, line + "}")

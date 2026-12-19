@@ -10,12 +10,13 @@ values with a common prefix, e.g. SpawnWeight_TagsKeys and SpawnWeight_Values.
 For unknown columns, use a numbered Flag, Key, Keys, Data or Unknown.
 """
 
+from collections import UserDict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from enum import StrEnum
 from functools import cached_property, lru_cache
 from types import MappingProxyType, ModuleType
-from typing import ClassVar, Literal, TypeAlias, TypeVar, final, overload
+from typing import Literal, TypeAlias, TypedDict, TypeVar, cast, final, overload
 
 from PyPoE.game import constants
 from PyPoE.game.constants.shared import NumericEnumMeta
@@ -108,7 +109,14 @@ Game: TypeAlias = Literal[1, 2]
 _Column = TypeVar("_Column", "Field", "VirtualField")
 
 
-class Specification(dict[FieldKey, "TableSpec"]):
+def _schema_game(value: object) -> Game:
+    if type(value) is not int or value not in {1, 2}:
+        msg = f"Unknown schema game: {value!r}"
+        raise ValueError(msg)
+    return 1 if value == 1 else 2
+
+
+class Specification(UserDict[FieldKey, "TableSpec"]):
     """The schema for a set of tables."""
 
     sequel: Game
@@ -117,24 +125,21 @@ class Specification(dict[FieldKey, "TableSpec"]):
 
     def __init__(
         self,
-        sequel: Game,
-        *args: Mapping[FieldKey, "TableSpec"] | Iterable[tuple[FieldKey, "TableSpec"]],
+        sequel: int,
+        source: Mapping[FieldKey, "TableSpec"]
+        | Iterable[tuple[FieldKey, "TableSpec"]]
+        | None = None,
         **kwargs: "TableSpec",
     ) -> None:
-        if type(sequel) is not int or sequel not in {1, 2}:
-            msg = f"Unknown schema game: {sequel!r}"
-            raise ValueError(msg)
-        self.sequel = sequel
-        self.constants = constants.sequel(sequel)
-        super().__init__(*args, **kwargs)
+        self.sequel = _schema_game(sequel)
+        self.constants = constants.sequel(self.sequel)
+        super().__init__()
+        if source is not None:
+            self.update(source)
+        self.update(kwargs)
 
-    def validate_relation(self, table_name: str, field: "Field") -> None:
-        """A reference must address a row number or a compatible named key.
-
-        Raises:
-            SpecificationError: Raised when the operation cannot complete.
-        """
-        path = f"{table_name}->{field.name}"
+    @staticmethod
+    def _validate_key_options(path: str, field: "Field") -> None:
         errors = SpecificationError.ERRORS
         if type(field.key_offset) is not int:
             raise SpecificationError(
@@ -150,6 +155,9 @@ class Specification(dict[FieldKey, "TableSpec"]):
                 errors.INVALID_ARGUMENT_COMBINATION,
                 f"{path}: choose either key_id or key_offset",
             )
+
+    def _target_type(self, path: str, field: "Field") -> str | None:
+        errors = SpecificationError.ERRORS
         target_type = "int"
         if field.key is not None:
             if field.enum is not None:
@@ -171,18 +179,30 @@ class Specification(dict[FieldKey, "TableSpec"]):
                     )
                 target_type = column.type
         elif field.enum is None:
-            return
+            return None
         elif not isinstance(getattr(self.constants, field.enum, None), NumericEnumMeta):
             raise SpecificationError(
                 errors.INVALID_ENUM_NAME, f"{path}->enum: unknown enum {field.enum!r}"
             )
+        return target_type
 
+    def validate_relation(self, table_name: str, field: "Field") -> None:
+        """A reference must address a row number or a compatible named key.
+
+        Raises:
+            SpecificationError: Raised when the operation cannot complete.
+        """
+        path = f"{table_name}->{field.name}"
+        self._validate_key_options(path, field)
+        target_type = self._target_type(path, field)
+        if target_type is None:
+            return
         source = field.type.removeprefix("ref|list|")
         if source == target_type == "ref|string":
             return
         if source not in _INTEGER_KEYS or target_type not in _INTEGER_KEYS:
             raise SpecificationError(
-                errors.INVALID_ARGUMENT_COMBINATION,
+                SpecificationError.ERRORS.INVALID_ARGUMENT_COMBINATION,
                 f"{path}: incompatible key types {source} and {target_type}",
             )
 
@@ -208,10 +228,7 @@ class Specification(dict[FieldKey, "TableSpec"]):
                             errors.VIRTUAL_KEY_INVALID_KEY, f"{path}->fields: unknown field {key!r}"
                         )
                     source = table.fields.get(aliases.get(key, key))
-                    invalid_zip_input = (
-                        source is not None and not is_list_field_type(source.type)
-                    ) or (source is None and not table.is_scalar_group(key))
-                    if virtual.zip and invalid_zip_input:
+                    if virtual.zip and _invalid_zip_input(table, key, source):
                         raise SpecificationError(
                             errors.VIRTUAL_KEY_INVALID_DATA_TYPE,
                             f"{path}->zip: {key!r} must be a list or a scalar group",
@@ -234,6 +251,44 @@ class Specification(dict[FieldKey, "TableSpec"]):
 
 
 ColumnLayout: TypeAlias = tuple[str, ...] | tuple[str, *tuple[str, ...], Mapping[str, object]]
+
+
+_MIN_GROUP_LENGTH = 2
+
+
+class _FieldOptions(TypedDict, total=False):
+    key: FieldKey | None
+    key_id: FieldName | None
+    key_offset: int
+    enum: str | None
+    unique: bool
+    file_path: bool
+    file_ext: str | None
+    display: str | None
+    display_type: str | None
+    description: str | None
+
+
+def _invalid_zip_input(table: "TableSpec", key: str, source: "Field | None") -> bool:
+    if source is not None:
+        return not is_list_field_type(source.type)
+    return not table.is_scalar_group(key)
+
+
+def _is_stale_edit(
+    groups: "tuple[ColumnLayout, ...] | Mapping[str, Field]",
+    start: int,
+    end: int,
+    expected: tuple[ColumnLayout, ...],
+) -> bool:
+    if not isinstance(groups, tuple):
+        return True
+    return (
+        start < 0
+        or end > len(groups)
+        or groups[start:end] != expected
+        or (not expected and bool(groups))
+    )
 
 
 ID = ("ref|string", "Id")
@@ -279,8 +334,6 @@ class TableSpec:
     Column dictionaries act as ordered sets. The columns view hides intermediate
     fields, while columns_zip only hides inputs to zipped fields.
     """
-
-    __slots__: ClassVar[tuple[str, ...]] = ("__dict__", "__weakref__", "_physical", "_virtual")
 
     @overload
     def __init__(
@@ -329,13 +382,7 @@ class TableSpec:
         """
         groups = self._physical
         end = start + len(expected)
-        if (
-            not isinstance(groups, tuple)
-            or start < 0
-            or end > len(groups)
-            or groups[start:end] != expected
-            or (not expected and groups)
-        ):
+        if not isinstance(groups, tuple) or _is_stale_edit(groups, start, end, expected):
             msg = f"Stale schema edit at group {start}: expected {expected!r}"
             raise ValueError(msg)
         layout = groups[:start] + replacement + groups[end:]
@@ -379,22 +426,23 @@ class TableSpec:
                     f"{table_name}->virtual_fields->{name} duplicates a physical field",
                 )
         order = TopologicalSorter({v.name: v.fields for v in self.virtual_fields.values()})
-        resolved = {}
+        resolved: dict[str, str] = {}
         try:
             for name in order.static_order():
                 field = self.virtual_fields.get(name)
                 if field and (target := field.target):
                     resolved[name] = resolved.get(target, target)
         except CycleError as exc:
+            cycle = cast("Iterable[str]", exc.args[1])
             raise SpecificationError(
                 SpecificationError.ERRORS.VIRTUAL_KEY_INVALID_KEY,
-                f"{table_name}: virtual field cycle {' -> '.join(exc.args[1])}",
+                f"{table_name}: virtual field cycle {' -> '.join(cycle)}",
             ) from exc
         return resolved
 
     @staticmethod
     def _named(fields: Iterable[_Column]) -> Mapping[str, _Column]:
-        result = {}
+        result: dict[str, _Column] = {}
         for field in fields:
             if not field.name:
                 msg = "Every field in a table definition must have a name."
@@ -414,33 +462,41 @@ class TableSpec:
 
     @staticmethod
     def _expand(layout: tuple[ColumnLayout, ...]) -> Iterable["Field"]:
-        for kind, *names in layout:
-            if not names or not isinstance(kind, str):
+        for group in layout:
+            raw = cast("tuple[object, ...]", group)
+            if len(raw) < _MIN_GROUP_LENGTH or not isinstance(raw[0], str):
                 msg = "Every column group needs a type and at least one name"
                 raise ValueError(msg)
-            key = options = None
+            kind = raw[0]
+            rest = raw[1:]
+            key: str | None = None
+            options: _FieldOptions | None = None
             unique = kind == "unique_ref"
             if kind in {"ref", "refs", "unique_ref"}:
-                target = names[0]
+                target = rest[0]
                 if not isinstance(target, str) or not target:
                     msg = "A reference needs a target table"
                     raise ValueError(msg)
-                names = names[1:] or names
+                names: tuple[object, ...] = rest[1:] or rest
                 key = target + ".dat"
                 kind = "ref|list|ref|out" if kind == "refs" else "ref|out"
-            elif not isinstance(names[-1], str):
-                options = names.pop()
-                if not names or not isinstance(options, Mapping):
+            elif not isinstance(rest[-1], str):
+                names = rest[:-1]
+                raw_options = rest[-1]
+                if not names or not isinstance(raw_options, Mapping):
                     msg = "Expected column names followed by metadata"
                     raise ValueError(msg)
+                options = cast("_FieldOptions", raw_options)
+            else:
+                names = rest
             for name in names:
                 if not isinstance(name, str):
                     msg = "Column metadata must follow the names"
-                    raise ValueError(msg)
+                    raise TypeError(msg)
                 if options:
                     yield Field(kind, name=name, **options)
                 else:
-                    yield _column(kind, name, key, unique)
+                    yield _column(kind, name, key, unique=unique)
 
     # Most tables in a loaded schema are never opened. Derive their ordered
     # column sets only on demand, keeping each view independent of edits to others.
@@ -533,7 +589,7 @@ class Field:
 
 
 @lru_cache(maxsize=1024)
-def _column(kind: str, name: str, key: str | None, unique: bool) -> Field:
+def _column(kind: str, name: str, key: str | None, *, unique: bool) -> Field:
     """Common generated fields are immutable and can be shared across tables.
 
     Returns:
@@ -555,18 +611,32 @@ class VirtualField:
 
     @overload
     def __init__(
-        self, name: str, fields: Sequence[str], zip: bool = False, alias: Literal[False] = False
+        self,
+        name: str,
+        fields: Sequence[str],
+        *,
+        zip: bool = False,
+        alias: Literal[False] = False,
     ) -> None: ...
 
     @overload
     def __init__(
-        self, name: str, fields: Sequence[str], zip: Literal[False] = False, alias: bool = False
+        self,
+        name: str,
+        fields: Sequence[str],
+        *,
+        zip: Literal[False] = False,
+        alias: bool = False,
     ) -> None: ...
 
-    def __init__(
-        self, name: str, fields: Sequence[str], zip: bool = False, alias: bool = False
-    ) -> None:
-        if zip and alias:
+    def __init__(self, name: str, fields: Sequence[str], **options: bool) -> None:
+        zip_ = options.pop("zip", False)
+        alias = options.pop("alias", False)
+        if options:
+            unexpected = next(iter(options))
+            msg = f"{name}: unexpected keyword argument {unexpected!r}"
+            raise TypeError(msg)
+        if zip_ and alias:
             msg = f"{name}: a virtual field cannot be both an alias and a zip"
             raise ValueError(msg)
         if isinstance(fields, str):
@@ -574,7 +644,7 @@ class VirtualField:
             raise TypeError(msg)
         object.__setattr__(self, "name", name)
         object.__setattr__(self, "fields", tuple(fields))
-        object.__setattr__(self, "mode", "alias" if alias else "zip" if zip else "group")
+        object.__setattr__(self, "mode", "alias" if alias else "zip" if zip_ else "group")
 
     @property
     def target(self) -> str | None:
@@ -596,7 +666,7 @@ class VirtualField:
 class Alias(VirtualField):
     """Another name for one column."""
 
-    __slots__: ClassVar[tuple[str, ...]] = ()
+    __slots__ = ()
 
     def __init__(self, name: str, target: str) -> None:
         super().__init__(name, (target,), alias=True)
@@ -606,7 +676,7 @@ class Alias(VirtualField):
 class Zip(VirtualField):
     """Virtual field that zips the values of multiple list fields together."""
 
-    __slots__: ClassVar[tuple[str, ...]] = ()
+    __slots__ = ()
 
     def __init__(self, name: str, fields: Sequence[str]) -> None:
         super().__init__(name, fields, zip=True)

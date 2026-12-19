@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from functools import cached_property
-from typing import TYPE_CHECKING, ClassVar, Protocol, TypeAlias, TypeGuard, runtime_checkable
+from typing import TYPE_CHECKING, ClassVar, Protocol, TypeAlias, TypeGuard, cast, runtime_checkable
 
 from typing_extensions import override
 
@@ -22,7 +22,6 @@ from PyPoE.wiki.wikitext import find_template
 if TYPE_CHECKING:
     import re
     from collections.abc import Callable
-    from types import ModuleType
 
     from PyPoE.export.options import BuilderOptions
     from PyPoE.game.formats.translations import TranslationResult
@@ -220,9 +219,23 @@ def skill_icon_name(active: object) -> str:
     return row_text(active, "DisplayedName")
 
 
+class _PassiveSkillSizes(Protocol):
+    KEYSTONE: object
+    NOTABLE: object
+
+
+class _ParserConstants(Protocol):
+    MOD_TRANSLATION_MAP: Mapping[str, str]
+    PASSIVE_SKILL_SIZES: _PassiveSkillSizes
+
+
+def _as_constants(module: object) -> _ParserConstants:
+    return cast("_ParserConstants", module)
+
+
 class BaseParser(WikiParser):
     schema: ClassVar[GameAdapter] = POE1
-    _constants: ClassVar[ModuleType] = constants
+    _constants: ClassVar[_ParserConstants] = _as_constants(constants)
 
     @override
     def _source(self, _options: BuilderOptions | None) -> DataContext:

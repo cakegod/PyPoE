@@ -2,7 +2,7 @@
 
 from collections import deque
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, ClassVar, Literal, final
+from typing import ClassVar, Literal, final
 
 from rich.cells import cell_len
 from rich.segment import Segment
@@ -13,6 +13,7 @@ from textual.binding import BindingType
 from textual.containers import VerticalScroll
 from textual.content import Content
 from textual.geometry import Size
+from textual.reactive import reactive
 from textual.screen import ModalScreen, Screen
 from textual.strip import Strip
 from textual.style import Style as TextStyle
@@ -20,7 +21,14 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 from typing_extensions import override
 
-from PyPoE.tui.calls import focus_widget, prevent_event, require_scheduled, stop_event
+from PyPoE.tui.apptypes import app_of
+from PyPoE.tui.calls import (
+    focus_widget,
+    prevent_event,
+    refresh_widget,
+    require_scheduled,
+    stop_event,
+)
 from PyPoE.tui.chrome import CommandLabel, HeaderLine
 from PyPoE.tui.feedback import GLOBAL_KEYS, MINIMUM, KeyBar, RowActions, StatusLine, usable
 from PyPoE.tui.icons import icon
@@ -48,7 +56,7 @@ class SingleInput(Input):
 
     @override
     def action_paste(self) -> None:
-        self.paste_value(self.app.clipboard)
+        self.paste_value(app_of(self).clipboard)
 
     def paste_value(self, text: str) -> None:
         lines = text.splitlines()
@@ -106,15 +114,10 @@ class Document(VerticalScroll):
 class Matches(OptionList):
     """Keep the current option in view when the pane changes size."""
 
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> "TerminalApp": ...
+    highlighted: reactive[int | None]
 
     search_field: Input | None = None
     preview_on_click: bool = False
-    highlighted: int | None
 
     @override
     async def _on_click(self, event: events.Click) -> None:
@@ -155,7 +158,7 @@ class Matches(OptionList):
 
     @override
     def on_mount(self) -> None:
-        if self.has_class("inline-actions") and self.app.minimum_size == MINIMUM:
+        if self.has_class("inline-actions") and app_of(self).minimum_size == MINIMUM:
             self.hints = self.screen.query_one(RowActions)
             self.watch(self, "highlighted", self.hints.place_hint, init=False)
 
@@ -177,7 +180,7 @@ class Matches(OptionList):
             start = min(start, max(52, cell_len(line.text.rstrip()) + 3))
         if start < 1 or start + cell_len(text) > line.cell_length:
             return line
-        accent = base + Style(color=self.app.current_theme.accent, bold=True)
+        accent = base + Style(color=app_of(self).current_theme.accent, bold=True)
         label = base + Style(bold=False)
         segments: list[Segment] = []
         for group in text.split("  "):
@@ -205,9 +208,9 @@ class Matches(OptionList):
                     return line
                 cursor = icon("focus" if self.has_focus else "selected")
                 style = (first.style or Style()) + Style(
-                    color=self.app.current_theme.accent
+                    color=app_of(self).current_theme.accent
                     if self.has_focus
-                    else self.app.current_theme.secondary,
+                    else app_of(self).current_theme.secondary,
                     bold=False,
                 )
                 line = Strip.join([Strip([Segment(cursor, style)]), line.crop(1)])
@@ -219,7 +222,10 @@ class Matches(OptionList):
 
     def reveal_highlight(self) -> bool:
         # The mouse wheel can scroll away from the highlight. Reveal it first.
-        if not usable(self.app.size, self.app.minimum_size) or not self.scrollable_content_region:
+        if (
+            not usable(app_of(self).size, app_of(self).minimum_size)
+            or not self.scrollable_content_region
+        ):
             return False
         previous = self.scroll_offset
         self.scroll_to_highlight()
@@ -378,7 +384,7 @@ class MarkableMatches(Matches):
             return
         focus_widget(self)
         self.highlighted = index
-        if toggle and not await self.app.run_action("mark", self.screen):
+        if toggle and not await app_of(self).run_action("mark", self.screen):
             return
 
 
@@ -424,7 +430,7 @@ class TerminalApp(App[None]):
             for screen in self.screen_stack:
                 for widget in screen.query(KeyBar):
                     bar = widget.set_class(small, "too-small")
-                    bar.refresh()
+                    refresh_widget(bar)
                 if small:
                     for choices in screen.query(Confirmation):
                         if choices.option_count:
@@ -473,13 +479,26 @@ class TerminalApp(App[None]):
         ):
             # Editing bindings normally bubble back via App while typed characters
             # act immediately. Resolve both in order, even in a single packet.
+            field = self.focused
             if event.is_printable:
-                await self.focused._on_key(event)
+                if event.character is not None:
+                    selection = field.selection
+                    if selection.is_empty:
+                        field.insert_text_at_cursor(event.character)
+                    else:
+                        field.replace(event.character, *selection)
+                    stop_event(event)
+                    prevent_event(event)
                 return
             if event.key != "enter":
-                for binding in self.focused._bindings.key_to_bindings.get(event.key, ()):
-                    if await self.run_action(binding.action, self.focused):
-                        return
+                active = self.screen.active_bindings.get(event.key)
+                if (
+                    active is not None
+                    and active.node is field
+                    and active.enabled
+                    and await self.run_action(active.binding.action, field)
+                ):
+                    return
         await super().on_event(event)
 
 
@@ -561,7 +580,7 @@ class DiscardMarks(Confirm):
             if discard:
                 require_scheduled(review.dismiss(), "screen dismissal")
 
-        require_scheduled(review.app.push_screen(cls(message), finish), "screen change")
+        require_scheduled(app_of(review).push_screen(cls(message), finish), "screen change")
 
     def __init__(self, message: str, *, quit_app: bool = False) -> None:
         super().__init__(

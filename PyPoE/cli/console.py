@@ -6,6 +6,7 @@ import traceback
 import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
+from typing import cast
 
 from PyPoE.cli.arguments import UsageError
 from PyPoE.support import diagnostics
@@ -37,13 +38,32 @@ def _memory_limit(parser: argparse.ArgumentParser, mib: int | None) -> Generator
 def _error_message(exc: Exception) -> str:
     if isinstance(exc, MemoryError):
         return "Out of memory. Select fewer records or increase the memory limit."
-    if isinstance(exc, OSError) and exc.filename and exc.strerror:
-        return f"{exc.strerror}: {exc.filename}"
+    if isinstance(exc, OSError):
+        filename = cast("str | None", exc.filename)
+        strerror = exc.strerror
+        if filename and strerror:
+            return f"{strerror}: {filename}"
     if isinstance(exc, (ValueError, OSError, RuntimeError, argparse.ArgumentTypeError)) and str(
         exc
     ):
         return str(exc)
     return f"{type(exc).__name__}: {exc}\nRun with --debug for a traceback."
+
+
+def _dispatch(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, prepare: Callable[[], None]
+) -> int:
+    quiet = cast("bool", getattr(args, "quiet", False))
+    mem = cast("int | None", getattr(args, "mem", None))
+    func = cast("Callable[[argparse.Namespace], int | None]", args.func)
+    with diagnostics.quiet_mode(quiet), _memory_limit(parser, mem):
+        if diagnostics.quiet:
+            warnings.simplefilter("ignore")
+        prepare()
+        code = func(args)
+        if code is None:
+            return ExitCode.SUCCESS
+        return ExitCode.FAILURE if code < 0 else code
 
 
 def run(
@@ -57,22 +77,18 @@ def run(
     Raises:
         BrokenPipeError: Raised when the operation cannot complete.
     """
+    quiet = cast("bool", getattr(args, "quiet", False))
+    debug = cast("bool", getattr(args, "debug", False))
+    action = cast("str | None", getattr(args, "action", None))
     try:
-        with diagnostics.quiet_mode(args.quiet), _memory_limit(parser, args.mem):
-            if diagnostics.quiet:
-                warnings.simplefilter("ignore")
-            prepare()
-            code = args.func(args)
-            if code is None:
-                return ExitCode.SUCCESS
-            return ExitCode.FAILURE if code < 0 else code
+        return _dispatch(parser, args, prepare)
     except NoNameMatches as exc:
         # Keep a pipe empty and successful. A person looking at a terminal
         # needs feedback distinguishing a completed search from a silent failure.
-        if getattr(args, "action", None) != "find":
+        if action != "find":
             console(exc, msg=Msg.error)
             return ExitCode.FAILURE
-        if not args.quiet and sys.stdout.isatty() and sys.stderr.isatty():
+        if not quiet and sys.stdout.isatty() and sys.stderr.isatty():
             console(exc)
         return ExitCode.SUCCESS
     except UsageError as exc:
@@ -83,7 +99,7 @@ def run(
     except BrokenPipeError:
         raise
     except Exception as exc:
-        if args.debug:
+        if debug:
             traceback.print_exc()
         else:
             console(_error_message(exc), msg=Msg.error)

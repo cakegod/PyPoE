@@ -14,6 +14,9 @@ from PyPoE.wiki.poe2.article import comparison_fields
 from PyPoE.wiki.poe2.publishing.article_review import require_editable_article
 
 
+POE2_GAME = 2
+
+
 def _field(row: object, key: str) -> object:
     if isinstance(row, Mapping):
         return cast("Mapping[str, object]", row).get(key)
@@ -101,7 +104,7 @@ def article_art(context: DataContext, text: str) -> Iterator[Artwork]:
                 if _text(fields.get("icon") or stem) != stem:
                     msg = "Passive icon differs from the client"
                     raise ValueError(msg)
-                if context.game == 2 and index is not None:
+                if context.game == POE2_GAME and index is not None:
                     directory, filename = posixpath.split(path)
                     high = posixpath.join(directory, "4k", filename)
                     try:

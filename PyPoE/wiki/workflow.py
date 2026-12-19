@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import partial
 from itertools import chain
 from pathlib import Path
@@ -17,15 +17,22 @@ from PyPoE.wiki.job_api import JobAPI
 from PyPoE.wiki.poe2.site import DATA_ASSETS, GEM_ASSETS, Asset, inspect_site
 from PyPoE.wiki.release import Comparison
 from PyPoE.wiki.release.approval import Approval, read_approval
+from PyPoE.wiki.release.artwork import ReleaseArtwork
 from PyPoE.wiki.release.diagnostics import is_object_dict, object_row
 from PyPoE.wiki.release.log import Change, ReleaseLog
 from PyPoE.wiki.release.selection import Selection
 from PyPoE.wiki.release.verify import preview_readers
-from PyPoE.wiki.release.artwork import ReleaseArtwork
 from PyPoE.wiki.release.writer import ReleaseWriter, recover
-from PyPoE.wiki.sites import SITES, Site
+from PyPoE.wiki.sites import POE2, SITES, Site
 
 Credentials = Callable[[Site], tuple[str, str]]
+TITLE_BATCH_LIMIT = 500
+
+
+@dataclass(slots=True)
+class _PreviewArticle:
+    title: str
+    text: str
 
 
 def _is_str_sequence(value: object) -> TypeGuard[Sequence[str]]:
@@ -95,7 +102,7 @@ def _publish(
 
     log = writer.log
     groups = {key: [c for c in group if c.edits_text] for key, group in changes.items()}
-    gems = groups.pop("gems", []) if log.site.game == 2 else []
+    gems = groups.pop("gems", []) if log.site.game == POE2.game else []
     ready = not gems or _site(writer)
     if not log.publish:
         return
@@ -108,7 +115,9 @@ def _publish(
     if log.site.game == 1:
         preview_readers(writer.api, writer.prepared.values())
     elif mods := groups.get("mods"):
-        preview_modifiers(writer.api, mods)
+        preview_modifiers(
+            writer.api, [_PreviewArticle(change.title, change.text) for change in mods]
+        )
     samples: dict[tuple[object, bool, bool], Change] = {}
     for change in gems:
         fields = article_fields(change.text)
@@ -201,12 +210,12 @@ def _compare(
     item_key = client = None
     if topics - {"uniques", "todos"}:
         root = (
-            resolve_data_root(poe2=site.game == 2, data_dir=opts.data_dir)
+            resolve_data_root(poe2=site.game == POE2.game, data_dir=opts.data_dir)
             if opts.data_dir
             else _cached_patch(opts.build, site.game)
         )
         if (
-            site.game == 2
+            site.game == POE2.game
             and topics == {"items"}
             and not (
                 log.publish
@@ -256,7 +265,7 @@ def _compare(
             {scope} if scope else topics,
             log.directory,
             digest,
-            opts.debug,
+            debug=opts.debug,
             targets=targets,
             series_id=opts.series_id,
             modules=opts.modules,
@@ -301,7 +310,10 @@ def _compare(
         return
     reader = api
     high = (
-        opts.login_reader and api.title_limit == 500 and selection is None and "todos" not in topics
+        opts.login_reader
+        and api.title_limit == TITLE_BATCH_LIMIT
+        and selection is None
+        and "todos" not in topics
     )
     if high:
         from PyPoE.wiki.preview_cache import PreviewCache
@@ -444,7 +456,7 @@ def compare(opts: Comparison) -> int:
         from PyPoE.game.source.discovery import resolve_data_root
         from PyPoE.game.source.manifest import client_build
 
-        root = resolve_data_root(poe2=opts.game == 2, data_dir=opts.data_dir)
+        root = resolve_data_root(poe2=opts.game == POE2.game, data_dir=opts.data_dir)
         opts = replace(opts, patch=client_build(root))
     return _run(opts, topics, scope)
 

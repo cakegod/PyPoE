@@ -75,7 +75,7 @@ def test_graph_membership_is_distinct_from_edges_and_checks_every_tree(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source = object.__new__(PassiveSkillParser)
-    source._graph_trees = {
+    source._skill_trees = {
         "Default": {1: SimpleNamespace(connections=[]), 2: SimpleNamespace(connections=[3])},
         "Atlas": {2: SimpleNamespace(connections=[4])},
     }
@@ -148,7 +148,7 @@ def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
 
 def test_replacements_require_a_graph_anchor_and_an_owner(monkeypatch: pytest.MonkeyPatch) -> None:
     source = object.__new__(PassiveSkillParser)
-    source._graph_trees = {"Default": {12: SimpleNamespace(connections=[])}}
+    source._skill_trees = {"Default": {12: SimpleNamespace(connections=[])}}
     base, absent = (
         {"Id": key, "Name": key, "PassiveSkillGraphId": number, "VariantType": {"Id": key}}
         for key, number in (("base", 12), ("orphan", 13))

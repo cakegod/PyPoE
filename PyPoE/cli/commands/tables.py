@@ -48,8 +48,11 @@ class TablesArgs(Protocol):
     virtual_fields: bool
 
 
+_POE2 = 2
+
+
 def list_tables(args: TablesArgs) -> int:
-    if args.patch and args.game != 2:
+    if args.patch and args.game != _POE2:
         msg = "Table names vary by patch only for PoE 2."
         raise UsageError(msg)
     specification = search_schema(args.game, args.patch)
@@ -68,7 +71,7 @@ def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
     legacy_path = legacy_value if isinstance(legacy_value, str) else None
     try:
         root = resolve_data_root(
-            poe2=args.game == 2,
+            poe2=args.game == _POE2,
             base_path=legacy_path,
             data_dir=args.data_dir,
             patch=args.patch,
@@ -82,7 +85,7 @@ def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:
             del plan
         raise
     language = table_language(root, args.game, language)
-    if args.game == 2:
+    if args.game == _POE2:
         from PyPoE.game.source.manifest import poe2_build
 
         patch = poe2_build(root, args.patch)
@@ -200,7 +203,7 @@ def export_parquet(args: TablesArgs) -> int:
     _check_shadow_destination(target_dir, plan, root, directory=True)
     parent = target_dir.parent
     parent.mkdir(parents=True, exist_ok=True)
-    targets = []
+    targets: list[Path] = []
     with TemporaryDirectory(prefix=".pypoe-", dir=parent) as temp:
         staged = Path(temp) / "tables"
         staged.mkdir()

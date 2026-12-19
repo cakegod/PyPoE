@@ -24,7 +24,9 @@ class _Tokenizer(Protocol):
 
 
 class _Builder(Protocol):
-    def build(self, tokenlist: list[Mapping[str, object]]) -> object: ...
+    def build(self, tokenlist: list[Mapping[str, object]]) -> object:
+        del tokenlist
+        raise NotImplementedError
 
 
 class _TemplateFilter(Protocol):

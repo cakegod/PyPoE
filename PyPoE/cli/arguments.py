@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from difflib import get_close_matches
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn, Protocol, TextIO, TypedDict, Unpack, overload
+from typing import TYPE_CHECKING, NoReturn, Protocol, TextIO, TypedDict, Unpack, cast, overload
 
 from typing_extensions import override
 
@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     _N = TypeVar("_N")
 
 __all__ = ["new_directory", "require_new"]
+
+_MIN_QUOTED_LENGTH = 2
 
 # Argparse parses subcommands in separate namespaces. Track explicit options
 # across those nested parses, never across independent calls or tasks.
@@ -80,7 +82,28 @@ class CommandGroup(Protocol):
         help: str | None = ...,
         configure: Callable[[CommandParser], None] | None = ...,
     ) -> CommandParser: ...
-    def _get_subactions(self) -> list[argparse.Action]: ...
+
+
+class _ExclusiveGroup(Protocol):
+    required: bool
+
+
+def _group_actions(group: object) -> list[argparse.Action]:
+    raw = getattr(group, "_group_actions", ())
+    if not isinstance(raw, list):
+        return []
+    return cast("list[argparse.Action]", raw)
+
+
+def _subactions(owner: object) -> list[argparse.Action] | None:
+    getter = getattr(owner, "_get_subactions", None)
+    if not callable(getter):
+        return None
+    return cast("Callable[[], list[argparse.Action]]", getter)()
+
+
+def _is_append_action(action: argparse.Action) -> bool:
+    return any(cls.__name__ == "_AppendAction" for cls in type(action).__mro__)
 
 
 class ParserTarget(Protocol):
@@ -188,7 +211,7 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
         ("_AppendAction", ()),
         ("ArgumentParser", ("_get_values",)),
     ):
-        cls = getattr(argparse, name, None)
+        cls = cast("object | None", getattr(argparse, name, None))
         if cls is None:
             missing.append(f"argparse.{name}")
         else:
@@ -203,14 +226,12 @@ def _require_argparse_hooks(parser: argparse.ArgumentParser) -> None:
         for name in ("_prog", "_format_args")
         if not hasattr(formatter, name)
     )
-    groups = getattr(parser, "_action_groups", ())
+    groups = cast("Sequence[object]", getattr(parser, "_action_groups", ()))
     if groups and not hasattr(groups[0], "_group_actions"):
         missing.append("argparse._ArgumentGroup._group_actions")
     if missing:
-        raise RuntimeError(
-            "Unsupported argparse implementation for PyPoE CLI "
-            "(supported: CPython 3.11-3.15): missing " + ", ".join(missing)
-        )
+        prefix = "Unsupported argparse implementation for PyPoE CLI (supported: CPython 3.11-3.15): missing "
+        raise RuntimeError(prefix + ", ".join(missing))
 
 
 def add_flag(parser: ParserTarget, name: str, help_text: str) -> None:
@@ -331,7 +352,7 @@ def json_needs_ascii(path: Path | None) -> bool:
     Returns:
         The computed value.
     """
-    encoding = getattr(sys.stdout, "encoding", None)
+    encoding = cast("str | None", getattr(sys.stdout, "encoding", None))
     return path is None and bool(encoding) and not codecs.lookup(encoding).name.startswith("utf-")
 
 
@@ -363,7 +384,7 @@ def single_value(value: str) -> str:
         The computed value.
     """
     value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+    if len(value) >= _MIN_QUOTED_LENGTH and value[0] == value[-1] and value[0] in {"'", '"'}:
         return value[1:-1]
     return value
 
@@ -409,11 +430,11 @@ class HelpFormatter(argparse.HelpFormatter):
         self,
         usage: str | None,
         actions: Iterable[argparse.Action],
-        groups: Iterable[argparse._MutuallyExclusiveGroup],
+        groups: Iterable[object],
         prefix: str | None = None,
     ) -> None:
         action_items = tuple(actions)
-        group_items = tuple(groups)
+        group_items = tuple(cast("_ExclusiveGroup", group) for group in groups)
         if usage is None:
             parts = [self._prog]
             if any(a.option_strings and a.help != argparse.SUPPRESS for a in action_items):
@@ -428,17 +449,18 @@ class HelpFormatter(argparse.HelpFormatter):
                     option += " " + self._format_args(action, action.dest)
                 return option
 
-            required: dict[argparse.Action, argparse._MutuallyExclusiveGroup] = {
+            required: dict[argparse.Action, _ExclusiveGroup] = {
                 action: group
                 for group in group_items
                 if group.required
-                for action in group._group_actions
+                for action in _group_actions(group)
             }
             for action in action_items:
                 if group := required.get(action):
-                    if action is group._group_actions[0]:
-                        parts.append("(" + " | ".join(map(label, group._group_actions)) + ")")
-                elif isinstance(action, argparse._SubParsersAction):
+                    group_actions = _group_actions(group)
+                    if action is group_actions[0]:
+                        parts.append("(" + " | ".join(map(label, group_actions)) + ")")
+                elif _subactions(action) is not None:
                     parts.append("COMMAND ...")
                 elif not action.option_strings:
                     parts.append(self._format_args(action, action.dest))
@@ -446,20 +468,25 @@ class HelpFormatter(argparse.HelpFormatter):
                     parts.append(label(action))
             usage = " ".join(parts)
         del prefix
-        super().add_usage(usage, action_items, group_items, prefix="Usage: ")
+        base_add_usage = cast("Callable[..., None]", super().add_usage)
+        base_add_usage(usage, action_items, group_items, prefix="Usage: ")
 
     @override
     def add_argument(self, action: argparse.Action) -> None:
         # Align subcommands like options, without argparse's extra COMMAND row.
-        if isinstance(action, argparse._SubParsersAction):
-            if groups := getattr(action, "display_groups", None):
-                choices = {item.dest: item for item in action._get_subactions()}
+        subactions = _subactions(action)
+        if subactions is not None:
+            groups = cast(
+                "Mapping[str, Sequence[str]] | None", getattr(action, "display_groups", None)
+            )
+            if groups:
+                choices = {item.dest: item for item in subactions}
                 for heading, names in groups.items():
                     self.start_section(heading)
                     self.add_arguments(choices[name] for name in names)
                     self.end_section()
             else:
-                self.add_arguments(action._get_subactions())
+                self.add_arguments(subactions)
         else:
             super().add_argument(action)
 
@@ -497,6 +524,8 @@ class HelpFormatter(argparse.HelpFormatter):
 
 class CommandParser(argparse.ArgumentParser):
     _configure: Callable[[CommandParser], None] | None
+    color: bool
+    suggest_on_error: bool
 
     def __init__(
         self,
@@ -519,7 +548,7 @@ class CommandParser(argparse.ArgumentParser):
         )
         _require_argparse_hooks(self)
         # Python 3.14+ propagates this option to each subparser.
-        if sys.version_info >= (3, 14):
+        if (sys.version_info.major, sys.version_info.minor) >= (3, 14):
             self.color = color
             self.suggest_on_error = False
 
@@ -606,7 +635,8 @@ class CommandParser(argparse.ArgumentParser):
                     else action.metavar or action.dest
                 )
                 if action.choices and message.startswith(f"argument {label}:"):
-                    if near := get_close_matches(value, [str(c) for c in action.choices], n=1):
+                    choices = cast("Iterable[object]", action.choices)
+                    if near := get_close_matches(value, [str(c) for c in choices], n=1):
                         message = f"invalid {label}: {value!r}"
                         hint = f"Did you mean '{near[0]}'?"
                     break
@@ -669,16 +699,12 @@ class CommandParser(argparse.ArgumentParser):
         # Check actual parsed actions, including -ofile and --output=file.
         # A raw token count would mistake literal operands after -- for flags.
         seen = _seen_options.get()
-        if (
-            seen is not None
-            and action.option_strings
-            and not isinstance(action, argparse._AppendAction)
-        ):
+        if seen is not None and action.option_strings and not _is_append_action(action):
             flag = action.option_strings[-1]
             if flag in seen:
                 raise argparse.ArgumentError(action, "can only be supplied once")
             seen.add(flag)
-        return super()._get_values(action, arg_strings)
+        return cast("str | list[str] | None", super()._get_values(action, arg_strings))
 
     @overload
     def parse_known_args(
@@ -737,9 +763,13 @@ class CommandParser(argparse.ArgumentParser):
         def summaries(parent: CommandParser) -> Iterable[tuple[CommandParser, str]]:
             parent._load()
             if parent._commands:
-                titles = {action.dest: action.help for action in parent._commands._get_subactions()}
-                groups = getattr(parent._commands, "display_groups", None)
-                sections = groups.values() if groups else (titles,)
+                subactions = _subactions(parent._commands) or []
+                titles = {action.dest: str(action.help or "") for action in subactions}
+                groups = cast(
+                    "Mapping[str, Sequence[str]] | None",
+                    getattr(parent._commands, "display_groups", None),
+                )
+                sections: Iterable[Iterable[str]] = groups.values() if groups else (titles,)
                 for section in sections:
                     for name in section:
                         yield parent.children[name], titles[name]

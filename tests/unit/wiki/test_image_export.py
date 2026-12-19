@@ -11,7 +11,7 @@ from PIL import Image
 from PyPoE.export.context import DataContext
 from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
-from PyPoE.wiki.images import GemShadeConstants, _shade_gem, crop_icon, decode_dds
+from PyPoE.wiki.images import GemShadeConstants, crop_icon, decode_dds, shade_gem
 from PyPoE.wiki.poe1.parser import BaseParser
 from tests.conftest import write_bytes
 
@@ -99,7 +99,7 @@ def test_image_export_converts_each_storage_type(storage: str, tmp_path: Path) -
 
     context = DataContext(str(tmp_path), Language("English"), game=1)
     parser = BaseParser(tmp_path, context=context)
-    parser._write_dds(contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png"))
+    parser.write_dds(contents, str(tmp_path / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(tmp_path / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
 
@@ -111,7 +111,7 @@ def test_image_export_replaces_only_the_output_suffix(tmp_path: Path) -> None:
     folder.mkdir()
     context = DataContext(str(tmp_path), Language("English"), game=1)
     parser = BaseParser(tmp_path, context=context)
-    parser._write_dds(contents, str(folder / "icon.dds"), BuilderOptions(convert_images=".png"))
+    parser.write_dds(contents, str(folder / "icon.dds"), BuilderOptions(convert_images=".png"))
     with Image.open(folder / "icon.png") as exported:
         assert exported.tobytes() == original.tobytes()
     assert not (tmp_path / "texture.png.dir").exists()
@@ -136,7 +136,7 @@ def test_gem_shader_matches_previous_output(
     # Reference pixels captured from the former Matplotlib-based shader.
     raw = bytes.fromhex("00000000ff0000ff00ff00800000ff01fffffffeffff004000ffff17105096de")
     image = Image.frombytes("RGBA", (4, 2), raw)
-    result = _shade_gem(image, GemShadeConstants(*shifts))
+    result = shade_gem(image, GemShadeConstants(*shifts))
     assert result.mode == "RGBA"
     assert result.size == image.size
     assert result.tobytes() == bytes.fromhex(pixels)

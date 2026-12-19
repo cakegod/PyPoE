@@ -4,6 +4,8 @@ import re
 from collections.abc import Mapping
 from decimal import Decimal
 
+POE2_GAME = 2
+
 # Several client columns use zero to suppress a field in a draft. Only a
 # successful lookup of the corresponding zero can authorize that removal.
 OMITTED_ZERO = frozenset(
@@ -123,7 +125,9 @@ def _numbers(fields: Mapping[str, object], *, existing: bool) -> dict[str, Decim
     return {
         k: _number(k, fields[k])
         for k in sorted(keys)
-        if not existing or fields[k] != "" or k.rpartition("_")[0] in ITEM_RANGES
+        if not existing
+        or (not isinstance(fields[k], str) or bool(fields[k]))
+        or k.rpartition("_")[0] in ITEM_RANGES
     }
 
 
@@ -165,7 +169,7 @@ def item_update(
             if low not in values or high not in values:
                 msg = f"Incomplete {stem} range"
                 raise ValueError(msg)
-            fixed = game == 2 and stem != "physical_damage"
+            fixed = game == POE2_GAME and stem != "physical_damage"
             repair = (
                 values is current
                 and fixed

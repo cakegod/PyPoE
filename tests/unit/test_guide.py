@@ -6,7 +6,7 @@ import json
 import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import NoReturn, Protocol
+from typing import NoReturn, Protocol, cast
 
 import pytest
 
@@ -53,7 +53,7 @@ def test_defaults_make_an_offline_draft_without_overwriting(
     draft = Path("Widowhail.wiki")
     write_text(draft, "custom edits")
     result = start("\n\n\n")
-    assert draft.read_text() == "custom edits"
+    assert draft.read_text(encoding="utf-8") == "custom edits"
     assert not result.out
     copy = Path("Widowhail (2).wiki")
     assert "|name = Widowhail" in copy.read_text(encoding="utf-8")
@@ -112,7 +112,7 @@ def test_select_number_fix_typo_and_choose_another_file(
     result = start('bad\n1\nwidwhail\nthe\n2\nnotes.txt\n"my drafts/result.wiki"\n')
     assert "Did you mean Widowhail?" in result.err
     assert "already exists" in result.err
-    assert existing.read_text() == "do not replace"
+    assert existing.read_text(encoding="utf-8") == "do not replace"
     assert "|name = Belly of the Beast" in Path("my drafts/result.wiki").read_text(encoding="utf-8")
 
 
@@ -142,10 +142,11 @@ def test_decline_download_and_print_offline_instead(
     assert not Path(".cache").exists()
 
 
-@pytest.mark.parametrize("ambiguous", [False, True])
+@pytest.mark.parametrize("ambiguous_mode", [0, 1])
 def test_partial_name_prompts_only_when_another_item_matches(
-    start: Callable[..., GuideOutput], unique_catalogue: Catalogue, ambiguous: bool
+    start: Callable[..., GuideOutput], unique_catalogue: Catalogue, ambiguous_mode: int
 ) -> None:
+    ambiguous = bool(ambiguous_mode)
     unique_catalogue("Widowhail", "Spinehail" if ambiguous else "Andvarius")
     result = start("1\nhail\n" + ("Widowhail\n" if ambiguous else "") + "-\n")
     assert ("Pick a number" in result.err) is ambiguous
@@ -186,7 +187,7 @@ def test_explicit_download_pins_search_and_gem_export(
 
     def search(kind: str, args: argparse.Namespace) -> set[str]:
         assert kind == "gems"
-        assert args.patch == DEFAULT_BUILD
+        assert cast("object", args.patch) == DEFAULT_BUILD
         return {"Ice Nova"}
 
     monkeypatch.setattr(guide, "resolve_data_root", missing)
@@ -194,7 +195,8 @@ def test_explicit_download_pins_search_and_gem_export(
     monkeypatch.setattr("PyPoE.cli.frontend.main_cli", execute)
     monkeypatch.setattr(data, "available_names", search)
     assert start("3\nyes\nice\n\n") is not None
-    assert len(calls) == 2
+    expected_calls = 2
+    assert len(calls) == expected_calls
     download, export = calls
     assert download == fetch.FetchRequest(
         fetch.FetchGame.POE2,
@@ -273,10 +275,11 @@ def test_checkout_relative_partial_cache_offers_resume(
     assert not calls
 
 
-@pytest.mark.parametrize("interactive", [False, True])
+@pytest.mark.parametrize("interactive_mode", [0, 1])
 def test_bare_command_only_prompts_in_a_terminal(
-    interactive: bool, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    interactive_mode: int, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    interactive = bool(interactive_mode)
     monkeypatch.setattr(sys, "argv", ["pypoe"])
     monkeypatch.setattr(sys, "stdin", io.StringIO("q\n"))
     for stream in (sys.stdin, sys.stdout, sys.stderr):

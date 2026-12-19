@@ -21,7 +21,6 @@ from PyPoE.wiki.api import WikiRefusal, read_stop
 from PyPoE.wiki.job_api import CHANNEL, MAX_REQUEST
 from PyPoE.wiki.wikitext import content_digest
 
-
 _PACKET_SIZE = 2
 
 

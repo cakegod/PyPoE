@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, ClassVar, Protocol, cast
+from collections.abc import Callable, Iterator, Mapping
+from typing import TYPE_CHECKING, Protocol, cast
+from typing_extensions import override
 
 import pytest
 
@@ -20,13 +22,22 @@ from PyPoE.wiki.poe1.passives import PassiveSkillParser
 from PyPoE.wiki.poe2 import parser as poe2
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from PyPoE.game.constants.shared import WORDLISTS
     from PyPoE.game.formats.dat import DatCell
     from PyPoE.game.schemas.fields import Specification
     from PyPoE.wiki.description_tags import DescriptionTags
+    from PyPoE.wiki.selection import Row
+
+
+def _row(value: object) -> Row:
+    return cast("Row", value)
+
+
+def _rows(value: object) -> list[Row]:
+    return cast("list[Row]", value)
 
 
 class _DomainEnum(Protocol):
@@ -92,7 +103,7 @@ def test_mod_uses_its_own_stat_wording(module: _ParserModule, domain: str, wordi
         "Domain": module.constants.MOD_DOMAIN[domain],
         "GrantedEffectsPerLevelKeys": [],
     }
-    assert parser._get_stats(["x"], [5], mod) == ["Bonus 5"]
+    assert parser.get_stats(["x"], [5], mod) == ["Bonus 5"]
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
@@ -111,7 +122,7 @@ def test_coloured_stats_keep_numbers_without_turning_into_wiki_templates(
             )
         },
     )
-    assert parser._get_stats(["x", "y", "z"], [(5, 10), 3, 1], translation_file="example.csd") == [
+    assert parser.get_stats(["x", "y", "z"], [(5, 10), 3, 1], translation_file="example.csd") == [
         "(5-10)% increased Pack size",
         "Bonus +3",
         "No change",
@@ -137,12 +148,12 @@ def test_monster_comparison_keeps_default_order_and_extra_hidden_lines(
         "GrantedEffectsPerLevelKeys": [],
     }
 
-    assert parser._get_stats(["x", "y", "z"], [(1, 1), 2, 3], mod, "mods.csd") == [
+    assert parser.get_stats(["x", "y", "z"], [(1, 1), 2, 3], mod, "mods.csd") == [
         '<span class="tooltip" title="Original 1">Different 1</span>',
         "Equal 2 (Hidden)",
         "Extra 3 (Hidden)",
     ]
-    assert parser._get_stats(["x"], [(1, 2)], translation_file="mods.csd") == ["Different (1-2)"]
+    assert parser.get_stats(["x"], [(1, 2)], translation_file="mods.csd") == ["Different (1-2)"]
 
 
 @pytest.mark.parametrize("module", [poe1, poe2])
@@ -163,7 +174,7 @@ def test_monster_comparison_keeps_multiple_game_only_lines_in_order(
         "Domain": module.constants.MOD_DOMAIN.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
     }
-    assert parser._get_stats(["x", "b", "a"], [(1, 1), 2, 3], mod, "mods.csd") == [
+    assert parser.get_stats(["x", "b", "a"], [(1, 1), 2, 3], mod, "mods.csd") == [
         '<span class="tooltip" title="Original 1">Different 1</span>',
         "Extra B 2",
         "Extra A 3",
@@ -199,16 +210,15 @@ def test_description_tags_use_each_games_item_links(
         "ItemClassCategories.dat64": [],
     }
     if game is poe1:
-        harvest = HarvestTagHandler(cast("RelationalReader", reader))
+        harvest = HarvestTagHandler(cast("RelationalReader", cast("object", reader)))
         assert (
             harvest.render("<white>{Orb} <whiteitem>{Orb}")
             == "{{c|white|Orb}} {{c|white|{{iil|Orb}}}}"
         )
-    handler = game.TagHandler(cast("RelationalReader", reader))
+    handler = game.TagHandler(cast("RelationalReader", cast("object", reader)))
     tags = handler.tag_handlers
     text = parse_description_tags(
-        "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} "
-        "<uniqueitem>{Twin} <corrupted>{Changed}"
+        "<size:30>{<currencyitem>{3x Orb}} <uniqueitem>{Grand Spectrum} <uniqueitem>{Twin} <corrupted>{Changed}"
     )
     expected = (
         f"{{{{c|currency|3x {orb}}}}} {{{{c|unique|{spectrum}}}}} "
@@ -239,12 +249,28 @@ def test_harvest_tags_are_bound_and_regular_tags_still_work(
 
 def test_mastery_id_filter_runs_before_loading_related_tables() -> None:
     parser = object.__new__(MasteryParser)
-    assert parser.export(BuilderOptions(game=1, re_id="^Other"), [{"Id": "Test"}]) == []
+    assert parser.export(BuilderOptions(game=1, re_id="^Other"), [_row({"Id": "Test"})]) == []
 
 
 def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Group(dict[str, object]):
-        __hash__: ClassVar[Callable[[object], int]] = object.__hash__
+    class Group(Mapping[str, object]):
+        _values: dict[str, object]
+        __hash__: Callable[[object], int] = object.__hash__
+
+        def __init__(self, **values: object) -> None:
+            self._values = values
+
+        @override
+        def __getitem__(self, key: str) -> object:
+            return self._values[key]
+
+        @override
+        def __iter__(self) -> Iterator[str]:
+            return iter(self._values)
+
+        @override
+        def __len__(self) -> int:
+            return len(self._values)
 
     effect: dict[str, object] = {
         "Id": "First",
@@ -268,7 +294,7 @@ def test_mastery_effects_only_render_linked_slots(monkeypatch: pytest.MonkeyPatc
     }
     _set_tc(parser, translations)
 
-    (page,) = parser.export(BuilderOptions(game=1), [mastery])
+    (page,) = parser.export(BuilderOptions(game=1), _rows([mastery]))
     assert "effect1_stat1_value" in page.text
     assert "Bonus 7" in page.text
     assert "effect1_stat2" not in page.text
@@ -295,7 +321,7 @@ def test_passive_buffs_follow_zero_stats_and_restart_in_ruthless() -> None:
         "BuffsHardmode": [buff],
     }
     fields: dict[str, object] = {}
-    parser._write_stats(passive, fields)
+    parser._write_stats(_row(passive), fields)
     assert fields["stat1_value"] == 0
     assert fields["stat2_id"] == fields["ruthless_stat1_id"] == "y"
     assert fields["stat2_value"] == fields["ruthless_stat1_value"] == 1
@@ -323,7 +349,7 @@ def test_no_description_blocks_monster_fallback_but_not_unrelated_effects(
         "Domain": module.constants.MOD_DOMAIN.MONSTER,
         "GrantedEffectsPerLevelKeys": [],
     }
-    assert parser._get_stats(["x", "y", "z"], [1, 2, 3], mod, "mods.csd") == ["Shown 2 (Hidden)"]
+    assert parser.get_stats(["x", "y", "z"], [1, 2, 3], mod, "mods.csd") == ["Shown 2 (Hidden)"]
     assert parser.page_issues == ["Missing translation for z"]
 
 
@@ -340,7 +366,7 @@ def test_unlinked_modifier_bounds_are_read_only_when_auditing_holes(
 
     monkeypatch.setattr(type(mod), "__getitem__", track)
     parser = object.__new__(poe1.BaseParser)
-    assert parser._read_mod_stats(mod) == ([], [])
+    assert parser.read_mod_stats(mod) == ([], [])
     assert "Stat1Min" not in reads
     assert "Stat1Max" not in reads
     assert next(mod_slots(mod)) == (1, "StatsKey1", None, (5, 10))

@@ -2,7 +2,7 @@
 
 import argparse
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from PyPoE.cli.arguments import add_text, register_argument
 from PyPoE.game.formats.identity import Language
@@ -46,7 +46,8 @@ class SourceArgs(Protocol):
 
 def read_language(args: LanguageArgs) -> Language:
     # The numbered guide uses the saved language and has no override option.
-    if (language := getattr(args, "language", None)) is not None:
+    language = cast("Language | None", getattr(args, "language", None))
+    if language is not None:
         return language
     from PyPoE.wiki.parser_base import get_language
 

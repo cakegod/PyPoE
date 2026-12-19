@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from configobj import ConfigObj, ConfigObjError, Section
 
-from PyPoE import _get_app_dir
+from PyPoE import get_app_dir
 from PyPoE.game.constants import DISTRIBUTOR
 from PyPoE.support.atomic import atomic_output
 
@@ -42,6 +42,10 @@ DEFAULT_LABELS = {
     "icons": "Nerd Font",
     "artwork_bundles": "Local bundles only",
 }
+
+
+class InvalidSettingError(ValueError, TypeError):
+    """A settings value has the wrong shape for its configured type."""
 
 
 class Setting(NamedTuple):
@@ -97,7 +101,7 @@ _LEGACY_KEYS = {
 
 
 def default_path() -> Path:
-    return Path(_get_app_dir()) / "exporter.conf"
+    return Path(get_app_dir()) / "exporter.conf"
 
 
 def _enum_name(enum: type[IntEnum], value: str) -> str:
@@ -115,7 +119,7 @@ def _enum_name(enum: type[IntEnum], value: str) -> str:
 def validate(key: str, raw: object) -> str:
     if not isinstance(raw, str):
         msg = f"Expected a single value for {key}."
-        raise ValueError(msg)
+        raise InvalidSettingError(msg)
     value = raw.strip()
     setting = SETTINGS[key]
     if setting.kind == "text":
@@ -150,30 +154,16 @@ def _migrate_legacy(document: ConfigObj) -> None:
     if "Terminal" not in document:
         return
     legacy = document["Terminal"]
-    if not isinstance(legacy, Section):
+    if type(legacy) is not Section:
         msg = "Write [Terminal] on its own line."
         raise ValueError(msg)
     config = document["Config"]
-    if not isinstance(config, Section):
+    if type(config) is not Section:
         msg = "Write [Config] on its own line."
         raise ValueError(msg)
 
     for game, path_key in ((1, "ggpk_path"), (2, "poe2_data_dir")):
-        folder_key = f"folder{game}"
-        build_key = f"build{game}"
-        legacy_folder = legacy.pop(folder_key, None)
-        if _nonempty(legacy_folder) and not _nonempty(config.get(path_key)):
-            config[path_key] = legacy_folder
-        legacy_build = legacy.pop(build_key, None)
-        if not _nonempty(config.get(build_key)) and _nonempty(legacy_build):
-            # Keep a build only when it belonged to the folder that is now canonical.
-            canonical_folder = config.get(path_key)
-            if (
-                _nonempty(legacy_folder)
-                and _nonempty(canonical_folder)
-                and str(canonical_folder).strip() == str(legacy_folder).strip()
-            ):
-                config[build_key] = legacy_build
+        _migrate_folder(legacy, config, game, path_key)
 
     for legacy_key, canonical_key in _LEGACY_KEYS.items():
         raw = legacy.pop(legacy_key, None)
@@ -182,6 +172,37 @@ def _migrate_legacy(document: ConfigObj) -> None:
 
     if not legacy:
         del document["Terminal"]
+
+
+def _migrate_folder(legacy: Section, config: Section, game: int, path_key: str) -> None:
+    folder_key = f"folder{game}"
+    build_key = f"build{game}"
+    legacy_folder = legacy.pop(folder_key, None)
+    if _nonempty(legacy_folder) and not _nonempty(config.get(path_key)):
+        config[path_key] = legacy_folder
+    legacy_build = legacy.pop(build_key, None)
+    if not _nonempty(config.get(build_key)) and _nonempty(legacy_build):
+        # Keep a build only when it belonged to the folder that is now canonical.
+        canonical_folder = config.get(path_key)
+        if (
+            _nonempty(legacy_folder)
+            and _nonempty(canonical_folder)
+            and str(canonical_folder).strip() == str(legacy_folder).strip()
+        ):
+            config[build_key] = legacy_build
+
+
+def _read_document(filename: Path) -> ConfigObj:
+    if filename.exists() and not filename.is_file():
+        msg = "Choose a settings file instead of a folder."
+        raise ValueError(msg)
+    document = ConfigObj(str(filename), encoding="utf-8", interpolation=False, raise_errors=True)
+    config = document.setdefault("Config", {})
+    if not isinstance(config, Section):
+        msg = "Write [Config] on its own line."
+        raise InvalidSettingError(msg)
+    _migrate_legacy(document)
+    return document
 
 
 class Settings:
@@ -196,23 +217,13 @@ class Settings:
         config = self.document.setdefault("Config", {})
         if not isinstance(config, Section):
             msg = "Write [Config] on its own line."
-            raise ValueError(msg)
+            raise InvalidSettingError(msg)
         return config
 
     def load(self, path: Path | None = None) -> None:
         filename = path.expanduser().absolute() if path else default_path()
         try:
-            if filename.exists() and not filename.is_file():
-                msg = "Choose a settings file instead of a folder."
-                raise ValueError(msg)
-            document = ConfigObj(
-                str(filename), encoding="utf-8", interpolation=False, raise_errors=True
-            )
-            config = document.setdefault("Config", {})
-            if not isinstance(config, Section):
-                msg = "Write [Config] on its own line."
-                raise ValueError(msg)
-            _migrate_legacy(document)
+            document = _read_document(filename)
         except (OSError, ValueError, ConfigObjError) as exc:
             msg = f"Could not read config {filename}: {exc}\nUse --config PATH to select another file."
             raise ValueError(msg) from exc

@@ -15,6 +15,7 @@ from textual.widgets import OptionList, Static
 from typing_extensions import override
 
 from PyPoE.support.progress import Progress
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.chrome import CommandLabel, NavigationLabel
 from PyPoE.tui.icons import icon_slot
@@ -26,7 +27,6 @@ if TYPE_CHECKING:
     from textual.screen import Screen
     from textual.visual import VisualType
 
-    from PyPoE.tui.controls import TerminalApp
 
 MINIMUM = Size(102, 30)
 
@@ -63,12 +63,6 @@ def _action(key: str, label: str, accent: str | None) -> Content:
 class KeyBar(Static):
     """Keep whole key/action pairs, prioritizing escape and quit on overflow."""
 
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> TerminalApp: ...
-
     actions: RowActions | None = None
     activity: StatusLine | None = None
     content_width: int = 0
@@ -80,7 +74,7 @@ class KeyBar(Static):
 
     def on_mount(self) -> None:
         require_scheduled(
-            self.set_class(not usable(self.app.size, self.app.minimum_size), "too-small"),
+            self.set_class(not usable(app_of(self).size, app_of(self).minimum_size), "too-small"),
             "class update",
         )
         self.actions = next(iter(self.screen.query(RowActions)), None)
@@ -96,7 +90,7 @@ class KeyBar(Static):
 
     def navigation(self) -> list[str]:
         groups = _split_groups(str(self.content))
-        if getattr(self.app, "settings_open", False):
+        if getattr(app_of(self), "settings_open", False):
             groups = [group for group in groups if not group.startswith("F2 ")]
         return groups
 
@@ -109,7 +103,7 @@ class KeyBar(Static):
         return list(dict.fromkeys(groups))
 
     def sync_height(self) -> None:
-        width = self.content_size.width or self.app.size.width - 4
+        width = self.content_size.width or app_of(self).size.width - 4
         # Do not pull a button out from under the pointer between mouse-down
         # and click when focusing it shortens the command list.
         self.content_width = max(self.content_width, cell_len("  ".join(self.groups())))
@@ -125,13 +119,13 @@ class KeyBar(Static):
     def render(self) -> Content:
         width = self.content_size.width or self.screen.size.width - 4
         if self.has_class("too-small"):
-            minimum = self.app.minimum_size
+            minimum = app_of(self).minimum_size
             target = f"{minimum.width}x{minimum.height}"
             if width < _MIN_RESIZE_WIDTH:
                 return Content(f"Resize\n{target}")
             text = f"Resize to {target}"
             if width >= _WIDE_RESIZE_WIDTH:
-                text += f" or larger · Now {self.app.size.width}x{self.app.size.height} · Esc Back  Ctrl+Q Quit"
+                text += f" or larger · Now {app_of(self).size.width}x{app_of(self).size.height} · Esc Back  Ctrl+Q Quit"
             return Content(text)
         groups = self.groups()
         if len(groups) == 1 and len(groups[0].split()) > _MAX_GROUP_WORDS:
@@ -154,7 +148,7 @@ class KeyBar(Static):
                     "Save preferences": "Save",
                     "Use language": "Use",
                 }.get(label, label)
-            action = _action(key, label, self.app.current_theme.accent)
+            action = _action(key, label, app_of(self).current_theme.accent)
             size = cell_len(str(action))
             if size > width:
                 continue
@@ -176,12 +170,6 @@ class KeyBar(Static):
 class RowActions(Static):
     """Show an action once, either on its row or in the fixed footer."""
 
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> TerminalApp: ...
-
     bar: KeyBar | None = None
     DEFAULT_CSS = "RowActions { display: none; }"
 
@@ -202,7 +190,7 @@ class RowActions(Static):
     def place_hint(self) -> None:
         target = self.screen.focused
         inline = (
-            self.app.minimum_size == MINIMUM
+            app_of(self).minimum_size == MINIMUM
             and isinstance(target, OptionList)
             and target.has_class("inline-actions")
             and not target.disabled
@@ -325,7 +313,7 @@ class StatusLine(Static):
         body = self.content if isinstance(self.content, Content) else Content(str(self.content))
         hint = None
         if self.activity_keys is not None and (label := self.activity_keys.activity_hint()):
-            hint = Content.styled(label, f"bold {self.app.current_theme.accent}")
+            hint = Content.styled(label, f"bold {app_of(self).current_theme.accent}")
         return NavigationLabel(Content.styled(symbol, "not bold"), body, hint)
 
     def show(self, text: str | Content, kind: str = "info") -> None:

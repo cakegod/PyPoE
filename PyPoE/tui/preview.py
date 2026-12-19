@@ -4,22 +4,17 @@ import asyncio
 import json
 import re
 import stat
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from pathlib import Path
-from typing import NamedTuple, Protocol, TypeGuard
+from typing import NamedTuple, TypeGuard
 
 import msgspec
 
 from PyPoE.cli.contract import LocalRequest
 from PyPoE.tui.readout import plain_text
-from PyPoE.tui.runner import LIMIT, Result
-
+from PyPoE.tui.runner import LIMIT, Runner
 
 _MAX_NAME_LENGTH = 256
-
-
-class Runner(Protocol):
-    def __call__(self, argv: tuple[str, ...], /, *, durable: bool = False) -> Awaitable[Result]: ...
 
 
 def literal(data: bytes) -> str:

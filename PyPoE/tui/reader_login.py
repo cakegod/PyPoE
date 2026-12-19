@@ -13,7 +13,8 @@ from textual.widgets.option_list import Option
 from typing_extensions import override
 
 from PyPoE.support.bot_login import BotLogin
-from PyPoE.tui.calls import focus_widget, require_scheduled, stop_event
+from PyPoE.tui.apptypes import app_node, app_of
+from PyPoE.tui.calls import cancel_workers, focus_widget, require_scheduled, stop_event
 from PyPoE.tui.chrome import HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Confirm, Matches, command_option
 from PyPoE.tui.feedback import KeyBar, RowActions, StatusLine
@@ -25,7 +26,6 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
 
-    from PyPoE.tui.shell import Shell
     from PyPoE.wiki.sites import Site
 
 
@@ -41,11 +41,6 @@ class ReaderSetup(ModalScreen[bool]):
     keys: KeyBar
     remember: bool
     saved_user: str
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
 
     AUTO_FOCUS = "#actions"
     BINDINGS: ClassVar[list[BindingType]] = [("escape", "back", "Cancel"), ("f1", "help", "Help")]
@@ -82,14 +77,14 @@ class ReaderSetup(ModalScreen[bool]):
 
     def action_help(self) -> None:
         if not self.busy:
-            self.app.action_context_help()
+            app_of(self).action_context_help()
 
     @override
     def compose(self) -> ComposeResult:
-        self.site = self.app.session.source.site
+        self.site = app_of(self).session.source.site
         self.keyring = BotLogin.READER.for_game(self.site.game)
         yield HeaderLine(f"{self.site.label} account", "reader")
-        current = self.app.session.reader
+        current = app_of(self).session.reader
         user = current.user if current else ""
         self.user = Input(user, placeholder="Account@Preview", id="reader-user")
         self.user.border_title = "Bot username · Account@Bot"
@@ -113,12 +108,12 @@ class ReaderSetup(ModalScreen[bool]):
         self.remember = False
         self.saved_user = ""
         self.user.display = self.password.display = False
-        if self.app.restoring_reader:
+        if app_of(self).restoring_reader:
             self.busy = True
             self.actions.display = False
             self.keys.update("Esc Back")
             self.status.show("Restoring saved Wiki account…", "working")
-            self.watch(self.app, "restoring_reader", self.restore_finished, init=False)
+            self.watch(app_node(self), "restoring_reader", self.restore_finished, init=False)
             return
         await self.load_account()
 
@@ -129,7 +124,7 @@ class ReaderSetup(ModalScreen[bool]):
             await self.load_account()
 
     async def load_account(self) -> None:
-        if not self.app.session.reader:
+        if not app_of(self).session.reader:
             try:
                 with self.status.activity("Checking OS keyring"):
                     pair = await asyncio.to_thread(self.keyring.load)
@@ -143,7 +138,7 @@ class ReaderSetup(ModalScreen[bool]):
 
     def show_account(self) -> None:
         self.user.display = self.password.display = False
-        current = self.app.session.reader
+        current = app_of(self).session.reader
         if current:
             rights = ["Read"]
             if "edit" in current.rights:
@@ -298,7 +293,7 @@ class ReaderSetup(ModalScreen[bool]):
                     )
 
             require_scheduled(
-                self.app.push_screen(
+                app_of(self).push_screen(
                     Confirm(
                         "Delete saved login?",
                         plain_text(f"Remove {pair[0]} from the OS keyring and sign out?"),
@@ -318,23 +313,23 @@ class ReaderSetup(ModalScreen[bool]):
         return self.writing
 
     def action_create_password(self) -> None:
-        if not self.busy and not self.app.session.offline:
-            self.app.confirm_browser(self.site.origin + "/wiki/Special:BotPasswords")
+        if not self.busy and not app_of(self).session.offline:
+            app_of(self).confirm_browser(self.site.origin + "/wiki/Special:BotPasswords")
 
     def action_anonymous(self) -> None:
         if not self.busy:
-            self.app.session.reader = None
+            app_of(self).session.reader = None
             self.password.value = ""
             require_scheduled(self.dismiss(True), "screen dismissal")
 
     def action_back(self) -> None:
         if self.writing:
             return
-        if self.user.display and not self.busy and (self.app.session.reader or self.saved_user):
+        if self.user.display and not self.busy and (app_of(self).session.reader or self.saved_user):
             self.password.value = ""
             self.show_account()
             return
-        self.workers.cancel_group(self, "verify").clear()
+        cancel_workers(self, "verify")
         self.password.value = ""
         require_scheduled(self.dismiss(False), "screen dismissal")
 
@@ -343,7 +338,7 @@ class ReaderSetup(ModalScreen[bool]):
         self.submit(focus_password=event.input is self.user, save=self.remember)
 
     def action_reuse(self) -> None:
-        if not self.busy and not self.app.session.offline:
+        if not self.busy and not app_of(self).session.offline:
             self.confirm_login(self.saved_user)
 
     async def forget(self, expected: tuple[str, str]) -> None:
@@ -358,7 +353,7 @@ class ReaderSetup(ModalScreen[bool]):
         except ValueError as exc:
             self.status.show(str(exc), "error")
         else:
-            self.app.session.reader = None
+            app_of(self).session.reader = None
             self.password.value = ""
             require_scheduled(self.dismiss(True), "screen dismissal")
         finally:
@@ -366,7 +361,7 @@ class ReaderSetup(ModalScreen[bool]):
             self.restore_keys()
 
     def submit(self, *, focus_password: bool, save: bool) -> None:
-        if self.busy or self.app.session.offline:
+        if self.busy or app_of(self).session.offline:
             return
         user = self.user.value.strip()
         if user.count("@") != 1 or not all(part.strip() for part in user.split("@")):
@@ -382,12 +377,12 @@ class ReaderSetup(ModalScreen[bool]):
 
     def confirm_login(self, user: str, password: str | None = None, *, save: bool = False) -> None:
         def answer(approved: bool | None) -> None:
-            if approved and self.is_active and not self.app.session.offline and not self.busy:
+            if approved and self.is_active and not app_of(self).session.offline and not self.busy:
                 self.busy = True
                 require_scheduled(self.verify(user, password, save=save), "login verification")
 
         require_scheduled(
-            self.app.push_screen(
+            app_of(self).push_screen(
                 Confirm(
                     f"Sign in to {self.site.label}?",
                     plain_text(
@@ -454,7 +449,7 @@ class ReaderSetup(ModalScreen[bool]):
                 self.keys.update("Saving login…")
                 with self.status.activity("Saving login in OS keyring", plain_text(user)):
                     await asyncio.to_thread(self.keyring.save, user, password)
-            self.app.session.reader = verified
+            app_of(self).session.reader = verified
             verified = None
             require_scheduled(self.dismiss(True), "screen dismissal")
         except ValueError as exc:

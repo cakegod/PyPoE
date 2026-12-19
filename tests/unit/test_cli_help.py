@@ -1,26 +1,49 @@
 """Help is a read-only way to explore even commands that publish edits."""
 
 import argparse
+import asyncio
 import os
 import shlex
 import sys
 import textwrap
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
-from subprocess import DEVNULL, run
-from typing import NoReturn
+from typing import NamedTuple, NoReturn, cast
 from unittest.mock import Mock
 
 import pytest
 
 from PyPoE.cli.arguments import CommandParser
-from PyPoE.cli.frontend import _parser, main_cli
+from PyPoE.cli.frontend import main_cli
 from PyPoE.game.source.builds import DEFAULT_BUILD
 from PyPoE.support.settings import default_path
 from tests.conftest import write_bytes, write_text
 
 REPO = Path(__file__).resolve().parents[2]
 _USAGE_ERROR = 2
+_TIMEOUT_SECONDS = 15
+
+
+class _ProcessResult(NamedTuple):
+    returncode: int
+    stdout: str
+    stderr: str
+
+
+def _parser() -> CommandParser:
+    from PyPoE.cli.commands import command_tree
+    from PyPoE.cli.commands.terminal import launch
+    from PyPoE.cli.guide import start
+
+    def guide(args: argparse.Namespace) -> int:
+        return start(args, main_cli)
+
+    return command_tree(launch=launch, guide=guide)
+
+
+def _subparsers_action_type() -> object:
+    values = cast("Mapping[str, object]", vars(argparse))
+    return values["_SubParsersAction"]
 
 
 def _guide_commands() -> list[object]:
@@ -41,7 +64,7 @@ def _guide_commands() -> list[object]:
 def test_guide_commands_parse_without_enabling_publication(line: str) -> None:
     command = [DEFAULT_BUILD.value if word == "BUILD" else word for word in shlex.split(line)]
     args = _parser().parse_args(command[1:])
-    assert callable(args.func), line
+    assert callable(cast("object", args.func)), line
     assert getattr(args, "plan", None) is None, line
     assert not getattr(args, "publish", False), line
 
@@ -132,10 +155,10 @@ def test_narrow_help_keeps_commands_copyable_and_defaults_in_sync(
     parser = _parser()
     for line in examples:
         args = parser.parse_args(shlex.split(line)[1:])
-        assert callable(args.func), line
+        assert callable(cast("object", args.func)), line
         assert not getattr(args, "publish", False), line
         if line.startswith("pypoe build download --patch"):
-            assert args.patch == DEFAULT_BUILD, line
+            assert cast("object", args.patch) == DEFAULT_BUILD, line
 
 
 def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None:
@@ -144,49 +167,53 @@ def test_discovery_does_not_import_game_or_wiki_backends(tmp_path: Path) -> None
     env = dict(os.environ, HOME=str(home), APPDATA=str(home), USERPROFILE=str(home))
     env.update(PYTHONPATH=str(REPO), PYTHONIOENCODING="utf-8")
     # Start clean; other tests have already imported these backends.
-    result = run(
-        [
+    script = textwrap.dedent("""\
+        import sys
+        from PyPoE.cli.frontend import main_cli
+
+        forbidden = (
+            "numpy",
+            "pyarrow",
+            "requests",
+            "textual",
+            "PyPoE.tui",
+            "PyPoE.game.storage.bundle",
+            "PyPoE.wiki.poe2.publishing",
+        )
+        commands = (
+            [],
+            ["help", "table", "export"],
+            ["help", "tui"],
+            ["help", "tui", "table"],
+            ["gem"],
+            ["wiki"],
+            ["config", "get", "language"],
+        )
+        for command in commands:
+            assert main_cli(command) == 0, command
+            loaded = {
+                name for name in sys.modules
+                if any(name == prefix or name.startswith(prefix + ".") for prefix in forbidden)
+            }
+            assert not loaded, (command, sorted(loaded))
+        """)
+
+    async def run_check() -> _ProcessResult:
+        process = await asyncio.create_subprocess_exec(
             sys.executable,
             "-c",
-            textwrap.dedent("""\
-                import sys
-                from PyPoE.cli.frontend import main_cli
+            script,
+            cwd=str(tmp_path),
+            env=env,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=_TIMEOUT_SECONDS)
+        assert process.returncode is not None
+        return _ProcessResult(process.returncode, stdout.decode("utf-8"), stderr.decode("utf-8"))
 
-                forbidden = (
-                    "numpy",
-                    "pyarrow",
-                    "requests",
-                    "textual",
-                    "PyPoE.tui",
-                    "PyPoE.game.storage.bundle",
-                    "PyPoE.wiki.poe2.publishing",
-                )
-                commands = (
-                    [],
-                    ["help", "table", "export"],
-                    ["help", "tui"],
-                    ["help", "tui", "table"],
-                    ["gem"],
-                    ["wiki"],
-                    ["config", "get", "language"],
-                )
-                for command in commands:
-                    assert main_cli(command) == 0, command
-                    loaded = {
-                        name for name in sys.modules
-                        if any(name == prefix or name.startswith(prefix + ".") for prefix in forbidden)
-                    }
-                    assert not loaded, (command, sorted(loaded))
-                """),
-        ],
-        cwd=tmp_path,
-        check=False,
-        env=env,
-        stdin=DEVNULL,
-        capture_output=True,
-        encoding="utf-8",
-        timeout=15,
-    )
+    result = asyncio.run(run_check())
     assert result.returncode == 0, result.stdout + result.stderr
     assert not result.stderr
     assert not list(home.iterdir())
@@ -269,7 +296,7 @@ def test_duplicate_options_stop_before_dispatch(
 def test_argparse_compatibility_guard_fails_clearly(monkeypatch: pytest.MonkeyPatch) -> None:
     from PyPoE.cli.arguments import CommandParser
 
-    monkeypatch.delattr(argparse._SubParsersAction, "_get_subactions")
+    monkeypatch.delattr(_subparsers_action_type(), "_get_subactions")
     with pytest.raises(RuntimeError, match=r"CPython 3\.11-3\.15"):
         pytest.fail(str(CommandParser()))
 
@@ -278,8 +305,8 @@ def test_repeated_selectors_still_accumulate_and_parser_state_resets() -> None:
     parser = _parser()
     for _ in range(2):
         args = parser.parse_args(["-q", "item", "export", "--id", "A", "--id=B"])
-        assert args.quiet
-        assert args.id == ["A", "B"]
+        assert cast("object", args.quiet)
+        assert cast("object", args.id) == ["A", "B"]
 
 
 @pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "powershell"])
@@ -312,7 +339,7 @@ def test_completion_covers_lazy_commands_without_reading_config(
 @pytest.mark.parametrize("command", ["export", "inspect"])
 def test_gem_names_are_one_operand(command: str) -> None:
     parser = _parser()
-    assert parser.parse_args(["gem", command, "Ice Nova"]).gem == "Ice Nova"
+    assert cast("object", parser.parse_args(["gem", command, "Ice Nova"]).gem) == "Ice Nova"
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(main_cli(["gem", command, "Ice", "Nova"])))
     assert exc.value.code == _USAGE_ERROR
@@ -357,9 +384,9 @@ def test_unknown_short_flag_in_cluster_cannot_disclose_value(
 
 def test_clusters_stop_at_a_value_or_literal_operand() -> None:
     args = _parser().parse_args(["unique", "export", "-qodraft.wiki", "--", "-qwLITERAL"])
-    assert args.quiet
-    assert args.output == Path("draft.wiki")
-    assert args.name == ["-qwLITERAL"]
+    assert cast("object", args.quiet)
+    assert cast("object", args.output) == Path("draft.wiki")
+    assert cast("object", args.name) == ["-qwLITERAL"]
 
 
 @pytest.mark.parametrize("blank", ["", " \t"])
@@ -411,11 +438,13 @@ def test_blank_path_rejected_before_any_effect(
 def test_explicit_current_directory_and_empty_search_are_valid() -> None:
     parser = _parser()
     search = parser.parse_args(["item", "find", "", "--data-dir", "."])
-    assert not search.query
-    assert search.data_dir == "."
-    assert parser.parse_args(["build", "verify", "--cache-dir", "."]).cache == Path()
+    assert not cast("object", search.query)
+    assert cast("object", search.data_dir) == "."
+    assert (
+        cast("object", parser.parse_args(["build", "verify", "--cache-dir", "."]).cache) == Path()
+    )
     preview = parser.parse_args(["wiki", "compare", "--live", "--state-dir", "."])
-    assert preview.output == Path()
+    assert cast("object", preview.output) == Path()
 
 
 @pytest.mark.parametrize(
@@ -495,7 +524,7 @@ def test_command_index_is_complete_and_matches_the_cli() -> None:
 
     def commands(node: CommandParser) -> Iterator[CommandParser]:
         children = node.children
-        if callable(node.get_default("func")):
+        if callable(cast("object", node.get_default("func"))):
             yield node
         for child in children.values():
             yield from commands(child)

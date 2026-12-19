@@ -7,8 +7,9 @@ from functools import partial
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Protocol
+from typing import Protocol, TypedDict, cast
 
+import msgspec
 import mwparserfromhell
 import pytest
 from PIL import Image
@@ -38,6 +39,50 @@ BASE_ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
 TWO = 2
+
+
+class _ArtifactRow(TypedDict):
+    variant: str
+    status: str
+    fields: dict[str, str]
+    findings: list[dict[str, object]]
+
+
+class _TemplateFilter(Protocol):
+    def filter_templates(self, *, recursive: bool = ...) -> list[object]: ...
+
+
+def _json(raw: str | bytes) -> dict[str, object]:
+    data = raw.encode() if isinstance(raw, str) else raw
+    return msgspec.json.decode(data, type=dict[str, object])
+
+
+def _mapping(value: object) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise TypeError(f"Expected a mapping, got {type(value).__name__}")
+    return cast("dict[str, object]", value)
+
+
+def _seq(value: object) -> list[object]:
+    if not isinstance(value, list):
+        raise TypeError(f"Expected a list, got {type(value).__name__}")
+    return cast("list[object]", value)
+
+
+def _text(value: object) -> str:
+    if not isinstance(value, str):
+        raise TypeError(f"Expected text, got {type(value).__name__}")
+    return value
+
+
+def _template_filter(code: object) -> _TemplateFilter:
+    return cast("_TemplateFilter", code)
+
+
+def _artifact_rows(raw: str | bytes) -> dict[str, _ArtifactRow]:
+    report = _json(raw)
+    records = cast("list[_ArtifactRow]", _seq(report["records"]))
+    return {record["variant"]: record for record in records}
 
 
 def _constant_digest(*_args: object) -> str:
@@ -104,19 +149,17 @@ def _add_prism_variants(
     hot_style: object = GEM_STYLES.DEFAULT,
     base_name: str = "Prism",
 ) -> tuple[DatRecord, DatRecord, DatRecord, DatRecord]:
-    stats = rr.add(
-        "GrantedEffectStatSets.dat64",
-        *(
-            {
-                "Id": name,
-                "ConstantStats": [],
-                "ConstantStatsValues": [],
-                "ImplicitStats": [],
-                "IgnoredStats": [],
-            }
-            for name in ("HotStats", "ColdStats", "PulseStats")
-        ),
-    )
+    stat_rows: list[dict[str, object]] = [
+        {
+            "Id": name,
+            "ConstantStats": [],
+            "ConstantStatsValues": [],
+            "ImplicitStats": [],
+            "IgnoredStats": [],
+        }
+        for name in ("HotStats", "ColdStats", "PulseStats")
+    ]
+    stats = rr.add("GrantedEffectStatSets.dat64", *stat_rows)
     hot, cold, pulse = rr.add(
         "GrantedEffects.dat64",
         _effect("HotPrism", "A rushing flame.", 650, "hot.csd", stats[0]),
@@ -320,7 +363,7 @@ def prism_client(build_prism_client: Callable[..., Path]) -> Path:
 
 
 def _pages(text: str) -> dict[str, dict[str, str]]:
-    templates = mwparserfromhell.parse(text).filter_templates(recursive=False)
+    templates = _template_filter(mwparserfromhell.parse(text)).filter_templates(recursive=False)
     pages = [article_fields(str(template)) for template in templates]
     by_variant = {fields["gem_effect_id"]: fields for fields in pages}
     assert len(by_variant) == len(pages), "duplicate emitted gem variant"
@@ -350,9 +393,9 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(
     assert result.returncode == 0, result.stderr
     drafts = sorted(request.directory.glob("*.wiki"))
     assert len(drafts) == TWO
-    audit = json.loads((request.directory / "gems.json").read_bytes())
+    audit = _json((request.directory / "gems.json").read_bytes())
     assert audit["build"] == DEFAULT_BUILD.value
-    assert len(audit["records"]) == TWO
+    assert len(_seq(audit["records"])) == TWO
     one = exporter_cli(
         "gem", "export", "--data-dir", prism_client, "--patch", DEFAULT_BUILD.value, "Prism"
     )
@@ -364,7 +407,7 @@ def test_bulk_drafts_keep_both_variants_and_the_audit(
 
 def _check_artwork_drafts(report: Path, held: Path) -> None:
     folder = report.parent
-    digest = json.loads(report.read_bytes())["bundle_index_sha256"]
+    digest = _text(_json(report.read_bytes())["bundle_index_sha256"])
     (checked,) = [file for file in folder.glob("*.wiki") if file != held]
     held = held.rename(folder / "renamed.wiki")
     for path in (folder, checked):
@@ -394,7 +437,7 @@ def _check_artwork_drafts(report: Path, held: Path) -> None:
 def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zero(
     exporter_cli: Callable[..., CliResult], build_prism_client: Callable[..., Path], tmp_path: Path
 ) -> None:
-    def export(label: str, levels: Sequence[tuple[int, int]]) -> dict[str, object]:
+    def export(label: str, levels: Sequence[tuple[int, int]]) -> _ArtifactRow:
         client = build_prism_client(hot_levels=((1, 9), (2, 12), (3, 16)), pulse_levels=levels)
         out = tmp_path / label
         result = exporter_cli(
@@ -410,8 +453,7 @@ def test_missing_secondary_row_holds_only_its_variant_even_when_text_matches_zer
             out,
         )
         assert result.returncode == 0, result.stderr
-        records = json.loads((out / "gems.json").read_bytes())["records"]
-        by_id = {row["variant"]: row for row in records}
+        by_id = _artifact_rows((out / "gems.json").read_bytes())
         assert by_id["PrismCold"]["status"] == "checked"
         hot = by_id["PrismHot"]
         drafts = list(out.glob("*review*.wiki"))
@@ -632,27 +674,33 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
     assert "Unprojected primary levels: 5" in result.stderr
     assert "PrismCold" not in result.stderr
     assert not result.stdout
-    variants = json.loads((out / "manifest.json").read_bytes())["variants"]
-    icons = {
-        row["infobox"]: [(art["effect"], art["game_path"]) for art in row["images"]]
-        for row in variants
-    }
+    manifest_data = _json((out / "manifest.json").read_bytes())
+    variants = cast("list[dict[str, object]]", _seq(manifest_data["variants"]))
+    icons: dict[str, list[tuple[object, object]]] = {}
+    for row in variants:
+        images = cast("list[dict[str, object]]", _seq(row["images"]))
+        icons[_text(row["infobox"])] = [(art["effect"], art["game_path"]) for art in images]
     assert icons == {
         "Prism.wiki": [("HotPrismPlayer", "Art/HotPrism.dds"), ("PulsePlayer", "Art/Pulse.dds")],
         "Cold Prism.wiki": [("ColdPrismPlayer", "Art/ColdPrism.dds")],
     }
-    assert all((out / art["file"]).is_file() for row in variants for art in row["images"])
+    assert all(
+        (out / _text(art["file"])).is_file()
+        for row in variants
+        for art in cast("list[dict[str, object]]", _seq(row["images"]))
+    )
     hot = _pages((out / "Prism.wiki").read_text(encoding="utf-8"))["PrismHot"]
     assert hot["skill_icon"] == "Prism"
     manifest = out / "manifest.json"
     [(_, text)] = _drafts([out], DEFAULT_BUILD)
     context = DataContext(str(client), Language("English"), DEFAULT_BUILD)
-    context.file_system = SimpleNamespace(index=Index())
+    object.__setattr__(context, "file_system", SimpleNamespace(index=Index()))
     [icon] = article_art(context, text)
     assert (icon.name, icon.path) == ("Cold Prism skill icon.png", "Art/ColdPrism.dds")
     _check_artwork_drafts(manifest, out / "Prism.wiki")
-    legacy = json.loads(manifest.read_bytes())
-    for row in legacy["variants"]:
+    legacy = _json(manifest.read_bytes())
+    legacy_variants = cast("list[dict[str, object]]", _seq(legacy["variants"]))
+    for row in legacy_variants:
         del row["status"], row["variant"]
     _write_text(manifest, json.dumps(legacy), encoding="utf-8")
     with pytest.raises(ValueError, match="regenerate with pypoe gem package"):
@@ -669,7 +717,11 @@ def test_package_keeps_primary_and_secondary_icons_when_a_bound_name_is_normaliz
             {"PrismCold"},
             id="vaal-named-only",
         ),
-        pytest.param({"vaal": True, "hot_style": GEM_STYLES.UNUSED_2}, set(), id="vaal-no-draft"),
+        pytest.param(
+            {"vaal": True, "hot_style": GEM_STYLES.UNUSED_2},
+            set[str](),
+            id="vaal-no-draft",
+        ),
     ],
 )
 def test_discovery_only_offers_renderable_gems(
@@ -722,7 +774,7 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     )
     baseline = tmp_path / "reviewed.json"
     assert exporter_cli(*check, "-o", baseline).returncode == 0
-    report = json.loads(baseline.read_bytes())
+    report = _json(baseline.read_bytes())
     assert report["counts"] == {"checked": 1, "review": 1}
 
     expect_result(build_prism_client(vaal=True))  # Only the hot variant still renders.
@@ -730,13 +782,15 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
     compare = (*check, "--baseline", baseline, "--fail-on-change", "-o", candidate)
     assert exporter_cli(*compare).returncode == 1
     saved = candidate.read_bytes()
-    diff = json.loads(saved)["comparison"]
-    assert [row["variant"] for row in diff["removed"]] == ["PrismCold"]
+    diff = _mapping(_json(saved)["comparison"])
+    removed = cast("list[dict[str, object]]", _seq(diff["removed"]))
+    assert [row["variant"] for row in removed] == ["PrismCold"]
     assert not diff["added"]
     assert not diff["changed"]
 
     # A review-only extract still claims it contains the checked variant.
-    report["records"] = [row for row in report["records"] if row["status"] == "review"]
+    records = cast("list[dict[str, object]]", _seq(report["records"]))
+    report["records"] = [row for row in records if row["status"] == "review"]
     _write_text(baseline, json.dumps(report), encoding="utf-8")
     rejected = exporter_cli(*compare)
     assert rejected.returncode == 1
@@ -747,7 +801,7 @@ def test_gem_check_rejects_a_filtered_baseline_that_would_hide_a_removed_variant
 def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
     exporter_cli: Callable[..., CliResult], prism_client: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def audit(status: int, counts: Mapping[str, int]) -> dict[str, dict[str, object]]:
+    def audit(status: int, counts: Mapping[str, int]) -> dict[str, _ArtifactRow]:
         result = exporter_cli(
             "gem",
             "check",
@@ -761,9 +815,9 @@ def test_audit_catches_validly_encoded_values_from_the_wrong_effect(
             "-",
         )
         assert result.returncode == status, result.stdout + result.stderr
-        report = json.loads(result.stdout)
+        report = _json(result.stdout)
         assert report["counts"] == counts
-        return {record["variant"]: record for record in report["records"]}
+        return _artifact_rows(result.stdout)
 
     records = audit(0, {"review": 1, "checked": 1})
     assert records["PrismHot"]["findings"] == [
@@ -812,7 +866,11 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
     (tmp_path / "Bundles2").mkdir()
     _write_bytes(tmp_path / "Bundles2" / "_.index.bin", b"fixture")
     source = {"item": {"Id": BASE_ID, "Name": "Prï雪m"}}
-    monkeypatch.setattr("PyPoE.wiki.poe2.gems.source.read_gem_source", lambda *_: source)
+
+    def read_source(*_args: object) -> dict[str, object]:
+        return source
+
+    monkeypatch.setattr("PyPoE.wiki.poe2.gems.source.read_gem_source", read_source)
     result, output = ascii_pipe_cli(
         "gem",
         "inspect",
@@ -825,7 +883,7 @@ def test_gem_inspect_pipe_preserves_the_hashed_source(
         errors="replace",
     )
     assert result.returncode == 0, result.stderr
-    report = json.loads(output)
+    report = _json(output)
     assert report["source"] == source
     canonical = json.dumps(source, ensure_ascii=False, sort_keys=True, indent=2)
     assert report["source_sha256"] == hashlib.sha256(canonical.encode()).hexdigest()
@@ -853,4 +911,7 @@ def test_gem_audit_preserves_unicode_when_stdout_is_ascii(
     )
     assert result.returncode == 0, result.stderr
     payload = output if destination == "-" else (tmp_path / destination).read_bytes()
-    assert "Prï雪m" in {row["name"] for row in json.loads(payload)["records"]}
+    assert "Prï雪m" in {
+        _text(row["name"])
+        for row in cast("list[dict[str, object]]", _seq(_json(payload)["records"]))
+    }

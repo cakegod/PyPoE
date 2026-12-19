@@ -1,6 +1,7 @@
 """One immutable selection for a builder. An audit collects evidence separately."""
 
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -39,5 +40,5 @@ class BuilderOptions:
     item_scope: Literal["items", "gems"] | None = None
     gem: str = ""
     effect: str | None = None
-    section_sources: dict | None = field(default=None, compare=False)
+    section_sources: Mapping[str, object] | None = field(default=None, compare=False)
     skill_diagnostics: Counter[str] | None = field(default=None, compare=False)

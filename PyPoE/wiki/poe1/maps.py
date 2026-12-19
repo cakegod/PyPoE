@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 import warnings
-from collections.abc import Mapping
-from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard
+from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING, ClassVar, Literal, TypeGuard, cast
 
 from PIL import Image
 from typing_extensions import override
@@ -18,8 +18,7 @@ from PyPoE.game.formats.identity import Language
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.columns import Column, ColumnMap, positive, present, project
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.images import _shade_sigil as _shade_map_sigil
-from PyPoE.wiki.images import decode_dds
+from PyPoE.wiki.images import decode_dds, shade_sigil
 from PyPoE.wiki.items import Component, Fields, poe1_component
 from PyPoE.wiki.model import Record
 from PyPoE.wiki.poe1.items import ItemsParser
@@ -66,6 +65,10 @@ def _row_nth(values: object, index: int) -> RowValue:
     raise IndexError(index)
 
 
+def _mapping_str(value: object) -> TypeGuard[Mapping[str, object]]:
+    return isinstance(value, Mapping)
+
+
 def _first(value: object) -> object:
     if isinstance(value, IndexResult):
         for item in value:
@@ -77,7 +80,7 @@ def _first(value: object) -> object:
 
 
 def _record_value(value: object, key: str) -> object:
-    if isinstance(value, (DatRecord, Mapping)):
+    if isinstance(value, DatRecord) or _mapping_str(value):
         return row_field(value, key)
     if isinstance(value, IndexResult) or _is_sequence(value):
         return _record_value(_first(value), key)
@@ -499,7 +502,7 @@ class MapsParser(ItemsParser):
         return process
 
     def _shade_sigil(self, img: PILImage, color: tuple[int, int, int]) -> PILImage:
-        return _shade_map_sigil(self, img, color)
+        return shade_sigil(self, img, color)
 
     def _map_icon_name(
         self,
@@ -644,9 +647,10 @@ class MapsParser(ItemsParser):
         for map_data in maps:
             raw_base_item = row_field(map_data, item_column)
             base_item_type = as_row(raw_base_item)
-            if not isinstance(base_item_type, (DatRecord, IndexResult, Mapping)):
+            if base_item_type is None:
                 msg = "Map data has no base item type"
                 raise ValueError(msg)
+            base_row = cast("Row", base_item_type)
             name = self._format_map_name(base_item_type)
             name_series = self._format_map_name(base_item_type, map_series)
             # Map keys only need a separate tier read when writing the icon.
@@ -655,15 +659,19 @@ class MapsParser(ItemsParser):
                 tier = self._get_map_series_tier(map_data, map_series)
 
             infobox: dict[str, object] = {}
-            definition = self._process_base_item_type(base_item_type, infobox)
+            definition = self._process_base_item_type(base_row, infobox)
             del definition
             alternatives: tuple[str, ...] = ()
             if map_keys:
-                self._type_map_key(infobox, base_item_type)
+                applied = cast("Callable[[Fields, Row], object]", self._type_map_key)(
+                    infobox, base_row
+                )
+                del applied
                 title = name
             else:
-                self._type_map(infobox, base_item_type)
-                page = self._process_name_conflicts(infobox, base_item_type, self.lang)
+                applied = cast("Callable[[Fields, Row], object]", self._type_map)(infobox, base_row)
+                del applied
+                page = self._process_name_conflicts(infobox, base_row, self.lang)
                 if page is None:
                     continue
 

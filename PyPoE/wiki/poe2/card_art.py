@@ -49,8 +49,7 @@ def card_images(
                 record = index.get_file_record(path)
             except FileNotFoundError:
                 continue
-            if record is None:
-                continue
+            del record
             images.append(CardImage(path, name + " skill icon.png", "skill_card_icon"))
             break
     candidates: list[str] = [stem[1]] if stem else []
@@ -63,8 +62,7 @@ def card_images(
             record = index.get_file_record(path)
         except FileNotFoundError:
             continue
-        if record is None:
-            continue
+        del record
         images.append(CardImage(path, name + " skill cover.png", "skill_card_cover"))
         break
     return tuple(images)

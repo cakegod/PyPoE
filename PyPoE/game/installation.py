@@ -4,6 +4,7 @@ import re
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 from PyPoE.game.constants import DISTRIBUTOR
 
@@ -17,7 +18,7 @@ def _registry(key: str, name: str, *, machine: bool = False) -> Path | None:
     hive = winreg.HKEY_LOCAL_MACHINE if machine else winreg.HKEY_CURRENT_USER
     try:
         with winreg.OpenKey(hive, key) as handle:
-            value = winreg.QueryValueEx(handle, name)[0]
+            value = cast("object", winreg.QueryValueEx(handle, name)[0])
     except OSError:
         return None
     return Path(value) if isinstance(value, str) and value else None
@@ -41,7 +42,8 @@ def _steam_libraries(root: Path) -> Iterator[Path]:
         folders = (root / "steamapps/libraryfolders.vdf").read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         return
-    for path in re.findall(r'^\s*"path"\s+"([^"]+)"', folders, re.MULTILINE):
+    paths = cast("list[str]", re.findall(r'^\s*"path"\s+"([^"]+)"', folders, re.MULTILINE))
+    for path in paths:
         yield Path(path.replace("\\\\", "\\"))
 
 

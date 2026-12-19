@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from importlib import import_module
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     import os
@@ -83,8 +83,9 @@ class Resource:
 
 
 def _command(game: int, module: str, name: str, action: str) -> BuilderCommand:
-    cls = getattr(import_module(f"PyPoE.wiki.poe{game}.{module}"), name)
-    return BuilderCommand(cls, getattr(cls, action))
+    module_obj = import_module(f"PyPoE.wiki.poe{game}.{module}")
+    cls = cast("type[WikiParser]", getattr(module_obj, name))
+    return BuilderCommand(cls, cast("Callable[..., ExporterResult]", getattr(cls, action)))
 
 
 # The topic also names the builder module. Only explicitly marked articles
@@ -305,7 +306,7 @@ SCOPES = {
 
 
 def comparisons(game: int = 2) -> dict[str, str]:
-    result = {}
+    result: dict[str, str] = {}
     for key, resource in RESOURCES.items():
         games = resource.games if resource.wiki_games is None else resource.wiki_games
         if resource.topic and game in games:

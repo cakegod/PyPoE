@@ -7,15 +7,17 @@ from PyPoE.export.draft import Draft
 from PyPoE.wiki.lua_tokens import format_template_module
 from PyPoE.wiki.wikitext import format_template
 
+_POE2 = 2
 
-def render(game: int, kind: str, fields: Mapping[str, object], format: str) -> str:
-    if format == "module":
+
+def render(game: int, kind: str, fields: Mapping[str, object], output_format: str) -> str:
+    if output_format == "module":
         return format_template_module(fields)
-    if format != "template":
-        msg = f'Unknown output format "{format}"'
+    if output_format != "template":
+        msg = f'Unknown output format "{output_format}"'
         raise ValueError(msg)
     resource = RESOURCES[kind]
-    if game == 2 and resource.template == "Item":
+    if game == _POE2 and resource.template == "Item":
         from PyPoE.wiki.poe2.item_infobox import format_item_infobox
 
         return format_item_infobox(fields)

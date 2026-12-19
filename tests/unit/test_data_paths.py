@@ -18,7 +18,8 @@ def test_latest_build_reads_current_json(monkeypatch: pytest.MonkeyPatch) -> Non
         def __exit__(self, *_exc: object) -> bool:
             return False
 
-        def read(self) -> bytes:
+        @staticmethod
+        def read() -> bytes:
             return b'{"games": {"poe1": "3.30.0.9", "poe2": "1.0.0.2.5"}}'
 
     def read_version(request: urllib.request.Request, **_kwargs: object) -> Response:
@@ -60,7 +61,7 @@ def test_poe2_cache_uses_default_build_not_highest_version(
         if name != "0.11.0":
             index.touch()
     assert discovery.resolve_data_root(poe2=True) == root / pinned.value
-    assert next(discovery._cached_roots(root, None)) == root / "2.0.0.1"
+    assert discovery.cached_roots(poe2=True)[0] == root / "2.0.0.1"
     assert (
         discovery.resolve_data_root(poe2=True, patch=builds.PatchVersion("0.9.9")) == root / "0.9.9"
     )
@@ -79,10 +80,11 @@ def test_checkout_cache_is_found_outside_the_checkout(
     assert discovery.resolve_data_root(poe2=True, patch=patch) == index.parents[1]
 
 
-@pytest.mark.parametrize("poe2", [False, True])
+@pytest.mark.parametrize("poe2_mode", [0, 1])
 def test_explicit_build_ignores_local_overrides_and_never_uses_another_patch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, poe2: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, poe2_mode: int
 ) -> None:
+    poe2 = bool(poe2_mode)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(discovery, "DIR", str(tmp_path / "PyPoE"))
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path / "not-the-build"))

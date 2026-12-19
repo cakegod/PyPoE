@@ -10,7 +10,7 @@ from contextlib import closing, nullcontext
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Protocol
+from typing import Protocol, TextIO
 from urllib.parse import quote
 
 from PyPoE.game.source.manifest import sha256
@@ -35,16 +35,20 @@ MAIN_TEMPLATES = {
     "Map": "maps",
 }
 _TASK = re.compile(
-    r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|"
-    + r"update|fix|verify|fact|citation needed|better source needed|math rework needed|"
-    + r"merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])"
-    + r"(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
+    r"\{\{\s*(?:Template:)?(?:todo|stub|needs? (?:update|verification|image|cleanup)|outdated|update|fix|verify|fact|citation needed|better source needed|math rework needed|merge(?: portions)?(?: from| to)?|incomplete|cleanup|missing (?:information|data))\s*(?=[|}])(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<!--\s*(?:TODO|FIXME)\b.*?-->|^[ \t]*--[ \t]*(?:TODO|FIXME)\b[^\n]*",
     re.IGNORECASE | re.DOTALL | re.MULTILINE,
 )
 _MAIN = re.compile(
     r"\{\{\s*(?:Template:)?(" + "|".join(MAIN_TEMPLATES) + r")\s*[|}]", re.IGNORECASE
 )
 _NAMES = {name.casefold(): name for name in MAIN_TEMPLATES}
+
+
+def _emit(stream: TextIO, text: str) -> None:
+    written = stream.write(text)
+    if written is not None and written != len(text):
+        msg = "Incomplete output write"
+        raise OSError(msg)
 
 
 def tasks(text: str) -> Iterator[tuple[int, str]]:
@@ -170,13 +174,13 @@ def audit_command(args: AuditArgs) -> int:
             if api and args.login_reader and job is None:
                 sign_in_reader(api)
             summary = _write_audit(args, staged, site, api)
-        if api and site.game == 2:
+        if api and site.game == POE2.game:
             from PyPoE.wiki.release.indexes import prepare_snapshot
 
             try:
                 prepare_snapshot(staged / "pages.jsonl.gz", site)
-            except Exception as exc:
-                print(f"Snapshot index skipped: {exc}", file=sys.stderr)
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                _emit(sys.stderr, f"Snapshot index skipped: {exc}\n")
         names = ("issues.jsonl", "report.json", "pages.jsonl.gz")
         if any((output / name).exists() for name in names):
             msg = f"Audit output files already exist in {output}"
@@ -186,7 +190,7 @@ def audit_command(args: AuditArgs) -> int:
             if moved != output / name:
                 msg = f"Could not move {name} into {output}"
                 raise OSError(msg)
-    print(f"{summary} · {output}")
+    _emit(sys.stdout, f"{summary} · {output}\n")
     return 0
 
 

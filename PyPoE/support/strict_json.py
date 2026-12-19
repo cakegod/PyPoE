@@ -1,10 +1,11 @@
 """Reject ambiguous JSON before validating typed records."""
 
 import json
+from typing import cast
 
 
 def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result = {}
+    result: dict[str, object] = {}
     for key, value in pairs:
         if key in result:
             msg = f"Duplicate JSON key: {key!r}"
@@ -18,9 +19,11 @@ def _invalid_number(token: str) -> None:
     raise ValueError(msg)
 
 
-def loads(data: str | bytes) -> dict:
-    value = json.loads(data, object_pairs_hook=_object, parse_constant=_invalid_number)
+def loads(data: str | bytes) -> dict[str, object]:
+    value = cast(
+        "object", json.loads(data, object_pairs_hook=_object, parse_constant=_invalid_number)
+    )
     if not isinstance(value, dict):
         msg = "Expected a JSON object"
-        raise ValueError(msg)
-    return value
+        raise TypeError(msg)
+    return cast("dict[str, object]", value)

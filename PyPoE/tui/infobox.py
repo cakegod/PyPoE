@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from mwparserfromhell import parse
+from mwparserfromhell.nodes import Template
 from textual.content import Content
 
 from PyPoE.tui.chrome import RESOURCE_COLORS
@@ -22,6 +23,11 @@ from PyPoE.wiki.poe2.gems.infobox import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from typing import Protocol
+
+    class _TemplateFilter(Protocol):
+        def filter_templates(self, *, recursive: bool = ...) -> list[Template]: ...
+
 
 _MOD = RESOURCE_COLORS["table"]
 _VALUE = "#ffffff"
@@ -279,7 +285,7 @@ def render_infobox(kind: str, draft: str, *, selected_name: str = "") -> Content
     Raises:
         ValueError: Raised for invalid or unsupported input.
     """
-    templates = parse(draft).filter_templates(recursive=False)
+    templates = cast("_TemplateFilter", parse(draft)).filter_templates(recursive=False)
     cards = [
         _card(kind, article_fields(str(t)))
         for t in templates

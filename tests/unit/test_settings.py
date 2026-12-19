@@ -89,10 +89,23 @@ def test_legacy_terminal_preferences_migrate_without_overwriting_canonical(tmp_p
     profile = tmp_path / "profile.conf"
     write_text(
         profile,
-        "[Config]\nlanguage = German\n[Terminal]\n"
-        "language = French\ntheme = contrast\nicons = unicode\n"
-        "artwork_bundles = download\ngame = 1\nrecent = gem unique\n"
-        f"folder1 = {folder}\nbuild1 = 1.2.3.4\nload_cards = off\n",
+        "\n".join(
+            [
+                "[Config]",
+                "language = German",
+                "[Terminal]",
+                "language = French",
+                "theme = contrast",
+                "icons = unicode",
+                "artwork_bundles = download",
+                "game = 1",
+                "recent = gem unique",
+                f"folder1 = {folder}",
+                "build1 = 1.2.3.4",
+                "load_cards = off",
+            ]
+        )
+        + "\n",
         encoding="utf-8",
     )
     settings = Settings()
@@ -175,8 +188,16 @@ def test_legacy_build_requires_the_same_canonical_folder(tmp_path: Path) -> None
 
     write_text(
         profile,
-        f"[Config]\npoe2_data_dir = {canonical}\n"
-        f"[Terminal]\nfolder2 = {canonical}\nbuild2 = 2.0.0\n",
+        "\n".join(
+            [
+                "[Config]",
+                f"poe2_data_dir = {canonical}",
+                "[Terminal]",
+                f"folder2 = {canonical}",
+                "build2 = 2.0.0",
+            ]
+        )
+        + "\n",
         encoding="utf-8",
     )
     settings.load(profile)
@@ -191,8 +212,16 @@ def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
     profile = tmp_path / "profile.conf"
     write_text(
         profile,
-        f"[Config]\npoe2_data_dir = {folder}\nbuild2 = 2.0.0\n"
-        f"ggpk_path = {folder}\nbuild1 = 1.0.0\n",
+        "\n".join(
+            [
+                "[Config]",
+                f"poe2_data_dir = {folder}",
+                "build2 = 2.0.0",
+                f"ggpk_path = {folder}",
+                "build1 = 1.0.0",
+            ]
+        )
+        + "\n",
         encoding="utf-8",
     )
     settings = Settings()
@@ -203,7 +232,7 @@ def test_setting_the_same_folder_keeps_the_saved_build(tmp_path: Path) -> None:
     assert settings.get("build1") == "1.0.0"
     assert settings.set("poe2_data_dir", str(other)) == str(other)
     assert "build2" not in settings.option
-    assert settings.set("ggpk_path", "") == ""
+    assert not settings.set("ggpk_path", "")
     assert "build1" not in settings.option
 
 

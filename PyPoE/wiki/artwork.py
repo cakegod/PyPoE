@@ -32,17 +32,20 @@ from PyPoE.wiki.poe2.article import ArticleTemplate, article_fields
 from PyPoE.wiki.sites import POE2, Site
 
 __all__ = [
+    "Artwork",
     "ArtworkFile",
     "AssetPlan",
     "ComparisonCache",
     "PixelHashes",
     "article_art",
     "check_uploads",
+    "drafts",
     "load_plan",
     "pixel_change",
     "pixel_hashes",
     "read_image",
     "require_distinct_images",
+    "stage",
     "stage_assets",
     "write_plan",
 ]
@@ -76,7 +79,7 @@ class ArtworkFile(TypedDict, total=False):
     wiki_sha256: str
 
 
-class AssetPlan(TypedDict, total=False):
+class AssetPlan(TypedDict):
     format: int
     wiki: str
     build: str
@@ -124,10 +127,14 @@ def _mapping(path: Path) -> list[Artwork]:
         raise ValueError(msg)
     artworks: list[Artwork] = []
     for pair in pairs:
-        if not isinstance(pair, (list, tuple)) or len(pair) != PAIR_SIZE:
+        if not isinstance(pair, (list, tuple)):
             msg = "Expected a JSON object mapping PNG filenames to Art/...dds paths"
             raise ValueError(msg)
-        first, second = pair
+        items = cast("Sequence[object]", pair)
+        if len(items) != PAIR_SIZE:
+            msg = "Expected a JSON object mapping PNG filenames to Art/...dds paths"
+            raise ValueError(msg)
+        first, second = items[0], items[1]
         if not isinstance(first, str) or not isinstance(second, str):
             msg = "Expected a JSON object mapping PNG filenames to Art/...dds paths"
             raise ValueError(msg)
@@ -271,7 +278,7 @@ def _gem_checks(
     return checks
 
 
-def _drafts(
+def drafts(
     paths: Iterable[Path], patch: PatchVersion, *, game: int = 2, digest: str | None = None
 ) -> Iterator[tuple[str, str]]:
     gems: dict[Path, dict[ItemKey, bool]] = {}
@@ -310,6 +317,9 @@ def _drafts(
         if not found:
             msg = f"No unheld drafts in {path}"
             raise ValueError(msg)
+
+
+_drafts = drafts
 
 
 def _render(context: DataContext, art: Artwork) -> tuple[bytes, tuple[int, int]]:
@@ -385,7 +395,7 @@ def pixel_change(data: bytes, raw: bytes) -> str:
     return pixel_hashes(data).difference(pixel_hashes(raw))
 
 
-def _stage(
+def stage(
     folder: Path,
     api: WikiAPI,
     context: DataContext,
@@ -494,7 +504,7 @@ def _stage(
         is_shared = name in shared_names
         if len(sources[name]) > 1 and not is_shared:
             row["status"] = "conflict"
-        elif remote == "":
+        elif isinstance(remote, str) and not remote:
             row["status"] = "reserved"
         elif remote and not is_shared and (not check_existing or not sources[name]):
             row["status"] = "present"
@@ -596,7 +606,7 @@ def stage_assets(
             fallback=matching_steam_client(root, site.game, digest),
         )
         texts = [(p.title, p.text) for p in pages]
-        files, issues = _stage(
+        files, issues = stage(
             folder,
             api,
             context,
@@ -760,30 +770,29 @@ def check_uploads(
     pending: dict[str, Mapping[str, object]] = {}
     seen: set[str] = set()
     plan_files = plan.get("files")
-    if plan_files is not None:
-        for row in plan_files:
-            raw_name = row.get("name")
-            name = file_name(raw_name)
-            if name != raw_name or name in seen:
-                msg = f"Invalid or repeated filename {name}"
-                raise ValueError(msg)
-            seen.add(name)
-            if row.get("status") != "missing" or name not in selected:
-                continue
-            sources = row.get("sources")
-            if (
-                row.get("remote_sha1") is not None
-                or not name.endswith(".png")
-                or not _is_list(sources)
-                or len(sources) != 1
-            ):
-                msg = f"Not a missing client PNG: {name}"
-                raise ValueError(msg)
-            image = read_image(folder, row)
-            if not image:
-                msg = f"Empty client PNG: {name}"
-                raise ValueError(msg)
-            pending[name] = row
+    for row in plan_files:
+        raw_name = row.get("name")
+        name = file_name(raw_name)
+        if name != raw_name or name in seen:
+            msg = f"Invalid or repeated filename {name}"
+            raise ValueError(msg)
+        seen.add(name)
+        if row.get("status") != "missing" or name not in selected:
+            continue
+        sources = row.get("sources")
+        if (
+            row.get("remote_sha1") is not None
+            or not name.endswith(".png")
+            or not _is_list(sources)
+            or len(sources) != 1
+        ):
+            msg = f"Not a missing client PNG: {name}"
+            raise ValueError(msg)
+        image = read_image(folder, row)
+        if not image:
+            msg = f"Empty client PNG: {name}"
+            raise ValueError(msg)
+        pending[name] = row
     if selected - pending.keys():
         msg = "Select only missing filenames in this plan"
         raise ValueError(msg)

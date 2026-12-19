@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol, cast
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable
     from pathlib import Path
 
+    from textual.dom import DOMNode
     from textual.message import Message
     from textual.widget import Widget
+
+
+class _WorkerManager(Protocol):
+    def cancel_group(self, node: DOMNode, group: str) -> list[object]: ...
 
 
 async def gather_tasks(*awaitables: Awaitable[object]) -> None:
@@ -69,6 +74,29 @@ def prevent_event(event: Message) -> None:
     message = event.prevent_default()
     if not message:
         msg = "Textual did not prevent the default event action."
+        raise RuntimeError(msg)
+
+
+def set_border_title(widget: Widget, title: str) -> None:
+    """Set a widget border title through Textual's descriptor."""
+    widget.border_title = title
+
+
+def cancel_workers(node: DOMNode, group: str) -> None:
+    """Cancel one worker group and drop its returned handles."""
+    workers = cast("_WorkerManager", cast("object", node.workers))
+    workers.cancel_group(node, group).clear()
+
+
+def refresh_widget(widget: Widget) -> None:
+    """Refresh a widget and confirm Textual returned the same widget.
+
+    Raises:
+        RuntimeError: Textual returned a different widget from refresh().
+    """
+    refreshed = widget.refresh()
+    if refreshed is not widget:
+        msg = "Textual returned a different widget from refresh()."
         raise RuntimeError(msg)
 
 

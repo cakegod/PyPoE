@@ -8,12 +8,14 @@ import json
 import os
 import sys
 import time
+from contextlib import suppress
 from dataclasses import asdict, dataclass
 
 CHANNEL = "PYPOE_PROGRESS_TAG"
 _tag = os.environ.get(CHANNEL)
 _last = 0.0
 _phase = ""
+_MIN_INTERVAL = 0.12
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,17 +35,18 @@ def report_progress(
     if not _tag:
         return
     now = time.monotonic()
-    if phase == _phase and now - _last < 0.12 and not (total and done == total):
+    if phase == _phase and now - _last < _MIN_INTERVAL and not (total and done == total):
         return
     _last, _phase = now, phase
     event = Progress(phase, done, total, unit, detail[:128], rate)
-    try:
-        line = f"\x1e{_tag}:{json.dumps(asdict(event))}\n"
-        written = sys.stderr.write(line)
-        if isinstance(written, int) and written != len(line):
-            raise OSError("Short progress write")
-        if sys.stderr.flush() is not None:
-            raise OSError("Unexpected flush result")
-    except OSError:
-        # Lost telemetry must never interrupt a write or verification.
-        pass
+    # Lost telemetry must never interrupt a write or verification.
+    with suppress(OSError):
+        _emit(f"\x1e{_tag}:{json.dumps(asdict(event))}\n")
+
+
+def _emit(line: str) -> None:
+    written = sys.stderr.write(line)
+    if isinstance(written, int) and written != len(line):
+        raise OSError("Short progress write")
+    if sys.stderr.flush() is not None:
+        raise OSError("Unexpected flush result")

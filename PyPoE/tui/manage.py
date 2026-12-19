@@ -19,7 +19,8 @@ from PyPoE.cli.arguments import single_value
 from PyPoE.game.source.builds import PatchVersion
 from PyPoE.game.source.discovery import cached_roots
 from PyPoE.support.settings import LANGUAGES, PREFERENCE_KEYS, SETTING_LABELS
-from PyPoE.tui.calls import require_scheduled, stop_event
+from PyPoE.tui.apptypes import app_node, app_of
+from PyPoE.tui.calls import cancel_workers, require_scheduled, stop_event
 from PyPoE.tui.choices import ActionMenu
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Confirm, Confirmation, Matches, SingleInput, command_option
@@ -27,7 +28,7 @@ from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
 from PyPoE.tui.preview import literal
 from PyPoE.tui.reader_login import ReaderSetup
 from PyPoE.tui.readout import Readout, plain_text
-from PyPoE.tui.session import ICON_STYLES, Source
+from PyPoE.tui.session import ICON_STYLES, Session, Source
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,7 +37,6 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
 
     from PyPoE.tui.session import Session
-    from PyPoE.tui.shell import Shell
 
 
 PREFERENCES = (
@@ -70,12 +70,6 @@ def settings_rows() -> list[tuple[str, str, str]]:
 
 @final
 class Manage(ModalScreen[None]):
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
-
     header: HeaderLine
     actions: Matches
     info: Static
@@ -113,6 +107,7 @@ class Manage(ModalScreen[None]):
 
     def __init__(self, settings: bool = False) -> None:
         super().__init__()
+        self.session = Session()
         self.settings = settings
         if settings:
             self.help_text = (
@@ -169,7 +164,7 @@ class Manage(ModalScreen[None]):
         yield self.keys
 
     def on_mount(self) -> None:
-        self.session = self.app.session
+        self.session = app_of(self).session
         self.original_source = self.session.source
         self.original_settings = self.session.settings()
         warning = (
@@ -181,8 +176,8 @@ class Manage(ModalScreen[None]):
         if not self.settings:
             self.watch(self.summary, "virtual_size", self.update_source_keys, init=False)
 
-        if self.settings and not self.session.offline and self.app.restoring_reader:
-            self.watch(self.app, "restoring_reader", self.update_account, init=False)
+        if self.settings and not self.session.offline and app_of(self).restoring_reader:
+            self.watch(app_node(self), "restoring_reader", self.update_account, init=False)
 
     def edited_settings(self) -> set[str]:
         settings = self.session.settings()
@@ -203,7 +198,7 @@ class Manage(ModalScreen[None]):
             else reader.user
             if reader
             else "Signing in…"
-            if self.app.restoring_reader
+            if app_of(self).restoring_reader
             else "Signed out",
             "icons": ICON_STYLES[self.session.icons],
             "artwork_bundles": self.session.artwork_bundle_label,
@@ -219,7 +214,7 @@ class Manage(ModalScreen[None]):
 
     def action_help(self) -> None:
         if self.mode not in {"busy", "download"}:
-            self.app.action_context_help()
+            app_of(self).action_context_help()
 
     def refresh_menu(self, message: str = "", kind: str = "info", *, selected: str = "") -> None:
         self.save_error = ""
@@ -398,7 +393,7 @@ class Manage(ModalScreen[None]):
                 if action == "reference":
                     from PyPoE.tui.reference import CLIReference
 
-                    require_scheduled(self.app.push_screen(CLIReference()), "screen change")
+                    require_scheduled(app_of(self).push_screen(CLIReference()), "screen change")
                 elif action == "account":
                     self.open_account()
                 elif action in PREFERENCE_KEYS:
@@ -416,7 +411,7 @@ class Manage(ModalScreen[None]):
                 self.verify(())
             elif action == "latest":
                 require_scheduled(
-                    self.app.push_screen(
+                    app_of(self).push_screen(
                         Confirm(
                             "Check latest build?",
                             f"Ask data.exiledata.dev for the latest PoE {source.game} version. Downloading files requires separate approval.",
@@ -545,7 +540,7 @@ class Manage(ModalScreen[None]):
             "--cache-dir",
             str(self.session.cache),
         )
-        self.app.write_task = asyncio.create_task(self.run_build(argv, download=True))
+        app_of(self).write_task = asyncio.create_task(self.run_build(argv, download=True))
 
     async def run_build(
         self, argv: tuple[str, ...], download: bool = False, *, retry_tables: str = ""
@@ -554,7 +549,7 @@ class Manage(ModalScreen[None]):
             with self.message.activity(
                 "Resolving build" if download else "Checking manifest", keys=self.keys
             ):
-                result = await self.app.runner(argv, durable=download)
+                result = await app_of(self).runner(argv, durable=download)
             text = literal(result.stdout) + "\n" + literal(result.stderr)
             if result.returncode or not result.stdout.strip():
                 title = "No successful result"
@@ -568,14 +563,14 @@ class Manage(ModalScreen[None]):
             title, text = "Could not finish", str(exc) or "Timed out"
         finally:
             if download:
-                self.app.write_task = None
+                app_of(self).write_task = None
         success = title in {"Download complete", "Checked against the local manifest"}
         if retry_tables and not success:
             self.prompt("tables", "Comma-separated table names", retry_tables)
         else:
             self.refresh_menu(title, "success" if success else "error")
         require_scheduled(
-            self.app.push_screen(
+            app_of(self).push_screen(
                 Readout(
                     title,
                     plain_text(text + "\n\n" + shlex.join(("pypoe", *argv))),
@@ -616,7 +611,7 @@ class Manage(ModalScreen[None]):
             for value, label in options
         ]
         require_scheduled(
-            self.app.push_screen(
+            app_of(self).push_screen(
                 ActionMenu(self.labels[key], rows, kind=key, initial=current),
                 partial(self.set_choice, key),
             ),
@@ -629,7 +624,7 @@ class Manage(ModalScreen[None]):
         if key == "language":
             self.session.source = replace(self.session.source, language=choice)
         elif key == "theme":
-            self.app.theme = self.session.theme = choice
+            app_of(self).theme = self.session.theme = choice
             self.header.refresh_icon()
         elif key == "icons":
             self.session.icons = choice
@@ -646,7 +641,7 @@ class Manage(ModalScreen[None]):
             self.message.show("Wiki account setup is unavailable offline.", "warning")
             return
         require_scheduled(
-            self.app.push_screen(ReaderSetup(), self.account_changed), "screen change"
+            app_of(self).push_screen(ReaderSetup(), self.account_changed), "screen change"
         )
 
     def account_changed(self, changed: bool | None) -> None:
@@ -687,9 +682,9 @@ class Manage(ModalScreen[None]):
                 self.session.artwork_download = (
                     self.original_settings["artwork_bundles"] == "download"
                 )
-                self.app.theme = self.session.theme
+                app_of(self).theme = self.session.theme
             require_scheduled(self.dismiss(), "screen dismissal")
         elif self.mode != "download":
-            self.workers.cancel_group(self, "check").clear()
+            cancel_workers(self, "check")
             previous = self.actions.highlighted_option
             self.refresh_menu(selected=previous.id if previous and previous.id else "")

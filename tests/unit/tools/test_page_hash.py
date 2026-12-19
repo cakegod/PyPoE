@@ -15,7 +15,8 @@ def test_encode_pages_uses_little_endian_byte_lengths() -> None:
     stream = encode_pages([("A", "B")])
 
     assert stream == b"\x01\x00\x00\x00A\x01\x00\x00\x00B"
-    assert len(stream) == 10
+    header_bytes = 10
+    assert len(stream) == header_bytes
 
 
 def test_encode_pages_counts_utf8_bytes_not_characters() -> None:
@@ -24,7 +25,8 @@ def test_encode_pages_counts_utf8_bytes_not_characters() -> None:
 
     stream = encode_pages([(title, text)])
 
-    assert stream == b"\x02\x00\x00\x00\xc3\xa9\x02\x00\x00\x00\xc3\xbc"
+    expected = b"\x02\x00\x00\x00\xc3\xa9\x02\x00\x00\x00\xc3\xbc"
+    assert stream == expected
 
 
 def test_hash_pages_returns_the_known_stream_hash() -> None:
@@ -60,7 +62,8 @@ def test_main_restores_the_renderer_and_starts_with_no_pages(
     assert page_hash.main(["--patch", "test"]) == 0
 
     output = capsys.readouterr().out
-    assert output.count("PAGES 1") == 2
+    exports = 2
+    assert output.count("PAGES 1") == exports
     assert batch.Batch._render_result is original
 
 

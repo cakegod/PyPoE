@@ -4,7 +4,7 @@ import argparse
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from PyPoE.cli.arguments import (
     CommandGroup,
@@ -21,11 +21,14 @@ from PyPoE.cli.arguments import (
 from PyPoE.cli.commands.tables import list_tables
 from PyPoE.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from PyPoE.cli.resources import NAMES
+from PyPoE.export.options import BuilderOptions
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.generator import import_schema
 from PyPoE.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, DEFAULT_BUILDS, PatchVersion
 from PyPoE.game.source.discovery import resolve_data_root
 from PyPoE.support.names import checked_local_name, matching_names
+
+_POE2 = 2
 
 
 def add_game(parser: argparse.ArgumentParser, *, default: int = 2) -> None:
@@ -49,13 +52,15 @@ class DownloadArgs(Protocol):
     table: list[str] | None
 
 
-class SearchArgs(Protocol):
+class NameSearchArgs(Protocol):
     data_dir: str | None
-    game: int
-    kind: str
     language: Language | None
     patch: PatchVersion | None
-    query: str
+
+
+class SearchArgs(NameSearchArgs, Protocol):
+    kind: str
+    query: str | None
 
 
 class GenerateArgs(Protocol):
@@ -95,17 +100,17 @@ def _download(args: DownloadArgs) -> int:
         mode,
     )
     result = fetch.fetch(request)
-    if not result and args.game == 2 and not args.table and not args.check:
+    if not result and args.game == _POE2 and not args.table and not args.check:
         from PyPoE.wiki.release.client_index import prepare_client
 
         try:
             prepare_client(request.cache, patch)
-        except Exception as exc:
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
             print(f"Build index skipped: {exc}", file=sys.stderr)
     return result
 
 
-def available_names(kind: str, args: SearchArgs) -> set[str]:
+def available_names(kind: str, args: NameSearchArgs) -> set[str]:
     from PyPoE.export.context import DataContext
     from PyPoE.game.schemas.errors import SpecificationError
     from PyPoE.game.source.manifest import poe2_build
@@ -125,7 +130,7 @@ def available_names(kind: str, args: SearchArgs) -> set[str]:
         return context_names(kind, DataContext(str(root), data.language, DEFAULT_BUILD))
 
 
-def name_search(kind: str, args: SearchArgs) -> Callable[[str], list[str]]:
+def name_search(kind: str, args: NameSearchArgs) -> Callable[[str], list[str]]:
     """Load once for either a single command or repeated searches in the guide.
 
     Returns:
@@ -134,7 +139,8 @@ def name_search(kind: str, args: SearchArgs) -> Callable[[str], list[str]]:
     if kind == "unique":
         from PyPoE.wiki.poe2.uniques import UniquesParser
 
-        return UniquesParser(None, args).search
+        unique_file = cast("Path | None", getattr(args, "unique_file", None))
+        return UniquesParser(None, BuilderOptions(unique_file=unique_file)).search
     names = available_names(kind + "s", args)
     label = NAMES[kind].lower()
     # A line break in a single DAT label must never become two selectable names.
@@ -144,7 +150,7 @@ def name_search(kind: str, args: SearchArgs) -> Callable[[str], list[str]]:
 
 def _search(args: SearchArgs) -> None:
     search = name_search(args.kind, args)
-    print("\n".join(search(args.query)))
+    print("\n".join(search(args.query or "")))
 
 
 def add_build(commands: CommandGroup) -> None:

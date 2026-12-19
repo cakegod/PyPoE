@@ -1,7 +1,9 @@
 """Tests for the DAT export file resolution."""
 
 import struct
+from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -9,6 +11,18 @@ from PyPoE.game.formats.dat import DAT_FILE_MAGIC_NUMBER, RelationalReader
 from PyPoE.game.formats.identity import Language
 from PyPoE.game.schemas.fields import Field, Specification, TableSpec
 from PyPoE.table_export.plan import DatExportError, ExportPlan, TableRequest, iter_dat_files
+
+_FILE_LENGTH = 12
+_DATA_OFFSET = 4
+_VALUE = 42
+_PREVIEW_LIMIT = 512
+_MAX_DECODED_ROWS = 100
+
+
+@dataclass(frozen=True, slots=True)
+class _FormatCase:
+    suffix: str
+    x64: bool
 
 
 @pytest.fixture
@@ -20,7 +34,10 @@ def spec() -> Specification:
 def data_root(tmp_path: Path) -> Path:
     data_dir = tmp_path / "Data"
     data_dir.mkdir()
-    (data_dir / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
+    written = (data_dir / "TestSpec.datc64").write_bytes(
+        struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
+    )
+    assert written > 0
     return tmp_path
 
 
@@ -40,35 +57,48 @@ def test_read_dat_files_keeps_zero_row_table(data_root: Path, spec: Specificatio
     assert table.request.key == "TestSpec.dat"
     reader = table.reader
     assert reader.table_data == []
-    assert reader.file_length == 12
-    assert reader.data_offset == 4
+    assert reader.file_length == _FILE_LENGTH
+    assert reader.data_offset == _DATA_OFFSET
 
 
 def test_missing_table_raises_with_candidates(data_root: Path, spec: Specification) -> None:
     plan = ExportPlan(
-        spec, (TableRequest("Missing.dat", "Missing.dat"),), Language("English"), True
+        spec,
+        (TableRequest("Missing.dat", "Missing.dat"),),
+        Language("English"),
+        require_all_tables=True,
     )
     with pytest.raises(DatExportError) as exc:
-        list(iter_dat_files(plan, data_root))
+        assert not list(iter_dat_files(plan, data_root))
 
     message = str(exc.value)
     assert "Data/Missing.datc64" in message
     assert str(data_root) in message
 
 
-@pytest.mark.parametrize(("suffix", "x64"), [(".dat", False), (".dat64", True), (".datc64", True)])
+@pytest.mark.parametrize(
+    "case",
+    [
+        _FormatCase(".dat", x64=False),
+        _FormatCase(".dat64", x64=True),
+        _FormatCase(".datc64", x64=True),
+    ],
+)
 def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
-    tmp_path: Path, suffix: str, x64: bool
+    tmp_path: Path, case: _FormatCase
 ) -> None:
     spec = Specification(2, {"TestSpec.dat": TableSpec(fields=(Field("int", name="Value"),))})
     folder = tmp_path / "Data" / "Balance"
     folder.mkdir(parents=True)
-    (folder / ("TestSpec" + suffix)).write_bytes(struct.pack("<Ii", 1, 42) + DAT_FILE_MAGIC_NUMBER)
+    written = (folder / ("TestSpec" + case.suffix)).write_bytes(
+        struct.pack("<Ii", 1, _VALUE) + DAT_FILE_MAGIC_NUMBER
+    )
+    assert written > 0
     reader = RelationalReader(
         path_or_file_system=str(tmp_path), specification=spec, language=Language("French")
     )
-    assert reader["TestSpec.dat"][0]["Value"] == 42
-    assert reader["TestSpec.dat"].x64 is x64
+    assert reader["TestSpec.dat"][0]["Value"] == _VALUE
+    assert reader["TestSpec.dat"].x64 is case.x64
 
 
 def test_corrupt_localized_table_is_not_silently_replaced(
@@ -76,8 +106,12 @@ def test_corrupt_localized_table_is_not_silently_replaced(
 ) -> None:
     localized = tmp_path / "Data" / "French"
     localized.mkdir(parents=True)
-    (localized / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + b"bad header")
-    (localized.parent / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER)
+    written = (localized / "TestSpec.datc64").write_bytes(struct.pack("<I", 0) + b"bad header")
+    assert written > 0
+    written = (localized.parent / "TestSpec.datc64").write_bytes(
+        struct.pack("<I", 0) + DAT_FILE_MAGIC_NUMBER
+    )
+    assert written > 0
     reader = RelationalReader(
         path_or_file_system=str(tmp_path), specification=spec, language=Language("French")
     )
@@ -92,11 +126,11 @@ def test_preview_only_decodes_the_visible_prefix(
 
     from PyPoE.game.formats.dat import Table
     from PyPoE.game.storage.filesystem import FileSystem
-    from PyPoE.tui import gem_reader
 
     size = 10_000
     raw = struct.pack(f"<{size + 1}I", size, *range(size)) + DAT_FILE_MAGIC_NUMBER
-    (data_root / "Data/TestSpec.datc64").write_bytes(raw)
+    written = (data_root / "Data/TestSpec.datc64").write_bytes(raw)
+    assert written > 0
     from PyPoE.export.context import DataContext
     from PyPoE.game.formats.identity import Language
 
@@ -111,15 +145,25 @@ def test_preview_only_decodes_the_visible_prefix(
         return original(table, row, column)
 
     monkeypatch.setattr(Table, "raw_cell", read)
-    monkeypatch.setattr(gem_reader, "LIMIT", 512)
-    output = gem_reader._table_preview(source, "TestSpec", 1)
-    [preview] = json.loads(output)
-    assert len(output.encode()) <= 512
-    assert preview["preview_total"] == size
-    assert 0 < len(visited) < 100
-    assert visited == list(range(len(visited)))
-    assert preview["data"] == [[i] for i in range(len(preview["data"]))]
+    from PyPoE.table_export.json import preview_table
+
     plan = ExportPlan.select(spec, ["TestSpec"], Language("English"))
+    (table,) = iter_dat_files(plan, data_root, file_system=source.file_system, defer_cells=True)
+    try:
+        output = preview_table(table, limit=_PREVIEW_LIMIT - 1) + "\n"
+    finally:
+        table.reader.release_rows()
+    preview_value = cast("object", json.loads(output))
+    assert isinstance(preview_value, list)
+    [preview] = cast("list[object]", preview_value)
+    assert isinstance(preview, dict)
+    preview_map = cast("dict[str, object]", preview)
+    assert len(output.encode()) <= _PREVIEW_LIMIT
+    assert preview_map["preview_total"] == size
+    assert 0 < len(visited) < _MAX_DECODED_ROWS
+    assert visited == list(range(len(visited)))
+    data = cast("list[object]", preview_map["data"])
+    assert data == [[i] for i in range(len(data))]
     (full,) = iter_dat_files(plan, data_root)
     assert len(full.reader.table_data) == size
     assert full.reader[-1]["Value"] == size - 1

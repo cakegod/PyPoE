@@ -4,7 +4,7 @@ import argparse
 import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn, cast
 
 import pytest
 
@@ -29,9 +29,12 @@ from PyPoE.cli.contract import (
     unique_export,
     unique_find,
 )
-from PyPoE.cli.frontend import _parser, main_cli
+from PyPoE.cli.frontend import main_cli
 from PyPoE.export.catalog import MODULES, RESOURCES, SELECTORS
 from tests.conftest import CliResult, write_text
+
+if TYPE_CHECKING:
+    from PyPoE.game.source.builds import PatchVersion
 
 _SOURCE = "--data-dir --patch"
 _OUTPUT = "-o/--output --output-dir"
@@ -91,6 +94,35 @@ _USAGE_ERROR = 2
 _POE2_GAME = 2
 
 
+def _parser() -> CommandParser:
+    from PyPoE.cli.commands import command_tree
+    from PyPoE.cli.commands.terminal import launch
+    from PyPoE.cli.guide import start
+
+    def guide(args: argparse.Namespace) -> int:
+        return start(args, main_cli)
+
+    return command_tree(launch=launch, guide=guide)
+
+
+def _action_name(action: argparse.Action) -> str:
+    return type(action).__name__
+
+
+def _actions(parser: CommandParser) -> list[argparse.Action]:
+    attrs = cast("dict[str, object]", vars(parser))
+    actions = attrs["_actions"]
+    assert isinstance(actions, list)
+    return cast("list[argparse.Action]", actions)
+
+
+def _option_actions(parser: CommandParser) -> dict[str, argparse.Action]:
+    attrs = cast("dict[str, object]", vars(parser))
+    options = attrs["_option_string_actions"]
+    assert isinstance(options, dict)
+    return cast("dict[str, argparse.Action]", options)
+
+
 def _argument(action: argparse.Action) -> str:
     """Use argparse cardinalities, [] for repeats, ! for required flags.
 
@@ -98,7 +130,7 @@ def _argument(action: argparse.Action) -> str:
         The argument spelling.
     """
     name = "/".join(action.option_strings) or action.dest
-    if isinstance(action, argparse._AppendAction):
+    if _action_name(action) == "_AppendAction":
         name += "[]"
     if action.nargs is not None:
         name += f":{action.nargs}" if isinstance(action.nargs, int) else action.nargs
@@ -112,15 +144,15 @@ def _inventory(parser: CommandParser, path: str = "") -> dict[str, list[str]]:
     inventory: dict[str, list[str]] = {}
     local = sorted(
         _argument(action)
-        for action in parser._actions
-        if not isinstance(action, argparse._SubParsersAction)
+        for action in _actions(parser)
+        if _action_name(action) != "_SubParsersAction"
         and not (
             path
             and action.help == argparse.SUPPRESS
             and action.dest in {"help", "config", "debug", "quiet", "mem", "offline"}
         )
     )
-    if not path or callable(parser.get_default("func")):
+    if not path or callable(cast("object", parser.get_default("func"))):
         inventory[path or "pypoe"] = local
     else:
         assert children, f"Unclassified command group or missing handler: {path}"
@@ -174,9 +206,9 @@ def test_choice_and_default_contract(
     for word in route.split():
         parser = parser.children[word]
     assert isinstance(parser.children, dict)
-    action = parser._option_string_actions[flag]
+    action = _option_actions(parser)[flag]
     assert action.choices == choices
-    assert action.default == default
+    assert cast("object", action.default) == default
 
 
 @pytest.mark.parametrize(("resource", "flag"), [("item", "--class"), ("map", "--series")])
@@ -185,8 +217,10 @@ def test_localized_export_links_and_exclusive_name_or_id(
 ) -> None:
     parser = _parser()
     route = [resource, "export"]
-    assert parser.parse_args(route).english_file_link
-    assert not parser.parse_args([*route, "--no-english-file-links"]).english_file_link
+    assert cast("object", parser.parse_args(route).english_file_link)
+    assert not cast(
+        "object", parser.parse_args([*route, "--no-english-file-links"]).english_file_link
+    )
     with pytest.raises(SystemExit) as exc:
         pytest.fail(str(parser.parse_args([*route, flag, "A", f"{flag}-id=B"])))
     assert exc.value.code == _USAGE_ERROR
@@ -230,8 +264,8 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
                     output_dir=tmp_path / "drafts",
                 )
                 args = parser.parse_args(job.argv)
-                assert args.offline
-                assert args.output_dir == job.directory
+                assert cast("object", args.offline)
+                assert cast("object", args.output_dir) == job.directory
                 assert getattr(args, "game", game) == game
                 assert ("--language" in job.argv) == (game == _POE2_GAME and resource.language)
                 assert ("--data-dir" in job.argv) != bundled
@@ -240,11 +274,14 @@ def test_every_bulk_export_round_trips_through_the_local_parser(tmp_path: Path, 
                     assert formats == RESOURCES["item"].formats
                     assert job.report is None
                     assert job.argv[:2] == ("item", "export")
-                    assert args.item_class_id == ["Active Skill Gem", "Support Skill Gem"]
-                    assert not args.all
-                    assert not args.exclude_gems
+                    assert cast("object", args.item_class_id) == [
+                        "Active Skill Gem",
+                        "Support Skill Gem",
+                    ]
+                    assert not cast("object", args.all)
+                    assert not cast("object", args.exclude_gems)
                 if module:
-                    assert args.module == module
+                    assert cast("object", args.module) == module
 
 
 def test_bulk_export_uses_exact_local_files(
@@ -255,12 +292,12 @@ def test_bulk_export_uses_exact_local_files(
         "gem", game=2, patch="1.2", data_dir="my client", output_dir="--drafts", language="French"
     )
     args = _parser().parse_args(export.argv)
-    assert args.all
-    assert args.offline
-    assert args.language == "French"
-    assert args.patch.value == "1.2"
-    assert args.data_dir == str(tmp_path / "my client")
-    assert args.output_dir == export.directory == tmp_path / "--drafts"
+    assert cast("object", args.all)
+    assert cast("object", args.offline)
+    assert cast("object", args.language) == "French"
+    assert cast("PatchVersion", args.patch).value == "1.2"
+    assert cast("object", args.data_dir) == str(tmp_path / "my client")
+    assert cast("object", args.output_dir) == export.directory == tmp_path / "--drafts"
 
 
 @pytest.mark.parametrize(
@@ -347,15 +384,22 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
         reviewed_sha256="b" * 64,
     )
     args = _parser().parse_args(request.argv)
-    assert args.snapshot == tmp_path / "--pages.jsonl.gz"
-    assert args.marks == tmp_path / "approved changes.jsonl"
-    assert args.marks_sha256 == "b" * 64
-    assert args.data_dir == str(tmp_path / "my client")
-    assert args.offline
-    assert args.create
-    assert not args.live
-    assert args.action == "compare"
-    assert request.report == tmp_path / "plans" / args.patch.value / args.run_id / "report.json"
+    assert cast("object", args.snapshot) == tmp_path / "--pages.jsonl.gz"
+    assert cast("object", args.marks) == tmp_path / "approved changes.jsonl"
+    assert cast("object", args.marks_sha256) == "b" * 64
+    assert cast("object", args.data_dir) == str(tmp_path / "my client")
+    assert cast("object", args.offline)
+    assert cast("object", args.create)
+    assert not cast("object", args.live)
+    assert cast("object", args.action) == "compare"
+    assert (
+        request.report
+        == tmp_path
+        / "plans"
+        / cast("PatchVersion", args.patch).value
+        / cast("str", args.run_id)
+        / "report.json"
+    )
     assert not request.directory.exists()
     live = release_preview(
         "gem", patch="1.2", data_dir="data", state_dir="plans", live=True, cache_file="pages.db"
@@ -370,10 +414,10 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
     assert publish.directory.parent == live.directory.parent
     assert publish.directory != live.directory
     parsed = _parser().parse_args(publish.argv)
-    assert parsed.run_id == publish.directory.name
-    assert parsed.approval == live.directory / "--approved.json"
-    assert parsed.sha256 == "a" * 64
-    assert parsed.limit == 1
+    assert cast("object", parsed.run_id) == publish.directory.name
+    assert cast("object", parsed.approval) == live.directory / "--approved.json"
+    assert cast("object", parsed.sha256) == "a" * 64
+    assert cast("object", parsed.limit) == 1
     assert not any(
         name in publish.argv for name in ("--cache-file", "--patch", "--topic", "--create")
     )
@@ -422,7 +466,12 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
             live=True,
         ),
         lambda: release_preview(
-            topic="gem", patch="1.2", data_dir="client", state_dir="runs", snapshot=None, live="yes"
+            topic="gem",
+            patch="1.2",
+            data_dir="client",
+            state_dir="runs",
+            snapshot=None,
+            live=cast("bool", cast("object", "yes")),
         ),
         lambda: release_preview(
             topic="publish", patch="1.2", data_dir="client", state_dir="runs", snapshot="pages"
@@ -498,7 +547,7 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
             data_dir="client",
             state_dir="runs",
             snapshot="pages",
-            titles="Spark",
+            titles=cast("tuple[str, ...]", cast("object", "Spark")),
         ),
         lambda: release_preview(
             topic="gem",
@@ -516,7 +565,7 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
             state_dir="runs",
             snapshot="pages",
             titles=("Spark",),
-            fields="name",
+            fields=cast("tuple[str, ...]", cast("object", "name")),
         ),
         lambda: release_preview(
             topic="artwork",
@@ -525,7 +574,7 @@ def test_release_preview_pins_local_paths_and_needs_an_explicit_wiki_source(
             state_dir="runs",
             snapshot=None,
             live=True,
-            drafts="draft.wiki",
+            drafts=cast("tuple[Path, ...]", cast("object", "draft.wiki")),
         ),
         lambda: release_preview(
             topic="gem",
@@ -567,11 +616,11 @@ def test_artwork_requests_preserve_literal_titles_and_resolve_local_paths(
         mappings=(Path("image sources"),),
     )
     args = _parser().parse_args(job.argv)
-    assert args.page == ["--create", "--login-reader"]
-    assert not args.create
-    assert not args.login_reader
-    assert args.draft == [tmp_path / "--drafts"]
-    assert args.mapping == [tmp_path / "image sources"]
+    assert cast("object", args.page) == ["--create", "--login-reader"]
+    assert not cast("object", args.create)
+    assert not cast("object", args.login_reader)
+    assert cast("object", args.draft) == [tmp_path / "--drafts"]
+    assert cast("object", args.mapping) == [tmp_path / "image sources"]
 
 
 def test_search_uses_one_literal_operand_and_no_shell_quoting() -> None:
@@ -629,9 +678,9 @@ def test_blank_mod_filters_are_rejected(flag: str, value: str) -> None:
 def test_local_file_options_expand_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
     args = _parser().parse_args(["gem", "inspect", "Ice Nova", "--article", "~/article.txt"])
-    assert args.article == tmp_path / "article.txt"
+    assert cast("object", args.article) == tmp_path / "article.txt"
     output = _parser().parse_args(["gem", "inspect", "Ice Nova", "-o", "~/report.json"])
-    assert output.output == tmp_path / "report.json"
+    assert cast("object", output.output) == tmp_path / "report.json"
 
 
 def test_existing_destinations_fail_before_export_work(
@@ -640,8 +689,9 @@ def test_existing_destinations_fail_before_export_work(
     from argparse import Namespace
 
     from PyPoE.cli.commands import gem_audit, gem_package, gem_review, tables
-    from PyPoE.cli.frontend import _parser as parser
     from PyPoE.table_export.plan import DatExportError
+
+    parser = _parser
 
     existing = tmp_path / "report.json"
     write_text(existing, "old")
@@ -655,18 +705,25 @@ def test_existing_destinations_fail_before_export_work(
     monkeypatch.setattr(gem_audit, "gem_source", no_data)
     args = Namespace(output=existing, format="json", baseline=None, fail_on_change=False)
     with pytest.raises(ValueError, match="already exists"):
-        pytest.fail(str(gem_audit.audit(args)))
+        pytest.fail(str(gem_audit.audit(cast("gem_audit.GemAuditArgs", cast("object", args)))))
     existing_package = tmp_path / "existing package"
     existing_package.mkdir()
     monkeypatch.setattr(gem_package, "gem_source", no_data)
     with pytest.raises(ValueError, match="Gem output already exists"):
         pytest.fail(
-            str(gem_package.export_gem_package(Namespace(output=None, output_dir=existing_package)))
+            str(
+                gem_package.export_gem_package(
+                    cast(
+                        "gem_package.GemPackageArgs",
+                        cast("object", Namespace(output=None, output_dir=existing_package)),
+                    )
+                )
+            )
         )
     monkeypatch.setattr(gem_review, "gem_source", no_data)
     args = parser().parse_args(["gem", "inspect", "Ice Nova", "-o", str(existing)])
     with pytest.raises(ValueError, match="already exists"):
-        pytest.fail(str(gem_review.review(args)))
+        pytest.fail(str(gem_review.review(cast("gem_review.GemReviewArgs", cast("object", args)))))
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/minimal_data"
     table = parser().parse_args(
         [
@@ -681,9 +738,9 @@ def test_existing_destinations_fail_before_export_work(
             str(existing),
         ]
     )
-    table.target = table.output
+    table.target = cast("object", table.output)
     with pytest.raises(DatExportError, match="already exists"):
-        pytest.fail(str(tables.export_json(table)))
+        pytest.fail(str(tables.export_json(cast("tables.TablesArgs", cast("object", table)))))
     # Page exports still validate selected records and translations before a
     # destination conflict so semantic errors win; they never overwrite it.
     snapshot = tmp_path / "uniques.json"
@@ -756,13 +813,13 @@ def test_build_verification_freezes_the_callers_parent_and_filters(
         "--table=--latest",
     )
     args = _parser().parse_args(request.argv)
-    assert args.check
-    assert args.offline
-    assert not args.latest
-    assert not args.force
-    assert args.game == 1
-    assert args.table == list(tables)
-    assert args.cache == root
+    assert cast("object", args.check)
+    assert cast("object", args.offline)
+    assert not cast("object", args.latest)
+    assert not cast("object", args.force)
+    assert cast("object", args.game) == 1
+    assert cast("object", args.table) == list(tables)
+    assert cast("object", args.cache) == root
     assert build_verify(game=1, patch="3.30.0.9", cache_dir=root).argv == request.argv[:9]
 
 
@@ -846,8 +903,8 @@ def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
         "--help",
     )
     args = _parser().parse_args(lookup.argv)
-    assert args.query == "--help"
-    assert args.offline
+    assert cast("object", args.query) == "--help"
+    assert cast("object", args.offline)
     assert "--config" not in lookup.argv
     assert item_find("", data_dir=root, language="English").argv == (
         "item",
@@ -860,7 +917,7 @@ def test_local_reads_pin_the_callers_root_and_keep_dash_prefixed_operands(
     )
     inspect = gem_inspect("--output", data_dir=root, language="English")
     assert inspect.argv[-2:] == ("--", "--output")
-    assert _parser().parse_args(inspect.argv).output is None
+    assert cast("object", _parser().parse_args(inspect.argv).output) is None
 
 
 @pytest.mark.parametrize(
@@ -909,23 +966,23 @@ def test_local_drafts_keep_option_like_names_and_filters_literal(tmp_path: Path)
     item = item_export("--all", data_dir=tmp_path, language="French")
     assert item.argv[:3] == ("item", "export", "--offline")
     args = _parser().parse_args(item.argv)
-    assert args.name == ["--all"]
-    assert not args.all
-    assert args.game == _POE2_GAME
-    assert args.format == "wikitext"
-    assert args.language == "French"
-    assert args.output is None
-    assert args.output_dir is None
-    assert args.images is None
+    assert cast("object", args.name) == ["--all"]
+    assert not cast("object", args.all)
+    assert cast("object", args.game) == _POE2_GAME
+    assert cast("object", args.format) == "wikitext"
+    assert cast("object", args.language) == "French"
+    assert cast("object", args.output) is None
+    assert cast("object", args.output_dir) is None
+    assert cast("object", args.images) is None
 
     gem = gem_export("--output", effect="--allow-download", data_dir=tmp_path, language="English")
     assert gem.argv[:3] == ("gem", "export", "--offline")
     args = _parser().parse_args(gem.argv)
-    assert args.gem == "--output"
-    assert args.effect == "--allow-download"
-    assert args.output is None
-    assert args.output_dir is None
-    assert not args.allow_download
+    assert cast("object", args.gem) == "--output"
+    assert cast("object", args.effect) == "--allow-download"
+    assert cast("object", args.output) is None
+    assert cast("object", args.output_dir) is None
+    assert not cast("object", args.allow_download)
 
 
 @pytest.mark.parametrize("effect", ["", "  ", "Effect\nID"])
@@ -1017,11 +1074,11 @@ def test_poe1_preview_and_publish_share_the_site_directory(
         )
     assert job.argv[:3] == ("wiki", "compare", "--live")
     args = _parser().parse_args(job.argv)
-    assert args.topic == [topic]
-    assert args.game == 1
-    assert args.series_id == series_id
-    assert tuple(args.module or ()) == modules
-    assert job.directory == tmp_path / "poewiki.net" / job.patch / args.run_id
+    assert cast("object", args.topic) == [topic]
+    assert cast("object", args.game) == 1
+    assert cast("object", args.series_id) == series_id
+    assert tuple(cast("list[str] | None", args.module) or ()) == modules
+    assert job.directory == tmp_path / "poewiki.net" / job.patch / cast("str", args.run_id)
     publication = release_publish(
         job, approval=job.directory / "approve", digest="0" * 64, limit=1, create=False
     )

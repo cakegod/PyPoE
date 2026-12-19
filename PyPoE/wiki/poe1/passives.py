@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, TypeGuard
+from typing import TYPE_CHECKING, ClassVar, TypeGuard, cast
 
 from typing_extensions import override
 
@@ -34,12 +34,10 @@ def _stat_value(value: object) -> TypeGuard[int | tuple[int, int]]:
         return False
     if isinstance(value, int):
         return True
-    return (
-        isinstance(value, tuple)
-        and len(value) == _STAT_PAIR_SIZE
-        and isinstance(value[0], int)
-        and isinstance(value[1], int)
-    )
+    if not isinstance(value, tuple):
+        return False
+    items = cast("tuple[object, ...]", value)
+    return len(items) == _STAT_PAIR_SIZE and isinstance(items[0], int) and isinstance(items[1], int)
 
 
 def _numeric_values(raw_values: Iterable[object]) -> list[int | tuple[int, int]]:

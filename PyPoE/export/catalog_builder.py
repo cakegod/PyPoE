@@ -2,7 +2,7 @@
 
 import gc
 import json
-from dataclasses import asdict
+from collections.abc import Callable, Sequence
 from hashlib import sha256
 from pathlib import Path
 
@@ -15,14 +15,18 @@ from PyPoE.game.schemas.fields import TableSpec
 from PyPoE.support.progress import report_progress
 from PyPoE.wiki.poe2.catalog import Catalog, TableIssue
 
-_INLINE = {
+_POE2 = 2
+
+_INLINE: dict[str, tuple[str, TableSpec, Callable[[bytes], Sequence[Sequence[object]]]]] = {
     "data/balance/languages.dat": ("languages", LANGUAGE_SPEC, read_languages),
     "data/mat_table.dat": ("mat_table", MAT_SPEC, read_mat_table),
 }
 
 
-def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str, dict]]:
-    if context.game != 2 or context.patch is None or context.language != "English":
+def build_catalog(
+    context: DataContext, output: Path
+) -> tuple[Catalog, dict[str, dict[str, object]]]:
+    if context.game != _POE2 or context.patch is None or context.language != "English":
         msg = "A pinned English PoE 2 client is required for catalog data"
         raise ValueError(msg)
     report_progress("Finding game tables")
@@ -30,7 +34,7 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
     if fs.index is None:
         msg = "An indexed PoE 2 client is required for table discovery"
         raise ValueError(msg)
-    records: dict[str, dict] = {}
+    records: dict[str, dict[str, object]] = {}
     entries = list(poe2_tables(fs.index, spec))
     expected = frozenset(e.key.removesuffix(".dat") for e in entries)
     catalog = Catalog(
@@ -39,7 +43,7 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
     for number, entry in enumerate(entries, 1):
         name = entry.key.removesuffix(".dat")
         report_progress("Building game tables", number - 1, len(entries), "tables", detail=name)
-        row: dict = {"path": entry.path}
+        row: dict[str, object] = {"path": entry.path}
         records[name] = row
         if not entry.path:
             catalog.record(name, TableIssue.ABSENT)
@@ -71,7 +75,13 @@ def build_catalog(context: DataContext, output: Path) -> tuple[Catalog, dict[str
                 issue = TableIssue.UNKNOWN
                 msg = "Unknown client file layout. Cannot decode its fields."
                 raise ValueError(msg)
-            row.update(asdict(dataset))
+            row.update(
+                name=dataset.name,
+                digest=dataset.digest,
+                count=dataset.count,
+                key=dataset.key,
+                build=dataset.build,
+            )
             if name in catalog.unindexed:
                 row["unindexed"] = catalog.unindexed[name]
             row["status"] = "ready"

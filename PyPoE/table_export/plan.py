@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import struct
-from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PyPoE.game import schemas
-from PyPoE.game.formats.identity import Language
 from PyPoE.game.formats.table_paths import find_table, table_is_64bit, table_key
-from PyPoE.game.schemas.fields import Specification
 from PyPoE.game.source.builds import DEFAULT_BUILD, PatchVersion
 from PyPoE.support import diagnostics
 from PyPoE.support.diagnostics import Msg, console
@@ -19,8 +16,14 @@ from PyPoE.support.names import suggestion
 from PyPoE.support.settings import LANGUAGES, validate
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
+
     from PyPoE.game.formats.dat import Table
+    from PyPoE.game.formats.identity import Language
+    from PyPoE.game.schemas.fields import Specification
     from PyPoE.game.storage.filesystem import FileSystem
+
+_POE2_GAME = 2
 
 
 def search_schema(game: int, patch: PatchVersion | str | None) -> Specification:
@@ -29,7 +32,7 @@ def search_schema(game: int, patch: PatchVersion | str | None) -> Specification:
     Returns:
         The computed value.
     """
-    if game == 2:
+    if game == _POE2_GAME:
         return schemas.load_for_poe2_patch(patch or DEFAULT_BUILD)
     return schemas.load()
 
@@ -43,7 +46,7 @@ def _loose_language(root: Path, game: int, name: str) -> bool:
     if name == ".." or Path(name).name != name:
         return False
     data = root / "Data"
-    return (data / name).is_dir() or (game == 2 and (data / "Balance" / name).is_dir())
+    return (data / name).is_dir() or (game == _POE2_GAME and (data / "Balance" / name).is_dir())
 
 
 def table_language(root: Path, game: int, name: str) -> str:
@@ -140,7 +143,9 @@ def iter_dat_files(
         file_system = FileSystem(root_path=str(data_root), sparse_lookup=plan.require_all_tables)
     found = False
     skipped = 0
-    for table in tqdm(plan.tables, desc="Tables", unit="table", disable=diagnostics.quiet or None):
+    for table in tqdm(
+        plan.tables, desc="Tables", unit="table", disable=bool(diagnostics.quiet) or None
+    ):
         try:
             file_path, data = find_table(
                 table.requested,
@@ -150,26 +155,13 @@ def iter_dat_files(
                 prefer_x64=True,
             )
         except FileNotFoundError as exc:
-            if plan.require_all_tables:
-                msg = f"{exc} (root: {file_system.root_path})"
-                raise DatExportError(msg) from exc
+            _raise_missing_table(exc, plan, file_system)
             skipped += 1
             continue
         except MissingBundleError as exc:
-            if plan.require_all_tables:
-                raise
-            hint = (
-                "--all requires the bundles for every indexed table in the schema. "
-                "For a partial cache, export the downloaded tables by name."
-            )
-            # A full cache check covers default tables, not localized data or a GGPK.
-            if plan.language == "English" and file_system.ggpk is None:
-                from PyPoE.game.source.fetch import FetchGame, cache_check_command
-
-                if check := cache_check_command(FetchGame(sequel), data_root):
-                    hint += f"\nCheck this cache offline:\n  {check}"
-            msg = f"{exc}. {hint}"
-            raise DatExportError(msg) from exc
+            _raise_missing_bundle(exc, plan, file_system, data_root)
+            skipped += 1
+            continue
         try:
             reader = DatFile(table.key, plan.specification).read(
                 data, use_dat_value=False, x64=table_is_64bit(file_path), defer_cells=defer_cells
@@ -187,3 +179,28 @@ def iter_dat_files(
             f"Skipped {skipped} schema table(s) not present in the selected data.",
             msg=Msg.warning,
         )
+
+
+def _raise_missing_table(exc: FileNotFoundError, plan: ExportPlan, file_system: FileSystem) -> None:
+    if plan.require_all_tables:
+        msg = f"{exc} (root: {file_system.root_path})"
+        raise DatExportError(msg) from exc
+
+
+def _raise_missing_bundle(
+    exc: Exception, plan: ExportPlan, file_system: FileSystem, data_root: Path
+) -> None:
+    if plan.require_all_tables:
+        raise exc
+    hint = (
+        "--all requires the bundles for every indexed table in the schema. "
+        "For a partial cache, export the downloaded tables by name."
+    )
+    # A full cache check covers default tables, not localized data or a GGPK.
+    if plan.language == "English" and file_system.ggpk is None:
+        from PyPoE.game.source.fetch import FetchGame, cache_check_command
+
+        if check := cache_check_command(FetchGame(plan.specification.sequel), data_root):
+            hint += f"\nCheck this cache offline:\n  {check}"
+    msg = f"{exc}. {hint}"
+    raise DatExportError(msg) from exc

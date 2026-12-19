@@ -436,6 +436,8 @@ class WikiAPI:
 
         Returns:
             The computed value."""
+        if upload is None:
+            return self._request(method, **values)
         return self._request(method, upload, **values)
 
     def _request(

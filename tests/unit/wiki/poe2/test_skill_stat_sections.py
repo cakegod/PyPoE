@@ -112,9 +112,9 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(
     monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
     tf = translations(
         'description\n 1 convert\n 1\n # "Converts {0}%"\n'
-        'description\n 1 pierce\n 1\n # "Pierces all Targets"\n'
-        'description\n 1 charge_damage\n 1\n # "{0}% more Damage per Charge"\n'
-        'description\n 1 extra\n 1\n # "Triggers {0} Aftershocks"\n'
+        + 'description\n 1 pierce\n 1\n # "Pierces all Targets"\n'
+        + 'description\n 1 charge_damage\n 1\n # "{0}% more Damage per Charge"\n'
+        + 'description\n 1 extra\n 1\n # "Triggers {0} Aftershocks"\n'
     )
     levels: list[dict[str, object]] = [
         {
@@ -125,7 +125,7 @@ def test_falling_thunder_renders_secondary_sections_and_inherited_values(
             "AdditionalStatsValues": [],
         }
     ]
-    actual = source._stat_sections(
+    actual = source.stat_sections(
         effect,
         {"AdditionalGrantedEffects": [additional]},
         tf,
@@ -167,7 +167,7 @@ def test_command_action_without_active_skill_is_skipped(monkeypatch: pytest.Monk
         AdditionalStats=[],
         AdditionalStatsValues=[],
     )
-    result = source._stat_sections(
+    result = source.stat_sections(
         effect,
         {"AdditionalGrantedEffects": []},
         translations('description\n 1 radius\n 1\n # "Radius {0}"\n'),
@@ -220,7 +220,7 @@ def test_triggered_progression_checks_before_truncation_but_not_hidden_or_static
     monkeypatch.setattr(source, "tc", {"trigger.csd": tf}, raising=False)
     evidence = skills.SectionEvidence()
     expect_result(
-        source._stat_sections(
+        source.stat_sections(
             parent,
             {"AdditionalGrantedEffects": [child]},
             tf,
@@ -261,7 +261,7 @@ def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
 
     def render() -> tuple[str, dict[str, set[int]]]:
         evidence = skills.SectionEvidence()
-        sections = source._stat_sections(
+        sections = source.stat_sections(
             command, {}, tf, [row(1)], "Command", commands={command: action}, evidence=evidence
         )
         return sections[-1][1], evidence.missing
@@ -274,7 +274,7 @@ def test_minion_action_checks_only_gaps_between_its_own_visible_endpoints(
 def test_quality_renders_restricted_and_unrestricted_text_from_zero() -> None:
     tf = translations(
         'description\n 1 charge_damage\n 2\n 1|# gem_quality "{0}% more Damage per Charge"\n 0 "No bonus"\n'
-        'description\n 1 save_charges\n 1\n # "{0}% chance to not remove Charges"\n'
+        + 'description\n 1 save_charges\n 1\n # "{0}% chance to not remove Charges"\n'
     )
     assert quality_lines(tf, {"charge_damage": 1000, "save_charges": 1000}, "English") == [
         "(0-20)% more Damage per Charge",
@@ -311,7 +311,7 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
         }
 
     def effect_level(key: int, cost: int) -> dict[str, object]:
-        values: dict[str, object] = dict.fromkeys(skills.SkillParser._GEPL_COPY, 0)
+        values: dict[str, object] = dict.fromkeys(skills.SkillParser.GEPL_COPY, 0)
         values.update({"Level": key, "CostAmounts": [cost]})
         return values
 
@@ -334,7 +334,7 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
     monkeypatch.setattr(source, "_index_for", _table_indexes(indexes))
     monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
     generated: dict[str, object] = OrderedDict()
-    source._skill(effect, generated, BuilderOptions(store_images=False), skill_gem=gem)
+    source.skill(effect, generated, BuilderOptions(store_images=False), skill_gem=gem)
 
     assert "max_level" not in generated
     assert all(generated[f"level{level}"] is True for level in (1, 2, 3))
@@ -349,7 +349,7 @@ def test_legacy_projection_joins_effect_and_requirement_axes_by_source_key(
 
     indexes["GrantedEffectStatSetsPerLevel.dat64"][owner] = [set_level(3)]
     with pytest.raises(ValueError, match="no primary stat-set level 1"):
-        source._skill(effect, OrderedDict(), BuilderOptions(store_images=False), skill_gem=gem)
+        source.skill(effect, OrderedDict(), BuilderOptions(store_images=False), skill_gem=gem)
 
 
 def test_meta_tooltip_uses_the_support_effects_own_translations(
@@ -382,7 +382,7 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(
         "AdditionalStats": [],
         "AdditionalStatsValues": [],
     }
-    result = source._stat_sections(
+    result = source.stat_sections(
         parent,
         {"AdditionalGrantedEffects": [additional]},
         tf,
@@ -399,7 +399,7 @@ def test_meta_tooltip_uses_the_support_effects_own_translations(
 def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail() -> None:
     source = object.__new__(skills.SkillParser)
     fields: dict[str, object] = {}
-    source._write_stats(fields, [("shared", -5), ("shared", -5), ("other", 0)], "level2_")
+    source.write_stats(fields, [("shared", -5), ("shared", -5), ("other", 0)], "level2_")
     assert fields == {
         "level2_stat1_id": "shared",
         "level2_stat1_value": -5,
@@ -407,7 +407,7 @@ def test_companion_stat_is_stored_once_per_level_and_conflicting_values_fail() -
         "level2_stat2_value": 0,
     }
     with pytest.raises(ValueError, match="Conflicting values"):
-        source._write_stats({}, [("shared", -5), ("shared", 5)], "static_")
+        source.write_stats({}, [("shared", -5), ("shared", 5)], "static_")
 
 
 def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(
@@ -416,11 +416,11 @@ def test_support_context_labels_use_localized_tags_and_keep_unknown_tokens(
     source = object.__new__(skills.SkillParser)
     tags = {"spell": _only("Name", "[Spell|Sort]")}
     monkeypatch.setattr(source, "_index_for", _fixed_indexes(tags))
-    assert source._section_label("Bolt (<<support_context_spell>>)") == "Bolt (Sort)"
-    assert source._section_label("Bolt(<<support_context_spell>>)") == "Bolt (Sort)"
-    assert source._section_label("Growth ([Matching|S])") == "Growth (Sort)"
-    assert source._section_label("<<support_context_attack>>") == "<<support_context_attack>>"
-    assert source._section_label("<<new_context>>") == "<<new_context>>"
+    assert source.section_label("Bolt (<<support_context_spell>>)") == "Bolt (Sort)"
+    assert source.section_label("Bolt(<<support_context_spell>>)") == "Bolt (Sort)"
+    assert source.section_label("Growth ([Matching|S])") == "Growth (Sort)"
+    assert source.section_label("<<support_context_attack>>") == "<<support_context_attack>>"
+    assert source.section_label("<<new_context>>") == "<<new_context>>"
 
 
 def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
@@ -446,7 +446,7 @@ def test_hidden_set_keeps_its_number_and_next_set_uses_own_translation(
         "AdditionalStats": [],
         "AdditionalStatsValues": [],
     }
-    result = source._stat_sections(
+    result = source.stat_sections(
         {"StatSet": primary, "AdditionalStatSets": [hidden, infused]},
         None,
         nova,
@@ -498,7 +498,7 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     )
     monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: [quality]}))
     fields: dict[str, object] = {}
-    source._write_quality(fields, skill, translations(""), None)
+    source.write_quality(fields, skill, translations(""), None)
     assert fields["quality_type1_stat_text"] == expected
     assert fields["quality_type1_stat1_value"] == amount
     assert fields["quality_type1_stat1_id"] == stat
@@ -506,7 +506,7 @@ def test_untranslated_quality_scales_raw_units_without_touching_numeric_stats(
     assert skills.quality_fallback(effect, {stat: amount}, "French") == []
     assert skills.quality_fallback(effect, {stat: amount, "other": 1}, "English") == []
     own = translations(f'description\n 1 {stat}\n 1\n # gem_quality "Official bonus"\n')
-    source._write_quality(fields, skill, own, None)
+    source.write_quality(fields, skill, own, None)
     assert fields["quality_type1_stat_text"] == "Official bonus"
 
 
@@ -541,7 +541,7 @@ def test_secondary_attack_inherits_weapon_stats_but_not_ignored_stats(
     monkeypatch.setattr(parser, "_index_for", _columns_indexes(strings, rows))
     monkeypatch.setattr(skills.parser, "process_keywords", _identity_text)
     tf = translations(f'description\n 1 {weapon}\n 1\n # "{{0}} base damage"\n')
-    result = parser._stat_sections(
+    result = parser.stat_sections(
         {"StatSet": primary, "AdditionalStatSets": [cloud, explosion]},
         None,
         tf,
@@ -562,7 +562,7 @@ def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch: pytest.Monk
     monkeypatch.setattr(parser, "_index_for", _empty_indexes)
     tf = translations(
         f'description\n 1 {damage}\n 1\n # "Deals {{0}} damage"\n'
-        'description\n 1 radius\n 1\n # "Radius {0}"\n'
+        + 'description\n 1 radius\n 1\n # "Radius {0}"\n'
     )
     level: dict[str, object] = {
         "GemLevel": 3,
@@ -571,7 +571,7 @@ def test_spell_explosion_inherits_damage_unless_ignored(monkeypatch: pytest.Monk
         "AdditionalStats": [],
         "AdditionalStatsValues": [],
     }
-    result = parser._stat_sections(
+    result = parser.stat_sections(
         {"StatSet": primary, "AdditionalStatSets": [explosion, separate]},
         None,
         tf,
@@ -606,7 +606,7 @@ def test_alt_quality_uses_shared_gem_dictionary_without_adding_primary_slots(
         raising=False,
     )
     fields: dict[str, object] = {}
-    source._write_quality(fields, skill, translations(""), Row(Id="shield_wall"))
+    source.write_quality(fields, skill, translations(""), Row(Id="shield_wall"))
     assert fields == {"quality_type1_stat_text": "Gains (0-20)% as Fire"}
 
 
@@ -621,27 +621,27 @@ def test_quality_uses_base_duration_without_scaling_or_displaying_it_separately(
 
 def test_client_display_order_moves_whole_effects_and_skips_duplicate_summon() -> None:
     groups = [["Ammunition"], ["Projectile", "Explosion"], [], ["Charge"]]
-    assert skills._display_sections(groups, [1, 2, 3, 0]) == [
+    assert skills.display_sections(groups, [1, 2, 3, 0]) == [
         "Projectile",
         "Explosion",
         "Charge",
         "Ammunition",
     ]
     lightning = [["Support"], ["Summon"], ["Attack"], ["Summon"], ["Spell"]]
-    assert skills._display_sections(lightning, [0, 1, 2, 4]) == [
+    assert skills.display_sections(lightning, [0, 1, 2, 4]) == [
         "Support",
         "Summon",
         "Attack",
         "Spell",
     ]
-    assert skills._display_sections(groups, [1]) == [
+    assert skills.display_sections(groups, [1]) == [
         "Projectile",
         "Explosion",
         "Ammunition",
         "Charge",
     ]
     for order in ([], [-1], [1, 1], [4]):
-        assert skills._display_sections(groups, order) == [
+        assert skills.display_sections(groups, order) == [
             "Ammunition",
             "Projectile",
             "Explosion",
@@ -678,7 +678,7 @@ def test_bad_quality_vector_cannot_produce_a_partial_infobox(
     monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: [quality]}))
     fields: dict[str, object] = {}
     with pytest.raises(ValueError, match=r"ShieldWallPlayer.*Stats"):
-        source._write_quality(fields, skill, translations(""), None)
+        source.write_quality(fields, skill, translations(""), None)
     assert not fields
 
 
@@ -700,7 +700,7 @@ def test_standard_quality_cannot_be_overwritten_by_a_second_row(
     monkeypatch.setattr(source, "_index_for", _fixed_indexes({skill: rows}))
     fields: dict[str, object] = {}
     with pytest.raises(ValueError, match="ambiguous quality Stats"):
-        source._write_quality(fields, skill, translations(""), None)
+        source.write_quality(fields, skill, translations(""), None)
     assert not fields
 
 
@@ -724,7 +724,7 @@ def test_child_duration_must_render_the_inherited_value(
     local = translations(f'description\n 1 {duration}\n 1\n # "{text}"\n')
     monkeypatch.setattr(source, "tc", {"plant/statset_1.csd": local}, raising=False)
     evidence = skills.SectionEvidence(untranslated={duration, "other"})
-    sections = source._stat_sections(
+    sections = source.stat_sections(
         Row(StatSet=parent, AdditionalStatSets=[child]),
         None,
         translations(""),

@@ -21,7 +21,15 @@ from PyPoE.cli.resources import ALL_RESOURCES, NAMES, RESOURCES
 from PyPoE.support.names import is_local_label, search_ranks
 from PyPoE.tui import preview_cache, wiki_card
 from PyPoE.tui.appearance import AppearanceScreen
-from PyPoE.tui.calls import focus_widget, gather_tasks, prevent_event, require_scheduled, stop_event
+from PyPoE.tui.apptypes import app_of
+from PyPoE.tui.calls import (
+    cancel_workers,
+    focus_widget,
+    gather_tasks,
+    prevent_event,
+    require_scheduled,
+    stop_event,
+)
 from PyPoE.tui.choices import ChoiceList, matches_query
 from PyPoE.tui.chrome import (
     HeaderLine,
@@ -51,8 +59,6 @@ if TYPE_CHECKING:
     from textual.strip import Strip
     from textual.style import Style
     from textual_image.widget import AutoImage, SixelImage, TGPImage
-
-    from PyPoE.tui.shell import Shell
 
 
 _POE2 = 2
@@ -104,12 +110,6 @@ class SearchRow(Visual):
 
 @final
 class Report(Readout):
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
-
     empty_text = ""
 
     def __init__(self, source: Source, name: str) -> None:
@@ -134,7 +134,7 @@ class Report(Readout):
             request = self.source.gem_report(self.name_value)
             self.diagnostics = shlex.join(("pypoe", *request.argv))
             with self.status.activity("Reading gem JSON"):
-                result = await self.app.runner(request.argv)
+                result = await app_of(self).runner(request.argv)
             messages = literal(result.stderr)
             if messages:
                 self.diagnostics += "\n" + messages
@@ -162,11 +162,6 @@ class Browser(AppearanceScreen[None]):
         "Typing in Actions filters the commands. Returning to results keeps your selection. "
         "Saving creates a local file and never edits the wiki."
     )
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
 
     header: HeaderLine
     matches: Matches
@@ -260,8 +255,9 @@ class Browser(AppearanceScreen[None]):
                     self.subject.display = False
                     yield self.subject
                     yield self.body
-                    if self.app.image_widget:
-                        self.picture = self.app.image_widget(id="published-card")
+                    image_widget = app_of(self).image_widget
+                    if image_widget is not None:
+                        self.picture = image_widget(id="published-card")
                         self.picture.display = False
                         yield self.picture
         self.search = Input(id="query", select_on_focus=False, max_length=512)
@@ -292,9 +288,9 @@ class Browser(AppearanceScreen[None]):
     def resumed(self, appearance_changed: bool) -> None:
         if not self.generation:
             return
-        if self.source != self.app.session.source:
+        if self.source != app_of(self).session.source:
             self.remember()
-            self.reload(position=self.app.session.positions[self.key])
+            self.reload(position=app_of(self).session.positions[self.key])
             return
         if appearance_changed:
             selected = self.matches.highlighted
@@ -308,13 +304,14 @@ class Browser(AppearanceScreen[None]):
         self.refresh_actions()
 
     def reload(self, *, position: tuple[str, int] | None = None) -> None:
-        if self.generation and self.source == self.app.session.source:
+        if self.generation and self.source == app_of(self).session.source:
             for kind in RESOURCES:
                 key = (self.source, kind)
-                if key in self.app.session.names:
-                    del self.app.session.names[key]
-            if self.app.gems:
-                self.app.gems.invalidate()
+                if key in app_of(self).session.names:
+                    del app_of(self).session.names[key]
+            gems = app_of(self).gems
+            if gems is not None:
+                gems.invalidate()
         self.generation += 1
         self.show_results()
         self.rows.clear()
@@ -325,9 +322,9 @@ class Browser(AppearanceScreen[None]):
         self.entries.clear()
         self.filtered.clear()
         self.failures.clear()
-        self.source = self.app.session.source
+        self.source = app_of(self).session.source
         self.key = (self.source, self.kind)
-        query, self.initial = position or self.app.session.positions.get(
+        query, self.initial = position or app_of(self).session.positions.get(
             self.key, (self.search.value, 0)
         )
         self.initial_query = query
@@ -360,17 +357,18 @@ class Browser(AppearanceScreen[None]):
         argv: tuple[str, ...],
         flush: asyncio.Event | None = None,
     ) -> tuple[Result, str | None]:
-        if self.app.gems and (
+        gems = app_of(self).gems
+        if gems is not None and (
             kind in {"unique", "table"} or (source.game == _POE2 and source.build)
         ):
             try:
-                return await self.app.gems.read(source, name, kind=kind, flush=flush)
+                return await gems.read(source, name, kind=kind, flush=flush)
             except (OSError, ValueError, RuntimeError):
                 # Broken transport only; normal validation errors are Result values.
                 pass
         else:
             await coalesce(flush)
-        return await self.app.runner(argv), None
+        return await app_of(self).runner(argv), None
 
     async def load_names(self, generation: int) -> None:
         source = self.source
@@ -378,11 +376,11 @@ class Browser(AppearanceScreen[None]):
         if self.limited:
             kinds = ["unique", "table"]
         groups: dict[str, list[tuple[str, str]]] = {}
-        all_cached = all((source, k) in self.app.session.names for k in kinds)
+        all_cached = all((source, k) in app_of(self).session.names for k in kinds)
 
         async def index(kind: str) -> None:
             key = (source, kind)
-            cache = self.app.session.names
+            cache = app_of(self).session.names
             entries = []
             try:
                 if key not in cache:
@@ -392,15 +390,16 @@ class Browser(AppearanceScreen[None]):
                     if result.returncode:
                         raise ValueError(literal(result.stderr))
                     names = parse_names(result.stdout, 4096, valid=is_local_label)
-                    if kind == "unique" and self.app.gems and self.app.gems.aliases is not None:
-                        self.app.session.aliases = self.app.gems.aliases
+                    gems = app_of(self).gems
+                    if kind == "unique" and gems is not None and gems.aliases is not None:
+                        app_of(self).session.aliases = gems.aliases
                     elif kind == "unique":
                         from PyPoE.wiki.poe2.uniques import UniquesParser
 
                         parser = await asyncio.to_thread(UniquesParser, None)
                         if generation != self.generation:
                             return
-                        self.app.session.aliases = parser.aliases
+                        app_of(self).session.aliases = parser.aliases
                     cache[key] = names
                 entries = [(kind, n) for n in cache[key]]
             except (ValueError, RuntimeError, OSError) as exc:
@@ -455,7 +454,7 @@ class Browser(AppearanceScreen[None]):
                 names,
                 raw,
                 table=kind == "table",
-                aliases=self.app.session.aliases if kind == "unique" else None,
+                aliases=app_of(self).session.aliases if kind == "unique" else None,
             )
             for kind, names in groups.items()
         }
@@ -572,8 +571,8 @@ class Browser(AppearanceScreen[None]):
     def reset_preview(self, *, clear: bool = True) -> None:
         self.sequence += 1
         self.card_pending = None
-        self.workers.cancel_group(self, "preview").clear()
-        self.workers.cancel_group(self, "published").clear()
+        cancel_workers(self, "preview")
+        cancel_workers(self, "published")
         self.show_local()
         self.current = None
         self.ready = False
@@ -613,7 +612,7 @@ class Browser(AppearanceScreen[None]):
             self.retry()
 
     def on_option_list_option_selected(self, event: Matches.OptionSelected) -> None:
-        if self.app.session.source != self.source:
+        if app_of(self).session.source != self.source:
             return
         if self.actions.accepts(event):
             self.choose_action(event.option_id)
@@ -665,7 +664,8 @@ class Browser(AppearanceScreen[None]):
         try:
             argv = self.source.export(kind, name)
             self.diagnostics = shlex.join(("pypoe", *argv))
-            if self.app.gems and (cached := self.app.gems.cached(self.source, kind, name)):
+            gems = app_of(self).gems
+            if gems is not None and (cached := gems.cached(self.source, kind, name)):
                 self._display_preview(entry, *cached)
                 return
         except (ValueError, RuntimeError, OSError) as exc:
@@ -811,7 +811,7 @@ class Browser(AppearanceScreen[None]):
             if self._can_check_artwork():
                 yield ResourceAction(
                     "artwork",
-                    self.app.session.artwork_action,
+                    app_of(self).session.artwork_action,
                     self.action_artwork,
                     "assets images icons",
                 )
@@ -854,7 +854,7 @@ class Browser(AppearanceScreen[None]):
         command = next((command for command in self.commands if command.key == key), None)
         if (
             command is None
-            or self.app.write_task
+            or app_of(self).write_task
             or self.search.value != self.last_query
             or not matches_query(self.action_filter.value, command.label, command.aliases)
             or command not in self.available_actions()
@@ -867,10 +867,11 @@ class Browser(AppearanceScreen[None]):
         command.run()
 
     def retry_preview(self) -> None:
-        if not self.preview_failed or self.app.session.source != self.source:
+        if not self.preview_failed or app_of(self).session.source != self.source:
             return
-        if self.app.gems:
-            self.app.gems.invalidate()
+        gems = app_of(self).gems
+        if gems is not None:
+            gems.invalidate()
         self.reset_preview()
         self.refresh_actions()
         self.select_preview(immediate=True)
@@ -886,7 +887,7 @@ class Browser(AppearanceScreen[None]):
         self.body.display = True
 
     def wiki_title(self) -> str | None:
-        if self.app.session.offline or not self.current or not self.draft:
+        if app_of(self).session.offline or not self.current or not self.draft:
             return None
         # Never pass a search string, game ID, path or wikitext to a remote service.
         from PyPoE.wiki.poe2.article import article_fields
@@ -899,7 +900,7 @@ class Browser(AppearanceScreen[None]):
 
     def action_wiki(self) -> None:
         if title := self.wiki_title():
-            self.app.confirm_browser(wiki_card.wiki_url(title))
+            app_of(self).confirm_browser(wiki_card.wiki_url(title))
 
     def action_toggle_card(self) -> None:
         title = self.wiki_title()
@@ -951,7 +952,7 @@ class Browser(AppearanceScreen[None]):
                 )
 
         require_scheduled(
-            self.app.push_screen(
+            app_of(self).push_screen(
                 Confirm(
                     "Load online card?",
                     f"{title}\n\nRead the article or download artwork and fonts from poe2wiki.net and cdn.poe2db.tw for this card. Assets may be cached locally.",
@@ -978,13 +979,13 @@ class Browser(AppearanceScreen[None]):
             not self.current
             or self.picture is None
             or sequence != self.sequence
-            or self.app.session.offline
+            or app_of(self).session.offline
         ):
             return
         kind, _ = self.current
         from PyPoE.wiki.poe2.article import article_fields
 
-        cache = self.app.wiki_cards
+        cache = app_of(self).wiki_cards
         fields = article_fields(self.draft) if kind == "gem" else {}
         illustrated = bool(
             fields.get("metadata_id", "").startswith("Metadata/") and fields.get("skill_id")
@@ -1001,7 +1002,7 @@ class Browser(AppearanceScreen[None]):
                     if len(cache) >= _MAX_IMAGE_CACHE:
                         del cache[next(iter(cache))]
                     cache[key] = saved
-            if sequence != self.sequence or self.app.session.offline:
+            if sequence != self.sequence or app_of(self).session.offline:
                 return
             if key not in cache:
                 if not approved:
@@ -1016,36 +1017,41 @@ class Browser(AppearanceScreen[None]):
                         icon_id = self.icon_id
                         if icon_id is None:
                             request = self.source.gem_report(fields["metadata_id"])
-                            result = await self.app.runner(request.argv)
+                            result = await app_of(self).runner(request.argv)
                             icon_id = (
                                 gem_card.icon_path(fields, result.stdout)
                                 if not result.returncode
                                 else ""
                             )
-                        png = await gem_card.capture(fields, icon_id, self.app.renderer)
+                        png = await gem_card.capture(fields, icon_id, app_of(self).renderer)
                     else:
                         png = await wiki_card.capture(title)
                 await asyncio.to_thread(preview_cache.put, key, png)
                 if len(cache) >= _MAX_IMAGE_CACHE:
                     del cache[next(iter(cache))]
                 cache[key] = png
-            if sequence != self.sequence or self.app.session.offline:
+            if sequence != self.sequence or app_of(self).session.offline:
                 return
             # With both axes auto, textual-image shrinks tall cards to the
             # viewport height. Preserve native width and scroll vertically.
             from PIL import Image
 
             with Image.open(io.BytesIO(cache[key])) as image:
-                cols = max(1, round(image.width / (2 if illustrated else 1) / self.app.cell_pixels))
+                cols = max(
+                    1, round(image.width / (2 if illustrated else 1) / app_of(self).cell_pixels)
+                )
             pixels = cache[key]
-            if illustrated and self.app.sixel_height:
+            if illustrated and app_of(self).sixel_height:
                 from PyPoE.tui.gem_card import sixel_image
 
                 width = (
-                    min(cols, max(1, self.details.content_size.width - 1)) * self.app.cell_pixels
+                    min(cols, max(1, self.details.content_size.width - 1))
+                    * app_of(self).cell_pixels
                 )
-                picture = await asyncio.to_thread(sixel_image, pixels, width, self.app.sixel_height)
-                if sequence != self.sequence or self.app.session.offline:
+                picture = await asyncio.to_thread(
+                    sixel_image, pixels, width, app_of(self).sixel_height
+                )
+                if sequence != self.sequence or app_of(self).session.offline:
                     return
             else:
                 picture = io.BytesIO(pixels)
@@ -1107,7 +1113,7 @@ class Browser(AppearanceScreen[None]):
         )
         commands = [info, *self.failures]
         for kind in RESOURCES if self.kind == "all" else [self.kind]:
-            if (self.source, kind) in self.app.session.names:
+            if (self.source, kind) in app_of(self).session.names:
                 try:
                     commands.append(shlex.join(("pypoe", *self.source.find(kind))))
                 except (ValueError, RuntimeError, OSError) as exc:
@@ -1116,7 +1122,7 @@ class Browser(AppearanceScreen[None]):
         if self.report_details:
             commands.append(self.report_details)
         require_scheduled(
-            self.app.push_screen(
+            app_of(self).push_screen(
                 Readout("Technical details", plain_text("\n\n".join(commands)), kind="info")
             ),
             "screen change",
@@ -1131,7 +1137,7 @@ class Browser(AppearanceScreen[None]):
                 if self.sequence == sequence:
                     self.report_details = report.diagnostics
 
-            require_scheduled(self.app.push_screen(report, remember), "screen change")
+            require_scheduled(app_of(self).push_screen(report, remember), "screen change")
 
     def _can_check_artwork(self) -> bool:
         return (
@@ -1140,7 +1146,7 @@ class Browser(AppearanceScreen[None]):
             and not self.review_warning
             and self.source.game == _POE2
             and bool(self.source.root and self.source.build)
-            and not self.app.session.offline
+            and not app_of(self).session.offline
         )
 
     def action_artwork(self) -> None:
@@ -1148,7 +1154,7 @@ class Browser(AppearanceScreen[None]):
 
         if self._can_check_artwork():
             require_scheduled(
-                self.app.push_screen(
+                app_of(self).push_screen(
                     Artwork(
                         title=self.wiki_title() or "", draft=self.draft, build=self.source.build
                     )
@@ -1159,7 +1165,7 @@ class Browser(AppearanceScreen[None]):
     def action_draft(self) -> None:
         if self.draft:
             require_scheduled(
-                self.app.push_screen(Readout("Wiki draft", self.draft, kind="draft")),
+                app_of(self).push_screen(Readout("Wiki draft", self.draft, kind="draft")),
                 "screen change",
             )
 
@@ -1197,15 +1203,15 @@ class Browser(AppearanceScreen[None]):
                 not selected
                 or self.matches.highlighted_option is not selected
                 or self.current != (kind, name)
-                or self.app.session.source != source
+                or app_of(self).session.source != source
                 or not self.ready
             ):
                 msg = "Selection changed. Preview it again."
                 raise ValueError(msg)
-            self.app.start_save(dialog, target, source.export(kind, name, target))
+            app_of(self).start_save(dialog, target, source.export(kind, name, target))
 
         dialog = SaveNew(spec, start)
-        require_scheduled(self.app.push_screen(dialog), "screen change")
+        require_scheduled(app_of(self).push_screen(dialog), "screen change")
 
     def on_resize(self) -> None:
         require_scheduled(self.call_after_refresh(self.update_title), "refresh callback")
@@ -1235,7 +1241,10 @@ class Browser(AppearanceScreen[None]):
         focus_widget(choices if choices.option_count else field)
 
     def remember(self) -> None:
-        self.app.session.positions[self.key] = (self.search.value, self.matches.highlighted or 0)
+        app_of(self).session.positions[self.key] = (
+            self.search.value,
+            self.matches.highlighted or 0,
+        )
 
     def action_back(self) -> None:
         if self.submitted:

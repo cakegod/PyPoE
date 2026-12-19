@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, TypeVar, ClassVar
 
 from typing_extensions import override
 
@@ -22,7 +22,7 @@ from PyPoE.game.simulation.poe2_formulas import gem_stat_requirement
 from PyPoE.support.diagnostics import Msg, console
 from PyPoE.wiki.description_tags import strip_keywords
 from PyPoE.wiki.game_id import game_id
-from PyPoE.wiki.poe2 import parser
+from PyPoE.wiki.poe2 import parser as parser
 from PyPoE.wiki.poe2.gems.infobox import gem_name
 from PyPoE.wiki.poe2.minion_commands import command_target, is_command
 from PyPoE.wiki.poe2.skill_properties import (
@@ -43,7 +43,7 @@ from PyPoE.wiki.poe2.skill_stats import (
     level_values,
     lookup_rows,
     number_field,
-    quality_fallback,
+    quality_fallback as quality_fallback,
     quality_lines,
     record_field,
     record_list_field,
@@ -72,9 +72,10 @@ def _rowid(row: Row) -> int:
     return int(row.rowid) if isinstance(row, DatRecord) else 0
 
 
-def _display_sections(
-    groups: Sequence[Sequence[tuple[str, str, bool]]], order: Sequence[int]
-) -> list[tuple[str, str, bool]]:
+SectionT = TypeVar("SectionT")
+
+
+def display_sections(groups: Sequence[Sequence[SectionT]], order: Sequence[int]) -> list[SectionT]:
     if not order or len(set(order)) != len(order) or any(not 0 <= i < len(groups) for i in order):
         return [section for group in groups for section in group]
     visible = [groups[i] for i in order]
@@ -257,8 +258,16 @@ class SectionEvidence:
 
 
 class SkillParserShared(SkillProjection, parser.BaseParser):
-    _GEPL_COPY: tuple[str, ...] = parser.BaseParser.schema.skills.effect_fields
+    GEPL_COPY: tuple[str, ...] = parser.BaseParser.schema.skills.effect_fields
     _GESSPL_COPY: tuple[str, ...] = parser.BaseParser.schema.skills.stat_fields
+
+    def write_stats(
+        self,
+        infobox: dict[str, object],
+        stats_and_values: Iterable[tuple[str, object]],
+        global_prefix: str,
+    ) -> None:
+        self._write_stats(infobox, stats_and_values, global_prefix)
 
     @override
     def _write_stats(
@@ -295,7 +304,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             fields[prefix + "stat_text"] = strip_keywords(self._format_lines(block.lines))
         self._write_stats(fields, block.values, prefix or "static_")
 
-    def _skill(
+    def skill(
         self,
         gra_eff: Row,
         infobox: dict[str, object],
@@ -448,7 +457,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 infobox["gem_min_level"] = tier
                 first = tier - 1
 
-        self._write_quality(
+        self.write_quality(
             infobox, gra_eff, tf, act_skill, visible=[row.stats for row in levels[first:max_level]]
         )
         if gem_effect is not None:
@@ -470,7 +479,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                     else "meta_gem_stat_descriptions.csd"
                 )
                 secondary: dict[str, object] = {}
-                self._write_quality(secondary, extra, self.tc[path], owner)
+                self.write_quality(secondary, extra, self.tc[path], owner)
                 secondary_value = secondary.get(key)
                 if isinstance(secondary_value, str) and secondary_value:
                     bonuses.extend(secondary_value.split("<br>"))
@@ -487,7 +496,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             stat_set,
             tf,
             self.lang,
-            effect_fields=self._GEPL_COPY,
+            effect_fields=self.GEPL_COPY,
             stat_fields=self._GESSPL_COPY,
             first=first,
             last=max_level - 1,
@@ -525,7 +534,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             and int_field(skill_gem, "GemType", 0) == _META_GEM_TYPE
         )
         gem_title = text_field(gem_effect, "Name") if gem_item and gem_effect else ""
-        sections = self._stat_sections(
+        sections = self.stat_sections(
             gra_eff,
             gem_effect,
             tf,
@@ -544,7 +553,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                     warn(f"Client marks section {i} label as internal: {label}")
                     label = ""
                 if label:
-                    infobox[f"skill_section{i}_name"] = self._section_label(label)
+                    infobox[f"skill_section{i}_name"] = self.section_label(label)
                 if section_support:
                     infobox[f"skill_section{i}_kind"] = "support"
                 infobox[f"skill_section{i}_text"] = text.replace("<br>", "\n")
@@ -625,7 +634,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             lead.append(f"Projectile Speed: {speed} metres per second")
         return lead
 
-    def _write_quality(
+    def write_quality(
         self,
         infobox: dict[str, object],
         gra_eff: Row,
@@ -719,7 +728,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             text = quality_fallback(game_id(context.gra_eff), bonus, self.lang)
         return text
 
-    def _section_label(self, label: str) -> str:
+    def section_label(self, label: str) -> str:
         # Conditional supports can grant both an attack and a spell of the same name.
         def substitute(match: re.Match[str]) -> str:
             tags = self._index_for("GemTags.dat64", "Id").get(match[1])
@@ -743,7 +752,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
         except FileNotFoundError:
             return primary
 
-    def _stat_sections(
+    def stat_sections(
         self,
         effect: Row,
         gem_effect: Row | None,
@@ -776,7 +785,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
             if not text:
                 return default
             # A local label such as "Pulse" can belong to both the attack and
-            # spell. Keep the client's context token for _section_label to localize.
+            # spell. Keep the client's context token for section_label to localize.
             if (
                 gem_title
                 and not _CONTEXT_SUFFIX.search(text)
@@ -1016,7 +1025,7 @@ class SkillParserShared(SkillProjection, parser.BaseParser):
                 for value in value_list(gem_effect, "GrantedEffectDisplayOrder")
                 if isinstance(value, int) and not isinstance(value, bool)
             ]
-        sections = _display_sections(groups, order)
+        sections = display_sections(groups, order)
 
         # Skeletal Cleric acts autonomously. Its two skills belong to the
         # summoned monster, not to the player's command list.
@@ -1152,6 +1161,6 @@ class SkillParser(SkillBuilder, SkillParserShared):
         self, skill: DatRecord | Mapping[str, object], record: Record, parsed_args: BuilderOptions
     ) -> None:
         evidence = SectionEvidence()
-        self._skill(skill, record.fields, parsed_args, evidence=evidence)
+        self.skill(skill, record.fields, parsed_args, evidence=evidence)
         if hold := evidence.standalone_hold():
             record.issues.append(hold)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import struct
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import nullcontext
 from dataclasses import dataclass
 from enum import IntEnum
@@ -39,12 +39,15 @@ __all__ = [
 ]
 
 
-class HASH_ALGORITHM(IntEnum):
+class HashAlgorithm(IntEnum):
     FNV1A64 = 1
     MURMURHASH64A = 2
 
 
-class ENCODE_TYPES_HEX(IntEnum):
+HASH_ALGORITHM = HashAlgorithm
+
+
+class EncodeTypesHex(IntEnum):
     NONE = 0xCC07
     LZHLW = 0x8C00
     LZNIB = 0x8C01
@@ -63,7 +66,10 @@ class ENCODE_TYPES_HEX(IntEnum):
     LEVIATHAN = 0x8C0C
 
 
-class ENCODE_TYPES(IntEnum):
+ENCODE_TYPES_HEX = EncodeTypesHex
+
+
+class EncodeTypes(IntEnum):
     LZH = 0
     LZHLW = 1
     LZNIB = 2
@@ -80,7 +86,10 @@ class ENCODE_TYPES(IntEnum):
     LEVIATHAN = 13
 
 
+ENCODE_TYPES = EncodeTypes
 _HEADER = struct.Struct("<IIIIIQQIIIIII")
+_SPARSE_LOOKUP_LIMIT = 64
+_FNV1A_ROOT = 0x07E47507B4A92E53
 
 
 class Bundle(AbstractFileReadOnly[None]):
@@ -93,7 +102,7 @@ class Bundle(AbstractFileReadOnly[None]):
         self.uncompressed_size = 0
         self.data_size = 0
         self.head_size = 0
-        self.encoder: ENCODE_TYPES | None = None
+        self.encoder: EncodeTypes | None = None
         self.unknown: int | None = None
         self.size_decompressed: int | None = None
         self.size_compressed: int | None = None
@@ -128,7 +137,7 @@ class Bundle(AbstractFileReadOnly[None]):
         self.data = dict(enumerate(self._chunks(buffer)))
 
     def _chunks(self, buffer: ReadBuffer, length: int | None = None) -> Iterator[bytes]:
-        self._read_header(buffer, length)
+        self.read_header(buffer, length)
         for size in self.chunks or ():
             yield self._chunk(buffer, size)
 
@@ -157,14 +166,14 @@ class Bundle(AbstractFileReadOnly[None]):
             raise ValueError(msg)
         return size
 
-    def _open_local(self, path: str | Path | LocalSpan) -> None:
+    def open_local(self, path: str | Path | LocalSpan) -> None:
         source = LocalSpan.from_path(path)
         with source.open() as stream:
-            self._read_header(stream, source.length)
+            self.read_header(stream, source.length)
         self._source = source
         self.data = {}
 
-    def _read_header(self, buffer: ReadBuffer, length: int | None = None) -> None:
+    def read_header(self, buffer: ReadBuffer, length: int | None = None) -> None:
         if length is not None and length < _HEADER.size:
             msg = "Truncated bundle header"
             raise struct.error(msg)
@@ -183,7 +192,7 @@ class Bundle(AbstractFileReadOnly[None]):
             self.unknown5,
             self.unknown6,
         ) = cast("tuple[int, ...]", _HEADER.unpack(buffer.read(_HEADER.size)))
-        self.encoder = ENCODE_TYPES(encoder)
+        self.encoder = EncodeTypes(encoder)
         size = 4 * self.entry_count
         offset = _HEADER.size + size
         if length is not None and offset > length:
@@ -279,13 +288,16 @@ class Bundle(AbstractFileReadOnly[None]):
         data = self.data
         if not isinstance(data, bytes):
             msg = "Bundle has not been decompressed"
-            raise ValueError(msg)
+            raise TypeError(msg)
         return data
 
 
-class PATH_TYPES(IntEnum):
+class PathTypes(IntEnum):
     DIR = 1
     FILE = 2
+
+
+PATH_TYPES = PathTypes
 
 
 class IndexRecord(ReprMixin):
@@ -313,7 +325,7 @@ class BundleRecord(IndexRecord):
         if self.contents is None:
             contents = Bundle()
             if isinstance(file_path_or_raw, (str, Path, LocalSpan)):
-                contents._open_local(file_path_or_raw)
+                contents.open_local(file_path_or_raw)
             else:
                 contents.read(file_path_or_raw)
             self.contents = contents
@@ -416,11 +428,15 @@ class DirectoryRecord(IndexRecord):
         self._paths: list[bytes] | None = None
         self._path: str | None = None
 
+    @property
+    def loaded_paths(self) -> list[bytes] | None:
+        return self._paths
+
     def _path_bytes(self, *, first_only: bool = False) -> list[bytes]:
         if self._paths is not None:
             return self._paths
-        raw = self.parent._directory_bundle.extract(BundleSpan(self.offset, self.size))
-        paths = self.parent._make_paths(raw, first_only=first_only)
+        raw = self.parent.directory_bundle.extract(BundleSpan(self.offset, self.size))
+        paths = self.parent.make_paths(raw, first_only=first_only)
         if not first_only:
             self._paths = paths
         return paths
@@ -464,18 +480,26 @@ class FileRecordMap(Mapping[int, FileRecord]):
 
     @override
     def __getitem__(self, key: int) -> FileRecord:
-        row = self.parent._find_file_row(key)
+        row = self.parent.find_file_row(key)
         if row is None:
             raise KeyError(key)
-        return self.parent._file_record(row)
+        return self.parent.file_record(row)
 
     @override
     def __iter__(self) -> Iterator[int]:
-        return map(int, self.parent._file_hashes)
+        return map(int, self.parent.file_hashes)
 
     @override
     def __len__(self) -> int:
-        return len(self.parent._file_hashes)
+        return len(self.parent.file_hashes)
+
+
+_NP_CUMSUM = cast("Callable[[NDArray[np.int64]], NDArray[np.int64]]", vars(np)["cumsum"])
+_NP_FLATNONZERO = cast("Callable[[NDArray[np.bool_]], NDArray[np.intp]]", vars(np)["flatnonzero"])
+
+
+def _last_match(matches: NDArray[np.intp]) -> int | None:
+    return int(cast("int", matches[-1])) if matches.size else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -492,7 +516,8 @@ class _FileLookup:
         rows = keys.argsort(kind="stable").astype(np.uint32)
         bounds = np.empty(65537, dtype=np.int64)
         bounds[0] = 0
-        bounds[1:] = np.cumsum(np.bincount(keys, minlength=65536))
+        counts = cast("NDArray[np.int64]", np.bincount(keys, minlength=65536))
+        bounds[1:] = _NP_CUMSUM(counts)
         return cls(rows, bounds)
 
     def candidates(self, key: int) -> NDArray[np.uint32]:
@@ -510,9 +535,9 @@ class Index(Bundle):
     _file_offset: int
     _directory_offset: int
     _paths_offset: int
-    _file_hashes: NDArray[np.uint64]
+    file_hashes: NDArray[np.uint64]
     _file_lookup: _FileLookup | None
-    hash_algorithm: HASH_ALGORITHM | None
+    hash_algorithm: HashAlgorithm | None
     hash_seed: int
 
     def __init__(self, *, sparse_lookup: bool = False) -> None:
@@ -525,7 +550,7 @@ class Index(Bundle):
         self._file_offset = 0
         self._directory_offset = 0
         self._paths_offset = 0
-        self._file_hashes = np.empty(0, dtype=np.uint64)
+        self.file_hashes = np.empty(0, dtype=np.uint64)
         self._file_lookup = None
         self.hash_algorithm = None
         self.hash_seed = 0
@@ -543,22 +568,22 @@ class Index(Bundle):
 
     def get_dir_record(self, path: str | bytes) -> DirectoryRecord:
         try:
-            return self.directories[self.get_hash(path, type=PATH_TYPES.DIR)]
+            return self.directories[self.get_hash(path, path_type=PathTypes.DIR)]
         except KeyError:
             raise FileNotFoundError(path) from None
 
     def get_file_record(self, path: str | bytes) -> FileRecord:
         try:
-            return self.files[self.get_hash(path, type=PATH_TYPES.FILE)]
+            return self.files[self.get_hash(path, path_type=PathTypes.FILE)]
         except KeyError:
             raise FileNotFoundError(path) from None
 
     @cached_property
-    def _directory_bundle(self) -> Bundle:
+    def directory_bundle(self) -> Bundle:
         """The file names are themselves a chunked bundle at the end of the index."""
         if self._source:
             packed = Bundle()
-            packed._open_local(self._source)
+            packed.open_local(self._source)
             size = (packed.size_decompressed or 0) - self._paths_offset
             raw = packed.extract(BundleSpan(self._paths_offset, size))
         else:
@@ -568,27 +593,30 @@ class Index(Bundle):
         bundle.read(raw)
         return bundle
 
-    def _find_file_row(self, file_hash: int) -> int | None:
+    def find_file_row(self, file_hash: int) -> int | None:
         # Scan the contiguous hashes for small exports. A larger run amortizes
         # grouping them into buckets. Both paths use the last duplicate.
         if self._file_lookup is None:
             if file_hash in self._sparse_rows:
                 return self._sparse_rows[file_hash]
-            if len(self._sparse_rows) < 64:
-                matches = np.flatnonzero(self._file_hashes == file_hash)
-                row = int(matches[-1]) if matches.size else None
+            if len(self._sparse_rows) < _SPARSE_LOOKUP_LIMIT:
+                mask = cast("NDArray[np.bool_]", self.file_hashes == file_hash)
+                matches = _NP_FLATNONZERO(mask)
+                row = _last_match(matches)
                 self._sparse_rows[file_hash] = row
                 return row
-            self._file_lookup = _FileLookup.build(self._file_hashes)
+            self._file_lookup = _FileLookup.build(self.file_hashes)
             self._sparse_rows.clear()
         rows = self._file_lookup.candidates(file_hash)
-        matches = np.flatnonzero(self._file_hashes[rows] == file_hash)
-        return int(rows[matches[-1]]) if matches.size else None
+        mask = cast("NDArray[np.bool_]", self.file_hashes[rows] == file_hash)
+        matches = _NP_FLATNONZERO(mask)
+        index = _last_match(matches)
+        return int(cast("int", rows[index])) if index is not None else None
 
-    def _file_record(self, row: int) -> FileRecord:
+    def file_record(self, row: int) -> FileRecord:
         return FileRecord(self._raw, self, self._file_offset + row * FileRecord.SIZE)
 
-    def get_hash(self, path: str | bytes, type: PATH_TYPES | None = None) -> int:
+    def get_hash(self, path: str | bytes, path_type: PathTypes | None = None) -> int:
         """Hash client paths. Only legacy directory names are case-sensitive.
 
         Returns:
@@ -601,12 +629,12 @@ class Index(Bundle):
             path = path.encode()
         if path.endswith(b"/"):
             path = path.strip(b"/")
-            if type is None:
-                type = PATH_TYPES.DIR
-        if self.hash_algorithm == HASH_ALGORITHM.MURMURHASH64A:
+            if path_type is None:
+                path_type = PathTypes.DIR
+        if self.hash_algorithm == HashAlgorithm.MURMURHASH64A:
             return murmur2_64a(path.lower(), self.hash_seed)
-        if self.hash_algorithm == HASH_ALGORITHM.FNV1A64:
-            if type != PATH_TYPES.DIR:
+        if self.hash_algorithm == HashAlgorithm.FNV1A64:
+            if path_type != PathTypes.DIR:
                 path = path.lower()
             return fnv1a_64(path + b"++")
         msg = "Bundle index does not identify a path hash algorithm"
@@ -624,6 +652,60 @@ class Index(Bundle):
         self._source: LocalSpan | None = LocalSpan.from_path(path)
         with self._source.open() as stream:
             self._read(stream, self._source.length)
+
+    def _read_bundle_table(self, raw: bytearray, count_at: Callable[[int], int]) -> int:
+        count = count_at(0)
+        offset = 4
+        for i in range(count):
+            name_size = count_at(offset)
+            start = offset + 4
+            size = count_at(start + name_size)
+            name = raw[start : start + name_size].decode()
+            self.bundles[i] = BundleRecord(self, name, size)
+            offset = start + name_size + 4
+        return offset
+
+    def _detect_hash_algorithm(self, raw: bytearray) -> None:
+        root = struct.unpack_from("<Q", raw, self._directory_offset)[0]
+        if root == _FNV1A_ROOT:
+            self.hash_algorithm = HashAlgorithm.FNV1A64
+            return
+        # Recover the MurmurHash seed by inverting the root hash.
+        root ^= root >> 47
+        root = (root * 0x5F7A0EA7E59B19BD) % 2**64
+        self.hash_algorithm = HashAlgorithm.MURMURHASH64A
+        self.hash_seed = root ^ (root >> 47)
+
+    def _finish_read(
+        self,
+        raw: bytearray,
+        chunks: Iterator[tuple[int, bytes]],
+        file_count: int,
+        directory_count: int,
+        header_end: int,
+    ) -> None:
+        if self._source is None:
+            for i, chunk in chunks:
+                raw.extend(self._unpack(i, chunk))
+        size = (self.size_decompressed or 0) if self._source else len(raw)
+        header = BytesIO(raw[self._paths_offset : header_end])
+        Bundle().read_header(header, size - self._paths_offset)
+        # Retain one contiguous column for scans. Unpack a row's other fields
+        # straight from the original bytes only when a file is actually read.
+        hashes = np.ndarray(
+            file_count,
+            dtype="<u8",
+            buffer=raw,
+            offset=self._file_offset,
+            strides=(FileRecord.SIZE,),
+        )
+        self.file_hashes = hashes.astype(np.uint64)
+        self.__dict__.pop("directories", None)
+        if directory_count:
+            self._detect_hash_algorithm(raw)
+        self._sparse_rows.clear()
+        if not self._sparse_lookup:
+            self._file_lookup = _FileLookup.build(self.file_hashes)
 
     @override
     def _read(self, buffer: ReadBuffer, *args: object, **kwargs: object) -> None:
@@ -652,15 +734,7 @@ class Index(Bundle):
             require(offset + 4)
             return struct.unpack_from("<I", raw, offset)[0]
 
-        offset = 4
-        for i in range(count_at(0)):
-            name_size = count_at(offset)
-            start = offset + 4
-            size = count_at(start + name_size)
-            name = raw[start : start + name_size].decode()
-            self.bundles[i] = BundleRecord(self, name, size)
-            offset = start + name_size + 4
-
+        offset = self._read_bundle_table(raw, count_at)
         file_count = count_at(offset)
         offset += 4
         self._file_offset = offset
@@ -672,36 +746,10 @@ class Index(Bundle):
         path_chunks = count_at(self._paths_offset + 36)
         header_end = self._paths_offset + _HEADER.size + path_chunks * 4
         require(header_end)
-        if self._source is None:
-            for i, chunk in chunks:
-                raw.extend(self._unpack(i, chunk))
-        size = (self.size_decompressed or 0) if self._source else len(raw)
-        header = BytesIO(raw[self._paths_offset : header_end])
-        Bundle()._read_header(header, size - self._paths_offset)
-
-        # Retain one contiguous column for scans. Unpack a row's other fields
-        # straight from the original bytes only when a file is actually read.
-        hashes = np.ndarray(
-            file_count, dtype="<u8", buffer=raw, offset=offset, strides=(FileRecord.SIZE,)
-        )
-        self._file_hashes = hashes.astype(np.uint64)
-        self.__dict__.pop("directories", None)
-        if count:
-            root = struct.unpack_from("<Q", raw, self._directory_offset)[0]
-            if root == 0x07E47507B4A92E53:
-                self.hash_algorithm = HASH_ALGORITHM.FNV1A64
-            else:
-                # Recover the MurmurHash seed by inverting the root hash.
-                root ^= root >> 47
-                root = (root * 0x5F7A0EA7E59B19BD) % 2**64
-                self.hash_algorithm = HASH_ALGORITHM.MURMURHASH64A
-                self.hash_seed = root ^ (root >> 47)
-        self._sparse_rows.clear()
-        if not self._sparse_lookup:
-            self._file_lookup = _FileLookup.build(self._file_hashes)
+        self._finish_read(raw, chunks, file_count, count, header_end)
 
     @staticmethod
-    def _make_paths(raw: bytes, *, first_only: bool = False) -> list[bytes]:
+    def make_paths(raw: bytes, *, first_only: bool = False) -> list[bytes]:
         """Resolve the directory's packed prefix references.
 
         Returns:

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Protocol
+from collections.abc import Callable, Iterator, Mapping
+from typing import TYPE_CHECKING, Protocol, cast
+from typing_extensions import override
 
 import pytest
 
@@ -13,10 +15,17 @@ from PyPoE.wiki.poe2 import item_constants as poe2
 from PyPoE.wiki.poe2.items import ItemsParser as Poe2Items
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
-
+    from collections.abc import Callable
     from PyPoE.wiki.item_rules import ItemRule
-    from PyPoE.wiki.selection import ItemExclusions
+    from PyPoE.wiki.selection import ItemExclusions, Row
+
+
+def _row(value: object) -> Row:
+    return cast("Row", value)
+
+
+def _rows(value: object) -> list[Row]:
+    return cast("list[Row]", value)
 
 
 class _ItemConstants(Protocol):
@@ -47,19 +56,35 @@ def test_fragment_titles_use_client_ordinals_and_the_length_of_each_family(
             return siblings
 
         monkeypatch.setattr(builder, "_items_named", items_named)
-        assert builder._item_rule(rows[-1], "English").suffix == f" (1 of {count})"
-        assert builder._item_rule(rows[0], "English").suffix == f" ({count} of {count})"
-        assert builder._item_rule(rows[0], "French").suffix is None
+        assert builder.item_rule(_row(rows[-1]), "English").suffix == f" (1 of {count})"
+        assert builder.item_rule(_row(rows[0]), "English").suffix == f" ({count} of {count})"
+        assert builder.item_rule(_row(rows[0]), "French").suffix is None
         assert rows.pop(1) is not None
         with pytest.raises(ValueError, match="Incomplete"):
-            pytest.fail(str(builder._item_rule(rows[0], "English")))
+            pytest.fail(str(builder.item_rule(_row(rows[0]), "English")))
 
 
 def test_pantheon_titles_use_the_linked_panel_and_ignore_table_order(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class Panel(dict[str, object]):
-        __hash__: ClassVar[Callable[[object], int]] = object.__hash__
+    class Panel(Mapping[str, object]):
+        _values: dict[str, object]
+        __hash__: Callable[[object], int] = object.__hash__
+
+        def __init__(self, **values: object) -> None:
+            self._values = values
+
+        @override
+        def __getitem__(self, key: str) -> object:
+            return self._values[key]
+
+        @override
+        def __iter__(self) -> Iterator[str]:
+            return iter(self._values)
+
+        @override
+        def __len__(self) -> int:
+            return len(self._values)
 
     def soul(key: str) -> dict[str, object]:
         return {"CapturedVessel": {"Id": key}}
@@ -173,8 +198,8 @@ def test_gem_variants_are_selected_by_class_instead_of_a_second_list_of_ids() ->
         }
         for suffix in ("Spear", "SpearThrow", "Flail", "MaceMace", "AxeAxe", "SwordShield")
     ]
-    assert list(builder._visible(gems, BuilderOptions(item_scope="gems"))) == gems
-    assert not list(builder._visible(gems, BuilderOptions()))
+    assert list(builder.visible(_rows(gems), BuilderOptions(item_scope="gems"))) == gems
+    assert not list(builder.visible(_rows(gems), BuilderOptions()))
 
 
 def test_specialisation_books_and_case_sensitive_item_exceptions() -> None:

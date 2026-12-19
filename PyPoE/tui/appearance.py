@@ -4,6 +4,7 @@ from typing import TypeVar
 
 from textual.screen import Screen
 
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.chrome import HeaderLine
 from PyPoE.tui.feedback import StatusLine
 from PyPoE.tui.icons import icon_style
@@ -25,12 +26,12 @@ class AppearanceScreen(Screen[ScreenResult]):
         self._appearance = ("", "")
 
     def on_mount(self) -> None:
-        self._appearance = icon_style(), self.app.theme
+        self._appearance = icon_style(), app_of(self).theme
 
     def on_screen_resume(self) -> None:
         if not self.is_mounted:
             return
-        current = icon_style(), self.app.theme
+        current = icon_style(), app_of(self).theme
         changed = current != self._appearance
         if changed:
             self._appearance = current

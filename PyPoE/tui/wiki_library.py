@@ -12,6 +12,7 @@ import msgspec
 from typing_extensions import override
 
 from PyPoE.export.catalog import comparisons
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices, LocalPath
 from PyPoE.tui.chrome import NavigationLabel, topic_kind
@@ -181,11 +182,11 @@ class WikiCopies(_LibraryChoices[Path]):
 
     @override
     def on_mount(self) -> None:
-        self.site = self.app.session.source.site
+        self.site = app_of(self).session.source.site
         self._refresh_help_text()
-        self.root = self.app.session.copies_root
+        self.root = app_of(self).session.copies_root
         if not self.for_comparison:
-            self.current = self.app.session.wiki_copy
+            self.current = app_of(self).session.wiki_copy
         self.scan()
 
     @staticmethod
@@ -222,7 +223,7 @@ class WikiCopies(_LibraryChoices[Path]):
 
     @override
     def refresh_choices(self) -> None:
-        offline = self.app.session.offline
+        offline = app_of(self).session.offline
         scope = "this comparison" if self.for_comparison else "future comparisons in this session"
         self.info.update(
             f"Choose the source for {scope}."
@@ -230,7 +231,7 @@ class WikiCopies(_LibraryChoices[Path]):
         )
         rows = list(self.rows)
         if not offline:
-            if self.for_comparison or self.app.session.wiki_copy:
+            if self.for_comparison or app_of(self).session.wiki_copy:
                 rows.append(("live", self.site.live, "use live wiki source online"))
             rows.append(
                 ("download", f"Download English {self.site.label}…", "live refresh snapshot")
@@ -251,9 +252,10 @@ class WikiCopies(_LibraryChoices[Path]):
 
     @override
     def action_back(self) -> None:
-        if self.actions.disabled and self.app.write_task:
+        task = app_of(self).write_task
+        if self.actions.disabled and task:
             self.keys.update("Stopping…")
-            stop_progress(self.app.write_task)
+            stop_progress(task)
         else:
             super().action_back()
 
@@ -261,7 +263,7 @@ class WikiCopies(_LibraryChoices[Path]):
     def choose(self, key: str) -> None:
         if key == "import":
             require_scheduled(
-                self.app.push_screen(
+                app_of(self).push_screen(
                     LocalPath(
                         "Wiki audit file",
                         "Use pages.jsonl.gz from a PyPoE wiki audit. No network access.",
@@ -271,18 +273,18 @@ class WikiCopies(_LibraryChoices[Path]):
                 ),
                 "screen change",
             )
-        elif key == "live" and not self.app.session.offline:
+        elif key == "live" and not app_of(self).session.offline:
             if not self.for_comparison:
-                self.app.session.wiki_copy = None
+                app_of(self).session.wiki_copy = None
             require_scheduled(self.dismiss("live"), "screen dismissal")
         elif key == "download":
-            reader = self.app.session.reader
+            reader = app_of(self).session.reader
 
             def approved(yes: bool | None) -> None:
                 if yes and self.is_active:
                     if (
-                        reader is not self.app.session.reader
-                        or self.site != self.app.session.source.site
+                        reader is not app_of(self).session.reader
+                        or self.site != app_of(self).session.source.site
                     ):
                         self.problem("Wiki account changed. Confirm the download again.")
                         return
@@ -290,7 +292,7 @@ class WikiCopies(_LibraryChoices[Path]):
 
             account = reader.user if reader else "Anonymous"
             require_scheduled(
-                self.app.push_screen(
+                app_of(self).push_screen(
                     Confirm(
                         f"Download English {self.site.label}?",
                         plain_text(
@@ -309,7 +311,7 @@ class WikiCopies(_LibraryChoices[Path]):
                 self.show_error("Copy unavailable", f"{path} is missing or is a link.")
                 return
             if not self.for_comparison:
-                self.app.session.wiki_copy = path
+                app_of(self).session.wiki_copy = path
             require_scheduled(self.dismiss(path), "screen dismissal")
 
     def import_file(self, path: Path | None) -> None:
@@ -317,7 +319,7 @@ class WikiCopies(_LibraryChoices[Path]):
             self.start(path)
 
     def start(self, path: Path | None) -> None:
-        if self.app.write_task or (path is None and self.app.session.offline):
+        if app_of(self).write_task or (path is None and app_of(self).session.offline):
             return
         if path is not None:
             self.import_path = path
@@ -330,7 +332,7 @@ class WikiCopies(_LibraryChoices[Path]):
         self.status = self.status.remove_class("error")
         self.row_actions.update("")
         self.keys.update("Esc Stop")
-        self.app.write_task = asyncio.create_task(self.capture(path))
+        app_of(self).write_task = asyncio.create_task(self.capture(path))
 
     async def capture(self, path: Path | None) -> None:
         folder = self.root / new_run_name()
@@ -339,9 +341,9 @@ class WikiCopies(_LibraryChoices[Path]):
             if path
             else (
                 "--live",
-                *(("--login-reader",) if self.app.session.reader else ()),
+                *(("--login-reader",) if app_of(self).session.reader else ()),
                 "--cache-file",
-                str(self.app.session.wiki_cache),
+                str(app_of(self).session.wiki_cache),
             )
         )
         try:
@@ -354,7 +356,7 @@ class WikiCopies(_LibraryChoices[Path]):
             with self.status.activity(
                 "Checking imported pages" if path else "Downloading English pages", keys=self.keys
             ):
-                result = await self.app.run_wiki_task(
+                result = await app_of(self).run_wiki_task(
                     (
                         "wiki",
                         "audit",
@@ -392,7 +394,7 @@ class WikiCopies(_LibraryChoices[Path]):
             summary = "Import failed" if path else "Download failed"
             self.show_error(summary, str(exc) or "Could not save this copy.")
         finally:
-            self.app.write_task = None
+            app_of(self).write_task = None
             self.actions.display = True
             self.actions.disabled = self.search.disabled = False
             self.actions = self.actions.focus()
@@ -423,8 +425,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
 
     @override
     def on_mount(self) -> None:
-        self.site = self.app.session.source.site
-        self.root = self.site.state(self.app.session.reports)
+        self.site = app_of(self).session.source.site
+        self.root = self.site.state(app_of(self).session.reports)
         self.reader = SelectionReader(self.actions, self.status)
         self.scan()
 
@@ -545,7 +547,7 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
     def choose(self, key: str) -> None:
         if key == "root":
             require_scheduled(
-                self.app.push_screen(
+                app_of(self).push_screen(
                     LocalPath(
                         "Reports folder",
                         "Select the folder containing version folders.",
@@ -562,7 +564,9 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
                     "Opening saved review…" if path else "Opening report…",
                     lambda: self.open_review(folder, path),
                     lambda opened: self.show_review(*opened),
-                    lambda error: self.app.push_screen(Readout("Could not reopen review", error)),
+                    lambda error: app_of(self).push_screen(
+                        Readout("Could not reopen review", error)
+                    ),
                 )
 
     @staticmethod
@@ -588,4 +592,8 @@ class History(_LibraryChoices[tuple[Path, Path | None]]):
             saved=saved,
             marked=marked,
         )
-        require_scheduled(self.app.push_screen(screen, lambda _: self.scan()), "screen change")
+
+        def opened(_: object) -> None:
+            self.scan()
+
+        require_scheduled(app_of(self).push_screen(screen, opened), "screen change")

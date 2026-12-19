@@ -14,7 +14,8 @@ from PyPoE.cli import contract
 from PyPoE.cli.arguments import single_value
 from PyPoE.support.settings import PREFERENCE_KEYS
 from PyPoE.tui.appearance import AppearanceScreen
-from PyPoE.tui.calls import require_scheduled, stop_event
+from PyPoE.tui.apptypes import app_of
+from PyPoE.tui.calls import require_scheduled, set_border_title, stop_event
 from PyPoE.tui.chrome import CommandLabel, HeaderLine, NavigationLabel, navigation_label
 from PyPoE.tui.controls import Matches, SingleInput
 from PyPoE.tui.feedback import GLOBAL_KEYS, KeyBar, RowActions, StatusLine
@@ -24,8 +25,6 @@ from PyPoE.tui.readout import plain_text
 if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
-
-    from PyPoE.tui.shell import Shell
 
 
 def matches_query(query: str, label: str, aliases: str) -> bool:
@@ -99,6 +98,7 @@ class LocalPath(ModalScreen[Path | None]):
 
 
 @final
+@final
 class ChoiceList(Matches):
     """Filtered commands keep their selection across edits and resets."""
 
@@ -117,8 +117,8 @@ class ChoiceList(Matches):
             key, self.before_search = self.before_search, None
         require_scheduled(self.set_options(options), "option update")
         self.restore(key)
-        self.border_title = (
-            title if options else "No matches" if search and search.value else "No entries"
+        set_border_title(
+            self, title if options else "No matches" if search and search.value else "No entries"
         )
 
     def shortcuts(self, verb: str = "Open") -> tuple[str, str]:
@@ -144,12 +144,6 @@ class ChoiceList(Matches):
 
 class Choices(AppearanceScreen[object]):
     """A searchable list. Labels and aliases are both searchable, IDs are not."""
-
-    if TYPE_CHECKING:
-
-        @property
-        @override
-        def app(self) -> Shell: ...
 
     header: HeaderLine
     actions: ChoiceList
@@ -284,7 +278,7 @@ class Choices(AppearanceScreen[object]):
             self.actions = self.actions.focus()
 
     def action_back(self) -> None:
-        if self.app.write_task:
+        if app_of(self).write_task:
             return
         if self.search.display:
             self.search.value = ""
@@ -307,7 +301,7 @@ class Choices(AppearanceScreen[object]):
         self.status.show(plain_text(message), "error")
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if not self.app.write_task and self.actions.accepts(event) and event.option_id:
+        if not app_of(self).write_task and self.actions.accepts(event) and event.option_id:
             self.choose(event.option_id)
 
     def choose(self, key: str) -> None:

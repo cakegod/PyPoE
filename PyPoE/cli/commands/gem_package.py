@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Protocol
+from typing import Protocol, cast
 
 from PyPoE.cli import gem_cache
 from PyPoE.cli.arguments import (
@@ -78,11 +78,11 @@ def add_arguments(parser: argparse.ArgumentParser, *, package: bool) -> None:
     parser.set_defaults(func=export_gem_package, needs_config=True)
 
 
-def _export_all(context: DataContext, output: Path, digest: str, debug: bool) -> int:
+def _export_all(context: DataContext, output: Path, digest: str, *, debug: bool) -> int:
     from PyPoE.export.inventory import build_inventory
 
     with new_directory(output) as folder:
-        inventory = build_inventory(context, {"gems"}, folder, digest, debug)
+        inventory = build_inventory(context, {"gems"}, folder, digest, debug=debug)
         pages = inventory.pages["gems"]
         for index, page in enumerate(pages, 1):
             # Display names repeat even when the underlying variants are distinct.
@@ -112,7 +112,7 @@ def _record(value: object, field: str) -> _RowLike:
     if not isinstance(value, (DatRecord, Mapping)):
         msg = f"Expected a record for {field}, got {type(value).__name__}"
         raise TypeError(msg)
-    return value
+    return cast("_RowLike", value)
 
 
 def export_gem_package(args: GemPackageArgs) -> int:
@@ -144,7 +144,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
         if output is None:
             msg = "Choose --output-dir DIR for --all."
             raise ValueError(msg)
-        return _export_all(context, output, digest, args.debug)
+        return _export_all(context, output, digest, debug=args.debug)
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
         workspace = TemporaryDirectory(prefix="pypoe-gem-", dir=output.parent)
@@ -213,6 +213,7 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 "effect": owner,
             }
 
+        base_record = _record(base, "base item")
         for page in selected:
             data = dict(page.fields or {})
             skill_id = data.get("skill_id")
@@ -234,9 +235,8 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 msg = f"Multiple gem variants map to {filename!r}"
                 raise ValueError(msg)
             filenames.add(filename.casefold())
-            images = []
+            images: list[dict[str, str | None]] = []
 
-            base_record = _record(base, "base item")
             visual_value = base_record["ItemVisualIdentity"]
             if isinstance(visual_value, (DatRecord, Mapping)):
                 path = visual_value["DDSFile"]
@@ -260,16 +260,17 @@ def export_gem_package(args: GemPackageArgs) -> int:
                 if not isinstance(additional, (list, tuple)):
                     msg = "AdditionalGrantedEffects must be a sequence"
                     raise TypeError(msg)
+                extra_items = cast("list[object] | tuple[object, ...]", additional)
                 effects = (
                     granted,
-                    *(_record(item, "AdditionalGrantedEffects") for item in additional),
+                    *(_record(item, "AdditionalGrantedEffects") for item in extra_items),
                 )
                 for i, effect in enumerate(effects):
                     active_value = effect["ActiveSkill"]
                     effect_id = game_id(effect)
                     if not isinstance(active_value, (DatRecord, Mapping)):
                         continue
-                    active = active_value
+                    active = _record(cast("object", active_value), "ActiveSkill")
                     icon = active["Icon_DDSFile"]
                     if not isinstance(icon, str):
                         msg = "ActiveSkill Icon_DDSFile must be a string"

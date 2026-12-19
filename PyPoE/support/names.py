@@ -7,8 +7,11 @@ from functools import lru_cache
 from unicodedata import category, combining, normalize
 
 
-class NoNameMatches(ValueError):
+class NoNameMatchesError(ValueError):
     """A search completed on a populated source but found no matching names."""
+
+
+NoNameMatches = NoNameMatchesError
 
 
 def is_local_literal(value: str) -> bool:
@@ -89,10 +92,10 @@ def search_ranks(
     if not needle:
         return dict.fromkeys(names, 0)
     words = needle.split()
-    literal = {}
-    compact = {}
-    full = {}
-    terms = {}
+    literal: dict[str, int] = {}
+    compact: dict[str, int] = {}
+    full: dict[str, int] = {}
+    terms: dict[str, int] = {}
     for name in names:
         text, key = _search_key(name)
         if needle in text:
@@ -109,19 +112,29 @@ def search_ranks(
     # and punctuation-insensitive exact matches outrank substring hits.
     if literal and 0 not in literal.values():
         literal.update(full)
-    matches = literal or compact or terms
+    matches: dict[str, int] = literal or compact or terms
     if aliases:
-        direct = bool(matches)
-        # A partial compact alias is a fallback. It must not crowd out
-        # direct hits for the current names.
-        for alias, score in search_ranks(aliases, query).items():
-            text, key = _search_key(alias)
-            if direct and needle not in text and plain != key:
-                continue
-            target = aliases[alias]
-            rank = 0 if score == 0 or (plain and plain == key) else 2
-            matches[target] = min(matches.get(target, rank), rank)
+        _merge_aliases(matches, aliases, query, needle, plain)
     return matches
+
+
+def _merge_aliases(
+    matches: dict[str, int],
+    aliases: Mapping[str, str],
+    query: str,
+    needle: str,
+    plain: str,
+) -> None:
+    # A partial compact alias is a fallback. It must not crowd out
+    # direct hits for the current names.
+    direct = bool(matches)
+    for alias, score in search_ranks(aliases, query).items():
+        text, key = _search_key(alias)
+        if direct and needle not in text and plain != key:
+            continue
+        target = aliases[alias]
+        rank = 0 if score == 0 or (plain and plain == key) else 2
+        matches[target] = min(matches.get(target, rank), rank)
 
 
 def matching_names(
@@ -142,7 +155,7 @@ def matching_names(
             raise ValueError(msg)
         hint = suggestion(query or "", choices) or " Try a shorter search or omit it."
         msg = f"No {label} names match {query!r}.{hint}"
-        raise NoNameMatches(msg)
+        raise NoNameMatchesError(msg)
     return sorted(matches, key=lambda name: (matches[name], order(name)))
 
 
@@ -170,7 +183,7 @@ def exact_names(terms: Sequence[str], available: set[str], help_text: str) -> li
             raise ValueError(msg)
         return choices[0] if choices else None
 
-    names = []
+    names: list[str] = []
     for term in terms:
         name = match(term)
         if not name:

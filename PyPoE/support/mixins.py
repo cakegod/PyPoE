@@ -3,6 +3,8 @@
 import inspect
 from typing import ClassVar
 
+from typing_extensions import override
+
 __all__ = ["ReprMixin"]
 
 
@@ -23,8 +25,9 @@ class ReprMixin:
     _REPR_ARGUMENTS_IGNORE: ClassVar[set[str]] = set()
     _REPR_EXTRA_ATTRIBUTES: ClassVar[dict[str, str | None]] = {}
 
+    @override
     def __repr__(self) -> str:
-        args = []
+        args: list[str] = []
         missing = object()
         names = self._REPR_ARGUMENTS_TO_ATTRIBUTES
         for name, parameter in inspect.signature(self.__init__).parameters.items():

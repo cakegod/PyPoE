@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from itertools import starmap
 from pathlib import Path
 from struct import Struct
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, NoReturn, cast, final
 
 from typing_extensions import override
 
@@ -37,6 +37,16 @@ _HEADER = Struct("<iqq")
 _ENTRY = Struct("<Iq")
 _COUNT = Struct("<i")
 _NEXT = Struct("<q")
+_MIN_RECORD_LENGTH = 8
+_GGPK_HEADER_LENGTH = 28
+_MIN_FREE_RECORD_LENGTH = 16
+_MIN_NAMED_RECORD_LENGTH = 44
+_WIDE_VERSION = 4
+
+
+def _invalid_record(tag: bytes, offset: int) -> NoReturn:
+    msg = f"Invalid GGPK record {tag!r} at {offset}"
+    raise ParserError(msg)
 
 
 def _write_all(stream: WriteBuffer, data: bytes) -> None:
@@ -139,7 +149,7 @@ class FileRecord(NamedRecord):
         path = self.archive.source
         if not isinstance(path, (str, Path)):
             msg = "The archive has no local path"
-            raise ValueError(msg)
+            raise TypeError(msg)
         return LocalSpan(str(Path(path).absolute()), self.data_start, self.data_length)
 
     def write(self, stream: WriteBuffer) -> None:
@@ -189,7 +199,7 @@ class DirectoryNode(AbstractFileSystemNode):
     def data(self) -> bytes:
         if not isinstance(self.record, FileRecord):
             msg = "Only files can have their data extracted"
-            raise ValueError(msg)
+            raise TypeError(msg)
         return self.record.extract().read()
 
 
@@ -199,6 +209,9 @@ class GGPKFile:
     lazy: bool
 
     def __init__(self) -> None:
+        self._reset()
+
+    def _reset(self) -> None:
         self.directory: DirectoryNode | None = None
         self.records: dict[int, ArchiveRecord] = {}
         self.source: FileSource = b""
@@ -209,14 +222,14 @@ class GGPKFile:
 
     @property
     def width(self) -> int:
-        return 4 if self.version == 4 else 2
+        return _WIDE_VERSION if self.version == _WIDE_VERSION else 2
 
     @property
     def encoding(self) -> str:
-        return "utf-32-le" if self.version == 4 else "utf-16-le"
+        return "utf-32-le" if self.version == _WIDE_VERSION else "utf-16-le"
 
     def read(self, file_path_or_raw: FileSource, *, lazy: bool = False) -> None:
-        self.__init__()
+        self._reset()
         self.lazy = lazy
         self.source = (
             str(Path(file_path_or_raw).absolute())
@@ -235,6 +248,53 @@ class GGPKFile:
                 while offset < self.size:
                     offset += self._record(stream, offset).length
 
+    @staticmethod
+    def _parse_ggpk_record(stream: ReadBuffer, offset: int, length: int, tag: bytes) -> GGPKRecord:
+        if offset != 0 or length != _GGPK_HEADER_LENGTH:
+            _invalid_record(tag, offset)
+        version, first, second = cast(
+            "tuple[int, int, int]", _HEADER.unpack(stream.read(_HEADER.size))
+        )
+        return GGPKRecord(offset, length, version, (first, second))
+
+    @staticmethod
+    def _parse_free_record(stream: ReadBuffer, offset: int, length: int, tag: bytes) -> FreeRecord:
+        if length < _MIN_FREE_RECORD_LENGTH:
+            _invalid_record(tag, offset)
+        next_free = cast("tuple[int]", _NEXT.unpack(stream.read(8)))[0]
+        return FreeRecord(offset, length, next_free)
+
+    def _parse_named_record(
+        self, stream: ReadBuffer, offset: int, length: int, tag: bytes
+    ) -> FileRecord | DirectoryRecord:
+        if length < _MIN_NAMED_RECORD_LENGTH:
+            _invalid_record(tag, offset)
+        units = cast("tuple[int]", _COUNT.unpack(stream.read(4)))[0]
+        count = cast("tuple[int]", _COUNT.unpack(stream.read(4)))[0] if tag == b"PDIR" else 0
+        name_size = self.width * units
+        remaining = offset + length - stream.tell() - 32 - name_size
+        if (
+            units < 1
+            or remaining < 0
+            or count < 0
+            or (tag == b"PDIR" and remaining != _ENTRY.size * count)
+        ):
+            msg = f"Invalid {tag!r} header at {offset}"
+            raise ParserError(msg)
+        digest = int.from_bytes(stream.read(32), "big")
+        text = stream.read(name_size).decode(self.encoding)
+        if (
+            not text.endswith("\0")
+            or any(c in text[:-1] for c in "/\\\0")
+            or text[:-1] in {".", ".."}
+        ):
+            msg = f"Invalid GGPK name at {offset}"
+            raise ParserError(msg)
+        if tag == b"FILE":
+            return FileRecord(offset, length, self, text[:-1], digest, stream.tell())
+        entries = list(starmap(DirectoryRecordEntry, _ENTRY.iter_unpack(stream.read(remaining))))
+        return DirectoryRecord(offset, length, self, text[:-1], digest, count, entries)
+
     def _record(self, stream: ReadBuffer, offset: int) -> ArchiveRecord:
         if offset in self.records:
             return self.records[offset]
@@ -242,65 +302,18 @@ class GGPKFile:
             msg = f"Invalid GGPK offset {offset}"
             raise ParserError(msg)
         _seek(stream, offset)
-        length, tag = _PREFIX.unpack(stream.read(_PREFIX.size))
-        if not isinstance(length, int) or not isinstance(tag, bytes):
-            msg = "Invalid GGPK record prefix"
-            raise ParserError(msg)
-        if length < 8 or offset + length > self.size:
+        length, tag = cast("tuple[int, bytes]", _PREFIX.unpack(stream.read(_PREFIX.size)))
+        if length < _MIN_RECORD_LENGTH or offset + length > self.size:
             msg = f"Invalid GGPK record length {length} at {offset}"
             raise ParserError(msg)
-        record: ArchiveRecord
-        if tag == b"GGPK" and offset == 0 and length == 28:
-            version, first, second = _HEADER.unpack(stream.read(_HEADER.size))
-            if (
-                not isinstance(version, int)
-                or not isinstance(first, int)
-                or not isinstance(second, int)
-            ):
-                msg = "Invalid GGPK header"
-                raise ParserError(msg)
-            record = GGPKRecord(offset, length, version, (first, second))
-        elif tag == b"FREE" and length >= 16:
-            next_free = _NEXT.unpack(stream.read(8))[0]
-            if not isinstance(next_free, int):
-                msg = "Invalid GGPK free record"
-                raise ParserError(msg)
-            record = FreeRecord(offset, length, next_free)
-        elif tag in {b"FILE", b"PDIR"} and length >= 44:
-            units = _COUNT.unpack(stream.read(4))[0]
-            count = _COUNT.unpack(stream.read(4))[0] if tag == b"PDIR" else 0
-            if not isinstance(units, int) or not isinstance(count, int):
-                msg = "Invalid GGPK directory counts"
-                raise ParserError(msg)
-            name_size = self.width * units
-            remaining = offset + length - stream.tell() - 32 - name_size
-            if (
-                units < 1
-                or remaining < 0
-                or count < 0
-                or (tag == b"PDIR" and remaining != _ENTRY.size * count)
-            ):
-                msg = f"Invalid {tag!r} header at {offset}"
-                raise ParserError(msg)
-            digest = int.from_bytes(stream.read(32), "big")
-            text = stream.read(name_size).decode(self.encoding)
-            if (
-                not text.endswith("\0")
-                or any(c in text[:-1] for c in "/\\\0")
-                or text[:-1] in {".", ".."}
-            ):
-                msg = f"Invalid GGPK name at {offset}"
-                raise ParserError(msg)
-            if tag == b"FILE":
-                record = FileRecord(offset, length, self, text[:-1], digest, stream.tell())
-            else:
-                entries = list(
-                    starmap(DirectoryRecordEntry, _ENTRY.iter_unpack(stream.read(remaining)))
-                )
-                record = DirectoryRecord(offset, length, self, text[:-1], digest, count, entries)
+        if tag == b"GGPK":
+            record: ArchiveRecord = self._parse_ggpk_record(stream, offset, length, tag)
+        elif tag == b"FREE":
+            record = self._parse_free_record(stream, offset, length, tag)
+        elif tag in {b"FILE", b"PDIR"}:
+            record = self._parse_named_record(stream, offset, length, tag)
         else:
-            msg = f"Invalid GGPK record {tag!r} at {offset}"
-            raise ParserError(msg)
+            _invalid_record(tag, offset)
         self.records[offset] = record
         return record
 
@@ -331,6 +344,23 @@ class GGPKFile:
                 raise ParserError(msg)
             yield entry.hash, record
 
+    def _child_maps(
+        self, stream: ReadBuffer, directory: DirectoryRecord
+    ) -> tuple[dict[str, Content], dict[str, Content]]:
+        cached = self._children.get(directory.offset)
+        if cached is not None:
+            return cached
+        exact: dict[str, Content] = {}
+        folded: dict[str, Content] = {}
+        for _, child in self._entries(stream, directory):
+            if child.name not in exact:
+                exact[child.name] = child
+            if child.name.casefold() not in folded:
+                folded[child.name.casefold()] = child
+        cached = exact, folded
+        self._children[directory.offset] = cached
+        return cached
+
     def file(self, path: str) -> FileRecord:
         """Resolve only the directories on this path and cache their headers.
 
@@ -351,17 +381,7 @@ class GGPKFile:
                     msg = "Cyclic GGPK directory"
                     raise ParserError(msg)
                 seen.add(record.offset)
-                cached = self._children.get(record.offset)
-                if cached is None:
-                    exact: dict[str, Content] = {}
-                    folded: dict[str, Content] = {}
-                    for _, child in self._entries(stream, record):
-                        if child.name not in exact:
-                            exact[child.name] = child
-                        if child.name.casefold() not in folded:
-                            folded[child.name.casefold()] = child
-                    self._children[record.offset] = cached = (exact, folded)
-                exact, folded = cached
+                exact, folded = self._child_maps(stream, record)
                 child = exact.get(part)
                 if child is None:
                     child = folded.get(part.casefold())

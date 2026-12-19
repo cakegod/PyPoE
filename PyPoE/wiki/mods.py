@@ -71,7 +71,7 @@ class ModBuilder(TableSelection, WikiParser):
         if buffs:
             definition = buffs[0].get(self.schema.buff_definition)
             if isinstance(definition, (DatRecord, Mapping)):
-                fields["granted_buff_id"] = game_id(definition)
+                fields["granted_buff_id"] = game_id(cast("object", definition))
                 fields["granted_buff_value"] = buffs[0]["AuraRadius"]
         if skills:
             fields["granted_skill"] = ", ".join(skills)

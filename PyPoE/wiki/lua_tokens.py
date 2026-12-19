@@ -84,11 +84,11 @@ def format_template_module(fields: Mapping[str, object]) -> str:
     return "".join(out)
 
 
-def markup_to_wiki(text: str):
+def markup_to_wiki(text: str) -> str:
     return re.sub(
         r"<([^>]+)>{([^}]+)}",
         lambda match: "\n".join(
-            "{{c|%s|%s}}" % (match.group(1).lower(), line) for line in match.group(2).splitlines()
+            f"{{{{c|{match.group(1).lower()}|{line}}}}}" for line in match.group(2).splitlines()
         ),
         text,
     )

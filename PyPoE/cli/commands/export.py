@@ -7,7 +7,7 @@ import re
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, cast
 
 from PyPoE.cli.arguments import (
     CommandGroup,
@@ -64,6 +64,10 @@ _JSON_OPTIONS = {
     "record_length": "Include DAT record lengths",
     "ascii": "Escape non-ASCII characters",
 }
+
+
+_POE2 = 2
+_HEX_DIGEST_LENGTH = 64
 
 
 class ExportArgs(Protocol):
@@ -431,7 +435,7 @@ def _catalog(args: ExportArgs) -> int:
         raise UsageError(msg)
     Destination(args.output_dir).before_work()
     root, patch = gem_source(args)
-    if len(pinned_index_sha256(root, patch)) != 64:
+    if len(pinned_index_sha256(root, patch)) != _HEX_DIGEST_LENGTH:
         msg = "Unexpected index digest length."
         raise ValueError(msg)
     with new_directory(args.output_dir) as folder:
@@ -541,7 +545,7 @@ def _command(args: ExportArgs) -> BuilderCommand:
         raise UsageError(msg)
     if kind == "unique":
         return RESOURCES[kind].command(game, "all")
-    if game == 2 and kind == "skill" and args.gem:
+    if game == _POE2 and kind == "skill" and args.gem:
         msg = "For PoE 2 gems, use 'pypoe gem export NAME' instead"
         raise UsageError(msg)
     if kind == "module":
@@ -600,12 +604,12 @@ def _protect_snapshots(target: Path | None, snapshots: set[Path]) -> None:
 def _image_workspace(directory: Path | None, target: Path | None) -> Generator[str]:
     """The builders write to workspace/img. Publish completed artwork to DIR.
 
+    Yields:
+        The computed value.
+
     Raises:
         OSError: Raised when the operation cannot complete.
         UsageError: Raised when the operation cannot complete.
-
-    Yields:
-        The computed value.
     """
     if directory is None:
         yield "."
@@ -632,7 +636,7 @@ def _image_workspace(directory: Path | None, target: Path | None) -> Generator[s
 
 
 def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
-    image_format = getattr(args, "image_format", None)
+    image_format = cast("str | None", getattr(args, "image_format", None))
     if image_format and not image_dir:
         msg = "--image-format requires --images-dir DIR"
         raise UsageError(msg)
@@ -641,18 +645,18 @@ def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
         raise UsageError(msg)
     data_dir = getattr(args, "data_dir", None)
     if args.kind != "unique":
-        root = resolve_data_root(poe2=args.game == 2, data_dir=data_dir, patch=args.patch)
+        root = resolve_data_root(poe2=args.game == _POE2, data_dir=data_dir, patch=args.patch)
         data_dir = str(root)
-    rows = getattr(args, "rows", None) or (0, None)
-    start = int(rows[0])
-    end = int(rows[1]) if rows[1] is not None else None
+    rows = cast("list[int] | None", getattr(args, "rows", None))
+    start = rows[0] if rows else 0
+    end = rows[1] if rows and len(rows) > 1 else None
     convert_images = None
     if image_format and image_format != "dds":
         convert_images = "md5sum" if image_format == "md5sum" else "." + image_format
     format_name = getattr(args, "format", None)
     item_scope = (
         "items"
-        if args.kind == "item" and (args.game == 2 or getattr(args, "exclude_gems", False))
+        if args.kind == "item" and (args.game == _POE2 or getattr(args, "exclude_gems", False))
         else None
     )
     gem = getattr(args, "gem", None)
@@ -688,7 +692,7 @@ def _options(args: ExportArgs, image_dir: Path | None) -> BuilderOptions:
     )
 
 
-def _split_files(pages: ExporterResult, lua: bool) -> dict[str, tuple[str, str]]:
+def _split_files(pages: ExporterResult, *, lua: bool) -> dict[str, tuple[str, str]]:
     """Resolve every filename and collision before publishing pages or images.
 
     Returns:
@@ -697,7 +701,7 @@ def _split_files(pages: ExporterResult, lua: bool) -> dict[str, tuple[str, str]]
     Raises:
         ValueError: Raised when the operation cannot complete.
     """
-    files = {}
+    files: dict[str, tuple[str, str]] = {}
     for index, page in enumerate(pages, 1):
         name = page_filename(page.out_file, f"page-{index}.wiki")
         if lua:
@@ -735,14 +739,14 @@ def _pages(args: ExportArgs) -> int:
         source = command.open(workspace, options)
         summarize = (
             split
-            and args.game == 2
+            and args.game == _POE2
             and args.kind in {"item", "mod", "passive"}
             and args.all
             and not args.debug
         )
         with quiet_mode() if summarize else nullcontext():
             pages = select_pages(command, source, options, args.kind)
-            if args.kind == "passive" and args.game == 2 and args.all and not args.alternate:
+            if args.kind == "passive" and args.game == _POE2 and args.all and not args.alternate:
                 # The release topic covers both tables. Reuse its data and translation caches.
                 alternate = RESOURCES["passive"].command(2, "by_rowid", alternate=True)
                 extra = alternate.build(
@@ -755,7 +759,7 @@ def _pages(args: ExportArgs) -> int:
         if (lua_records or args.kind == "module") and len(pages) > 1 and not split:
             msg = "This export produces multiple Lua modules. Use --output-dir DIR."
             raise ValueError(msg)
-        files = _split_files(pages, lua_records) if split else {}
+        files = _split_files(pages, lua=lua_records) if split else {}
     if output_dir is None:
         write_output(page_text(pages), target, overwrite=False)
     else:

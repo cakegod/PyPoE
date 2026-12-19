@@ -17,11 +17,15 @@ except PackageNotFoundError:
     __version__ = "0+unknown"
 
 DIR = str(Path(__file__).resolve().parent)
-DATA_DIR = os.path.join(DIR, "resources")
+DATA_DIR = str(Path(DIR) / "resources")
 
 
-def _get_app_dir() -> str:
-    """Resolve the legacy CLI directory without touching the filesystem."""
+def get_app_dir() -> str:
+    """Resolve the legacy CLI directory without touching the filesystem.
+
+    Returns:
+        The absolute directory path.
+    """
     if os.name == "nt":
         appdata = os.environ.get("APPDATA")
         base = Path(appdata) if appdata else Path.home() / "AppData" / "Roaming"
@@ -32,5 +36,8 @@ def _get_app_dir() -> str:
 def __getattr__(name: str) -> str:
     # Keep the exported path available without resolving HOME on import.
     if name == "APP_DIR":
-        return _get_app_dir()
+        return get_app_dir()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+_get_app_dir = get_app_dir

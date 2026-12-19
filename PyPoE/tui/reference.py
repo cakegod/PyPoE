@@ -6,6 +6,7 @@ from textual.content import Content
 from typing_extensions import override
 
 from PyPoE.cli.commands import command_tree
+from PyPoE.tui.apptypes import app_of
 from PyPoE.tui.calls import require_scheduled
 from PyPoE.tui.choices import Choices
 from PyPoE.tui.chrome import NavigationLabel, command_kind, navigation_label
@@ -39,7 +40,7 @@ class CLIReference(Choices):
         title = navigation_label(kind, label.ljust(self.column))
         return NavigationLabel(
             Content.assemble(title.badge, " ", title.text),
-            Content.styled(self.summaries[key], self.app.current_theme.secondary or ""),
+            Content.styled(self.summaries[key], app_of(self).current_theme.secondary or ""),
         )
 
     @override
@@ -69,7 +70,7 @@ class CLIReference(Choices):
     def choose(self, key: str) -> None:
         command = self.commands[key]
         require_scheduled(
-            self.app.push_screen(
+            app_of(self).push_screen(
                 Readout(self.heading, command.format_help().rstrip(), kind=self.kind)
             ),
             "screen change",

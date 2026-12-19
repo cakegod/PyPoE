@@ -4,7 +4,7 @@ import argparse
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from PyPoE import __version__
 from PyPoE.cli.arguments import (
@@ -123,10 +123,14 @@ def review(args: GemReviewArgs) -> int:
         return _write_report(report, args.output)
 
     reference = archive["item"]
-    if not isinstance(reference, dict):
+    if type(reference) is not dict:
         msg = "Missing base item reference"
         raise ValueError(msg)
-    item_id = reference["Id"]
+    raw_id = cast("dict[str, object]", reference).get("Id")
+    if not isinstance(raw_id, str) or not raw_id:
+        msg = "Missing base item reference ID"
+        raise ValueError(msg)
+    item_id = raw_id
     from PyPoE.export.options import BuilderOptions
 
     options = BuilderOptions(id=(item_id,), english_file_link=False, item_scope="gems")
